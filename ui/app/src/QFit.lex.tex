@@ -42,13 +42,19 @@ definition{name: stackOf, parameters: [dial : Nat, greet : Nat], result: Nat, bo
 
 definition{name: goldenOf, parameters: [h : Nat], result: Nat, body: (prim quotient (prim multiply h 382 : Nat) 1000 0 : Nat), executable: true}
 
-definition{name: middleOf, parameters: [h : Nat, dial : Nat, greet : Nat], result: Nat, body: (if (((stackOf dial greet) + (aboveCard)) <=? (goldenOf h)) then (goldenOf h) else ((stackOf dial greet) + (aboveCard))), executable: true}
-
 definition{name: belowOf, parameters: [buttons : Nat], result: Nat, body: (if (buttons =? 0) then (belowBare) else (belowWithButtons)), executable: true}
 
-definition{name: fitsAt, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: Bool, body: (((middleOf h dial greet) + (belowOf buttons)) <=? h), executable: true}
+definition{name: needOf, parameters: [dial : Nat, greet : Nat], result: Nat, body: ((stackOf dial greet) + (aboveCard)), executable: true}
 
-definition{name: rowOf, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: (List Nat), body: (cons (middleOf h dial greet) (cons dial (cons greet (cons buttons (nil Nat))))), executable: true}
+definition{name: groupOf, parameters: [dial : Nat, greet : Nat, buttons : Nat], result: Nat, body: ((needOf dial greet) + (belowOf buttons)), executable: true}
+
+definition{name: roomLeft, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: Nat, body: (if ((groupOf dial greet buttons) <=? h) then (prim subtract h (groupOf dial greet buttons) : Nat) else 0), executable: true}
+
+definition{name: middleOf, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: Nat, body: ((needOf dial greet) + (goldenOf (roomLeft h dial greet buttons))), executable: true}
+
+definition{name: fitsAt, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: Bool, body: (((middleOf h dial greet buttons) + (belowOf buttons)) <=? h), executable: true}
+
+definition{name: rowOf, parameters: [h : Nat, dial : Nat, greet : Nat, buttons : Nat], result: (List Nat), body: (cons (middleOf h dial greet buttons) (cons dial (cons greet (cons buttons (nil Nat))))), executable: true}
 
 definition{name: largestFor, parameters: [w : Nat], result: Nat, body: (if (w <? (narrowUnder)) then (dialLess) else (if (w <? (wideFrom)) then (dialMid) else (dialLarge))), executable: true}
 
@@ -61,6 +67,12 @@ definition{name: fitFor, parameters: [h : Nat, w : Nat], result: (List Nat), bod
 definition{name: dialShownAt, parameters: [h : Nat, w : Nat], result: Bool, body: (not ((WindowDesk::nthOr (fitFor h w) 1) =? 0)), executable: true}
 
 definition{name: balancedAt, parameters: [h : Nat, w : Nat], result: Bool, body: (balanced (WindowDesk::nthOr (fitFor h w) 1) (WindowDesk::nthOr (fitFor h w) 2)), executable: true}
+
+definition{name: aboveAt, parameters: [h : Nat, row : (List Nat)], result: Nat, body: (prim subtract (WindowDesk::nthOr row 0) (needOf (WindowDesk::nthOr row 1) (WindowDesk::nthOr row 2)) : Nat), executable: true}
+
+definition{name: belowAt, parameters: [h : Nat, row : (List Nat)], result: Nat, body: (prim subtract h ((WindowDesk::nthOr row 0) + (belowOf (WindowDesk::nthOr row 3))) : Nat), executable: true}
+
+definition{name: goldenSplitAt, parameters: [h : Nat, w : Nat], result: Bool, body: (((aboveAt h (fitFor h w)) <=? (belowAt h (fitFor h w))) && ((((aboveAt h (fitFor h w)) + (belowAt h (fitFor h w))) <=? 2) || (((prim multiply (aboveAt h (fitFor h w)) 1000 : Nat) <=? (prim multiply ((aboveAt h (fitFor h w)) + (belowAt h (fitFor h w))) 382 : Nat)) && ((prim multiply ((aboveAt h (fitFor h w)) + (belowAt h (fitFor h w))) 381 : Nat) <? ((prim multiply (aboveAt h (fitFor h w)) 1000 : Nat) + 1000))))), executable: true}
 
 definition{name: fitNums, parameters: [list : (List Nat)], result: (List Nat), body: (fitFor (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1)), executable: true}
 
@@ -80,17 +92,17 @@ definition{
 
 
 theorem{
-  name: in_a_tall_window_the_card_s_middle_is_at_the_golden_section,
+  name: in_a_tall_window_the_room_left_is_shared_less_above_and_more_below,
   parameters: [],
-  statement: ((fitFor 1172 1227) = (cons 447 (cons 144 (cons 55 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 1172 1227) = (cons 609 (cons 144 (cons 55 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
-  name: in_a_window_of_middle_height_the_card_sits_just_under_what_is_above_it,
+  name: in_a_window_of_middle_height_the_room_left_is_shared_the_same_way,
   parameters: [],
-  statement: ((fitFor 800 1227) = (cons 381 (cons 144 (cons 55 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 800 1227) = (cons 467 (cons 144 (cons 55 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -98,7 +110,7 @@ theorem{
 theorem{
   name: in_a_short_window_the_dial_is_the_small_one,
   parameters: [],
-  statement: ((fitFor 520 1227) = (cons 305 (cons 89 (cons 34 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 520 1227) = (cons 313 (cons 89 (cons 34 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -106,7 +118,7 @@ theorem{
 theorem{
   name: in_a_shorter_window_the_dial_is_not_shown,
   parameters: [],
-  statement: ((fitFor 450 1227) = (cons 195 (cons 0 (cons 34 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 450 1227) = (cons 219 (cons 0 (cons 34 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -114,7 +126,7 @@ theorem{
 theorem{
   name: in_a_window_shorter_still_the_round_buttons_are_not_shown,
   parameters: [],
-  statement: ((fitFor 340 1227) = (cons 195 (cons 0 (cons 34 (cons 0 (nil Nat)))))),
+  statement: ((fitFor 340 1227) = (cons 216 (cons 0 (cons 34 (cons 0 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -122,7 +134,7 @@ theorem{
 theorem{
   name: in_the_shortest_window_only_the_card_is_shown,
   parameters: [],
-  statement: ((fitFor 260 1227) = (cons 161 (cons 0 (cons 0 (cons 0 (nil Nat)))))),
+  statement: ((fitFor 260 1227) = (cons 164 (cons 0 (cons 0 (cons 0 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -130,7 +142,7 @@ theorem{
 theorem{
   name: in_a_narrow_window_the_dial_and_the_greeting_are_smaller_together,
   parameters: [],
-  statement: ((fitFor 1172 400) = (cons 447 (cons 110 (cons 42 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 1172 400) = (cons 580 (cons 110 (cons 42 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -138,7 +150,7 @@ theorem{
 theorem{
   name: in_a_window_of_middle_width_the_dial_and_the_greeting_are_the_middle_pair,
   parameters: [],
-  statement: ((fitFor 600 560) = (cons 352 (cons 123 (cons 47 (cons 1 (nil Nat)))))),
+  statement: ((fitFor 600 560) = (cons 373 (cons 123 (cons 47 (cons 1 (nil Nat)))))),
   proof: reflexivity{},
   axioms: []
 }
@@ -171,6 +183,14 @@ theorem{
   name: on_a_phone_the_day_s_ring_always_shows_the_round_button_goes_first,
   parameters: [],
   statement: (((dialShownAt 400 375) && ((dialShownAt 428 320) && ((dialShownAt 523 375) && ((dialShownAt 668 375) && ((dialShownAt 760 414) && ((clearAt 400 (fitFor 400 375)) && ((clearAt 428 (fitFor 428 320)) && ((WindowDesk::nthOr (fitFor 400 375) 3) =? 0)))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: at_every_size_tried_the_room_above_is_to_the_room_below_as_the_golden_section,
+  parameters: [],
+  statement: (((goldenSplitAt 293 1227) && ((goldenSplitAt 340 1227) && ((goldenSplitAt 450 1227) && ((goldenSplitAt 520 1227) && ((goldenSplitAt 600 560) && ((goldenSplitAt 668 375) && ((goldenSplitAt 783 1154) && ((goldenSplitAt 800 1227) && ((goldenSplitAt 1080 1920) && ((goldenSplitAt 1172 1227) && ((goldenSplitAt 1440 2560) && (goldenSplitAt 2160 3840)))))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }

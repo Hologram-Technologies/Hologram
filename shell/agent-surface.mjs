@@ -33,7 +33,7 @@ export function coreEffects({ call, skill, list = null }) {
       let asked; try { asked = JSON.parse(dec.decode(payload)); } catch { return outcome(true, "the call could not be read"); }
       let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
       const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
+      return outcome(out.answer !== "ok" || refusedByTool, out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${out.reason ? `: ${out.reason}` : ""}${out.q ? `
 
 Q: ${out.q}` : ""}`);
     },

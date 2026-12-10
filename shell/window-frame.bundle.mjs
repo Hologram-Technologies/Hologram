@@ -11114,7 +11114,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Pair an agent with Q?", "Check that this fingerprint matches the one the agent shows", "See", "Change files", "Run commands", "Allow", "Refuse", "Q's agent asks to do this", "Recents", "Control Linux (type, keys, pointer)", "Run without asking each time", "Q asks to open this page"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6, "session": 7, "preview": 8, "editor": 9 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 9, "mostThemes": 3 });
 
 // device.mjs
@@ -12858,6 +12858,28 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
     if (!open2 || e.touches.length !== 1 || !open2.contains(e.target) || open2.scrollTop > 0) return;
     pull = { y: e.touches[0].clientY, at: performance.now(), dy: 0, sheet: open2, live: false, tile: true };
   }, { passive: true });
+  const vv = globalThis.visualViewport;
+  if (vv) {
+    const html = document.documentElement;
+    let kbWas = -1;
+    const keyboard = () => {
+      const kb = was.compact ? Math.max(0, Math.round(innerHeight - vv.height)) : 0;
+      const up = kb > 80;
+      if (up && (scrollY || document.scrollingElement?.scrollTop)) scrollTo(0, 0);
+      const k = up ? kb : 0;
+      if (k === kbWas) return;
+      kbWas = k;
+      if (k) {
+        html.style.setProperty("--kb", `${k}px`);
+        html.setAttribute("data-kb", "");
+      } else {
+        html.style.removeProperty("--kb");
+        html.removeAttribute("data-kb");
+      }
+    };
+    vv.addEventListener("resize", keyboard);
+    vv.addEventListener("scroll", keyboard);
+  }
   function drawnAll(at) {
     drawn(at);
     if (!at.compact) lower();
@@ -12869,6 +12891,7 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
+var CALL_ME = "holo.callme";
 var personNow = (storage = (() => {
   try {
     return globalThis.localStorage;
@@ -12876,9 +12899,14 @@ var personNow = (storage = (() => {
     return null;
   }
 })()) => {
+  const clean = (name) => typeof name === "string" ? name.trim().replace(/\s+/g, " ").slice(0, 40) : "";
   try {
-    const name = JSON.parse(storage?.getItem("holo.account") ?? "null")?.name;
-    return typeof name === "string" ? name.trim().slice(0, 40) : "";
+    const own = clean(storage?.getItem(CALL_ME));
+    if (own) return own;
+  } catch {
+  }
+  try {
+    return clean(JSON.parse(storage?.getItem("holo.account") ?? "null")?.name);
   } catch {
     return "";
   }
@@ -12939,6 +12967,7 @@ var ICONS = {
   term: [["rect", { x: 2.5, y: 3, width: 11, height: 10, rx: 1.5 }], ["path", { d: "m5 6.5 2 1.5-2 1.5M8.5 10h2.5" }]],
   x: [["path", { d: "m4.5 4.5 7 7M11.5 4.5l-7 7" }]],
   send: [["path", { d: "M8 12.5v-9M4.5 7 8 3.5 11.5 7" }]],
+  person: [["circle", { cx: "8", cy: "5.5", r: "2.5" }], ["path", { d: "M3.5 13.5c.6-2.5 2.4-3.8 4.5-3.8s3.9 1.3 4.5 3.8" }]],
   chat: [["path", { d: "M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11a1.5 1.5 0 0 1-1-1.5z" }]],
   key: [["circle", { cx: 5.5, cy: 10.5, r: 2.3 }], ["path", { d: "m7.2 8.8 5.3-5.3M10.5 5.5l1.5 1.5" }]],
   app: [["rect", { x: 3, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 3, width: 4, height: 4, rx: 1 }], ["rect", { x: 3, y: 9, width: 4, height: 4, rx: 1 }], ["rect", { x: 9, y: 9, width: 4, height: 4, rx: 1 }]],
@@ -13061,7 +13090,7 @@ ${state}`));
   const askPage = el("button", { class: "ib", id: "askpage", type: "button", "aria-label": words("Ask Q about this page"), title: words("Ask Q about this page"), "aria-pressed": "false" }, icon("chat"), el("span", {}, words("Ask Q")));
   askPage.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (browsingNow()) {
+    if (aloneNow()) {
       send(ON.assist);
       return;
     }
@@ -13091,20 +13120,21 @@ ${state}`));
     }
   };
   const browsingNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && view.tabs[view.tab - 1] === KIND4.browser && view.panelMode !== MODE.hidden;
+  const aloneNow = () => Boolean(view) && view.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] !== void 0 && [KIND4.browser, KIND4.linux].includes(view.tabs[view.tab - 1]) && view.panelMode !== MODE.hidden;
   const tellName = (f) => f.contentWindow?.postMessage({ hologram: 1, event: 19, argument: 0, text: person }, location.origin);
   let facts = "";
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologram !== 1 || ![...pages.values()].some((f) => f.contentWindow === event.source)) return;
-    const text3 = typeof event.data.text === "string" ? event.data.text : "";
+    const text4 = typeof event.data.text === "string" ? event.data.text : "";
     if (event.data.event === 22) {
-      facts = text3.slice(0, 1200);
+      facts = text4.slice(0, 1200);
       const from = [...pages.values()].find((f) => f.contentWindow === event.source);
       if (from) tellName(from);
       return;
     }
     if (event.data.event === 21) {
       send(ON.assist, 1);
-      if (text3) askQ(text3.slice(0, 200));
+      if (text4) askQ(text4.slice(0, 200));
     }
   });
   let told = "";
@@ -13124,7 +13154,7 @@ ${state}`));
   const strip = el(
     "div",
     { id: "strip" },
-    btn(words("Show or hide the column"), "side", ON.column),
+    Object.assign(btn(words("Show or hide the column"), "side", ON.column, 1), { id: "colbtn" }),
     backBtn,
     el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title,
@@ -13163,7 +13193,7 @@ ${state}`));
   const chatRows = /* @__PURE__ */ new Map();
   const treeRow = (item2, depth) => {
     const kids = item2.children?.length ? el("div", { class: "kids", role: "group" }, ...item2.children.map((c) => treeRow(c, depth + 1))) : null;
-    const open2 = el("button", { class: "open", type: "button" }, el("span", { class: "tt", text: item2.title }));
+    const open2 = el("button", { class: "open", type: "button" }, item2.chat ? icon("chat", "i ci") : null, el("span", { class: "tt", text: item2.title }));
     open2.addEventListener("click", (e) => {
       e.stopPropagation();
       item2.press();
@@ -13188,12 +13218,35 @@ ${state}`));
       send(ON.more);
     });
     line.append(more);
+    {
+      let held2 = 0;
+      const press = () => {
+        moreAt = more;
+        send(ON.more);
+      };
+      line.addEventListener("contextmenu", (e) => {
+        if (view?.size !== SIZE2.compact) return;
+        e.preventDefault();
+        press();
+      });
+      line.addEventListener("touchstart", () => {
+        clearTimeout(held2);
+        held2 = setTimeout(press, 550);
+      }, { passive: true });
+      for (const t of ["touchend", "touchmove", "touchcancel"]) line.addEventListener(t, () => clearTimeout(held2), { passive: true });
+    }
     if (item2.chat) chatRows.set(item2.chat, line);
     return kids ? el("div", {}, line, kids) : line;
   };
   let moreAt = null;
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
-  const tell = (id) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  let chose = null, choseAt = 0, rechose = false;
+  const tell = (id) => {
+    chose = id;
+    choseAt = performance.now();
+    rechose = false;
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
+  };
   const tellTheme = () => {
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
   };
@@ -13212,6 +13265,7 @@ ${state}`));
       send(ON.chat, i + 1);
       tell(p.id);
     } }, 0)));
+    if (view?.chat) chatRows.get(view.chat)?.setAttribute("aria-current", "true");
   };
   let begun = false;
   if (q) addEventListener("message", (event) => {
@@ -13222,12 +13276,252 @@ ${state}`));
       if (view) draw();
     }
   });
+  const post = (message) => q?.contentWindow?.postMessage({ hologramFrame: 1, ...message }, location.origin);
+  let phoneSaid = null, unreadSaid = null;
+  const tellPhone = (force = false) => {
+    const on = document.documentElement.dataset.size === "1";
+    if (force || on !== phoneSaid) {
+      phoneSaid = on;
+      post({ type: "phone", on });
+    }
+  };
+  const tellUnread = (force = false) => {
+    const count = chats.filter((p) => p.unread).length;
+    if (force || count !== unreadSaid) {
+      unreadSaid = count;
+      post({ type: "unread", count });
+    }
+  };
+  const BRIDGE_AT = { off: "Not connected", connecting: "Connecting", unreachable: "No agent found", pairing: "Waiting for your answer", paired: "Connected", refused: "Refused" };
+  const ALLOWED = [["read", "See"], ["write", "Change files"], ["network", "Run commands"]];
+  const cards = el("div", { id: "bridgecards", "aria-live": "polite" });
+  const waiting = /* @__PURE__ */ new Map();
+  let bridgeAt = "off";
+  const bridgeState = el("small", { text: words(BRIDGE_AT.off) });
+  const bridgeBtn = el("button", { type: "button", class: "pbtn", text: words("Connect an agent") });
+  bridgeBtn.addEventListener("click", () => post(bridgeAt === "off" || bridgeAt === "unreachable" || bridgeAt === "refused" ? { type: "connect", port: 7358 } : { type: "connect", on: false }));
+  const bridgeRow = el("div", { class: "opt" }, el("div", {}, words("Connect an agent"), bridgeState), bridgeBtn);
+  const text3 = (v, most) => typeof v === "string" ? v.slice(0, most) : "";
+  const answer = (id, type, body) => {
+    const card2 = waiting.get(id);
+    if (!card2) return;
+    waiting.delete(id);
+    card2.remove();
+    post({ type, id, ...body });
+  };
+  const bridgeHears = (m) => {
+    const id = text3(m.id, 64);
+    if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
+      bridgeAt = m.at;
+      const reason = m.at === "unreachable" || m.at === "refused" ? text3(m.reason, 200) : "";
+      bridgeState.textContent = reason || words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` \xB7 ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
+      bridgeBtn.textContent = words(m.at === "off" || m.at === "unreachable" || m.at === "refused" ? "Connect an agent" : "Disconnect");
+      return;
+    }
+    if (m.type !== "pair" && m.type !== "confirm" || !id) return;
+    if (m.done === true) {
+      waiting.get(id)?.remove();
+      waiting.delete(id);
+      return;
+    }
+    const back = m.type === "pair" ? "paired" : "confirmed";
+    if (waiting.has(id) || waiting.size >= 4) {
+      post({ type: back, id, ok: false });
+      return;
+    }
+    let allowed = "read";
+    const yes = el("button", { type: "button", class: "pbtn primary" });
+    const named3 = () => {
+      yes.textContent = m.type === "pair" ? `${words("Allow")}: ${words(ALLOWED.find(([a]) => a === allowed)[1])}` : words("Allow");
+    };
+    const choice = m.type === "pair" ? el("div", { class: "pick", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => {
+      const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
+      r.checked = a === allowed;
+      r.addEventListener("change", () => {
+        if (r.checked) {
+          allowed = a;
+          named3();
+        }
+      });
+      return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
+    })) : null;
+    named3();
+    const tick2 = (t) => {
+      const c = el("input", { type: "checkbox" });
+      c.checked = false;
+      return [c, el("label", { class: "opt" }, c, el("span", { text: words(t) }))];
+    };
+    const [controls, controlsRow] = m.type === "pair" ? tick2("Control Linux (type, keys, pointer)") : [null, null];
+    const [unasked, unaskedRow] = m.type === "pair" ? tick2("Run without asking each time") : [null, null];
+    const ticks = m.type === "pair" ? el("div", { class: "pick" }, controlsRow, unaskedRow) : null;
+    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
+    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed, controls: controls.checked === true, unasked: unasked.checked === true } : { ok: true }));
+    no.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: false, controls: false, unasked: false } : { ok: false }));
+    const card2 = m.type === "pair" ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text3(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text3(m.fingerprint, 200) }), choice, ticks, el("div", { class: "acts" }, no, yes)) : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text3(m.tool, 80) }), el("code", { text: text3(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+    waiting.set(id, card2);
+    cards.append(card2);
+    yes.focus();
+  };
+  const ACTS = ["tab.list", "tab.focus", "tab.open", "tab.close", "browser.open", "browser.read"];
+  const KIND_NAME = Object.fromEntries(Object.entries(KIND4).map(([name, k]) => [k, name]));
+  let tabIds = [], tabKinds = [], tabNext = 0;
+  const tabsNow = () => {
+    const kinds = view?.tabs ?? [], ids = [];
+    let from = 0;
+    for (const k of kinds) {
+      const at = tabKinds.indexOf(k, from);
+      if (at >= 0) {
+        ids.push(tabIds[at]);
+        from = at + 1;
+      } else ids.push(`tab-${++tabNext}`);
+    }
+    tabIds = ids;
+    tabKinds = [...kinds];
+    return ids;
+  };
+  const tabAt = (id) => tabsNow().indexOf(typeof id === "string" ? id : "");
+  const native = () => globalThis.__TAURI_INTERNALS__?.invoke ?? null;
+  const ACT_MOST = 16;
+  let acting = 0;
+  const askOpen = (id, url) => {
+    const key = `open-${id}-${url}`;
+    if (waiting.has(key) || waiting.size >= 4) return;
+    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
+    const card2 = el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q asks to open this page") }, el("strong", { text: words("Q asks to open this page") }), el("code", { text: url }), el("div", { class: "acts" }, no, yes));
+    const done = () => {
+      waiting.delete(key);
+      card2.remove();
+    };
+    yes.addEventListener("click", () => {
+      done();
+      native()?.("browser_open", { body: { id, url } }).catch(() => {
+      });
+    });
+    no.addEventListener("click", done);
+    waiting.set(key, card2);
+    cards.append(card2);
+    yes.focus();
+  };
+  const doAct = async (name, input) => {
+    if (name === "tab.list") {
+      const ids = tabsNow();
+      return { ok: true, result: [{ id: "home", kind: "home", title: words("Home"), current: !view?.tab }, ...(view?.tabs ?? []).map((k, i) => ({ id: ids[i], kind: KIND_NAME[k] ?? "tab", title: say(view.kinds[k - 1]), current: view.tab === i + 1 }))] };
+    }
+    if (name === "tab.focus") {
+      if (input.id === "home") {
+        goHome();
+        return { ok: true, result: { id: "home" } };
+      }
+      const at = tabAt(input.id);
+      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
+      send(ON.tab, at + 1);
+      await chain2;
+      return { ok: true, result: { id: input.id } };
+    }
+    if (name === "tab.close") {
+      if (input.id === "home") return { ok: false, error: "Home is never closed" };
+      const at = tabAt(input.id);
+      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
+      send(ON.closeTab, at + 1);
+      await chain2;
+      tabsNow();
+      return { ok: true, result: { id: input.id } };
+    }
+    if (name === "tab.open") {
+      const kind = input.kind;
+      if (kind === "home") {
+        goHome();
+        return { ok: true, result: { id: "home" } };
+      }
+      if (kind === "projects" || kind === "apps") {
+        scope = words(kind === "apps" ? "Apps" : "Projects");
+        send(ON.palette);
+        await chain2;
+        return { ok: true, result: { shown: kind } };
+      }
+      const k = kind === "browser" ? KIND4.browser : kind === "linux" || kind === "machines" ? KIND4.linux : 0;
+      if (!k) return { ok: false, error: "no such kind of tab" };
+      const before2 = new Set(tabsNow());
+      send(ON.addTab, k);
+      await chain2;
+      const made = tabsNow().find((t) => !before2.has(t));
+      return made ? { ok: true, result: { id: made } } : { ok: false, error: "the tab did not open" };
+    }
+    if (name === "browser.open" || name === "browser.read") {
+      const call = native();
+      if (!call) return { ok: false, error: "no browser here" };
+      const id = typeof input.id === "string" && /^[a-z0-9-]{1,40}$/.test(input.id) ? input.id : "q-reading";
+      try {
+        if (name === "browser.read") {
+          const p2 = await call("browser_snapshot", { body: { id } });
+          return { ok: true, result: { id, url: text3(p2?.url, 2048), title: text3(p2?.title, 300), page: text3(p2?.yaml, 2e5) } };
+        }
+        const url = text3(input.url, 2048);
+        const p = await call("browser_navigate", { body: { id, url, who: "q", granted: false, tainted: false } });
+        return { ok: true, result: { id, url: text3(p?.url, 2048) } };
+      } catch (e) {
+        if (e?.code === "browser.ask") {
+          askOpen(id, text3(input.url, 2048));
+          return { ok: false, error: "ask" };
+        }
+        return { ok: false, error: text3(e?.message ?? String(e), 300) || "refused" };
+      }
+    }
+    return { ok: false, error: `refused: ${text3(name, 40)} is not a frame action` };
+  };
+  const actHears = async (m) => {
+    const id = typeof m.id === "string" && m.id.length <= 64 ? m.id : "";
+    if (!id) return;
+    if (acting >= ACT_MOST) {
+      post({ type: "acted", id, ok: false, error: "too many frame actions are waiting" });
+      return;
+    }
+    const name = typeof m.name === "string" ? m.name : "";
+    const input = m.input && typeof m.input === "object" && !Array.isArray(m.input) ? m.input : {};
+    acting += 1;
+    let done;
+    try {
+      done = ACTS.includes(name) ? await doAct(name, input) : { ok: false, error: `refused: ${text3(name, 40)} is not a frame action` };
+    } catch (e) {
+      done = { ok: false, error: text3(e?.message ?? String(e), 300) || "refused" };
+    } finally {
+      acting -= 1;
+    }
+    post(done.ok ? { type: "acted", id, ok: true, result: done.result ?? null } : { type: "acted", id, ok: false, error: done.error });
+  };
+  if (q) {
+    q.addEventListener("load", () => {
+      tellPhone(true);
+      tellUnread(true);
+      for (const [id, card2] of waiting) {
+        card2.remove();
+        waiting.delete(id);
+      }
+      post({ type: "acts", version: 1 });
+    });
+    new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
+    addEventListener("message", (event) => {
+      if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) {
+        if (event.data.type === "back") send(ON.back);
+        else if (event.data.type === "menu") send(ON.column, 1);
+        else if (event.data.type === "act") actHears(event.data);
+        else bridgeHears(event.data);
+      }
+    });
+  }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
     tellTheme();
     chats = event.data.list.slice(0, 50).map((p) => ({ id: String(p.id), name: String(p.name), chats: Number(p.chats) || 0, changed: Number(p.changed) || 0, working: p.working === true, unread: p.unread === true }));
-    wanted = chats.findIndex((p) => p.id === event.data.current) + 1;
-    if (wanted) begun = false;
+    const current = typeof event.data.current === "string" ? event.data.current : "";
+    const fresh = chose !== null && performance.now() - choseAt < 4e3;
+    if (fresh && current !== chose && !rechose) {
+      rechose = true;
+      q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id: chose }, location.origin);
+    }
+    wanted = chats.findIndex((p) => p.id === (fresh ? chose : current)) + 1;
+    tellUnread();
     drawChats();
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted);
     else if (view) draw();
@@ -13235,7 +13529,7 @@ ${state}`));
   const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND4.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND4.linux) })) }, 0))) }))];
   const tree = groups.flatMap((g) => {
     const rows = g.rows;
-    const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, g.title, icon("down", "i tw"));
+    const head = el("button", { class: "head", type: "button", "aria-expanded": "true" }, el("span", { class: "ht", text: g.title }), ...g.rows === work ? [el("span", { class: "hr", text: words("Recents") })] : [], icon("down", "i tw"));
     head.addEventListener("click", (e) => {
       e.stopPropagation();
       const shown2 = head.getAttribute("aria-expanded") !== "true";
@@ -13285,7 +13579,35 @@ ${state}`));
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn";
   acct.setAttribute("aria-haspopup", "menu");
-  acct.prepend(el("span", { class: "av", text: [...person][0] ?? "\xB7" }));
+  acct.prepend(el("span", { class: "av" }));
+  const letter = (who) => {
+    const av = acct.querySelector(".av");
+    const first = [...who][0];
+    if (first) av.textContent = first;
+    else av.replaceChildren(icon("person"));
+  };
+  letter(person);
+  const newPill = el("button", { class: "newpill", type: "button" }, icon("plus"), el("span", { text: words("New chat") }));
+  newPill.addEventListener("click", (e) => {
+    e.stopPropagation();
+    newChat();
+  });
+  const drawerSearch = el("button", { class: "ib", id: "drawersearch", type: "button", "aria-label": words("Search"), title: words("Search") }, icon("search"));
+  drawerSearch.addEventListener("click", (e) => {
+    e.stopPropagation();
+    scope = "";
+    send(ON.palette);
+  });
+  let faceNow = () => {
+  };
+  const callMe = (name) => {
+    person = name;
+    const shown2 = person || words("Prism ID");
+    acct.title = shown2;
+    acct.querySelector(".tt").textContent = shown2;
+    letter(person);
+    faceNow();
+  };
   const held = el("div", { id: "held", role: "group", "aria-label": words("Widgets"), hidden: "" });
   const pageKind = (page) => view ? view.kinds.findIndex((k) => say(k) === page) + 1 : 0;
   const CAN_MOVE = typeof Element === "function" && typeof Element.prototype.moveBefore === "function";
@@ -13388,8 +13710,8 @@ ${state}`));
     page.hidden = page !== heldNow();
     tellInView();
   };
-  const syncPict = (cards) => {
-    const w = CAN_MOVE && pictPref.mode !== "off" ? cards.find((c) => c.rect && c.loaded && c.playing && pages.get(c.page)) ?? cards.find((c) => c.rect && c.loaded && pages.get(c.page)) : null;
+  const syncPict = (cards2) => {
+    const w = CAN_MOVE && pictPref.mode !== "off" ? cards2.find((c) => c.rect && c.loaded && c.playing && pages.get(c.page)) ?? cards2.find((c) => c.rect && c.loaded && pages.get(c.page)) : null;
     const page = w ? pages.get(w.page) : null;
     if (pictured && pictured.page !== page) unpict();
     if (!w) return;
@@ -13494,23 +13816,23 @@ ${state}`));
   }, 0));
   const drawDock = () => {
     if (taking) return;
-    const cards = dock.cards();
+    const cards2 = dock.cards();
     if (seeking) {
-      const w = cards.find((c) => c.key === seeking.key);
+      const w = cards2.find((c) => c.key === seeking.key);
       if (w) {
         seeking.card.querySelector(".wfound")?.replaceWith(foundList(w));
-        syncPict(cards);
+        syncPict(cards2);
         return;
       }
       seeking = null;
     }
-    held.hidden = cards.length === 0;
-    for (const [key, f] of popOf) if (!cards.some((c) => c.key === key)) {
+    held.hidden = cards2.length === 0;
+    for (const [key, f] of popOf) if (!cards2.some((c) => c.key === key)) {
       if (popKey === key) closePop();
       f.remove();
       popOf.delete(key);
     }
-    held.replaceChildren(...cards.map((w) => {
+    held.replaceChildren(...cards2.map((w) => {
       const offer = offered.find((o) => o.key === w.key), plays = offer ? offer.plays : true;
       const art = w.art ? el("img", { class: "art", src: w.art, alt: "", draggable: "false" }) : el("span", { class: "art" }, icon(plays ? "note" : "app"));
       const go = el("button", { class: "go", type: "button", title: w.name }, art, el("span", { class: "tt" }, el("b", { text: w.title || w.name }), el("span", { text: w.title ? plays ? w.by || w.name : [w.name, w.by].filter(Boolean).join(" \xB7 ") : plays ? words(w.playing ? "Pause" : "Play") : "" })));
@@ -13597,7 +13919,7 @@ ${state}`));
       dragWidget(card2, { key: w.key, name: w.name, page: w.page, anchored: w.anchored }, "dock");
       return card2;
     }));
-    syncPict(cards);
+    syncPict(cards2);
   };
   const dock = qDock({ ask: askDock, kept: keptAnchors((() => {
     try {
@@ -13979,7 +14301,7 @@ ${state}`));
     const source = event.source;
     dock.notice(n, { page, from: source, to: (message) => source.postMessage(message, location.origin) });
   });
-  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct));
+  const column = el("div", { id: "col" }, el("nav", { "aria-label": "Chats, projects and machines", role: "tree" }, ...entries, ...tree), menu, held, el("div", { id: "acct" }, acct, newPill), drawerSearch);
   const clock = el("b", { class: "clock" }), day = el("span", { class: "day" }), greet = el("h1", { class: "greet" });
   const shape = (name, attrs) => {
     const n = document.createElementNS(SVG, name);
@@ -14009,6 +14331,7 @@ ${state}`));
     greet.textContent = `${words(h < 5 || h >= 18 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon")}${person ? `, ${person}` : ""}.`;
     return now;
   };
+  faceNow = face;
   const tick = () => {
     const now = face();
     setTimeout(tick, 6e4 - (now.getSeconds() * 1e3 + now.getMilliseconds()) + 20);
@@ -14188,8 +14511,8 @@ ${state}`));
     const line = `${high} ${wide}`;
     if (line === fitAsked) return;
     fitAsked = line;
-    Promise.resolve().then(() => askFit(line)).then((answer) => {
-      const n = String(answer).trim().split(/\s+/).map(Number);
+    Promise.resolve().then(() => askFit(line)).then((answer2) => {
+      const n = String(answer2).trim().split(/\s+/).map(Number);
       if (fitAsked !== line || n.length !== 4 || n.some((x) => !Number.isInteger(x))) return;
       middleNow = n[0];
       Object.assign(home.dataset, { dial: String(n[1]), greet: String(n[2]), buttons: String(n[3]) });
@@ -14229,7 +14552,7 @@ ${state}`));
   entries.forEach((b, i) => {
     b.dataset.entry = ENTRIES[i];
   });
-  column.querySelector("nav").dataset.large = words("Projects");
+  column.querySelector("nav").dataset.large = words("Hologram");
   column.addEventListener("scroll", (e) => {
     root.toggleAttribute("data-scrolled", (e.target.scrollTop ?? 0) > 36);
   }, true);
@@ -14279,7 +14602,7 @@ ${state}`));
     const t = KEYS_OF[label] ? keys.label(KEYS_OF[label]) : "";
     return t ? [el("span", { class: "kbd", text: t })] : [];
   };
-  const caps = (text3) => (apple ? [...text3] : text3.split("+")).filter(Boolean).map((t) => el("kbd", { text: t }));
+  const caps = (text4) => (apple ? [...text4] : text4.split("+")).filter(Boolean).map((t) => el("kbd", { text: t }));
   const KEY_ROWS = [[COMMAND.search, "Search"], [COMMAND.qBox, "Ask Q"], [COMMAND.newChat, "New chat"], [COMMAND.home, "Home"], null, [COMMAND.addTab, "Add a tab"], [COMMAND.closeTab, "Close tab"], [COMMAND.tab, "Go to a tab"], [COMMAND.nextTab, "Next tab"], [COMMAND.prevTab, "Previous tab"], [COMMAND.back, "Back"], [COMMAND.forward, "Forward"], null, [COMMAND.column, "Show or hide the column"], [COMMAND.panel, "Show or hide the panel"], [COMMAND.settings, "Settings"], [COMMAND.keys, "Keyboard shortcuts"]];
   const keySheet = el("div", { id: "keys", role: "dialog", "aria-label": words("Keyboard shortcuts") });
   const keyVeil = el("div", { class: "veil", hidden: "" }, keySheet);
@@ -14366,7 +14689,7 @@ ${state}`));
     send(ON.close);
     send(kind, a);
   };
-  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text3) => means.canon(text3) });
+  const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text4) => means.canon(text4) });
   const keptIn = (name) => keptTable((() => {
     try {
       return localStorage;
@@ -14479,7 +14802,7 @@ ${state}`));
     const first = !typed2 || sure && does[0].say === sure.say;
     const askRow = () => row(words("Ask Q"), "chat", () => {
       send(ON.close);
-      if (browsingNow()) send(ON.assist, 1);
+      if (aloneNow()) send(ON.assist, 1);
       askQ(typed2);
     }, [el("span", { class: "said", text: typed2 })]);
     const rows = [];
@@ -14557,7 +14880,7 @@ ${state}`));
     if (kind === KIND4.linux) return "Machines";
     return v.welcome ? "New chat" : "";
   };
-  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || v.size === SIZE2.compact && v.columnMode === MODE.hidden;
+  const canBack = (v) => Boolean(v.overlay) || v.panelMode !== MODE.hidden || v.size === SIZE2.compact && (v.columnMode !== MODE.hidden || !v.welcome);
   addEventListener("popstate", () => {
     if (view && view.size === SIZE2.compact && canBack(view)) send(ON.back);
   });
@@ -14568,7 +14891,30 @@ ${state}`));
     } catch {
     }
   };
-  root.append(splash, bar, app, tabBar, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
+  const drawerVeil = el("div", { id: "drawerveil", hidden: "" });
+  drawerVeil.addEventListener("click", (e) => {
+    e.stopPropagation();
+    send(ON.column, 3);
+  });
+  {
+    let x0 = null, y0 = 0;
+    addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      x0 = t ? t.clientX : null;
+      y0 = t ? t.clientY : 0;
+    }, { passive: true });
+    addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      if (x0 === null || !t || view?.size !== SIZE2.compact) return;
+      const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0);
+      const open2 = view.columnMode !== MODE.hidden;
+      if (!open2 && x0 < 24 && dx > 60 && dy < dx) send(ON.column, 1);
+      else if (open2 && dx < -60 && dy < -dx) send(ON.column, 3);
+      x0 = null;
+    }, { passive: true });
+  }
+  root.append(cards);
+  root.append(splash, bar, app, tabBar, drawerVeil, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   column.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -14641,17 +14987,17 @@ ${state}`));
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin);
     q?.focus();
   };
-  const askQ = (text3) => {
-    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: text3 }, location.origin);
+  const askQ = (text4) => {
+    q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: text4 }, location.origin);
     q?.focus();
   };
-  const notice = (iconName, heading, text3, actions = []) => {
+  const notice = (iconName, heading, text4, actions = []) => {
     const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
     fix.addEventListener("click", (e) => {
       e.stopPropagation();
-      askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text3}.`);
+      askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text4}.`);
     });
-    return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text3}.` }), el("div", { class: "acts" }, ...actions, fix));
+    return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text4}.` }), el("div", { class: "acts" }, ...actions, fix));
   };
   const noticeFor = (name, v) => {
     const needs = v.host === HOST.browser ? APP_ONLY[name] : null;
@@ -14682,6 +15028,12 @@ ${state}`));
     }
     return pages.get(name);
   };
+  addEventListener("message", (event) => {
+    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
+    if (![q, ...pages.values()].some((f) => f && event.source === f.contentWindow)) return;
+    scope = "";
+    send(ON.palette);
+  });
   const pages_ = tabPages ?? {};
   for (const [name, src] of Object.entries(pages_)) fetch(src, { method: "HEAD" }).then((r) => {
     if (r.ok) {
@@ -14749,7 +15101,8 @@ ${state}`));
     app.dataset.panel = String(v.panelMode);
     root.dataset.size = String(v.size);
     document.documentElement.dataset.size = String(v.size);
-    tabBar.hidden = v.size !== SIZE2.compact;
+    tabBar.hidden = true;
+    drawerVeil.hidden = !(v.size === SIZE2.compact && v.columnMode !== MODE.hidden && !v.overlay);
     if (v.size === SIZE2.compact) {
       const now = currentTab(v);
       for (const b of tabBar.children) b.setAttribute("aria-current", String(b.dataset.tab === now));
@@ -14816,7 +15169,7 @@ ${state}`));
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
     askPage.hidden = !kind;
-    askPage.classList.toggle("named", browsingNow());
+    askPage.classList.toggle("named", aloneNow());
     askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
     tabs.classList.toggle("tight", v.panelWide < 360);
     if (side.dataset.kind !== String(kind) || !kind) {
@@ -14845,6 +15198,7 @@ ${state}`));
     }
     talk.classList.toggle("welcome", v.welcome);
     const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
+    document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden && !listShown && !v.overlay);
     home.hidden = !atHome || keysOpen;
     home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
@@ -14912,6 +15266,29 @@ ${state}`));
     });
     if (differs3("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(
       el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
+      ...v.section === 1 ? [el("div", { class: "opt" }, el("label", { for: "callme", text: words("What should Hologram call you?") }), (() => {
+        const box = el("input", { id: "callme", class: "callme", type: "text", maxlength: "40", autocomplete: "nickname", spellcheck: "false", placeholder: words("Your name") });
+        box.value = person;
+        const keep = () => {
+          const name = box.value.trim().replace(/\s+/g, " ").slice(0, 40);
+          try {
+            if (name) localStorage.setItem(CALL_ME, name);
+            else localStorage.removeItem(CALL_ME);
+          } catch {
+          }
+          callMe(personNow());
+        };
+        box.addEventListener("change", keep);
+        box.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            keep();
+            box.blur();
+          }
+        });
+        return box;
+      })())] : [],
+      ...v.section === 1 && q ? [bridgeRow] : [],
       ...v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => {
         const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) });
         b.addEventListener("click", () => {
@@ -14964,17 +15341,17 @@ ${state}`));
         keptAnswers.set(asking, said);
         if (keptAnswers.size > KEPT_MOST) keptAnswers.delete(keptAnswers.keys().next().value);
       } else kept.fromKept += 1;
-      const answer = readFrameAnswer(said);
-      if (said === lastSaid && answer.view.effect === 0) {
+      const answer2 = readFrameAnswer(said);
+      if (said === lastSaid && answer2.view.effect === 0) {
         drawn.same += 1;
-        state = answer.state;
-        view = answer.view;
+        state = answer2.state;
+        view = answer2.view;
         named2();
         return;
       }
       lastSaid = said;
-      state = answer.state;
-      view = answer.view;
+      state = answer2.state;
+      view = answer2.view;
       named2();
       draw();
     });

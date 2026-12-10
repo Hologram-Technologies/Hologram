@@ -45,6 +45,8 @@ import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
+import { bridgeLink } from "./agent-bridge.mjs";
+import { withFrameTools } from "./agent-frame-tools.mjs";
 
 const $ = (id) => document.getElementById(id);
 // The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
@@ -85,9 +87,21 @@ if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.hol
 // heard, and it may name only a project remembered here, or none (a new chat).
 const FRAMED = window.parent !== window && new URLSearchParams(location.search).has("framed");
 if (FRAMED) document.body.classList.add("framed");
+// A chat begun by a message is named, for a person, by that first message's first words (to 40 characters, cut at a
+// word, with an ellipsis); a project not begun so keeps its own name. The id stays the project's own.
+function readableName(p) {
+  const first = String((p.chats ?? []).at(-1)?.title ?? "").replace(/\s+/g, " ").trim();
+  // Only a project named from its first message (its name that message as a slug) is renamed; any other keeps its own.
+  const bare = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const name = bare(p.name ?? "");
+  if (!first || !name || !bare(first).startsWith(name)) return String(p.name ?? "");
+  if (first.length <= 40) return first;
+  const cut = first.slice(0, 40); const at = cut.lastIndexOf(" ");
+  return `${(at > 20 ? cut.slice(0, at) : cut).replace(/[\s,.;:!?]+$/, "")}…`;
+}
 const tellFrame = () => {
   if (!FRAMED) return;
-  window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: String(p.name ?? ""), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
+  window.parent.postMessage({ hologramFrame: 1, type: "chats", current: state.open?.id ?? "", list: remembered().map((p) => ({ id: p.id, name: readableName(p), agent: Boolean(p.agent), chats: (p.chats ?? []).length, changed: Number(state.changed.get(p.id) ?? 0), working: state.working.has(p.id), unread: state.unread.has(p.id) })) }, location.origin);
 };
 let subject = { name: "", text: "", beside: false, hint: "" };
 const showSubject = () => {
@@ -112,27 +126,151 @@ const showSubject = () => {
   chip.hidden = !subject.name; chip.textContent = subject.name; chip.title = subject.text;
 };
 let atHome = false;
+// Says again what the conversation shows, changed or not: the frame asks for a new chat or Home and may have guessed.
+let retell = () => {};
 // The frame draws Home over this page only while the conversation shows nothing: it is told whenever that changes,
 // whatever put something there (a message, the talk card, an approval).
 if (FRAMED) $("chat").addEventListener("load", () => {
   const thread = $("chat").contentDocument?.querySelector(".thread");
   if (!thread) return;
   let was = null;
-  const tell = () => { const some = thread.childElementCount > 0; if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
+  const tell = () => { const some = thread.childElementCount > 0; document.documentElement.classList.toggle("chatting", some); if (phone) showPhone(); if (some === was) return; was = some; window.parent.postMessage({ hologramFrame: 1, type: some ? "begun" : "empty" }, location.origin); };
   new MutationObserver(tell).observe(thread, { childList: true });
+  retell = () => { was = null; tell(); };
   tell();
 });
+// The frame's "over" height, kept for a reload of the chat (below, the frame's messages).
+let overTop = null;
+// On a phone the page draws its own floating header (agents.html #phone-head), so it knows how far it floats over the
+// chat and tells the chat that, in place of the frame's "over".
+let phone = false;
+const phoneOver = () => `${Math.max(0, Math.round($("phone-head").getBoundingClientRect().bottom - $("chat").getBoundingClientRect().top))}px`;
+function showPhone() {
+  document.documentElement.classList.toggle("phone", phone);
+  const inner = $("chat").contentDocument?.documentElement;
+  inner?.classList.toggle("phone", phone);
+  // The header's height is measured only while it is drawn; until then the chat keeps its own phone default (56px).
+  const drawn = phone && getComputedStyle($("phone-head")).display !== "none";
+  const top = drawn ? phoneOver() : phone ? null : overTop;
+  if (top) inner?.style.setProperty("--chat-over-top", top); else inner?.style.removeProperty("--chat-over-top");
+}
+if (FRAMED) $("chat").addEventListener("load", showPhone);
+if (FRAMED) window.addEventListener("resize", () => { if (phone) showPhone(); });
+// The left button opens the frame's side drawer (chats and the menu), as in the owner's reference; its badge counts unread chats.
+if (FRAMED) $("ph-menu-open").addEventListener("click", () => window.parent.postMessage({ hologramFrame: 1, type: "menu" }, location.origin));
+if (FRAMED) $("ph-menu").addEventListener("click", () => find.open());
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
+// ---- one bridge, to Q ------------------------------------------------------------------------------------------------
+// In the frame, an outside agent on this computer pairs with Q here: this page holds the bridge's one socket and serves
+// the tools of the open chat's session (agent-bridge.mjs, agent-mcp.mjs), every call decided by Q's rules. The frame
+// holds no socket: it shows the one pairing card and each per-call yes, and answers with the person's press. Nothing
+// here decides; the person's answer, given in the frame, is passed to the tab as its approve and confirm.
+let bridge = null, frameAsks = 0;
+// The frame's actions, as Q's tools: one act per call the tool word allowed, answered by the frame. At most 16 wait,
+// as the frame takes; one unanswered in a minute is given up.
+let acts = 0;
+// The frame says it answers acts ({ type: "acts", version: 1 }); until then its tools are neither listed nor posted.
+let frameActs = false;
+const actWaits = new Map();
+function frameAct(name, input) {
+  if (actWaits.size >= 16) return Promise.resolve({ ok: false, error: "too many frame actions are waiting" });
+  const id = `act-${++acts}`;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { actWaits.delete(id); resolve({ ok: false, error: "the frame did not answer within 60 s" }); }, 60000);
+    actWaits.set(id, { resolve, timer });
+    window.parent.postMessage({ hologramFrame: 1, type: "act", id, name, input }, location.origin);
+  });
+}
+const frameWaits = new Map(); // id -> { resolve, type }
+function askFrame(type, body) {
+  const id = `bridge-${++frameAsks}`;
+  return new Promise((resolve) => { frameWaits.set(id, { resolve, type }); window.parent.postMessage({ hologramFrame: 1, type, id, ...body }, location.origin); });
+}
+/** Every card still waiting is taken away and answered no: the bridge left, or the page let it go. */
+function dropFrameAsks() {
+  for (const [id, w] of frameWaits) { frameWaits.delete(id); window.parent.postMessage({ hologramFrame: 1, type: w.type, id, done: true }, location.origin); w.resolve({ ok: false }); }
+}
+const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
+/** What a call does, as text for the person: a command as written, else its arguments; at most 300 characters. */
+const callSummary = (call) => String(typeof call?.args?.command === "string" ? call.args.command : JSON.stringify(call?.args ?? {})).slice(0, 300);
+async function connectBridge(port) {
+  // The agent works in a chat's project. With none open, the one used last is opened for it; with none at all the
+  // person is told to start a chat, in words the frame shows.
+  if (!state.open) {
+    const last = remembered().find((p) => !p.agent);
+    if (!last) throw Object.assign(new Error("Start a chat first: an agent works in a chat's project, and there is none yet."), { code: "bridge.agent" });
+    await choose(last.id);
+    if (!state.open) throw Object.assign(new Error(`The project ${readableName(last)} did not open, so there is nothing for an agent to work in.`), { code: "bridge.agent" });
+  }
+  bridge ??= (() => {
+    const link = bridgeLink({ kernels: state.h.kernels, tools: () => state.open?.ai?.tools ?? null, skill: () => state.toolchain?.skill?.().catch(() => null) ?? null });
+    link.onState((s) => {
+      if (s.at !== "pairing" && s.at !== "paired") dropFrameAsks();
+      window.parent.postMessage({ hologramFrame: 1, type: "bridge", at: s.at, ...(s.allowed ? { allowed: s.allowed } : {}), ...(s.reason ? { reason: String(s.reason).slice(0, 200) } : {}) }, location.origin);
+    });
+    return link;
+  })();
+  await bridge.connect(port, {
+    approve: async (fp) => {
+      const answer = await askFrame("pair", { name: "An agent on this computer", fingerprint: String(fp) });
+      // Control and "without asking" are only ever the person's ticks on that card; anything else is no.
+      return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed, controls: answer.controls === true, unasked: answer.unasked === true } : null;
+    },
+    confirm: async (fp, call) => (await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSummary(call) })).ok === true,
+  });
+}
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
+  // The person's answer on the frame's card, for the one card it names.
+  if (event.data.type === "paired" || event.data.type === "confirmed") {
+    const w = frameWaits.get(event.data.id);
+    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, allowed: event.data.allowed, controls: event.data.controls === true, unasked: event.data.unasked === true }); }
+    return;
+  }
+  if (event.data.type === "acts") { frameActs = event.data.version === 1; return; }
+  // The frame's answer to one act Q's session decided (agent-frame-tools.mjs).
+  if (event.data.type === "acted") {
+    const w = actWaits.get(event.data.id);
+    if (w) { actWaits.delete(event.data.id); clearTimeout(w.timer); w.resolve(event.data.ok === true ? { ok: true, result: event.data.result ?? null } : { ok: false, error: String(event.data.error ?? "refused") }); }
+    return;
+  }
+  // The frame's "Connect an agent" (a port on this computer) and its "Disconnect".
+  if (event.data.type === "connect") {
+    if (event.data.on === false) { bridge?.close(); return; }
+    const port = Number(event.data.port ?? 7358);
+    connectBridge(port).catch((error) => window.parent.postMessage({ hologramFrame: 1, type: "bridge", at: "unreachable", reason: String(error?.message ?? error).slice(0, 200) }, location.origin));
+    return;
+  }
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
   // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
   // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
   if (event.data.type === "keys") { $("customize").click(); return; }
   // Q's mark pressed in the frame: the person's own press, so the panel presses its microphone button as they would.
+  // How far the frame's own controls float over the top of this chat, in CSS pixels: the thread fades out under them
+  // (agents-panel.css, phones). A number from 0 to 200 only.
+  if (event.data.type === "over") {
+    const top = Number(event.data.top);
+    if (Number.isFinite(top) && top >= 0 && top <= 200) { overTop = `${Math.round(top)}px`; showPhone(); }
+    return;
+  }
+  // The frame's size class: on a phone this page draws its floating header and the chat its phone look.
+  if (event.data.type === "phone") { phone = event.data.on === true; showPhone(); return; }
+  // How many chats are unread, from the rows this page posts: the back button's badge, drawn only above 0.
+  if (event.data.type === "unread") {
+    const n = Number(event.data.count), badge = $("ph-unread");
+    const shown = Number.isInteger(n) && n > 0;
+    badge.hidden = !shown; badge.textContent = shown ? (n > 99 ? "99+" : String(n)) : "";
+    return;
+  }
   if (event.data.type === "talk") { post({ type: "talk" }); return; }
-  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); return; }
+  if (event.data.type === "home") {
+    atHome = event.data.on === true;
+    document.documentElement.classList.toggle("athome", atHome); // the phone's floating header is not drawn on Home
+    // Going Home closes the voice's card, as Not now does; nothing else in the chat is touched.
+    if (atHome) post({ type: "dismiss" });
+    $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); retell(); return;
+  }
   if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
@@ -141,6 +279,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
     if (box) { box.value = event.data.text.slice(0, 600); box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); }
+    retell();
     return;
   }
   // The page in view beside the chat: named on a chip over the box, which puts the ask about it in the box when
@@ -366,9 +505,10 @@ async function projectFor(id, firstWords) {
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
-    wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    // In the frame, its tabs and Browser are Q's tools too (agent-frame-tools.mjs), each decided by the tool word first.
+    wrap: (tools, settings) => ((t) => (FRAMED ? withFrameTools(t, { act: frameAct, kernels: h.kernels, offline: () => navigator.onLine === false, ready: () => frameActs }) : t))(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
-      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }),
+      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => [...document.querySelectorAll("iframe.aside-names")].find((one) => one.isConnected) ?? null, open: () => panel.open("web") }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] })),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
@@ -578,14 +718,14 @@ async function review() {
 function shown() {
   const project = state.open;
   // A new chat says nothing at the top; a project's chat is named by its project.
-  $("title").textContent = project ? project.name : "";
+  $("title").textContent = project ? readableName(remembered().find((p) => p.id === project.id) ?? project) : "";
   $("ide").href = project ? `./space.html#new=${project.id}` : "./space.html#new";
   $("new-chat").setAttribute("aria-current", project ? "false" : "true");
   const list = remembered();
   const start = $("start");
-  start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(p.name, p.id)));
+  start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(readableName(p), p.id)));
   start.value = project?.id ?? "";
-  $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
+  $("start-name").textContent = project ? (list.find((p) => p.id === project.id) ? readableName(list.find((p) => p.id === project.id)) : "This project") : "Start from scratch";
   // The person's named agents have their own list above (agents-roster.mjs); a project here is one that is not an agent's.
   agentsList.draw();
   side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
@@ -707,7 +847,7 @@ async function fromPanel(m) {
         // still being opened (its files mirrored, its branch opened): reading it needs no session (conversationsOf).
         state.early = last;
         $("start").value = last;
-        $("title").textContent = remembered().find((p) => p.id === last)?.name ?? "";
+        { const p = remembered().find((x) => x.id === last); $("title").textContent = p ? readableName(p) : ""; }
         library().then(async (h) => {
           const t0 = performance.now();
           const chats = await conversationsOf(h.store, transcriptOf(last)).catch(() => []);
@@ -917,7 +1057,7 @@ $("side-forward").addEventListener("click", () => step(1));
 const find = finder({
   root: $("find"),
   sources: () => ({
-    projects: remembered().map((p) => ({ name: p.name, age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
+    projects: remembered().map((p) => ({ name: readableName(p), age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
     files: async () => {
       if (!state.open) return [];
       const skip = new Set(["node_modules", ".git", ".prism", ".claude", ".agents", "target"]);
@@ -998,7 +1138,7 @@ $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
       ...(remembered().some((p) => p.id === SELF_ID) ? [] : [{ name: "Hologram itself", icon: FOLDER, chosen: false, pick: () => openSelf() }])] },
     // A narrow window has no sidebar: the agents are chosen, and one is made, from here too.
     { title: DESK["agents.title"], options: agentsList.options() },
-    { title: "Projects", options: remembered().filter((p) => !p.agent).map((p) => ({ name: p.name, icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
+    { title: "Projects", options: remembered().filter((p) => !p.agent).map((p) => ({ name: readableName(p), icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
   ],
 }));
 $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));

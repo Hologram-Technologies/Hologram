@@ -159,6 +159,9 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   const asGuest = () => { try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ } };
   $("login-guest").addEventListener("click", () => {
     asGuest();
+    // A name typed before going on as a guest is what Hologram calls them (the frame's greeting), kept on this device only.
+    const typed = String($("login-name")?.value ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+    if (typed) { try { localStorage.setItem("holo.callme", typed); } catch { /* not kept */ } }
     state = { account: account.saved(), signedIn: false };
     menu();
     if (onward) { hide(); openApp(onward); return; }

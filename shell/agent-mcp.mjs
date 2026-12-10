@@ -87,7 +87,7 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
         });
         if (admitted !== "admit") { await reply("result", { id: body.id ?? null, answer: "refused", reason: `bridge ${admitted}` }); return; }
         seen.set(body.nonce, now());
-        if (msg.t === "list") { await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? mcpToolList() }); return; }
+        if (msg.t === "list") { await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? listOf(tools) }); return; }
         if (msg.t === "skill") {
           // Asked like any call: only a paired, admitted frame is answered. The text files of the skill, and the
           // label of its SKILL.md, so the agent can say which skill it was given.
@@ -101,14 +101,17 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
           scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(),
         });
         let answered = out;
-        if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body.tool, args: body.args }) === true) {
+        const yes = out.answer === "ask" && confirm ? await confirm(paired.fp, { tool: body.tool, args: body.args }) === true : null;
+        // The person was asked and said no (or the card went away): the agent is told so, not that the kernel asked.
+        if (yes === false) answered = { answer: "refusedByPerson", reason: "the person said no to this call, so it did not run" };
+        if (yes === true) {
           // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
           [answered] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
             granted: true, live: current.live, signed: true, bound: true,
             scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set([String(body.id)]),
           });
         }
-        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
+        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null, ...(answered.reason ? { reason: answered.reason } : {}) });
       } catch (error) {
         await reply("result", { id: msg?.body?.id ?? null, answer: "refused", reason: String(error?.code ?? "error") }).catch(() => {});
       }
@@ -120,4 +123,10 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
   async function revoke(fp) { const r = await pairings.get(fp); if (r) await pairings.set(fp, { ...r, live: false }); }
 
   return Object.freeze({ attach, revoke });
-}
+}/**
+ * What an agent is shown: every tool the session holds (its own, the machine's, the frame's, the Browser's), in MCP's
+ * form, so Q is the one door to each; the fixed table only where the tools cannot list themselves.
+ */
+const listOf = (tools) => (typeof tools.list === "function" ? tools.list().map((t) => ({ name: t.name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: tools.effectOf?.(t.name) === "read", openWorldHint: tools.effectOf?.(t.name) === "network" } })) : mcpToolList());
+
+

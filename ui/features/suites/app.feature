@@ -227,9 +227,9 @@ Feature: app
     And prism-code build replays an acceptance vector answered with that text
 
   @UI-30 @build
-  Scenario: What Home shows at a window's size is decided by its model: the card's middle at the golden section in a tall window and lower in a short one, the dial and the greeting smaller together in one proportion as the window narrows or shortens, then the dial gone (on a phone the round button goes first and the day's ring always shows), then the round buttons and the greeting, and at every size tried nothing drawn over or under the card overlaps it or leaves the window
+  Scenario: What Home shows at a window's size is decided by its model: the room left above and below the group shared by the golden section, less above and more below, the dial and the greeting smaller together in one proportion as the window narrows or shortens, then the dial gone (on a phone the round button goes first and the day's ring always shows), then the round buttons and the greeting, and at every size tried nothing drawn over or under the card overlaps it or leaves the window
     Given the model in app/src/QFit.lex.tex
-    When prism-code check has Lean's kernel prove its 13 theorems
+    When prism-code check has Lean's kernel prove its 14 theorems
     Then the fit word's answer is the model's numbers
     And prism-code build replays an ask answered with the model's numbers
 
