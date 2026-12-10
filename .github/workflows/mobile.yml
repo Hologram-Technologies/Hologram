@@ -1,8 +1,10 @@
 # Hologram on phones (docs/prompts/TAURI-GPUI-PROMPT.md, step 2c): the same Rust core as the desktop app
 # (desktop-tauri/src-tauri, src/lib.rs `run`), the same certified crates and the same shell release, built for Android and
 # iOS. Android: Tauri's own project is made on the runner (`tauri android init`) and a debug APK built for arm64 phones
-# and x86_64 emulators, kept as the run's artifacts. iOS: the core is built for iPhones; an app bundle needs a signing
-# team, which is not configured, so none is built.
+# and x86_64 emulators, kept as the run's artifacts, and the x86_64 one run on an emulator to record what the webview
+# gives the page (desktop-tauri/phone-probe.mjs). iOS: the core is built for iPhones; an app bundle for a phone
+# needs a signing team, which is not configured, so none is built; a debug app for the simulator needs none, and is run
+# there with the same probe.
 name: mobile
 
 on:
@@ -139,6 +141,103 @@ jobs:
           name: hologram-android
           path: desktop-tauri/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+      # The Gradle project is made on this runner and is not in the tree: its build files, for the emulator job to read
+      # minSdk and targetSdk from.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hologram-android-gradle
+          path: |
+            desktop-tauri/src-tauri/gen/android/**/build.gradle.kts
+            desktop-tauri/src-tauri/gen/android/**/tauri.properties
+          if-no-files-found: error
+
+  # The debug APK above, run: an x86_64 Android emulator on this runner's KVM boots a pinned system image, adb installs
+  # the APK and starts it, and phone-probe.mjs asks the page the app opened, through the debug webview's DevTools
+  # socket forwarded by adb, what the webview gives it. Nothing in the app is changed for this. GPU and memory answers
+  # are an emulator's, not a phone's. One job per device: the oldest Android the app claims (minSdk 24), the one it
+  # targets (36), two between, and a tablet; each must open the release and do what the proved door word says.
+  android-emulator:
+    name: android, the app on ${{ matrix.device }}
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # A device whose known defect is written here still runs, is still red in the phones table, and does not fail
+    # the workflow; take the line out when the defect is fixed.
+    continue-on-error: ${{ matrix.known != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Android 7 (API 24, the app's minSdk) is not here: its x86_64 image did not finish booting in 43 minutes
+          # on a hosted runner (run 48288148364), so the floor itself is not measured.
+          # Android 10's image keeps the webview it shipped with, Chrome 74, which cannot parse the shell (optional
+          # chaining needs Chrome 80): a phone that never updates Android System WebView gets the same. There the
+          # shell shows its update page (shell/old-webview.js), and this device must show it.
+          - { device: android-10-phone, api: "29", profile: pixel_6, update: "1" }
+          - { device: android-14-phone, api: "34", profile: pixel_6 }
+          - { device: android-14-tablet, api: "34", profile: pixel_tablet }
+          - { device: android-16-phone, api: "36", profile: pixel_6 }
+    env:
+      # The system image, pinned by API level, target and ABI; the revision the SDK gave is written to the summary.
+      API_LEVEL: ${{ matrix.api }}
+      TARGET: google_apis
+      ARCH: x86_64
+      PROFILE: ${{ matrix.profile }}
+      # Set where the webview is too old for the shell: the probe then requires the update page (phone-probe.mjs).
+      HOLOGRAM_UPDATE_PAGE: ${{ matrix.update }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-android
+          path: apk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-android-gradle
+          path: gradle
+      # The emulator needs /dev/kvm, which the hosted runner has but does not open to the runner's user.
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          find apk gradle -type f | sort
+      - name: Boot, install, start, ask
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: ${{ env.TARGET }}
+          arch: ${{ env.ARCH }}
+          profile: ${{ env.PROFILE }}
+          ram-size: 4096M
+          disk-size: 6000M
+          force-avd-creation: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          # Each line is its own shell: the probe's exit says whether the page was the release's; the planted run must
+          # be refused (a wrong address is not found), or the check could not fail.
+          # The pause lets the emulator's own apps settle after boot (the launcher answered "not responding" without it).
+          script: |
+            sleep 45
+            HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node desktop-tauri/phone-probe.mjs --apk apk --gradle gradle --out android-probe
+            node desktop-tauri/phone-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
+      - name: The answers
+        if: always()
+        run: |
+          if [ -f android-probe/summary.md ]; then cat android-probe/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "### ${{ matrix.device }}: no answers were written" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: hologram-probe-${{ matrix.device }}
+          path: android-probe
+          if-no-files-found: warn
 
   ios:
     name: ios, the core
@@ -172,10 +271,177 @@ jobs:
           cargo build --release --locked --lib --target aarch64-apple-ios-sim
           ls -l target/aarch64-apple-ios/release/libhologram_desktop_lib.a | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # The same probe on Apple's simulators: Tauri's own Xcode project made on the runner (`tauri ios init`), a debug app
+  # built once for the simulator (no signing team: a simulator build needs none, and nothing here could install on a
+  # phone), then one job per device: installed and started with simctl, its WKWebView (inspectable in a debug build)
+  # read through ios_webkit_debug_proxy. GPU and memory answers are a simulator's, on the Mac's own GPU and memory.
+  ios-simulator-app:
+    name: ios, the app for the simulator
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop-tauri/src-tauri
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The shell release
+        run: |
+          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rust, pinned, with the simulator's target
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Restore the Tauri CLI
+        id: cli
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      - name: Build the Tauri CLI, pinned
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: Save the Tauri CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      # Xcode's project is generated by XcodeGen, from Homebrew; its version and Xcode's go to the summary.
+      - name: XcodeGen
+        run: |
+          brew install xcodegen
+          echo "- $(xcodebuild -version | tr '\n' ' '); xcodegen $(xcodegen --version 2>&1 | tail -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: iOS's project
+        run: |
+          echo "$HOME/.tauri-cli/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.tauri-cli/bin:$PATH"
+          cargo-tauri ios init --ci
+      - name: The app, for the simulator
+        run: |
+          export PATH="$HOME/.tauri-cli/bin:$PATH"
+          cargo-tauri ios build --debug --target aarch64-sim --ci
+          app=$(find gen/apple -name '*.app' -maxdepth 5 -type d | head -1)
+          test -n "$app"
+          echo "app: $app" | tee -a "$GITHUB_STEP_SUMMARY"
+          # A tar keeps the app's executable bit, which an artifact alone loses.
+          tar -C "$(dirname "$app")" -cf ../../hologram-ios-sim.tar "$(basename "$app")"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hologram-ios-sim-app
+          path: hologram-ios-sim.tar
+          if-no-files-found: error
+
+  ios-simulator:
+    name: ios, the app on ${{ matrix.device }}
+    needs: ios-simulator-app
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: ios-newest-iphone, family: iPhone, which: newest }
+          - { device: ios-oldest-iphone, family: iPhone, which: oldest }
+          - { device: ios-newest-ipad, family: iPad, which: newest }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-ios-sim-app
+          path: ios-app
+      - name: The inspector proxy
+        run: |
+          brew install ios-webkit-debug-proxy
+          tar -C ios-app -xf ios-app/hologram-ios-sim.tar
+          ls ios-app
+      # The oldest or newest iOS runtime on this runner that the app accepts (its MinimumOSVersion), and a device of the
+      # family on it.
+      - name: Boot the simulator
+        id: sim
+        run: |
+          app=$(find ios-app -maxdepth 1 -name '*.app' -type d | head -1)
+          min=$(plutil -extract MinimumOSVersion raw -o - "$app/Info.plist")
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          udid=$(xcrun simctl list devices available -j | MIN="$min" FAMILY="${{ matrix.family }}" WHICH="${{ matrix.which }}" node -e '
+            const all = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+            const v = (r) => (r.match(/iOS-([\d-]+)/)?.[1] ?? "0").split("-").map(Number);
+            const ge = (a, b) => { for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0); } return true; };
+            const min = process.env.MIN.split(".").map(Number);
+            let rs = Object.keys(all).filter((r) => /SimRuntime\.iOS-/.test(r) && ge(v(r), min) && all[r].some((d) => d.name.startsWith(process.env.FAMILY)));
+            rs.sort((a, b) => (ge(v(a), v(b)) ? 1 : -1));
+            const r = process.env.WHICH === "oldest" ? rs[0] : rs.at(-1);
+            const d = r && all[r].filter((d) => d.name.startsWith(process.env.FAMILY)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })).at(-1);
+            console.error("runtimes the app accepts: " + rs.join(", ") + "; chosen: " + r + " " + (d && d.name));
+            if (d) console.log(d.udid);')
+          test -n "$udid"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Ask
+        run: |
+          sock=""
+          for i in $(seq 1 30); do sock=$(lsof -aUc launchd_sim 2>/dev/null | awk '$NF ~ /webinspectord_sim\.socket/ {print $NF; exit}'); [ -n "$sock" ] && break; sleep 2; done
+          echo "inspector socket: ${sock:-none}"
+          test -n "$sock"
+          ios_webkit_debug_proxy -s "unix:$sock" -F > ios-proxy.log 2>&1 &
+          sleep 3
+          node desktop-tauri/phone-probe.mjs --ios --app "${{ steps.sim.outputs.app }}" --udid "${{ steps.sim.outputs.udid }}" --out ios-probe
+          node desktop-tauri/phone-probe.mjs --ios --planted --expect hologram://hologram.invalid/ --out ios-probe-planted
+      - name: The answers
+        if: always()
+        run: |
+          if [ -f ios-probe/summary.md ]; then cat ios-probe/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "### ${{ matrix.device }}: no answers were written" >> "$GITHUB_STEP_SUMMARY"; fi
+          mkdir -p ios-probe; cp ios-proxy.log ios-probe/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: hologram-probe-${{ matrix.device }}
+          path: ios-probe
+          if-no-files-found: warn
+
+  # Every device in one table, each record named by the κ of its inputs (the app's bytes, the probe's, the word's
+  # model, the device). A device with no record is said as such.
+  phones:
+    name: phones, every device
+    needs: [plan, android-emulator, ios-simulator]
+    if: ${{ always() && needs.plan.outputs.skip != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: hologram-probe-*
+          path: probes
+      - name: The table
+        run: node desktop-tauri/phones-table.mjs probes | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The mark of a whole pass on these inputs, every build and every device among them: any later run on the same
+  # inputs, a re-push, a rebased head, main after a squash merge, finds it (plan) and runs nothing.
   mark:
     name: mark the whole build
-    needs: [plan, android, ios]
-    if: ${{ needs.android.result == 'success' && needs.ios.result == 'success' }}
+    needs: [plan, android, android-emulator, ios, ios-simulator-app, ios-simulator]
+    if: ${{ needs.android.result == 'success' && needs.android-emulator.result == 'success' && needs.ios.result == 'success' && needs.ios-simulator-app.result == 'success' && needs.ios-simulator.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
