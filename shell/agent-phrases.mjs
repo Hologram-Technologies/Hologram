@@ -56,7 +56,13 @@ export function phraseRecord(words, action) {
 export function phraseBook(taught = []) {
   const entries = [];
   for (const [words, action] of Object.entries(FIXED)) entries.push({ words, action });
-  for (const record of taught) entries.push({ words: exactOf(record.words), action: record.action });
+  // Stored records are checked as teaching checks them: one it would refuse (an old or damaged file) is left out and
+  // counted, never used, and never stops the book from answering.
+  let refused = 0;
+  const kept = [];
+  for (const record of Array.isArray(taught) ? taught : []) {
+    try { const ok = phraseRecord(record?.words, record?.action); kept.push(ok); entries.push({ words: ok.words, action: ok.action }); } catch { refused += 1; }
+  }
   return Object.freeze({
     match(text) {
       const spaced = String(text ?? "").replace(/\s+/g, " ").trim().replace(/[.!?]$/, "").trim();
@@ -67,6 +73,7 @@ export function phraseBook(taught = []) {
       if (found.length !== 1) return null;
       return { phrase: exact, action: found[0], call: callOf(found[0]) };
     },
-    taught: () => taught.slice(),
+    taught: () => kept.slice(),
+    refused: () => refused,
   });
 }

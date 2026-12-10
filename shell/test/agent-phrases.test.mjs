@@ -125,3 +125,23 @@ test("two phrase runs in one chat have different call ids; a host-like word (rea
   assert.equal(r.calls[0].answer, "refuse");
   assert.deepEqual(k.opened, []);
 });
+
+test("stored records are checked as teaching checks them: a bad one is left out and counted, and the book never throws", () => {
+  const book = phraseBook([
+    { kind: "phrase", words: "my site", action: { verb: "open", url: "http://example.org/" } },
+    { kind: "phrase", words: "", action: { verb: "read" } },
+    { kind: "phrase", words: "boom", action: null },
+    { kind: "phrase", words: "fill it", action: { verb: "type" } },
+    { kind: "phrase", words: "read this page", action: { verb: "snapshot" } },
+    { kind: "phrase", words: "the news", action: { verb: "open", url: "https://news.ycombinator.com/" } },
+    null,
+  ]);
+  assert.equal(book.refused(), 6);
+  assert.equal(book.taught().length, 1);
+  assert.equal(book.match("my site"), null);
+  assert.equal(book.match(""), null);
+  assert.equal(book.match("read this page")?.call.name, "web.read", "the fixed phrase still works");
+  assert.equal(book.match("the news")?.call.input.url, "https://news.ycombinator.com/");
+  assert.doesNotThrow(() => book.match("anything at all"));
+  assert.equal(phraseBook("not a list").refused(), 0);
+});

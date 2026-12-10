@@ -473,7 +473,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     return { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed, consent: new Set() };
   }
   async function run(goal, options = {}) {
-    const matched = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true ? settings.phrases?.()?.match(goal) ?? null : null;
+    const matched = runs === 0 && !options.resume && typeof goal === "string" && settings.browserInView?.() === true ? (await settings.phrases?.())?.match(goal) ?? null : null;
     if (matched?.call) return phraseRun(goal, matched, options);
     runs += 1;
     try { return await runModel(goal, options); } finally { runs -= 1; }
