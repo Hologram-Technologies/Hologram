@@ -270,13 +270,78 @@ function pathOf(node) {
 const target = (event) => event.composedPath().find((n) => n.nodeType === 1) ?? event.target;
 document.addEventListener("click", (event) => {
   const el = target(event);
-  if (layer.contains(el)) { event.preventDefault(); act({ kind: "point", x: event.clientX, y: event.clientY }); return; }
+  if (layer.contains(el) || dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; return; }
   const field = el.closest?.("input, textarea, select, [contenteditable]");
   if (!field || el.type === "checkbox" || el.type === "radio" || el.type === "submit" || el.type === "button") event.preventDefault();
   const path = pathOf(el);
   if (path !== null) act({ kind: "click", path });
 }, true);
 document.addEventListener("submit", (event) => event.preventDefault(), true);
+
+// ---- the pointer, wheel and keys, as the engine's own: a picture (a WebGL scene, a video, a frame) takes them all; on
+// the page's own text a press and release stays a click on its node, and a press that moves becomes a drag. Inputs go
+// in order, one request at a time; moves waiting behind a request are folded into the newest one.
+const inputs = [];
+let pumping = false;
+function input(e) {
+  const last = inputs[inputs.length - 1];
+  if (e.type === "move" && last?.type === "move") inputs[inputs.length - 1] = e;
+  else if (e.type === "wheel" && last?.type === "wheel" && last.x === e.x && last.y === e.y) { last.dx += e.dx; last.dy += e.dy; }
+  else inputs.push(e);
+  if (pumping) return;
+  pumping = true;
+  (async () => { while (inputs.length) await act({ kind: "input", list: inputs.splice(0) }); pumping = false; })();
+}
+let pressed = null; // { x, y, button, picture, sent }
+let dragged = false;
+let pictureFocus = false;
+const onPicture = (event) => layer.contains(target(event));
+const fieldFocused = () => !!document.activeElement?.closest?.("input, textarea, select, [contenteditable]");
+const canScroll = () => document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1;
+document.addEventListener("pointerdown", (event) => {
+  const picture = onPicture(event);
+  pictureFocus = picture;
+  pressed = { x: event.clientX, y: event.clientY, button: event.button, picture, sent: picture };
+  if (picture) { event.preventDefault(); try { target(event).setPointerCapture(event.pointerId); } catch {} input({ type: "move", x: event.clientX, y: event.clientY }); input({ type: "down", x: event.clientX, y: event.clientY, button: event.button }); }
+}, true);
+document.addEventListener("pointermove", (event) => {
+  if (pressed && !pressed.sent && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 4 && !fieldFocused()) {
+    // A press on the page's own nodes that moves: a drag (a 3D page turned by dragging over its HTML, a slider).
+    pressed.sent = true; dragged = true;
+    getSelection()?.removeAllRanges();
+    input({ type: "move", x: pressed.x, y: pressed.y }); input({ type: "down", x: pressed.x, y: pressed.y, button: pressed.button });
+  }
+  if (pressed?.sent || onPicture(event)) { if (pressed?.sent) event.preventDefault(); input({ type: "move", x: event.clientX, y: event.clientY }); }
+}, true);
+const release = (event) => {
+  if (pressed?.sent) input({ type: "up", x: event.clientX, y: event.clientY, button: pressed.button });
+  pressed = null;
+};
+document.addEventListener("pointerup", release, true);
+document.addEventListener("pointercancel", release, true);
+document.addEventListener("contextmenu", (event) => { if (onPicture(event)) event.preventDefault(); }, true);
+document.addEventListener("dragstart", (event) => { if (pressed?.sent) event.preventDefault(); }, true);
+addEventListener("wheel", (event) => {
+  // Over a picture, or on a page that does not scroll, the wheel is the page's own (zooming a scene, turning a view).
+  if (!onPicture(event) && canScroll()) return;
+  event.preventDefault();
+  const k = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+  input({ type: "wheel", x: event.clientX, y: event.clientY, dx: event.deltaX * k, dy: event.deltaY * k });
+}, { passive: false, capture: true });
+const KEYS_KEPT = new Set(["Enter", "Escape", "Tab"]);
+for (const type of ["keydown", "keyup"]) addEventListener(type, (event) => {
+  if (fieldFocused() || KEYS_KEPT.has(event.key) || event.ctrlKey || event.metaKey) return;
+  // Keys go to the engine when the person last pressed on a picture, or when the page itself does not scroll.
+  if (!pictureFocus && canScroll()) return;
+  event.preventDefault();
+  if (event.repeat) return; // the engine repeats a held key itself
+  input({ type, key: event.key === " " ? "Space" : event.key });
+}, true);
+// Keys still down when the view loses focus are let go in the engine too.
+const keysDown = new Set();
+addEventListener("keydown", (event) => { if (!fieldFocused()) keysDown.add(event.key === " " ? "Space" : event.key); }, true);
+addEventListener("keyup", (event) => keysDown.delete(event.key === " " ? "Space" : event.key), true);
+addEventListener("blur", () => { for (const k of keysDown) input({ type: "keyup", key: k }); keysDown.clear(); });
 let filling = null;
 document.addEventListener("input", (event) => {
   const el = target(event);

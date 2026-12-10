@@ -147,6 +147,12 @@ let density = 1; // the viewer's own pixels per CSS pixel: picture regions are r
 // dropped, so the loop always takes the newest picture.
 const decoders = Array.from({ length: 3 }, () => ({ worker: new Worker(new URL("./mirror-decode.mjs", import.meta.url)), busy: false }));
 let waiting = null;
+// A fourth worker decodes the sharp still reads, so a large picture never holds up the tile loop.
+const sharpWorker = new Worker(new URL("./mirror-decode.mjs", import.meta.url));
+const sharpWaiting = new Map();
+let sharpId = 0;
+sharpWorker.on("message", (m) => { const p = sharpWaiting.get(m.id); sharpWaiting.delete(m.id); if (!p) return; if (m.error) p.no(new Error(m.error)); else p.ok({ width: m.width, height: m.height, pixels: m.pixels }); });
+function sharpPixels(png) { const id = (sharpId += 1); return new Promise((ok, no) => { sharpWaiting.set(id, { ok, no }); sharpWorker.postMessage({ id, png }); }); }
 function decode(png, seq) {
   const d = decoders.find((x) => !x.busy);
   if (!d) { waiting = { png, seq }; return; }
@@ -195,13 +201,22 @@ const tiles = mirrorTiles({
     await startCast();
     if (!screenFrame || screenTaken === screenFrame.seq) return null;
     screenTaken = screenFrame.seq;
-    const css = page.viewportSize()?.width ?? screenFrame.width;
-    return { ...screenFrame, scale: screenFrame.width / css };
+    const size = page.viewportSize() ?? { width: screenFrame.width, height: screenFrame.height };
+    const scale = screenFrame.width / size.width;
+    // A frame not of the page's present size (the cast began before a resize, or the engine shrank it): the cast starts
+    // again at the present size, and the frame is not used.
+    if (scale < 0.95 || Math.abs(screenFrame.height / size.height - scale) > 0.02) {
+      stat.castRestarts = (stat.castRestarts ?? 0) + 1;
+      screenFrame = null; casting = false;
+      await cdp?.send("Page.stopScreencast").catch(() => {});
+      return null;
+    }
+    return { ...screenFrame, scale };
   },
   regionsOf: () => page.evaluate(() => (window.__holoRegions ? window.__holoRegions() : [])),
   // Straight from the engine's compositor, encoded for speed; a PNG is lossless, so every pixel is the one drawn.
   density: () => density,
-  shoot: async (clip, at = density) => { cdp ??= await context.newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: at }, optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false }); return Buffer.from(data, "base64"); },
+  shoot: async (clip, at = density) => { cdp ??= await context.newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: at }, optimizeForSpeed: true, fromSurface: true, captureBeyondViewport: false }); return sharpPixels(data); },
   tell: tellTiles,
 });
 (async function tileLoop() {
@@ -272,10 +287,23 @@ async function act(a) {
     case "forward": return page.goForward({ waitUntil: "commit" }).catch(() => null);
     case "scroll": return page.evaluate(([x, y]) => scrollTo(x, y), [Number(a.x) || 0, Number(a.y) || 0]);
     case "key": return page.keyboard.press(String(a.key));
-    case "size": casting = false; cdp?.send("Page.stopScreencast").catch(() => {}); return page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) });
+    case "size": casting = true; screenFrame = null; await cdp?.send("Page.stopScreencast").catch(() => {}); await page.setViewportSize({ width: Math.max(320, Math.min(3840, a.w | 0)), height: Math.max(240, Math.min(2160, a.h | 0)) }); casting = false; return null;
     case "click": { const el = await element(a.path); if (!el) return null; return el.click({ timeout: 3000 }).catch(() => el.evaluate((e) => e.click())); }
     case "screen": { stat.screenHz = Number(a.hz) || 0; const moved = await startEngine(stat.screenHz); stat.engineHz = engineHz; if (moved) { tiles.reset(); setTimeout(() => look(true), 300); } return null; }
     case "point": return page.mouse.click(Number(a.x) || 0, Number(a.y) || 0);
+    case "input": {
+      // The person's pointer, wheel and keys, in the order given, as the engine's own input.
+      const buttons = ["left", "middle", "right"];
+      for (const e of Array.isArray(a.list) ? a.list.slice(0, 200) : []) {
+        const x = Number(e.x) || 0, y = Number(e.y) || 0;
+        if (e.type === "move") await page.mouse.move(x, y);
+        else if (e.type === "down") await page.mouse.down({ button: buttons[e.button] ?? "left" });
+        else if (e.type === "up") await page.mouse.up({ button: buttons[e.button] ?? "left" });
+        else if (e.type === "wheel") { await page.mouse.move(x, y); await page.mouse.wheel(Number(e.dx) || 0, Number(e.dy) || 0); }
+        else if ((e.type === "keydown" || e.type === "keyup") && typeof e.key === "string" && e.key.length < 24) await page.keyboard[e.type === "keydown" ? "down" : "up"](e.key).catch(() => {});
+      }
+      return null;
+    }
     case "tiles-reset": { tiles.reset(); for (const v of viewers) { v.tileNames?.clear(); if (v.have) v.have.tiles = null; } return null; }
     case "fill": { const el = await element(a.path); if (!el) return null; return el.fill(String(a.value ?? ""), { timeout: 3000 }).catch(() => null); }
     default: throw Object.assign(new Error("not an act"), { status: 400 });

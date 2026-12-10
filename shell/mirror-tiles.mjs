@@ -105,7 +105,9 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
       // The names this viewer holds, most recently used last, fewer than the 4096 its store keeps, so a name sent alone
       // is one the view still has.
       v.tileNames ??= new Map();
-      const record = state.sender.record(frame, (name) => v.tileNames.has(name) || mayHold(v.have?.tiles, name));
+      // The device's summary of tiles kept from before is used for a picture's first frame only: after that the view's
+      // store turns over and the summary no longer says what it holds, while the names sent since do.
+      const record = state.sender.record(frame, (name) => v.tileNames.has(name) || (frame.seq === 0 && mayHold(v.have?.tiles, name)));
       for (const e of frame.entries) { v.tileNames.delete(e.name); v.tileNames.set(e.name, true); }
       while (v.tileNames.size > SURE_HELD) v.tileNames.delete(v.tileNames.keys().next().value);
       stat.tiles += frame.entries.length; stat.sentBytes += record.length;
@@ -136,16 +138,22 @@ export function mirrorTiles({ regionsOf, cast, shoot, tell, density = () => 1 })
         send(viewers, r, seen, k);
         const s = regions.get(r.id); s.seen = seen; s.sharp = k >= sharp; s.moved = performance.now();
       } else if (state && !state.sharp && performance.now() - (state.moved ?? 0) >= STILL_MS) {
-        const t1 = performance.now();
-        let shot;
-        try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp)); } catch { continue; }
-        stat.shootMs = performance.now() - t1; stat.sharpShots += 1;
-        send(viewers, r, shot, sharp);
-        regions.get(r.id).sharp = true;
+        // The sharp read runs beside the loop (taken and decoded off this thread), so moving regions keep their pace;
+        // if the region moves again before it is ready, it is dropped unsent: a picture already gone is not sent.
+        if (state.shooting) continue;
+        const t1 = performance.now(), movedAt = state.moved;
+        state.shooting = Promise.resolve(shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp)).then((got) => {
+          const shot = got.pixels ? got : pngPixels(got);
+          stat.shootMs = performance.now() - t1; stat.sharpShots += 1;
+          const now = regions.get(r.id);
+          if (now !== state || now.moved !== movedAt) { stat.sharpDropped = (stat.sharpDropped ?? 0) + 1; return; }
+          send(viewers, r, shot, sharp);
+          state.sharp = true;
+        }).catch(() => {}).finally(() => { state.shooting = null; });
       } else if (!state && !screen) {
         // A region first seen while the screen is still: read it once at full density.
         let shot;
-        try { shot = pngPixels(await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp)); } catch { continue; }
+        try { const got = await shoot({ x: r.x, y: r.y, width: r.w, height: r.h }, sharp); shot = got.pixels ? got : pngPixels(got); } catch { continue; }
         send(viewers, r, shot, sharp);
         regions.get(r.id).sharp = true;
       }
