@@ -119,9 +119,13 @@ test("window-frame.html: Hologram's window frame holds only the site's own pages
   const { directives: d } = policyOf(await text("window-frame.html"));
   // The frame is the site's own module, its kernel worker (blob: is the Trusted Types policy's script address for a
   // worker made from held bytes) and the kernels it compiles ('wasm-unsafe-eval'). Every page it holds is a page of
-  // the site: a web page is shown by the page it holds (agents.html), under that page's own policy, never here.
+  // the site, but one: Messenger's page, at its own origin and only there (window-frame-messenger.mjs), in the app's
+  // scheme, its http form and the development server. A web page is shown by the page it holds (agents.html), under
+  // that page's own policy, never here.
   assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
-  assert.deepEqual(d["frame-src"], ["'self'"]);
+  const { MESSENGER_KAPPA: k } = await import("../window-frame-messenger.mjs");
+  // Its one address, path and all, so a link pressed in the page cannot take the frame anywhere else.
+  assert.deepEqual(d["frame-src"], ["'self'", `hologram://page.${k}.localhost/index.html`, `http://hologram.page.${k}.localhost/index.html`, `http://page.${k}.localhost:4173/index.html`]);
   assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
   // The one outside host is the wallpaper's (wallpaper.mjs), for the immersive look: its list and its pictures.
   assert.deepEqual(d["img-src"], ["'self'", "data:", "https://prism-unsplash.trinity-03d.workers.dev"]);

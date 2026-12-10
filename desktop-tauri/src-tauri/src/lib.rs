@@ -132,6 +132,33 @@ fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKi
     window_judge(WindowRequest { scheme: scheme_of(url), origin: origin_of(url, home), kind, device: device_of(device) })
 }
 
+/// The page a host names, when it is one of a page's own origins: page.<κ>.localhost (hologram:// on macOS and Linux)
+/// or hologram.page.<κ>.localhost (its http form on Windows and Android), κ being 52 characters of lowercase base32.
+fn page_of(host: Option<&str>) -> Option<&str> {
+    let host = host?;
+    let rest = host.strip_prefix("hologram.").unwrap_or(host);
+    let kappa = rest.strip_prefix("page.")?.strip_suffix(".localhost")?;
+    (kappa.len() == 52 && kappa.bytes().all(|b| b.is_ascii_lowercase() || (b'2'..=b'7').contains(&b))).then_some(kappa)
+}
+
+/// The release path a request names: a page's own origin reads only its folder, pages/<κ>/; the shell's origin reads
+/// anything but pages/, so a page that shows strangers' words is never served at the shell's origin. None is 404.
+fn scheme_path(host: Option<&str>, url_path: &str) -> Option<String> {
+    let path = Release::path_of(url_path)?;
+    match page_of(host) {
+        Some(kappa) => Some(format!("pages/{kappa}/{path}")),
+        None if host.is_some_and(|h| h.contains("page.")) || path.starts_with("pages/") => None,
+        None => Some(path),
+    }
+}
+
+fn serve_scheme(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, url_path: &str) -> Response<Vec<u8>> {
+    match scheme_path(host, url_path) {
+        Some(path) => serve_release(resolver, &format!("/{path}")),
+        None => serve_release(resolver, "/.."),
+    }
+}
+
 /// A release file as the scheme answers it: its bytes when they are the ones its κ names, else 404 (not in the
 /// release) or 500 (altered), never another file in its place.
 fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
@@ -259,6 +286,7 @@ pub fn run() {
             browser::browser_reload,
             browser::browser_close,
             browser::browser_snapshot,
+            browser::browser_capture,
             browser::browser_act,
             machine::machine_list,
             machine::machine_state,
@@ -288,7 +316,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
-        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
+        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_scheme(&ctx.app_handle().asset_resolver(), request.uri().host(), request.uri().path()))
         .setup(move |app| {
             mark("setup");
             let release = RELEASE.get_or_init(|| {
@@ -389,6 +417,21 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_page_is_served_only_at_its_own_origin_and_never_at_the_shells() {
+        let k = "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca";
+        let page = format!("page.{k}.localhost");
+        let windows = format!("hologram.page.{k}.localhost");
+        assert_eq!(super::scheme_path(Some(&page), "/index.html").as_deref(), Some(format!("pages/{k}/index.html").as_str()));
+        assert_eq!(super::scheme_path(Some(&windows), "/").as_deref(), Some(format!("pages/{k}/index.html").as_str()));
+        assert_eq!(super::scheme_path(Some(&page), "/../agents.html"), None, "no way out of its folder");
+        assert_eq!(super::scheme_path(Some("localhost"), &format!("/pages/{k}/index.html")), None, "never at the shell's origin");
+        assert_eq!(super::scheme_path(Some("hologram.localhost"), "/agents.html").as_deref(), Some("agents.html"));
+        assert_eq!(super::scheme_path(Some("page.short.localhost"), "/index.html"), None, "not a κ");
+        assert_eq!(super::scheme_path(Some(&format!("page.{}.localhost", k.to_uppercase())), "/index.html"), None, "lowercase only");
+        assert_eq!(super::scheme_path(Some(&format!("x.page.{k}.localhost")), "/index.html"), None);
+    }
+
     use super::*;
 
     fn url(s: &str) -> Url {

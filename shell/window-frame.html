@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' blob: https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://prism-unsplash.trinity-03d.workers.dev; connect-src 'self' blob: https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self' hologram://page.awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca.localhost/index.html http://hologram.page.awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca.localhost/index.html http://page.awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca.localhost:4173/index.html; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
@@ -511,12 +511,44 @@
   .bcard small { color: var(--t2); }
   .bcard code { font: 12px/1.5 ui-monospace, monospace; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); max-height: 9em; overflow: auto; }
   .bcard .acts { display: flex; justify-content: flex-end; gap: 8px; }
+  .bcard .ahead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .bcard .ahead .count { flex: none; }
+  .bcard .scope { text-align: right; margin-top: -2px; }
+  /* Settings: the agents this device has paired, one row each. */
+  .agents { display: flex; flex-direction: column; }
+  .agents .agent small { display: block; color: var(--t2); }
+  .agents .agent small.live { display: inline; }
+  .agents .agent .rule { display: flex; align-items: baseline; gap: 8px; }
+  .agents .agent .rule small { display: inline; }
+  .agents .link { background: none; border: 0; padding: 0; color: var(--t2); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .agents .link:hover { color: var(--t); }
+  .agents .agent .fp { font: 13px/1.4 ui-monospace, monospace; letter-spacing: 0.04em; }
+  /* Messenger in place of the chat: its page fills the conversation's place; the chat and home are kept, unseen. */
+  #messenger { display: none; flex: 1 1 auto; width: 100%; height: 100%; border: 0; background: var(--card); }
+  #app.messaging #conv > :not(#messenger) { display: none !important; }
+  #app.messaging #messenger { display: block; }
   .bcard .pick { display: flex; flex-direction: column; gap: 2px; }
   .bcard .opt { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
   .bcard .opt:hover { background: var(--hi); }
   .bcard .opt:has(input:checked) { background: var(--hi); border-color: var(--line); font-weight: 600; }
   .bcard .opt input { margin: 0; width: 16px; height: 16px; accent-color: var(--t); cursor: pointer; }
   .bcard .opt:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+  /* The pairing card: who asks, a short code to compare, three levels each with what it gives, one switch. */
+  .bcard .who { color: var(--t2); margin-top: -4px; }
+  .bcard .code { display: flex; align-items: center; gap: 10px; }
+  .bcard .code .fp { flex: 1 1 auto; font-size: 15px; letter-spacing: 0.06em; text-align: center; }
+  .bcard .link { background: none; border: 0; padding: 0; color: var(--t2); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .bcard .link:hover { color: var(--t); }
+  .bcard .opt:has(.lvl) { min-height: 48px; padding: 6px 10px; }
+  .bcard .opt:has(.lvl input:checked), .bcard .opt:has(input:checked) .lvl { font-weight: normal; }
+  .bcard .lvl { display: flex; flex-direction: column; gap: 1px; }
+  .bcard .lvl b { font-weight: 600; }
+  .bcard .lvl small { font-size: 12px; }
+  .bcard .opt.askrow { border-top: 1px solid var(--line); border-radius: 0; margin-top: 2px; padding-top: 6px; font-weight: normal; background: none; border-color: var(--line) transparent transparent; }
+  .bcard .opt.askrow input { appearance: none; width: 30px; height: 18px; border-radius: 9px; background: var(--line); position: relative; transition: background 0.15s; flex: none; }
+  .bcard .opt.askrow input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--t); transition: transform 0.15s; }
+  .bcard .opt.askrow input:checked { background: var(--blue); }
+  .bcard .opt.askrow input:checked::after { transform: translateX(12px); background: #fff; }
   .pbtn { height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line); background: transparent; color: var(--t); font: inherit; font-weight: 500; cursor: pointer; }
   .pbtn.primary { background: var(--t); color: var(--g0); border-color: transparent; }
   html[data-size="1"] #bridgecards { left: 8px; right: 8px; bottom: calc(var(--safe-b) + 8px); width: auto; }

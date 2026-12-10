@@ -11114,7 +11114,7 @@ var SIDE_SAYS = Object.freeze([
 var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
 var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
 var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
-var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Pair an agent with Q?", "Check that this fingerprint matches the one the agent shows", "See", "Change files", "Run commands", "Allow", "Refuse", "Q's agent asks to do this", "Recents", "Control Linux (type, keys, pointer)", "Run without asking each time", "Q asks to open this page"]);
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Let an agent use Hologram?", "Same code as the agent shows?", "Read", "Write", "Own", "Allow", "Refuse", "Q's agent asks to do this", "Recents", "Everything: files, commands and Linux", "Ask me before each action", "Q asks to open this page", "See the screen and files", "Also change files", "Not now", "Show all", "Allow once", "Always allow", "requests", "Runs without asking", "Asks first", "Always allowed", "Remove"]);
 var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6, "session": 7, "preview": 8, "editor": 9 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 9, "mostThemes": 3 });
 
 // device.mjs
@@ -12888,6 +12888,19 @@ function phoneFeel({ root, list, main, back, close, canBack }) {
   return { drawn: drawnAll };
 }
 
+// window-frame-messenger.mjs
+var MESSENGER_KAPPA = "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca";
+var PATH = "/index.html?framed=rows";
+function messengerAt(shellOrigin, theme = "dark") {
+  const origin = shellOrigin === "hologram://localhost" ? `hologram://page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://hologram.localhost" ? `http://hologram.page.${MESSENGER_KAPPA}.localhost` : shellOrigin === "http://localhost:4173" ? `http://page.${MESSENGER_KAPPA}.localhost:4173` : null;
+  if (!origin) return null;
+  const look = ["light", "dark", "immersive"].includes(theme) ? theme : "dark";
+  return { origin, src: `${origin}${PATH}&theme=${look}` };
+}
+var fromMessenger = (event, frame2, origin) => Boolean(frame2 && origin && event?.source && event.source === frame2.contentWindow && (event.origin === origin || event.origin === "null" && origin.startsWith("hologram://")));
+var messengerTarget = (origin, heardNull) => heardNull && origin?.startsWith("hologram://") ? "*" : origin;
+var MESSENGER_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox";
+
 // window-frame.mjs
 var { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND4, theme: THEME, tone: TONE, size: SIZE2 } = FRAME_CODES;
 var hex3 = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -13004,8 +13017,8 @@ var el = (tag, attrs = {}, ...kids) => {
 };
 var GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 var APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-var ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
-var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps"].map(words);
+var ICON_OF = { Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+var ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Messenger", "Apps"].map(words);
 var SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch = globalThis.navigator?.maxTouchPoints ?? 0, asked = "" } = {}) {
   if (asked === "ios" || asked === "android") return asked;
@@ -13189,6 +13202,10 @@ ${state}`));
       else send(ON.palette);
     } else if (t === "Browser") openKind(KIND4.browser);
     else if (t === "Machines") openKind(KIND4.linux);
+    else if (t === "Messenger") {
+      if (view && view.panelMode === MODE.instead) send(ON.panel);
+      showMessenger(true);
+    }
   }));
   const chatRows = /* @__PURE__ */ new Map();
   const treeRow = (item2, depth) => {
@@ -13240,14 +13257,29 @@ ${state}`));
   };
   let moreAt = null;
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
+  const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
+  let messengerFrame = null, messengerNull = false;
+  const toMessenger = (message) => messengerFrame?.contentWindow?.postMessage(message, messengerTarget(messengerPlace.origin, messengerNull));
+  const showMessenger = (on) => {
+    if (on && messengerPlace && !messengerFrame) {
+      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), sandbox: MESSENGER_SANDBOX, referrerpolicy: "no-referrer", src: messengerPlace.src });
+      messengerFrame.addEventListener("load", () => tellTheme());
+      document.getElementById("conv")?.append(messengerFrame);
+    }
+    const shown2 = Boolean(on && messengerFrame);
+    document.getElementById("app")?.classList.toggle("messaging", shown2);
+    for (const r of entries ?? []) if (r.textContent.trim() === words("Messenger")) r.setAttribute("aria-current", String(shown2));
+  };
   let chose = null, choseAt = 0, rechose = false;
   const tell = (id) => {
+    showMessenger(false);
     chose = id;
     choseAt = performance.now();
     rechose = false;
     q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin);
   };
   const tellTheme = () => {
+    if (messengerFrame && messengerPlace) toMessenger({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) });
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex3(v)])) }, location.origin);
   };
   q?.addEventListener("load", () => {
@@ -13293,7 +13325,8 @@ ${state}`));
     }
   };
   const BRIDGE_AT = { off: "Not connected", connecting: "Connecting", unreachable: "No agent found", pairing: "Waiting for your answer", paired: "Connected", refused: "Refused" };
-  const ALLOWED = [["read", "See"], ["write", "Change files"], ["network", "Run commands"]];
+  const ALLOWED = [["read", "Read"], ["write", "Write"], ["network", "Own"]];
+  const ALLOWED_SAYS = { read: "See the screen and files", write: "Also change files", network: "Everything: files, commands and Linux" };
   const cards = el("div", { id: "bridgecards", "aria-live": "polite" });
   const waiting = /* @__PURE__ */ new Map();
   let bridgeAt = "off";
@@ -13301,6 +13334,30 @@ ${state}`));
   const bridgeBtn = el("button", { type: "button", class: "pbtn", text: words("Connect an agent") });
   bridgeBtn.addEventListener("click", () => post(bridgeAt === "off" || bridgeAt === "unreachable" || bridgeAt === "refused" ? { type: "connect", port: 7358 } : { type: "connect", on: false }));
   const bridgeRow = el("div", { class: "opt" }, el("div", {}, words("Connect an agent"), bridgeState), bridgeBtn);
+  const agentsBox = el("div", { class: "agents" });
+  const askAgents = () => post({ type: "agents" });
+  const group16 = (fp) => (String(fp).match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
+  const ruleWords = (rules2) => (Array.isArray(rules2) ? rules2 : []).slice(0, 8).map((r) => text3(r?.scope, 120) || text3(r?.prefix, 40) || text3(r?.tool, 40)).filter(Boolean);
+  const drawAgents = (list2) => agentsBox.replaceChildren(...list2.slice(0, 16).map((a) => {
+    const fp = text3(a?.fp, 200);
+    const level = ALLOWED.find(([k]) => k === a?.allowed)?.[1];
+    const facts2 = [level ? words(level) : "", words(a?.unasked === true ? "Runs without asking" : "Asks first")].filter(Boolean).join(" \xB7 ");
+    const rules2 = (Array.isArray(a?.rules) ? a.rules : []).slice(0, 16).map((r) => {
+      const words_ = text3(r?.scope, 120) || text3(r?.tool, 40), rid = text3(r?.id, 64);
+      const off = el("button", { type: "button", class: "link", text: words("Remove"), "aria-label": `${words("Remove")}: ${words_}` });
+      off.addEventListener("click", () => {
+        off.disabled = true;
+        post({ type: "unrule", fp, id: rid });
+      });
+      return el("div", { class: "rule" }, el("small", { text: `${words("Always allowed")}: ${words_}` }), rid ? off : null);
+    });
+    const forget = el("button", { type: "button", class: "pbtn", text: words("Disconnect") });
+    forget.addEventListener("click", () => {
+      post({ type: "agentForget", fp });
+      forget.disabled = true;
+    });
+    return el("div", { class: "opt agent" }, el("div", {}, el("code", { class: "fp", text: group16(fp), title: fp }), a?.live === true ? el("small", { class: "live", text: ` \xB7 ${words("Connected")}` }) : null, el("small", { text: facts2 }), ...rules2), forget);
+  }));
   const text3 = (v, most) => typeof v === "string" ? v.slice(0, most) : "";
   const answer = (id, type, body) => {
     const card2 = waiting.get(id);
@@ -13309,6 +13366,27 @@ ${state}`));
     card2.remove();
     post({ type, id, ...body });
   };
+  const stacks = /* @__PURE__ */ new Map();
+  const answerStack = (key, body) => {
+    const s = stacks.get(key);
+    if (!s) return;
+    stacks.delete(key);
+    s.card.remove();
+    for (const id of s.ids) {
+      waiting.delete(id);
+      post({ type: "confirmed", id, ...body });
+    }
+  };
+  const restack = (key) => {
+    const s = stacks.get(key);
+    if (!s) return;
+    if (!s.ids.size) {
+      stacks.delete(key);
+      s.card.remove();
+      return;
+    }
+    s.count.textContent = s.ids.size > 1 ? `${s.ids.size} ${words("requests")}` : "";
+  };
   const bridgeHears = (m) => {
     const id = text3(m.id, 64);
     if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
@@ -13316,48 +13394,114 @@ ${state}`));
       const reason = m.at === "unreachable" || m.at === "refused" ? text3(m.reason, 200) : "";
       bridgeState.textContent = reason || words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` \xB7 ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
       bridgeBtn.textContent = words(m.at === "off" || m.at === "unreachable" || m.at === "refused" ? "Connect an agent" : "Disconnect");
+      askAgents();
+      return;
+    }
+    if (m.type === "agents" && Array.isArray(m.list)) {
+      drawAgents(m.list);
       return;
     }
     if (m.type !== "pair" && m.type !== "confirm" || !id) return;
     if (m.done === true) {
+      const held2 = [...stacks].find(([, s]) => s.ids.has(id));
+      if (held2) {
+        held2[1].ids.delete(id);
+        waiting.delete(id);
+        restack(held2[0]);
+        return;
+      }
       waiting.get(id)?.remove();
       waiting.delete(id);
       return;
     }
     const back = m.type === "pair" ? "paired" : "confirmed";
-    if (waiting.has(id) || waiting.size >= 4) {
+    if (waiting.has(id)) {
+      post({ type: back, id, ok: false });
+      return;
+    }
+    const key = m.type === "confirm" ? `${text3(m.tool, 80)}
+${text3(m.summary, 300)}
+${text3(m.scope, 120)}
+${JSON.stringify(ruleWords(m.always))}
+${m.once === true}` : "";
+    if (m.type === "confirm" && stacks.has(key) && waiting.size < 16) {
+      const s = stacks.get(key);
+      s.ids.add(id);
+      waiting.set(id, s.card);
+      restack(key);
+      return;
+    }
+    if (new Set(waiting.values()).size >= 4 || waiting.size >= 16) {
       post({ type: back, id, ok: false });
       return;
     }
     let allowed = "read";
-    const yes = el("button", { type: "button", class: "pbtn primary" });
-    const named3 = () => {
-      yes.textContent = m.type === "pair" ? `${words("Allow")}: ${words(ALLOWED.find(([a]) => a === allowed)[1])}` : words("Allow");
-    };
-    const choice = m.type === "pair" ? el("div", { class: "pick", role: "radiogroup", "aria-label": words("Pair an agent with Q?") }, ...ALLOWED.map(([a, w]) => {
+    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
+    const no = el("button", { type: "button", class: "pbtn", text: words(m.type === "pair" ? "Not now" : "Refuse") });
+    if (m.type !== "pair") {
+      const said = text3(m.summary, 300), cut = said.indexOf(": ");
+      const head = cut > 0 && cut <= 40 ? said.slice(0, cut) : said || words("Q's agent asks to do this");
+      const what = cut > 0 && cut <= 40 ? said.slice(cut + 2) : "";
+      yes.textContent = words("Allow once");
+      no.textContent = words("Refuse");
+      const count = el("small", { class: "count" });
+      const ids = /* @__PURE__ */ new Set([id]);
+      yes.addEventListener("click", () => answerStack(key, { ok: true, always: false }));
+      no.addEventListener("click", () => answerStack(key, { ok: false, always: false }));
+      const covers = m.once === true ? "" : text3(m.scope, 120) || ruleWords(m.always).join(", ");
+      const always = covers ? el("button", { type: "button", class: "pbtn", text: words("Always allow") }) : null;
+      always?.addEventListener("click", () => answerStack(key, { ok: true, always: true }));
+      const scope2 = always ? el("small", { class: "scope", text: covers }) : null;
+      const card3 = el("div", { class: "bcard", role: "alertdialog", "aria-label": head }, el("div", { class: "ahead" }, el("strong", { text: head }), count), el("small", { text: text3(m.tool, 80) }), what ? el("code", { text: what }) : null, el("div", { class: "acts" }, no, always, yes), scope2);
+      stacks.set(key, { card: card3, ids, count });
+      waiting.set(id, card3);
+      cards.append(card3);
+      yes.focus();
+      return;
+    }
+    const title2 = words("Let an agent use Hologram?");
+    const choice = el("div", { class: "pick", role: "radiogroup", "aria-label": title2 }, ...ALLOWED.map(([a, w]) => {
       const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
       r.checked = a === allowed;
       r.addEventListener("change", () => {
         if (r.checked) {
           allowed = a;
-          named3();
+          askFollows();
         }
       });
-      return el("label", { class: "opt" }, r, el("span", { text: words(w) }));
-    })) : null;
-    named3();
-    const tick2 = (t) => {
-      const c = el("input", { type: "checkbox" });
-      c.checked = false;
-      return [c, el("label", { class: "opt" }, c, el("span", { text: words(t) }))];
+      return el("label", { class: "opt" }, r, el("span", { class: "lvl" }, el("b", { text: words(w) }), el("small", { text: words(ALLOWED_SAYS[a]) })));
+    }));
+    const ask2 = el("input", { type: "checkbox", role: "switch" });
+    ask2.checked = true;
+    let askSet2 = false;
+    ask2.addEventListener("change", () => {
+      askSet2 = true;
+    });
+    const askFollows = () => {
+      if (!askSet2) ask2.checked = allowed !== "network";
     };
-    const [controls, controlsRow] = m.type === "pair" ? tick2("Control Linux (type, keys, pointer)") : [null, null];
-    const [unasked, unaskedRow] = m.type === "pair" ? tick2("Run without asking each time") : [null, null];
-    const ticks = m.type === "pair" ? el("div", { class: "pick" }, controlsRow, unaskedRow) : null;
-    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
-    yes.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: true, allowed, controls: controls.checked === true, unasked: unasked.checked === true } : { ok: true }));
-    no.addEventListener("click", () => answer(id, back, m.type === "pair" ? { ok: false, controls: false, unasked: false } : { ok: false }));
-    const card2 = m.type === "pair" ? el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Pair an agent with Q?") }, el("strong", { text: words("Pair an agent with Q?") }), el("div", { text: text3(m.name, 80) }), el("small", { text: words("Check that this fingerprint matches the one the agent shows") }), el("code", { text: text3(m.fingerprint, 200) }), choice, ticks, el("div", { class: "acts" }, no, yes)) : el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q's agent asks to do this") }, el("strong", { text: words("Q's agent asks to do this") }), el("small", { text: text3(m.tool, 80) }), el("code", { text: text3(m.summary, 300) }), el("div", { class: "acts" }, no, yes));
+    const askRow = el("label", { class: "opt askrow" }, ask2, el("span", { text: words("Ask me before each action") }));
+    const full = text3(m.fingerprint, 200);
+    const short = (full.match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
+    const code = el("code", { class: "fp", text: short || full, title: full });
+    const all = el("button", { type: "button", class: "link", text: words("Show all") });
+    all.addEventListener("click", () => {
+      code.textContent = full;
+      all.remove();
+    });
+    yes.addEventListener("click", () => answer(id, back, { ok: true, allowed, controls: allowed === "network", unasked: ask2.checked !== true }));
+    no.addEventListener("click", () => answer(id, back, { ok: false, controls: false, unasked: false }));
+    const card2 = el(
+      "div",
+      { class: "bcard", role: "alertdialog", "aria-label": title2 },
+      el("strong", { text: title2 }),
+      el("div", { class: "who", text: text3(m.name, 80) }),
+      el("small", { text: words("Same code as the agent shows?") }),
+      el("div", { class: "code" }, code, all),
+      choice,
+      askRow,
+      el("div", { class: "acts" }, no, yes)
+    );
     waiting.set(id, card2);
     cards.append(card2);
     yes.focus();
@@ -13563,9 +13707,13 @@ ${state}`));
   };
   const talks = qRooms({ ask: askRooms, onChange: () => drawRooms() });
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
+    if (event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
+    const theirs = fromMessenger(event, messengerFrame, messengerPlace?.origin);
+    if (!theirs && event.origin !== location.origin) return;
+    if (theirs && event.origin === "null") messengerNull = true;
     const list2 = readRooms(event.data), source = event.source;
-    if (list2 && source && source !== window) talks.notice(list2, { to: (message) => source.postMessage(message, location.origin) });
+    const to = theirs ? (message) => toMessenger(message) : (message) => source.postMessage(message, location.origin);
+    if (list2 && source && source !== window) talks.notice(list2, { to });
   });
   tree.unshift(roomHead, roomRows);
   const item = (t, press, iconName = null) => {
@@ -15029,8 +15177,9 @@ ${state}`));
     return pages.get(name);
   };
   addEventListener("message", (event) => {
-    if (event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
-    if (![q, ...pages.values()].some((f) => f && event.source === f.contentWindow)) return;
+    if (event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
+    const ours = event.origin === location.origin && [q, ...pages.values()].some((f) => f && event.source === f.contentWindow);
+    if (!ours && !fromMessenger(event, messengerFrame, messengerPlace?.origin)) return;
     scope = "";
     send(ON.palette);
   });
@@ -15264,7 +15413,9 @@ ${state}`));
       if (i + 1 === v.section) s.setAttribute("aria-current", "true");
       else s.removeAttribute("aria-current");
     });
-    if (differs3("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`)) pane.replaceChildren(
+    const paneNew = differs3("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`);
+    if (differs3("agents", `${v.modal} ${v.section}`) && v.modal && v.section === 1 && q) askAgents();
+    if (paneNew) pane.replaceChildren(
       el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       ...v.section === 1 ? [el("div", { class: "opt" }, el("label", { for: "callme", text: words("What should Hologram call you?") }), (() => {
         const box = el("input", { id: "callme", class: "callme", type: "text", maxlength: "40", autocomplete: "nickname", spellcheck: "false", placeholder: words("Your name") });
@@ -15288,7 +15439,7 @@ ${state}`));
         });
         return box;
       })())] : [],
-      ...v.section === 1 && q ? [bridgeRow] : [],
+      ...v.section === 1 && q ? [bridgeRow, agentsBox] : [],
       ...v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => {
         const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) });
         b.addEventListener("click", () => {
