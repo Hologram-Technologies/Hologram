@@ -904,7 +904,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     active = at;
     // A tab already in front is drawn again only for a file (its text may have changed): the terminal keeps its
     // screen, and the app keeps its frame, which the agent may be reading at this moment.
-    if (root.hidden) show(true); else if (moved || kind === "file") draw(); else paintStrip();
+    quietNext = true;
+    if (root.hidden) show(true); else if (moved || kind === "file") draw(); else { quietNext = false; paintStrip(); }
   }
   /**
    * One step of the agent's (agent-hold.mjs withHold): the File tab opens the file it writes, the Terminal shows the
@@ -968,7 +969,11 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     part("panel-open").disabled = !project();
   }
   let drawing = 0;
+  // A tab the agent brings forward does not take the keyboard: the person may be typing in the chat at that moment.
+  let quietNext = false;
   async function draw() {
+    const focus = !quietNext;
+    quietNext = false;
     const mine = (drawing += 1);
     paintStrip();
     const tab = tabs[active];
@@ -991,7 +996,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     visit(tab);
     paintStrip();
     paintBar();
-    body.querySelector(".aside-line, .aside-filter")?.focus({ preventScroll: true });
+    if (focus) body.querySelector(".aside-line, .aside-filter")?.focus({ preventScroll: true });
   }
   function open(kind = "new") {
     tabs.push({ id: (seq += 1), kind, title: TITLES[kind] ?? "New tab" });
