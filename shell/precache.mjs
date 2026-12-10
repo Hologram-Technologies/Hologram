@@ -31,10 +31,12 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // starts, so it is listed here too.
 // names.html (names-page.mjs, the names kernel) is opened only by a person who goes to it, so it is under `later` too:
 // the page, each module only it loads and its kernel are kept when first asked, and a first visit fetches none of them.
-const LATER_PAGES = ["names.html", "machines.html"];
-const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs"];
+// catalog.html (the GitHub page) and project.html (the page that runs a repository) are opened the same way; the
+// project page starts the kernel worker and the Node worker by address, and the GitHub page fetches its style and model.
+const LATER_PAGES = ["names.html", "machines.html", "catalog.html", "project.html"];
+const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs", "catalog-page.mjs", "project.mjs"];
 const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
-const LATER = [...LATER_PAGES, ...LATER_KERNELS, "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "node-worker.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
