@@ -112,7 +112,7 @@ const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
 const ICON_OF = { Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
-const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps", "More"].map(words);
+const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Apps"].map(words);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
 
 /**
@@ -231,8 +231,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
-  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "More") { moreAt = navMore; send(ON.more); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
-  const navMore = entries[ENTRIES.indexOf(words("More"))];
+  const entries = ENTRIES.map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -310,10 +309,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (list && source && source !== window) talks.notice(list, { to: (message) => source.postMessage(message, location.origin) });
   });
   tree.unshift(roomHead, roomRows);
-  // One menu, two askers: a row's "more" offers what is done to that row; the column's own More offers the rest of Hologram.
+  // A row's "more" offers what is done to that row. Settings and the look are in the account menu and at the top right, once each.
   const item = (t, press, iconName = null) => { const r = row(words(t), iconName, press); r.setAttribute("role", "menuitem"); return r; };
   const rowItems = ["Rename", "Pin", "Archive"].map((t) => item(t, () => send(ON.close)));
-  const moreItems = [item("Settings", () => { send(ON.close); send(ON.settings); }, "gear"), ...["Immersive", "Dark", "Light"].map((t) => item(t, () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); }, ICON_OF[t]))];
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
   const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
@@ -1011,10 +1009,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const typed = find.value.trim(), turn = (listing += 1);
     find.placeholder = scope || words("Search");
     if (scope && !typed) {
-      const short = (key) => el("span", { class: "said", text: `${String(key).slice(0, 15)}…` });
-      const rows = scope === words("Apps")
+            const rows = scope === words("Apps")
         ? [...Object.values(KIND).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
-          ...offered.map((w) => row(w.name, "app", () => { send(ON.close); goHome(); if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" }); }, [short(w.key)]))]
+          ...offered.map((w) => row(w.name, "app", () => { send(ON.close); goHome(); if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" }); }))]
         : [row(words("New chat"), "plus", () => { send(ON.close); newChat(); }), ...chats.map((p, i) => row(p.name, "folder", () => { send(ON.close); wanted = i + 1; send(ON.chat, i + 1); tell(p.id); }))];
       found.replaceChildren(...rows);
       return;
@@ -1292,7 +1289,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     }
     // The "more" menu: shown beside the button that asked, wherever that was.
     const moreOpen = v.overlay === OVER.more;
-    if (moreOpen && differs("moreitems", moreAt === navMore)) rowMenu.replaceChildren(...(moreAt === navMore ? moreItems : rowItems));
     if (moreOpen) { const at = (moreAt?.isConnected ? moreAt : moreStrip).getBoundingClientRect(); rowMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 196))); rowMenu.style.top = px(Math.min(at.bottom + 4, root.clientHeight - 120)); }
     rowMenu.hidden = !moreOpen;
     if (differs("more", moreOpen)) for (const b of column.querySelectorAll(".mo")) b.setAttribute("aria-expanded", String(moreOpen && b === moreAt));
