@@ -9,7 +9,7 @@
 // used as markup.
 import { readSurface } from "./surface.mjs";
 import { renderSurface } from "./surface-render.mjs";
-import { FIRST, shelvesOf, filtersOf, withFilters, below, recordOf, addressOf, wordsQuery, questionOf, coverOf, runOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
+import { FIRST, shelvesOf, filtersOf, withFilters, below, recordOf, addressOf, wordsQuery, questionOf, runOf, zonesOf, countOf, rowsOf, slimOf } from "./catalog-view.mjs";
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEPT = "hologram.catalog/2", FRESH = 3600000, OPENED = "hologram.catalog.opened/1", MODEL = "./catalog.lex.tex";
@@ -48,7 +48,7 @@ function draw(text) {
   const t = performance.now(), { elements } = readSurface(text), did = renderSurface(host, elements, { onAction: act });
   modelText = text; shelves = shelvesOf(elements); filters = filtersOf(elements); stat.draws.push({ ...did, ms: Math.round((performance.now() - t) * 10) / 10 });
   at("gh-field").setAttribute("aria-label", "Search GitHub"); at("gh-filters").setAttribute("aria-label", "Filters"); at("gh-filters").setAttribute("role", "group"); at("gh-note").setAttribute("role", "status");
-  at("gh-shelves").setAttribute("role", "navigation"); at("gh-grid").setAttribute("aria-label", "Repositories");
+  at("gh-side").setAttribute("role", "navigation"); at("gh-side").setAttribute("aria-label", "Browse"); at("gh-grid").setAttribute("aria-label", "Repositories");
 }
 const read = async () => { const got = await fetch(MODEL, { cache: "no-cache", credentials: "omit" }); if (!got.ok) throw new Error(`the page's model answered ${got.status}`); return got.text(); };
 draw(await read());
@@ -73,12 +73,10 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); else if (e.
 
 function card(r, held) {
   const b = el("button", "gc-card"); b.type = "button"; b.setAttribute("aria-label", `Run ${r.address}`); if (held) b.classList.add("is-held");
-  const shot = el("span", "gc-shot"), pic = document.createElement("img"), src = coverOf(r.address); pic.alt = ""; pic.loading = "lazy"; pic.decoding = "async"; pic.referrerPolicy = "no-referrer"; pic.width = 640; pic.height = 320;
-  if (src) { pic.src = src; pic.addEventListener("error", () => pic.remove(), { once: true }); shot.append(pic); }
   const face = document.createElement("img"); face.className = "gc-face"; face.alt = ""; face.width = 34; face.height = 34; face.loading = "lazy"; face.referrerPolicy = "no-referrer"; if (r.avatar) face.src = r.avatar; else face.hidden = true;
   const body = el("span", "gc-body"), top = el("span", "gc-top"), meta = el("span", "gc-meta"); top.append(face, el("b", "gc-name-of", r.title), el("i", "gc-owner", r.owner));
-  for (const m of [r.stars !== null ? `★ ${countOf(r.stars)}` : "", r.language, r.licence].filter(Boolean)) meta.append(el("span", null, m));
-  body.append(top, el("span", "gc-about", r.about), meta); b.append(shot, body); b.addEventListener("click", () => open(r, b)); return b;
+  for (const m of [r.stars !== null ? `★ ${countOf(r.stars)}` : "", r.licence].filter(Boolean)) meta.append(el("span", null, m));
+  body.append(el("span", "gc-kind", r.language || "Repository"), top, el("span", "gc-about", r.about), meta); b.append(body); b.addEventListener("click", () => open(r, b)); return b;
 }
 
 // One question at a time is shown: an answer that arrives after a newer question was asked is dropped. Every question
@@ -109,7 +107,7 @@ async function kept(rows) {
 at("gh-runs")?.setAttribute("aria-pressed", "true");
 async function show(q, { append = false } = {}) {
   const mine = ++turn, t = performance.now(); more.hidden = true;
-  if (!append) { now = { q, asked: withFilters(q, [...[...on.values()].map(([, f]) => f), ...(narrow(q) ? ["language:HTML"] : [])]), page: 1, seen: new Set(), least: 0, found: 0, total: 0 }; grid.setAttribute("aria-busy", "true"); note.textContent = ""; }
+  if (!append) { now = { q, asked: withFilters(q, [...[...on.values()].map(([, f]) => f), ...(narrow(q) ? ["language:HTML"] : [])]), page: 1, seen: new Set(), least: 0, found: 0, total: 0 }; grid.removeAttribute("data-home"); grid.setAttribute("aria-busy", "true"); note.textContent = ""; }
   else if (now.page >= 34 || now.page * 30 >= now.total) { now.asked = below(now.asked, now.least); now.page = 1; } else now.page++;
   let got; try { got = await ask({ q: now.asked, page: now.page }); } catch (error) { if (mine === turn) { grid.removeAttribute("aria-busy"); if (!append) { grid.replaceChildren(); stat.shown = 0; } note.textContent = String(error?.message ?? error).slice(0, 200); more.hidden = !append; stat.asks.push({ q: now.asked, failed: note.textContent }); } return; }
   if (mine !== turn) return;
@@ -127,18 +125,38 @@ async function show(q, { append = false } = {}) {
 let chosen = null;
 const choose = (id) => { if (chosen) at(chosen)?.removeAttribute("aria-current"); chosen = id; if (id) at(id)?.setAttribute("aria-current", "true"); };
 const shelf = (id, q) => { field.value = ""; choose(id); return show(q); };
+// The first view ("home"): a section for each of the first four shelves of the model, under the shelf's own name, with
+// the four most starred of its first page of answers and a "View all" that opens the shelf. One question a section.
+const SECTIONS = 4, EACH = 4;
+async function home() {
+  const mine = ++turn; field.value = ""; choose("gh-home"); more.hidden = true; note.textContent = ""; grid.setAttribute("data-home", "1"); grid.setAttribute("aria-busy", "true");
+  const held = new Set(opened().map((r) => r.address)), parts = [];
+  await Promise.all(shelves.slice(0, SECTIONS).map(async ([id, q], i) => {
+    const t = performance.now(), asked = withFilters(q, [...[...on.values()].map(([, f]) => f), ...(narrow(q) ? ["language:HTML"] : [])]);
+    try { const got = await ask({ q: asked, page: 1 }), can = (await kept(got.rows)).slice(0, EACH); parts[i] = { id, q, can }; stat.asks.push({ q: asked, page: 1, rows: got.rows.length, fresh: can.length, found: got.found, kept: got.kept || "asked", ms: Math.round(performance.now() - t) }); }
+    catch (error) { parts[i] = { id, q, can: [] }; stat.asks.push({ q: asked, failed: String(error?.message ?? error).slice(0, 200) }); }
+  }));
+  if (mine !== turn) return; grid.removeAttribute("aria-busy");
+  grid.replaceChildren(...parts.filter((p) => p.can.length).map(({ id, q, can }) => {
+    const part = el("section", "gc-part"), head = el("header", "gc-part-head"), all = el("button", "gc-all", "View all"), row = el("div", "gc-row");
+    all.type = "button"; all.addEventListener("click", () => shelf(id, q)); head.append(el("h2", null, at(id)?.textContent ?? ""), all); row.append(...can.map((r) => card(r, held.has(r.address)))); part.append(head, row); return part;
+  }));
+  stat.shown = grid.querySelectorAll(".gc-card").length; if (!stat.shown) note.textContent = "Nothing to show: GitHub's search limit may be used up for a minute.";
+}
+const again = () => (chosen === "gh-home" ? home() : chosen === "gh-opened" ? shelf(first()[0], first()[1]) : show(now.q));
 /** What a press on the model's controls does: its action is one line, "shelf <question>", "opened" or "more". */
 function act(line, id) {
+  if (line === "home") return void home();
   if (line.startsWith("shelf ")) return void shelf(id, line.slice(6).trim());
   if (line === "more") { extra = 0; return void show(now.q, { append: true }); }
-  if (line === "only pages") { onlyPages = !onlyPages; if (onlyPages) at(id)?.setAttribute("aria-pressed", "true"); else at(id)?.removeAttribute("aria-pressed"); return void (chosen === "gh-opened" ? shelf(first()[0], first()[1]) : show(now.q)); }
+  if (line === "only pages") { onlyPages = !onlyPages; if (onlyPages) at(id)?.setAttribute("aria-pressed", "true"); else at(id)?.removeAttribute("aria-pressed"); return void again(); }
   if (line.startsWith("filter ")) {
     const f = filters.find(([fid]) => fid === id); if (!f) return; const had = on.get(f[1]);
     if (had) { at(had[0])?.removeAttribute("aria-pressed"); on.delete(f[1]); } if (had?.[0] !== id) { on.set(f[1], [id, f[2]]); at(id)?.setAttribute("aria-pressed", "true"); }
-    return void (chosen === "gh-opened" ? shelf(first()[0], first()[1]) : show(now.q));
+    return void again();
   }
   if (line !== "opened") return;
-  field.value = ""; choose(id); ++turn; more.hidden = true; const held = opened();
+  field.value = ""; choose(id); ++turn; more.hidden = true; grid.removeAttribute("data-home"); const held = opened();
   grid.replaceChildren(...held.sort((x, y) => (y.stars ?? 0) - (x.stars ?? 0)).map((r) => card(r, true))); stat.shown = held.length; note.textContent = held.length ? "" : "Nothing opened here yet.";
 }
 
@@ -146,12 +164,12 @@ function act(line, id) {
 let pause = 0, pasted = null;
 const first = () => shelves[0] ?? ["", FIRST];
 field.addEventListener("input", () => {
-  clearTimeout(pause); const v = field.value.trim(); if (!v) { choose(first()[0]); show(first()[1]); return; }
+  clearTimeout(pause); const v = field.value.trim(); if (!v) { home(); return; }
   choose(null); const a = v.includes("/") ? addressOf(v) : null;
-  if (a) { const mine = ++turn; more.hidden = true; pasted = bare(a); grid.replaceChildren(card(pasted, false)); stat.shown = 1; note.textContent = "Enter runs it.";
+  if (a) { const mine = ++turn; more.hidden = true; grid.removeAttribute("data-home"); pasted = bare(a); grid.replaceChildren(card(pasted, false)); stat.shown = 1; note.textContent = "Enter runs it.";
     pause = setTimeout(async () => { try { const got = await ask({ address: a }); if (mine === turn && got.rows[0]) { pasted = got.rows[0]; grid.replaceChildren(card(pasted, false)); } } catch (error) { if (mine === turn && String(error?.message).includes("404")) { pasted = null; grid.replaceChildren(); stat.shown = 0; note.textContent = "GitHub has no such repository."; } /* any other failure: the card stays as typed */ } }, 260); return; }
   pause = setTimeout(() => show(wordsQuery(v)), 260);
 });
 field.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const v = field.value.trim(), a = v.includes("/") ? addressOf(v) : null; if (a) { if (grid.firstElementChild) open(pasted?.address === a ? pasted : bare(a), grid.firstElementChild); } else if (v) { clearTimeout(pause); show(wordsQuery(v)); } });
 
-choose(first()[0]); await show(first()[1]); stat.firstShownMs = Math.round(performance.now() - t0); document.documentElement.dataset.ready = "1";
+await home(); stat.firstShownMs = Math.round(performance.now() - t0); document.documentElement.dataset.ready = "1";
