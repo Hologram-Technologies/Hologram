@@ -198,11 +198,12 @@
    "name": "scene",
    "holo": "kernels/hologram-scene.holo",
    "words": [
-    "scene"
+    "scene",
+    "layout"
    ],
-   "blake3": "blake3:62aacec892548bb8f70edf3b6976a0845e9857cf8f1f3db855d374fa81e829be",
-   "sha256": "sha256:0db9ac6429e4f16b270fd0bd9ab218092348f40f2752a583c47d46dd280c846b",
-   "vectors": 3,
+   "blake3": "blake3:00a62719a7a81ae52a371c59c82c9bbca5cf3a895c7c057ebd0e2a1b43c91148",
+   "sha256": "sha256:5541eab4344ab88de902c162a511c4045b635f46c872038026057c7ad2781b8b",
+   "vectors": 5,
    "source": "https://gethologram.ai/scene/app.holo"
   }
  ]

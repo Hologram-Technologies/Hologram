@@ -136,3 +136,5 @@ export const openFit = (options) => openWord("fit", options);
 export const openKeys = (options) => openWord("keys", options);
 /** The scene word, answered by the scene kernel (scene/app/src/Scene.lex.tex): a screen's tiles, drawer, sharpness and kept tiles, and its layers clipped and marked hidden. */
 export const openScene = (options) => openWord("scene", options);
+// How a window is divided, held as a value by the same small kernel (scene/app/src/Panes.lex.tex).
+export const openLayout = (options) => openWord("layout", options);

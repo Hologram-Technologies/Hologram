@@ -46,7 +46,7 @@ export const KERNELS = Object.freeze([
   { name: "ui", dir: "ui", render: null, check: null, words: ["desk", "panel", "side", "card", "window", "rules", "match", "wake", "means", "dock", "home", "rooms", "set", "fit", "keys"], holo: "kernels/hologram-ui.holo" },
   // How Hologram draws a screen (shell/kappa-scene.mjs, kappa-layers.mjs, window-frame-layers.mjs): a small kernel of
   // its own, so asking it loads none of the interface model.
-  { name: "scene", dir: "scene", render: null, check: null, words: ["scene"], holo: "kernels/hologram-scene.holo" },
+  { name: "scene", dir: "scene", render: null, check: null, words: ["scene", "layout"], holo: "kernels/hologram-scene.holo" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
