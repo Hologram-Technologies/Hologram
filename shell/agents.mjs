@@ -111,7 +111,8 @@ const showSubject = () => {
   }
   chip.hidden = !subject.name; chip.textContent = subject.name; chip.title = subject.text;
 };
-if (FRAMED) $("chat").addEventListener("load", showSubject);
+let atHome = false;
+if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); });
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
@@ -119,6 +120,8 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
   // frame cannot reach by the Customize button, since the column that holds it is not shown when framed.
   if (event.data.type === "keys") { $("customize").click(); return; }
+  if (event.data.type === "home") { atHome = event.data.on === true; $("chat").contentDocument?.documentElement.classList.toggle("athome", atHome); return; }
+  if (event.data.type === "newAgent") { $("new-agent")?.click(); return; }
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
   if (event.data.type === "panel") { const kind = event.data.kind; if (["changes", "file", "terminal", "session", "preview"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
