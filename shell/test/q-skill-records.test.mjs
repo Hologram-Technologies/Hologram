@@ -227,3 +227,25 @@ test("publishable: only read-only skills with no fixed text in their calls; the 
   assert.equal(a.label, b.label, "the same skills give the same index, byte for byte");
   assert.ok(!a.index.includes("bank"));
 });
+
+test("skill.run by label; a skill may list skills; a skill cannot run or save skills; many runs at once stay quick", async () => {
+  const T4 = new Set([...TOOLS, "skill.list", "skill.run", "skill.save"]);
+  const skills = openSkills({ store: storeNow(), tools: () => T4 });
+  const base = { list: () => [...TOOLS].map((name) => ({ name })), call: async (cs) => cs.map((c) => ({ id: c.id, name: c.name, answer: "ok", result: {} })), session: { tainted: false, principal: "outside" } };
+  const t = withSkills(base, { skills });
+  const say = async (name, input, id = "x") => (await t.call([{ id, name, input }], { allowed: "write", consent: new Set() }))[0];
+  const kept = await say("skill.save", { words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] });
+  const label = kept.result.kept;
+  const byLabel = await say("skill.run", { label, words: "docs zig" });
+  assert.deepEqual(byLabel.result.ran.map((r) => r.name), ["web.open"]);
+  assert.equal((await say("skill.run", { label: "blake3:" + "0".repeat(64), words: "docs zig" })).result.none, true);
+  assert.equal((await say("skill.save", { words: "list my skills", calls: [{ tool: "skill.list", input: {} }] })).answer, "ok");
+  assert.ok((await say("skill.run", { words: "list my skills" })).result.ran[0].result.skills.length >= 2);
+  assert.equal((await say("skill.save", { words: "again <w>", calls: [{ tool: "skill.run", input: { words: "<w>" } }] })).answer, "refuse");
+  for (let i = 0; i < 100; i += 1) await say("skill.save", { words: `topic${i} <n>`, calls: [{ tool: "web.part", input: { part: "<n>" } }] });
+  const t0 = Date.now();
+  const all = await Promise.all(Array.from({ length: 200 }, (_, i) => say("skill.run", { words: `topic${i % 100} 3` }, `r${i}`)));
+  const ms = Date.now() - t0;
+  assert.ok(all.every((r) => r.result.ran?.length === 1));
+  assert.ok(ms < 3000, `200 runs at once over 102 skills took ${ms} ms`);
+});

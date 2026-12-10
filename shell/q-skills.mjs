@@ -59,6 +59,8 @@ export function shapeOf(r, tools) {
   for (const c of r.calls) {
     if (!c || typeof c.tool !== "string" || c.tool.length < 1 || c.tool.length > MOST.tool) refuse("skill.calls", "a call names a tool");
     if (!tools.has(c.tool)) refuse("skill.tool", `${c.tool} is not one of Q's tools`);
+    // A skill may list skills, never save or run one: no skill reaches another.
+    if (c.tool === "skill.save" || c.tool === "skill.run") refuse("skill.tool", `a skill cannot call ${c.tool}`);
     if (!Array.isArray(c.args) || c.args.length > MOST.args) refuse("skill.calls", `a call has at most ${MOST.args} values`);
     for (const a of c.args) {
       if (!a || typeof a.name !== "string" || !/^[a-z_][a-z0-9_]{0,31}$/i.test(a.name)) refuse("skill.calls", "a value has a name");
@@ -180,7 +182,10 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     refuse("skill.busy", "another window kept changing the skills");
   })));
   // A kept skill is its canonical LexLean text (lexleanOf); a record kept before that, as JSON, is still read.
-  async function recordOf(entry) { const text = dec.decode(await store.getBlob(entry.label)); return text.startsWith("\\begin{lexlean}") ? recordOfLexlean(text, tools()) : JSON.parse(text); }
+  // A record never changes under its label (it is the BLAKE3 of the text), so each is read and parsed once.
+  const parsed = new Map();
+  async function recordOf(entry) { if (parsed.has(entry.label)) return parsed.get(entry.label); const r = await readRecord(entry); parsed.set(entry.label, r); return r; }
+  async function readRecord(entry) { const text = dec.decode(await store.getBlob(entry.label)); return text.startsWith("\\begin{lexlean}") ? recordOfLexlean(text, tools()) : JSON.parse(text); }
   /** Keep a record (shaped again here, never trusted); gives its label. A record that shadows a phrase is refused. */
   async function save(record) {
     const kept = shapeOf(record, tools());
@@ -226,6 +231,8 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   return {
     list: async () => Promise.all((await load()).map(async (e) => ({ ...e, record: await recordOf(e).catch(() => null) }))),
     save, remove, match, fitting, fromRun,
+    /** The kept skill under this label, with the calls its words give, or null. */
+    async byLabel(label, text) { const e = (await load()).find((x) => x.label === label); if (!e) return null; let r; try { r = shapeOf(await recordOf(e), tools()); } catch { return null; } if (r.received) return null; const calls = expand(r, text); return calls ? { label, record: r, calls } : null; },
     pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
     async accept(label) { const r = proposed.get(label); if (!r) refuse("skill.none", "no such proposal"); proposed.delete(label); return save(r); },
     decline(label) { proposed.delete(label); },
@@ -248,7 +255,7 @@ export function skillSettings(skills) {
 
 export const SKILL_TOOLS = Object.freeze({
   "skill.save": { action: "act", description: "Keep a skill for Q: words with holes written <name> (\"docs <topic>\"), and the calls they stand for, as { tool, input } with \"<name>\" where a hole's word goes. The person is shown it and keeps it or not; once kept, those words run the calls with no model, each judged as any call is.", schema: { type: "object", properties: { words: { type: "string" }, calls: { type: "array", items: { type: "object", properties: { tool: { type: "string" }, input: { type: "object" } }, required: ["tool"] } } }, required: ["words", "calls"] } },
-  "skill.run": { action: "read", description: "Run the kept skill whose words these are: its calls go one at a time through the same tools, judges and grants as any call, and the run stops at the first that is not ok (a refusal, or an ask, which is said). Words that fit no skill, or more than one, run nothing.", schema: { type: "object", properties: { words: { type: "string" } }, required: ["words"] } },
+  "skill.run": { action: "read", description: "Run a kept skill: by its label (blake3:…, from skill.list) with the words it is called with, or by words alone. A call never takes another call's output, so a watch is preceded by a look in the same skill or the session: its calls go one at a time through the same tools, judges and grants as any call, and the run stops at the first that is not ok (a refusal, or an ask, which is said). Words that fit no skill, or more than one, run nothing.", schema: { type: "object", properties: { words: { type: "string" }, label: { type: "string" } } } },
   "skill.list": { action: "read", description: "The skills the person keeps on this device: each one's label and its words and calls.", schema: { type: "object", properties: {} } },
 });
 
@@ -257,14 +264,15 @@ export const SKILL_TOOLS = Object.freeze({
  * they say yes, which shows them the skill); the record is shaped and checked here, never trusted from the caller.
  * Who asked is the caller's: an outside agent through the bridge is "agent", the session's model "model".
  */
-export function withSkills(tools, { skills, names = () => new Set(tools.list().map((t) => t.name)) }) {
+export function withSkills(tools, { skills, names = () => new Set([...tools.list().map((t) => t.name), "skill.list"]) }) {
   // This shell's own web and skill tools say their kind; a plugin's or outside server's say-so is not taken.
   declareReads([...Object.entries(SKILL_TOOLS)].filter(([, t]) => t.action === "read").map(([n]) => n));
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
   async function one(c, caller) {
     try {
       if (c.name === "skill.run") {
-        const fits = skills.fitting ? await skills.fitting(String(c.input?.words ?? "")) : [await skills.match(String(c.input?.words ?? ""))].filter(Boolean);
+        // By label: exactly that skill, with the words given (none, for a fixed skill). Else by words.
+        const fits = c.input?.label ? [await skills.byLabel?.(String(c.input.label), String(c.input?.words ?? ""))].filter(Boolean) : skills.fitting ? await skills.fitting(String(c.input?.words ?? "")) : [await skills.match(String(c.input?.words ?? ""))].filter(Boolean);
         if (fits.length > 1) return { id: c.id, name: c.name, answer: "ok", result: { several: fits.map((f) => ({ label: f.label, skill: said(f.record) })), note: "several kept skills fit these words: nothing was run; use words only one fits" } };
         const found = fits[0];
         if (!found) return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no kept skill has these words" } };
@@ -272,7 +280,7 @@ export function withSkills(tools, { skills, names = () => new Set(tools.list().m
         for (const [i, x] of found.calls.entries()) {
           // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
           if (callAsks(found.record, x.name) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran } };
-          const [r] = await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
+          const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };
         }
