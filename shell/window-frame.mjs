@@ -844,10 +844,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       const n = String(answer).trim().split(/\s+/).map(Number);
       if (fitAsked !== line || n.length !== 4 || n.some((x) => !Number.isInteger(x))) return;
       middleNow = n[0];
+      // The dial's size and the greeting's line are the model's pair: drawn at those sizes, and what stands with them
+      // (the dial's own words, the button under the box) is sized from the dial, so the whole keeps one proportion.
       Object.assign(home.dataset, { dial: String(n[1]), greet: String(n[2]), buttons: String(n[3]) });
+      home.style.setProperty("--dial", String(n[1] || 144)); home.style.setProperty("--greet", String(n[2] || 55));
       home.style.gridTemplateRows = `${Math.max(0, n[0] - 127)}px 196px 1fr`;
       tellMiddle();
-    }).catch(() => {});
+    }).catch(() => {
+      // The model was not ready (its worker still opening): the same size is asked again shortly, not left unanswered.
+      if (fitAsked === line) { fitAsked = ""; setTimeout(() => fitTo(high, wide), 400); }
+    });
   };
   q?.addEventListener("load", () => { tellMiddle(); try { q.contentDocument?.getElementById("chat")?.addEventListener("load", tellMiddle); } catch { /* not ours to read */ } });
   // The desktop sits on whole pixels: a line drawn across half of one is a soft line.

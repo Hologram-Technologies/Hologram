@@ -365,7 +365,13 @@
   html[data-theme="immersive"] #home .clock, html[data-theme="immersive"] #home .greet, html[data-theme="immersive"] #home .day { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
   html[data-theme="immersive"] #home .day { color: color-mix(in srgb, var(--t1) 78%, transparent); }
   /* What shows at a window's size is the model's (QFit.lex.tex): the frame sets these from its answer. */
-  #home[data-dial="89"] .dial { scale: 0.618; margin: -27.5px 0; }
+  /* Until the model's answer comes, a phone starts at the phone's pair (QFit: 110 and 42), so nothing jumps or clips. */
+  html[data-size="1"] #home { --dial: 110; --greet: 42; }
+  #home .dial { scale: calc(var(--dial, 144) / 144); margin: calc((var(--dial, 144) - 144) * 0.5px) 0; }
+  #home .greet { font-size: calc(var(--greet, 55) * 0.618px); line-height: calc(var(--greet, 55) * 1px); }
+  /* The round button under the box is as tall as the greeting's line, so it keeps the proportion when the dial is gone too. */
+  #home .quick { width: calc(var(--greet, 55) * 1px); height: calc(var(--greet, 55) * 1px); }
+  #home .quick .i { width: calc(var(--greet, 55) * 0.33px); height: calc(var(--greet, 55) * 0.33px); }
   #home[data-dial="0"] .dial, #home[data-greet="0"] .greet, #home[data-buttons="0"] .quicks { display: none; }
   /* The keys: a small hint at the foot of Home, and the sheet it opens. A key is drawn as a cap. */
   kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; box-sizing: border-box; border-radius: 5px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: color-mix(in srgb, currentColor 6%, transparent); font: 500 11px/1 system-ui, sans-serif; letter-spacing: 0.02em; }
@@ -541,9 +547,7 @@
   /* The home layer on a phone: the dial smaller, so the clock, the greeting and the box keep their order below the header. */
   html[data-size="1"] #home .top { gap: var(--px-spaced); padding-bottom: var(--px-spacec); }
 
-  html[data-size="1"] #home .greet { font-size: 28px; }
   /* The ring (the share of the day passed) always shows, the owner's word: the dial is scaled, never hidden. */
-  @media (max-height: 700px) { html[data-size="1"] #home .greet { font-size: 24px; } }
   /* Touch: no tap delay, no double-tap zoom, no hover left behind by a finger, no selection or callout on the frame's
      own controls; a press shows at once, as on either phone. */
   html[data-size="1"] { touch-action: manipulation; }

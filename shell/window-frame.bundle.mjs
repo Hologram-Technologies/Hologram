@@ -14193,9 +14193,15 @@ ${state}`));
       if (fitAsked !== line || n.length !== 4 || n.some((x) => !Number.isInteger(x))) return;
       middleNow = n[0];
       Object.assign(home.dataset, { dial: String(n[1]), greet: String(n[2]), buttons: String(n[3]) });
+      home.style.setProperty("--dial", String(n[1] || 144));
+      home.style.setProperty("--greet", String(n[2] || 55));
       home.style.gridTemplateRows = `${Math.max(0, n[0] - 127)}px 196px 1fr`;
       tellMiddle();
     }).catch(() => {
+      if (fitAsked === line) {
+        fitAsked = "";
+        setTimeout(() => fitTo(high, wide), 400);
+      }
     });
   };
   q?.addEventListener("load", () => {
