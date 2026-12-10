@@ -31,10 +31,14 @@ const reach = (here, name) => { try { return here[name] ?? (here.parent && here.
  */
 export function frameMachines(here = globalThis) {
   if (!reach(here, "hologramMachine") && !reach(here, "__TAURI_INTERNALS__")) return null;
+  // One driver for as long as the app's bridge is the same object: it keeps the screen's last names, so a look
+  // that names an earlier root is answered with what changed.
+  let held = null, heldFor = null;
   const now = () => {
-    const driver = machineDriver(reach(here, "hologramMachine"), { screen: () => linuxScreen(here) });
-    if (!driver) throw Object.assign(new Error("the app's machines are not ready yet: try again in a moment"), { code: "machines.none" });
-    return driver;
+    const bridge = reach(here, "hologramMachine");
+    if (bridge !== heldFor) { held = machineDriver(bridge, { screen: () => linuxScreen(here) }); heldFor = bridge; }
+    if (!held) throw Object.assign(new Error("the app's machines are not ready yet: try again in a moment"), { code: "machines.none" });
+    return held;
   };
   return Object.freeze(Object.fromEntries(["list", "run", "look", "record", "keep", "create", "remove", "node", "token"]
     .map((name) => [name, async (...args) => now()[name](...args)])));
