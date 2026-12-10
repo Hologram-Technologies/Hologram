@@ -482,7 +482,9 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     }
     const shown = { ...result, input: call.input, matched: { phrase: matched.phrase } };
     onCalls?.([shown]);
-    const answer = result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call.name} was ${result?.answer ?? "not answered"}`}.`;
+    // A tool that ran but could not do it (a site that does not let a page read it) answers ok with an error: not done.
+    const failed = result?.answer === "ok" && result.result?.error ? String(result.result.message ?? result.result.error) : null;
+    const answer = failed ? `Not done from your words "${matched.phrase}": ${failed.replace(/\.$/, "")}.` : result?.answer === "ok" ? `Done from your words "${matched.phrase}": ${call.name}.` : `Not done from your words "${matched.phrase}": ${result?.result?.why ?? `${call.name} was ${result?.answer ?? "not answered"}`}.`;
     await t.append({ note: `phrase: "${matched.phrase}" -> ${call.name} ${result?.answer ?? "none"}`, tools: [{ id: call.id, name: call.name, answer: result?.answer ?? null, label: result?.label ?? null }], said: await saidOf(chatId, goal, answer), at: Date.now() });
     return { answer, turns: 0, calls: [shown], gates, matched: { phrase: matched.phrase } };
   }

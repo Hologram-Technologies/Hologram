@@ -100,3 +100,18 @@ test("the person's own limit still comes first: a session that may not reach the
   assert.deepEqual(k.opened, []);
   assert.equal(k.models(), 0);
 });
+
+test("a site that does not let the page read it is said as not done, never as done", async () => {
+  const k = await session();
+  // The page's own fetch refuses, as a browser does for a site without CORS.
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const live = createVfs(); live.fs.mkdir("/workspace", { recursive: true });
+  const branch = await openBranch({ kernels, store, live, session: "phrases" });
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch: async () => new Response("") });
+  const web = { open: async () => { throw Object.assign(new Error("news.ycombinator.com does not let a page read it."), { code: "web.unreadable" }); }, read: async () => ({}) };
+  const tools = withWebTools(agentTools({ kernels, branch, store }), { web, granted: () => ["news.ycombinator.com"], mode: () => "everything" });
+  const ai = agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "phrases", model: { provider: anthropic, grant: { model: "m", secret: "anthropic", providerClass: "standard" } }, settings: { allowed: "network", browserInView: () => true, phrases: () => phraseBook() } });
+  const done = await ai.run("open news.ycombinator.com");
+  assert.equal(done.answer, 'Not done from your words "open news.ycombinator.com": news.ycombinator.com does not let a page read it.');
+  assert.ok(k);
+});

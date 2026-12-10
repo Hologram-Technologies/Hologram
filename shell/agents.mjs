@@ -24,6 +24,7 @@ import { followLink, linkAdders, parseLink, projectCommands } from "./agent-link
 import { aside } from "./agents-aside.mjs";
 import { drawSideChrome, sideProjects } from "./agents-side.mjs";
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
+import { phraseBook } from "./agent-phrases.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
@@ -278,7 +279,9 @@ async function projectFor(id, firstWords) {
   const named = entry?.agent ? await space.workspace.readFile(pathOf(entry.name)).then((bytes) => readAgent(new TextDecoder().decode(bytes)), () => null) : null;
   // Read from the project each time it is asked: a change of the agent's details counts from its next request.
   const box = { agent: named };
-  const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s; };
+  // Q's phrase book (agent-phrases.mjs): asked only while the Browser tab is in front, with the person's taught phrases.
+  const phrased = (s) => (s ? { ...s, browserInView: () => panel.isOpen() && panel.tabs().some((t) => t.active && t.kind === "web"), phrases: () => phraseBook(Array.isArray(s.phrases) ? s.phrases : []) } : s);
+  const settingsNow = async () => { const s = await settingsFor(h, space.id); const a = box.agent; return phrased(s && a ? { ...s, allowed: classWithin(a, s.allowed ?? "write"), agentName: a.name, agentRole: a.role } : s); };
   // LexLean on the person's own files as they stand (agent-lexlean.mjs), as the editor has it: for the File tab of
   // the right panel, and for Tab's check where an editor is attached. The project is the folder that holds a model.
   const projectOf = async (path) => {
