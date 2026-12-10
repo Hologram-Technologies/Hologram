@@ -64,8 +64,8 @@ theorems = ["HolospaceContextProofs.contextInv001Holds", "HolospaceContextProofs
 id = "HK-27"
 level = "build"
 suite = "holospace"
-statement = "A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, and a tainted session reaches the network only with the person's yes"
-theorems = ["HolospaceToolProofs.toolInv001Holds", "HolospaceToolProofs.toolInv002Holds", "HolospaceToolProofs.toolInv003Holds", "HolospaceToolProofs.toolInv004Holds", "HolospaceToolProofs.toolInv005Holds", "HolospaceToolProofs.toolInv006Holds", "HolospaceToolProofs.toolInv007Holds", "HolospaceToolProofs.toolInv008Holds", "HolospaceToolProofs.toolInv009Holds", "HolospaceToolProofs.toolInv010Holds", "HolospaceToolProofs.toolInv011Holds", "HolospaceToolProofs.toolInv012Holds", "HolospaceToolProofs.toolInv013Holds"]
+statement = "A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, a tainted session reaches the network only with the person's yes, and control (class 4: typing, keys and pointing in a machine) only when the grant gives it on its own"
+theorems = ["HolospaceToolProofs.toolInv001Holds", "HolospaceToolProofs.toolInv002Holds", "HolospaceToolProofs.toolInv003Holds", "HolospaceToolProofs.toolInv004Holds", "HolospaceToolProofs.toolInv005Holds", "HolospaceToolProofs.toolInv006Holds", "HolospaceToolProofs.toolInv007Holds", "HolospaceToolProofs.toolInv008Holds", "HolospaceToolProofs.toolInv009Holds", "HolospaceToolProofs.toolInv010Holds", "HolospaceToolProofs.toolInv011Holds", "HolospaceToolProofs.toolInv012Holds", "HolospaceToolProofs.toolInv013Holds", "HolospaceToolProofs.toolInv014Holds"]
 
 [[id]]
 id = "HK-28"
