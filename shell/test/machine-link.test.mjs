@@ -194,6 +194,29 @@ test("viewing never implies control: input is refused until the person turns con
   assert.ok((await remote.look({ whole: true })).byteLength > 0);
 });
 
+test("no message over the link turns control on: only the holder's own control(true) does", async () => {
+  const machine = bridge();
+  const ports = new Map();
+  const shared = shareMachine(ports, machine, "ubuntu");
+  const { a } = pair(ports);
+  const view = await a.open("machine.ubuntu");
+  view.ondata = () => {};
+  // Every kind of message, each with a payload that would say "control" if anything read it so.
+  const said = new TextEncoder().encode(JSON.stringify({ control: true, on: true, events: [{ kind: "key", code: 30, down: true }] }));
+  for (let kind = 0; kind < 256; kind++) {
+    const m = new Uint8Array(5 + said.length);
+    new DataView(m.buffer).setUint32(0, 1 + said.length);
+    m[4] = kind;
+    m.set(said, 5);
+    await view.write(m);
+  }
+  await tick(50);
+  assert.equal(shared.controlled, false);
+  assert.equal(ports.has("machine.ubuntu.input"), false);
+  assert.deepEqual(machine.calls.input, []);
+  await assert.rejects(a.open("machine.ubuntu.input"), { code: "net.serve" });
+});
+
 test("a machine that is not shared, or not shared with this party, is refused by the serve word", async () => {
   const machine = bridge();
   await assert.rejects(remoteMachine(pair(new Map()).a, "ubuntu"), { code: "net.serve" });
