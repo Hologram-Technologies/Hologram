@@ -64,6 +64,11 @@ test("a bundle from before bundles named their inputs, or none at all, is not ru
   } finally { await site.close(); }
 });
 
+test("a bundle that cannot be fetched at all (offline) is not judged: it is run as before", async () => {
+  const offline = async () => { throw new TypeError("Failed to fetch"); };
+  assert.deepEqual(await bundleIsFresh("./page.bundle.mjs", "http://127.0.0.1:1/", { fetch: offline }), { fresh: true, why: "it could not be fetched, so it was not judged" });
+});
+
 test("a bundle's inputs are taken only when they are the text its κ names", () => {
   const sources = { "page.mjs": "export {};\n" };
   const [first, second] = bundleOf(sources).split("\n");
@@ -103,8 +108,9 @@ for (const [start, [bundle, modules]] of Object.entries(STARTS)) {
     for (const url of ["http://localhost:1/", "http://127.0.0.1:2/", "http://[::1]:3/", "https://gethologram.ai/", "tauri://localhost/", "http://tauri.localhost/", "https://localhost/"]) {
       assert.equal(decide(new URL(url)), servedFromCheckout(url), `${start} at ${url}`);
     }
+    if (start !== "worker-start.mjs") assert.match(text, /checkout && !asPublished\(\) \? import\("\.\/bundle-fresh\.mjs"\)/, "a tab measuring the published site from a checkout is not checked");
     assert.doesNotMatch(text, /^import .* from "\.\/bundle-fresh\.mjs"/m, "bundle-fresh.mjs is not imported where the check is not made");
-    assert.match(text, new RegExp(`import\\("\\./bundle-fresh\\.mjs"\\)\\.then\\(\\(m\\) => m\\.freshOrModules\\("\\./${bundle.replace(/\./g, "\\.")}", import\\.meta\\.url\\)\\)\\.catch\\(\\(\\) => false\\)`), "it asks whether its bundle is fresh, and runs the modules if the asking fails");
+    assert.match(text, new RegExp(`import\\("\\./bundle-fresh\\.mjs"\\)\\.then\\(\\(m\\) => m\\.freshOrModules\\("\\./${bundle.replace(/\./g, "\\.")}", import\\.meta\\.url\\)\\)\\.catch\\(\\(\\) => true\\)`), "it asks whether its bundle is fresh, and runs the bundle as before if the checker cannot be loaded");
     assert.match(text, new RegExp(`import\\("\\./${modules.replace(/\./g, "\\.")}"\\)`), "and has the modules to run in its place");
     assert.equal(text.match(new RegExp(`import\\("\\./${bundle.replace(/\./g, "\\.")}"\\)`, "g"))?.length, 1, "the bundle is imported in one place, behind the check");
   });

@@ -3,5 +3,9 @@
 // Served from this machine, the bundle is run only if it was made from the sources beside it (bundle-fresh.mjs); a
 // published site, whose build made its bundles from the sources it ships, loads nothing more to run it.
 const checkout = location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const fresh = checkout ? import("./bundle-fresh.mjs").then((m) => m.freshOrModules("./agents.bundle.mjs", import.meta.url)).catch(() => false) : Promise.resolve(true);
+// A tab that measures the published site from a checkout says so (test/open.browser.test.mjs): its bundles were built
+// for the run, and what it counts is what the published site asks for. A checker that cannot be loaded (offline, say)
+// judges nothing, and the bundle is run as it was before there was one.
+const asPublished = () => { try { return sessionStorage.getItem("holospace:bundles") === "as-published"; } catch { return false; } };
+const fresh = checkout && !asPublished() ? import("./bundle-fresh.mjs").then((m) => m.freshOrModules("./agents.bundle.mjs", import.meta.url)).catch(() => true) : Promise.resolve(true);
 fresh.then((bundle) => (bundle ? import("./agents.bundle.mjs").catch((error) => (error instanceof TypeError && /module|fetch/i.test(error.message) ? import("./agents.mjs") : Promise.reject(error))) : import("./agents.mjs")));

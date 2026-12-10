@@ -65,12 +65,14 @@ export function inputsOf([first = "", second = ""]) {
 
 /**
  * Whether the bundle at `bundle` (relative to `base`) was made from the sources served beside it now:
- * { fresh: true } or { fresh: false, why }. A bundle that is not there is not fresh.
+ * { fresh: true } or { fresh: false, why }. A bundle the server says is not there is not fresh; one that could not be
+ * fetched at all is not judged, and is taken as fresh with why.
  */
 export async function bundleIsFresh(bundle, base, { fetch = globalThis.fetch } = {}) {
   const at = new URL(bundle, base);
   let response;
-  try { response = await fetch(at, { cache: "no-cache" }); } catch { return { fresh: false, why: "it could not be fetched" }; }
+  // Not fetched at all (offline, say): nothing is judged, and the bundle is run as before; its import says if it is not there.
+  try { response = await fetch(at, { cache: "no-cache" }); } catch { return { fresh: true, why: "it could not be fetched, so it was not judged" }; }
   if (!response.ok) return { fresh: false, why: `it is not there (${response.status})` };
   const inputs = inputsOf(await firstLines(response));
   if (typeof inputs === "string") return { fresh: false, why: inputs };
