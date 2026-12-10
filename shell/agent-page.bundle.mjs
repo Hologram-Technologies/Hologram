@@ -15129,7 +15129,7 @@ function machineTools({ fleet, machines = null }) {
       }
       return refuse17("unknown", `${name} is not a machine tool`);
     } catch (e) {
-      if (typeof e?.code === "string" && (e.code.startsWith("fleet.") || e.code.startsWith("cluster.") || e.code.startsWith("machine."))) return refuse17(e.code, e.message, e.answer ? { answer: e.answer } : {});
+      if (typeof e?.code === "string" && (e.code.startsWith("fleet.") || e.code.startsWith("cluster.") || e.code.startsWith("machine."))) return refuse17(e.code, e.message, { ...e.answer ? { answer: e.answer } : {}, ...e.once === true ? { once: true } : {} });
       throw e;
     }
   }
