@@ -102,6 +102,7 @@ machines.html
 mcp-peer.mjs
 media
 models
+modern-syntax.js
 names-kernel.mjs
 names-page.mjs
 names.css
@@ -114,6 +115,7 @@ node
 node-host.mjs
 node-worker.bundle.mjs
 npm.mjs
+old-webview.js
 open-elsewhere.mjs
 open.mjs
 origin.mjs
