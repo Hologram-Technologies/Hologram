@@ -591,7 +591,7 @@ async function fromPanel(m) {
         // With no model chosen at all, nothing could be sent, so no project is begun for it: a first question that
         // cannot be answered leaves nothing behind. Which model may answer is still the model word's, at the request.
         const granted = (await settingsFor(await library(), HOME).catch(() => null))?.models ?? [];
-        if (granted.length === 0) throw Object.assign(new Error("No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again."), { code: "agent.model", need: "model" });
+        if (granted.length === 0 && !(await answersWithoutModel(m.text))) throw Object.assign(new Error("No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again."), { code: "agent.model", need: "model" });
         state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {});
       }
       const project = state.open;
@@ -692,6 +692,10 @@ async function fromPanel(m) {
     if (!needsModel) say(String(error?.message ?? error));
   }
 }
+
+// Whether Q can answer this message with no model at all (a fixed phrase, a kept skill). Nothing does yet, so a first
+// message with no model is refused as before; the PR that brings phrases and skills fills this in.
+async function answersWithoutModel(_text) { return false; }
 
 // ---- the page --------------------------------------------------------------------------------------------------------
 window.addEventListener("message", (event) => {
