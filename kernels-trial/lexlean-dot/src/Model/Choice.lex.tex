@@ -10,20 +10,6 @@
 \title{addition}
 \begin{semanticmodule}
 definition{
-  name: hiddenFed,
-  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), position : Int, cache : (List (List (List Int)))],
-  result: (List Int),
-  body: (match tokens
-    | List.nil => (nil Int)
-    | List.cons t rest => (match rest
-      | List.nil => (first (Model.Cached::hiddenStep w embed finalNorm layers dims scale spread eps t position cache))
-      | List.cons u more => (hiddenFed w embed finalNorm layers dims scale spread eps rest (Number.Scaled::plus position (1 : Int)) (second (Model.Cached::hiddenStep w embed finalNorm layers dims scale spread eps t position cache))))),
-  recursive_argument: tokens,
-  axioms: [Quot.sound, propext],
-  executable: true
-}
-
-definition{
   name: scoresFor,
   parameters: [w : Bytes, embed : Nat, width : Nat, x : (List Int), allowed : (List Nat)],
   result: (List Int),
@@ -45,10 +31,19 @@ definition{
 }
 
 definition{
+  name: chosen,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, dims : (List Nat), eps : Int, state : ((List Int) * (List (List (List Int)))), allowed : (List Nat)],
+  result: (List Int),
+  body: (answered (Kernel.Softmax::softmax (scoresFor w embed (Model.Forward::nth dims 0) (Model.Forward::normed (first state) (Model.Forward::vectorAt w finalNorm (Model.Forward::nth dims 0)) eps) allowed))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: choose,
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), allowed : (List Nat)],
   result: (List Int),
-  body: (answered (Kernel.Softmax::softmax (scoresFor w embed (Model.Forward::nth dims 0) (Model.Forward::normed (hiddenFed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (nil (List (List Int)))) (Model.Forward::vectorAt w finalNorm (Model.Forward::nth dims 0)) eps) allowed))),
+  body: (chosen w embed finalNorm dims eps (Model.Cached::fed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (Model.Cached::empty 0)) allowed),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}

@@ -107,10 +107,18 @@ definition{
 }
 
 definition{
+  name: kept,
+  parameters: [hidden : (List Int), keys : (List (List Int)), values : (List (List Int))],
+  result: ((List Int) * ((List (List Int)) * (List (List Int)))),
+  body: (hidden, (keys, values)),
+  executable: true
+}
+
+definition{
   name: layerKept,
   parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, eps : Int, x : (List Int), q : (List Int), keys : (List (List Int)), values : (List (List Int))],
   result: ((List Int) * ((List (List Int)) * (List (List Int)))),
-  body: ((afterMlp w layer dims eps (afterAttention w layer dims scale x q keys values)), (keys, values)),
+  body: (kept (afterMlp w layer dims eps (afterAttention w layer dims scale x q keys values)) keys values),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -159,11 +167,39 @@ definition{
 }
 
 definition{
+  name: started,
+  parameters: [x : (List Int), cache : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (x, (cache, (nil (List (List Int))))),
+  executable: true
+}
+
+definition{
+  name: walked,
+  parameters: [w : Bytes, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, state : ((List Int) * ((List (List (List Int))) * (List (List (List Int)))))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: (match layers
+    | List.nil => (finished state)
+    | List.cons layer rest => (walked w rest dims scale spread eps position (stepState w layer dims scale spread eps position state))),
+  recursive_argument: layers,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: layersStep,
   parameters: [w : Bytes, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), cache : (List (List (List Int)))],
   result: ((List Int) * (List (List (List Int)))),
-  body: (finished (prim list_fold (fun [dims, eps, position, scale, spread, w] (state : ((List Int) * ((List (List (List Int))) * (List (List (List Int)))))) (layer : (List Nat)) => (stepState w layer dims scale spread eps position state)) (x, (cache, (nil (List (List Int))))) layers : ((List Int) * ((List (List (List Int))) * (List (List (List Int))))))),
+  body: (walked w layers dims scale spread eps position (started x cache)),
   axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: paired,
+  parameters: [token : Nat, cache : (List (List (List Int)))],
+  result: (Nat * (List (List (List Int)))),
+  body: (token, cache),
   executable: true
 }
 
@@ -171,7 +207,7 @@ definition{
   name: picked,
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, dims : (List Nat), eps : Int, state : ((List Int) * (List (List (List Int))))],
   result: (Nat * (List (List (List Int)))),
-  body: ((Model.Forward::pickOf (Model.Forward::rowsAt w (Model.Forward::nth dims 0) (Model.Forward::normed (first state) (Model.Forward::vectorAt w finalNorm (Model.Forward::nth dims 0)) eps) embed (Model.Forward::nth dims 5))), (second state)),
+  body: (paired (Model.Forward::pickOf (Model.Forward::rowsAt w (Model.Forward::nth dims 0) (Model.Forward::normed (first state) (Model.Forward::vectorAt w finalNorm (Model.Forward::nth dims 0)) eps) embed (Model.Forward::nth dims 5))) (second state)),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -195,14 +231,20 @@ definition{
 }
 
 definition{
+  name: empty,
+  parameters: [unused : Nat],
+  result: ((List Int) * (List (List (List Int)))),
+  body: ((nil Int), (nil (List (List Int)))),
+  executable: true
+}
+
+definition{
   name: fed,
-  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), position : Int, cache : (List (List (List Int)))],
-  result: (Nat * (List (List (List Int)))),
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), position : Int, state : ((List Int) * (List (List (List Int))))],
+  result: ((List Int) * (List (List (List Int)))),
   body: (match tokens
-    | List.nil => (0, cache)
-    | List.cons t rest => (match rest
-      | List.nil => (tokenStep w embed finalNorm layers dims scale spread eps t position cache)
-      | List.cons u more => (fed w embed finalNorm layers dims scale spread eps rest (Number.Scaled::plus position (1 : Int)) (second (hiddenStep w embed finalNorm layers dims scale spread eps t position cache))))),
+    | List.nil => state
+    | List.cons t rest => (fed w embed finalNorm layers dims scale spread eps rest (Number.Scaled::plus position (1 : Int)) (hiddenStep w embed finalNorm layers dims scale spread eps t position (second state)))),
   recursive_argument: tokens,
   axioms: [Quot.sound, propext],
   executable: true
@@ -237,7 +279,7 @@ definition{
   name: generate,
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), count : Nat],
   result: (List Nat),
-  body: (produce w embed finalNorm layers dims scale spread eps count (fed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (nil (List (List Int)))) (lengthOf tokens)),
+  body: (produce w embed finalNorm layers dims scale spread eps count (picked w embed finalNorm dims eps (fed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (empty 0))) (lengthOf tokens)),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
