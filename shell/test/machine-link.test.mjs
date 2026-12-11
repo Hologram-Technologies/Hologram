@@ -126,8 +126,9 @@ test("the far device draws the same screen through nativeDisplay, watching, look
   assert.equal(remote.scenes, 0);
 
   const here = nativeDisplay(remote, "ubuntu");
-  await tick(20);
-  const frame = await here.frame();
+  // The first picture comes once the machine word has answered for the view (its first ask opens the net kernel).
+  let frame = null;
+  for (let waited = 0; !frame && waited < 5000; waited += 20) { await tick(20); frame = await here.frame(); }
   assert.deepEqual([frame.width, frame.height], [128, 64]);
   assert.ok(new Uint8Array(frame.pixels).every((b) => b === 3));
   assert.deepEqual(machine.calls.watch, [{ id: "ubuntu" }]);
