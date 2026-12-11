@@ -1,0 +1,202 @@
+// A drop-in for @huggingface/transformers' text generation, on an integer-only engine.
+//
+// Same names and call shapes: `env`, `pipeline(task, model, options)`, `AutoTokenizer.from_pretrained`,
+// `TextStreamer`. A model id resolves against `env.remoteHost` (holohub by default), which answers the
+// Hugging Face routes unchanged: config.json, tokenizer.json, then the safetensors files. Each tensor is
+// streamed into the engine as it arrives, and the engine compiles it to integers, so there is no ONNX
+// export and no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes
+// on every device.
+
+export const env = {
+  remoteHost: "https://holohub.io/",
+  remotePathTemplate: "{model}/resolve/{revision}/",
+  allowRemoteModels: true,
+  engineUrl: new URL("./r4-engine.wasm", import.meta.url).href,
+  fetch: (...args) => globalThis.fetch(...args),
+};
+
+const TASKS = new Set(["text-generation"]);
+
+function fileUrl(model, revision, file) {
+  const path = env.remotePathTemplate.replace("{model}", model).replace("{revision}", encodeURIComponent(revision));
+  return new URL(path + file, env.remoteHost).href;
+}
+
+async function getText(model, revision, file) {
+  const res = await env.fetch(fileUrl(model, revision, file));
+  if (!res.ok) throw new Error(`${model}: ${file} answered ${res.status}`);
+  return res.text();
+}
+
+// The engine: one wasm instance, the C ABI of kernels-trial/r4-engine.
+class Engine {
+  static async load(url) {
+    const bytes = await (await env.fetch(url)).arrayBuffer();
+    const { instance } = await WebAssembly.instantiate(bytes, {});
+    return new Engine(instance.exports);
+  }
+  constructor(x) { this.x = x; this.enc = new TextEncoder(); this.dec = new TextDecoder(); }
+  bytes(data) {
+    const p = this.x.alloc(data.length);
+    new Uint8Array(this.x.memory.buffer, p, data.length).set(data);
+    return [p, data.length];
+  }
+  str(s) { return this.bytes(this.enc.encode(s)); }
+  words(ids) {
+    const p = this.x.alloc(ids.length * 4);
+    new Uint32Array(this.x.memory.buffer, p, ids.length).set(ids);
+    return [p, ids.length];
+  }
+  free(...regions) { for (const [p, n] of regions) this.x.release(p, n); }
+  check(code, what) { if (code < 0) throw new Error(`engine refused ${what} (${code})`); return code; }
+  begin(id, config, tokenizer) {
+    const r = [this.str(id), this.str(config), this.str(tokenizer)];
+    try { return this.check(this.x.begin(...r.flat()), "the model's config or tokenizer"); } finally { this.free(...r); }
+  }
+  tensor(name, dtype, shape, raw) {
+    const n = this.str(name), d = this.str(dtype), s = this.words(shape), b = this.bytes(raw);
+    try { return this.check(this.x.tensor(...n, ...d, ...s, ...b), `tensor ${name}`); }
+    finally { this.free(n, d, [s[0], s[1] * 4], b); }
+  }
+  finish() { return this.check(this.x.finish(), "the model"); }
+  encode(text) {
+    const t = this.str(text);
+    try {
+      const n = this.check(this.x.encode(...t), "the text");
+      return Array.from(new Uint32Array(this.x.memory.buffer.slice(this.x.out_ptr(), this.x.out_ptr() + n * 4)));
+    } finally { this.free(t); }
+  }
+  decode(ids) {
+    const w = this.words(ids);
+    try {
+      const n = this.check(this.x.decode(...w), "the tokens");
+      return this.dec.decode(new Uint8Array(this.x.memory.buffer, this.x.out_ptr(), n).slice());
+    } finally { this.free([w[0], w[1] * 4]); }
+  }
+  reset() { this.x.reset(); }
+  prefill(ids) { const w = this.words(ids); try { return this.check(this.x.prefill(...w), "the prompt"); } finally { this.free([w[0], w[1] * 4]); } }
+  step(id) { return this.check(this.x.step(id), "a step"); }
+  get eos() { return this.x.eos(); }
+}
+
+// Safetensors: an 8-byte little-endian header length, a JSON header, then the tensors' bytes.
+// Tensors are read in file order, so a file streams through once; nothing is converted here.
+async function* tensorsOf(model, revision, file) {
+  const res = await env.fetch(fileUrl(model, revision, file));
+  if (!res.ok) throw new Error(`${model}: ${file} answered ${res.status}`);
+  const reader = res.body.getReader();
+  let buf = new Uint8Array(0), offset = 0;
+  const need = async (n) => {
+    while (buf.length < n) {
+      const { done, value } = await reader.read();
+      if (done) throw new Error(`${file} ended early`);
+      const next = new Uint8Array(buf.length + value.length); next.set(buf); next.set(value, buf.length); buf = next;
+    }
+  };
+  const take = async (n) => { await need(n); const out = buf.subarray(0, n); buf = buf.slice(n); offset += n; return out; };
+  const len = Number(new DataView((await take(8)).slice().buffer).getBigUint64(0, true));
+  const header = JSON.parse(new TextDecoder().decode(await take(len)));
+  const base = 8 + len;
+  const entries = Object.entries(header).filter(([k]) => k !== "__metadata__")
+    .sort((a, b) => a[1].data_offsets[0] - b[1].data_offsets[0]);
+  for (const [name, { dtype, shape, data_offsets: [start, end] }] of entries) {
+    if (base + start > offset) await take(base + start - offset);
+    yield { name, dtype, shape, bytes: await take(end - start) };
+  }
+}
+
+async function weightFiles(model, revision) {
+  try {
+    const index = JSON.parse(await getText(model, revision, "model.safetensors.index.json"));
+    return [...new Set(Object.values(index.weight_map))].sort();
+  } catch {
+    return ["model.safetensors"];
+  }
+}
+
+export class PreTrainedTokenizer {
+  constructor(engine, config) { this.engine = engine; this.config = config; }
+  encode(text) { return this.engine.encode(text); }
+  decode(ids, { skip_special_tokens = false } = {}) {
+    const keep = skip_special_tokens ? ids.filter((id) => id !== this.engine.eos) : ids;
+    return this.engine.decode(Array.from(keep, Number));
+  }
+  // Qwen's chat form, as its tokenizer_config chat template renders it without tools.
+  apply_chat_template(messages, { add_generation_prompt = true, tokenize = false } = {}) {
+    let text = messages.map((m) => `<|im_start|>${m.role}\n${m.content}<|im_end|>\n`).join("");
+    if (add_generation_prompt) text += "<|im_start|>assistant\n";
+    return tokenize ? this.encode(text) : text;
+  }
+}
+
+export class TextStreamer {
+  constructor(tokenizer, { skip_prompt = false, skip_special_tokens = false, callback_function } = {}) {
+    Object.assign(this, { tokenizer, skip_prompt, skip_special_tokens, callback_function, ids: [], printed: 0, prompt: true });
+  }
+  put(ids) {
+    if (this.prompt && this.skip_prompt) { this.prompt = false; return; }
+    this.prompt = false;
+    this.ids.push(...ids);
+    const text = this.tokenizer.decode(this.ids, { skip_special_tokens: this.skip_special_tokens });
+    if (text.endsWith("\uFFFD")) return; // wait for the rest of a multi-byte character
+    const piece = text.slice(this.printed);
+    this.printed = text.length;
+    if (piece) (this.callback_function ?? ((t) => globalThis.process?.stdout?.write(t)))(piece);
+  }
+  end() {}
+}
+
+class TextGenerationPipeline {
+  constructor(engine, tokenizer) { this.engine = engine; this.tokenizer = tokenizer; }
+  async _call(input, { max_new_tokens = 64, streamer, return_full_text = true } = {}) {
+    const chat = Array.isArray(input) && input.length && typeof input[0] === "object";
+    const prompt = chat ? this.tokenizer.apply_chat_template(input) : input;
+    const ids = this.engine.encode(prompt);
+    streamer?.put(ids);
+    this.engine.reset();
+    const out = [];
+    let next = this.engine.prefill(ids);
+    while (out.length < max_new_tokens && next !== this.engine.eos) {
+      out.push(next);
+      streamer?.put([next]);
+      if (out.length === max_new_tokens) break;
+      next = this.engine.step(next);
+    }
+    streamer?.end();
+    const reply = this.tokenizer.decode(out, { skip_special_tokens: true });
+    const generated_text = chat
+      ? [...input, { role: "assistant", content: reply }]
+      : (return_full_text ? prompt + reply : reply);
+    return [{ generated_text }];
+  }
+}
+
+async function loadModel(model, { revision = "main", progress_callback } = {}) {
+  const engine = await Engine.load(env.engineUrl);
+  const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
+  engine.begin(model, config, tokenizer);
+  let count = 0;
+  for (const file of await weightFiles(model, revision)) {
+    for await (const t of tensorsOf(model, revision, file)) {
+      engine.tensor(t.name, t.dtype, t.shape, t.bytes);
+      progress_callback?.({ status: "progress", file, name: t.name, loaded: ++count });
+    }
+  }
+  engine.finish();
+  progress_callback?.({ status: "ready", model });
+  return { engine, tokenizer: new PreTrainedTokenizer(engine, JSON.parse(config)) };
+}
+
+export async function pipeline(task, model, options = {}) {
+  if (!TASKS.has(task)) throw new Error(`task ${task} is not supported yet; supported: ${[...TASKS].join(", ")}`);
+  const { engine, tokenizer } = await loadModel(model, options);
+  const p = new TextGenerationPipeline(engine, tokenizer);
+  const call = (input, opts) => p._call(input, opts);
+  return Object.assign(call, { task, model, tokenizer, dispose: async () => {} });
+}
+
+export const AutoTokenizer = {
+  async from_pretrained(model, options = {}) {
+    return (await loadModel(model, options)).tokenizer;
+  },
+};

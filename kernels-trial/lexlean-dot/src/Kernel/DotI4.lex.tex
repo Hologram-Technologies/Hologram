@@ -1,0 +1,44 @@
+\begin{lexlean}{Kernel.DotI4}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: nibLo, parameters: [b : Nat], result: Nat, body: (prim remainder b 16 0 : Nat)}
+
+definition{name: nibHi, parameters: [b : Nat], result: Nat, body: (prim quotient b 16 0 : Nat)}
+
+definition{
+  name: headOr,
+  parameters: [xs : (List Nat)],
+  result: Nat,
+  body: (match xs | List.nil => 0 | List.cons x rest => x)
+}
+
+definition{
+  name: tailOf,
+  parameters: [xs : (List Nat)],
+  result: (List Nat),
+  body: (match xs | List.nil => (nil Nat) | List.cons x rest => rest)
+}
+
+definition{
+  name: dot,
+  parameters: [ws : (List Nat), xs : (List Nat)],
+  result: Nat,
+  body: (match ws
+    | List.nil => 0
+    | List.cons w rest => ((prim multiply w (headOr xs) : Nat) + (dot rest (tailOf xs)))),
+  recursive_argument: ws
+}
+
+definition{
+  name: dotAcc,
+  parameters: [ws : (List Nat), acc : Nat, xs : (List Nat)],
+  result: Nat,
+  body: (match ws
+    | List.nil => acc
+    | List.cons w rest => (dotAcc rest (acc + (prim multiply w (headOr xs) : Nat)) (tailOf xs))),
+  recursive_argument: ws
+}
+\end{semanticmodule}
+\end{lexlean}
