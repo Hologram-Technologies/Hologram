@@ -10,12 +10,22 @@ definition{name: rankOf, parameters: [picked : Bool, at : Nat, picks : Nat, kind
 definition{name: holds, parameters: [takesWrites : Bool, failed : Nat, placed : Nat, total : Nat], result: Bool, body: (if takesWrites then ((failed =? 0) && (placed =? total)) else false), executable: true}
 
 definition{name: mayShow, parameters: [smallPrintShown : Bool, dateShown : Bool, confirmed : Bool, markedUnconfirmed : Bool], result: Bool, body: (if smallPrintShown then (if dateShown then (if confirmed then true else markedUnconfirmed) else false) else false), executable: true}
+definition{name: pinKept, parameters: [namedAsOurs : Bool, uploaded : Bool], result: Bool, body: (if namedAsOurs then uploaded else false), executable: true}
+definition{name: given, parameters: [bytesAreTheName : Bool, inTable : Bool, lengthAsTabled : Bool], result: Bool, body: (if bytesAreTheName then (if inTable then lengthAsTabled else false) else false), executable: true}
 
 theorem{name: an_ignored_source_is_never_asked, parameters: [o : Bool, i : Bool], statement: ((asked true o i) = false), proof: reflexivity{}, axioms: []}
 theorem{name: with_an_only_list_a_source_outside_it_is_never_asked, parameters: [], statement: ((asked false true false) = false), proof: reflexivity{}, axioms: []}
 theorem{name: with_no_lists_every_source_is_asked, parameters: [i : Bool], statement: ((asked false false i) = true), proof: reflexivity{}, axioms: []}
 theorem{name: a_picked_source_stands_where_the_person_put_it, parameters: [at : Nat, picks : Nat, kind : Nat], statement: ((rankOf true at picks kind) = at), proof: reflexivity{}, axioms: []}
 theorem{name: the_fixed_order_asks_the_device_first_and_billed_stores_last, parameters: [], statement: ((((rankOf false 0 2 0) <? (rankOf false 0 2 1)) && (((rankOf false 0 2 3) <? (rankOf false 0 2 5)) && ((rankOf true 1 2 5) <? (rankOf false 0 2 0)))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_network_with_its_own_names_is_asked_after_ipfs_and_before_a_billed_store, parameters: [], statement: ((((rankOf false 0 0 3) <? (rankOf false 0 0 4)) && ((rankOf false 0 0 4) <? (rankOf false 0 0 6))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_pin_the_store_names_otherwise_is_never_kept, parameters: [u : Bool], statement: ((pinKept false u) = false), proof: reflexivity{}, axioms: []}
+theorem{name: nothing_is_kept_that_was_not_uploaded, parameters: [], statement: ((pinKept true false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_pin_named_as_ours_is_kept, parameters: [], statement: ((pinKept true true) = true), proof: reflexivity{}, axioms: []}
+theorem{name: no_table_makes_other_bytes_right, parameters: [f : Bool, l : Bool], statement: ((given false f l) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_range_of_the_wrong_length_is_a_miss, parameters: [], statement: ((given true true false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_block_missing_from_the_table_is_a_miss, parameters: [], statement: ((given true false true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_found_block_of_the_right_bytes_is_given, parameters: [], statement: ((given true true true) = true), proof: reflexivity{}, axioms: []}
 theorem{name: a_store_that_takes_no_writes_holds_nothing, parameters: [f : Nat, p : Nat, t : Nat], statement: ((holds false f p t) = false), proof: reflexivity{}, axioms: []}
 theorem{name: one_failed_block_means_the_store_does_not_hold_the_object, parameters: [], statement: ((holds true 1 9 10) = false), proof: reflexivity{}, axioms: []}
 theorem{name: every_block_placed_and_none_failed_means_it_holds_the_object, parameters: [], statement: ((holds true 0 10 10) = true), proof: reflexivity{}, axioms: []}

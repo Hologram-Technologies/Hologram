@@ -9,10 +9,17 @@
 //   providerSource  s3Source for a provider named in PROVIDERS: the person gives a bucket and keys, the host comes
 //                   from the table, so a key is only ever sent to that provider's own host.
 //   place           blocks put on each chosen source and read back, each checked against its CID both ways.
+//   pinSource       an IPFS pinning store with an S3 face (Filebase): blocks go up as one CAR, which the store must
+//                   report under the same root CID, and come back one by one from its IPFS gateway.
+//   mappedSource    a network that names data its own way (Arweave, Filecoin, Walrus, Sia and the like): a table says
+//                   which of its ids holds which CID; what it returns is checked like any other source's.
+//   rangedSource    a host that holds the plain file (Hugging Face, any web server with ranged GET): a table says which
+//                   byte range of which file is which block's payload; the block is rebuilt and checked on the device.
 //   registrySource  a kappa-registry (UOR-Foundation/kappa-registry): GET | PUT /v2/<namespace>/blobs/blake3:<hex>,
 //                   the block's κ label, which the registry itself checks on a put.
 import { blake3, toHex } from "./hash.mjs";
-import { labelOfCid } from "./kappa-cid.mjs";
+import { labelOfCid, bytesOfCid } from "./kappa-cid.mjs";
+import { encode, Link, cidOfBlock, PAYLOAD } from "./kappa-blocks.mjs";
 import { checkPointer } from "./kappa-pointer.mjs";
 
 const enc = new TextEncoder();
@@ -24,17 +31,17 @@ const hmac = async (key, text, subtle) => new Uint8Array(await subtle.sign("HMAC
 const segment = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 /** The headers that sign one S3 request with AWS Signature Version 4 (header form, whole payload hashed). */
-export async function signS3({ method, url, body = new Uint8Array(), accessKeyId, secretAccessKey, region, now = new Date(), subtle = globalThis.crypto.subtle }) {
+export async function signS3({ method, url, body = new Uint8Array(), accessKeyId, secretAccessKey, region, now = new Date(), subtle = globalThis.crypto.subtle, extra = {} }) {
   const u = new URL(url), date = now.toISOString().replace(/[-:]|\.\d{3}/g, ""), day = date.slice(0, 8);
   const payload = await sha256(body, subtle);
-  const headers = { host: u.host, "x-amz-content-sha256": payload, "x-amz-date": date }, signed = Object.keys(headers).sort().join(";");
+  const headers = { host: u.host, "x-amz-content-sha256": payload, "x-amz-date": date, ...extra }, signed = Object.keys(headers).sort().join(";");
   const query = [...u.searchParams].map(([k, v]) => `${segment(k)}=${segment(v)}`).sort().join("&");
   const canonical = [method, u.pathname, query, ...Object.keys(headers).sort().map((k) => `${k}:${headers[k]}`), "", signed, payload].join("\n");
   const scope = `${day}/${region}/s3/aws4_request`;
   let key = enc.encode(`AWS4${secretAccessKey}`);
   for (const part of [day, region, "s3", "aws4_request"]) key = await hmac(key, part, subtle);
   const signature = hex(await hmac(key, ["AWS4-HMAC-SHA256", date, scope, await sha256(enc.encode(canonical), subtle)].join("\n"), subtle));
-  return { "x-amz-content-sha256": payload, "x-amz-date": date, authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${scope}, SignedHeaders=${signed}, Signature=${signature}` };
+  return { ...extra, "x-amz-content-sha256": payload, "x-amz-date": date, authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${scope}, SignedHeaders=${signed}, Signature=${signature}` };
 }
 
 /** A source over an S3-compatible store. Without accessKeyId requests are unsigned, and there is no put. */
@@ -184,3 +191,115 @@ export async function place(blocks, targets, { parallel = 8, verify = true } = {
     return row;
   }));
 }
+
+const varint = (n) => { const o = []; while (n >= 0x80) { o.push((n & 0x7f) | 0x80); n = Math.floor(n / 128); } o.push(n); return Uint8Array.from(o); };
+const join = (parts) => { const out = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of parts) { out.set(x, at); at += x.length; } return out; };
+
+/** A CARv1 of `blocks` (Map of CID -> bytes) with `root` as its one root. Every block is checked against its CID first. */
+export function carOf(root, blocks) {
+  if (!blocks.has(root)) refuse("providers.car", "the root is one of the blocks");
+  const head = encode({ roots: [new Link(root)], version: 1 }), parts = [varint(head.length), head];
+  for (const [cid, bytes] of blocks) {
+    if (toHex(blake3(bytes)) !== labelOfCid(String(cid)).label.slice("blake3:".length)) refuse("providers.block", `block ${cid}: its bytes are not this κ`);
+    const c = bytesOfCid(String(cid)); parts.push(varint(c.length + bytes.length), c, bytes);
+  }
+  return join(parts);
+}
+
+/**
+ * An IPFS pinning store reached through its S3 face. `pin(root, blocks, key)` uploads one CAR marked for import and
+ * holds the store to its word: the CID it reports must be `root`, or the upload is removed and refused. Blocks are
+ * read through `gateway` (a trustless IPFS gateway) by their own CIDs. Reading needs no key.
+ */
+export function pinSource(name, { endpoint, bucket, gateway, region = "us-east-1", accessKeyId = null, secretAccessKey = null, fetch: f = globalThis.fetch.bind(globalThis), subtle = globalThis.crypto.subtle } = {}) {
+  if (!gateway) refuse("providers.pin", "a pinning source needs its gateway");
+  const source = {
+    name, kind: "ipfs-gateway",
+    async get(cid, signal) {
+      labelOfCid(String(cid));
+      const r = await f(`${String(gateway).replace(/\/+$/, "")}/ipfs/${cid}?format=raw`, { headers: { accept: "application/vnd.ipld.raw" }, signal });
+      return r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null;
+    },
+  };
+  if (accessKeyId) source.pin = async (root, blocks, key = `${root}.car`) => {
+    if (!endpoint || !bucket) refuse("providers.pin", "pinning needs the store's endpoint and bucket");
+    const body = carOf(root, blocks), url = `${String(endpoint).replace(/\/+$/, "")}/${segment(bucket)}/${key.split("/").map(segment).join("/")}`;
+    const call = async (method, bytes, extra = {}) => f(url, { method, headers: await signS3({ method, url, body: bytes, accessKeyId, secretAccessKey, region, subtle, extra }), ...(bytes ? { body: bytes } : {}) });
+    const r = await call("PUT", body, { "x-amz-meta-import": "car" });
+    if (!r.ok) refuse("providers.pin", `${name}: PUT answered ${r.status}`, { status: r.status });
+    const reported = r.headers.get("x-amz-meta-cid") ?? (await call("HEAD")).headers.get("x-amz-meta-cid");
+    if (reported !== root) { await call("DELETE").catch(() => {}); refuse("providers.pin", `${name} pinned ${reported ?? "nothing it would name"}, not ${root}; the upload was removed`, { reported }); }
+    return { root, blocks: blocks.size, bytes: body.length, key };
+  };
+  if (accessKeyId) source.unpin = async (key) => {
+    const url = `${String(endpoint).replace(/\/+$/, "")}/${segment(bucket)}/${key.split("/").map(segment).join("/")}`;
+    const r = await f(url, { method: "DELETE", headers: await signS3({ method: "DELETE", url, accessKeyId, secretAccessKey, region, subtle }) });
+    if (!r.ok && r.status !== 404) refuse("providers.pin", `${name}: DELETE answered ${r.status}`, { status: r.status });
+  };
+  return source;
+}
+
+/**
+ * A network that names data its own way. `table` is { get(cid) -> id | null, set(cid, id) }: which of the network's
+ * ids holds which block. `read(id, signal)` gives the bytes under an id, or null; `write(bytes, signal)` stores bytes
+ * and gives the id the network chose. The network's id is never taken as proof: openSources checks what comes back
+ * against the CID, and a table that points at other bytes only gets its source struck.
+ */
+export function mappedSource(name, { table, read, write = null, kind = "mapped" } = {}) {
+  if (!table || typeof read !== "function") refuse("providers.mapped", "a mapped source needs its table and a way to read an id");
+  const source = {
+    name, kind,
+    async get(cid, signal) { labelOfCid(String(cid)); const id = await table.get(String(cid)); return id == null ? null : (await read(id, signal)) ?? null; },
+  };
+  if (typeof write === "function") source.put = async (cid, bytes, signal) => {
+    if (toHex(blake3(bytes)) !== labelOfCid(String(cid)).label.slice("blake3:".length)) refuse("providers.block", `block ${cid}: its bytes are not this κ`);
+    const id = await write(bytes, signal);
+    if (id == null) refuse("providers.mapped", `${name} gave no id for block ${cid}`);
+    await table.set(String(cid), id);
+  };
+  return source;
+}
+
+/**
+ * The table rows for one file: for each block of its chain, { cid, offset, length, next } where the block's payload is
+ * bytes [offset, offset + length) of the file and `next` the CID after it (null at the end). The chain's first block
+ * holds the short remainder; every later one is full.
+ */
+export function rangesOf(bytes) {
+  const rows = []; let next = null, end = bytes.length;
+  if (end === 0) return [{ cid: cidOfBlock(encode({ data: new Uint8Array() })), offset: 0, length: 0, next: null }];
+  while (end > 0) {
+    const start = Math.max(0, end - PAYLOAD);
+    const cid = cidOfBlock(encode({ data: bytes.slice(start, end), ...(next ? { next: new Link(next) } : {}) }));
+    rows.unshift({ cid, offset: start, length: end - start, next }); next = cid; end = start;
+  }
+  return rows;
+}
+
+/**
+ * A host that holds the plain file, not blocks. `table.get(cid)` gives { id, offset, length, next } or null;
+ * `range(id, offset, length, signal)` gives those bytes of the file `id`, or null. The block is rebuilt here as
+ * { data, next } and openSources checks it against the CID, so neither the host nor the table is taken on trust.
+ */
+export function rangedSource(name, { table, range, kind = "mapped" } = {}) {
+  if (!table || typeof range !== "function") refuse("providers.ranged", "a ranged source needs its table and a way to read a range");
+  return {
+    name, kind,
+    async get(cid, signal) {
+      labelOfCid(String(cid));
+      const row = await table.get(String(cid)); if (!row) return null;
+      if (!Number.isSafeInteger(row.offset) || !Number.isSafeInteger(row.length) || row.offset < 0 || row.length < 0 || row.length > PAYLOAD) return null;
+      const data = row.length === 0 ? new Uint8Array() : await range(row.id, row.offset, row.length, signal);
+      if (!data || data.length !== row.length) return null;
+      return encode({ data, ...(row.next ? { next: new Link(row.next) } : {}) });
+    },
+  };
+}
+
+/** `range` for rangedSource over HTTPS: a GET with a Range header; only a 206 of the asked length (or a 200 of the whole file when that is what was asked) counts. */
+export const httpRange = ({ url, fetch: f = globalThis.fetch.bind(globalThis) }) => async (id, offset, length, signal) => {
+  const r = await f(url(id), { headers: { range: `bytes=${offset}-${offset + length - 1}` }, signal });
+  if (r.status !== 206 && !(r.status === 200 && offset === 0)) return null;
+  const b = new Uint8Array(await r.arrayBuffer());
+  return r.status === 200 ? (b.length === length ? b : null) : b;
+};
