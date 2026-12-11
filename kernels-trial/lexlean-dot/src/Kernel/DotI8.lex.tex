@@ -1,0 +1,54 @@
+\begin{lexlean}{Kernel.DotI8}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.DotI4}
+\title{addition}
+\begin{semanticmodule}
+definition{name: wrap32, parameters: [x : Nat], result: Nat, body: (prim remainder x 4294967296 0 : Nat)}
+
+definition{
+  name: signExtend8,
+  parameters: [b : Nat],
+  result: Nat,
+  body: (if (b <? 128) then b else (b + 4294967040))
+}
+
+definition{
+  name: signExtend16,
+  parameters: [a : Nat],
+  result: Nat,
+  body: (if (a <? 32768) then a else (a + 4294901760))
+}
+
+definition{
+  name: nibbleWeight,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (wrap32 (n + 4294967288))
+}
+
+definition{
+  name: multiply32,
+  parameters: [x : Nat, y : Nat],
+  result: Nat,
+  body: (wrap32 (prim multiply x y : Nat))
+}
+
+definition{
+  name: dotI8From,
+  parameters: [ws : (List Nat), acc : Nat, xs : (List Nat)],
+  result: Nat,
+  body: (match ws
+    | List.nil => acc
+    | List.cons w rest => (dotI8From rest (wrap32 (acc + (multiply32 (signExtend8 w) (signExtend16 (Kernel.DotI4::headOr xs))))) (Kernel.DotI4::tailOf xs))),
+  recursive_argument: ws
+}
+
+definition{
+  name: dotI8,
+  parameters: [ws : (List Nat), xs : (List Nat)],
+  result: Nat,
+  body: (dotI8From ws 0 xs)
+}
+\end{semanticmodule}
+\end{lexlean}
