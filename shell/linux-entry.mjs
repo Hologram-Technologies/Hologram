@@ -9,6 +9,7 @@
 // Leaving (log out) puts the machine to sleep, kept by its name, so the next coming in wakes it where it was.
 import { attachDisplay } from "./machine-display.mjs";
 import { startNativeMachine } from "./machine-native-display.mjs";
+import { forgetFrames, frameCache, keepFrame, keptFrame, paintFrame, snapshotOf } from "./linux-last-frame.mjs";
 
 /** The machine the front door opens: one per person's app, by this name. */
 export const MACHINE = "desktop";
@@ -199,6 +200,10 @@ export function progressWords({ stage, done = 0, total = 0 } = {}) {
   return total > 0 ? `Getting Linux, this once: ${mb(done)} of ${mb(total)} MB` : "Getting Linux, this once";
 }
 
+/** Said over a machine's last screen while it wakes: the picture is not the machine yet. */
+export const STILL_WORDS = "Waking Linux. This is how you left it; it will answer in a moment.";
+/** Drop every machine's kept last screen on this device: the person signed out. */
+export const forgetLastFrames = () => forgetFrames(Object.values(IMAGES).map((image) => image.id), (() => { try { return localStorage; } catch { return null; } })(), frameCache());
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
@@ -220,7 +225,7 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
  * away its watch of the screen is ended and the machine left running.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
   // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
@@ -228,20 +233,90 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   let decided = first !== null && first !== undefined;
   let machine = null, view = null, resizing = 0;
   const ratio = () => globalThis.devicePixelRatio || 1;
-  const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, ratio()); };
-  // The canvas is exactly the machine's screen: one device pixel for each of its pixels, so nothing is scaled or blurred.
-  // It sits on whole device pixels too: half a pixel off and every edge is smeared over two.
-  const fit = (canvas, [width, height]) => {
+  // An image that scales (Ubuntu) is given every device pixel and told the ratio, so it is sharp at its own size. One
+  // that does not (Alpine: nothing in its desktop scales) is given CSS pixels and drawn larger by the ratio: softer,
+  // but never half-size and unreadable on a dense display.
+  const density = () => (IMAGES[state.image]?.scale ? ratio() : 1);
+  const size = () => { const box = layer.getBoundingClientRect(); return screenSize(box.width, box.height, density()); };
+  // The canvas shows the machine's whole screen, never cut: one device pixel for each of its pixels when it fits,
+  // drawn smaller (its shape kept) while it is larger than the view, as when the view has just narrowed and the
+  // machine has not yet taken its new size. The screen's size is the one its frames give (the display's `screen`),
+  // never the canvas's own, which a drawer may set from its box; before the first frame, the size asked. It sits on
+  // whole device pixels too: half a pixel off and every edge is smeared over two.
+  let asked = [0, 0];
+  const fit = (canvas) => {
     const box = layer.getBoundingClientRect(), r = ratio();
+    const shown = view?.screen, width = shown?.width || asked[0], height = shown?.height || asked[1];
+    if (!width || !height) return;
+    const scale = Math.min(r / density(), (box.width * r) / width, (box.height * r) / height);
+    const wide = Math.max(1, Math.floor(width * scale)), high = Math.max(1, Math.floor(height * scale));
     const edge = (room, used) => `${Math.max(0, Math.floor((room * r - used) / 2)) / r}px`;
-    Object.assign(canvas.style, { width: `${width / r}px`, height: `${height / r}px`, marginLeft: edge(box.width, width), marginTop: edge(box.height, height) });
+    Object.assign(canvas.style, { width: `${wide / r}px`, height: `${high / r}px`, marginLeft: edge(box.width, wide), marginTop: edge(box.height, high) });
   };
-  let waitBox = null, waitEnd = null;
-  const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
+  const shownCanvas = () => view?.canvas ?? layer.querySelector("canvas");
+  // The view's own size is watched, not only the window's: the frame's panel narrows and widens (the chat shown or
+  // hidden, the tab made whole) with no window resize at all. A screen that changes size is fitted again.
+  let watchers = [];
+  const watch = () => {
+    unwatch();
+    addEventListener("resize", resize);
+    if (typeof ResizeObserver === "function") { const o = new ResizeObserver(() => resize()); o.observe(layer); watchers.push(() => o.disconnect()); }
+    if (typeof view?.onScreen === "function") watchers.push(view.onScreen(() => resize()));
+    // The window moved to a display of another density (or the page was zoomed): the scale and the size follow.
+    const dense = () => {
+      const media = globalThis.matchMedia?.(`(resolution: ${ratio()}dppx)`);
+      if (!media?.addEventListener) return;
+      const changed = () => { media.removeEventListener("change", changed); rescale(); resize(); dense(); };
+      media.addEventListener("change", changed);
+      watchers.push(() => media.removeEventListener("change", changed));
+    };
+    dense();
+  };
+  const unwatch = () => { removeEventListener("resize", resize); for (const stop of watchers) stop(); watchers = []; };
+  let waitBox = null, waitEnd = null, still = null;
+  const waitOver = () => { const end = waitEnd; waitBox = null; waitEnd = null; still = null; if (end) { try { end(); } catch { /* the splash's own */ } } };
+  const listed = async () => { try { return await bridge?.list?.(); } catch { return null; } };
+  // The machine's last screen as it slept, shown under the wait's words while it wakes (linux-last-frame.mjs): a
+  // picture, so it takes no input and the words over it say the machine is waking. None kept, the plain wait.
+  const showStill = async (id, size) => {
+    const kept = await keptFrame({ id, snapshot: snapshotOf(await listed(), id), store: sizes(), cache: frames }).catch(() => null);
+    if (!kept || state.phase !== "waking") return false;
+    const canvas = el("canvas", { className: "linux-still", width: kept.width, height: kept.height });
+    canvas.setAttribute("aria-hidden", "true");
+    try { await paint(canvas, kept.bytes); } catch { return false; }
+    if (state.phase !== "waking") return false;
+    asked = size; fit(canvas);
+    waitOver(); // a splash begun for the plain wait is ended: the picture takes its place
+    still = canvas;
+    return true;
+  };
+  // Kept after the sleep, for the sleep it made. A sleep that failed answers nothing and leaves the record's older
+  // sleep in place while the machine may still run: the picture is kept only when this sleep answered its own κ and
+  // the app's record names that same one; otherwise nothing is kept and what was kept before is dropped.
+  let keeping = Promise.resolve();
+  const keepStill = async (id, asleep, slept) => {
+    const look = asleep?.frame?.();
+    const own = typeof slept?.snapshot === "string" && slept.snapshot ? slept.snapshot : null;
+    const snapshot = look && own && snapshotOf(await listed(), id) === own ? own : null;
+    await keepFrame({ id, look, snapshot, store: sizes(), cache: frames });
+  };
   const hide = () => { waitOver(); layer.hidden = true; layer.replaceChildren(); };
+  // The picture is fitted at once; the machine is asked for the view's size when the view has stopped changing, unless
+  // that size was asked last and the machine has it (one that woke at the size it slept with is asked again).
+  let askedSize = "";
+  const rescale = () => { if (IMAGES[state.image]?.scale && typeof machine?.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {}); };
   const resize = () => {
+    const canvas = shownCanvas();
+    if (canvas && state.phase === "linux") fit(canvas);
     clearTimeout(resizing);
-    resizing = setTimeout(() => { if (state.phase === "linux") { const [width, height] = size(); const canvas = layer.querySelector("canvas"); if (canvas) fit(canvas, [width, height]); bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {}); } }, 150);
+    resizing = setTimeout(() => {
+      if (state.phase !== "linux") return;
+      const [width, height] = size(), said = `${width}x${height}`;
+      const shown = view?.screen, has = shown ? `${shown.width}x${shown.height}` : said;
+      if (said === askedSize && has === said) return;
+      askedSize = said;
+      bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {});
+    }, 150);
   };
   const note = (words, ...rest) => {
     const box = el("div", { className: "linux-note" });
@@ -251,9 +326,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   };
   // The wait's sentence, in one box for the whole wait, so what a splash draws there is not thrown away at each number.
   const waiting = (words, progress = null) => {
-    if (!waitBox) { waitBox = el("div", { className: "linux-note" }); waitBox.append(el("p", {})); layer.replaceChildren(waitBox); }
+    if (!waitBox) { waitBox = el("div", { className: "linux-note" }); waitBox.append(el("p", {})); layer.replaceChildren(...(still ? [still] : []), waitBox); }
     waitBox.children[0].textContent = words;
-    if (!splash) return;
+    if (!splash || still) return;
     try { const end = splash(waitBox, words, progress); if (typeof end === "function") waitEnd = end; } catch { /* the plain sentence stays */ }
   };
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
@@ -274,7 +349,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   const unseen = (error) => {
     broken = error;
     if (state.phase !== "linux") return;
-    removeEventListener("resize", resize);
+    unwatch();
     clearTimeout(resizing);
     view?.stop();
     machine?.stop();
@@ -294,8 +369,11 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
       if (state.phase !== "waking") return;
       const image = IMAGES[state.image];
+      await keeping; // a frame still being kept from the last leave is kept first, so this start neither misses nor drops it
+      if (await showStill(image.id, [width, height])) waiting(STILL_WORDS);
+      if (state.phase !== "waking") return;
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
-      const onProgress = (progress) => { if (state.phase === "waking") waiting(progressWords(progress), share(progress)); };
+      const onProgress = (progress) => { if (state.phase === "waking" && !still) waiting(progressWords(progress), share(progress)); };
       // The machine's size is asked before every start; it sizes a cold start only (a sleep wakes with its own).
       const sized = sizeOf && image.sized ? await sizeAsked(() => sizeOf(bridge)) : null;
       // Only Alpine may start with no record here (the app holds its own): any other image started without its record
@@ -308,15 +386,17 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       // for another page (a narrower pane) is never drawn stretched over this one.
       try { Promise.resolve(bridge.screen?.({ id: image.id, width, height })).catch(() => {}); } catch { /* the size it has */ }
       // An image that scales is told the display's ratio, so every device pixel is used and text stays readable.
-      if (image.scale && typeof machine.run === "function") Promise.resolve(machine.run(`holo-scale ${scaleFor(ratio())}`)).catch(() => {});
+      rescale();
       const canvas = el("canvas", { className: "linux-screen" });
       canvas.setAttribute("aria-label", "Linux desktop");
-      fit(canvas, [width, height]);
+      asked = [width, height];
+      fit(canvas);
       waitOver();
       layer.replaceChildren(canvas);
       view = attach(canvas, machine.display);
       (view.canvas ?? canvas).focus();
-      addEventListener("resize", resize);
+      askedSize = `${width}x${height}`;
+      watch();
       phase("linux");
       if (broken) unseen(broken);
     } catch (error) {
@@ -331,7 +411,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   // kept and shown again starts its view afresh, which begins with the whole screen.
   const gone = () => {
     if (state.phase !== "linux") return;
-    removeEventListener("resize", resize);
+    unwatch();
     clearTimeout(resizing);
     view?.stop();
     machine?.display?.stop?.();
@@ -357,10 +437,12 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     get can() { return entryPlan({ bridge, later: kept(LATER) }) === "linux"; },
     enter,
     leave() {
-      removeEventListener("resize", resize);
+      unwatch();
       clearTimeout(resizing);
       view?.stop();
+      const asleep = machine, id = IMAGES[state.image].id;
       const slept = machine?.stop();
+      if (asleep) keeping = Promise.resolve(slept).then((answer) => keepStill(id, asleep, answer)).catch(() => {});
       [view, machine] = [null, null];
       phase("idle");
       hide();

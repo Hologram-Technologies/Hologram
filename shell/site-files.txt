@@ -32,6 +32,10 @@ api.mjs
 asked.mjs
 backing.mjs
 blocking.mjs
+boot-splash.css
+boot-splash.html
+boot-splash.mjs
+boot-themes.mjs
 cluster.mjs
 console.html
 derived.mjs
@@ -76,6 +80,7 @@ install.mjs
 ipfs.mjs
 jsh.mjs
 kappa-remote.mjs
+kappa-scene.mjs
 kappa-stream.mjs
 kappa.mjs
 kernel-worker.bundle.mjs
@@ -86,11 +91,19 @@ library.json
 link.mjs
 linux-agent.mjs
 linux-entry.mjs
+linux-last-frame.mjs
+linux-machines.mjs
+linux-scene.mjs
+linux-view.css
+linux-view.html
+linux-view.mjs
 llms.txt
 lockscreen.mjs
 login.mjs
+machine-act.mjs
 machine-app.mjs
 machine-ca.mjs
+machine-command.mjs
 machine-devices.mjs
 machine-display.mjs
 machine-link.mjs
@@ -101,6 +114,7 @@ machine-share-panel.mjs
 machine-share.mjs
 machine-tls.mjs
 machine-tls.wasm
+machine-tree.mjs
 machine-v64-worker.mjs
 machine-worker.mjs
 machine-workspace.mjs
@@ -131,6 +145,7 @@ panels.mjs
 persist.mjs
 player.mjs
 plymouth
+plymouth-themes.mjs
 plymouth.mjs
 polite-locks.mjs
 port-share.mjs
@@ -145,6 +160,7 @@ process.mjs
 project.html
 project.mjs
 q
+q-facts.mjs
 q.mjs
 qr.mjs
 receipt.mjs

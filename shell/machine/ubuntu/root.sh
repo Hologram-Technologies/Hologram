@@ -52,8 +52,9 @@ root=$(mktemp -d)
 mkdir -p "$out"
 
 # apt is named: mmdebstrap's smallest variant of resolute does not bring it (measured: the first root had none).
-base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor
-desktop=plasma-desktop,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core,plymouth,plymouth-label,plymouth-theme-spinner
+# curl and time: what an agent reaches for first in a shell (fetch a page, time a command); both missing before (measured).
+base=apt,systemd-sysv,udev,dbus,dbus-user-session,libpam-systemd,polkitd,e2fsprogs,libarchive13t64,kmod,login,passwd,iproute2,procps,less,nano,ca-certificates,netbase,sudo,zstd,linux-image-virtual,snapd,apparmor,curl,time
+desktop=plasma-desktop,at-spi2-core,python3-gi,gir1.2-atspi-2.0,plasma-workspace,kwin-wayland,xwayland,libgl1-mesa-dri,libegl1,konsole,dolphin,kate,systemsettings,plasma-systemmonitor,breeze,breeze-icon-theme,plasma-workspace-wallpapers,kscreen,xdg-desktop-portal-kde,plasma-discover,plasma-discover-backend-snap,wl-clipboard,fonts-noto-core,plymouth,plymouth-label,plymouth-theme-spinner
 
 # Documentation, manual pages and translations other than English are left out, as Debian's own slim images do.
 set -f
@@ -76,12 +77,14 @@ mmdebstrap --variant=minbase --architectures=amd64 --keyring="$keyring" \
   --customize-hook='install -D -m 644 "'"$here"'/kscreenlockerrc" "$1/etc/xdg/kscreenlockerrc" && printf "LANG=C.UTF-8
 " > "$1/etc/default/locale"' \
   --customize-hook='sh "'"$here"'/look.sh" "$1"' \
+  --customize-hook='install -D -m 755 "'"$here"'/holo-tree" "$1/usr/local/bin/holo-tree" && install -D -m 644 "'"$here"'/holo-tree.desktop" "$1/etc/xdg/autostart/holo-tree.desktop"' \
   --customize-hook='install -D -m 755 "'"$here"'/holo-scale" "$1/usr/local/bin/holo-scale" && install -D -m 644 "'"$here"'/holo-scale.desktop" "$1/etc/xdg/autostart/holo-scale.desktop"' \
+  --customize-hook='install -D -m 755 "'"$here"'/holo-tidy" "$1/usr/local/bin/holo-tidy" && install -D -m 644 "'"$here"'/holo-tidy.desktop" "$1/etc/xdg/autostart/holo-tidy.desktop"' \
   --customize-hook='sh "'"$here"'/splash.sh" "$1" "'"$theme"'"'   --customize-hook='chroot "$1" systemctl mask systemd-binfmt.service snapd.seeded.service && chroot "$1" systemctl disable snapd.service && touch "$1/etc/.updated" "$1/var/.updated"' \
   --customize-hook='rel=$(ls "$1/usr/lib/modules" | head -n 1) && printf "%s hold
 " linux-image-virtual "linux-image-$rel" "linux-modules-$rel" | chroot "$1" dpkg --set-selections && echo "$rel" > "'"$out"'/kernel-release.txt"' \
   --customize-hook='rm -f "$1/etc/machine-id" "$1/var/lib/dbus/machine-id" && touch "$1/etc/machine-id"' \
-  --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
+  --customize-hook='cp "$1"/boot/vmlinuz-* "'"$out"'/vmlinuz" && grep -E "^CONFIG_(PVH|KERNEL_ZSTD|KERNEL_GZIP|MODULE_COMPRESS_ZSTD|MODULE_COMPRESS_ALL|MODULE_DECOMPRESS|VIRTIO_MMIO|VIRTIO_BLK|VIRTIO_NET|EXT4_FS|9P_FS|NET_9P_VIRTIO|VIRTIO_VSOCKETS|DRM_VIRTIO_GPU|VIRTIO_INPUT|VIRTIO_BALLOON|PAGE_REPORTING|SND_VIRTIO|SQUASHFS|BLK_DEV_LOOP|HYPERV_TIMER|LSM|USER_NS|CGROUPS|MEMCG|CGROUP_BPF|OVERLAY_FS|SECCOMP|SECCOMP_FILTER|NAMESPACES|PID_NS|NET_NS|ANDROID_BINDER_IPC|ANDROID_BINDERFS|SECURITY_SELINUX|SECURITY_APPARMOR)=" "$1"/boot/config-* > "'"$out"'/kernel-config.txt"' \
   --customize-hook='mkdir -p "'"$out"'/modules" && cp -a "$1"/usr/lib/modules/* "'"$out"'/modules/"' \
   --customize-hook='chroot "$1" dpkg-query -W -f "\${Package} \${Version}\n" > "'"$out"'/packages.txt"' \
   resolute "$root" \

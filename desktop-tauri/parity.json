@@ -207,6 +207,9 @@
   }
  ],
  "hostModules": {
+  "linux-machines.mjs": {
+   "fallback": "frameMachines() gives null outside the app (no hologramMachine bridge and no Tauri), so Q's session in a browser tab has no machine tools and says so"
+  },
   "machine-native.mjs": {
    "fallback": "nativeMachine() gives null outside the app or when the plugin does not answer native, and the tab's emulator runs (Hologram-Technologies/holospace#143)"
   },
