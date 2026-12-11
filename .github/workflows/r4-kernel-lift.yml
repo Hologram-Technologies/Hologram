@@ -229,7 +229,32 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: r4-engine
-          path: ${{ runner.temp }}/r4-engine.wasm
+          path: |
+            ${{ runner.temp }}/r4-engine.wasm
+            kernels-trial/r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
+
+  tiny-e2e:
+    # The drop-in end to end, nothing downloaded: a tiny Qwen3-shaped model with seeded weights on 127.0.0.1.
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: pipeline('text-generation') on the tiny model
+        working-directory: kernels-trial/drop-in
+        run: |
+          w="$RUNNER_TEMP/wasm"; find "$w" -name '*.wasm' -exec ls -l {} \;
+          cp "$(find "$w" -name r4_tokenizer.wasm | head -1)" "$w/r4-tokenizer.wasm"
+          cp "$(find "$w" -name r4-engine.wasm | head -1)" "$w/r4-engine.wasm" 2>/dev/null || true
+          node tiny-e2e.mjs "$w"
 
   iroh:
     # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified
