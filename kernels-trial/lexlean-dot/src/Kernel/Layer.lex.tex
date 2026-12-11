@@ -1,0 +1,81 @@
+\begin{lexlean}{Kernel.Layer}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Activation}
+\importmodule{Kernel.Attention}
+\importmodule{Kernel.Norm}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: linear,
+  parameters: [w : (List (List Int)), x : (List Int)],
+  result: (List Int),
+  body: (match w
+    | List.nil => (nil Int)
+    | List.cons row rest => (cons (Kernel.Norm::divide (Kernel.Attention::dot row x) (65536 : Int)) (linear rest x))),
+  recursive_argument: w,
+  executable: true
+}
+
+definition{
+  name: multiplyEach,
+  parameters: [a : (List Int), b : (List Int)],
+  result: (List Int),
+  body: (match a
+    | List.nil => (nil Int)
+    | List.cons x ra => (match b
+      | List.nil => (nil Int)
+      | List.cons y rb => (cons (Kernel.Norm::divide (prim multiply x y : Int) (65536 : Int)) (multiplyEach ra rb)))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{name: normed, parameters: [x : (List Int)], result: (List Int), body: (Kernel.Norm::rmsNorm x 16 (1 : Int)), axioms: [propext], executable: true}
+
+definition{
+  name: gatedMlp,
+  parameters: [h : (List Int), gate : (List (List Int)), up : (List (List Int)), down : (List (List Int))],
+  result: (List Int),
+  body: (linear down (multiplyEach (Kernel.Activation::siluEach (linear gate h)) (linear up h))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: attended,
+  parameters: [h : (List Int), wq : (List (List Int)), wk : (List (List Int)), wv : (List (List Int)), pastKeys : (List (List Int)), pastValues : (List (List Int)), scale : Int],
+  result: (List Int),
+  body: (Kernel.Attention::attend (linear wq h) (cons (linear wk h) pastKeys) (cons (linear wv h) pastValues) scale),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: afterAttention,
+  parameters: [x : (List Int), wq : (List (List Int)), wk : (List (List Int)), wv : (List (List Int)), wo : (List (List Int)), pastKeys : (List (List Int)), pastValues : (List (List Int)), scale : Int],
+  result: (List Int),
+  body: (Kernel.Attention::addVectors x (linear wo (attended (normed x) wq wk wv pastKeys pastValues scale))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: afterMlp,
+  parameters: [x : (List Int), gate : (List (List Int)), up : (List (List Int)), down : (List (List Int))],
+  result: (List Int),
+  body: (Kernel.Attention::addVectors x (gatedMlp (normed x) gate up down)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: layer,
+  parameters: [x : (List Int), wq : (List (List Int)), wk : (List (List Int)), wv : (List (List Int)), wo : (List (List Int)), gate : (List (List Int)), up : (List (List Int)), down : (List (List Int)), pastKeys : (List (List Int)), pastValues : (List (List Int)), scale : Int],
+  result: (List Int),
+  body: (afterMlp (afterAttention x wq wk wv wo pastKeys pastValues scale) gate up down),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

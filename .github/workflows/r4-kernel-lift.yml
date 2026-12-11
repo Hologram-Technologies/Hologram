@@ -96,7 +96,7 @@ jobs:
           node "$GITHUB_WORKSPACE/kernels-trial/tools/block_vectors.mjs" > "$RUNNER_TEMP/block-vectors.txt"
           export BLOCK_VECTORS="$RUNNER_TEMP/block-vectors.txt"
           node "$GITHUB_WORKSPACE/kernels-trial/tools/block_vectors_js.mjs"
-          for pair in uor_bf16:bf16_test uor_f16:f16_test uor_f32:f32_test uor_f8e4m3:f8e4m3_test uor_matvec_bf16:matvec_test uor_block_head:block_head_test uor_rms_norm:rms_norm_test uor_block:block_test uor_block_chain:block_chain_test uor_silu:silu_test uor_softmax:softmax_test uor_attend:attend_test; do
+          for pair in uor_bf16:bf16_test uor_f16:f16_test uor_f32:f32_test uor_f8e4m3:f8e4m3_test uor_matvec_bf16:matvec_test uor_block_head:block_head_test uor_rms_norm:rms_norm_test uor_block:block_test uor_block_chain:block_chain_test uor_silu:silu_test uor_softmax:softmax_test uor_attend:attend_test uor_layer:layer_test; do
             crate=${pair%%:*}; t=${pair##*:}
             out=$(find .lexlean -type d -name "$crate" | head -1); echo "== $crate ($out)"
             cp -r "$out" "$RUNNER_TEMP/$crate"
@@ -109,7 +109,7 @@ jobs:
               cd "$RUNNER_TEMP/$crate"
               grep -n "pub fn run" -A2 src/lib.rs | head -4
               cat "$GITHUB_WORKSPACE/kernels-trial/tools/$t.rs" >> src/lib.rs
-              cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|block head|block:|block chain|rms norm|silu:|softmax:|attend:|panicked|left|right|test result" | head -30
+              cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|block head|block:|block chain|rms norm|silu:|softmax:|attend:|layer:|panicked|left|right|test result" | head -30
             )
           done
       - uses: actions/upload-artifact@v4

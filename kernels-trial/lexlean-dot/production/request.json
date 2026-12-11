@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:44c64f4229a7e93188b7e439ff7c3b0a120804884f4a6788c0ace4c4b98ad5e3",
-    "semantic_id": "blake3:f33da01447018b1fb7bcab096713a426794eeae99734826bc30e08b050fe5241",
-    "source_id": "blake3:572c19497a0a6a688f416c8ea8b289355cac2860d44c9fb0b427b5253ad2981f"
+    "lock_kappa": "blake3:707f3754984831814e77bd7ec5a6bba4fa95e843fa4bfbac4c62e3d74855847a",
+    "semantic_id": "blake3:89f17cd90ed2ba8ef31fe2cb672d1ae86ef2530182f59b897e053144705ed8c9",
+    "source_id": "blake3:85b5e6d67b519bc6e3dfb4572da1ce82759127641336a8b657df0cdc8a44c312"
   },
   "roots": [
     {
@@ -89,6 +89,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Kernel.DotI8.dotI8",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_layer",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.Layer.layer",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

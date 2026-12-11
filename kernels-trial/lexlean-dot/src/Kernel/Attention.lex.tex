@@ -48,7 +48,7 @@ definition{
   body: (match a
     | List.nil => b
     | List.cons x ra => (match b
-      | List.nil => a
+      | List.nil => (cons x ra)
       | List.cons y rb => (cons (Number.Scaled::plus x y) (addVectors ra rb)))),
   recursive_argument: a,
   executable: true
