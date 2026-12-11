@@ -29,6 +29,7 @@ export function arrange(sources, { order = [], only = null, ignore = [] } = {}) 
   return sources.filter((s) => (!only || named(only, s)) && !named(ignore, s))
     .map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
 }
+const WIRE = 262272; // the most bytes one block has: a full payload and its framing
 
 export function openSources(sources, { hedge = 25, timeout = 10000 } = {}) {
   const struck = new Set();
@@ -44,7 +45,7 @@ export function openSources(sources, { hedge = 25, timeout = 10000 } = {}) {
         const s = order[next++]; open += 1;
         Promise.resolve().then(() => s.get(String(cid), ctl.signal)).then((bytes) => {
           if (done || !bytes) return;
-          if (toHex(blake3(bytes)) !== want) { struck.add(s.name); return; }
+          if (bytes.length > WIRE || toHex(blake3(bytes)) !== want) { struck.add(s.name); return; }
           finish(bytes);
         }, () => {}).finally(() => {
           open -= 1;
@@ -67,7 +68,7 @@ export const gatewaySource = (name, base, fetcher = fetch) => ({
   name, kind: "ipfs-gateway",
   async get(cid, signal) {
     const r = await fetcher(`${base}/ipfs/${cid}?format=raw`, { headers: { accept: "application/vnd.ipld.raw" }, signal });
-    return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    return r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null;
   },
 });
 

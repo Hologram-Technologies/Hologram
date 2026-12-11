@@ -2,7 +2,7 @@
 //
 // A channel is named by the CID of its first promotion: a device that trusts a channel holds only that CID. Each
 // promotion is one DAG-CBOR block (kappa-blocks.mjs):
-//   { kind: "hologram.channel/2", channel, seq, prev, root, head, keys, need, sigs }
+//   { kind: "hologram.channel/3", channel, seq, prev, root, head, keys, need, sigs }
 // seq counts from 0; prev links the promotion before it and root the first one (both null in the first); head links the
 // object now promoted (a skills index, a release). keys (32-byte Ed25519 public keys) and need (k) are the signers of
 // the next promotion: the first promotion is signed by need of its own keys, every later one by need of the keys its
@@ -17,10 +17,10 @@
 // app pins or the person sets, never from a record. This module opens no network; carrying blocks is a host's
 // (mcp-bridge/kappa-share.mjs). Hologram follows the UOR Containers specification (afflom/containers) as its reference
 // for channels; this is written from that reading and from the public DAG-CBOR and CID specifications, not copied.
-import { encode, decode, Link, cidOfBlock } from "./kappa-blocks.mjs";
+import { encode, wrap, unwrap, Link, cidOfBlock } from "./kappa-blocks.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 
-export const CHANNEL_KIND = "hologram.channel/2";
+export const CHANNEL_KIND = "hologram.channel/3";
 export const CHANNEL_REPOSITORY = "holospace/channel";
 export const MOST_KEYS = 16;
 
@@ -58,7 +58,7 @@ export const cosign = async (body, privateKey, subtle = globalThis.crypto.subtle
 /** A promotion's block from its draft and its signatures ([[index, sig], ...]): gives { cid, bytes }. */
 export function seal(body, sigs) {
   const sorted = [...sigs].sort((a, b) => a[0] - b[0]);
-  const bytes = encode({ ...body, sigs: sorted });
+  const bytes = wrap({ ...body, sigs: sorted });
   return { cid: cidOfBlock(bytes), bytes };
 }
 /** A promotion signed at once by `signers` ([{ index, privateKey }]); the keys they index are its prev's (or its own). */
@@ -69,7 +69,7 @@ export async function promote(fields, signers, subtle = globalThis.crypto.subtle
 
 /** A promotion's block read for its shape only: gives it with CIDs as text. Signatures are checked by `signersOk`. */
 export function shapeOf(bytes) {
-  const p = decode(bytes);
+  const p = unwrap(bytes);
   if (Object.keys(p ?? {}).sort().join(",") !== "channel,head,keys,kind,need,prev,root,seq,sigs" || p.kind !== CHANNEL_KIND) refuse("channel.shape", `a promotion is a ${CHANNEL_KIND} block`);
   const { sigs } = p;
   const body = draft({ channel: p.channel, seq: p.seq, prev: p.prev instanceof Link ? p.prev.cid : p.prev, root: p.root instanceof Link ? p.root.cid : p.root, head: p.head instanceof Link ? p.head.cid : "", keys: p.keys, need: p.need });

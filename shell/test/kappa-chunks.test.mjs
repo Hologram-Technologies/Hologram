@@ -79,14 +79,14 @@ test("chunks: the gateway serves a bucket whose objects are held only as chunks,
 
 test("chunks: names are κ labels, and an index's encoding is canonical by DAG-CBOR's key order and RFC 8949's alike", async () => {
   const { kappaOf, kappaOfChunk } = await import("../kappa-chunks.mjs");
-  const { decode } = await import("../kappa-blocks.mjs");
+  const { unwrap } = await import("../kappa-blocks.mjs");
   const { blake3, toHex } = await import("../hash.mjs");
   const b = bytesOf(PAYLOAD * 2 + 3, 14), s = store(), r = await storeChunked(b.length, reader(b), s);
   assert.match(r.kappa, /^blake3:[0-9a-f]{64}$/); assert.equal(r.kappa, `blake3:${toHex(blake3(s.m.get(r.index)))}`);
   const { chunks } = await readIndex(r.index, s.get);
   for (const c of chunks) assert.equal(kappaOf(c.cid), kappaOfChunk(s.m.get(c.cid)));
   // The map's keys, as encoded: each a 4-byte text, so length-first and bytewise orders are the same order.
-  const node = decode(s.m.get(r.index)), keys = Object.keys(node);
+  const node = unwrap(s.m.get(r.index)), keys = Object.keys(node);
   assert.ok(keys.every((k) => Buffer.byteLength(k) === 4));
   const bytewise = [...keys].sort((x, y) => Buffer.compare(Buffer.from(x), Buffer.from(y)));
   const raw = Buffer.from(s.m.get(r.index)), order = bytewise.map((k) => raw.indexOf(Buffer.concat([Buffer.from([0x64]), Buffer.from(k)])));

@@ -7,7 +7,7 @@ import { ready } from "../hash.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 import { cidOf } from "../kappa-cid.mjs";
-import { decode, encode } from "../kappa-blocks.mjs";
+import { unwrap, encode } from "../kappa-blocks.mjs";
 import { promote, shapeOf, signersOk, openChannels, draft, cosign, seal } from "../kappa-channel.mjs";
 await ready;
 const subtle = globalThis.crypto.subtle;
@@ -34,7 +34,7 @@ test("a promotion is a DAG-CBOR block signed by its signers; Node's Ed25519 agre
   const s = shapeOf(p.bytes);
   assert.deepEqual([s.seq, s.prev, s.root, s.head, s.need, s.keys.length], [0, null, null, head(1), 2, 3]);
   assert.equal(await signersOk(s, s), true);
-  const { sigs, ...body } = decode(p.bytes);
+  const { sigs, ...body } = unwrap(p.bytes);
   const spki = Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), Buffer.from(K[1].raw)]);
   assert.ok(verify(null, encode(body), createPublicKey({ key: spki, format: "der", type: "spki" }), Buffer.from(sigs[1][1])));
   const one = await promote({ channel: "skills", seq: 0, head: head(1), keys: keys(), need: 2 }, by(0));
