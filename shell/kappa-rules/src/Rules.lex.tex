@@ -11,6 +11,11 @@ definition{name: holds, parameters: [takesWrites : Bool, failed : Nat, placed : 
 
 definition{name: mayShow, parameters: [smallPrintShown : Bool, dateShown : Bool, confirmed : Bool, markedUnconfirmed : Bool], result: Bool, body: (if smallPrintShown then (if dateShown then (if confirmed then true else markedUnconfirmed) else false) else false), executable: true}
 
+definition{name: maySign, parameters: [holders : Nat, need : Nat], result: Bool, body: ((1 <=? need) && (need <=? holders)), executable: true}
+
+theorem{name: a_head_is_never_signed_when_no_store_holds_every_block, parameters: [], statement: ((((maySign 0 1) || (maySign 0 2)) || (maySign 0 0)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_is_never_signed_with_fewer_holders_than_needed, parameters: [], statement: (((maySign 1 2) || (maySign 2 3)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_may_be_signed_once_enough_stores_hold_every_block, parameters: [], statement: (((maySign 1 1) && (maySign 3 2)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: an_ignored_source_is_never_asked, parameters: [o : Bool, i : Bool], statement: ((asked true o i) = false), proof: reflexivity{}, axioms: []}
 theorem{name: with_an_only_list_a_source_outside_it_is_never_asked, parameters: [], statement: ((asked false true false) = false), proof: reflexivity{}, axioms: []}
 theorem{name: with_no_lists_every_source_is_asked, parameters: [i : Bool], statement: ((asked false false i) = true), proof: reflexivity{}, axioms: []}
