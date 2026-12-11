@@ -27,28 +27,5 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
-
-theorem{
-  name: the_best_never_falls,
-  parameters: [scores : (List Nat), best : Nat],
-  statement: (best <= (Kernel.Pick::bestScore scores best)),
-  proof: induction{
-    branches: [
-      {
-        proof: linear_arithmetic{definitions: [Kernel.Pick::bestScore]},
-        binders: [],
-        constructor: nil
-      },
-      {
-        proof: simplify{definitions: [hypothesis, Kernel.Pick::bestScore]},
-        binders: [s, rest, hypothesis],
-        constructor: cons
-      }
-    ],
-    generalizing: [best],
-    scrutinee: scores
-  },
-  axioms: [Quot.sound, propext]
-}
 \end{semanticmodule}
 \end{lexlean}

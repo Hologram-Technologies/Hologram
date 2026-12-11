@@ -217,6 +217,12 @@ jobs:
           grep -c -- "->" "$RUNNER_TEMP/graph.dot" || true
           grep -m3 'color' "$RUNNER_TEMP/graph.dot" || true
           node tools/chains.mjs JsonUnexpected,5floatd,5value3ser,zmij < "$RUNNER_TEMP/graph.dot" || true
+          # What keeps each float function in the module, through calls, tables and data (vtables).
+          cargo install twiggy --locked --quiet || true
+          for f in JsonUnexpected 5floatd 5value3ser zmij; do
+            n=$(twiggy top -n 100000 "$RUNNER_TEMP/r4-engine.wasm" 2>/dev/null | grep -o "[^ ]*$f[^ ]*" | head -1)
+            [ -n "$n" ] && twiggy paths "$RUNNER_TEMP/r4-engine.wasm" "$n" 2>&1 | head -25 | cut -c1-200
+          done
 
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: kernels-trial
