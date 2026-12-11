@@ -210,6 +210,14 @@ jobs:
           ls -l "$RUNNER_TEMP/r4-engine.wasm"
           sha256sum "$RUNNER_TEMP/r4-engine.wasm"
 
+      - name: Where the floats are reached from (call chains from the exports)
+        working-directory: kernels-trial
+        run: |
+          wasm-opt -all --print-call-graph "$RUNNER_TEMP/r4-engine.wasm" -o /dev/null > "$RUNNER_TEMP/graph.dot" || true
+          grep -c -- "->" "$RUNNER_TEMP/graph.dot" || true
+          grep -m3 'color' "$RUNNER_TEMP/graph.dot" || true
+          node tools/chains.mjs JsonUnexpected,5floatd,5value3ser,zmij alloc begin decode encode eos finish out_ptr prefill release reset step tensor < "$RUNNER_TEMP/graph.dot" || true
+
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: kernels-trial
         run: |
