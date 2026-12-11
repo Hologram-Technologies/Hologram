@@ -19,7 +19,12 @@ const BUCKET = /^[a-z0-9][a-z0-9._-]{0,95}\/[a-z0-9][a-z0-9._-]{0,95}$/i;
 const VERSION = /^bafyr4i[a-z2-7]{52}$/;
 const refuse = (code, message, more = {}) => { throw Object.assign(new Error(message), { code, ...more }); };
 
-/** What a head says, and all it says: this bucket's version number `seq` is `version`, after `prev`. */
+/**
+ * What a head says, and all it says: this bucket's version number `seq` is `version`, after `prev`. `count` is the
+ * number of keys in the version and `size` the sum of their files' own byte lengths (each entry's `size`), not blocks
+ * or stored bytes: a host can recompute both from the version (openBucket count and size) and refuse a mismatch. Who
+ * signed is in the envelope only, never repeated here.
+ */
 export function headOf({ bucket, version, prev = null, seq, count, size }) {
   if (!BUCKET.test(bucket ?? "")) refuse("upload.bucket", "a bucket is named namespace/name");
   if (!VERSION.test(version ?? "") || !(prev === null || VERSION.test(prev))) refuse("upload.version", "a version is a dag-cbor BLAKE3 CID");
