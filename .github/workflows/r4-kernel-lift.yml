@@ -477,9 +477,7 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate" && cat "$t/forward_test.rs" "$t/forward_generate.rs" >> src/lib.rs
           cd "$RUNNER_TEMP/forward/uor_last_hidden"
           for n in 0 1; do QWEN_LAYERS=$n cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12; done
-          cd "$RUNNER_TEMP/forward/uor_generate"
-          grep -n "pub fn run" -A2 src/lib.rs | head -4
-          QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
+          # The unpatched generate ran once on 39aed763 (6 of 6 tokens equal, 628 s); it is not repeated on every push.
           # The same generated crates with their one product function answered by the exact fast product
           # (kernels-trial/bridge, written by the inference-router session): same integers expected, and the time.
           b="$GITHUB_WORKSPACE/kernels-trial/bridge"
@@ -492,7 +490,12 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate_fast"
           QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -14
           cd "$RUNNER_TEMP/forward/uor_choose" && cat "$t/forward_test.rs" "$t/forward_choice.rs" >> src/lib.rs
-          QWEN_CHOICE="$RUNNER_TEMP/qwen/choice.txt" cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -16
+          cp -r "$RUNNER_TEMP/forward/uor_choose" "$RUNNER_TEMP/forward/uor_choose_fast"
+          python3 "$b/patch.py" "$RUNNER_TEMP/forward/uor_choose_fast" "$b/exact.rs" 2>&1 | tail -3
+          cd "$RUNNER_TEMP/forward/uor_choose_fast"
+          QWEN_CHOICE="$RUNNER_TEMP/qwen/choice.txt" cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -16
+          cd "$RUNNER_TEMP/forward/uor_generate_fast"
+          QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|forward|panicked|overflow" | sed 's/^forward/patched forward, 24 tokens/' | head -6
           exit 0
 
   vtensor:

@@ -44,7 +44,7 @@ with open(f"{out_dir}/expect.txt", "w") as f:
     f.write(f"{nxt}\n")
     for h in out.hidden_states: f.write(" ".join(f"{v:.6f}" for v in h[0, -1, :8].tolist()) + "\n")
 with torch.no_grad():
-    more = model.generate(torch.tensor([ids]), max_new_tokens=12, do_sample=False)[0, len(ids):].tolist()
+    more = model.generate(torch.tensor([ids]), max_new_tokens=24, do_sample=False)[0, len(ids):].tolist()
 with open(f"{out_dir}/expect.txt", "a") as f:
     f.write(" ".join(map(str, more)) + "\n")
 print("float model, greedy: " + json.dumps(more))

@@ -11,6 +11,7 @@ mod forward_test {
     fn nats(v: &[u64]) -> List<u64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) }
     fn numbers(line: &str) -> Vec<u64> { line.split_whitespace().map(|n| n.parse().unwrap()).collect() }
 
+    #[allow(dead_code)]
     struct Setup { w: Bytes, embed: u64, norm: u64, layers: Vec<Vec<u64>>, tokens: Vec<u64>, dims: Vec<u64>, scale: i64, spread: i64, eps: i64, expect: Vec<String> }
 
     fn setup() -> Option<Setup> {
