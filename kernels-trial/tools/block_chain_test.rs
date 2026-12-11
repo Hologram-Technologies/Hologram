@@ -15,7 +15,7 @@ mod block_chain_test {
             let f: Vec<&str> = line.split(' ').collect();
             if f[0] != "chain" { continue; }
             let lengths: Vec<u64> = f[1].split(',').map(|n| n.parse().unwrap()).collect();
-            let got = match run(list(&lengths)) { Ok(b) => b, Err(_) => panic!("chain: run returned an error") };
+            let got: bool = run(list(&lengths)); // this root cannot fail, so the generated run returns a plain bool
             assert_eq!(got, f[2] == "1", "{line}");
             if got { yes += 1 } else { no += 1 }
         }
