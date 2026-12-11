@@ -42,7 +42,7 @@ test("a paired agent sees the machine with a read grant; a command runs only wit
     await link.connect(7358, { approve: async () => ({ allowed }), ...(yes === null ? {} : { confirm: async () => yes }) });
     await rpc(w.core, 1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "claude-code" } });
     const list = await rpc(w.core, 2, "tools/list", {});
-    assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ["machine_list", "machine_look", "machine_run"]);
+    assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ["machine_key", "machine_list", "machine_look", "machine_point", "machine_run", "machine_type", "machine_watch"]);
     const seen = await rpc(w.core, 3, "tools/call", { name: "machine.list", arguments: {} });
     assert.deepEqual(JSON.parse(seen.result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
     const ran = await rpc(w.core, 4, "tools/call", { name: "machine.run", arguments: { command: "uname -a" } });

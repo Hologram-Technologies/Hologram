@@ -32,6 +32,10 @@ api.mjs
 asked.mjs
 backing.mjs
 blocking.mjs
+boot-splash.css
+boot-splash.html
+boot-splash.mjs
+boot-themes.mjs
 cluster.mjs
 console.html
 derived.mjs
@@ -83,6 +87,7 @@ library.json
 link.mjs
 linux-agent.mjs
 linux-entry.mjs
+linux-last-frame.mjs
 linux-machines.mjs
 linux-scene.mjs
 linux-view.css
@@ -132,6 +137,7 @@ panels.mjs
 persist.mjs
 player.mjs
 plymouth
+plymouth-themes.mjs
 plymouth.mjs
 polite-locks.mjs
 port-share.mjs
