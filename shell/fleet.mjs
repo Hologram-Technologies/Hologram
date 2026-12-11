@@ -229,16 +229,19 @@ export function joinLabels(machine, cluster) {
 
 /**
  * What each size the `size` word names gives a machine. The numbers are the host's; the choice among them is the
- * kernel's. The engine holds a machine's memory in one region of at most 3072 MiB (hologram-hv layout::MAX_RAM) and
- * gives less than was asked without saying so, so no size asks for more memory: large has medium's until the engine
- * holds more. The processors here are the most each size is given: how many of them a machine gets on a device is the
+ * kernel's. The engine holds up to 32 GiB (hologram-hv layout::MAX_RAM, since hologram-compute ba4de9b7): the first
+ * 3 GiB below the device window (layout::LOW_RAM), the rest from 4 GiB up (layout::HIGH_RAM). So medium and large ask
+ * for more than 3072 MiB, which an engine older than that commit gives as 3072 without saying so. The size word gives
+ * medium only from a device with 16 GB and large only from 32 GB, so no size is more than a quarter of the device's
+ * memory. A machine that slept wakes with the memory it slept with (the sleep's record says it), so a larger size
+ * reaches only a machine started fresh. The processors here are the most each size is given: how many of them a machine gets on a device is the
  * kernel's `cores` word's answer (`sizeFor`), from the device's own processors and what the engine holds.
  */
 export const SIZES = Object.freeze({
   tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
   small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
-  medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
-  large: Object.freeze({ processors: 4, memoryMiB: 3072 }),
+  medium: Object.freeze({ processors: 4, memoryMiB: 4096 }),
+  large: Object.freeze({ processors: 4, memoryMiB: 8192 }),
 });
 
 /**

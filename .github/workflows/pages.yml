@@ -26,6 +26,8 @@ on:
       - "net/**"
       - "fleet/**"
       - "names/**"
+      - "skill/**"
+      - "way/**"
       - "voice/**"
       - "model/**"
       - "features/**"
@@ -37,6 +39,7 @@ on:
       - "shell/toolchain-pin.mjs"
       - "shell/toolchain/**"
       - ".github/workflows/pages.yml"
+      - ".github/actions/kernel-kappa/**"
   workflow_dispatch:
 
 permissions:
@@ -53,9 +56,33 @@ env:
   PRISM_TELEMETRY: "0"
 
 jobs:
+  # On a pull request, inputs (the paths the pull_request filter above names) that a run of this workflow already built
+  # whole build nothing again (.github/actions/kappa-pass). Main always builds and deploys: it publishes the site.
+  plan:
+    name: plan
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft != true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/pages.yml
+          scope: pages
+
   build:
+    needs: [plan]
     name: both kernels and the shell; sign the kernels' provenance
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -92,136 +119,180 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.prism/kappa
-          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('app/**', 'model/**', 'features/**', 'prism.toml', 'work/**', 'runtime/**', 'agent/**', 'voice/**', 'net/**', 'fleet/**', 'names/**', 'home/**') }}
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('app/**', 'model/**', 'features/**', 'prism.toml', 'work/**', 'runtime/**', 'agent/**', 'voice/**', 'net/**', 'fleet/**', 'names/**', 'skill/**', 'way/**', 'home/**') }}
           restore-keys: prism-proofs-${{ env.TOOLS }}-
+      # Each kernel's κ (tools/derive.mjs --kappa), taken before anything is built: the key its verified build is kept
+      # under and fetched by (.github/actions/kernel-kappa).
+      - name: Each kernel's κ
+        id: kappa
+        run: node tools/derive.mjs --kappa | tee -a "$GITHUB_OUTPUT"
       # build checks the model and proves every theorem, then writes the holo and replays its vectors;
       # verify proves again and requires the holo to be the build of the model as committed.
       # The Holospace kernel is built on every run. Its project is the whole repository, and what its build writes
       # beside the holo can depend on any file of it (prism-code's workspace.json, template-workspace.mjs), so no key
-      # narrower than the whole repository would be exact; the proof store above keeps it from finding proofs again.
+      # narrower than the whole repository would be exact; the proof store above keeps it from finding proofs again. Its
+      # holo is a function of its own sources (tools/derive.mjs), so main keeps that under its κ for derive.yml below.
       - name: Build
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
-      # Each other kernel is a template project of its own folder. Its build is always run, on its app/.prism and
-      # session.json as the nearest earlier run left them, and prism-code decides by content address what is built
-      # already (journey/build-cache.mjs): the build key is the κ (BLAKE3) of prism-code's version and every input
-      # file of the folder, and the model key the same without the page. The same build key answers the kept build
-      # only while its holo is still the bytes of its BLAKE3 label, and CONFORMANCE.md is written again either way; the
-      # same model key reuses the judged model and writes only the holo. Anything else is built in full. verify then
-      # runs as always: Lean's kernel proves every theorem again from the holo, and the holo must be the build of the
-      # sources and page as they are now. What is restored is never trusted, so the cache key only says what to keep.
+      # Each other kernel is a template project of its own folder, kept by main under its κ once every gate below passed
+      # (.github/actions/kernel-kappa; tools/derive.mjs says what the κ holds). On a pull request, a kernel whose κ main
+      # already built and verified is fetched and neither built nor verified again: that build passed these same gates on
+      # these same sources with the same prism-code, and its holo is held to its BLAKE3 label before it is used. Main
+      # always builds and verifies every kernel, so every holo it publishes and signs was proved in the run that signs it.
+      # Otherwise the build runs on its app/.prism and session.json as the nearest kept build left them, and prism-code
+      # decides by content address what is built already (journey/build-cache.mjs): the build key is the κ (BLAKE3) of
+      # prism-code's version and every input file of the folder, and the model key the same without the page. The same
+      # build key answers the kept build only while its holo is still the bytes of its BLAKE3 label, and CONFORMANCE.md
+      # is written again either way; the same model key reuses the judged model and writes only the holo. Anything else
+      # is built in full. verify then runs as always: Lean's kernel proves every theorem again from the holo, and the
+      # holo must be the build of the sources and page as they are now.
       # The work kernel is a workspace of its own, in work/: the same gates, there.
-      - name: The work kernel's kept builds, by their BLAKE3 names
+      - name: The work kernel's verified build of its κ, or the nearest kept
         id: kernel-work
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            work/app/.prism
-            work/app/session.json
-          key: kernel-work-${{ env.TOOLS }}-${{ hashFiles('work/**') }}
-          restore-keys: kernel-work-${{ env.TOOLS }}-
+          kernel: work
+          kappa: ${{ steps.kappa.outputs.work }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the work kernel
+        if: steps.kernel-work.outputs.reused != 'true'
         working-directory: work
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the work kernel
+        if: steps.kernel-work.outputs.reused != 'true'
         working-directory: work
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The runtime kernel, in runtime/: how Node workloads run in a holospace (HK-17, HK-18). The same gates, there.
-      - name: The runtime kernel's kept builds, by their BLAKE3 names
+      - name: The runtime kernel's verified build of its κ, or the nearest kept
         id: kernel-runtime
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            runtime/app/.prism
-            runtime/app/session.json
-          key: kernel-runtime-${{ env.TOOLS }}-${{ hashFiles('runtime/**') }}
-          restore-keys: kernel-runtime-${{ env.TOOLS }}-
+          kernel: runtime
+          kappa: ${{ steps.kappa.outputs.runtime }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the runtime kernel
+        if: steps.kernel-runtime.outputs.reused != 'true'
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the runtime kernel
+        if: steps.kernel-runtime.outputs.reused != 'true'
         working-directory: runtime
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The agent kernel, in agent/: what the agent surface may do (HK-23 to HK-29, HK-37, HK-39). The same gates, there.
-      - name: The agent kernel's kept builds, by their BLAKE3 names
+      - name: The agent kernel's verified build of its κ, or the nearest kept
         id: kernel-agent
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            agent/app/.prism
-            agent/app/session.json
-          key: kernel-agent-${{ env.TOOLS }}-${{ hashFiles('agent/**') }}
-          restore-keys: kernel-agent-${{ env.TOOLS }}-
+          kernel: agent
+          kappa: ${{ steps.kappa.outputs.agent }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the agent kernel
+        if: steps.kernel-agent.outputs.reused != 'true'
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the agent kernel
+        if: steps.kernel-agent.outputs.reused != 'true'
         working-directory: agent
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The voice kernel, in voice/ (made by npx prism-code init): the voice loop (HK-70 voice, HK-72 turn).
-      - name: The voice kernel's kept builds, by their BLAKE3 names
+      - name: The voice kernel's verified build of its κ, or the nearest kept
         id: kernel-voice
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            voice/app/.prism
-            voice/app/session.json
-          key: kernel-voice-${{ env.TOOLS }}-${{ hashFiles('voice/**') }}
-          restore-keys: kernel-voice-${{ env.TOOLS }}-
+          kernel: voice
+          kappa: ${{ steps.kappa.outputs.voice }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the voice kernel
+        if: steps.kernel-voice.outputs.reused != 'true'
         working-directory: voice
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the voice kernel
+        if: steps.kernel-voice.outputs.reused != 'true'
         working-directory: voice
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The net kernel, in net/: what crosses between two tabs (HK-83 to HK-86). The same gates, there.
-      - name: The net kernel's kept builds, by their BLAKE3 names
+      - name: The net kernel's verified build of its κ, or the nearest kept
         id: kernel-net
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            net/app/.prism
-            net/app/session.json
-          key: kernel-net-${{ env.TOOLS }}-${{ hashFiles('net/**') }}
-          restore-keys: kernel-net-${{ env.TOOLS }}-
+          kernel: net
+          kappa: ${{ steps.kappa.outputs.net }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the net kernel
+        if: steps.kernel-net.outputs.reused != 'true'
         working-directory: net
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the net kernel
+        if: steps.kernel-net.outputs.reused != 'true'
         working-directory: net
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The fleet kernel, in fleet/ (made by npx prism-code init): machines and clusters (HK-991 to HK-994). The same gates, there.
-      - name: The fleet kernel's kept builds, by their BLAKE3 names
+      - name: The fleet kernel's verified build of its κ, or the nearest kept
         id: kernel-fleet
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            fleet/app/.prism
-            fleet/app/session.json
-          key: kernel-fleet-${{ env.TOOLS }}-${{ hashFiles('fleet/**') }}
-          restore-keys: kernel-fleet-${{ env.TOOLS }}-
+          kernel: fleet
+          kappa: ${{ steps.kappa.outputs.fleet }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the fleet kernel
+        if: steps.kernel-fleet.outputs.reused != 'true'
         working-directory: fleet
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the fleet kernel
+        if: steps.kernel-fleet.outputs.reused != 'true'
         working-directory: fleet
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The names kernel, in names/ (made by npx prism-code init): what an external name is bound to (HK-1001 to HK-1022). The same gates, there.
-      - name: The names kernel's kept builds, by their BLAKE3 names
+      - name: The names kernel's verified build of its κ, or the nearest kept
         id: kernel-names
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: ./.github/actions/kernel-kappa
         with:
-          path: |
-            names/app/.prism
-            names/app/session.json
-          key: kernel-names-${{ env.TOOLS }}-${{ hashFiles('names/**') }}
-          restore-keys: kernel-names-${{ env.TOOLS }}-
+          kernel: names
+          kappa: ${{ steps.kappa.outputs.names }}
+          reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the names kernel
+        if: steps.kernel-names.outputs.reused != 'true'
         working-directory: names
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the names kernel
+        if: steps.kernel-names.outputs.reused != 'true'
         working-directory: names
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The skill kernel, in skill/ (made by npx prism-code init): whether a skill record is admitted (SKILL-01 to
+      # SKILL-04). Opened when a record is checked, never at frame start. The same gates, there.
+      - name: The skill kernel's kept builds, by their BLAKE3 names
+        id: kernel-skill
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            skill/app/.prism
+            skill/app/session.json
+          key: kernel-skill-${{ env.TOOLS }}-${{ hashFiles('skill/**') }}
+          restore-keys: kernel-skill-${{ env.TOOLS }}-
+      - name: Build the skill kernel
+        working-directory: skill
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the skill kernel
+        working-directory: skill
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The way kernel, in way/ (made by npx prism-code init): which ticket of a map is takeable, who may settle it, and
+      # whether a package may be used (WAY-01 to WAY-05). Opened on demand, never at frame start. The same gates, there.
+      - name: The way kernel's kept builds, by their BLAKE3 names
+        id: kernel-way
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            way/app/.prism
+            way/app/session.json
+          key: kernel-way-${{ env.TOOLS }}-${{ hashFiles('way/**') }}
+          restore-keys: kernel-way-${{ env.TOOLS }}-
+      - name: Build the way kernel
+        working-directory: way
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the way kernel
+        working-directory: way
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
       - name: The boot app's kept builds, by their BLAKE3 names
@@ -258,66 +329,89 @@ jobs:
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md fleet/CONFORMANCE.md names/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md fleet/CONFORMANCE.md names/CONFORMANCE.md skill/CONFORMANCE.md way/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md
       # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
-      # failed a gate is never kept. A pull request's are kept for that pull request alone (GitHub scopes a cache to
-      # its branch); main's are what every later run starts from.
-      - name: Keep the work kernel's build for the next run with these inputs
-        if: steps.kernel-work.outputs.cache-hit != 'true'
+      # failed a gate is never kept. The kernels' builds are kept from main only, as the Linux machine is below: what a
+      # pull request built is never another branch's evidence, and its copies would only crowd main's out of the cache.
+      # Each kernel's record names the κ taken before it was built, and is written only when the build left its sources
+      # as they were (tools/derive.mjs --record). The launch kernel is kept for derive.yml, which pins its holo.
+      - name: Record each kernel's verified build, from main
+        if: github.ref == 'refs/heads/main'
+        env:
+          KERNEL_KAPPA: ${{ steps.kappa.outputs.json }}
+        run: node tools/derive.mjs --record
+      - name: Keep the launch kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: launch
+          kappa: ${{ steps.kappa.outputs.launch }}
+          keep: true
+      - name: Keep the work kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-work.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: work
+          kappa: ${{ steps.kappa.outputs.work }}
+          keep: true
+      - name: Keep the runtime kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-runtime.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: runtime
+          kappa: ${{ steps.kappa.outputs.runtime }}
+          keep: true
+      - name: Keep the agent kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-agent.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: agent
+          kappa: ${{ steps.kappa.outputs.agent }}
+          keep: true
+      - name: Keep the voice kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-voice.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: voice
+          kappa: ${{ steps.kappa.outputs.voice }}
+          keep: true
+      - name: Keep the net kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-net.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: net
+          kappa: ${{ steps.kappa.outputs.net }}
+          keep: true
+      - name: Keep the fleet kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-fleet.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: fleet
+          kappa: ${{ steps.kappa.outputs.fleet }}
+          keep: true
+      - name: Keep the names kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-names.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: names
+          kappa: ${{ steps.kappa.outputs.names }}
+          keep: true
+      - name: Keep the skill kernel's build for the next run with these inputs
+        if: steps.kernel-skill.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
-            work/app/.prism
-            work/app/session.json
-          key: ${{ steps.kernel-work.outputs.cache-primary-key }}
-      - name: Keep the runtime kernel's build for the next run with these inputs
-        if: steps.kernel-runtime.outputs.cache-hit != 'true'
+            skill/app/.prism
+            skill/app/session.json
+          key: ${{ steps.kernel-skill.outputs.cache-primary-key }}
+      - name: Keep the way kernel's build for the next run with these inputs
+        if: steps.kernel-way.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
-            runtime/app/.prism
-            runtime/app/session.json
-          key: ${{ steps.kernel-runtime.outputs.cache-primary-key }}
-      - name: Keep the agent kernel's build for the next run with these inputs
-        if: steps.kernel-agent.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            agent/app/.prism
-            agent/app/session.json
-          key: ${{ steps.kernel-agent.outputs.cache-primary-key }}
-      - name: Keep the voice kernel's build for the next run with these inputs
-        if: steps.kernel-voice.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            voice/app/.prism
-            voice/app/session.json
-          key: ${{ steps.kernel-voice.outputs.cache-primary-key }}
-      - name: Keep the net kernel's build for the next run with these inputs
-        if: steps.kernel-net.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            net/app/.prism
-            net/app/session.json
-          key: ${{ steps.kernel-net.outputs.cache-primary-key }}
-      - name: Keep the fleet kernel's build for the next run with these inputs
-        if: steps.kernel-fleet.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            fleet/app/.prism
-            fleet/app/session.json
-          key: ${{ steps.kernel-fleet.outputs.cache-primary-key }}
-      - name: Keep the names kernel's build for the next run with these inputs
-        if: steps.kernel-names.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            names/app/.prism
-            names/app/session.json
-          key: ${{ steps.kernel-names.outputs.cache-primary-key }}
+            way/app/.prism
+            way/app/session.json
+          key: ${{ steps.kernel-way.outputs.cache-primary-key }}
       - name: Keep the boot app's build for the next run with these inputs
         if: steps.kernel-home.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -384,8 +478,10 @@ jobs:
         if: steps.machine.outputs.cache-hit != 'true'
         working-directory: shell
         run: npm run machine
-      - name: Keep the Linux machine for the next run with these inputs
-        if: steps.machine.outputs.cache-hit != 'true'
+      # From main only, as shell-test.yml keeps it: a pull request's 582 MB copy is readable by that pull request alone,
+      # and such copies (4.8 GB on 2026-12-10) evicted main's, which every run reads.
+      - name: Keep the Linux machine for the next run with these inputs, from main
+        if: steps.machine.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: shell/machine/dist
@@ -494,3 +590,20 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+
+  # The mark of a whole build on a pull request's inputs: a re-push, a rebased head or another pull request with the
+  # same inputs finds it (plan) and builds nothing.
+  mark:
+    name: mark the whole build
+    needs: [plan, build]
+    if: ${{ github.event_name == 'pull_request' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

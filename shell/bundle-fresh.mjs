@@ -70,10 +70,17 @@ export function inputsOf([first = "", second = ""]) {
  */
 export async function bundleIsFresh(bundle, base, { fetch = globalThis.fetch } = {}) {
   const at = new URL(bundle, base);
+  const notJudged = { fresh: true, why: "it could not be fetched, so it was not judged" };
+  // Offline, the service worker answers from what it kept: the bundle is, the sources are not, so nothing can be judged
+  // and the bundle is run as before. Running the modules instead would fail, since they were never kept.
+  if (globalThis.navigator?.onLine === false) return notJudged;
   let response;
-  // Not fetched at all (offline, say): nothing is judged, and the bundle is run as before; its import says if it is not there.
-  try { response = await fetch(at, { cache: "no-cache" }); } catch { return { fresh: true, why: "it could not be fetched, so it was not judged" }; }
-  if (!response.ok) return { fresh: false, why: `it is not there (${response.status})` };
+  // Not fetched at all: nothing is judged, and the bundle is run as before; its import says if it is not there.
+  try { response = await fetch(at, { cache: "no-cache" }); } catch { return notJudged; }
+  // Only the server's own 404 says the bundle is not there; any other failure (a service worker's error answer, a 5xx)
+  // judges nothing.
+  if (response.status === 404) return { fresh: false, why: "it is not there (404)" };
+  if (!response.ok) return notJudged;
   const inputs = inputsOf(await firstLines(response));
   if (typeof inputs === "string") return { fresh: false, why: inputs };
   const changed = await Promise.all(inputs.sources.map(async ([path, label]) => {

@@ -167,5 +167,33 @@ spec("reach", "HK-87", "Where a connection from a guest or a container goes",
   ("internet open none granted yes", "refuse"), ("internet none own granted yes", "exit"), ("internet none own ungranted yes", "refuse"), ("internet none own granted no", "refuse")],
  "A connection from a guest or a container is answered here when it is to itself or to the pinned mirror, carried as a stream to a port another of the person's devices shared only while a session is open, and leaves for the internet only through an exit the person runs, to a host they granted, as TLS from the guest's own end; with no exit it is refused")
 
+# HK-100 machine
+spec("machine", "HK-100", "Who sees and who controls a machine from another device",
+ "decide, for every stream opened to a machine's view or its input, whether this device answers",
+ [("party", ["device", "guest", "granted", "agent"], "who opens the stream, as the peer word admitted them: one of the person's own devices, an invited guest, a granted identity, or an agent"),
+  ("proof", ["valid", "invalid"], "whether the device key the stream came on was proved by a signed signal and the DTLS fingerprint it covers"),
+  ("port", ["view", "input"], "the machine's view (its screen and size) or its input (keys and the pointer)"),
+  ("offered", ["yes", "no"], "whether the person shares this machine with their devices now, by the switch or by showing it here"),
+  ("control", ["yes", "no"], "whether the person, on this device, turned control on for that device")],
+ ["give", "refuse"],
+ [([("party", "guest")], "refuse", "a guest is never shown or given a machine"),
+  ([("party", "granted")], "refuse", "a granted identity is never shown or given a machine"),
+  ([("party", "agent")], "refuse", "an agent reaches a machine only through Q, never over a link"),
+  ([("proof", "invalid")], "refuse", "a device whose key was not proved is nobody's"),
+  ([("offered", "no")], "refuse", "a machine the person does not share is not shown"),
+  ([("port", "input"), ("control", "no")], "refuse", "keys and the pointer only from a device the person gave control")],
+ "give", "the person's own proved device, to a machine they share, and to its input only with control",
+ [("never", [("port", "input"), ("control", "no")], "give", "input is never taken without the person's control switch"),
+  ("never", [("party", "guest")], "give", "a machine is never given to a guest"),
+  ("never", [("party", "granted")], "give", "a machine is never given to a granted identity"),
+  ("never", [("party", "agent")], "give", "a machine is never given to an agent over a link"),
+  ("never", [("proof", "invalid")], "give", "nothing is given on an unproved key"),
+  ("never", [("offered", "no")], "give", "nothing is given of a machine not shared"),
+  ("always", [("party", "device"), ("proof", "valid"), ("port", "view"), ("offered", "yes")], "give", "the person's own proved device always sees a machine they share, with or without control")],
+ [("device valid view yes no", "give"), ("device valid view yes yes", "give"), ("device valid input yes yes", "give"),
+  ("device valid input yes no", "refuse"), ("device valid view no yes", "refuse"), ("device invalid view yes yes", "refuse"),
+  ("guest valid view yes yes", "refuse"), ("granted valid input yes yes", "refuse"), ("agent valid view yes yes", "refuse")],
+ "A machine is shown over a link only to one of the person's own devices, on a proved key, while the person shares it; its keys and pointer are taken only from a device the person gave control; viewing never gives control; and nothing of it is ever given to a guest, a granted identity or an agent")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)

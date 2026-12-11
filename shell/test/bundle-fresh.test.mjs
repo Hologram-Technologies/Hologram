@@ -61,6 +61,9 @@ test("a bundle from before bundles named their inputs, or none at all, is not ru
     assert.deepEqual(await bundleIsFresh("./page.bundle.mjs", site.base), { fresh: false, why: "it names no inputs (built before bundles carried them)" });
     delete files["page.bundle.mjs"];
     assert.deepEqual(await bundleIsFresh("./page.bundle.mjs", site.base), { fresh: false, why: "it is not there (404)" });
+    // A service worker's error answer offline, or a 5xx, is not the server saying it is not there: nothing is judged.
+    const failing = async () => new Response("", { status: 503 });
+    assert.equal((await bundleIsFresh("./page.bundle.mjs", site.base, { fetch: failing })).fresh, true);
   } finally { await site.close(); }
 });
 
