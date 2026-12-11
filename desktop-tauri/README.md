@@ -29,3 +29,40 @@ Not yet:
 - updating itself: Tauri's updater checks each update against a signing key, which the owner must create and keep as a repository secret. Until then a new version is a new download, and Electron installs keep their last version: they do not move to this app by themselves;
 - the core's commands, each decided by the certified app words linked natively (step 1b);
 - the native machine (step 2d, wrapping `hologram-hv`).
+
+## Real phones
+
+`mobile.yml` runs the app on Android emulators and iOS simulators on every change (`phone-probe.mjs`). Real phones run
+only when asked by hand: Actions, mobile, Run workflow, with `phones` set to Firebase Test Lab device ids
+(`model=shiba,version=34 model=oriole,version=33`; the run lists the phones on offer). A probe build of the app then
+writes its answers to each phone's log, and the run reads them into the same table, marked "a real phone's answer".
+
+The owner sets this up once. Nothing here is a secret: the repository signs in to Google Cloud with GitHub's own token
+for each run (workload identity federation), so no key is kept anywhere.
+
+1. A Google Cloud project with Firebase added (console.firebase.google.com). Test Lab's free plan gives a few physical
+   phone runs a day; more needs the Blaze plan, billed per phone-minute.
+2. In that project (`PROJECT` its id, `NUMBER` its number):
+   ```sh
+   gcloud services enable testing.googleapis.com toolresults.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+   gcloud storage buckets create gs://PROJECT-testlab --location=US
+   gcloud iam service-accounts create hologram-testlab
+   SA=hologram-testlab@PROJECT.iam.gserviceaccount.com
+   gcloud projects add-iam-policy-binding PROJECT --member="serviceAccount:$SA" --role=roles/cloudtestservice.testAdmin
+   gcloud projects add-iam-policy-binding PROJECT --member="serviceAccount:$SA" --role=roles/firebase.analyticsViewer
+   gcloud storage buckets add-iam-policy-binding gs://PROJECT-testlab --member="serviceAccount:$SA" --role=roles/storage.objectAdmin
+   gcloud iam workload-identity-pools create github --location=global
+   gcloud iam workload-identity-pools providers create-oidc hologram --location=global --workload-identity-pool=github \
+     --issuer-uri=https://token.actions.githubusercontent.com \
+     --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository \
+     --attribute-condition="assertion.repository=='Hologram-Technologies/Hologram'"
+   gcloud iam service-accounts add-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/Hologram-Technologies/Hologram"
+   ```
+3. Four repository variables (Settings, Secrets and variables, Actions, Variables):
+   `HOLOGRAM_TESTLAB_PROJECT` = PROJECT,
+   `HOLOGRAM_TESTLAB_PROVIDER` = `projects/NUMBER/locations/global/workloadIdentityPools/github/providers/hologram`,
+   `HOLOGRAM_TESTLAB_ACCOUNT` = the service account's address,
+   `HOLOGRAM_TESTLAB_BUCKET` = `PROJECT-testlab`.
+
+Until they are set, a run asked for real phones stops at "Test Lab is set up" and names the missing variable.

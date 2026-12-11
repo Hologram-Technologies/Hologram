@@ -129,3 +129,22 @@ test("from GitHub itself, held to git clone of the same commit (GITHUB_WITNESS=1
     for (const [path, bytes] of read.files) assert.deepEqual(Buffer.from(bytes), readFileSync(join(dir, path)), path);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("github: when GitHub's limit is used up and no token is given, the repository is read from jsDelivr, its files from GitHub", async () => {
+  const body = new TextEncoder().encode("<h1>hi</h1>");
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", body)).toString("base64");
+  const asked = [];
+  const fetch = async (url) => {
+    asked.push(url);
+    if (url.startsWith("https://api.github.com/")) return new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+    if (url === "https://data.jsdelivr.com/v1/packages/gh/o/r@HEAD?structure=flat") return Response.json({ files: [{ name: "/index.html", hash, size: body.length }, { name: "/bad.txt", hash, size: 1 }] });
+    if (url === "https://raw.githubusercontent.com/o/r/HEAD/index.html") return new Response(body);
+    return new Response("gone", { status: 404 });
+  };
+  const read = await readRepository("o/r", { fetch });
+  assert.deepEqual(read.skipped.map((s) => s.path), ["bad.txt"]);
+  assert.equal(read.via, "jsdelivr");
+  assert.deepEqual(read.files.map(([path, bytes]) => [path, new TextDecoder().decode(bytes)]), [["index.html", "<h1>hi</h1>"]]);
+  await assert.rejects(readRepository("o/r", { fetch, token: "t" }), { code: "github.limited" });
+  await assert.rejects(readRepository("o/r", { fetch, mirror: null }), { code: "github.limited" });
+});
