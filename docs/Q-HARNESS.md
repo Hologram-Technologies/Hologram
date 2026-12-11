@@ -504,3 +504,64 @@ no public JSON API was found):
    It needs a fix in #83: allow the template's bound files when init writes them, or run init as the person.
 8. **Helper model defaults** (`settings.helperModels`) need a form in Agents. **Parallel tool calls** (OpenCode) are
    still worth doing.
+
+## 11. The skill record, `hologram.skill/1` (`shell/q-skills.mjs`; SKILL-06, open)
+
+A second form of skill beside 5.2's project module: a record of words with holes and the tool calls they stand for,
+made from two runs of one shape or asked for with `skill.save`, and run with no model. This section says what is on
+main and what was measured; nothing more is asserted.
+
+- **On main:** the module (`shell/q-skills.mjs`) and its tests. **Not on main:** Q's use of it. No page imports it
+  yet; the session's `keptSkills` setting and the tabs' wiring are in pull request 274.
+- **The form.** `lexleanOf(record)` writes one module text; `recordOfLexlean(text)` reads back only a text the writer
+  would write, byte for byte. The label a skill is kept under is the BLAKE3 of the text's UTF-8 bytes. `putSkill`
+  keeps the same text as one DAG-CBOR block `{ data }` (a chain past 262,144 bytes, which a 4,096-byte record never
+  reaches) named by its CID. The CID names the block's bytes and the label the text's: they are different digests.
+- **Measured** (`test/q-skill-schema.test.mjs`, 5 tests; `test/q-skill-records.test.mjs`, 21 tests; node 22): one
+  record, its exact 1,505-byte text, its label, its CID and its 1,514-byte block are held as a vector.
+- **Accepted by LexLean, in a project with the lexicon.** The text names `prism.arch@1.0.0`, whose phrase its
+  `\title` is, as 5.2's writer does. `prism-code@0.11.14 check` accepts one skill text added to a fresh
+  `prism-code init` project (run by hand, 2026-12-11). Without that line the same check refused it (`LLL1004`); the
+  line was added on the owner's word before any skill was published, so labels made by pull request 274's builds
+  before it are not read. No test of the shell runs LexLean on a skill text.
+- **Admission is not the proved model's.** `shapeOf`, `silentOk`, `callAsks` and `needsConfirm` are a hand-written
+  mirror of `skill/app/src/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
+  and nothing in the shell opens it. No test compares the mirror with the kernel on generated records.
+- **Planted defects** (each applied to `q-skills.mjs`, run with `node --test test/q-skill-schema.test.mjs
+  test/q-skill-records.test.mjs`, then restored to 26 of 26 passing):
+  - `madeBy` written before `calls`: 3 fail, all in the schema test (text, label, CID). The records test alone
+    passes this defect, since it reads back what it wrote.
+  - the reader's last line removed (`not the canonical form`): 2 fail, one in each file.
+  - SKILL-06 registered with `CONFORMANCE.md` left as it was: `prism-code check` in `skill/` exits 1 with
+    `contract.conformance`; after `prism-code build`, 0 violations, 30 of 30 theorems, 8 of 8 vectors.
+
+### 11.1 Skills read from a hub's bucket (SKILL-07, open)
+
+`shell/q-skills-hub.mjs` reads the executable skills a hub keeps in one bucket (`hologram/skills`, keys
+`modules/<64 hex>.lex.tex`) through `openStorage` (`kappa-storage.mjs`). What `node --test
+test/q-skills-hub.test.mjs` measures, 5 of 5 passing on 2026-12-11:
+
+- Every block is checked against its CID by `openStorage`; a source that sends other bytes is struck and the same
+  skills come back from the next source.
+- A text is taken only when its BLAKE3 is the hex in its key, it is exactly the text `lexleanOf` writes, and its
+  record is shaped against this device's tools. Each refusal is listed with its code: `skill.key`, `skill.text`,
+  `skill.tool`, `skill.received`, `skill.size`. A text over 65,536 bytes is refused from its bucket entry, before any
+  of its blocks is asked for.
+- The hex in a key is a key and a check. A skill's address is the CID of its chain's first block, given as `cid`
+  (the owner's "Chain only", 2026-12-11).
+- `keepFromHub` keeps a skill with `received: true`, so it is listed and its words run nothing.
+- `holohubSources(base)` gives a hub's two routes as sources: `GET <base>/_hologram/containers/buckets` names a
+  bucket's version, `GET <base>/_hologram/containers/ipfs/<cid>?format=raw` gives a block.
+
+What it does not show:
+
+- **No live hub was read.** The fifth test answers the two routes from memory. The hub's cross-origin header for the
+  block route is on hub pull request 116, not deployed, so a tab cannot yet read holohub.io's blocks.
+- **The version a hub names is believed for "which is newest".** Its bytes are checked against its CID, so a hub
+  cannot alter a bucket, but it can name an older one. A signed statement beside each version is agreed as an interim
+  (owner, 2026-12-11) and is not built on either side.
+- **No page loads this module.** Nothing in Q's frame calls it, and nothing offers a person a hub's skill.
+- **Admission is still the hand-written mirror's** (section 11).
+- **Planted defects** (each applied to `q-skills-hub.mjs`, then restored to 5 of 5): the key check switched off, 4
+  fail; `received: true` dropped in `keepFromHub`, 1 fails. SKILL-07 registered with `CONFORMANCE.md` left as it was:
+  `prism-code check` in `skill/` reports `contract.conformance`; after `prism-code build`, 7 IDs, 0 violations.
