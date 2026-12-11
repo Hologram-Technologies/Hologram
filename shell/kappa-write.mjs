@@ -10,7 +10,7 @@
 // (kappa-channel.mjs) promotion signed k of n, which readers check themselves. The gateway is trusted by nobody.
 import { createHash, createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { open, mkdir, rm, stat } from "node:fs/promises";
+import { open, mkdir, rm, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toTreeStreaming } from "./kappa-tree.mjs";
@@ -19,7 +19,8 @@ import { promote } from "./kappa-channel.mjs";
 
 const sha = (x) => createHash("sha256").update(x).digest("hex"), EMPTY = sha("");
 const hmac = (k, x) => createHmac("sha256", k).update(x).digest();
-const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+// Secrets and signatures are compared in constant time: both sides hashed to 32 bytes, then timingSafeEqual.
+const same = (a, b) => timingSafeEqual(createHash("sha256").update(String(a)).digest(), createHash("sha256").update(String(b)).digest());
 const enc3986 = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 const fail = (status, code, message) => { throw Object.assign(new Error(message), { status, code }); };
 
@@ -76,20 +77,33 @@ async function* bodyOf(q, auth) {
 }
 
 // Spools a body to a file, hashing it: gives { file, size, sha256, md5 }. A signed hex payload hash must match.
-async function spool(q, auth, dir, { most = 5 * 2 ** 30, append = null } = {}) {
+// Free bytes on the spool's disk must stay above `reserve`; checked before and every 64 MiB.
+async function roomFor(dir, bytes, reserve) {
+  const s = await statfs(dir), free = Number(s.bavail) * Number(s.bsize);
+  if (free - bytes < reserve) fail(507, "InsufficientStorage", "the gateway's disk is too full to take this upload");
+}
+async function spool(q, auth, dir, { most = 5 * 2 ** 30, reserve = 2 ** 30, append = null } = {}) {
+  const declared = Number(q.headers["x-amz-decoded-content-length"] ?? q.headers["content-length"] ?? 0);
+  if (declared + (append?.size ?? 0) > most) { q.resume(); fail(413, "EntityTooLarge", "the body is larger than this gateway takes in one request"); }
+  await roomFor(dir, declared, reserve);
   const file = append?.file ?? join(dir, randomUUID()), out = createWriteStream(file, { flags: append ? "a" : "w" });
+  let ok = false, checked = 0;
   const h = append?.hash ?? createHash("sha256"), m = createHash("md5"), whole = createHash("sha256"); let size = append?.size ?? 0;
   try {
     for await (const c of bodyOf(q, auth)) {
-      size += c.length; if (size > most) fail(400, "EntityTooLarge", "the body is larger than this gateway takes in one request");
+      size += c.length; if (size > most) fail(413, "EntityTooLarge", "the body is larger than this gateway takes in one request");
+      if (size - checked > 64 << 20) { checked = size; await roomFor(dir, 64 << 20, reserve); }
       h.update(c); m.update(c); whole.update(c);
       if (!out.write(c)) await new Promise((ok) => out.once("drain", ok));
     }
-  } finally { await new Promise((ok) => out.end(ok)); }
+    ok = true;
+  } finally { await new Promise((done) => out.end(done)); if (!ok && !append) await rm(file, { force: true }); }
   const own = whole.digest("hex");
-  if (auth && /^[0-9a-f]{64}$/.test(auth.payload) && auth.payload !== own) fail(400, "XAmzContentSHA256Mismatch", "the body's SHA-256 is not the one signed");
-  const md5 = q.headers["content-md5"]; if (md5 && md5 !== m.copy().digest("base64")) fail(400, "BadDigest", "Content-MD5 does not match");
-  const c256 = q.headers["x-amz-checksum-sha256"]; if (c256 && !append && Buffer.from(own, "hex").toString("base64") !== c256) fail(400, "BadDigest", "x-amz-checksum-sha256 does not match");
+  try {
+    if (auth && /^[0-9a-f]{64}$/.test(auth.payload) && auth.payload !== own) fail(400, "XAmzContentSHA256Mismatch", "the body's SHA-256 is not the one signed");
+    const md5 = q.headers["content-md5"]; if (md5 && md5 !== m.copy().digest("base64")) fail(400, "BadDigest", "Content-MD5 does not match");
+    const c256 = q.headers["x-amz-checksum-sha256"]; if (c256 && !append && Buffer.from(own, "hex").toString("base64") !== c256) fail(400, "BadDigest", "x-amz-checksum-sha256 does not match");
+  } catch (e) { if (!append) await rm(file, { force: true }); throw e; }
   return { file, size, hash: h, sha256: append ? null : own, md5: m.digest("hex") };
 }
 
@@ -127,6 +141,11 @@ async function small(q, most = 4 << 20) { const parts = []; let n = 0; for await
 export function openWrites({ writer, bucketOf, get }) {
   const dir = writer.spool ?? join(tmpdir(), `kappa-gateway-${process.pid}`), ready = mkdir(dir, { recursive: true });
   const queues = new Map(), uploads = new Map(), sessions = new Map();
+  const limits = { most: writer.most ?? 5 * 2 ** 30, reserve: writer.reserve ?? 2 ** 30 }, now = writer.now ?? Date.now;
+  // OCI upload sessions and S3 multipart uploads left unfinished for a day are dropped with their spool files.
+  const sweep = async () => { const old = now() - 86400000; for (const m of [sessions, uploads]) for (const [id, x] of m) if (x.at < old) { m.delete(id); for (const f of x.file ? [x.file] : [...(x.parts?.values() ?? [])].map((p) => p.file)) await rm(f, { force: true }); } };
+  // HTTP Basic sends the secret itself, so it is taken only from this machine or over TLS (writer.tls: a TLS front).
+  const local = (q) => /^(127\.|::1$|::ffff:127\.)/.test(q.socket.remoteAddress ?? "");
   const put = async (cid, bytes) => writer.put(cid, bytes);
   // One change at a time per bucket; opsOf(bucket) is asked again if another writer moved the bucket meanwhile.
   function change(name, opsOf) {
@@ -148,7 +167,7 @@ export function openWrites({ writer, bucketOf, get }) {
 
   async function s3(q, r, name, key, url) {
     try {
-      await ready; const auth = checkSigV4(q, writer.credentials), p = url.searchParams, most = writer.most ?? 5 * 2 ** 30;
+      await ready; const auth = checkSigV4(q, writer.credentials, now()), p = url.searchParams;
       if (!key) {
         if (q.method === "POST" && p.has("delete")) {
           const body = (await small(q)).toString(), keys = [...body.matchAll(/<Key>([\s\S]*?)<\/Key>/g)].map((x) => unxml(x[1])), quiet = /<Quiet>true<\/Quiet>/.test(body);
@@ -159,7 +178,7 @@ export function openWrites({ writer, bucketOf, get }) {
         fail(501, "NotImplemented", "a bucket is made and removed through its channel, not through this gateway");
       }
       if (q.method === "POST" && p.has("uploads")) {
-        const id = randomUUID(); uploads.set(id, { name, key, type: q.headers["content-type"], parts: new Map() });
+        await sweep(); const id = randomUUID(); uploads.set(id, { name, key, type: q.headers["content-type"], parts: new Map(), at: now() });
         return done(r, 200, { "content-type": "application/xml" }, `<?xml version="1.0" encoding="UTF-8"?><InitiateMultipartUploadResult><Bucket>${xml(name)}</Bucket><Key>${xml(key)}</Key><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`);
       }
       if (p.has("uploadId")) {
@@ -167,7 +186,7 @@ export function openWrites({ writer, bucketOf, get }) {
         if (!u || u.name !== name || u.key !== key) fail(404, "NoSuchUpload", "no such multipart upload");
         if (q.method === "PUT") {
           const n = Number(p.get("partNumber")); if (!Number.isInteger(n) || n < 1 || n > 10000) fail(400, "InvalidArgument", "partNumber is 1 to 10000");
-          const old = u.parts.get(n); const part = await spool(q, auth, dir, { most }); u.parts.set(n, part); if (old) await rm(old.file, { force: true });
+          const old = u.parts.get(n); const part = await spool(q, auth, dir, limits); u.parts.set(n, part); if (old) await rm(old.file, { force: true });
           return done(r, 200, { etag: `"${part.md5}"` });
         }
         if (q.method === "DELETE") { uploads.delete(p.get("uploadId")); for (const x of u.parts.values()) await rm(x.file, { force: true }); return done(r, 204); }
@@ -194,7 +213,7 @@ export function openWrites({ writer, bucketOf, get }) {
         return done(r, 200, { "content-type": "application/xml", "x-amz-version-id": v }, `<?xml version="1.0" encoding="UTF-8"?><CopyObjectResult><ETag>"${entry.sha256}"</ETag><LastModified>1970-01-01T00:00:00.000Z</LastModified></CopyObjectResult>`);
       }
       if (q.method === "PUT") {
-        const body = await spool(q, auth, dir, { most });
+        const body = await spool(q, auth, dir, limits);
         try {
           const entry = await objectOf([body], put, q.headers["content-type"]);
           const v = await change(name, async () => [{ put: key, entry }]);
@@ -221,15 +240,16 @@ export function openWrites({ writer, bucketOf, get }) {
   async function oci(q, r, url) {
     try {
       await ready;
+      if (!local(q) && !writer.tls) return done(r, 403, { "content-type": "application/json" }, JSON.stringify({ errors: [{ code: "DENIED", message: "credentials are taken over TLS or from this machine only" }] }));
       if (!basicOk(q)) return done(r, 401, { "www-authenticate": 'Basic realm="kappa-gateway"', "content-type": "application/json" }, JSON.stringify({ errors: [{ code: "UNAUTHORIZED", message: "credentials are needed" }] }));
       const up = /^\/v2\/(.+)\/blobs\/uploads\/?([^/]*)$/.exec(url.pathname);
       if (up) {
         const name = decodeURIComponent(up[1]), id = up[2], digest = url.searchParams.get("digest");
         if (!(await bucketOf(name))) fail(404, "NAME_UNKNOWN", `no repository ${name}`);
         if (!id && q.method === "POST") {
-          const s = await spool(q, null, dir); s.name = name;
+          const s = await spool(q, null, dir, limits); s.name = name;
           if (digest) { await finishBlob(name, s, digest); return done(r, 201, { location: `/v2/${name}/blobs/${digest}`, "docker-content-digest": digest }); }
-          const sid = randomUUID(); sessions.set(sid, s);
+          await sweep(); const sid = randomUUID(); s.at = now(); sessions.set(sid, s);
           return done(r, 202, { location: `/v2/${name}/blobs/uploads/${sid}`, "docker-upload-uuid": sid, range: "0-0" });
         }
         const s = sessions.get(id); if (!s || s.name !== name) fail(404, "BLOB_UPLOAD_UNKNOWN", "no such upload");
@@ -237,7 +257,7 @@ export function openWrites({ writer, bucketOf, get }) {
         if (q.method === "DELETE") { sessions.delete(id); await rm(s.file, { force: true }); return done(r, 204); }
         const cr = /^(\d+)-(\d+)$/.exec(q.headers["content-range"] ?? "");
         if (cr && Number(cr[1]) !== s.size) fail(416, "BLOB_UPLOAD_INVALID", `the next chunk starts at ${s.size}`);
-        const more = await spool(q, null, dir, { append: s }); s.size = more.size;
+        const more = await spool(q, null, dir, { ...limits, append: s }); s.size = more.size;
         if (q.method === "PATCH") return done(r, 202, { location: `/v2/${name}/blobs/uploads/${id}`, range: `0-${Math.max(0, s.size - 1)}`, "docker-upload-uuid": id });
         if (q.method === "PUT") { sessions.delete(id); await finishBlob(name, s, digest); return done(r, 201, { location: `/v2/${name}/blobs/${digest}`, "docker-content-digest": digest }); }
         fail(405, "UNSUPPORTED", "not an upload method");

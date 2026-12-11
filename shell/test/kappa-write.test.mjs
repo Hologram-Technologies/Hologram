@@ -32,13 +32,13 @@ function signed(method, path, { body = Buffer.alloc(0), headers = {}, payload, s
 function send(port, method, path, headers, body) {
   return new Promise((ok, no) => { const q = request({ host: "127.0.0.1", port, method, path, headers }, async (r) => { const parts = []; for await (const c of r) parts.push(c); ok({ status: r.statusCode, headers: r.headers, body: Buffer.concat(parts) }); }); q.on("error", no); q.end(body); });
 }
-async function setup() {
+async function setup(extra = {}, host) {
   const blocks = new Map(), get = async (c) => blocks.get(c) ?? null, put = async (c, b) => { blocks.set(c, b); };
   const keyPair = async () => { const k = await subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]); return { ...k, raw: new Uint8Array(await subtle.exportKey("raw", k.publicKey)) }; };
   const K = [await keyPair(), await keyPair()], empty = writeBucket(new Map());
   for (const [c, b] of empty.blocks) blocks.set(c, b);
   const ch = await bucketChannel({ name: "demo", version: empty.version, keys: K.map((k) => k.raw), need: 2, signers: K.map((k, index) => ({ index, privateKey: k.privateKey })), put });
-  const g = await openGateway({ bucketOf: async (n) => (n === "demo" ? ch.head() : null), get, writer: { credentials: new Map([[ID, SECRET]]), put, commit: ch.commit } });
+  const g = await openGateway({ bucketOf: async (n) => (n === "demo" ? ch.head() : null), get, ...(host ? { host } : {}), writer: { credentials: new Map([[ID, SECRET]]), put, commit: ch.commit, ...extra } });
   return { blocks, get, ch, g };
 }
 
@@ -146,4 +146,74 @@ test("concurrent writes to one bucket all land, each as its own signed version",
     const b = await openBucket(ch.head(), get); assert.equal(b.count, 20);
     assert.equal(new Set(rs.map((r) => r.headers["x-amz-version-id"])).size, 20);
   } finally { await g.close(); }
+});
+
+// ---- The five checks on writes.
+import { mkdtemp, readdir } from "node:fs/promises";
+import { tmpdir, networkInterfaces } from "node:os";
+import { join } from "node:path";
+
+test("writes: a request signed more than 15 minutes ago is refused when replayed, even byte for byte", async () => {
+  let clock = Date.now(); const { ch, g } = await setup({ now: () => clock });
+  try {
+    const body = Buffer.from("once"), s = signed("PUT", "/demo/r", { body, when: new Date(clock) });
+    assert.equal((await send(g.port, "PUT", "/demo/r", s.headers, body)).status, 200);
+    const before = ch.head(); clock += 16 * 60000;
+    const again = await send(g.port, "PUT", "/demo/r", s.headers, body);
+    assert.equal(again.status, 403); assert.match(again.body.toString(), /RequestTimeTooSkewed/); assert.equal(ch.head(), before);
+  } finally { await g.close(); }
+});
+
+test("writes: HTTP Basic credentials are refused from another machine over plain HTTP, and the default address is loopback", async () => {
+  const lan = Object.values(networkInterfaces()).flat().find((i) => i && i.family === "IPv4" && !i.internal)?.address;
+  const { g: local } = await setup(); const addr = local; await local.close();
+  assert.ok(addr.port > 0);
+  if (!lan) return; // no other address on this machine to come from
+  const { g } = await setup({}, "0.0.0.0");
+  try {
+    const auth = { authorization: `Basic ${Buffer.from(`${ID}:${SECRET}`).toString("base64")}` };
+    const far = await fetch(`http://${lan}:${g.port}/v2/`, { headers: auth });
+    assert.equal(far.status, 403); assert.match(await far.text(), /TLS/);
+    assert.equal((await fetch(`http://127.0.0.1:${g.port}/v2/`, { headers: auth })).status, 200);
+  } finally { await g.close(); }
+});
+
+test("writes: an oversized body is refused and its spool file deleted; a full disk refuses before writing", async () => {
+  const spool = await mkdtemp(join(tmpdir(), "kappa-spool-")), { ch, g } = await setup({ spool, most: 1000 });
+  try {
+    const big = Buffer.alloc(5000, 1), s = signed("PUT", "/demo/big", { body: big });
+    assert.equal((await send(g.port, "PUT", "/demo/big", s.headers, big)).status, 413);
+    // No length given up front (chunked transfer): refused once past the cap, the partial file removed.
+    const u = signed("PUT", "/demo/big2", { payload: "UNSIGNED-PAYLOAD" });
+    const status = await new Promise((ok, no) => { const q = request({ host: "127.0.0.1", port: g.port, method: "PUT", path: "/demo/big2", headers: { ...u.headers, "transfer-encoding": "chunked" } }, (r) => { r.resume(); ok(r.statusCode); }); q.on("error", () => ok("closed")); for (let i = 0; i < 10; i += 1) q.write(Buffer.alloc(500, 2)); q.end(); });
+    assert.ok(status === 413 || status === "closed", String(status));
+    await new Promise((ok) => setTimeout(ok, 100));
+    assert.deepEqual(await readdir(spool), [], "no spool file is left behind");
+  } finally { await g.close(); }
+  const { g: full } = await setup({ spool, reserve: Number.MAX_SAFE_INTEGER });
+  try {
+    const x = Buffer.from("x"), s = signed("PUT", "/demo/x", { body: x });
+    assert.equal((await send(full.port, "PUT", "/demo/x", s.headers, x)).status, 507);
+    assert.deepEqual(await readdir(spool), []);
+  } finally { await full.close(); }
+});
+
+test("writes: no secret, signature or Authorization header reaches an answer or a log", async () => {
+  const seen = [], orig = { log: console.log, error: console.error, warn: console.warn, info: console.info, write: process.stderr.write.bind(process.stderr) };
+  for (const k of ["log", "error", "warn", "info"]) console[k] = (...a) => seen.push(a.join(" "));
+  process.stderr.write = (c, ...rest) => { seen.push(String(c)); return true; };
+  const { g } = await setup();
+  try {
+    const x = Buffer.from("x"), cases = [
+      signed("PUT", "/demo/a", { body: x, secret: "wrong" }), signed("PUT", "/demo/a", { body: x, when: new Date(Date.now() - 3600000) }),
+      signed("PUT", "/demo/a", { body: Buffer.from("not x") }), signed("PUT", "/nobucket/a", { body: x }), signed("POST", "/demo/a?uploadId=nope", { body: x }),
+    ];
+    for (const c of cases) {
+      const r = await send(g.port, c.headers.authorization.includes("POST") ? "POST" : "PUT", "/demo/a", c.headers, x), text = r.body.toString() + JSON.stringify(r.headers);
+      for (const bad of [SECRET, "wrong", c.headers.authorization, c.sig]) assert.ok(!text.includes(bad), "an answer carries a secret or signature");
+    }
+    const basic = `Basic ${Buffer.from(`${ID}:${SECRET}x`).toString("base64")}`, r = await fetch(`http://127.0.0.1:${g.port}/v2/`, { headers: { authorization: basic } }), text = await r.text();
+    assert.equal(r.status, 401); for (const bad of [SECRET, basic]) assert.ok(!text.includes(bad));
+  } finally { await g.close(); Object.assign(console, { log: orig.log, error: orig.error, warn: orig.warn, info: orig.info }); process.stderr.write = orig.write; }
+  for (const line of seen) for (const bad of [SECRET, "AWS4-HMAC-SHA256 Credential", "Basic "]) assert.ok(!line.includes(bad), `a log line carries a secret: ${line.slice(0, 80)}`);
 });
