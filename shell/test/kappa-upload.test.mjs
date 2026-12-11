@@ -67,3 +67,11 @@ test("nothing is signed unless enough stores hold every block", async () => {
   const v = (await upload({ bucket: "me/files", files, targets: [memory("a")], sign, submit })).head;
   assert.throws(() => headOf({ ...v, seq: 1 }), no("upload.seq")); assert.throws(() => headOf({ ...v, seq: 1, prev: v.version }), no("upload.version"));
 });
+
+test("a head's count and size are what the version itself gives, so a host can recompute them", async () => {
+  const a = memory("a"), files = new Map([["x", enc.encode("12345")], ["y/z", new Uint8Array(400000)], ["empty", new Uint8Array(0)]]);
+  let head; await upload({ bucket: "me/files", files, targets: [a], sign: async () => ({}), submit: async (s) => { head = s.head; return {}; } });
+  const info = await openStorage({ sources: [{ name: "n", resolve: async () => head.version }, a] }).info("me/files");
+  assert.deepEqual([head.count, head.size], [info.count, info.size]); assert.deepEqual([head.count, head.size], [3, 400005]);
+  assert.deepEqual(Object.keys(head).sort(), ["bucket", "count", "prev", "seq", "size", "version"]);
+});
