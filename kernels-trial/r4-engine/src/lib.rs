@@ -9,7 +9,9 @@
 //!
 //! Calls return 0 or a non-negative count on success and a negative code on refusal.
 
-use lexlean_r4_wasm::holo_geometric_runtime::{HfRepoHoloStreamCompiler, HoloV13Model};
+use lexlean_r4_wasm::holo_geometric_runtime::{HfRepoHoloStreamCompiler, HoloTok13, HoloV13Model};
+
+mod config;
 use std::cell::RefCell;
 
 const NOT_READY: i32 = -1;
@@ -76,15 +78,18 @@ pub extern "C" fn release(ptr: *mut u8, len: usize) {
     unsafe { drop(Vec::from_raw_parts(ptr as *mut u64, 0, len.div_ceil(8).max(1))) }
 }
 
-/// Starts compiling a model from its Hugging Face `config.json` and `tokenizer.json`.
+/// Starts compiling a model from its Hugging Face `config.json` text and its tokenizer compiled to
+/// R4's `UORTK13` bytes. The config is read by `config::geometry`, integers only; no JSON parser runs here.
 #[no_mangle]
 pub extern "C" fn begin(id: *const u8, id_len: usize, config: *const u8, config_len: usize, tokenizer: *const u8, tokenizer_len: usize) -> i32 {
-    let (Some(id), Some(config), Some(tok)) = (text(id, id_len), text(config, config_len), text(tokenizer, tokenizer_len)) else {
+    let (Some(id), Some(config)) = (text(id, id_len), text(config, config_len)) else {
         return BAD_TEXT;
     };
+    let Some(geometry) = config::geometry(config) else { return REFUSED };
+    let Ok(tok) = HoloTok13::from_bytes(bytes(tokenizer, tokenizer_len)) else { return REFUSED };
     ENGINE.with(|e| {
         let mut e = e.borrow_mut();
-        match HfRepoHoloStreamCompiler::new(id, config, tok) {
+        match HfRepoHoloStreamCompiler::from_parts(id, &geometry, tok) {
             Ok(c) => {
                 *e = Engine { compiler: Some(c), ..Engine::default() };
                 0

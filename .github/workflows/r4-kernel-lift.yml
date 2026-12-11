@@ -171,6 +171,8 @@ jobs:
           sed -i 's/^version.workspace = true/version = "0.14.0"/; s/^edition.workspace = true/edition = "2021"/; s/^rust-version.workspace = true/rust-version = "1.89"/; s/^license.workspace = true/license = "MIT OR Apache-2.0"/' Cargo.toml
           sed -i '/^\[lints\]/,/^workspace = true/d' Cargo.toml
           cat Cargo.toml
+          # The engine builds a model from integers and compiled tokenizer bytes: add from_parts beside new.
+          sh "$GITHUB_WORKSPACE/kernels-trial/r4-patches/apply.sh" "$GITHUB_WORKSPACE/kernels-trial/.r4"
 
       - name: Build
         working-directory: kernels-trial/r4-engine
@@ -183,6 +185,15 @@ jobs:
           cargo build --release --target wasm32-unknown-unknown
           echo "build seconds: $(( $(date +%s) - start ))"
           ls -l target/wasm32-unknown-unknown/release/r4_engine.wasm
+          # The config reader's own test, on the runner's native target.
+          cargo test --release --lib config
+
+      - name: Build the tokenizer converter (runs once per model, outside the engine)
+        working-directory: kernels-trial/r4-tokenizer
+        run: |
+          cp ../.r4/Cargo.lock Cargo.lock
+          cargo build --release --target wasm32-unknown-unknown
+          ls -l target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
 
       - uses: actions/setup-node@v4
         with:
@@ -193,6 +204,7 @@ jobs:
         run: |
           raw=r4-engine/target/wasm32-unknown-unknown/release/r4_engine.wasm
           node tools/float-free.mjs "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
+          node tools/float-free.mjs r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm || echo "(converter: report only; it is not the engine)"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/r4-engine.wasm"
           ls -l "$RUNNER_TEMP/r4-engine.wasm"

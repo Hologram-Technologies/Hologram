@@ -12,6 +12,8 @@ export const env = {
   remotePathTemplate: "{model}/resolve/{revision}/",
   allowRemoteModels: true,
   engineUrl: new URL("./r4-engine.wasm", import.meta.url).href,
+  // Compiles tokenizer.json to R4's UORTK13 bytes once per model; the engine never parses JSON.
+  tokenizerUrl: new URL("./r4-tokenizer.wasm", import.meta.url).href,
   fetch: (...args) => globalThis.fetch(...args),
 };
 
@@ -49,8 +51,8 @@ class Engine {
   }
   free(...regions) { for (const [p, n] of regions) this.x.release(p, n); }
   check(code, what) { if (code < 0) throw new Error(`engine refused ${what} (${code})`); return code; }
-  begin(id, config, tokenizer) {
-    const r = [this.str(id), this.str(config), this.str(tokenizer)];
+  begin(id, config, tokenizerBytes) {
+    const r = [this.str(id), this.str(config), this.bytes(tokenizerBytes)];
     try { return this.check(this.x.begin(...r.flat()), "the model's config or tokenizer"); } finally { this.free(...r); }
   }
   tensor(name, dtype, shape, raw) {
@@ -171,10 +173,23 @@ class TextGenerationPipeline {
   }
 }
 
+// tokenizer.json -> UORTK13 bytes, by the converter module (kernels-trial/r4-tokenizer).
+async function compileTokenizer(json) {
+  const bytes = await (await env.fetch(env.tokenizerUrl)).arrayBuffer();
+  const { instance: { exports: x } } = await WebAssembly.instantiate(bytes, {});
+  const data = new TextEncoder().encode(json);
+  const p = x.alloc(data.length);
+  new Uint8Array(x.memory.buffer, p, data.length).set(data);
+  const n = x.convert(p, data.length);
+  x.release(p, data.length);
+  if (n < 0) throw new Error("tokenizer.json was refused");
+  return new Uint8Array(x.memory.buffer, x.out_ptr(), n).slice();
+}
+
 async function loadModel(model, { revision = "main", progress_callback } = {}) {
   const engine = await Engine.load(env.engineUrl);
   const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
-  engine.begin(model, config, tokenizer);
+  engine.begin(model, config, await compileTokenizer(tokenizer));
   let count = 0;
   for (const file of await weightFiles(model, revision)) {
     for await (const t of tensorsOf(model, revision, file)) {

@@ -6,16 +6,12 @@ license = "MIT OR Apache-2.0"
 description = "Integer-only inference: R4's runtime behind a small C ABI, with nothing else exported"
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 path = "src/lib.rs"
 
 [dependencies]
 # R4's runtime, from Casey-allard/lexlean-r4 (MIT OR Apache-2.0). CI checks it out at a pinned commit into ../.r4.
 lexlean-r4-wasm = { path = "../.r4/crates/wasm" }
-# Numbers stay as their decimal text: R4 reads config.json's rms_norm_eps and rope_theta from that text into
-# fixed-point integers, so no number is ever parsed into or printed from a float.
-serde_json = { version = "=1.0.154", features = ["arbitrary_precision"] }
-
 [workspace]
 
 [profile.release]
