@@ -6,11 +6,13 @@
 //                    GET /v2/<bucket>/tags/list
 // Buckets are found by name through bucketOf(name) -> current version CID (from a channel, a pointer, a table); bytes
 // come through get(cid, kind) from any source (a holder, gateways, mirrors), every block checked against its CID.
-// The ETag is the object's SHA-256, and x-amz-checksum-sha256 carries it as S3 does. Writes answer 501: a bucket
-// changes only by a new signed version, never through this gateway.
+// The ETag is the object's SHA-256, and x-amz-checksum-sha256 carries it as S3 does. Without a writer, writes answer
+// 501. With one (kappa-write.mjs), S3 writes need AWS Signature Version 4 and every OCI request needs HTTP Basic
+// credentials; each change becomes a new bucket version only when the writer commits it (a signed channel promotion).
 import { createServer } from "node:http";
 import { openBucket, readObject } from "./kappa-bucket.mjs";
 import { PAYLOAD } from "./kappa-blocks.mjs";
+import { openWrites } from "./kappa-write.mjs";
 
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const b64 = (hex) => Buffer.from(hex, "hex").toString("base64");
@@ -27,7 +29,8 @@ function rangeOf(header, size) {
 }
 
 /** Open the gateway on host:port. Gives { port, close }. */
-export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0, parallel = 64, window = 64 } = {}) {
+export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0, parallel = 64, window = 64, writer = null } = {}) {
+  const writes = writer ? openWrites({ writer, bucketOf, get }) : null;
   // version CID -> opened bucket (versions never change). Opening reads one block; each request then reads only the
   // nodes on its path (a lookup) or under its range (a listing), whatever the bucket's size.
   const cache = new Map();
@@ -55,6 +58,7 @@ export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0,
     r.writeHead(200, { ...base, "content-length": entry.size }); return send(r, entry, 0, entry.size, head);
   }
   async function oci(q, r, url) {
+    if (writes && (await writes.oci(q, r, url)) !== false) return;
     if (url.pathname === "/v2/" || url.pathname === "/v2") { r.writeHead(200, { "content-type": "application/json", "docker-distribution-api-version": "registry/2.0" }).end("{}"); return; }
     const m = /^\/v2\/(.+)\/(blobs|manifests|tags)\/(.+)$/.exec(url.pathname);
     if (!m) return ociError(r, 404, "NAME_UNKNOWN", "not found");
@@ -80,7 +84,7 @@ export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0,
   async function s3(q, r, url) {
     const [, name, ...rest] = url.pathname.split("/"), key = decodeURIComponent(rest.join("/"));
     if (!name) return s3Error(r, 400, "InvalidRequest", "name a bucket");
-    if (!["GET", "HEAD"].includes(q.method)) return s3Error(r, 501, "NotImplemented", "this gateway is read only; a bucket changes by a new signed version");
+    if (!["GET", "HEAD"].includes(q.method)) return writes ? writes.s3(q, r, decodeURIComponent(name), key, url) : s3Error(r, 501, "NotImplemented", "this gateway is read only; a bucket changes by a new signed version");
     const b = await bucket(decodeURIComponent(name)); if (!b) return s3Error(r, 404, "NoSuchBucket", `no bucket ${name}`);
     if (!key) {
       if (q.method === "HEAD") { r.writeHead(200).end(); return; }
