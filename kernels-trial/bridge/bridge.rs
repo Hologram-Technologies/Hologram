@@ -17,17 +17,29 @@ pub fn ROWS(v0: Bytes, v1: u64, v2: List<i64>, v3: u64, v4: u64) -> R<List<i64>>
 
 mod bridge {
     use super::*;
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
+    use std::time::Instant;
     use std::collections::HashMap;
 
     type Block = Option<Rc<(Vec<i32>, i64)>>;
     // Each entry keeps its bytes alive, so an address is never reused for other bytes while it is a key.
+    // Measurement only (added in the engine session's copy): where the patched run spends its time.
+    struct Spent { decode: Cell<f64>, product: Cell<f64>, convert: Cell<f64>, calls: Cell<u64>, terms: Cell<u64>, began: Instant }
+    impl Drop for Spent {
+        fn drop(&mut self) {
+            println!("bridge time: {:.2} s reading weights once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, of {:.2} s on this thread",
+                self.decode.get(), self.product.get(), self.calls.get(), self.terms.get() as f64 / 1e9, self.terms.get() as f64 / 1e9 / self.product.get().max(1e-9), self.convert.get(), self.began.elapsed().as_secs_f64());
+        }
+    }
+    thread_local! { static SPENT: Spent = Spent { decode: Cell::new(0.0), product: Cell::new(0.0), convert: Cell::new(0.0), calls: Cell::new(0), terms: Cell::new(0), began: Instant::now() }; }
+    fn spent(f: impl FnOnce(&Spent)) { let _ = SPENT.try_with(|s| f(s)); }
     thread_local! { static BLOCKS: RefCell<HashMap<(usize, u64, u64), (Rc<[u8]>, Block)>> = RefCell::new(HashMap::new()); }
 
     /// The weights of elements `start .. start + count` as the model reads them, or nothing if any does not fit.
     fn block(w: &Bytes, start: u64, count: u64) -> Block {
         let key = (Rc::as_ptr(&w.0) as *const u8 as usize, start, count);
         if let Some((_, known)) = BLOCKS.with(|b| b.borrow().get(&key).cloned()) { return known; }
+        let t = Instant::now();
         let bytes = w.octets();
         let from = usize::try_from(start.checked_mul(2)?).ok()?;
         let to = from.checked_add(usize::try_from(count.checked_mul(2)?).ok()?)?;
@@ -36,18 +48,25 @@ mod bridge {
             values.map(|v| { let big = exact::largest(&v); Rc::new((v, big)) })
         });
         BLOCKS.with(|b| b.borrow_mut().insert(key, (w.0.clone(), made.clone())));
+        spent(|s| s.decode.set(s.decode.get() + t.elapsed().as_secs_f64()));
         made
     }
 
     pub fn rows(w: &Bytes, cols: u64, x: &List<i64>, start: u64, left: u64) -> Option<List<i64>> {
+        let t0 = Instant::now();
         let wide = x.items();
         if wide.is_empty() || left == 0 || wide.len() as u64 != cols { return None; }
         let input: Vec<i32> = wide.iter().map(|v| i32::try_from(*v).ok()).collect::<Option<_>>()?;
+        let t1 = Instant::now();
         let weights = block(w, start, left.checked_mul(cols)?)?;
+        let t2 = Instant::now();
         let mut out = vec![0i64; usize::try_from(left).ok()?];
         let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
         exact::product(&weights.0, cols as usize, weights.1, &input, &mut out, threads).ok()?;
-        Some(List::onto(out, List::nil()))
+        let t3 = Instant::now();
+        let list = List::onto(out, List::nil());
+        spent(|s| { s.product.set(s.product.get() + (t3 - t2).as_secs_f64()); s.convert.set(s.convert.get() + (t1 - t0).as_secs_f64() + t3.elapsed().as_secs_f64()); s.calls.set(s.calls.get() + 1); s.terms.set(s.terms.get() + left * cols); });
+        Some(list)
     }
 }
 
