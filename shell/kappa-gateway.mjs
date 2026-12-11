@@ -41,11 +41,18 @@ export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0,
     if (!cache.has(v)) { const p = openBucket(v, get); cache.set(v, p); p.catch(() => cache.delete(v)); }
     return cache.get(v);
   };
-  // Streams entry bytes start..end in windows of `window` blocks, each window fetched `parallel` at a time.
-  async function send(r, entry, start, end, head) {
-    if (head) { r.end(); return; }
+  // Streams entry bytes start..end in windows of `window` blocks, each window fetched `parallel` at a time. The first
+  // window is read before any header is written, so when no source can give it the answer is a clean 502, never a
+  // 200 that breaks off. A later window that fails can only end the connection, which the client sees as cut short.
+  async function send(q, r, entry, start, end, head, status, headers) {
     const step = window * PAYLOAD;
-    for (let at = start; at < end; at += step) {
+    let first;
+    try { first = head || start >= end ? null : await readObject(entry, get, { parallel, start, end: Math.min(end, start + step) }); }
+    catch (e) { r.writeHead(502, { "content-type": "text/plain", "x-error-code": "SourceUnavailable", "x-error-message": "no source gave this object's blocks" }).end("no source gave this object's blocks\n"); return; }
+    r.writeHead(status, headers);
+    if (head || !first) { r.end(); return; }
+    if (!r.write(first)) await new Promise((ok) => r.once("drain", ok));
+    for (let at = start + step; at < end; at += step) {
       const part = await readObject(entry, get, { parallel, start: at, end: Math.min(end, at + step) });
       if (!r.write(part)) await new Promise((ok) => r.once("drain", ok));
     }
@@ -56,8 +63,8 @@ export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0,
     if (range === "unsatisfiable") { r.writeHead(416, { "content-range": `bytes */${entry.size}` }).end(); return; }
     const base = { "accept-ranges": "bytes", etag: `"${entry.sha256}"`, "x-amz-checksum-sha256": b64(entry.sha256), "content-type": entry.type ?? "application/octet-stream", "x-kappa-list": entry.list, "cache-control": "public, max-age=31536000, immutable", ...extra };
     if (q.headers["if-none-match"] === `"${entry.sha256}"`) { r.writeHead(304, base).end(); return; }
-    if (range) { r.writeHead(206, { ...base, "content-length": range.end - range.start, "content-range": `bytes ${range.start}-${range.end - 1}/${entry.size}` }); return send(r, entry, range.start, range.end, head); }
-    r.writeHead(200, { ...base, "content-length": entry.size }); return send(r, entry, 0, entry.size, head);
+    if (range) return send(q, r, entry, range.start, range.end, head, 206, { ...base, "content-length": range.end - range.start, "content-range": `bytes ${range.start}-${range.end - 1}/${entry.size}` });
+    return send(q, r, entry, 0, entry.size, head, 200, { ...base, "content-length": entry.size });
   }
   async function oci(q, r, url) {
     if (writes && (await writes.oci(q, r, url)) !== false) return;
