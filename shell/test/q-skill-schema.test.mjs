@@ -24,6 +24,7 @@ const TEXT = [
   "\\begin{lexlean}{Skill}",
   "\\useglossary{lexlean.std.bool@1.2.0}",
   "\\useglossary{lexlean.std.nat@1.2.0}",
+  "\\useglossary{prism.arch@1.0.0}",
   "\\title{Text application model}",
   "\\begin{semanticmodule}",
   "inductive{name: Slot, type_parameters: [], parameters: [], constructors: [{name: text, fields: [String]}, {name: num, fields: [Nat]}, {name: flag, fields: [Bool]}, {name: hole, fields: [Nat]}, {name: numHole, fields: [Nat]}]}",
@@ -39,15 +40,15 @@ const TEXT = [
   "\\end{lexlean}",
   "",
 ].join("\n");
-const LABEL = "blake3:3a2e30614f3793071e480fc9fd6489f2badf2e1a7bf88c06916e513574723ef2";
-const CID = "bafyr4ieq7beoagvltmiogkhapukrkc6ow4tvip6udqjj7en3kgaytoyiyq";
-const BLOCK_LABEL = "blake3:90f848e01aab9b10e328e07d15150bceb727543fd41c129f91bb518189bb08c4";
+const LABEL = "blake3:e016bf0cc3f46108fb35b1762979c8cc82c1cdb9b9d7cb3d0bd99aa3ed343be1";
+const CID = "bafyr4iafxwoy3zdr76r5clsl55yalesw4ey35y64sedmduarde3zdkvvqu";
+const BLOCK_LABEL = "blake3:05bd9d8de471ffa3d12e4bef70059256e131bee3dc9106c1d011193791aab585";
 const utf8 = new TextEncoder();
 
 test("hologram.skill/1: the record is written as exactly this text, and the text is read back as the record", () => {
   assert.equal(SKILL_SCHEMA, "hologram.skill/1");
   assert.equal(lexleanOf(RECORD), TEXT);
-  assert.equal(utf8.encode(TEXT).length, 1474);
+  assert.equal(utf8.encode(TEXT).length, 1505);
   assert.deepEqual(recordOfLexlean(TEXT, TOOLS), RECORD);
 });
 
@@ -64,7 +65,7 @@ test("hologram.skill/1: as blocks it is one DAG-CBOR block { data: the text }, n
   assert.deepEqual(labelOfCid(cid), { label: BLOCK_LABEL, codec: "dag-cbor" });
   assert.notEqual(labelOfCid(cid).label, LABEL, "the CID names the block's bytes; the label names the text's");
   const block = await store.getBlob(BLOCK_LABEL);
-  assert.equal(block.length, 1483);
+  assert.equal(block.length, 1514);
   const map = decode(block);
   assert.deepEqual(Object.keys(map), ["data"]);
   assert.equal(new TextDecoder().decode(map.data), TEXT);

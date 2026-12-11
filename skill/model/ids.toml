@@ -71,4 +71,4 @@ theorems = ["ChannelStep.a_promotion_moves_the_checkpoint_only_when_held_signed_
 id = "SKILL-06"
 level = "open"
 suite = "app"
-statement = "A kept skill is one hologram.skill/1 record written as one canonical LexLean module text, named by the BLAKE3 of that text; a reader takes only the text the writer would write, and the same text as DAG-CBOR blocks is read back by its CID; LexLean check does not yet accept the text, whose title names a phrase of a lexicon the module does not use"
+statement = "A kept skill is one hologram.skill/1 record written as one canonical LexLean module text, named by the BLAKE3 of that text; a reader takes only the text the writer would write, and the same text as DAG-CBOR blocks is read back by its CID; LexLean check accepts the text in a project that carries the prism.arch lexicon, and no test of the shell runs that check"

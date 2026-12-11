@@ -518,11 +518,12 @@ main and what was measured; nothing more is asserted.
   keeps the same text as one DAG-CBOR block `{ data }` (a chain past 262,144 bytes, which a 4,096-byte record never
   reaches) named by its CID. The CID names the block's bytes and the label the text's: they are different digests.
 - **Measured** (`test/q-skill-schema.test.mjs`, 5 tests; `test/q-skill-records.test.mjs`, 21 tests; node 22): one
-  record, its exact 1,474-byte text, its label, its CID and its 1,483-byte block are held as a vector.
-- **Not accepted by LexLean yet.** `prism-code@0.11.14 check` refuses the text as written: `LLL1004: Text is not a
-  phrase concept`. Its `\title{Text application model}` is a phrase of `prism.arch`, which the text does not name.
-  With `\useglossary{prism.arch@1.0.0}` added (as 5.2's writer has) the same check accepts it, in a project that
-  carries that lexicon. Adding the line moves every label, so it is the owner's decision and is not made here.
+  record, its exact 1,505-byte text, its label, its CID and its 1,514-byte block are held as a vector.
+- **Accepted by LexLean, in a project with the lexicon.** The text names `prism.arch@1.0.0`, whose phrase its
+  `\title` is, as 5.2's writer does. `prism-code@0.11.14 check` accepts one skill text added to a fresh
+  `prism-code init` project (run by hand, 2026-12-11). Without that line the same check refused it (`LLL1004`); the
+  line was added on the owner's word before any skill was published, so labels made by pull request 274's builds
+  before it are not read. No test of the shell runs LexLean on a skill text.
 - **Admission is not the proved model's.** `shapeOf`, `silentOk`, `callAsks` and `needsConfirm` are a hand-written
   mirror of `skill/app/src/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
   and nothing in the shell opens it. No test compares the mirror with the kernel on generated records.

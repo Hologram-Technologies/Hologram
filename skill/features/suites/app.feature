@@ -34,7 +34,7 @@ Feature: app
     Then a promotion moves a device's checkpoint only when its bytes are its κ, it is signed by enough of the keys before it, its channel is trusted, it is newer and it descends from the checkpoint; two promotions at one sequence number are a conflict, and the checkpoint is kept
 
   @SKILL-06 @open
-  Scenario: A kept skill is one hologram.skill/1 record written as one canonical LexLean module text, named by the BLAKE3 of that text; a reader takes only the text the writer would write, and the same text as DAG-CBOR blocks is read back by its CID; LexLean check does not yet accept the text, whose title names a phrase of a lexicon the module does not use
+  Scenario: A kept skill is one hologram.skill/1 record written as one canonical LexLean module text, named by the BLAKE3 of that text; a reader takes only the text the writer would write, and the same text as DAG-CBOR blocks is read back by its CID; LexLean check accepts the text in a project that carries the prism.arch lexicon, and no test of the shell runs that check
     Given the Holospace shell's tests q-skill-records.test.mjs, q-skill-schema.test.mjs
     When they are run by node
     Then what they measure is reported in docs/Q-HARNESS.md, and nothing more is asserted

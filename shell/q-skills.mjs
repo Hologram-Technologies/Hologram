@@ -456,6 +456,7 @@ export function lexleanOf(record) {
     "\\begin{lexlean}{Skill}",
     "\\useglossary{lexlean.std.bool@1.2.0}",
     "\\useglossary{lexlean.std.nat@1.2.0}",
+    "\\useglossary{prism.arch@1.0.0}",
     "\\title{Text application model}",
     "\\begin{semanticmodule}",
     "inductive{name: Slot, type_parameters: [], parameters: [], constructors: [{name: text, fields: [String]}, {name: num, fields: [Nat]}, {name: flag, fields: [Bool]}, {name: hole, fields: [Nat]}, {name: numHole, fields: [Nat]}]}",
