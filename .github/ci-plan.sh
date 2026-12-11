@@ -59,13 +59,14 @@ documents_only() {
   done <<< "$changed"
 }
 
-# The run that kept the mark of a whole pass on these inputs (an unexpired shell-test-pass-<κ hex>), or nothing.
+# The run that kept the mark of a whole pass on these inputs (an unexpired shell-test-pass-<κ hex>), or nothing. Only a
+# run of this repository's own code counts: a fork's pull request runs its own workflow and could upload any mark.
 passed_kappa() {
   local found
   if [ -n "${PASSED+x}" ]; then found=$PASSED
   else
     found=$(gh api "repos/$repo/actions/artifacts?name=shell-test-pass-${kappa#blake3:}&per_page=5" \
-      --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id // empty') || return 1
+      --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == ${REPO_ID:?REPO_ID names the repository by id})][0].workflow_run.id // empty") || return 1
   fi
   [ -n "$found" ] && printf '%s\n' "$found"
 }

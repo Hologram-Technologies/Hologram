@@ -39,3 +39,10 @@ Feature: holospace
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with reach are answered by the net kernel, by HolospaceReach
+
+  @HK-100 @build
+  Scenario: A machine is shown over a link only to one of the person's own devices, on a proved key, while the person shares it; its keys and pointer are taken only from a device the person gave control; viewing never gives control; and nothing of it is ever given to a guest, a granted identity or an agent
+    Given the model in app/src/HolospaceMachineProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with machine are answered by the net kernel, by HolospaceMachine
