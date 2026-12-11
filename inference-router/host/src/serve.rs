@@ -181,6 +181,12 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
         head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
         return stream.write_all(b.as_bytes());
     }
+    if let Some(question) = path.strip_prefix("/__test/rule/") {
+        let ok = question.len() <= 8 && question.chars().all(|c| c.is_ascii_alphanumeric());
+        let b = match if ok { crate::fill::rule(question) } else { None } { Some(a) => format!("{{\"answer\":\"{a}\"}}"), None => "{}".to_string() };
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
     if let Some(rest) = path.strip_prefix("/__test/source/") {
         let mut p = rest.split('/').map(|n| n.parse::<usize>().ok());
         return match (crate::fill::current(), p.next().flatten(), p.next().flatten()) {

@@ -21,7 +21,7 @@ canvas{width:100%;height:46px;display:block;border-radius:4px}
 code{font:12px ui-monospace,Consolas,monospace;color:#bbb;word-break:break-all}
 </style></head><body><main>
 <h1>Play a model</h1>
-<p class="sub">The reply starts from a provider that already runs the model. Meanwhile the model's own bytes arrive from three sources, each range checked against the model's root before it counts. When all of it has checked, the device takes over in the middle of the reply.</p>
+<p class="sub">The reply starts from a provider that already runs the model. Meanwhile the model's own bytes arrive from three sources, each range checked against the model's root before it counts. When all of it has checked, the device takes over in the middle of the reply. Which range counts and when the device leads are answers from a rules app whose four theorems Lean's kernel proved.</p>
 <section><div class="controls">
  <select id="model"></select>
  <input id="prompt" value="Write a very long, detailed story in twenty chapters about a lighthouse keeper and the sea.">
@@ -53,7 +53,7 @@ async function* stream(body,ctl,where=""){const r=await fetch(where+"/v1/chat/co
 async function play(){if(busy)return;busy=true;const model=$("model").value,prompt=$("prompt").value,rate=$("rate").value,K=24;
  $("text").innerHTML="";$("log").textContent="";for(const m of ["first","fill","speed","rej","hand","pause"])$("m-"+m).textContent="-";
  t0=performance.now();const user={role:"user",content:prompt},base={model,stream:true,temperature:0,seed:1,max_tokens:4000};
- const R=[],D=[],stamps=[];let told=0,followed=0,lastLag=0,n0=-1,prefix="",switched=false,failed="",remoteDone=false,deviceDone=false,first=0,handAt=0,fillEnd=0,fillInfo=null,compared=0,shownR=0,shownD=0;
+ const R=[],D=[],stamps=[];let told=0,told2=0,followed=0,lastLag=0,n0=-1,prefix="",switched=false,failed="",remoteDone=false,deviceDone=false,first=0,handAt=0,fillEnd=0,fillInfo=null,compared=0,shownR=0,shownD=0;
  const rc=new AbortController(),dc=new AbortController();
  const rspan=document.createElement("span");rspan.className="r";const dspan=document.createElement("span");dspan.className="d";$("text").append(rspan,dspan);
  function paint(){const r=R.join(""),tail=n0<0?"":R.slice(n0).join(""),d=D.join("");rspan.textContent=r;const extra=switched&&d.length>tail.length?d.slice(tail.length):"";if(r.length+extra.length>shownR+shownD)stamps.push(performance.now());shownR=r.length;shownD=extra.length;dspan.textContent=extra;$("text").scrollTop=1e9}
@@ -62,16 +62,24 @@ async function play(){if(busy)return;busy=true;const model=$("model").value,prom
  fetch("/__test/fill/start/"+model+"/"+rate).then(r=>r.json()).then(f=>{$("root").textContent="blake3:"+f.root;log("fetching "+(f.size/1048576).toFixed(0)+" MB in "+f.ranges+" ranges from 3 sources; root known first (prepared in "+f.prepare_ms+" ms)")});
  const poll=setInterval(async()=>{try{const f=await (await fetch("/__test/fill/state")).json();if(!f.state)return;fillInfo=f;bar(f.state);const mb=f.checked*1048576>f.size?f.size/1048576:f.checked;$("m-fill").textContent=Math.round(mb)+" / "+Math.round(f.size/1048576);const ms=f.ended_ms||f.elapsed_ms;$("m-speed").textContent=(mb/(ms/1000)).toFixed(1);$("m-rej").textContent=f.rejected;
   if(f.rejected&&!told){told=1;log("a range from source "+(f.struck.indexOf(1)+1)+" did not check against the root: thrown away, fetched again elsewhere, and that source is not asked again")}
-  if(f.ended_ms&&!fillEnd){fillEnd=performance.now();clearInterval(poll);log("all "+f.ranges+" ranges checked in "+(f.ended_ms/1000).toFixed(1)+" s; time spent checking "+f.hash_ms+" ms");
+  if(f.stopped&&!told2){told2=1;log(f.stopped===2?"STOPPED: the rules app does not answer, so no range can count":"STOPPED: no source left that can be asked")}
+  if(f.ended_ms&&!fillEnd){fillEnd=performance.now();clearInterval(poll);log("all "+f.ranges+" ranges checked in "+(f.ended_ms/1000).toFixed(1)+" s; checking took "+f.hash_ms+" ms; the rules app was asked "+f.asked+" times, "+f.ask_ms+" ms in all");
    if(!remoteDone&&R.length){(async()=>{
-    // The device first follows: it reads the reply so far and says what comes next, which is compared with what the provider said.
-    for(let round=1;round<=3&&!remoteDone&&!failed;round++){const at=R.length,pre=R.join(""),ts=performance.now(),fc=new AbortController();let got="",ttft=0;
+    // Every step is the proved rules app's answer: wait, follow, lead, stay or ready. This page only carries it out.
+    let agree=0,behind=0,round=0,lead=false;
+    for(;;){const q="d1"+agree+behind+(remoteDone?1:0);let a="";try{a=(await (await fetch("/__test/rule/"+q)).json()).answer||""}catch(e){}
+     log("rule "+q+" -> "+(a||"no answer"));
+     if(a==="lead"){lead=true;break}
+     if(a==="stay"){failed="the device's next words differed from the provider's";log("NO HANDOFF: "+failed+"; the provider carries on");break}
+     if(a==="ready"){log("the reply ended first: the device is ready for the next message");break}
+     if(a!=="follow"||round>=8){failed=a?"the device never got right behind the provider":"the rules app did not answer";log("NO HANDOFF: "+failed);break}
+     round++;const at=R.length,pre=R.join(""),ts=performance.now(),fc=new AbortController();let got="",ttft=0;
      try{for await(const c of stream({...base,max_tokens:12,messages:[user,{role:"assistant",content:pre}]},fc,DEVICE)){if(!ttft)ttft=performance.now()-ts;got+=c}}catch(e){}
      await new Promise(r=>setTimeout(r,60));const tail=R.slice(at).join(""),c=Math.min(tail.length,got.length);
-     if(!got){log("follow "+round+": the device said nothing");continue}
-     if(tail.slice(0,c)!==got.slice(0,c)){failed="while following, the device's next words differed from the provider's";log("NO HANDOFF: "+failed);break}
-     followed+=c;log("follow "+round+": device read "+at+" words and answered in "+Math.round(ttft)+" ms; its next "+c+" characters match the provider's");lastLag=ttft}
-    if(failed||remoteDone){if(remoteDone&&!failed)log("the reply ended while the device was following: it is ready for the next message");deviceDone=true;finish();return}
+     if(!got||!c){log("follow "+round+": nothing to compare yet");continue}
+     agree=tail.slice(0,c)===got.slice(0,c)?1:2;behind=ttft<150?1:0;followed+=agree===1?c:0;
+     log("follow "+round+": device read "+at+" words, answered in "+Math.round(ttft)+" ms; its next "+c+" characters "+(agree===1?"match":"DIFFER from")+" the provider's")}
+    if(!lead){deviceDone=true;finish();return}
     n0=R.length;prefix=R.join("");log("the device takes the lead from word "+n0);
     try{for await(const c of stream({...base,messages:[user,{role:"assistant",content:prefix}]},dc,DEVICE)){D.push(c);check();paint()}}catch(e){}deviceDone=true;finish()})()}
    else{log("the reply ended before the model had arrived: no handoff this time");deviceDone=true;finish()}}}catch(e){}},150);

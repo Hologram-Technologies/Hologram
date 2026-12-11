@@ -59,6 +59,24 @@ pub fn weights(model: &str) -> Option<PathBuf> {
     Some(home.join("blobs").join(layer["digest"].as_str()?.replace(':', "-")))
 }
 
+/// Where the proved rules app answers (the Prism app in ../play, served by prism-code on loopback).
+pub const RULES: u16 = 8790;
+
+/// Asks the rules app one question and gives its answer, or nothing when it does not answer.
+/// Every decision in this file is its answer: no rule is restated here.
+pub fn rule(request: &str) -> Option<String> {
+    let body = format!("{{\"version\":1,\"name\":\"application.invoke\",\"payload\":\"{request}\"}}");
+    let mut s = TcpStream::connect(("127.0.0.1", RULES)).ok()?;
+    write!(s, "POST /_hologram/intent HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).ok()?;
+    let mut all = Vec::new();
+    s.read_to_end(&mut all).ok()?;
+    let at = all.windows(4).position(|w| w == b"\r\n\r\n")? + 4;
+    let raw = &all[at..];
+    let json = crate::serve::unchunk(raw).unwrap_or_else(|| raw.to_vec());
+    let v: serde_json::Value = serde_json::from_slice(&json).ok()?;
+    Some(v["outputs"][0].as_str()?.to_string())
+}
+
 pub const SOURCES: usize = 3;
 /// The source that lies, and which of its ranges it spoils.
 const LIAR: usize = 2;
@@ -76,6 +94,10 @@ pub struct Fill {
     pub checked: AtomicU64,
     pub rejected: AtomicU64,
     pub hashing: AtomicU64,
+    /// Questions put to the rules app, the time they took, and whether it ever failed to answer or said fail.
+    pub asked: AtomicU64,
+    pub asking: AtomicU64,
+    pub stopped: AtomicU8,
     /// Per source: 0 in use, 1 struck for a range that did not check.
     struck: [AtomicU8; SOURCES],
     started: Instant,
@@ -108,7 +130,7 @@ pub fn start(model: &str, rate: u64, port: u16) -> Option<Arc<Fill>> {
     let fill = Arc::new(Fill {
         model: model.to_string(), path, size, root: root(&values, size)?, rate: rate.clamp(1, 2000),
         state: values.iter().map(|_| AtomicU8::new(0)).collect(), values,
-        checked: AtomicU64::new(0), rejected: AtomicU64::new(0), hashing: AtomicU64::new(0),
+        checked: AtomicU64::new(0), rejected: AtomicU64::new(0), hashing: AtomicU64::new(0), asked: AtomicU64::new(0), asking: AtomicU64::new(0), stopped: AtomicU8::new(0),
         struck: [AtomicU8::new(0), AtomicU8::new(0), AtomicU8::new(0)], started: Instant::now(), prepared, ended: AtomicU64::new(0),
     });
     *slot().lock().unwrap() = Some(fill.clone());
@@ -156,14 +178,28 @@ impl Fill {
             let t = Instant::now();
             let good = data.as_ref().is_some_and(|d| d.len() == self.length(range) && leaf(range as u64 * GROUP, d) == self.values[range]);
             self.hashing.fetch_add(t.elapsed().as_micros() as u64, Relaxed);
-            if good {
-                self.state[range].store(2 + source as u8, Relaxed);
-                if self.checked.fetch_add(1, Relaxed) + 1 == self.ranges() as u64 { self.ended.store(self.started.elapsed().as_millis() as u64, Relaxed); }
-            } else {
-                self.state[range].store(0, Relaxed);
-                self.rejected.fetch_add(1, Relaxed);
-                self.struck[source].store(1, Relaxed);
-                break;
+            let spare = (0..SOURCES).any(|s| s != source && self.struck[s].load(Relaxed) == 0);
+            let t = Instant::now();
+            let answer = rule(&format!("r{}{}", good as u8, spare as u8));
+            self.asked.fetch_add(1, Relaxed);
+            self.asking.fetch_add(t.elapsed().as_micros() as u64, Relaxed);
+            match answer.as_deref() {
+                Some("accept") => {
+                    self.state[range].store(2 + source as u8, Relaxed);
+                    if self.checked.fetch_add(1, Relaxed) + 1 == self.ranges() as u64 { self.ended.store(self.started.elapsed().as_millis() as u64, Relaxed); }
+                }
+                Some("elsewhere") => {
+                    self.state[range].store(0, Relaxed);
+                    self.rejected.fetch_add(1, Relaxed);
+                    self.struck[source].store(1, Relaxed);
+                    break;
+                }
+                // "fail", or no answer from the rules app: nothing counts without its word.
+                other => {
+                    self.state[range].store(0, Relaxed);
+                    self.stopped.store(if other.is_none() { 2 } else { 1 }, Relaxed);
+                    break;
+                }
             }
         }
     }
@@ -172,9 +208,9 @@ impl Fill {
         let hex: String = self.root.iter().map(|b| format!("{b:02x}")).collect();
         let state: String = self.state.iter().map(|s| (b'0' + s.load(Relaxed)) as char).collect();
         let struck: Vec<String> = self.struck.iter().map(|s| s.load(Relaxed).to_string()).collect();
-        format!("{{\"model\":\"{}\",\"size\":{},\"root\":\"{hex}\",\"ranges\":{},\"checked\":{},\"rejected\":{},\"hash_ms\":{},\"prepare_ms\":{},\"elapsed_ms\":{},\"ended_ms\":{},\"rate\":{},\"struck\":[{}],\"state\":\"{state}\"}}",
+        format!("{{\"model\":\"{}\",\"size\":{},\"root\":\"{hex}\",\"ranges\":{},\"checked\":{},\"rejected\":{},\"hash_ms\":{},\"prepare_ms\":{},\"elapsed_ms\":{},\"ended_ms\":{},\"rate\":{},\"asked\":{},\"ask_ms\":{},\"stopped\":{},\"struck\":[{}],\"state\":\"{state}\"}}",
             self.model, self.size, self.ranges(), self.checked.load(Relaxed), self.rejected.load(Relaxed), self.hashing.load(Relaxed) / 1000, self.prepared,
-            self.started.elapsed().as_millis(), self.ended.load(Relaxed), self.rate, struck.join(","))
+            self.started.elapsed().as_millis(), self.ended.load(Relaxed), self.rate, self.asked.load(Relaxed), self.asking.load(Relaxed) / 1000, self.stopped.load(Relaxed), struck.join(","))
     }
 }
 
