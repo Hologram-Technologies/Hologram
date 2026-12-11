@@ -89,17 +89,23 @@ test("pullTree: a source that answers 429 or 503 is paused and asked again, not 
   const { createServer } = await import("node:http");
   const bytes = new Uint8Array(6 * 262144 + 9); for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 7 + (i >> 9)) & 255;
   const { root, blocks } = toTree(bytes);
-  let asked = 0, refused = 0;
+  // Each block is refused on its first two asks (429 with Retry-After 0, then 503) and given on the third, whatever
+  // order the requests arrive in, so the outcome does not depend on timing.
+  const asked = new Map();
+  let refused = 0;
   const s = createServer((q, res) => {
-    asked += 1;
-    if (asked % 3 !== 0) { refused += 1; res.writeHead(asked % 2 ? 429 : 503, asked % 2 ? { "retry-after": "0" } : {}); return res.end(); }
-    const b = blocks.get(/\/ipfs\/([a-z0-9]+)/.exec(q.url)[1]); res.writeHead(b ? 200 : 404); res.end(b);
+    const cid = /\/ipfs\/([a-z0-9]+)/.exec(q.url)[1], n = (asked.get(cid) ?? 0) + 1;
+    asked.set(cid, n);
+    if (n === 1) { refused += 1; res.writeHead(429, { "retry-after": "0" }); return res.end(); }
+    if (n === 2) { refused += 1; res.writeHead(503); return res.end(); }
+    const b = blocks.get(cid); res.writeHead(b ? 200 : 404); res.end(b);
   });
   await new Promise((ok) => s.listen(0, "127.0.0.1", ok));
   try {
     const got = await pullTree(null, root, { parallel: 8, perHolder: 4, sources: [`http://127.0.0.1:${s.address().port}`] });
     assert.deepEqual(got, bytes);
-    assert.ok(refused > blocks.size, "most first answers were refusals, and every block still came");
+    assert.equal(refused, 2 * blocks.size, "every block was refused twice, and every block still came");
+    assert.deepEqual([...asked.values()].sort(), Array(blocks.size).fill(3), "each block was asked exactly three times");
   } finally { s.close(); }
 });
 
