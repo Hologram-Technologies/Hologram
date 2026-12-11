@@ -1,0 +1,79 @@
+\begin{lexlean}{Number.Bf16Proofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Bf16}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: one_has_mantissa_128,
+  parameters: [],
+  statement: ((Number.Bf16::mantissa (Number.Bf16::bitsOf 128 63)) = 128),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_has_scale_127,
+  parameters: [],
+  statement: ((Number.Bf16::scale (Number.Bf16::bitsOf 128 63)) = 127),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: minus_two_is_negative,
+  parameters: [],
+  statement: ((Number.Bf16::isNegative (Number.Bf16::bitsOf 0 192)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: minus_two_has_mantissa_128,
+  parameters: [],
+  statement: ((Number.Bf16::mantissa (Number.Bf16::bitsOf 0 192)) = 128),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: minus_two_has_scale_128,
+  parameters: [],
+  statement: ((Number.Bf16::scale (Number.Bf16::bitsOf 0 192)) = 128),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_smallest_subnormal_has_mantissa_one,
+  parameters: [],
+  statement: ((Number.Bf16::mantissa (Number.Bf16::bitsOf 1 0)) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_subnormal_has_scale_one,
+  parameters: [],
+  statement: ((Number.Bf16::scale (Number.Bf16::bitsOf 1 0)) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: infinity_is_not_finite,
+  parameters: [],
+  statement: ((Number.Bf16::isFinite (Number.Bf16::bitsOf 128 127)) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_mantissa_fits_eight_bits,
+  parameters: [bits : Nat],
+  statement: ((Number.Bf16::mantissa bits) < 256),
+  proof: linear_arithmetic{definitions: [Number.Bf16::exponentField, Number.Bf16::fractionField, Number.Bf16::mantissa]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -4,7 +4,7 @@
 // order given. If no answer has come `hedge` ms after a source was asked, the next one is asked too; the first bytes
 // whose BLAKE3 equals the CID's digest are returned and every other request is cancelled. A source that sends wrong
 // bytes is struck: it is never asked again by this instance, and its bytes are never passed on. Nothing else changes
-// the order. Gives { get, struck }.
+// the order. Gives { get, struck, sources }.
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 
@@ -37,12 +37,14 @@ export function openSources(sources, { hedge = 25, timeout = 10000 } = {}) {
       launch(); timers.push(setTimeout(() => finish(null), timeout));
     });
   }
-  return { get, struck: () => [...struck] };
+  /** What this instance reads from, in order: [{ name, kind, struck }]. kind is the source's own word, or "other". */
+  const list = () => sources.map((s) => ({ name: s.name, kind: s.kind ?? "other", struck: struck.has(s.name) }));
+  return { get, struck: () => [...struck], sources: list };
 }
 
 /** A source over an IPFS trustless gateway (GET <base>/ipfs/<cid>?format=raw). Any non-200 answer is "not held". */
 export const gatewaySource = (name, base, fetcher = fetch) => ({
-  name,
+  name, kind: "ipfs-gateway",
   async get(cid, signal) {
     const r = await fetcher(`${base}/ipfs/${cid}?format=raw`, { headers: { accept: "application/vnd.ipld.raw" }, signal });
     return r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null;
@@ -50,4 +52,4 @@ export const gatewaySource = (name, base, fetcher = fetch) => ({
 });
 
 /** A source over a Map or any { get(cid) } of blocks held in memory or on disk. */
-export const heldSource = (name, held) => ({ name, get: async (cid) => (await held.get(cid)) ?? null });
+export const heldSource = (name, held) => ({ name, kind: "held", get: async (cid) => (await held.get(cid)) ?? null });

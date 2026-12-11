@@ -1,0 +1,22 @@
+[package]
+name = "r4-tokenizer"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Compiles a Hugging Face tokenizer.json once into R4's UORTK13 bytes, which the engine loads without JSON"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+lexlean-r4-wasm = { path = "../.r4/crates/wasm" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
