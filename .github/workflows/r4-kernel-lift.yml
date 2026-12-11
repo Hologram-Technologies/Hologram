@@ -75,6 +75,15 @@ jobs:
           # The bench is appended to the crate itself (Bytes::lit would also build the input from outside).
           cat "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bytes_bench.rs" >> src/lib.rs
           cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |dot_bytes|panicked|test result" | head -30
+      - name: LexLean's int8 dot against hologram-compute's integer-only kernel (agreement, then speed)
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          out=$(find .lexlean -type d -name uor_dot_bytes | head -1); cp -r "$out" "$RUNNER_TEMP/uor_dot_compute"; cd "$RUNNER_TEMP/uor_dot_compute"
+          # hologram-compute at the commit that merged its integer-only entry (PR 245).
+          cargo +1.97.1 add hologram-compute --git https://github.com/Hologram-Technologies/hologram-compute --rev f6470306c0b00c135a251489877db65bc2243072 --no-default-features --features std,cpu 2>&1 | tail -4
+          cat "$GITHUB_WORKSPACE/kernels-trial/tools/dot_compute_test.rs" >> src/lib.rs
+          cargo +1.97.1 test --release -- --nocapture 2>&1 | grep -E "^error|^ *--> |dot compute|panicked|left|right|test result" | head -30
       - uses: actions/setup-node@v4
         with:
           node-version: 22
