@@ -10,6 +10,7 @@ definition{
   body: (match (prim index b i : (Option UInt8))
     | Option.none => (0 : Int)
     | Option.some p => (if ((prim to_nat p : Nat) <? 128) then (prim to_int p : Int) else (prim subtract (prim to_int p : Int) (256 : Int) : Int))),
+  axioms: [Quot.sound, propext],
   executable: true
 }
 
@@ -18,6 +19,7 @@ definition{
   parameters: [ws : Bytes, xs : Bytes],
   result: Int,
   body: (second (prim iterate (fun [ws, xs] (state : (Nat * Int)) => (((first state) + 1), (prim subtract (second state) (prim negate (prim multiply (signedAt ws (first state)) (signedAt xs (first state)) : Int) : Int) : Int))) (prim length ws : Nat) (0, (0 : Int)) : (Nat * Int))),
+  axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow], targets: [rust-std]}
 }
