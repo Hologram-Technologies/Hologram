@@ -52,6 +52,8 @@ export function openHold({ kernels, now = () => performance.now() }) {
  * { phase: "start" | "done", id, name, input, surface, answer?, result? }.
  */
 export function withHold(tools, hold, { onStep = () => {} } = {}) {
+  // Calls told as started that then waited for the person: when decided again they are not told as started twice.
+  const waited = new Set();
   return Object.freeze({
     ...tools,
     async call(calls, caller) {
@@ -63,8 +65,10 @@ export function withHold(tools, hold, { onStep = () => {} } = {}) {
         if (!said.accepted) refused.set(c.id, { id: c.id, name: c.name, input: c.input ?? {}, answer: said.said, held: surface });
       }
       const going = calls.filter((c) => !refused.has(c.id));
-      for (const c of going) onStep({ phase: "start", id: c.id, name: c.name, input: c.input ?? {}, surface: surfaceOfTool(c.name) });
+      // A call that waited for the person (answered ask) and is now decided again is the same step: its start was told.
+      for (const c of going) if (!waited.delete(c.id)) onStep({ phase: "start", id: c.id, name: c.name, input: c.input ?? {}, surface: surfaceOfTool(c.name) });
       const done = going.length ? await tools.call(going, caller) : [];
+      for (const r of done) if (r.answer === "ask") waited.add(r.within ?? r.id);
       for (const r of done) onStep({ phase: "done", id: r.within ?? r.id, name: r.name, input: r.input ?? calls.find((c) => c.id === (r.within ?? r.id))?.input ?? {}, surface: surfaceOfTool(r.name), answer: r.answer, result: r.result ?? null });
       for (const r of refused.values()) onStep({ phase: "done", id: r.id, name: r.name, input: r.input, surface: r.held, answer: r.answer, result: null });
       const by = new Map([...done.filter((r) => !r.within), ...refused.values()].map((r) => [r.id, r]));

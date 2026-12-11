@@ -103,8 +103,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The desktop first, as a visit begins; then the home as its own page.
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
-      await page.click("#cta-guest");
-      await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      // A guest is taken on into Hologram's window frame.
+      await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000, waitUntil: "commit" }), page.click("#cta-guest")]);
       await page.goto(`${url}agents.html`);
       await ready();
       // Home ready after load: the page's own clock at the moment the panel said it was ready, since navigation began.
@@ -156,6 +156,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#agent-yes");
       await until("the refusal of a taken name", async () => (await page.textContent("#agent-note")) === DESK["roster.taken"]);
       await page.press("#agent-name", "Escape");
+      // The card closes when the card's model answers (the card word, in its worker).
+      await page.waitForSelector("#agent-card", { state: "hidden" });
       assert.equal(await page.isHidden("#agent-card"), true);
 
       // ---- a task that edits a LexLean module and builds it; the panel follows ---------------------------------------

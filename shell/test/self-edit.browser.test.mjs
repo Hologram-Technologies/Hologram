@@ -101,7 +101,9 @@ const UI_MODEL = "ui/app/src/App.lex.tex";
 const ID = labelOf(new TextEncoder().encode("holospace/self/1")).slice("blake3:".length);
 const median = (values) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)]; };
 const worst = (values) => Math.max(...values);
-const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [request : Bytes],", `  statement: ((dispatch (dispatch request)) = ${right}),`, "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
+// A theorem of the interface model's entry (App.lex.tex dispatch, the desk word's router): what one request is answered
+// with. Lean's kernel decides it by evaluation, so a wrong answer is refused and the right one proved.
+const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [],", `  statement: ((dispatch 0x00) = ${right}),`, "  proof: reflexivity{},", "  axioms: []", "}", "", ""].join("\n");
 const BEFORE = "definition{\n  name: application,";
 
 /** The tool results of a provider request's last message: [{ id, text }]. */
@@ -373,17 +375,17 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 3. A theorem that fails, then holds: Lean's kernel refuses the first on the branch and proves the second.
       const model = await s.read(UI_MODEL);
-      const provedDone = "Proved: answering twice gives the request back.";
-      const proof = await s.ask("Prove that the interface model answers twice with the request.", (turn) => (
-        turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "0x00") + BEFORE) }]])
+      const provedDone = "Proved: a request without the desk word is refused.";
+      const proof = await s.ask("Prove what the interface model answers a request of one zero byte.", (turn) => (
+        turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("a_zero_byte_is_refused", "0x00") + BEFORE) }]])
         : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]])
-        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "request") + BEFORE) }]])
+        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("a_zero_byte_is_refused", "(WindowDesk::deskRefusal)") + BEFORE) }]])
         : turn === 4 ? reply([["c", "prism.check", { dir: "ui" }]])
         : reply([], provedDone)), provedDone);
       const failed = resultsOf(proof.bodies[2])[0]?.text ?? "";
       const held = resultsOf(proof.bodies[4])[0]?.text ?? "";
       assert.doesNotMatch(failed, /"ok":\s*true/, `a false theorem is not proved: ${failed.slice(0, 400)}`);
-      assert.match(failed, /answers_twice/, "the refusal names the theorem");
+      assert.match(failed, /a_zero_byte_is_refused/, "the refusal names the theorem");
       const heldSummary = JSON.parse(held).report?.summary ?? {};
       assert.ok(JSON.parse(held).report?.ok === true && heldSummary.theoremsVerified === heldSummary.theoremsDeclared && heldSummary.theoremsDeclared >= 2, `the fixed theorem is proved: ${held.slice(0, 400)}`);
       t.diagnostic(`${name}: a false theorem refused in ${proof.tools[1]} ms; its fix proved in ${proof.tools[3]} ms`);
@@ -391,7 +393,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // (toolchain-job.mjs: proof.rejected; its members are prism-code's own), so the tool's answer carries the place
       // beside the report (agent-tools.mjs `places`): the module and the line that names the theorem.
       const wanted = model.slice(0, model.indexOf(BEFORE)).split("\n").length + 1;
-      assert.deepEqual(JSON.parse(failed).places, [{ theorem: "answers_twice", file: UI_MODEL, line: wanted, column: 3 }], "Q is told where the refused theorem is stated");
+      assert.deepEqual(JSON.parse(failed).places, [{ theorem: "a_zero_byte_is_refused", file: UI_MODEL, line: wanted, column: 3 }], "Q is told where the refused theorem is stated");
       await chat.getByText("Undo all", { exact: false }).last().click().catch(() => {});
 
       // The budget: each step's median, for this engine.

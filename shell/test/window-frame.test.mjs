@@ -1,0 +1,158 @@
+// Hologram's window frame (shell/window-frame.mjs) as a projection of its model, ui/app/src/FrameShell.lex.tex (UI-12,
+// UI-13): the words and codes the frame carries are the model's (ui-surfaces.mjs, written by ui-sync.mjs), and every
+// answer comes from the ui kernel's window word (the model's step and view, run by the pinned holo). What the page
+// draws from a view is held in a browser, not here: this file has no screen.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { FRAME_CODES, FRAME_SAYS } from "../ui-surfaces.mjs";
+import { readFrameShell } from "../window-frame-read.mjs";
+import { openWindowFrame } from "../desk-kernel.mjs";
+import { readFrameAnswer } from "../window-frame.mjs";
+
+const shell = new URL("../", import.meta.url);
+const model = await readFile(new URL("../ui/app/src/FrameShell.lex.tex", shell), "utf8");
+const ask = openWindowFrame({ bytes: async (path) => new Uint8Array(await readFile(new URL(path, shell))) });
+const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND } = FRAME_CODES;
+const say = (n) => FRAME_SAYS[n - 1];
+const run = async (events, state = "") => {
+  let last = null;
+  for (const [kind, a = 0, b = 0] of events) { last = readFrameAnswer(await ask(`${kind} ${a} ${b}${state ? ` ${state}` : ""}`)); state = last.state; }
+  return last;
+};
+const wide = [[ON.sized, 1440, HOST.browser], [ON.started]];
+
+test("the words and codes frame.mjs carries are the model's", () => {
+  const read = readFrameShell(model);
+  assert.deepEqual([...FRAME_SAYS], read.says);
+  assert.deepEqual(JSON.parse(JSON.stringify(FRAME_CODES)), read.codes);
+});
+
+test("the view waits for the start to end", async () => {
+  assert.equal((await run([[ON.sized, 1440, HOST.browser]])).view.splash, true);
+  assert.equal((await run(wide)).view.splash, false);
+});
+
+test("closing settings returns what was behind it and asks focus back", async () => {
+  const behind = await run([...wide, [ON.addTab, KIND.browser], [ON.addTab, KIND.linux], [ON.chat, 3], [ON.tab, 1]]);
+  const open = await run([[ON.settings]], behind.state);
+  assert.deepEqual([open.view.overlay, open.view.modal], [OVER.settings, true]);
+  const closed = await run([[ON.close]], open.state);
+  assert.equal(closed.view.effect, DO.focusBack);
+  assert.deepEqual({ ...closed.view, effect: 0 }, { ...behind.view, effect: 0 });
+});
+
+test("while settings is open nothing behind it acts, and a section is picked only then", async () => {
+  const open = await run([...wide, [ON.settings]]);
+  for (const event of [[ON.column], [ON.panel], [ON.account], [ON.more], [ON.palette], [ON.newChat], [ON.chat, 5], [ON.tab, 1], [ON.addTab, KIND.files], [ON.closeTab, 1], [ON.add]]) assert.equal((await run([event], open.state)).state, open.state, `event ${event[0]} acted behind the overlay`);
+  assert.equal((await run([[ON.section, 3]], open.state)).view.section, 3);
+  assert.equal((await run([[ON.section, 9]], open.state)).view.section, 1, "no ninth section");
+  assert.equal((await run([...wide, [ON.section, 3]])).view.section, 1, "no section is picked with settings closed");
+});
+
+test("one menu gives way to the next, and a second press closes it", async () => {
+  assert.equal((await run([...wide, [ON.account], [ON.more]])).view.overlay, OVER.more);
+  assert.equal((await run([...wide, [ON.account], [ON.account]])).view.overlay, OVER.none);
+  assert.equal((await run([...wide, [ON.account], [ON.settings]])).view.overlay, OVER.settings);
+  assert.equal((await run([...wide, [ON.account], [ON.column]])).view.overlay, OVER.none);
+});
+
+test("the regions fill the window, a narrow window floats the column, and the panel takes the conversation's place", async () => {
+  for (const width of [375, 700, 759, 760, 800, 1099, 1100, 1440, 2000, 2560]) for (const events of [[], [[ON.panel]], [[ON.column]], [[ON.column], [ON.column]], [[ON.column], [ON.panel]]]) {
+    const { view } = await run([[ON.sized, width, HOST.browser], [ON.started], ...events]);
+    assert.equal(view.columnWide + view.talkWide + view.panelWide, width, `the regions do not fill ${width}`);
+    assert.equal(view.columnWide, view.columnMode === MODE.docked ? PX.column : view.columnMode === MODE.rail ? PX.rail : 0);
+    if (view.panelMode === MODE.instead) assert.equal(view.talkWide, 0);
+  }
+  const narrow = await run([[ON.sized, 1440, HOST.browser], [ON.started], [ON.sized, 700, HOST.browser]]);
+  assert.equal(narrow.view.columnMode, MODE.hidden, "a window made narrow hides the column");
+  assert.equal((await run([[ON.column]], narrow.state)).view.columnMode, MODE.floating);
+  assert.equal((await run([[ON.sized, 1440, HOST.browser]], narrow.state)).view.columnMode, MODE.docked, "and made wide again shows it");
+  assert.equal((await run([[ON.sized, 900, HOST.browser], [ON.started], [ON.panel]])).view.panelMode, MODE.instead);
+});
+
+test("the panel's tabs are the model's: added, picked, closed, never more than it allows", async () => {
+  const two = await run([...wide, [ON.addTab, KIND.browser], [ON.addTab, KIND.linux]]);
+  // Linux in front is a whole page, as the Browser is: alone, the chat hidden until asked for.
+  assert.deepEqual([two.view.tabs, two.view.tab, two.view.panelMode], [[KIND.browser, KIND.linux], 2, MODE.instead]);
+  assert.deepEqual(two.view.kinds.map(say), ["Changes", "Browser", "Files", "Terminal", "Linux", "Side chat", "Session", "Preview", "Editor"]);
+  assert.deepEqual([(await run([[ON.closeTab, 2]], two.state)).view.tabs, (await run([[ON.closeTab, 2]], two.state)).view.tab], [[KIND.browser], 1]);
+  assert.deepEqual([(await run([[ON.closeTab, 1]], two.state)).view.tabs, (await run([[ON.closeTab, 1]], two.state)).view.tab], [[KIND.linux], 1]);
+  assert.equal((await run([[ON.tab, 1]], two.state)).view.tab, 1);
+  assert.equal((await run([[ON.tab, 3]], two.state)).view.tab, 2, "no third tab to pick");
+  assert.equal((await run([[ON.addTab, 10]], two.state)).view.tabs.length, 2, "no tenth kind");
+  assert.equal((await run([...wide, ...Array(12).fill([ON.addTab, KIND.files])])).view.tabs.length, FRAME_CODES.mostTabs);
+  assert.equal((await run([...wide, [ON.add]])).view.overlay, OVER.add);
+  assert.equal((await run([...wide, [ON.add], [ON.addTab, KIND.files]])).view.overlay, OVER.none);
+});
+
+test("a menu of the top line opens, gives way to the next, closes on a second press, and never over settings", async () => {
+  assert.equal((await run([...wide, [ON.menu, 1]])).view.overlay, OVER.file);
+  assert.equal((await run([...wide, [ON.menu, 1], [ON.menu, 3]])).view.overlay, OVER.view);
+  assert.equal((await run([...wide, [ON.menu, 4], [ON.menu, 4]])).view.overlay, OVER.none);
+  assert.equal((await run([...wide, [ON.menu, 2]])).view.modal, false);
+  assert.equal((await run([...wide, [ON.menu, 6]])).view.overlay, OVER.none, "no sixth menu");
+  assert.equal((await run([...wide, [ON.settings], [ON.menu, 1]])).view.overlay, OVER.settings);
+  assert.equal((await run([...wide, [ON.menu, 1], [ON.newChat]])).view.overlay, OVER.none, "an entry taken closes its menu");
+});
+
+test("the panel's width is the person's within the model's bounds, and the regions still fill", async () => {
+  const docked = [[ON.sized, 1280, HOST.browser], [ON.started], [ON.panel]];
+  const dragged = await run([...docked, [ON.panelWide, 600]]);
+  assert.deepEqual([dragged.view.columnWide, dragged.view.talkWide, dragged.view.panelWide], [286, 398, 596]);
+  const least = await run([...docked, [ON.panelWide, 5]]), most = await run([...docked, [ON.panelWide, 5000]]);
+  assert.ok(least.view.panelWide < dragged.view.panelWide && most.view.panelWide > dragged.view.panelWide && most.view.talkWide > 250);
+  for (const v of [least.view, most.view]) assert.equal(v.columnWide + v.talkWide + v.panelWide, 1280);
+  assert.equal((await run([[ON.panelWide, 0]], dragged.state)).view.panelWide, (await run(docked)).view.panelWide, "asking for none gives the model's own width");
+  assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 596, "nothing is dragged behind settings");
+  assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 286) * 60 / 100), "the share is kept as the window is sized");
+});
+
+test("the column steps full, condensed, closed; a narrow window has no rail", async () => {
+  const one = await run([...wide, [ON.column]]);
+  assert.deepEqual([one.view.columnMode, one.view.columnWide], [MODE.rail, PX.rail]);
+  assert.equal(one.view.columnWide + one.view.talkWide + one.view.panelWide, 1440);
+  assert.equal((await run([[ON.column]], one.state)).view.columnMode, MODE.hidden);
+  assert.equal((await run([[ON.column], [ON.column]], one.state)).view.columnMode, MODE.docked);
+  assert.equal((await run([[ON.column, 1]], one.state)).view.columnMode, MODE.docked);
+  assert.equal((await run([[ON.column, 3], [ON.column, 2]], one.state)).view.columnMode, MODE.rail);
+  assert.equal((await run([[ON.sized, 700, HOST.browser], [ON.started], [ON.column, 2]])).view.columnMode, MODE.floating);
+  assert.equal((await run([[ON.settings], [ON.column]], one.state)).view.columnMode, MODE.rail, "nothing behind settings acts");
+});
+
+test("a theme chosen is the one shown, its menu stays open, and an unknown theme is not taken", async () => {
+  const THEME = FRAME_CODES.theme;
+  assert.equal((await run(wide)).view.theme, THEME.dark);
+  const light = await run([...wide, [ON.menu, 5], [ON.theme, THEME.light]]);
+  assert.deepEqual([light.view.theme, light.view.overlay], [THEME.light, OVER.theme]);
+  assert.equal((await run([[ON.theme, THEME.immersive], [ON.theme, 7]], light.state)).view.theme, THEME.immersive);
+  assert.equal((await run([[ON.close], [ON.settings], [ON.theme, THEME.dark]], light.state)).view.theme, THEME.light, "nothing behind settings acts");
+});
+
+test("a state the model did not make is refused: the page cannot hand back a share, tab or look out of range", async () => {
+  const { state } = await run([...wide, [ON.addTab, 5]]);
+  const n = state.split(" ").map(Number);
+  assert.notEqual(await ask(`${ON.look} 0 0 ${state}`), "refused: ask window with its numbers", "its own state is taken");
+  for (const [at, value] of [[1, 3], [3, 11], [8, 2], [10, 150], [10, 0], [11, 9], [13, 7]]) {
+    const bad = [...n]; bad[at] = value;
+    assert.equal(await ask(`${ON.look} 0 0 ${bad.join(" ")}`), "refused: ask window with its numbers", `field ${at} as ${value}`);
+  }
+});
+
+test("Get Hologram is offered in the browser and not in the app", async () => {
+  const offered = async (host) => (await run([[ON.sized, 1440, host], [ON.started], [ON.account]])).view.items.map((i) => say(i.say));
+  assert.deepEqual(await offered(HOST.browser), ["Settings", "Usage", "Language", "Help", "Get Hologram", "Devices", "Keys and models", "Sign out"]);
+  assert.deepEqual(await offered(HOST.app), ["Settings", "Usage", "Language", "Help", "Devices", "Keys and models", "Sign out"]);
+});
+
+test("a new chat shows the welcome and asks the prompt's focus; a chat shows its number", async () => {
+  const chat = await run([...wide, [ON.chat, 4]]);
+  assert.deepEqual([chat.view.welcome, chat.view.chat], [false, 4]);
+  const fresh = await run([[ON.newChat]], chat.state);
+  assert.deepEqual([fresh.view.welcome, fresh.view.effect, say(fresh.view.titleSay)], [true, DO.focusPrompt, "Home"]);
+});
+
+test("a frame ask whose numbers do not decode is refused", async () => {
+  assert.equal(await ask("1 2"), "refused: ask window with its numbers");
+  await assert.rejects(run([[ON.look]], "1 2 3"), { code: "frame.refused" });
+});

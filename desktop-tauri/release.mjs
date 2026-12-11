@@ -7,7 +7,13 @@
 //
 //   node desktop-tauri/release.mjs           writes dist/ and prints the release root
 //   node desktop-tauri/release.mjs --clean   removes it again (dist/ keeps only .gitkeep)
-import { cp, mkdir, readFile, rm, writeFile, readdir } from "node:fs/promises";
+//
+// Pages that run at an origin of their own, page.<κ> (window-frame-messenger.mjs), are carried under pages/<κ>/ and
+// named in the same manifest; the core serves host page.<κ> from that folder and from nothing else. Messenger's view is
+// built here from what shell/messenger/ carries (assemble.mjs, then check-carried.mjs, which must find no fault), when
+// the shell has it; a development frame origin (MESSENGER_DEV_FRAMES) is refused in a release.
+import { cp, mkdir, readFile, rm, writeFile, readdir, stat } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blake3Hex } from "../shell/hash.mjs";
@@ -51,9 +57,48 @@ async function main() {
     await cp(join(shell, path), join(dist, path));
   }
   if (!files["agents.html"]) throw new Error("the release has no agents.html, the page the app opens");
+  for (const page of await ownPages()) {
+    for (const path of await filesUnder(page.dir)) {
+      const at = `pages/${page.kappa}/${path}`;
+      if (at.split("/").some((part) => part === "" || part === ".." || part === ".")) throw new Error(`a page path must be relative and plain: ${at}`);
+      const data = new Uint8Array(await readFile(join(page.dir, path)));
+      files[at] = label(data);
+      bytes += data.length;
+      await mkdir(dirname(join(dist, at)), { recursive: true });
+      await cp(join(page.dir, path), join(dist, at));
+    }
+    console.log(`page ${page.name}: page.${page.kappa}`);
+  }
   const manifest = manifestBytes(files);
   await writeFile(join(dist, "release.json"), manifest);
   console.log(`release: ${Object.keys(files).length} files, ${(bytes / 1048576).toFixed(1)} MiB; root ${label(manifest)}`);
+}
+
+/** Every file under `dir`, as paths relative to it with "/" between parts, sorted. */
+async function filesUnder(dir, at = "") {
+  const out = [];
+  for (const entry of await readdir(join(dir, at), { withFileTypes: true })) {
+    const path = at ? `${at}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...(await filesUnder(dir, path)));
+    else if (entry.isFile()) out.push(path);
+  }
+  return out.sort();
+}
+
+/** The pages with origins of their own this shell carries, each built and checked first: [{ name, kappa, dir }]. */
+async function ownPages() {
+  const messenger = join(shell, "messenger");
+  if (!(await stat(join(messenger, "assemble.mjs")).catch(() => null))) return [];
+  if (process.env.MESSENGER_DEV_FRAMES) throw new Error("MESSENGER_DEV_FRAMES is for development builds, never a release");
+  const root = join(here, "..");
+  execFileSync(process.execPath, [join(messenger, "assemble.mjs")], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
+  const said = execFileSync(process.execPath, [join(messenger, "check-carried.mjs")], { cwd: root, encoding: "utf8" });
+  // It exits 1 when it finds a fault, so execFileSync throws; its report, JSON, is the last thing it prints.
+  const at = said.startsWith("{") ? 0 : said.lastIndexOf("\n{") + 1;
+  const faults = JSON.parse(said.slice(at)).faults;
+  if (!Array.isArray(faults) || faults.length) throw new Error(`Messenger's carried parts have faults: ${JSON.stringify(faults)}`);
+  const { MESSENGER_KAPPA } = await import("../shell/window-frame-messenger.mjs");
+  return [{ name: "messenger", kappa: MESSENGER_KAPPA, dir: join(messenger, "view") }];
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

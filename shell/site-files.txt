@@ -39,6 +39,9 @@ boot-themes.mjs
 cluster.mjs
 console.html
 derived.mjs
+desk-kernel.mjs
+desk-worker.bundle.mjs
+desk-worker.mjs
 desk.mjs
 desktop.mjs
 dev.mjs
@@ -201,6 +204,7 @@ toolchain.mjs
 tree.mjs
 trust
 trusted-types.mjs
+ui-surfaces.mjs
 vendor
 vfs.mjs
 view.html
@@ -227,6 +231,9 @@ wasi-jco.bundle.mjs
 wasi-worker.bundle.mjs
 wasi.mjs
 wc-snapshot.mjs
+window-frame-start.mjs
+window-frame.bundle.mjs
+window-frame.html
 wm.mjs
 workbench.mjs
 worker-start.mjs

@@ -1,220 +1,169 @@
-// The desktop's windows, and the open apps in the top bar. An app opens in a window over the desktop, as on a computer: the window shows the
-// app's own page (same site, in an iframe), and can be moved by its title bar, resized from its edges and corner,
-// minimised to the dock, maximised to the space between the top bar and the dock, and closed. The dock shows every
-// app, with a dot under the open ones; clicking one opens it, brings it forward, or minimises it when it is already in
-// front. Where each window was is kept for a logged-in account (`key` names where), and comes back when that account
-// logs in again; a guest's desktop is not kept.
+// The desktop's windows, drawn as the model says. An app opens in a window over the desktop, as on a computer: the
+// window shows the app's own page (same site, in an iframe), and can be moved by its title bar, resized from its edges
+// and corner, minimised, maximised, snapped and closed. Where each window was is kept for a logged-in account (`key`
+// names where), and comes back when that account logs in again; a guest's desktop is not kept.
 //
-// Snapping, as desktop systems do it: drag a window to the left or right edge for half the screen, to the top for all
-// of it, into a corner for a quarter; a preview shows where it will land. Hovering the maximise button offers layouts
-// (halves, thirds, two-thirds, quarters): pick a tile and the window goes there, so a few apps make a dashboard.
-// Dragging a snapped window away gives it back the size it had. On a narrow screen every window fills it.
+// Nothing here decides where a window goes, which is in front, what a drag or a drop does, or what closing leaves in
+// front: the desk's model, ui/app/src/WindowDesk.lex.tex, does (its `step` and `view`, proved by Lean's kernel, run by
+// the ui kernel's desk word, desk-kernel.mjs). This file is its host: it turns pointer, key and launch events into the
+// model's numbers, sends each with the desk the model last answered, keeps that answer as the desk, and draws the view
+// that came with it. The DOM nodes of each window, and which number names a view, are the drawing's, not the desk's.
+import { APPS, DESK_CODES, LAYOUTS, SNAP_NAMES } from "./ui-surfaces.mjs";
+import { openDesk } from "./desk-kernel.mjs";
+
+export { APPS, LAYOUTS };
 
 // A desktop kept before it belonged to an account; no one's now, so it is cleared.
 const UNOWNED = "holo.windows";
-const MIN = { w: 360, h: 260 };
 const TOP = 32; // the top bar
-const DOCK = 0; // nothing below: open apps sit in the top bar
-
-const GAP = 6;
-/** Every place a window can snap to, as fractions of the area: [x, y, w, h]. */
-export const SNAPS = Object.freeze({
-  full: [0, 0, 1, 1],
-  left: [0, 0, 1 / 2, 1], right: [1 / 2, 0, 1 / 2, 1],
+const { events: EVENT, grips: GRIP, eventNumbers: EVENT_NUMBERS, deskNumbers: DESK_NUMBERS, windowNumbers: WINDOW_NUMBERS } = DESK_CODES;
+// The picker's tile art: each snap of the model, drawn as fractions [x, y, w, h] of a small tile. Where a window snaps
+// to is the model's snapBox; test/window-desk.test.mjs holds this art to it.
+const ART = {
+  full: [0, 0, 1, 1], left: [0, 0, 1 / 2, 1], right: [1 / 2, 0, 1 / 2, 1],
   "top-left": [0, 0, 1 / 2, 1 / 2], "top-right": [1 / 2, 0, 1 / 2, 1 / 2], "bottom-left": [0, 1 / 2, 1 / 2, 1 / 2], "bottom-right": [1 / 2, 1 / 2, 1 / 2, 1 / 2],
   "left-third": [0, 0, 1 / 3, 1], "middle-third": [1 / 3, 0, 1 / 3, 1], "right-third": [2 / 3, 0, 1 / 3, 1],
   "left-two-thirds": [0, 0, 2 / 3, 1], "right-two-thirds": [1 / 3, 0, 2 / 3, 1],
-});
-/** The layouts the maximise button offers, each a row of the snaps it is made of. */
-export const LAYOUTS = Object.freeze([
-  ["left", "right"],
-  ["left-two-thirds", "right-third"],
-  ["left-third", "middle-third", "right-third"],
-  ["top-left", "top-right", "bottom-left", "bottom-right"],
-]);
-
-/** A snap's box in the area, with a small gap between neighbours. */
-export function snapBox(name, area) {
-  const [fx, fy, fw, fh] = SNAPS[name] ?? SNAPS.full;
-  const x = area.x + area.w * fx, y = area.y + area.h * fy;
-  const half = GAP / 2;
-  const left = fx > 0 ? half : 0, top = fy > 0 ? half : 0;
-  const right = fx + fw < 0.999 ? half : 0, bottom = fy + fh < 0.999 ? half : 0;
-  return { x: Math.round(x + left), y: Math.round(y + top), w: Math.round(area.w * fw - left - right), h: Math.round(area.h * fh - top - bottom) };
-}
-
-/** Where a window dragged to (px, py) would snap, or null: corners first, then edges; the top edge fills the area. */
-export function snapAt(px, py, view, edge = 18, corner = 90) {
-  const left = px <= edge, right = px >= view.w - edge, top = py <= view.top + edge, bottom = py >= view.h - edge;
-  if ((left && py <= view.top + corner) || (top && px <= corner)) return "top-left";
-  if ((right && py <= view.top + corner) || (top && px >= view.w - corner)) return "top-right";
-  if ((left && py >= view.h - corner) || (bottom && px <= corner)) return "bottom-left";
-  if ((right && py >= view.h - corner) || (bottom && px >= view.w - corner)) return "bottom-right";
-  if (left) return "left";
-  if (right) return "right";
-  if (top) return "full";
-  return null;
-}
-
-/** The apps the desktop opens, in dock order. */
-export const APPS = Object.freeze([
-  { id: "assistant", title: "Q", url: "./agents.html", icon: "#i-spark" }, // Q's own window: the whole conversation and its agents
-  { id: "editor", title: "Code Editor", url: "./space.html#new", icon: "#i-code" },
-  { id: "projects", title: "Projects", url: "./space.html", icon: "#i-folder" },
-  { id: "console", title: "System Console", url: "./console.html", icon: "#i-terminal" },
-]);
+};
+/** Every snap of the model, by its name, in the model's numbering, with its tile art. */
+export const SNAPS = Object.freeze(Object.fromEntries(SNAP_NAMES.map((name) => [name, Object.freeze(ART[name])])));
+const snapNumber = (name) => SNAP_NAMES.indexOf(name) + 1; // 0, the model's none, for a name it does not have
 export const appOf = (id) => APPS.find((app) => app.id === id) ?? null;
 
-/**
- * Which app a link of this site opens in: Q's window for agents.html, the Code Editor for space.html with a
- * project or #new, Projects for space.html with nothing named, the System Console for console.html. Null for a link
- * that leaves this site, or for this site's root (the desktop itself).
- */
+/** Which app a link of this site opens in: the app whose page it is (the one named with a #, for a link with one). */
 export function appForLink(href, origin) {
   let url, base;
   try { base = new URL(origin); url = new URL(href, base); } catch { return null; }
   if (url.origin !== base.origin) return null;
-  const page = url.pathname.split("/").pop();
-  if (page === "agents.html") return "assistant";
-  if (page === "space.html") return url.hash && url.hash !== "#" ? "editor" : "projects";
-  if (page === "console.html") return "console";
-  return null;
+  const hashed = Boolean(url.hash && url.hash !== "#");
+  const app = APPS.find((a) => { const page = new URL(a.url, base); return page.pathname === url.pathname && Boolean(page.hash) === hashed; });
+  return app?.id ?? null;
 }
 
-/** A window's box kept inside the area between the top bar and the dock, never smaller than the least. */
-export function fit(box, area) {
-  const w = Math.max(MIN.w, Math.min(box.w, area.w));
-  const h = Math.max(MIN.h, Math.min(box.h, area.h));
-  const x = Math.min(Math.max(box.x, area.x), area.x + area.w - Math.min(w, area.w));
-  const y = Math.min(Math.max(box.y, area.y), area.y + area.h - Math.min(h, area.h));
-  return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+const nat = (v) => Math.max(0, Math.round(Number(v) || 0));
+
+/**
+ * An answer of the desk word read into its parts: `desk`, the numbers to send back; `view`, what to draw. Throws the
+ * model's refusal as it gave it.
+ */
+export function readAnswer(text) {
+  if (!/^\d+( \d+)*$/.test(text)) throw Object.assign(new Error(text), { code: "desk.refused" });
+  const n = text.split(" ").map(Number);
+  const deskEnd = DESK_NUMBERS + WINDOW_NUMBERS * n[DESK_NUMBERS - 1];
+  const v = n.slice(deskEnd);
+  const shown = [];
+  for (let i = 9; i + 9 <= v.length; i += 9) {
+    const [app, x, y, w, h, hidden, max, snapped, z] = v.slice(i, i + 9);
+    shown.push({ app, box: { x, y, w, h }, hidden: hidden === 1, max: max === 1, snapped: snapped === 1, z });
+  }
+  return {
+    desk: n.slice(0, deskEnd).join(" "),
+    view: { front: v[0] - 1, held: v[1] - 1, offer: v[2] - 1, preview: v[3] === 1 ? { x: v[4], y: v[5], w: v[6], h: v[7] } : null, shown },
+  };
 }
 
-/** Where a new window goes: centred, at most 1200 by 780, each one a little below and right of the last. */
-export function placeNew(count, area) {
-  const w = Math.min(1200, area.w - 48), h = Math.min(780, area.h - 32);
-  const step = 28 * (count % 6);
-  return fit({ x: area.x + (area.w - w) / 2 + step, y: area.y + (area.h - h) / 2 + step - 12, w, h }, area);
-}
+export function startWindows({ layer, dock, onChange = () => {}, key = () => null, bar = () => TOP, ask = openDesk() }) {
+  const els = new Map(); // id -> { el, frame, titleEl, title, onClose, app }: each window's DOM, made when it is asked for
+  const ids = new Map(); // the model's number for a window -> its id: apps by their place in APPS, views numbered here
+  let nextView = APPS.length;
+  const numberOf = (id) => { const app = APPS.findIndex((a) => a.id === id); return app >= 0 ? app : [...ids].find(([, i]) => i === id)?.[0]; };
+  for (const [n, app] of APPS.entries()) ids.set(n, app.id);
 
-export function startWindows({ layer, dock, onChange = () => {}, key = () => null, bar = () => TOP }) {
-  // The space windows use: the screen below the bar, with a thin 4px margin; with no bar (the homepage), all of it.
-  const area = () => { const top = bar(), m = top ? 4 : 0; return { x: m, y: top + m, w: innerWidth - 2 * m, h: innerHeight - top - DOCK - 2 * m }; };
-  const open = new Map(); // id -> { el, frame, box, max, min, snap }
-  let z = 10;
-  const narrow = () => innerWidth < 720;
+  // The desk, as the model last answered it ("" before its first answer: the model's initial desk), and its view.
+  let desk = "";
+  let view = { front: -1, held: -1, offer: -1, preview: null, shown: [] };
+  let chain = Promise.resolve();
   const preview = Object.assign(document.createElement("div"), { className: "snap-preview" });
   preview.hidden = true;
   layer.append(preview);
 
+  const line = ({ kind, app = 0, snap = 0, box = { x: 0, y: 0, w: 0, h: 0 }, px = 0, py = 0, mode = 0, max = false, min = false }) =>
+    [kind, app, snap, box.x, box.y, box.w, box.h, bar(), innerWidth, innerHeight, px, py, mode, max ? 1 : 0, min ? 1 : 0].map(nat).join(" ");
+  /** Ask the model: each event in turn, with the desk the last answer left. `event` may be a function, read when sent. */
+  const send = (event) => {
+    chain = chain.then(async () => {
+      const e = typeof event === "function" ? event() : event;
+      const answer = readAnswer(await ask(desk ? `${line(e)} ${desk}` : line(e)));
+      desk = answer.desk;
+      view = answer.view;
+      draw();
+    }).catch((error) => console.error("the desk did not answer:", error));
+    return chain;
+  };
+
   const save = () => {
     const where = key();
-    if (!where) return;
-    const kept = [...open.entries()].filter(([id]) => appOf(id)).map(([id, win]) => ({ id, ...win.box, max: win.max, min: win.min, snap: win.snap ?? null }));
+    if (!where || view.held >= 0) return;
+    const n = desk.split(" ").map(Number);
+    const kept = [];
+    for (let i = DESK_NUMBERS; i + WINDOW_NUMBERS <= n.length; i += WINDOW_NUMBERS) {
+      const [app, x, y, w, h, max, min, snap] = n.slice(i, i + WINDOW_NUMBERS);
+      if (APPS[app]) kept.push({ id: APPS[app].id, x, y, w, h, max: max === 1, min: min === 1, snap: SNAP_NAMES[snap - 1] ?? null });
+    }
     try { localStorage.setItem(where, JSON.stringify(kept)); } catch { /* not kept: still open */ }
   };
-  const paintDock = () => {
-    for (const button of dock?.querySelectorAll("[data-app]") ?? []) {
-      const win = open.get(button.dataset.app);
-      button.classList.toggle("running", Boolean(win));
-      button.classList.toggle("front", Boolean(win && !win.min && Number(win.el.style.zIndex) === z));
+  // The screen is the view: every window where it says, as it says, in its order; a window it no longer holds goes.
+  const draw = () => {
+    const held = new Set();
+    for (const s of view.shown) {
+      const id = ids.get(s.app);
+      const win = els.get(id);
+      if (!win) continue;
+      held.add(id);
+      Object.assign(win.el.style, { left: `${s.box.x}px`, top: `${s.box.y}px`, width: `${s.box.w}px`, height: `${s.box.h}px`, zIndex: String(s.z) });
+      win.el.classList.toggle("max", s.max);
+      win.el.classList.toggle("snapped", s.snapped);
+      win.el.classList.toggle("active", s.app === view.front);
+      win.el.classList.toggle("moving", s.app === view.held);
+      win.el.hidden = s.hidden;
     }
-    onChange(open.size);
-  };
-  const place = (win) => {
-    const box = win.max || narrow() ? area() : win.snap ? snapBox(win.snap, area()) : win.box;
-    Object.assign(win.el.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
-    win.el.classList.toggle("max", win.max || narrow());
-    win.el.classList.toggle("snapped", Boolean(win.snap));
-    win.el.hidden = win.min;
-  };
-  const focus = (id) => {
-    const win = open.get(id);
-    if (!win) return;
-    win.min = false;
-    win.el.style.zIndex = String(++z);
-    for (const [other, w] of open) w.el.classList.toggle("active", other === id);
-    place(win);
-    paintDock();
-    save();
-  };
-  const close = (id) => {
-    const win = open.get(id);
-    if (!win) return;
-    win.el.classList.add("closing");
-    win.onClose?.();
-    setTimeout(() => win.el.remove(), 160);
-    open.delete(id);
-    const next = [...open.entries()].filter(([, w]) => !w.min).sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex))[0];
-    if (next) focus(next[0]);
-    paintDock();
-    save();
-  };
-  const minimise = (id) => {
-    const win = open.get(id);
-    if (!win) return;
-    win.min = true;
-    place(win);
-    paintDock();
-    save();
-  };
-  const toggleMax = (id) => {
-    const win = open.get(id);
-    if (!win) return;
-    win.max = !win.max;
-    win.snap = null;
-    place(win);
+    for (const [id, win] of els) {
+      if (held.has(id) || !win.shown) continue;
+      els.delete(id);
+      const n = numberOf(id);
+      if (n >= APPS.length) ids.delete(n);
+      win.el.classList.add("closing");
+      win.onClose?.();
+      setTimeout(() => win.el.remove(), 160);
+    }
+    for (const id of held) els.get(id).shown = true;
+    preview.hidden = !view.preview;
+    if (view.preview) Object.assign(preview.style, { left: `${view.preview.x}px`, top: `${view.preview.y}px`, width: `${view.preview.w}px`, height: `${view.preview.h}px`, zIndex: String((view.shown[0]?.z ?? 0) + 1) });
+    drawPicker();
+    for (const button of dock?.querySelectorAll("[data-app]") ?? []) {
+      const n = numberOf(button.dataset.app);
+      button.classList.toggle("running", view.shown.some((s) => s.app === n));
+      button.classList.toggle("front", n === view.front);
+    }
+    onChange(view.shown.length);
     save();
   };
 
-  // Drag by the title bar; resize by the edges and corner. The frame ignores the pointer while it moves, so the
-  // app's page never takes the drag away; each move is drawn once per frame. Moving shows where it would snap.
-  const drag = (win, event, mode) => {
-    if (event.button !== 0 || narrow()) return;
+  const act = (kind, id, more = {}) => { const app = numberOf(id); return app === undefined ? chain : send({ kind, app, ...more }); };
+  const focus = (id) => act(EVENT.focus, id);
+  const close = (id) => act(EVENT.close, id);
+  const minimise = (id) => act(EVENT.minimise, id);
+  const toggleMax = (id) => act(EVENT.toggleMax, id);
+
+  // Drag by the title bar; resize by the edges and corner: the pointer's press, each move and its release go to the
+  // model, which moves the window and says where it would snap. The pointer is captured, so the app's page never takes
+  // the drag away; a move not yet sent is replaced by the next.
+  const drag = (id, event, grip) => {
+    if (event.button !== 0) return;
     event.preventDefault();
-    const shown = win.max ? area() : win.snap ? snapBox(win.snap, area()) : win.box;
-    const start = { x: event.clientX, y: event.clientY, box: { ...shown } };
-    // A snapped or maximised window dragged away takes back its own size, under the pointer.
-    if ((win.max || win.snap) && mode === "move") {
-      const share = (event.clientX - shown.x) / shown.w;
-      start.box = { ...win.box, x: event.clientX - win.box.w * share, y: event.clientY - 16 };
-      win.max = false;
-      win.snap = null;
-    } else if (win.snap && mode !== "move") { win.box = { ...shown }; win.snap = null; }
-    win.el.classList.add("moving");
-    let frame = 0, last = event, snap = null;
-    const draw = () => {
-      frame = 0;
-      const dx = last.clientX - start.x, dy = last.clientY - start.y;
-      const b = { ...start.box };
-      if (mode === "move") { b.x += dx; b.y += dy; }
-      if (mode.includes("e")) b.w += dx;
-      if (mode.includes("s")) b.h += dy;
-      if (mode.includes("w")) { b.x += dx; b.w -= dx; }
-      win.box = mode === "move" ? { ...b, x: Math.round(b.x), y: Math.round(Math.max(TOP, b.y)) } : fit(b, area());
-      place(win);
-      if (mode === "move") {
-        snap = snapAt(last.clientX, last.clientY, { top: TOP, w: innerWidth, h: innerHeight });
-        if (snap) Object.assign(preview.style, Object.fromEntries(Object.entries(snapBox(snap, area())).map(([k, v]) => [{ x: "left", y: "top", w: "width", h: "height" }[k], `${v}px`])));
-        preview.hidden = !snap;
-        preview.style.zIndex = String(z + 1);
-      }
+    event.currentTarget?.setPointerCapture?.(event.pointerId);
+    act(EVENT.grab, id, { mode: grip, px: event.clientX, py: event.clientY });
+    let pending = null;
+    const moved = (e) => {
+      const first = !pending;
+      pending = { px: e.clientX, py: e.clientY };
+      if (first) send(() => { const at = pending; pending = null; return { kind: EVENT.move, ...at }; });
     };
-    const moved = (e) => { last = e; frame ||= requestAnimationFrame(draw); };
     const done = (e) => {
-      cancelAnimationFrame(frame);
-      // Where the pointer let go counts, even when no frame was drawn there yet.
-      last = e ?? last;
-      draw();
-      win.el.classList.remove("moving");
-      preview.hidden = true;
       removeEventListener("pointermove", moved);
       removeEventListener("pointerup", done);
-      if (snap === "full") win.max = true;
-      else if (snap) win.snap = snap;
-      if (!snap) win.box = fit(win.box, area());
-      place(win);
-      save();
+      pending = null;
+      send({ kind: EVENT.release, px: e.clientX, py: e.clientY });
     };
     addEventListener("pointermove", moved);
     addEventListener("pointerup", done);
@@ -240,108 +189,105 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
     picker.append(layout);
   }
   document.body.append(picker);
-  let pickingFor = null, pickTimer = 0;
-  const hidePicker = () => { clearTimeout(pickTimer); picker.hidden = true; pickingFor = null; };
-  const showPicker = (id, button) => {
+  // The model offers the layouts for one window (its offer) and withdraws them; the timers only wait for the hover.
+  let pickTimer = 0;
+  const offer = (id) => act(EVENT.offer, id);
+  const withdraw = () => { clearTimeout(pickTimer); return send({ kind: EVENT.withdraw }); };
+  const drawPicker = () => {
+    const button = els.get(ids.get(view.offer))?.maxButton;
+    picker.hidden = !button;
+    if (!button) return;
     const r = button.getBoundingClientRect();
-    pickingFor = id;
-    picker.hidden = false;
     const w = picker.offsetWidth;
-    Object.assign(picker.style, { left: `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w + 8))}px`, top: `${r.bottom + 6}px`, zIndex: String(z + 2) });
+    Object.assign(picker.style, { left: `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w + 8))}px`, top: `${r.bottom + 6}px`, zIndex: String((view.shown[0]?.z ?? 0) + 2) });
   };
   picker.addEventListener("click", (event) => {
     const tile = event.target.closest("[data-snap]");
-    const win = pickingFor && open.get(pickingFor);
-    if (!tile || !win) return;
-    win.max = false;
-    win.snap = tile.dataset.snap;
-    const id = pickingFor;
-    hidePicker();
-    focus(id);
+    const id = ids.get(view.offer);
+    if (!tile || !id) return;
+    withdraw();
+    act(EVENT.snapTo, id, { snap: snapNumber(tile.dataset.snap) });
   });
-  picker.addEventListener("pointerleave", () => { pickTimer = setTimeout(hidePicker, 250); });
+  picker.addEventListener("pointerleave", () => { pickTimer = setTimeout(withdraw, 250); });
   picker.addEventListener("pointerenter", () => clearTimeout(pickTimer));
-  addEventListener("keydown", (event) => { if (event.key === "Escape") hidePicker(); });
-  addEventListener("pointerdown", (event) => { if (!picker.hidden && !picker.contains(event.target)) hidePicker(); });
+  addEventListener("keydown", (event) => { if (event.key === "Escape") withdraw(); });
+  addEventListener("pointerdown", (event) => { if (!picker.hidden && !picker.contains(event.target)) withdraw(); });
 
   // `app` is { id, title, url } for an app, or { id, title, body } for a view the desktop draws itself (a folder).
-  const make = (app, kept, url = app.url) => {
+  // The window is made hidden; the model's first answer places and shows it.
+  const make = (app, url = app.url) => {
     const el = document.createElement("section");
     el.className = "win";
+    el.hidden = true;
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-label", app.title);
-    const bar = document.createElement("header");
-    bar.className = "win-bar";
+    const head = document.createElement("header");
+    head.className = "win-bar";
     const title = Object.assign(document.createElement("span"), { className: "win-title", textContent: app.title });
     const controls = document.createElement("div");
     controls.className = "win-controls";
-    const control = (name, label, act) => {
+    const control = (name, label, run) => {
       const button = Object.assign(document.createElement("button"), { type: "button", className: `win-${name}`, title: label });
       button.setAttribute("aria-label", label);
       button.addEventListener("pointerdown", (e) => e.stopPropagation());
-      button.addEventListener("click", (e) => { e.stopPropagation(); act(); });
+      button.addEventListener("click", (e) => { e.stopPropagation(); run(); });
       return button;
     };
-    const maxButton = control("max", "Maximise, or hover for layouts", () => { hidePicker(); toggleMax(app.id); });
-    maxButton.addEventListener("pointerenter", () => { clearTimeout(pickTimer); pickTimer = setTimeout(() => showPicker(app.id, maxButton), 350); });
-    maxButton.addEventListener("pointerleave", () => { clearTimeout(pickTimer); if (pickingFor === app.id) pickTimer = setTimeout(hidePicker, 300); });
+    const maxButton = control("max", "Maximise, or hover for layouts", () => { withdraw(); toggleMax(app.id); });
+    maxButton.addEventListener("pointerenter", () => { clearTimeout(pickTimer); pickTimer = setTimeout(() => offer(app.id), 350); });
+    maxButton.addEventListener("pointerleave", () => { clearTimeout(pickTimer); pickTimer = setTimeout(withdraw, 300); });
     controls.append(control("min", "Minimise", () => minimise(app.id)), maxButton, control("close", "Close", () => close(app.id)));
-    bar.append(title, controls);
+    head.append(title, controls);
     let frame = null;
-    if (app.body) { el.classList.add("view"); el.append(bar, app.body); } else {
+    if (app.body) { el.classList.add("view"); el.append(head, app.body); } else {
       frame = Object.assign(document.createElement("iframe"), { src: url, title: app.title });
       // Inside the app, links and window.open to this site open as Hologram windows, never a browser tab.
       frame.addEventListener("load", () => keepInside(frame));
       frame.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create");
-      el.append(bar, frame);
+      el.append(head, frame);
     }
-    for (const edge of ["e", "s", "w", "se", "sw"]) {
+    for (const [edge, grip] of [["e", GRIP.east], ["s", GRIP.south], ["w", GRIP.west], ["se", GRIP.southEast], ["sw", GRIP.southWest]]) {
       const handle = Object.assign(document.createElement("div"), { className: `win-edge ${edge}` });
-      handle.addEventListener("pointerdown", (e) => drag(open.get(app.id), e, edge));
+      handle.addEventListener("pointerdown", (e) => drag(app.id, e, grip));
       el.append(handle);
     }
-    bar.addEventListener("pointerdown", (e) => drag(open.get(app.id), e, "move"));
-    bar.addEventListener("dblclick", () => toggleMax(app.id));
+    head.addEventListener("pointerdown", (e) => drag(app.id, e, GRIP.move));
+    head.addEventListener("dblclick", () => toggleMax(app.id));
     el.addEventListener("pointerdown", () => focus(app.id), true);
     // A click inside the app's page reaches the frame, not this document: focus follows it there.
-    if (frame) addEventListener("blur", () => { if (document.activeElement === frame && open.get(app.id)?.frame === frame) focus(app.id); });
+    if (frame) addEventListener("blur", () => { if (document.activeElement === frame && els.get(app.id)?.frame === frame) focus(app.id); });
     layer.append(el);
-    // A new window opens maximised, as an app does on a desktop; one coming back keeps how it was left.
-    // A view (a folder) opens at a window's own size, as a file manager does.
-    const box = app.body && !kept ? fit({ ...placeNew(open.size, area()), w: Math.min(820, area().w - 48), h: Math.min(520, area().h - 48) }, area()) : null;
-    const win = { el, frame, title: app.title, titleEl: title, onClose: app.onClose, box: box ?? (kept ? fit(kept, area()) : placeNew(open.size, area())), max: kept ? Boolean(kept.max) : !app.body, min: Boolean(kept?.min), snap: kept?.snap in SNAPS ? kept.snap : null };
-    open.set(app.id, win);
+    const win = { el, frame, maxButton, title: app.title, titleEl: title, onClose: app.onClose, shown: false };
+    els.set(app.id, win);
     return win;
   };
 
   /** Open an app (or bring its window forward); with `url`, at that page of it. */
   const launch = (id, url = null) => {
     const app = appOf(id);
-    if (!app) return;
-    if (!open.has(id)) make(app, null, url ?? app.url);
-    else if (url) open.get(id).frame.src = url;
-    focus(id);
+    if (!app) return chain;
+    if (!els.has(id)) make(app, url ?? app.url);
+    else if (url) els.get(id).frame.src = url;
+    return act(EVENT.launch, id);
   };
 
   /** Open a view the desktop draws itself (a folder): `body` is its content. Brings it forward when it is open. */
   const openView = ({ id, title, body, onClose, size = null }) => {
-    if (!open.has(id)) {
-      const win = make({ id, title, body, onClose }, null);
-      // A window of a given size (a settings or an about window) opens centred, as such windows do.
-      // `max`: the whole screen. `fit`: as tall as its content, so nothing in it scrolls (up to the screen's height).
-      if (size) {
-        const a = area();
-        let h = size.h;
-        if (size.fit) { Object.assign(win.el.style, { width: `${size.w}px`, height: "auto" }); h = win.el.offsetHeight || h; }
-        win.box = fit({ x: a.x + (a.w - size.w) / 2, y: a.y + Math.max(0, (a.h - h) / 2.4), w: size.w, h }, a);
-        if (size.max) win.max = true;
-      }
+    if (!els.has(id)) {
+      if (numberOf(id) === undefined) ids.set(nextView++, id);
+      const win = make({ id, title, body, onClose });
+      // `fit`: as tall as its content, measured as the page lays it out at its width.
+      if (size?.fit) { Object.assign(win.el.style, { width: `${size.w}px`, height: "auto" }); win.el.hidden = false; win.el.style.visibility = "hidden"; }
+      const h = size?.fit ? win.el.offsetHeight || size.h : size?.h ?? 0;
+      win.el.style.visibility = "";
+      win.el.hidden = true;
+      return act(EVENT.openView, id, { box: { x: 0, y: 0, w: size?.w ?? 0, h }, max: Boolean(size?.max) });
     }
-    focus(id);
+    return act(EVENT.openView, id);
   };
   /** A window's new title (a folder renamed). */
   const retitle = (id, title) => {
-    const win = open.get(id);
+    const win = els.get(id);
     if (!win) return;
     win.title = title;
     win.titleEl.textContent = title;
@@ -385,48 +331,43 @@ export function startWindows({ layer, dock, onChange = () => {}, key = () => nul
 
   dock?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-app]");
-    if (!button) return;
-    const id = button.dataset.app;
-    const win = open.get(id);
-    if (win && !win.min && Number(win.el.style.zIndex) === z) minimise(id);
-    else launch(id);
+    const app = button && appOf(button.dataset.app);
+    if (!app) return;
+    if (!els.has(app.id)) make(app);
+    act(EVENT.dock, app.id);
   });
-  addEventListener("resize", () => { for (const win of open.values()) { win.box = fit(win.box, area()); place(win); } });
+  addEventListener("resize", () => send({ kind: EVENT.refit }));
 
   /** The account's windows, as it left them; nothing for a guest. */
   const restore = () => {
     const where = key();
-    if (!where) return;
+    if (!where) return chain;
     let kept = [];
     try { kept = JSON.parse(localStorage.getItem(where) ?? "[]"); } catch { kept = []; }
     for (const entry of Array.isArray(kept) ? kept : []) {
       const app = appOf(entry?.id);
-      if (!app || open.has(app.id)) continue;
-      const win = make(app, entry);
-      win.el.style.zIndex = String(++z);
-      place(win);
+      if (!app || els.has(app.id)) continue;
+      make(app);
+      act(EVENT.restore, app.id, { box: entry, snap: snapNumber(entry.snap), max: Boolean(entry.max), min: Boolean(entry.min) });
     }
-    paintDock();
+    return chain;
   };
 
   try { localStorage.removeItem(UNOWNED); } catch { /* nothing kept */ }
-  paintDock();
   /** The window in front, or null. */
-  const front = () => [...open.entries()].filter(([, w]) => !w.min).sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex))[0]?.[0] ?? null;
+  const front = () => ids.get(view.front) ?? null;
   /** Put a window in a snap (left, right, …) or back to its own size (null). */
-  const snapTo = (id, name) => {
-    const win = open.get(id);
-    if (!win) return;
-    win.max = name === "full";
-    win.snap = name && name !== "full" ? name : null;
-    focus(id);
-  };
+  const snapTo = (id, name) => act(EVENT.snapTo, id, { snap: name ? snapNumber(name) : 0 });
   /** Every open window, in front-to-back order: { id, title, min, front }. */
-  const list = () => {
-    const top = front();
-    return [...open.entries()].sort((a, b) => Number(b[1].el.style.zIndex) - Number(a[1].el.style.zIndex)).map(([id, w]) => ({ id, title: w.title, min: w.min, front: id === top }));
-  };
-  const showDesktop = () => { for (const id of open.keys()) minimise(id); };
+  const list = () => view.shown.map((s) => ({ id: ids.get(s.app), title: els.get(ids.get(s.app))?.title ?? "", min: s.hidden, front: s.app === view.front }));
+  const showDesktop = () => { for (const s of view.shown) send({ kind: EVENT.minimise, app: s.app }); return chain; };
 
-  return { launch, openView, retitle, follow, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax, isOpen: (id) => open.has(id), count: () => open.size };
+  return {
+    launch, openView, retitle, follow, close, minimise, restore, front, snapTo, list, showDesktop, toggleMax,
+    isOpen: (id) => els.has(id), count: () => view.shown.length,
+    /** Settles when every event sent so far has been answered and drawn. */
+    settled: () => chain,
+    /** The desk as the model last answered it, and the view drawn from it. */
+    state: () => ({ desk, view }),
+  };
 }

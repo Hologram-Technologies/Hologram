@@ -40,6 +40,11 @@ mod machine;
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
+// The switches of Settings, kept on the app's own side (src/settings.rs); a phone keeps them in the page for now.
+#[cfg(desktop)]
+mod settings;
+#[cfg(desktop)]
+mod window;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -119,6 +124,33 @@ fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKi
     window_judge(WindowRequest { scheme: scheme_of(url), origin: origin_of(url, home), kind, device: device_of(device) })
 }
 
+/// The page a host names, when it is one of a page's own origins: page.<κ>.localhost (hologram:// on macOS and Linux)
+/// or hologram.page.<κ>.localhost (its http form on Windows and Android), κ being 52 characters of lowercase base32.
+fn page_of(host: Option<&str>) -> Option<&str> {
+    let host = host?;
+    let rest = host.strip_prefix("hologram.").unwrap_or(host);
+    let kappa = rest.strip_prefix("page.")?.strip_suffix(".localhost")?;
+    (kappa.len() == 52 && kappa.bytes().all(|b| b.is_ascii_lowercase() || (b'2'..=b'7').contains(&b))).then_some(kappa)
+}
+
+/// The release path a request names: a page's own origin reads only its folder, pages/<κ>/; the shell's origin reads
+/// anything but pages/, so a page that shows strangers' words is never served at the shell's origin. None is 404.
+fn scheme_path(host: Option<&str>, url_path: &str) -> Option<String> {
+    let path = Release::path_of(url_path)?;
+    match page_of(host) {
+        Some(kappa) => Some(format!("pages/{kappa}/{path}")),
+        None if host.is_some_and(|h| h.contains("page.")) || path.starts_with("pages/") => None,
+        None => Some(path),
+    }
+}
+
+fn serve_scheme(resolver: &tauri::AssetResolver<tauri::Wry>, host: Option<&str>, url_path: &str) -> Response<Vec<u8>> {
+    match scheme_path(host, url_path) {
+        Some(path) => serve_release(resolver, &format!("/{path}")),
+        None => serve_release(resolver, "/.."),
+    }
+}
+
 /// A release file as the scheme answers it: its bytes when they are the ones its κ names, else 404 (not in the
 /// release) or 500 (altered), never another file in its place.
 fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
@@ -179,7 +211,7 @@ const PROBE: &str = r#"(() => {
       const m = window.hologramMachine;
       if (!m) return { error: "no machine bridge" };
       try {
-        const list = await m.list();
+        const list = await m.list({ permitted: false });
         const refused = await m.wake({ id: "probe" }).then(() => false, (e) => e.code);
         return { backend: list.backend, available: list.available, engine: list.engine, why: list.why, console: typeof m.onConsole, refused };
       } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
@@ -204,6 +236,18 @@ fn open_link<R: tauri::Runtime>(app: &tauri::AppHandle<R>, link: Option<&str>) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+}
+
+/// The window's size when it is not maximised, in logical pixels: 1480 by 940, cut to the work area of the screen it
+/// opens on, less a margin, so it never runs onto a second screen. The window opens maximised (the owner's decision,
+/// 2026-12-08: "Maximised"); this is the size it restores to.
+#[cfg(desktop)]
+fn opening_size(monitor: Option<tauri::Monitor>) -> (f64, f64) {
+    let Some(monitor) = monitor else { return (1480.0, 940.0) };
+    let scale = monitor.scale_factor().max(0.5);
+    let area = monitor.work_area().size;
+    let fit = |want: f64, room: u32| want.min((f64::from(room) / scale - 48.0).max(320.0));
+    (fit(1480.0, area.width), fit(940.0, area.height))
 }
 
 /// Hologram's own address: the window's home, set once at start.
@@ -245,6 +289,7 @@ pub fn run() {
             browser::browser_reload,
             browser::browser_close,
             browser::browser_snapshot,
+            browser::browser_capture,
             browser::browser_act,
             machine::machine_list,
             machine::machine_state,
@@ -267,12 +312,14 @@ pub fn run() {
             machine::machine_prepare,
             machine::machine_watch,
             machine::machine_watched,
-            machine::machine_unwatch
+            machine::machine_unwatch,
+            settings::settings_get,
+            settings::settings_set
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
-        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
+        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_scheme(&ctx.app_handle().asset_resolver(), request.uri().host(), request.uri().path()))
         .setup(move |app| {
             mark("setup");
             let release = RELEASE.get_or_init(|| {
@@ -299,7 +346,15 @@ pub fn run() {
             let probing = probe.clone();
             let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
+            let (wide, tall) = opening_size(app.primary_monitor().ok().flatten());
+            #[cfg(desktop)]
+            let window = window.inner_size(wide, tall).min_inner_size(900.0_f64.min(wide), 600.0_f64.min(tall)).center().maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home)).initialization_script(settings::bridge(&home)).initialization_script(window::bridge(&home));
+            // No system title bar: the frame's tab row is the window's top (src/window.rs). On macOS the title bar is an
+            // overlay that keeps the system's own three buttons; elsewhere the window has no decorations at all.
+            #[cfg(all(desktop, not(target_os = "macos")))]
+            let window = window.decorations(false);
+            #[cfg(target_os = "macos")]
+            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,
@@ -372,6 +427,21 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_page_is_served_only_at_its_own_origin_and_never_at_the_shells() {
+        let k = "awwzs4yavajfu5gwrosr6jtwljcqrt42iicvkwixqqjt5wcy5mca";
+        let page = format!("page.{k}.localhost");
+        let windows = format!("hologram.page.{k}.localhost");
+        assert_eq!(super::scheme_path(Some(&page), "/index.html").as_deref(), Some(format!("pages/{k}/index.html").as_str()));
+        assert_eq!(super::scheme_path(Some(&windows), "/").as_deref(), Some(format!("pages/{k}/index.html").as_str()));
+        assert_eq!(super::scheme_path(Some(&page), "/../agents.html"), None, "no way out of its folder");
+        assert_eq!(super::scheme_path(Some("localhost"), &format!("/pages/{k}/index.html")), None, "never at the shell's origin");
+        assert_eq!(super::scheme_path(Some("hologram.localhost"), "/agents.html").as_deref(), Some("agents.html"));
+        assert_eq!(super::scheme_path(Some("page.short.localhost"), "/index.html"), None, "not a κ");
+        assert_eq!(super::scheme_path(Some(&format!("page.{}.localhost", k.to_uppercase())), "/index.html"), None, "lowercase only");
+        assert_eq!(super::scheme_path(Some(&format!("x.page.{k}.localhost")), "/index.html"), None);
+    }
+
     use super::*;
 
     fn url(s: &str) -> Url {

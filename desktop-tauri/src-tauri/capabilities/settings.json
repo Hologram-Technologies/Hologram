@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "hologram-settings",
+  "description": "Hologram's own page keeps the six switches of Settings in the app's own data folder (src/settings.rs). No other webview has it; the commands also refuse any other window by name (settings.grant).",
+  "local": true,
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "allow-settings-get",
+    "allow-settings-set"
+  ]
+}

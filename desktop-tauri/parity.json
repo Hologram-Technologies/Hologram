@@ -111,6 +111,15 @@
   },
   "machine_unwatch": {
    "capability": "machine"
+  },
+  "settings_get": {
+   "capability": "settings"
+  },
+  "settings_set": {
+   "capability": "settings"
+  },
+  "browser_capture": {
+   "capability": "browser.live-tab"
   }
  },
  "capabilities": [
@@ -172,6 +181,29 @@
     "how": "the same machine in the tab's emulator, by the same label",
     "cost": "much slower in the tab: Debian 13 boots to a shell in 39 s in the tab against 4.35 s under a native hypervisor (QEMU+KVM in WSL2), and the tab's reference workload runs 217 to 289 times slower (docs/prompts/TAURI-GPUI-PROMPT.md step 1a, from docs/NATIVE-MACHINE.md). The app's own numbers come with step 2d."
    }
+  },
+  {
+   "id": "settings",
+   "capability": "hologram-settings",
+   "app": "the six switches of Settings kept in the app's own data folder (desktop-tauri/src-tauri/src/settings.rs), read and written by Hologram's own window only; which switch changes is decided by ui/app/src/QSet.lex.tex in the page; a change that relaxes a guard is put to the person by the app itself in the system's own box, and is not kept without a yes (Windows today; elsewhere the app refuses to relax a guard)",
+   "browser": {
+    "form": "module",
+    "module": "window-frame-set.mjs",
+    "export": "qSet",
+    "how": "the same six switches, decided by the same model, kept in the tab's own storage for this site; a tab has no box of the system's, so there the model's rule alone stands: no change but by a press the browser says a person made",
+    "cost": "none in speed; in a tab the values are kept by the browser, so clearing the site's data sets them back, and nothing outside the page can read them"
+   }
+  },
+  {
+   "id": "window.frame",
+   "capability": "hologram-window",
+   "app": "Hologram's window has no system title bar on Windows and Linux (an overlay on macOS); its own page draws minimise, maximise and close and drags the window from the frame's tab row, through Tauri's window commands, granted to that page alone (desktop-tauri/src-tauri/src/window.rs)",
+   "browser": {
+    "form": "api",
+    "api": "window.close",
+    "how": "the tab sits in the person's own browser window, whose title bar moves, minimises, maximises and closes it; window.hologramWindow is absent there, so the frame draws no window buttons and marks no drag region",
+    "cost": "none: the browser's own window"
+   }
   }
  ],
  "hostModules": {
@@ -180,6 +212,9 @@
   },
   "machine-native.mjs": {
    "fallback": "nativeMachine() gives null outside the app or when the plugin does not answer native, and the tab's emulator runs (Hologram-Technologies/holospace#143)"
+  },
+  "window-frame.mjs": {
+   "fallback": "native() gives null outside the app: Q's frame acts browser.open and browser.read answer \"no browser here\", and the Browser tab is the page's own form (agents-aside.mjs)"
   }
  }
 }

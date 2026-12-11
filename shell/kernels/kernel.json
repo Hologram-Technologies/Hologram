@@ -169,6 +169,31 @@
    "sha256": "sha256:737ab8ba17a1708cea3b9e3f8de52e0b023d950687cc35e0345d4cab17a01210",
    "vectors": 145,
    "source": "https://gethologram.ai/names/app.holo"
+  },
+  {
+   "name": "ui",
+   "holo": "kernels/hologram-ui.holo",
+   "words": [
+    "desk",
+    "panel",
+    "side",
+    "card",
+    "window",
+    "rules",
+    "match",
+    "wake",
+    "means",
+    "dock",
+    "home",
+    "rooms",
+    "set",
+    "fit",
+    "keys"
+   ],
+   "blake3": "blake3:50d51f28c4dc52716c7927873ca3b310f95e4c6b3547c9be1a1a54f50d024a57",
+   "sha256": "sha256:233d494eb3ce698f812cf4db7f21794b529b1639af495707292e30db978ace2c",
+   "vectors": 39,
+   "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
 }

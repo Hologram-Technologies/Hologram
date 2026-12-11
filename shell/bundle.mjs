@@ -32,7 +32,7 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // library another page imports in one request; the workers the library starts; and the WASI host's worker (wasi.mjs starts
 // one per job) with the transpiler it imports on first use: jco's files, fetched and held to their pins (wasi/jco-pin.mjs),
 // its core modules served beside it from wasi/jco/.
-const BUNDLES = [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"], ["wasi-worker.mjs", "wasi-worker.bundle.mjs", { WASI_JCO_ENTRY: JSON.stringify("./wasi-jco.bundle.mjs") }], ["wasi-jco.mjs", "wasi-jco.bundle.mjs"]];
+const BUNDLES = [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["window-frame-page.mjs", "window-frame.bundle.mjs"], ["desk-worker.mjs", "desk-worker.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"], ["wasi-worker.mjs", "wasi-worker.bundle.mjs", { WASI_JCO_ENTRY: JSON.stringify("./wasi-jco.bundle.mjs") }], ["wasi-jco.mjs", "wasi-jco.bundle.mjs"]];
 
 // Each bundle opens with its inputs and their κ (bundle-inputs.mjs): a bundle whose listed inputs give the same κ now is
 // left as it is, byte for byte, and only a bundle whose inputs changed is built again.
@@ -47,7 +47,7 @@ const remembered = (() => {
   const build = buildOf(had.paths);
   return current(root, { bundler, entry: "holospace.mjs", out: "holospace.bundle.mjs", define: { HOLOSPACE_BUILD: JSON.stringify(build) } }) ? build : null;
 })();
-const isCurrent = (build, [entry, out, extra = {}]) => current(root, { bundler, entry, out, define: { HOLOSPACE_BUILD: JSON.stringify(build), ...extra } });
+const isCurrent = (build, [entry, out, extra = {}]) => current(root, { bundler, entry, out, define: { HOLOSPACE_BUILD: JSON.stringify(build), DESK_WORKER_ENTRY: JSON.stringify("./desk-worker.bundle.mjs"), ...extra } });
 // jco's files are inputs of the WASI bundles: fetched (held to their pins) before anything is judged current.
 await fetchJco();
 const allCurrent = remembered !== null && BUNDLES.every((b) => isCurrent(remembered, b));
@@ -93,7 +93,7 @@ else {
   for (const b of BUNDLES) {
     const [entry, out, extra = {}] = b;
     if (isCurrent(build, b)) { tally.current.push(out); continue; }
-    const define = { HOLOSPACE_BUILD: JSON.stringify(build), ...extra };
+    const define = { HOLOSPACE_BUILD: JSON.stringify(build), DESK_WORKER_ENTRY: JSON.stringify("./desk-worker.bundle.mjs"), ...extra };
     const result = await esbuild.build(options(entry, out, define));
     const paths = pathsOf(result.metafile);
     await writeFile(join(root, out), header(textOf(root, { bundler, entry, define, paths })) + result.outputFiles[0].text);

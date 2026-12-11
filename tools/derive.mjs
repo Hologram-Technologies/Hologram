@@ -53,6 +53,10 @@ export const KERNELS = Object.freeze([
   { name: "net", dir: "net", render: "net_kernel.py", check: null },
   { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
   { name: "names", dir: "names", render: "names_kernel.py", check: "names" },
+  // Hologram's interface model: its one entry answers the desk word (the desk's step and view, shell/wm.mjs's model)
+  // the panel word (the AI settings panel's step and view, shell/agent-panel.mjs's model) and the side word (the home
+  // sidebar's step and view, shell/agents-side.mjs's model) and the card word (the agents list's card, shell/agents-roster.mjs's).
+  { name: "ui", dir: "ui", render: null, check: null, words: ["desk", "panel", "side", "card", "window", "rules", "match", "wake", "means", "dock", "home", "rooms", "set", "fit", "keys"], holo: "kernels/hologram-ui.holo" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
@@ -238,7 +242,7 @@ function derive() {
     // on-demand kernel's, so no pin is ever written by hand. Its holo and its source are named as that one's are.
     if (!entryOf(json, k.name)) {
       const last = json.onDemand.at(-1);
-      json.onDemand.push({ name: k.name, holo: last.holo.replace(`-${last.name}-`, `-${k.name}-`), words: [], blake3: null, sha256: null, vectors: null, source: last.source.replace(`/${last.name}/`, `/${k.name}/`) });
+      json.onDemand.push({ name: k.name, holo: k.holo ?? last.holo.replace(`-${last.name}-`, `-${k.name}-`), words: [], blake3: null, sha256: null, vectors: null, source: last.source.replace(`/${last.name}/`, `/${k.name}/`) });
     }
     const entry = entryOf(json, k.name);
     if (entry.blake3 !== null && sameAsBase(k.dir)) {
@@ -285,6 +289,11 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
     const bytes = readFileSync(built);
     const label = parseArchive(bytes).kappa;
     Object.assign(entry, { blake3: label, sha256: sha256Of(bytes), vectors: report.summary.vectorsPassed });
+    if (k.words) entry.words = [...k.words];
+    if (k.render) {
+      const words = JSON.parse(/^WORDS = (\[.*\])$/m.exec(readFileSync(join(ROOT, "tools/kernel-words", k.render), "utf8"))?.[1] ?? "null");
+      if (words) entry.words = words;
+    }
     // A kernel with no generator: its words are the ones its router routes, read from the router itself, so a pin
     // taken from the base in a conflict (--resolve) cannot drop a word this branch added.
     pinWords(k, entry);

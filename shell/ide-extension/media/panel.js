@@ -117,10 +117,13 @@
   function told() {
     requestAnimationFrame(() => {
       const box = composer.getBoundingClientRect();
-      const now = `${app.classList.contains("fresh")}:${Math.round(box.top)}:${Math.round(box.left)}`;
+      // "fresh" here is: nothing said yet in this chat. A card standing alone (the voice's download, a trust question)
+      // takes the thread's place but says nothing, so the host's pickers stay with the composer.
+      const unsaid = state.thread.length === 0;
+      const now = `${unsaid}:${Math.round(box.top)}:${Math.round(box.left)}`;
       if (now === laid) return;
       laid = now;
-      vscode.postMessage({ type: "layout", fresh: app.classList.contains("fresh"), top: Math.round(box.top), left: Math.round(box.left) });
+      vscode.postMessage({ type: "layout", fresh: unsaid, top: Math.round(box.top), left: Math.round(box.left) });
     });
   }
   window.addEventListener("resize", told);
@@ -157,7 +160,12 @@
     composer.dataset.mode = mode.id;
     suggest.hidden = !(state.thread.length === 0 && mode.id === "agent" && !state.running);
     modelBtn.replaceChildren(el("span", { text: state.model }), icon("chev"));
-    input.placeholder = state.running ? "Enter to queue, Ctrl+Enter to send now" : state.thread.length ? "Add a follow-up" : mode.placeholder;
+    // On a phone (the host's "phone" class) the box reads as the reference does: Ask Q.
+    // The phone look: the host's "phone" class, or a framed panel as narrow as the phone rules (agents-panel.css), so
+    // the words are right even before the host's word arrives (Home's first box).
+    const root = document.documentElement;
+    const onPhone = root.classList.contains("phone"); // the frame says it is a phone; a narrow desktop window is not one
+    input.placeholder = state.running ? (onPhone ? `Message ${AGENT}` : "Enter to queue, Ctrl+Enter to send now") : onPhone ? `Ask ${AGENT}` : state.thread.length ? "Add a follow-up" : mode.placeholder;
     paintRing();
     send.replaceChildren(icon(state.running ? "stop" : "up"));
     send.classList.toggle("stop", Boolean(state.running));
@@ -349,8 +357,17 @@
   function drawThread() {
     // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
     thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
+    let marked = null;
     for (const m of state.thread) {
       if (m.role === "user") {
+        // A small time marker before a turn sent at least 15 minutes after the last one marked (shown on a phone only,
+        // agents-panel.css): "Today 11:19", or the day's date. A turn restored from before has no time and no marker.
+        if (Number.isFinite(m.at) && (marked === null || m.at - marked >= 15 * 60000)) {
+          marked = m.at;
+          const when = new Date(m.at), today = new Date().toDateString() === when.toDateString();
+          const clock = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          thread.append(el("div", { class: "turn-time", text: today ? `Today ${clock}` : `${when.toLocaleDateString([], { day: "numeric", month: "short" })} ${clock}` }));
+        }
         thread.append(el("div", { class: "msg user" }, m.pills.length ? el("div", { class: "chips" }, m.pills.map((p) => el("span", { class: "chip" }, icon(pillIcon(p)), pillName(p)))) : null,
           el("div", { class: "text", text: m.text }),
           m.waits ? el("div", { class: `waits ${m.waits}`, text: m.waits === "queue" ? `Queued: sent when ${AGENT} finishes` : m.waits === "now" ? `Sending now: ${AGENT} takes it at its next step` : `Sent to ${AGENT} while it worked` }) : null,
@@ -458,6 +475,8 @@
 
   // ---- sending ----------------------------------------------------------------------------------------------------
   // New Chat: a tab of its own beside the others, unless the open one has nothing in it yet.
+  /** The voice's download card put away as its Not now does: nothing is asked or downloaded. */
+  function putAwayVoiceCard() { for (const c of thread.querySelectorAll('[data-loose="voice"]')) c.remove(); }
   function reset() { if (state.thread.length) { state.tabs.push(newTab()); state.tab = state.tabs.length - 1; } state.pills = []; closeMenu(); paint(); drawThread(); input.focus(); }
   function show(i) { if (i < 0 || i >= state.tabs.length || i === state.tab) return; state.tab = i; closeMenu(); paint(); drawThread(); input.focus(); }
   // Closing a chat that is working stops it first: its answer would have nowhere to be shown.
@@ -546,7 +565,7 @@
     const direct = COMMANDS.find((c) => c.tool && c.name === text);
     if (direct && busy) { notice(`${direct.name} runs when Q is not working: stop Q, or wait.`); return; }
     const steer = busy && now ? "now" : "queue";
-    state.thread.push({ role: "user", text, pills, id, mode: state.mode, ...(busy ? { waits: steer } : {}) });
+    state.thread.push({ role: "user", text, pills, id, mode: state.mode, at: Date.now(), ...(busy ? { waits: steer } : {}) });
     if (state.title === "New Chat") state.title = text.length > 48 ? `${text.slice(0, 47)}…` : text;
     state.pills = []; input.value = "";
     if (!busy) {
@@ -641,7 +660,8 @@
     if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
     else if (m.type === "fill") { if (typeof m.text === "string") { input.value = m.text.slice(0, 10000); paint(); input.focus(); } }
     else if (m.type === "restore") { restoreChats(m.chats, m.note, m.replace === true, typeof m.stopped === "string" ? m.stopped : ""); }
-    else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
+    else if (m.type === "dismiss") { putAwayVoiceCard(); paint(); }
+    else if (m.type === "new") { putAwayVoiceCard(); reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.
     else if (m.type === "stop") { if (state.running) stop(); }
     else if (m.type === "cycle" && m.what === "mode") { nextMode(); }
@@ -679,6 +699,8 @@
   function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawThread(); }); }
 
   paint(); drawThread();
+  // The host turns the phone look on or off by a class (agents.mjs): the box's words follow it at once.
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   vscode.postMessage({ type: "ready" });
   input.focus();
 })();

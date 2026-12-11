@@ -9,6 +9,8 @@
    empty chat is the composer alone (docs/GROK-BUILD-OBSERVED.md). It returns once a second chat is open or something
    is said. */
 .app.fresh.solo .head { display: none; }
+/* In the frame, the frame names the open chat (its title and drawer): one chat open shows no second name here. */
+html.framed .app.solo .head > .tabs { visibility: hidden; }
 .app.fresh .empty { display: none; }
 .app.fresh .composer { border-radius: 16px; }
 .app.fresh .suggest:not([hidden]) { display: inline-flex; }
@@ -71,3 +73,131 @@ textarea { font-size: var(--prose); padding: 12px 14px 4px; }
 .send { width: 30px; height: 30px; }
 .suggest { margin-left: max(16px, calc((100% - var(--col)) / 2)); }
 .app.fresh .composer { width: calc(100% - 32px); }
+
+/* ---- Inside Hologram's window frame (html.framed) ---------------------------------------------------------------------
+   The composer is one line: the + at the left, the words, then the microphone and send; the model's name and the
+   context ring sit under the box, at the right. Only the layout changes; every control is the panel's own. */
+html.framed body, html.framed .app { background: var(--tone-talk, #191919); }
+html.framed .composer { background: var(--tone-box, #303030) !important; border: 1px solid var(--tone-boxedge, #3b3b3b) !important; }
+html.framed .msg.user .bubble { background: #262626; }
+html.framed { --col: 768px; }
+html.framed .composer { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; align-items: center; column-gap: 2px; padding: 5px 8px; margin-bottom: 40px; border-radius: 14px; background: #242424; border-color: #2f2f2f; }
+html.framed .composer .chips { grid-column: 1 / -1; padding: 2px 2px 4px; }
+html.framed .composer .chips:empty { display: none; }
+html.framed .composer .controls { display: contents; }
+html.framed .composer .controls .spacer { display: none; }
+html.framed .composer .icon.plus { grid-column: 1; grid-row: 2; }
+html.framed .composer textarea, html.framed .app.fresh textarea { grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 200px; padding: 1px 8px; font-size: 15px; line-height: 22px; field-sizing: content; }
+html.framed .composer .pick.mode { grid-column: 3; grid-row: 2; }
+html.framed .composer .pick.use { grid-column: 4; grid-row: 2; }
+html.framed .composer .icon.mic { grid-column: 6; grid-row: 2; }
+html.framed .composer .send { grid-column: 5; grid-row: 2; width: 28px; height: 28px; }
+html.framed .composer .controls > .pick:not(.mode):not(.use) { position: absolute; right: 30px; top: calc(100% + 8px); color: var(--muted); }
+html.framed .composer .ring { position: absolute; right: 6px; top: calc(100% + 10px); }
+html.framed .app.fresh .composer { border-radius: 14px; }
+html.framed .composer, html.framed .app.fresh .composer { width: 100%; }
+/* The box as one card, when it is not beside a page: the words on top, and under them one row: the + and the pickers
+   at the left, the model's name, the ring, the microphone and send at the right. Every length is a step of one
+   scale, each about 1.618 times the last: 8, 13, 21, 34, 55. */
+html.framed:not(.beside) .composer { grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto auto; column-gap: 8px; row-gap: 0; padding: 21px 21px 13px; margin-bottom: 21px; border-radius: 21px; }
+html.framed:not(.beside) .app.fresh .composer { border-radius: 21px; }
+html.framed:not(.beside) .composer .chips { padding: 0 0 8px; }
+html.framed:not(.beside) .composer textarea, html.framed:not(.beside) .app.fresh textarea { grid-column: 1 / -1; grid-row: 2; min-height: 55px; height: auto; margin-bottom: 13px; padding: 0 2px; font-size: 16px; line-height: 26px; }
+html.framed:not(.beside) .composer .icon.plus { grid-column: 1; grid-row: 3; }
+html.framed:not(.beside) .composer .pick.mode { grid-column: 2; grid-row: 3; }
+html.framed:not(.beside) .composer .pick.use { grid-column: 3; grid-row: 3; }
+html.framed:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: static; grid-column: 5; grid-row: 3; font-size: 14px; }
+html.framed:not(.beside) .composer .ring { position: static; grid-column: 6; grid-row: 3; }
+html.framed:not(.beside) .composer .icon.mic { grid-column: 7; grid-row: 3; }
+html.framed:not(.beside) .composer .send { grid-column: 8; grid-row: 3; width: 34px; height: 34px; }
+html.framed:not(.beside) .composer .icon.plus, html.framed:not(.beside) .composer .icon.mic { width: 34px; height: 34px; }
+/* An empty chat puts the card's middle where the frame says (--card-middle, the answer of its model, QFit.lex.tex), and
+   until it has said, 38.2% down the window: the golden section. The card is 138 tall. */
+html.framed:not(.beside) .app.fresh { justify-content: flex-start; padding-top: calc(var(--card-middle, 38.2vh) - 69px); padding-bottom: 0; }
+
+/* The frame's themes, by name on the root (agents.mjs sets it): light gives the panel's colours their light values;
+   immersive lets the frame's picture show through. */
+html.framed[data-theme="light"] { --bg: #ffffff; --surface: #f6f5f1; --surface-2: #eeece6; --surface-3: #e4e1d9; --line: #e2dfd6; --line-strong: #cfcbc0; --text: #1b1b19; --text-2: #55534d; --muted: #8d8a82; --faint: #a9a69e; --accent: #2f6fde; color-scheme: light; --bubble: #eeece6; }
+html.framed[data-theme="light"] body, html.framed[data-theme="light"] .app { background: #ffffff; }
+html.framed[data-theme="light"] .composer { background: #ffffff !important; border-color: #d9d5cb !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05); }
+html.framed[data-theme="light"] .msg.user .bubble { background: #f1efe9; }
+html.framed[data-theme="light"] .msg.assistant { color: #1b1b19; }
+html.framed[data-theme="light"] .msg.assistant strong { color: #000; }
+html.framed[data-theme="light"] .msg.assistant code, html.framed[data-theme="light"] .code { background: #f1efe9; border-color: #e2dfd6; }
+html.framed[data-theme="light"] .msg.user .chip { background: #e4e1d9; border-color: #d6d2c8; }
+html.framed[data-theme="immersive"] body, html.framed[data-theme="immersive"] .app { background: transparent; }
+html.framed[data-theme="immersive"] .composer { background: rgba(28, 28, 32, 0.72) !important; border-color: rgba(255, 255, 255, 0.14) !important; backdrop-filter: blur(18px); }
+
+/* The page in view beside the chat, named over the box's right end; pressing it puts the ask about it in the box. */
+html.framed .composer .subject { position: absolute; right: 2px; bottom: calc(100% + 7px); max-width: 60%; padding: 3px 9px; border: 1px solid var(--tone-boxedge, #3b3b3b); border-radius: 999px; background: transparent; color: inherit; opacity: 0.72; font: inherit; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+html.framed .composer .subject:hover, html.framed .composer .subject:focus-visible { opacity: 1; background: var(--tone-row, #2f2f2f); }
+html.framed .composer .subject[hidden] { display: none; }
+
+/* Beside a page being browsed (html.beside, set by agents.mjs): the chat is that page's assistant. Nothing said yet is
+   a quiet mark in the middle and the box at the foot, wider and rounder, with the page named over its left end. */
+html.framed.beside .app.fresh { justify-content: flex-end; padding-bottom: 0; }
+html.framed.beside .app.fresh::before { content: ""; position: absolute; left: 50%; top: 44%; width: 44px; height: 34px; translate: -50% -50%; border: 3px solid currentColor; border-radius: 14px 14px 14px 4px; opacity: 0.22; }
+html.framed.beside .composer, html.framed.beside .app.fresh .composer { width: calc(100% - 24px); margin-bottom: 14px; padding: 10px 10px 8px; border-radius: 18px; row-gap: 6px; }
+html.framed.beside .composer .subject { left: 4px; right: auto; max-width: 90%; padding: 3px 6px 3px 26px; border: 0; font-size: 13px; opacity: 0.8; }
+html.framed.beside .composer .subject::before { content: ""; position: absolute; left: 4px; top: 50%; width: 14px; height: 14px; translate: 0 -50%; border: 1.5px solid currentColor; border-radius: 4px; opacity: 0.8; }
+html.framed.beside .composer .controls > .pick:not(.mode):not(.use), html.framed.beside .composer .ring { display: none; }
+/* Framed, with the home drawn over the chat: the plan button would stand under the home's tiles. */
+html.framed.athome .suggest { display: none !important; }
+/* On a phone (asked by the owner: clean, sharp, one piece). The thread fades out under whatever floats over its top, so
+   text slides away under it and is never seen cut through behind it: the page that floats controls there sets
+   --chat-over-top to their height (agents.mjs, from the frame's "over" message); with none the top 24px fades alone.
+   The box is one pill, 52px tall with a 26px radius: +, the words, the microphone and send in one row. The mode and
+   model pickers sit just over it at the left, and the model's name and the ring at the right, so the pill stays whole.
+   The frame docks the pill above the home indicator and the keyboard; only its shape is set here. */
+/* The reference's messages, on a phone in the frame: the person's on the right in a lighter bubble, Q's on the left in
+   a darker one, each at most 80% of the width, 17px text, 16px side margins. */
+html.framed.phone .thread { padding-left: 16px; padding-right: 16px; }
+html.framed.phone .msg { font-size: 17px; line-height: 1.45; }
+html.framed.phone .msg.user, html.framed.phone .thread > .msg.user { max-width: 80%; margin: 14px 0 14px auto; padding: 9px 14px; border-radius: 20px; background: #3a3a3c; }
+html.framed.phone .msg.user .bubble { background: transparent; }
+html.framed.phone .msg.assistant { width: fit-content; max-width: 80%; margin: 14px auto 14px 0; padding: 9px 14px; border-radius: 18px; background: #262628; }
+html.framed.phone .msg.assistant > p:first-child { margin-top: 0; }
+html.framed.phone .msg.assistant > p:last-child { margin-bottom: 0; }
+/* The time between turns, centred and small; and Q at work as a quiet grey line with its mark, not a bubble, until it
+   has words of its own to show. */
+.turn-time { display: none; }
+html.framed.phone .turn-time { display: block; margin: 18px auto 4px; color: #8e8e93; font-size: 12px; text-align: center; }
+html.framed.phone .msg.assistant:not(:has(p, pre, ul, ol, table, blockquote, .approve)) { padding: 0; background: transparent; }
+/* The page draws its own floating header on a phone (agents.html #phone-head), so the panel's strip of chats is not drawn. */
+html.framed.phone .head { display: none; }
+html.framed.phone .msg.assistant .says { color: #8e8e93; font-size: 15px; }
+html.framed.phone .msg.assistant .thinking { display: flex; align-items: center; gap: 8px; color: #8e8e93; font-size: 15px; }
+html.framed.phone .msg.assistant .thinking::before { content: "Q"; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 10px; background: #f2f2f7; color: #1c1c1e; font-size: 11px; font-weight: 700; }
+html.framed.phone .msg.assistant .says .say { display: flex; align-items: center; gap: 8px; }
+html.framed.phone .msg.assistant .says .say::before { content: "Q"; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 10px; background: #f2f2f7; color: #1c1c1e; font-size: 11px; font-weight: 700; }
+/* An error is Q's bubble on the left with a thin red edge, so the thread stays one language. */
+html.framed.phone .thread > .error { width: fit-content; max-width: 80%; margin: 14px auto 14px 0; padding: 9px 14px; border: 1px solid rgba(255, 69, 58, 0.55); border-radius: 18px; background: #262628; color: inherit; font-size: 17px; line-height: 1.45; }
+html.framed.phone .thread > .error button { margin-top: 8px; }
+html.framed.phone[data-theme="light"] .msg.user { background: #e9e9eb; }
+html.framed.phone[data-theme="light"] .msg.assistant { background: #f2f2f4; }
+/* The phone layout follows the frame's word that this is a phone (the "phone" class), never the width: a narrow
+   desktop window keeps the desktop box. */
+/* Until the page has measured its floating header, the chat reserves a usual header's height under it. */
+html.framed.phone { --chat-over-top: 56px; }
+html.framed.phone .thread {
+  padding-top: calc(var(--chat-over-top) + 16px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
+  mask-image: linear-gradient(to bottom, transparent 0, transparent var(--chat-over-top), #000 calc(var(--chat-over-top) + 24px));
+}
+html.framed.phone .composer, html.framed.phone:not(.beside) .composer, html.framed.phone .app.fresh .composer, html.framed.phone:not(.beside) .app.fresh .composer {
+  grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 4px; row-gap: 0;
+  min-height: 52px; padding: 6px 6px 6px 8px; margin-bottom: 8px; border-radius: 26px; box-sizing: border-box;
+}
+html.framed.phone .composer .chips, html.framed.phone:not(.beside) .composer .chips { grid-column: 1 / -1; grid-row: 1; padding: 2px 6px 4px; }
+html.framed.phone .composer .icon.plus, html.framed.phone:not(.beside) .composer .icon.plus { grid-column: 1; grid-row: 2; width: 36px; height: 36px; }
+html.framed.phone .composer textarea, html.framed.phone .app.fresh textarea, html.framed.phone:not(.beside) .composer textarea, html.framed.phone:not(.beside) .app.fresh textarea {
+  grid-column: 2; grid-row: 2; min-height: 24px; height: 24px; max-height: 120px; margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; scrollbar-width: none; white-space: pre-wrap; text-overflow: ellipsis;
+}
+html.framed.phone .composer .icon.mic, html.framed.phone:not(.beside) .composer .icon.mic { grid-column: 3; grid-row: 2; width: 36px; height: 36px; }
+html.framed.phone .composer .send, html.framed.phone:not(.beside) .composer .send { grid-column: 4; grid-row: 2; width: 36px; height: 36px; border-radius: 18px; }
+html.framed.phone .composer .pick.mode, html.framed.phone:not(.beside) .composer .pick.mode { position: absolute; grid-column: auto; grid-row: auto; left: 10px; right: auto; top: auto; bottom: calc(100% + 6px); }
+html.framed.phone .composer .pick.use, html.framed.phone:not(.beside) .composer .pick.use { position: absolute; grid-column: auto; grid-row: auto; left: 96px; right: auto; top: auto; bottom: calc(100% + 6px); }
+html.framed.phone .composer .controls > .pick:not(.mode):not(.use), html.framed.phone:not(.beside) .composer .controls > .pick:not(.mode):not(.use) { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 36px; top: auto; bottom: calc(100% + 6px); font-size: 13px; }
+/* The context ring and its count are not drawn on a phone: the pill holds only +, the words, the microphone and send. */
+html.framed.phone .composer .ring, html.framed.phone:not(.beside) .composer .ring { display: none !important; }
+html.framed.phone .composer .ring.unused, html.framed.phone:not(.beside) .composer .ring.unused { position: absolute; grid-column: auto; grid-row: auto; left: auto; right: 12px; top: auto; bottom: calc(100% + 9px); }

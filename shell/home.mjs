@@ -361,7 +361,10 @@ function boot() {
       // Inside the app, coming in leads straight to Linux, the machine's own screen over the page (linux-entry.mjs).
       if (!inSession) { linux.leave(); frontApp.leave(); }
       else if (linux.can) linux.enter();
-      else frontApp.enter(justIn);
+      // Someone who has just come in is on their way into Hologram's frame (login.mjs's `enter`): asking the app to
+      // open here would cancel that, since a hologram: link is a navigation too. The hand-over is for someone who
+      // is already in and opens this page again.
+      else if (!justIn) frontApp.enter(false);
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();

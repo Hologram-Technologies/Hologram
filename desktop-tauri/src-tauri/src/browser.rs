@@ -22,18 +22,28 @@
 use crate::Home;
 use crate::browser_model::{browser_judge, Answer, BrowserRequest, Host, Kind, Scheme, Taint, Who};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webview, WebviewBuilder, WebviewUrl};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Runtime, Url, Webview, WebviewBuilder, WebviewUrl};
 
 /// The page agent, a function expression the core calls with one request.
 const AGENT: &str = include_str!("browser_agent.js");
 
+/// The page capture (shell/mirror-capture.js), fixed in the build: put into a tab only when the person switched capture
+/// on for that tab's site (the owner's word: off until then, per site, never in Q's tabs). From its first take() it is
+/// private: nothing a person types is read. It is read by pulling, never pushed: no site gets a way to call Hologram.
+const CAPTURE: &str = include_str!("../../../shell/mirror-capture.js");
+/// The most one capture answer may carry to the page; a larger one is dropped.
+const CAPTURE_MOST: usize = 4 << 20;
+/// How often a tab with capture on is read again.
+const CAPTURE_EVERY: Duration = Duration::from_millis(250);
+
 /// The commands, as build.rs names them to Tauri and capabilities/hologram.json allows them.
 pub const COMMANDS: &[&str] = &[
     "browser_open", "browser_navigate", "browser_show", "browser_hide", "browser_back", "browser_forward", "browser_reload", "browser_close", "browser_snapshot", "browser_act",
+    "browser_capture",
 ];
 
 /// A tab's own profile: every tab shares it, and nothing of Hologram's own page is in it.
@@ -61,6 +71,11 @@ pub struct Tabs {
     #[cfg_attr(not(windows), allow(dead_code))]
     refs: Mutex<HashMap<String, HashMap<String, i64>>>,
     next: Mutex<u64>,
+    /// The tabs Q has navigated: capture is never switched on in them.
+    q: Mutex<HashSet<String>>,
+    /// The tabs with capture on: tab id to the one host it was switched on for, and the switch's number (a new switch
+    /// ends the reader the last one started).
+    captures: Mutex<HashMap<String, (String, u64)>>,
 }
 
 // ---- the labels, the host's one unproved step -------------------------------------------------------------------------
@@ -183,7 +198,13 @@ fn make<R: Runtime>(app: &AppHandle<R>, tabs: &Tabs, id: &str, url: Url) -> Resu
                 _ => PermissionResponse::Deny,
             }
         })
-        .on_page_load(move |webview, payload| tell_page(&loading, &webview, &id2, matches!(payload.event(), PageLoadEvent::Started)))
+        .on_page_load(move |webview, payload| {
+            let started = matches!(payload.event(), PageLoadEvent::Started);
+            if !started {
+                capture_put(&loading, &webview, &id2);
+            }
+            tell_page(&loading, &webview, &id2, started)
+        })
         .on_document_title_changed(move |webview, _title| tell_page(&titled, &webview, &id3, false));
     if cfg!(target_os = "linux") {
         if let Ok(dir) = app.path().app_local_data_dir() {
@@ -205,6 +226,10 @@ fn go<R: Runtime>(app: &AppHandle<R>, tabs: &Tabs, body: &Value, who: Who, grant
         Answer::Allow => {}
         Answer::Ask => return Err(fail("browser.ask", format!("{url}: the person's yes is needed"))),
         _ => return Err(fail("browser.refuse", format!("{url}: not opened"))),
+    }
+    if who == Who::Q {
+        tabs.q.lock().unwrap().insert(id.clone());
+        tabs.captures.lock().unwrap().remove(&id);
     }
     match tab(app, tabs, &id) {
         Ok(webview) => webview.navigate(url.clone()).map_err(|e| fail("browser.tab", e.to_string()))?,
@@ -247,7 +272,7 @@ pub async fn browser_show<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
     let id = id_of(&body)?;
     let shown = tab(&app, &tabs, &id)?;
     let b = body.get("bounds").cloned().unwrap_or(Value::Null);
-    let n = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(0.0).round();
+    let n = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(0.0);
     for (other, label) in tabs.labels.lock().unwrap().iter() {
         if *other != id {
             if let Some(v) = app.get_webview(label) {
@@ -255,10 +280,20 @@ pub async fn browser_show<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
             }
         }
     }
-    let _ = shown.set_position(LogicalPosition::new(n("x"), n("y")));
-    let _ = shown.set_size(LogicalSize::new(n("width").max(1.0), n("height").max(1.0)));
+    // The page's rectangle, in CSS pixels with their fractions, placed on device pixels edge by edge: each edge is
+    // rounded on its own, so a view meets the row above it with no seam and no overlap at 125% or 150%.
+    let scale = shown.window().scale_factor().unwrap_or(1.0);
+    let (left, top, right, bottom) = device_edges(n("x"), n("y"), n("width"), n("height"), scale);
+    let _ = shown.set_position(PhysicalPosition::new(left, top));
+    let _ = shown.set_size(PhysicalSize::new((right - left).max(1) as u32, (bottom - top).max(1) as u32));
     shown.show().map_err(|e| fail("browser.tab", e.to_string()))?;
     Ok(Value::Bool(true))
+}
+
+/// A rectangle in CSS pixels as device-pixel edges (left, top, right, bottom), each rounded on its own.
+fn device_edges(x: f64, y: f64, width: f64, height: f64, scale: f64) -> (i32, i32, i32, i32) {
+    let edge = |v: f64| (v * scale).round() as i32;
+    (edge(x), edge(y), edge(x + width.max(0.0)), edge(y + height.max(0.0)))
 }
 
 #[tauri::command]
@@ -307,7 +342,86 @@ pub async fn browser_close<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, b
     }
     tabs.labels.lock().unwrap().remove(&id);
     tabs.refs.lock().unwrap().remove(&id);
+    tabs.captures.lock().unwrap().remove(&id);
+    tabs.q.lock().unwrap().remove(&id);
     Ok(Value::Bool(true))
+}
+
+// ---- capture: the person's own tab, read as κ pieces, on their word for that site --------------------------------------
+
+fn host_of<R: Runtime>(webview: &Webview<R>) -> Option<String> {
+    webview.url().ok().filter(|u| scheme_of(u) == Scheme::Web).and_then(|u| u.host_str().map(str::to_string))
+}
+
+/// Whether capture is on for this tab at the site it shows now.
+fn capturing<R: Runtime>(app: &AppHandle<R>, webview: &Webview<R>, id: &str) -> Option<u64> {
+    let (host, turn) = app.state::<Tabs>().captures.lock().unwrap().get(id).cloned()?;
+    (host_of(webview).as_deref() == Some(host.as_str())).then_some(turn)
+}
+
+/// Puts the capture into the tab when its page has loaded, if capture is on for this site; then reads it once, which
+/// makes it private before anything is read.
+fn capture_put<R: Runtime>(app: &AppHandle<R>, webview: &Webview<R>, id: &str) {
+    if capturing(app, webview, id).is_some() {
+        let _ = webview.eval(CAPTURE);
+        capture_take(app, webview, id);
+    }
+}
+
+/// Reads what changed and hands it to Hologram's page, as { type: "captured", id, root, changed }.
+fn capture_take<R: Runtime>(app: &AppHandle<R>, webview: &Webview<R>, id: &str) {
+    let (app, id) = (app.clone(), id.to_string());
+    let _ = webview.eval_with_callback("window.__holoCapture && window.__holoCapture.take ? window.__holoCapture.take() : null", move |answer| {
+        // The engine gives the script's value as JSON: a JSON string, or null when nothing changed.
+        if answer.len() > CAPTURE_MOST + 2 {
+            return;
+        }
+        let Ok(Value::String(inner)) = serde_json::from_str::<Value>(&answer) else { return };
+        let Ok(Value::Object(said)) = serde_json::from_str::<Value>(&inner) else { return };
+        tell(&app, json!({ "id": id, "type": "captured", "root": said.get("root").cloned().unwrap_or(Value::Null), "changed": said.get("changed").cloned().unwrap_or(Value::Null) }));
+    });
+}
+
+/// The page switches capture on or off for a tab: on takes the site the tab shows now as the one site, and is refused
+/// for a tab Q has navigated and for anything not on the web.
+#[tauri::command]
+pub async fn browser_capture<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    guarded!(webview, app);
+    let tabs = app.state::<Tabs>();
+    let id = id_of(&body)?;
+    if body.get("on").and_then(Value::as_bool) != Some(true) {
+        tabs.captures.lock().unwrap().remove(&id);
+        return Ok(json!({ "on": false }));
+    }
+    if tabs.q.lock().unwrap().contains(&id) {
+        return Err(fail("browser.refuse", "capture is never on in Q's tabs"));
+    }
+    let view = tab(&app, &tabs, &id)?;
+    let host = host_of(&view).ok_or_else(|| fail("browser.refuse", "capture is only for a web page"))?;
+    let turn = {
+        let mut next = tabs.next.lock().unwrap();
+        *next += 1;
+        *next
+    };
+    tabs.captures.lock().unwrap().insert(id.clone(), (host.clone(), turn));
+    let _ = view.eval(CAPTURE);
+    capture_take(&app, &view, &id);
+    // One reader per switch: it ends when the tab closes, capture is switched off, or switched on again.
+    let reader = app.clone();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(CAPTURE_EVERY);
+            let still = reader.state::<Tabs>().captures.lock().unwrap().get(&id).map(|(_, t)| *t) == Some(turn);
+            let Ok(view) = tab(&reader, &reader.state::<Tabs>(), &id) else { break };
+            if !still {
+                break;
+            }
+            if capturing(&reader, &view, &id) == Some(turn) {
+                capture_take(&reader, &view, &id);
+            }
+        }
+    });
+    Ok(json!({ "on": true, "host": host }))
 }
 
 #[tauri::command]
@@ -362,7 +476,7 @@ const BRIDGE: &str = r#"(() => {
   Object.defineProperty(window, "hologramBrowser", { value: Object.freeze({
     open: ask("open"), navigate: ask("navigate"), show: ask("show"), hide: ask("hide"),
     back: ask("back"), forward: ask("forward"), reload: ask("reload"), close: ask("close"),
-    snapshot: ask("snapshot"), act: ask("act"),
+    snapshot: ask("snapshot"), act: ask("act"), capture: ask("capture"),
     onEvent: (listener) => { heard.add(listener); return () => heard.delete(listener); },
   }) });
 })()"#;
@@ -381,6 +495,20 @@ pub(crate) fn origin_literal(home: &Url) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_view_meets_the_row_above_it_on_device_pixels() {
+        // The frame's address row ends at 76.8 CSS pixels; the site's view starts there. At 125% and 150% the row's
+        // bottom edge and the view's top edge round to the same device pixel, so no seam and no overlap.
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let (_, _, _, row_bottom) = device_edges(0.0, 40.4, 1280.0, 36.4, scale);
+            let (left, top, right, bottom) = device_edges(0.0, 76.8, 1280.0, 643.2, scale);
+            assert_eq!(top, row_bottom, "at {scale}");
+            assert_eq!((left, right), (0, (1280.0 * scale) as i32), "at {scale}");
+            assert_eq!(bottom, ((76.8 + 643.2) * scale).round() as i32, "at {scale}");
+        }
+        assert_eq!(device_edges(10.0, 10.0, -5.0, 0.0, 1.0), (10, 10, 10, 10), "a negative size is none");
+    }
 
     fn url(s: &str) -> Url {
         s.parse().unwrap()
@@ -427,6 +555,14 @@ mod tests {
             }
         }
         assert_eq!(n, 72);
+    }
+
+    #[test]
+    fn the_capture_put_in_a_tab_is_the_shell_s_own_private_reader_and_the_page_can_switch_it() {
+        assert!(CAPTURE.contains("__holoCapture.take = "), "the app's reader is take()");
+        assert!(CAPTURE.contains("from the first take() the capture is private"), "and it is private from the first take()");
+        assert!(COMMANDS.contains(&"browser_capture"));
+        assert!(bridge(&url("hologram://localhost/agents.html")).contains(r#"capture: ask("capture")"#));
     }
 
     #[test]

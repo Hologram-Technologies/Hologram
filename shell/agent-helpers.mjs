@@ -21,7 +21,7 @@ const narrower = (a, b) => RANK.indexOf(a) >= 0 && RANK.indexOf(a) <= RANK.index
  * names) or null; `sessionFor({ name, branch, model, allowed, scope })` makes a helper's agent session; `check(session,
  * paths)` runs the checks a merge needs on the helper's branch and gives true when they pass.
  */
-export function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "write", granted = async () => [], prefer = null, sessionFor, check, roles = ROLES, onChange = () => {}, current = () => null, slots = null }) {
+export function openHelpers({ kernels, store, branch, root = "/workspace", allowed = "write", granted = async () => [], prefer = null, sessionFor, check, roles = ROLES, onChange = () => {}, current = () => null, slots = null, canRun = async () => true }) {
   const helpers = new Map();
   let n = 0;
   const view = (h) => ({ id: h.id, role: h.role.name, model: h.model, goal: h.goal, state: h.state, turns: h.out?.turns ?? h.turns, calls: h.out?.calls?.length ?? h.calls, changed: h.changed ?? [], answer: h.out?.answer ?? null, ms: h.ms ?? null, error: h.error ?? null });
@@ -44,6 +44,8 @@ export function openHelpers({ kernels, store, branch, root = "/workspace", allow
     // Its class is what was asked, within the role's and within what Q holds now (its mode's class); a wider ask is the
     // delegate word's to refuse.
     const within = narrower(cls, role.effect) && narrower(cls, holder);
+    // With no model to run on a helper would never answer: said at once, not after the person waits for it.
+    if (!(await canRun())) refuse("helpers.model", "no model is granted in this holospace, so a helper cannot run: the person chooses one under Keys and models");
     const name = await modelFor(role, model).catch(() => "ungranted");
     const facts = { to: "tab", grant: within && name !== "ungranted" ? "subset" : "wider", expiry: "live", signature: "none", shape: "branch", proof: "unchecked" };
     const said = await ask(kernels, "delegate", { stage: "send", ...facts });

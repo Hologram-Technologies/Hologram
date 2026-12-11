@@ -1082,6 +1082,8 @@ export function accounts(frame, core) {
           remove.addEventListener("click", () =>
             run(async (P) => {
               await keep(P, await P.revokeDevice(await pull(P, held), id));
+              // The device is gone from the id: whatever it was given here (a machine's control list) is taken back too.
+              frame.dispatchEvent(new CustomEvent("deviceremoved", { detail: { device: id }, bubbles: true, composed: true }));
               await listDevices(P);
             }),
           );

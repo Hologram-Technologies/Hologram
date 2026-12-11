@@ -1,5 +1,5 @@
-// inputs blake3:519bee2846d3ca629b89111ab0b2f7d913a51ba3e2bbed4a3d703e1e4a8617f2
-// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:593281cd230f14d5216c9dbeea16b20399be70ed8dad6e174058f2d445dcaa9b\nentry agent-panel.mjs\ndefine {}\nagent-always.mjs\tblake3:49766861a4d73163eef806c34e0f08585e434c8fc8c27e67cdd47db4a19e1d00\nagent-branch.mjs\tblake3:c1dcd2226ca3cc4258b6c2cad29f7dbec24659f5bf046113d6307f3de0e78b86\nagent-bridge.mjs\tblake3:437bfd8b178774ef8d626ad04c9b2340a1e1f1eec43fdaabe1575784fc49b984\nagent-capsule.mjs\tblake3:59a2ef17671c64d26cc4ac2eca453232a2866147baab4a7d304f4a532896e92f\nagent-context.mjs\tblake3:eac192e458d189abf2a2f00fc696a45eda0a69e34095800c5d2b5ce53c7d643b\nagent-embed.mjs\tblake3:c70317ef35343a96aedd892324a20cd6afae8aca464a393b3ebcc0e6e461b1e1\nagent-extend.mjs\tblake3:dab8d8402ddae2367ef9f9f60e9ad72944d16dbfb69c25c5c5813da2eb05b2fe\nagent-grants.mjs\tblake3:0d4b42967847d52572fd581f3b042eb7b31e52ea5db24bbda19e0f4fd3397d17\nagent-graph.mjs\tblake3:22c512a18d8c94da6a183bdf9b07336036a8826b491b125035fe7b5c503d55d8\nagent-index.mjs\tblake3:bd16c5a9194d1b15ae816e9cc44491e1529eb648f9cd231ae6d6bf16483fb3a5\nagent-kernel.mjs\tblake3:8200edb2a9c0dc29f7b450048fa5f4d949729d9ff71d6975d67c593f11df917f\nagent-local-chat.mjs\tblake3:a993bb9b8a1d2b0bf97bc6adbfb9f9bb99bc99ee36ff3a9c3343925387ec5a98\nagent-local.mjs\tblake3:e3b5b2df125d5e06d3004b856e7e29bc02dfa5d366e71f0ec5b2983c5c3f6a6b\nagent-machines.mjs\tblake3:4d2d62fe2ea4edbd7c55f97b455b2a2e82c0a5470a35e625167e9ae53d52244f\nagent-mcp-client.mjs\tblake3:eb0882e328a7359aa146f51752396ac4f9ae38ce95e7f1aa2488e26b08b0b82f\nagent-mcp.mjs\tblake3:8c01b8a59bb175b65f97a526a82378929724c56d2c396d950be794ad1b33671d\nagent-panel.mjs\tblake3:fd9461826fb8da817aad50bd6ff78e43913e13495540bfb947c258c26e2f7cec\nagent-pieces.mjs\tblake3:deece6bb09def5b91cc715f912ee763e1bc10b5edf1c58fa917101f244af5354\nagent-plugins.mjs\tblake3:90089c1f525af0fb3776e28c8dc15c2e5a2fdc5180cb8ff17e9d232118b4f6d6\nagent-prefix.mjs\tblake3:ceda405e40c34fbb04ddc20a7153652297fa70c2b7807e30b87b8f09d73de8bd\nagent-providers.mjs\tblake3:c54ec166a9739dcf8e07f0638ee9fe3b435b56c588e59da98a9e06f9945706be\nagent-register.mjs\tblake3:bc977724388d4c406f71009787f4a597a9fa20215287a38bfa8a3fdadd3d2029\nagent-rules.mjs\tblake3:416219bbbf3d716f53acf5a4c05034bbd5df2ebe9ad38c4cecf3adff11ac3c8e\nagent-search.mjs\tblake3:a103507ec8d94c10374b93c3b07a92db80e015ea63dc7217bbe50b3c579485f6\nagent-secrets.mjs\tblake3:b234e978d332e64f19eb9bed2a4d8712f821b737b9cb9806f17e8b9de1de4efb\nagent-tools.mjs\tblake3:afa3b896205f97c2ba1076c7d29dd8c495e0ca134ae3f3757dc528c76cae3c5d\nbacking.mjs\tblake3:01ea8fe3e4e622e0fef97a6616a90ba8891e81049323fde2793bc25e5182713b\ncluster.mjs\tblake3:5037f9ac6eb6e983f1484d0a4484e9dd7c3952a1056d8a18e1f917e75c85f71d\ndoor.mjs\tblake3:05df4ef6ec5d5171b91f1a25e9c4a6e676d381a13c2299716bd7d3f1dcea6da7\nfleet.mjs\tblake3:5216a7e5a9e4186e9d9924baf7e879ea560b6ffcd6a9ce838a11386cfa5cb2ea\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nkappa-remote.mjs\tblake3:618d3c1969ec5495cabd60ba624d17baa383dd5a89801e40c05ff89d803edf4f\nkappa-scene.mjs\tblake3:465a51cfb27f77b89d595e6fd7a91da03c82932529e0d3597e1ab6ffe9b89082\nknowledge-parse.mjs\tblake3:1697bc6878b347462108a39ab8bcc1fd2f4e0a34dad6927ce1358c4ae9e455d5\nknowledge-pdf.mjs\tblake3:11d416a14a44f611bc22fbcb7c12f405eb0ca09f7df79567c98309e8a9d911d2\nknowledge.mjs\tblake3:0207b7d615b6419eb9e60fbb19c1f153fb165094a3da417f4a705f79d1e1c1ac\nmachine-display.mjs\tblake3:6bacbda640a8697a834da7aaf27888b874abe5819667908c3358edf66749b305\nmachine-driver.mjs\tblake3:66d91379a372a9efbf07d7df3f86af6b248f7fa2c26f35b28ad4e391be57a7e8\nmcp-frame.mjs\tblake3:59d458048c66ed5c5a0df483b11409351e6d51e3710ebef9262b5b585b9123c7\nprism-github.mjs\tblake3:eefa21f3bd9399a4da29441b58f8813dc1ae79b7682ca169d44e1ea3833bcc04\nprism-ipfs.mjs\tblake3:b0ff463069d11e26a0d170e7cedc7402fc98ddff1b8bfe16ce4a57f0e597f9d4\nskill.mjs\tblake3:87cfb12cf70fa57b008f476ea408499366a01293c70057e7993764fece6bd912\nsource-kind.mjs\tblake3:db6824f65739a0a1f9013eb2be206554730886b426d86ad8c29986a689989be1\nstore.mjs\tblake3:80ef430fcfb99e1bf17d9cd92960e503969291f996647ebe107b0ba71020f522\nsurface-render.mjs\tblake3:b107e6e004e8f70977cb78de31e2f11d789dbad6e2f311e21990235684959236\nsurface.mjs\tblake3:02841564df4ab776b203efc0cc12176af5cda9804e8a5fcbe15a0ed0c349522d\ntoolchain-pin.mjs\tblake3:d29d22b7e0f71a1254e7cd32d4dd2915a6dc6eac1f22df3301d545c8d0f23b4e\ntrusted-types.mjs\tblake3:097735a59f0345bd3d312e98543ad4b5e613ea515a5219e01d1f0ad57c9b5b58\nui-surfaces.mjs\tblake3:923f8f4d471307521db54e9587ce6c9cb580f4019c4ec5600b2b01a10b1afdd9\nvectors.mjs\tblake3:75744e271d69a6042097acd93db3546b45048427ac288a92fb56e53b2d50998e\nvectors/wasm.mjs\tblake3:72d5eaee3342f07fcb69311a4f7dc8bfc65198a3437bdc4a5617ac60ad5498e2\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\nvfs.mjs\tblake3:18a8e651329ebbf92058295ae054add79ecfe6da37a202e4a97f932ba3cda5eb\nworkspace.mjs\tblake3:1e583901b8dc1248ac08d289bd2c4e0ef6d1de6049d7e7ae7b2e03c99193b064\n"
+// inputs blake3:c4f6b279cbc9783e74b2f9a03680aa0d11cbed97032cdc2bd90e3c65f17bad8f
+// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:a86d813513e413d60412fbca3758ba7987090fd688a9e32361335cd6fe3bf23d\nentry agent-panel.mjs\ndefine {\"DESK_WORKER_ENTRY\":\"\\\"./desk-worker.bundle.mjs\\\"\"}\nagent-always.mjs\tblake3:49766861a4d73163eef806c34e0f08585e434c8fc8c27e67cdd47db4a19e1d00\nagent-branch.mjs\tblake3:c1dcd2226ca3cc4258b6c2cad29f7dbec24659f5bf046113d6307f3de0e78b86\nagent-bridge.mjs\tblake3:437bfd8b178774ef8d626ad04c9b2340a1e1f1eec43fdaabe1575784fc49b984\nagent-capsule.mjs\tblake3:59a2ef17671c64d26cc4ac2eca453232a2866147baab4a7d304f4a532896e92f\nagent-context.mjs\tblake3:eac192e458d189abf2a2f00fc696a45eda0a69e34095800c5d2b5ce53c7d643b\nagent-embed.mjs\tblake3:c70317ef35343a96aedd892324a20cd6afae8aca464a393b3ebcc0e6e461b1e1\nagent-extend.mjs\tblake3:dab8d8402ddae2367ef9f9f60e9ad72944d16dbfb69c25c5c5813da2eb05b2fe\nagent-grants.mjs\tblake3:0d4b42967847d52572fd581f3b042eb7b31e52ea5db24bbda19e0f4fd3397d17\nagent-graph.mjs\tblake3:22c512a18d8c94da6a183bdf9b07336036a8826b491b125035fe7b5c503d55d8\nagent-index.mjs\tblake3:bd16c5a9194d1b15ae816e9cc44491e1529eb648f9cd231ae6d6bf16483fb3a5\nagent-kernel.mjs\tblake3:8200edb2a9c0dc29f7b450048fa5f4d949729d9ff71d6975d67c593f11df917f\nagent-local-chat.mjs\tblake3:a993bb9b8a1d2b0bf97bc6adbfb9f9bb99bc99ee36ff3a9c3343925387ec5a98\nagent-local.mjs\tblake3:e3b5b2df125d5e06d3004b856e7e29bc02dfa5d366e71f0ec5b2983c5c3f6a6b\nagent-machines.mjs\tblake3:4d2d62fe2ea4edbd7c55f97b455b2a2e82c0a5470a35e625167e9ae53d52244f\nagent-mcp-client.mjs\tblake3:eb0882e328a7359aa146f51752396ac4f9ae38ce95e7f1aa2488e26b08b0b82f\nagent-mcp.mjs\tblake3:bcbfda1aced1ee1b79d5b62afa58cfb17eb5898adf6c82b6a3f84f7246b6c533\nagent-panel.mjs\tblake3:13780c17f3170fecefa3037fcc8eed7cf60850b0d6810c462b6d6da2e539e8bf\nagent-pieces.mjs\tblake3:deece6bb09def5b91cc715f912ee763e1bc10b5edf1c58fa917101f244af5354\nagent-plugins.mjs\tblake3:90089c1f525af0fb3776e28c8dc15c2e5a2fdc5180cb8ff17e9d232118b4f6d6\nagent-prefix.mjs\tblake3:ceda405e40c34fbb04ddc20a7153652297fa70c2b7807e30b87b8f09d73de8bd\nagent-providers.mjs\tblake3:c54ec166a9739dcf8e07f0638ee9fe3b435b56c588e59da98a9e06f9945706be\nagent-register.mjs\tblake3:bc977724388d4c406f71009787f4a597a9fa20215287a38bfa8a3fdadd3d2029\nagent-rules.mjs\tblake3:416219bbbf3d716f53acf5a4c05034bbd5df2ebe9ad38c4cecf3adff11ac3c8e\nagent-search.mjs\tblake3:a103507ec8d94c10374b93c3b07a92db80e015ea63dc7217bbe50b3c579485f6\nagent-secrets.mjs\tblake3:b234e978d332e64f19eb9bed2a4d8712f821b737b9cb9806f17e8b9de1de4efb\nagent-tools.mjs\tblake3:f1d934e2db3463b407ce6e10e7ae70341ec2ea8962039b15448dccca1671838d\nbacking.mjs\tblake3:01ea8fe3e4e622e0fef97a6616a90ba8891e81049323fde2793bc25e5182713b\ncluster.mjs\tblake3:5037f9ac6eb6e983f1484d0a4484e9dd7c3952a1056d8a18e1f917e75c85f71d\ndesk-kernel.mjs\tblake3:db08eb341635a86c80934ac8fe16ed64b4537ac1f06bd11443f26cdcbc32c266\ndoor.mjs\tblake3:05df4ef6ec5d5171b91f1a25e9c4a6e676d381a13c2299716bd7d3f1dcea6da7\nfleet.mjs\tblake3:5216a7e5a9e4186e9d9924baf7e879ea560b6ffcd6a9ce838a11386cfa5cb2ea\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nkappa-remote.mjs\tblake3:618d3c1969ec5495cabd60ba624d17baa383dd5a89801e40c05ff89d803edf4f\nkappa-scene.mjs\tblake3:465a51cfb27f77b89d595e6fd7a91da03c82932529e0d3597e1ab6ffe9b89082\nkernel.mjs\tblake3:88349c69d400cc4db43b3777a051876fb0aaf7745f8a9e563669ccf97fa9f425\nknowledge-parse.mjs\tblake3:1697bc6878b347462108a39ab8bcc1fd2f4e0a34dad6927ce1358c4ae9e455d5\nknowledge-pdf.mjs\tblake3:11d416a14a44f611bc22fbcb7c12f405eb0ca09f7df79567c98309e8a9d911d2\nknowledge.mjs\tblake3:0207b7d615b6419eb9e60fbb19c1f153fb165094a3da417f4a705f79d1e1c1ac\nmachine-display.mjs\tblake3:6bacbda640a8697a834da7aaf27888b874abe5819667908c3358edf66749b305\nmachine-driver.mjs\tblake3:66d91379a372a9efbf07d7df3f86af6b248f7fa2c26f35b28ad4e391be57a7e8\nmcp-frame.mjs\tblake3:59d458048c66ed5c5a0df483b11409351e6d51e3710ebef9262b5b585b9123c7\nprism-github.mjs\tblake3:eefa21f3bd9399a4da29441b58f8813dc1ae79b7682ca169d44e1ea3833bcc04\nprism-ipfs.mjs\tblake3:b0ff463069d11e26a0d170e7cedc7402fc98ddff1b8bfe16ce4a57f0e597f9d4\nskill.mjs\tblake3:87cfb12cf70fa57b008f476ea408499366a01293c70057e7993764fece6bd912\nsource-kind.mjs\tblake3:db6824f65739a0a1f9013eb2be206554730886b426d86ad8c29986a689989be1\nstore.mjs\tblake3:80ef430fcfb99e1bf17d9cd92960e503969291f996647ebe107b0ba71020f522\nsurface-render.mjs\tblake3:b107e6e004e8f70977cb78de31e2f11d789dbad6e2f311e21990235684959236\nsurface.mjs\tblake3:02841564df4ab776b203efc0cc12176af5cda9804e8a5fcbe15a0ed0c349522d\ntoolchain-pin.mjs\tblake3:d29d22b7e0f71a1254e7cd32d4dd2915a6dc6eac1f22df3301d545c8d0f23b4e\ntrusted-types.mjs\tblake3:097735a59f0345bd3d312e98543ad4b5e613ea515a5219e01d1f0ad57c9b5b58\nui-surfaces.mjs\tblake3:b4f9249832589a528dcf52b2b6baefbc3f6a36d33f355fb3d4ca9d19350551ca\nvectors.mjs\tblake3:75744e271d69a6042097acd93db3546b45048427ac288a92fb56e53b2d50998e\nvectors/wasm.mjs\tblake3:72d5eaee3342f07fcb69311a4f7dc8bfc65198a3437bdc4a5617ac60ad5498e2\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/journey/proof-cache.mjs\tblake3:9cbf1d8eddb0f7a6132b93d509283dda21036f83f7dd08747f3c760aef07e021\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\nvfs.mjs\tblake3:18a8e651329ebbf92058295ae054add79ecfe6da37a202e4a97f932ba3cda5eb\nworkspace.mjs\tblake3:1e583901b8dc1248ac08d289bd2c4e0ef6d1de6049d7e7ae7b2e03c99193b064\n"
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __esm = (fn, res) => function __init() {
@@ -466,7 +466,7 @@ function sha256HexSync2(bytes) {
   if (!usesWasm("sha256") || !isBytes(bytes) || bytes.length < SMALL) return sha256HexSync(bytes);
   return toHex(digestIn("sha256", bytes));
 }
-var SMALL, wasm, chosen, FIRST, pinned, bytesOf, isBytes, ready, usesWasm, blake3Hex, kappa;
+var SMALL, wasm, chosen, FIRST, pinned, bytesOf, isBytes, ready, usesWasm, readyWithin, blake3Hex, kappa;
 var init_hash = __esm({
   "hash.mjs"() {
     init_blake3();
@@ -509,15 +509,52 @@ var init_hash = __esm({
       }
     })();
     usesWasm = (digest) => wasm !== null && chosen[digest] === "wasm";
+    readyWithin = (ms) => FIRST === "js" ? Promise.resolve() : Promise.race([ready, new Promise((settle) => setTimeout(settle, ms))]);
     blake3Hex = (bytes) => toHex(blake32(bytes));
     kappa = (bytes) => `blake3:${blake3Hex(bytes)}`;
   }
 });
 
 // trusted-types.mjs
-var HELD;
+var trusted_types_exports = {};
+__export(trusted_types_exports, {
+  POLICY: () => POLICY,
+  checkScriptURL: () => checkScriptURL,
+  scriptURL: () => scriptURL
+});
+function checkScriptURL(input) {
+  const here2 = globalThis.location?.href;
+  let url;
+  try {
+    url = new URL(String(input), here2);
+  } catch {
+    throw new TypeError(`${String(input).slice(0, 200)} is not an address`);
+  }
+  const origin = globalThis.location?.origin;
+  if (origin === void 0 || origin === "null" || url.origin !== origin || !["http:", "https:", "blob:"].includes(url.protocol)) {
+    throw new TypeError(`${url.href.slice(0, 200)} is not a script of this origin, so it is not started`);
+  }
+  return url.href;
+}
+function policy() {
+  if (Object.hasOwn(globalThis, HELD)) return globalThis[HELD];
+  let made = null;
+  try {
+    made = globalThis.trustedTypes?.createPolicy?.(POLICY, { createScriptURL: checkScriptURL }) ?? null;
+  } catch {
+    made = null;
+  }
+  Object.defineProperty(globalThis, HELD, { value: made });
+  return made;
+}
+function scriptURL(input) {
+  const made = policy();
+  return made ? made.createScriptURL(String(input instanceof URL ? input.href : input)) : checkScriptURL(input);
+}
+var POLICY, HELD;
 var init_trusted_types = __esm({
   "trusted-types.mjs"() {
+    POLICY = "holospace";
     HELD = Symbol.for("holospace.trusted-types");
   }
 });
@@ -1035,10 +1072,10 @@ function errorFromVerdict(verdict, ranks) {
   const minimum = ranks[verdict.policy.minimum];
   const damaged = verdict.reasons.find((r) => r.check === "holo.integrity");
   if (damaged) return errorForReason(damaged, verdict);
-  const pinned3 = verdict.reasons.find((r) => r.withholds === null && r.check !== "policy.level");
+  const pinned4 = verdict.reasons.find((r) => r.withholds === null && r.check !== "policy.level");
   const outside = verdict.reasons.find((r) => r.check === "world.capabilities");
   const blocking = verdict.reasons.find((r) => r.withholds && ranks[r.withholds] <= minimum);
-  const reason = pinned3 ?? outside ?? blocking ?? verdict.reasons.find((r) => r.check !== "policy.level") ?? verdict.reasons[0];
+  const reason = pinned4 ?? outside ?? blocking ?? verdict.reasons.find((r) => r.check !== "policy.level") ?? verdict.reasons[0];
   return errorForReason(reason, verdict);
 }
 function exitCodeFor(error) {
@@ -1588,7 +1625,7 @@ function parseArchiveOnce(source, options = {}) {
 function parseArchiveV5(bytes, snapshotSha256) {
   const { format, objects, sealed, seal, preimage, label } = layout(bytes);
   const objectLabels = /* @__PURE__ */ new Map();
-  const kappa3 = (index) => {
+  const kappa4 = (index) => {
     if (!objectLabels.has(index)) objectLabels.set(index, labelOf2(format, objects[index].bytes));
     return objectLabels.get(index);
   };
@@ -1625,7 +1662,7 @@ function parseArchiveV5(bytes, snapshotSha256) {
   if (holoManifest?.schema !== MANIFEST_SCHEMA[format]) fail("archive.manifest", `the manifest schema is ${JSON.stringify(holoManifest?.schema)}, expected ${MANIFEST_SCHEMA[format]}`);
   const layer = (kind) => Array.isArray(holoManifest.layers) ? holoManifest.layers.find((l) => l.kind === kind) : void 0;
   const labels = [holoManifest.requires, layer("wasm")?.kappa, layer("view")?.kappa];
-  const blobs = [3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ label: kappa3(index), content: objects[index].bytes, section: index }));
+  const blobs = [3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ label: kappa4(index), content: objects[index].bytes, section: index }));
   const extensions = [
     { name: MODEL_EXTENSION, payload: objects[2].bytes, text: text(objects[2].bytes, "the provenance object"), section: 2 }
   ];
@@ -1635,7 +1672,7 @@ function parseArchiveV5(bytes, snapshotSha256) {
   }
   const metadataText = text(objects[1].bytes, "the source manifest");
   const listed = Array.isArray(holoManifest.objects) ? holoManifest.objects : [];
-  const expected = [1, 3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ role: roles[index], kappa: kappa3(index), length: objects[index].length }));
+  const expected = [1, 3, 4, 5, 6, ...optional.map((_, i) => ROLES_V5.length + i)].map((index) => ({ role: roles[index], kappa: kappa4(index), length: objects[index].length }));
   const labelMismatches = expected.filter((row2, i) => listed[i]?.role !== row2.role || listed[i]?.kappa !== row2.kappa || listed[i]?.length !== row2.length).map((row2) => ({ section: roles.indexOf(row2.role), label: listed.find((l) => l.role === row2.role)?.kappa ?? null, actual: row2.kappa }));
   if (listed.length !== expected.length) labelMismatches.push({ section: null, label: null, actual: null });
   const fingerprint2 = hexOf(seal);
@@ -1687,6 +1724,29 @@ function optionalProblemOf(optional, objects, metadataText, snapshotSha256 = sha
     }
   }
   return null;
+}
+async function parseArchiveAsync(source) {
+  const bytes = asBytes(source);
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle || !isUorc(bytes)) return parseArchive(bytes);
+  let pending = null;
+  const parsed = parseArchive(bytes, {
+    snapshotSha256: (snapshot) => {
+      pending = subtle.digest("SHA-256", snapshot).then((digest) => hexOf(new Uint8Array(digest)));
+      return null;
+    }
+  });
+  if (pending !== null) {
+    const digest = await pending;
+    let row2;
+    try {
+      row2 = JSON.parse(parsed.metadata.text)?.files?.find((file) => file.kind === SNAPSHOT_SOURCE_KIND);
+    } catch {
+      row2 = void 0;
+    }
+    if (row2 && row2.sha256 !== digest) parsed.optionalProblem = SNAPSHOT_MISMATCH;
+  }
+  return parsed;
 }
 function blake3HexOf(bytes) {
   let s = "";
@@ -2914,7 +2974,7 @@ var init_verify = __esm({
          */
         UNSIGNED: freeze3({ SIGNATURE: "" })
       });
-      const POLICY2 = freeze3({
+      const POLICY3 = freeze3({
         INPUT: "prism/policy-input/1",
         INPUT_SCHEMA: "schemas/policy/policy-input-v1.schema.json",
         LANGUAGE: "rego",
@@ -2944,7 +3004,7 @@ var init_verify = __esm({
         "EVALUATOR_SOURCE_MANIFEST": "schemas/holo/evaluator-source-manifest.schema.json",
         "APPLICATION_DIRECTORY": "schemas/holo/application-directory.schema.json"
       });
-      return Object.freeze({ FORMAT_REVISION: FORMAT_REVISION3, MAGIC: MAGIC5, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, SECTION_COUNT: SECTION_COUNT2, BODY_OFFSET: BODY_OFFSET2, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_KIND: SECTION_KIND2, SECTION_ORDER: SECTION_ORDER2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, CORE_WASM: CORE_WASM2, CORE_WASM_SESSION: CORE_WASM_SESSION2, CORE_WASM_CHECKPOINT: CORE_WASM_CHECKPOINT2, WORLDS: WORLDS2, HOLOVIEW: HOLOVIEW2, ATTESTATION: ATTESTATION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2, OCI: OCI2, FORMAT_REVISIONS: FORMAT_REVISIONS3, HOLO_V5: HOLO_V52, HOLO_V6: HOLO_V62, PROVENANCE: PROVENANCE2, POLICY: POLICY2, ASSURANCE: ASSURANCE3, SCHEMAS, HOLO_SCHEMAS });
+      return Object.freeze({ FORMAT_REVISION: FORMAT_REVISION3, MAGIC: MAGIC5, PHYSICAL_VERSION: PHYSICAL_VERSION2, FLAGS: FLAGS2, HEADER_LENGTH: HEADER_LENGTH3, TABLE_ENTRY_LENGTH: TABLE_ENTRY_LENGTH3, SECTION_COUNT: SECTION_COUNT2, BODY_OFFSET: BODY_OFFSET2, FOOTER_LENGTH: FOOTER_LENGTH3, SECTION_KIND: SECTION_KIND2, SECTION_ORDER: SECTION_ORDER2, LABEL_PREFIX: LABEL_PREFIX2, LABEL_LENGTH: LABEL_LENGTH3, APP_MANIFEST: APP_MANIFEST2, CAPABILITY_SET: CAPABILITY_SET2, EXTENSION: EXTENSION2, CORE_WASM: CORE_WASM2, CORE_WASM_SESSION: CORE_WASM_SESSION2, CORE_WASM_CHECKPOINT: CORE_WASM_CHECKPOINT2, WORLDS: WORLDS2, HOLOVIEW: HOLOVIEW2, ATTESTATION: ATTESTATION2, ATTESTATION_BUNDLE: ATTESTATION_BUNDLE2, OCI: OCI2, FORMAT_REVISIONS: FORMAT_REVISIONS3, HOLO_V5: HOLO_V52, HOLO_V6: HOLO_V62, PROVENANCE: PROVENANCE2, POLICY: POLICY3, ASSURANCE: ASSURANCE3, SCHEMAS, HOLO_SCHEMAS });
     })();
     __vendor_blake3 = (() => {
       const IV2 = new Uint32Array([
@@ -3210,10 +3270,10 @@ var init_verify = __esm({
       function blake3Hex2(bytes) {
         return toHex3(blake33(bytes));
       }
-      function kappa3(bytes) {
+      function kappa4(bytes) {
         return `blake3:${blake3Hex2(bytes)}`;
       }
-      return Object.freeze({ Blake3: Blake32, blake3: blake33, toHex: toHex3, blake3Hex: blake3Hex2, kappa: kappa3 });
+      return Object.freeze({ Blake3: Blake32, blake3: blake33, toHex: toHex3, blake3Hex: blake3Hex2, kappa: kappa4 });
     })();
     __vendor_json_schema = (() => {
       const ANNOTATIONS = /* @__PURE__ */ new Set(["$schema", "$id", "$comment", "title", "description", "format", "$defs"]);
@@ -3572,7 +3632,7 @@ var init_verify = __esm({
         for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i];
         return a.length < b.length;
       }
-      const kappa3 = (value) => value.length === LABEL_LENGTH3 && startsWith(value, ascii(LABEL_PREFIX2)) && [...value.subarray(LABEL_PREFIX2.length)].every((b) => HEX_DIGIT.test(String.fromCharCode(b)));
+      const kappa4 = (value) => value.length === LABEL_LENGTH3 && startsWith(value, ascii(LABEL_PREFIX2)) && [...value.subarray(LABEL_PREFIX2.length)].every((b) => HEX_DIGIT.test(String.fromCharCode(b)));
       const text = (value) => String.fromCharCode(...value);
       function wireProblem(bytes, rows) {
         const count = rows.length;
@@ -3595,11 +3655,11 @@ var init_verify = __esm({
           const at2 = APP_MANIFEST2.PREFIX_LENGTH + i * LABEL_LENGTH3;
           return { role, label: manifest.subarray(at2, at2 + LABEL_LENGTH3) };
         });
-        const malformed = references.find((r) => !kappa3(r.label));
+        const malformed = references.find((r) => !kappa4(r.label));
         if (malformed) return `the application manifest's ${malformed.role} reference is not a blake3 label`;
         const blobs = rows.filter((row2) => row2.kind === SECTION_KIND2.CONTENT_BLOB).map(payload);
         for (const [i, blob] of blobs.entries()) {
-          if (!kappa3(blob.subarray(0, LABEL_LENGTH3))) return `content blob ${i} does not start with a blake3 label`;
+          if (!kappa4(blob.subarray(0, LABEL_LENGTH3))) return `content blob ${i} does not start with a blake3 label`;
           if (i > 0 && !less(blobs[i - 1].subarray(0, LABEL_LENGTH3), blob.subarray(0, LABEL_LENGTH3))) {
             return `content blob ${i} (${text(blob.subarray(0, LABEL_LENGTH3))}) is not after ${text(blobs[i - 1].subarray(0, LABEL_LENGTH3))}: blobs are in ascending label order`;
           }
@@ -3680,7 +3740,7 @@ var init_verify = __esm({
           if (!isSourcePath2(file.path)) return `sources file ${JSON.stringify(file.path)} is not a file that decides the model`;
           if (i > 0 && compareBytes2(index.files[i - 1].path, file.path) >= 0) return "the sources paths are not unique and sorted by their bytes";
           const content = nested.objects[i + 1].bytes;
-          if (file.kappa !== kappa3(content, 6) || file.length !== content.length) return `sources file ${file.path} is not the bytes the index names`;
+          if (file.kappa !== kappa4(content, 6) || file.length !== content.length) return `sources file ${file.path} is not the bytes the index names`;
         }
         return null;
       }
@@ -3690,7 +3750,7 @@ var init_verify = __esm({
       const TAG2 = Uint8Array.from("UORC-SHA256-CHAIN-v1\0", (c) => c.charCodeAt(0));
       const utf83 = new TextDecoder("utf-8", { fatal: true });
       const isUorc2 = (bytes) => bytes.length >= 4 && bytes[0] === 85 && bytes[1] === 79 && bytes[2] === 82 && bytes[3] === 67;
-      const kappa3 = (bytes, version = 5) => `${FORMATS[version].prefix}${FORMATS[version].hash(bytes)}`;
+      const kappa4 = (bytes, version = 5) => `${FORMATS[version].prefix}${FORMATS[version].hash(bytes)}`;
       function versionOf(bytes) {
         if (bytes.length < 6 || bytes[4] !== 2) return null;
         if (bytes[5] === 1) return 5;
@@ -3726,31 +3786,31 @@ var init_verify = __esm({
         }
       }
       function readArchive(bytes, budget = BUDGET) {
-        const refuse9 = (problem, check = "archive.table") => ({ problem, check });
+        const refuse10 = (problem, check = "archive.table") => ({ problem, check });
         const version = versionOf(bytes);
-        if (version === null) return refuse9("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
-        if (bytes.length < 8 + SEAL_LENGTH2) return refuse9("the UORC archive is truncated");
+        if (version === null) return refuse10("a holo v5 or v6 file is a UORC archive (format 2, profile 1 or 2)", "archive.version");
+        if (bytes.length < 8 + SEAL_LENGTH2) return refuse10("the UORC archive is truncated");
         const preimage = bytes.subarray(0, bytes.length - SEAL_LENGTH2);
         const seal = Array.from(bytes.subarray(bytes.length - SEAL_LENGTH2), (b) => b.toString(16).padStart(2, "0")).join("");
-        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse9("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
+        if (preimage[6] !== 0 || preimage[7] !== 0) return refuse10("a holo is a self-contained archive whose objects are stored raw", "archive.flags");
         let read = readUleb2(preimage, 8);
-        if (!read) return refuse9("the object count is not a ULEB128");
+        if (!read) return refuse10("the object count is not a ULEB128");
         const [count] = read;
-        if (count === 0 || count > budget.objects) return refuse9(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
+        if (count === 0 || count > budget.objects) return refuse10(`the archive declares ${count} objects; a holo holds 1 to ${budget.objects}`);
         let at2 = read[1];
         const lengths = [];
         let total = 0;
         for (let i = 0; i < count; i++) {
           read = readUleb2(preimage, at2);
-          if (!read) return refuse9("an object length is not a ULEB128");
+          if (!read) return refuse10("an object length is not a ULEB128");
           total += read[0];
-          if (total > budget.bytes) return refuse9("the archive exceeds the decode budget");
+          if (total > budget.bytes) return refuse10("the archive exceeds the decode budget");
           lengths.push(read[0]);
           at2 = read[1];
         }
         read = readUleb2(preimage, at2);
-        if (!read) return refuse9("the body length is not a ULEB128");
-        if (read[0] !== total || preimage.length - read[1] !== total) return refuse9("the body length disagrees with the objects, or the archive has trailing bytes");
+        if (!read) return refuse10("the body length is not a ULEB128");
+        if (read[0] !== total || preimage.length - read[1] !== total) return refuse10("the body length disagrees with the objects, or the archive has trailing bytes");
         let offset = read[1];
         const objects = lengths.map((length, index) => {
           const object = { index, offset, length, bytes: preimage.subarray(offset, offset + length) };
@@ -3792,7 +3852,7 @@ var init_verify = __esm({
         const total = kept.reduce((n, object) => n + object.length, 0);
         const preimage = concat2([bytes.subarray(0, 8), uleb2(kept.length), ...kept.map((object) => uleb2(object.length)), uleb2(total), ...kept]);
         const seal = fromHex3(version === 6 ? blake3Hex2(preimage) : chainHex(preimage));
-        return { bytes: concat2([preimage, seal]), holo: kappa3(bytes, version) };
+        return { bytes: concat2([preimage, seal]), holo: kappa4(bytes, version) };
       }
       function canonical2(value) {
         if (Array.isArray(value)) return `[${value.map(canonical2).join(",")}]`;
@@ -3839,7 +3899,7 @@ var init_verify = __esm({
         add("archive", "archive.table", true, `${archive.objects.length} objects, contiguous, ending at the seal`);
         facts.structure.ok = true;
         facts.footer = { stored: archive.seal, computed: archive.sealed ? archive.seal : null, matches: archive.sealed };
-        facts.fingerprint = kappa3(bytes, version);
+        facts.fingerprint = kappa4(bytes, version);
         add(
           "archive",
           "archive.footer",
@@ -3855,7 +3915,7 @@ var init_verify = __esm({
           const role = roleAt(object.index);
           const section = { index: object.index, kind: null, kindName: role, role, offset: object.offset, length: object.length, payload: object.bytes };
           if (contentRoles.has(object.index)) {
-            section.label = kappa3(object.bytes, version);
+            section.label = kappa4(object.bytes, version);
             section.content = object.bytes;
             section.digests = version === 6 ? { sha256: sha256Hex2(object.bytes), blake3: section.label.slice(format.prefix.length) } : { sha256: section.label.slice(format.prefix.length) };
             section.labelMatches = true;
@@ -3863,7 +3923,7 @@ var init_verify = __esm({
           return section;
         });
         const at2 = (index) => known ? facts.sections[index] : void 0;
-        const labelOf3 = (index) => at2(index)?.label ?? (at2(index) ? kappa3(at2(index).payload, version) : void 0);
+        const labelOf3 = (index) => at2(index)?.label ?? (at2(index) ? kappa4(at2(index).payload, version) : void 0);
         {
           const problems = [];
           const decoded = at2(0) ? decode(at2(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
@@ -4007,7 +4067,7 @@ var init_verify = __esm({
         checks.sort((a, b) => context.order.indexOf(a.id) - context.order.indexOf(b.id));
         return { checks, facts };
       }
-      return Object.freeze({ MANIFEST_SCHEMA: MANIFEST_SCHEMA2, PROVENANCE_SCHEMA: PROVENANCE_SCHEMA3, ROLES: ROLES2, ROLE_ATTESTATIONS: ROLE_ATTESTATIONS2, OPTIONAL_ROLES, isSourcePath: isSourcePath2, sourcesProblem, isUorc: isUorc2, kappa: kappa3, versionOf, chainHex, readArchive, withoutRecords, analyzeV5 });
+      return Object.freeze({ MANIFEST_SCHEMA: MANIFEST_SCHEMA2, PROVENANCE_SCHEMA: PROVENANCE_SCHEMA3, ROLES: ROLES2, ROLE_ATTESTATIONS: ROLE_ATTESTATIONS2, OPTIONAL_ROLES, isSourcePath: isSourcePath2, sourcesProblem, isUorc: isUorc2, kappa: kappa4, versionOf, chainHex, readArchive, withoutRecords, analyzeV5 });
     })();
     __asn1 = (() => {
       class DerError extends Error {
@@ -4764,10 +4824,10 @@ var init_verify = __esm({
       function reason(check, message) {
         return { check, code: PROOF_CODES[check], withholds: "P2", message };
       }
-      function withinPolicy({ policy: policy2, observed }) {
-        const allowed = new Set(policy2.axioms);
-        if (policy2.kind === "none") return observed.length === 0;
-        if (policy2.kind === "allow") return observed.every((a) => allowed.has(a));
+      function withinPolicy({ policy: policy3, observed }) {
+        const allowed = new Set(policy3.axioms);
+        if (policy3.kind === "none") return observed.length === 0;
+        if (policy3.kind === "allow") return observed.every((a) => allowed.has(a));
         return observed.length === allowed.size && observed.every((a) => allowed.has(a));
       }
       function checkProofStatement(statement, holo, envelope) {
@@ -5161,7 +5221,7 @@ var init_verify = __esm({
         let i = 0;
         let line = 1;
         let lineStart = 0;
-        const here = () => ({ line, column: i - lineStart + 1 });
+        const here2 = () => ({ line, column: i - lineStart + 1 });
         const push = (type, value, position, length) => {
           tokens.push({ type, value, ...position });
           i += length;
@@ -5169,7 +5229,7 @@ var init_verify = __esm({
         while (i < source.length) {
           const c = source[i];
           if (c === "\n") {
-            if (tokens.at(-1)?.type !== "newline") tokens.push({ type: "newline", ...here() });
+            if (tokens.at(-1)?.type !== "newline") tokens.push({ type: "newline", ...here2() });
             i++;
             line++;
             lineStart = i;
@@ -5178,7 +5238,7 @@ var init_verify = __esm({
           } else if (c === "#") {
             while (i < source.length && source[i] !== "\n") i++;
           } else if (c === '"') {
-            const position = here();
+            const position = here2();
             let end = i + 1;
             while (end < source.length && source[end] !== '"' && source[end] !== "\n") end += source[end] === "\\" ? 2 : 1;
             if (source[end] !== '"') throw parseError(position, "a string is not closed on its line");
@@ -5190,7 +5250,7 @@ var init_verify = __esm({
             }
             push("string", value, position, end + 1 - i);
           } else if (c === "`") {
-            const position = here();
+            const position = here2();
             const end = source.indexOf("`", i + 1);
             if (end < 0) throw parseError(position, "a raw string is not closed");
             const text = source.slice(i + 1, end);
@@ -5203,21 +5263,21 @@ var init_verify = __esm({
           } else if (/[0-9]/.test(c) || c === "-" && /[0-9]/.test(source[i + 1] ?? "")) {
             NUMBER.lastIndex = i;
             const text = NUMBER.exec(source)[0];
-            push("number", Number(text), here(), text.length);
+            push("number", Number(text), here2(), text.length);
           } else if (/[A-Za-z_]/.test(c)) {
             IDENTIFIER.lastIndex = i;
             const text = IDENTIFIER.exec(source)[0];
-            push("identifier", text, here(), text.length);
+            push("identifier", text, here2(), text.length);
           } else {
             const mark = PUNCTUATION.find((p) => source.startsWith(p, i));
             if (!mark) {
-              if ("+-*/%&".includes(c)) throw parseError(here(), `the operator ${c} is outside the subset this evaluator accepts`);
-              throw parseError(here(), `unexpected character ${JSON.stringify(c)}`);
+              if ("+-*/%&".includes(c)) throw parseError(here2(), `the operator ${c} is outside the subset this evaluator accepts`);
+              throw parseError(here2(), `unexpected character ${JSON.stringify(c)}`);
             }
-            push("punctuation", mark, here(), mark.length);
+            push("punctuation", mark, here2(), mark.length);
           }
         }
-        tokens.push({ type: "end", ...here() });
+        tokens.push({ type: "end", ...here2() });
         return tokens;
       }
       class Parser {
@@ -6660,9 +6720,9 @@ var init_verify = __esm({
           throw error;
         }
       }
-      function evaluatePolicy2(policy2, input) {
+      function evaluatePolicy2(policy3, input) {
         try {
-          return policies.decide(policy2, input);
+          return policies.decide(policy3, input);
         } catch (error) {
           if (error instanceof RegoError) throw new VerifyError2("policy.evaluation", `the policy cannot be evaluated: ${error.message}`);
           throw error;
@@ -6678,22 +6738,22 @@ var init_verify = __esm({
         if (typeof name !== "string" || name.length < 1 || name.length > 1024) throw new VerifyError2("policy.invalid", "policy.name must be a string of 1 to 1024 characters");
         return name;
       }
-      function checkPolicy(policy2) {
+      function checkPolicy(policy3) {
         const { LEVELS, DEFAULT_POLICY } = ASSURANCE3;
-        if (policy2 === void 0 || policy2 === null) return { name: DEFAULT_POLICY, program: policies.shippedPolicy(DEFAULT_POLICY), minimum: null, digests: {}, world: void 0, capabilities: null, effects: null, require: [] };
-        if (typeof policy2 !== "object") throw new VerifyError2("policy.invalid", "the policy must be an object");
-        for (const key of Object.keys(policy2)) {
+        if (policy3 === void 0 || policy3 === null) return { name: DEFAULT_POLICY, program: policies.shippedPolicy(DEFAULT_POLICY), minimum: null, digests: {}, world: void 0, capabilities: null, effects: null, require: [] };
+        if (typeof policy3 !== "object") throw new VerifyError2("policy.invalid", "the policy must be an object");
+        for (const key of Object.keys(policy3)) {
           if (!["name", "rego", "minimum", "digests", "world", "capabilities", "effects", "replay", "statements", "require"].includes(key)) throw new VerifyError2("policy.invalid", `unknown policy member ${key}; expected name, rego, minimum, digests, world, capabilities, effects or require`);
         }
-        if (policy2.rego !== void 0) {
-          const other = Object.keys(policy2).find((key) => !["name", "rego", "capabilities", "replay", "statements"].includes(key));
+        if (policy3.rego !== void 0) {
+          const other = Object.keys(policy3).find((key) => !["name", "rego", "capabilities", "replay", "statements"].includes(key));
           if (other) throw new VerifyError2("policy.invalid", `policy.${other} cannot be given with policy.rego; a Rego policy states it itself`);
-          return { name: checkName(policy2.name ?? "policy"), program: parsePolicy2(policy2.rego), minimum: null, digests: {}, world: void 0, capabilities: checkCapabilities(policy2.capabilities), effects: null, replay: policy2.replay, statements: policy2.statements, require: checkRequire(policy2.require) };
+          return { name: checkName(policy3.name ?? "policy"), program: parsePolicy2(policy3.rego), minimum: null, digests: {}, world: void 0, capabilities: checkCapabilities(policy3.capabilities), effects: null, replay: policy3.replay, statements: policy3.statements, require: checkRequire(policy3.require) };
         }
-        const name = checkName(policy2.name ?? DEFAULT_POLICY);
-        const minimum = policy2.minimum ?? null;
+        const name = checkName(policy3.name ?? DEFAULT_POLICY);
+        const minimum = policy3.minimum ?? null;
         if (minimum !== null && !LEVELS.includes(minimum)) throw new VerifyError2("policy.invalid", `policy.minimum ${JSON.stringify(minimum)} is not one of ${LEVELS.join(", ")}`);
-        const digests = policy2.digests ?? {};
+        const digests = policy3.digests ?? {};
         if (typeof digests !== "object") throw new VerifyError2("policy.invalid", "policy.digests must be an object");
         for (const [target, set] of Object.entries(digests)) {
           if (!DIGEST_TARGETS.includes(target)) throw new VerifyError2("policy.invalid", `policy.digests.${target} is not one of ${DIGEST_TARGETS.join(", ")}`);
@@ -6704,13 +6764,13 @@ var init_verify = __esm({
             if (!HEX643.test(set[algorithm])) throw new VerifyError2("policy.invalid", `policy.digests.${target}.${algorithm} is not 64 lowercase hex characters`);
           }
         }
-        const capabilities = checkCapabilities(policy2.capabilities);
-        const effects = policy2.effects ?? null;
+        const capabilities = checkCapabilities(policy3.capabilities);
+        const effects = policy3.effects ?? null;
         if (effects !== null) {
           if (!Array.isArray(effects) || effects.some((e) => !IMPURE_EFFECTS.includes(e))) throw new VerifyError2("policy.invalid", `policy.effects must be an array of ${IMPURE_EFFECTS.join(", ")}`);
           if (new Set(effects).size !== effects.length) throw new VerifyError2("policy.invalid", "policy.effects repeats an effect");
         }
-        return { name, program: policies.shippedPolicy(DEFAULT_POLICY), minimum, digests, world: checkWorldPin(policy2.world), capabilities, effects, replay: policy2.replay, statements: policy2.statements, require: checkRequire(policy2.require) };
+        return { name, program: policies.shippedPolicy(DEFAULT_POLICY), minimum, digests, world: checkWorldPin(policy3.world), capabilities, effects, replay: policy3.replay, statements: policy3.statements, require: checkRequire(policy3.require) };
       }
       function checkWorldPin(pin) {
         if (pin === void 0 || pin === null) return pin;
@@ -6873,9 +6933,9 @@ var init_verify = __esm({
           reason: matches2 ? null : typeof result.reason === "string" && result.reason !== "" ? result.reason : "The sources do not give the holo's snapshot."
         };
       }
-      async function verify4(source, policy2, options = {}) {
+      async function verify4(source, policy3, options = {}) {
         const given = asBytes2(source);
-        const wanted = checkPolicy(policy2);
+        const wanted = checkPolicy(policy3);
         const records = wanted.statements === void 0 ? withoutRecords(given) : null;
         const bytes = records ? records.bytes : given;
         const evidence = evidenceOf2(bytes, wanted.capabilities, wanted.replay, wanted.statements);
@@ -6926,8 +6986,8 @@ var init_verify = __esm({
           const held2 = claim === "reproved" ? reproved?.passed === true : sources?.matchesSnapshot === true;
           if (held2) continue;
           passed = false;
-          const why = claim === "reproved" ? reproved ? reproved.reason : "the verifier did not run Lean's kernel on the holo (no reprove)" : sources?.present ? sources.matchesSnapshot === null ? "the verifier did not run LexLean on the sources (no relex)" : sources.reason : "the holo carries no sources object";
-          reasons.push({ check: `policy.${claim}`, withholds: null, message: sentence(`the policy requires ${ASSURANCE3.CLAIM_NAMES[claim]}, and ${why}`) });
+          const why2 = claim === "reproved" ? reproved ? reproved.reason : "the verifier did not run Lean's kernel on the holo (no reprove)" : sources?.present ? sources.matchesSnapshot === null ? "the verifier did not run LexLean on the sources (no relex)" : sources.reason : "the holo carries no sources object";
+          reasons.push({ check: `policy.${claim}`, withholds: null, message: sentence(`the policy requires ${ASSURANCE3.CLAIM_NAMES[claim]}, and ${why2}`) });
         }
         return {
           schema: ASSURANCE3.VERDICT,
@@ -7231,8 +7291,8 @@ function resolveOptions(client, call) {
     }
     merged.minimum = fromEnvironment;
   }
-  const { throw: throwOnFail = false, env, ...policy2 } = merged;
-  return { policy: policy2, throwOnFail };
+  const { throw: throwOnFail = false, env, ...policy3 } = merged;
+  return { policy: policy3, throwOnFail };
 }
 async function bytesOf2(source) {
   if (source && typeof source === "object" && source.kind === "closure") {
@@ -7247,10 +7307,10 @@ function experimental_verify(source, options = void 0, clientOptions = void 0) {
 }
 async function judged(source, options, clientOptions, statements = void 0) {
   const { policy: resolved, throwOnFail } = resolveOptions(clientOptions, options);
-  const { reprove, relex, ...policy2 } = resolved;
+  const { reprove, relex, ...policy3 } = resolved;
   let verdict;
   try {
-    verdict = await verify2(await bytesOf2(source), statements === void 0 ? policy2 : { ...policy2, statements }, { reprove, relex });
+    verdict = await verify2(await bytesOf2(source), statements === void 0 ? policy3 : { ...policy3, statements }, { reprove, relex });
   } catch (error) {
     if (error instanceof VerifyError) throw new (classForCheck(error.code))(error.message, { check: error.code, cause: error });
     throw error;
@@ -7776,9 +7836,9 @@ var init_middleware = __esm({
         };
         const order = [];
         for (const step of MIDDLEWARE_STEPS) {
-          const here = this.#absolute.filter((e) => e.step === step);
+          const here2 = this.#absolute.filter((e) => e.step === step);
           for (const priority of PRIORITIES) {
-            for (const e of here.filter((x) => x.priority === priority)) order.push(...expand(e, step));
+            for (const e of here2.filter((x) => x.priority === priority)) order.push(...expand(e, step));
           }
         }
         const stray = this.#relative.find((e) => !placed.has(e));
@@ -7790,10 +7850,10 @@ var init_middleware = __esm({
       /** The handler for one step: every middleware at that step around `terminal`. */
       resolve(step, terminal, context = {}) {
         if (!MIDDLEWARE_STEPS.includes(step)) fail("middleware.step", `step must be one of ${MIDDLEWARE_STEPS.join(", ")}, not ${JSON.stringify(step)}`);
-        const here = this.#ordered().filter((e) => e.step === step);
+        const here2 = this.#ordered().filter((e) => e.step === step);
         const stepContext = { ...context, step };
         let handler = terminal;
-        for (let i = here.length - 1; i >= 0; i--) handler = wrap(here[i], handler, stepContext);
+        for (let i = here2.length - 1; i >= 0; i--) handler = wrap(here2[i], handler, stepContext);
         return handler;
       }
     };
@@ -7815,11 +7875,11 @@ function readWorld(world) {
   if (!isObject4(world) || !Array.isArray(world.imports)) fail("capabilities.invalid", "world must be a row of WORLDS, with an imports array, or null");
   return world;
 }
-function readPolicy(policy2) {
-  if (policy2 === null) return null;
-  const known = isObject4(policy2) && Object.keys(policy2).every((member) => member === "name" || member === "effects");
-  if (!known || !(policy2.effects === null || Array.isArray(policy2.effects))) fail("capabilities.invalid", "policy must be { name, effects }, where effects is what `verify` read from the active policy: the impure effects it allows, or null for any");
-  return policy2;
+function readPolicy(policy3) {
+  if (policy3 === null) return null;
+  const known = isObject4(policy3) && Object.keys(policy3).every((member) => member === "name" || member === "effects");
+  if (!known || !(policy3.effects === null || Array.isArray(policy3.effects))) fail("capabilities.invalid", "policy must be { name, effects }, where effects is what `verify` read from the active policy: the impure effects it allows, or null for any");
+  return policy3;
 }
 function readDeclarations(declarations) {
   if (!Array.isArray(declarations)) fail("capabilities.invalid", "declarations must be an array, as manifestProviders returns");
@@ -7830,10 +7890,10 @@ function readDeclarations(declarations) {
     })
   );
 }
-function scopeOf({ capabilities = null, set = DEFAULT_SET, world = null, policy: policy2 = null, declarations = [] }) {
+function scopeOf({ capabilities = null, set = DEFAULT_SET, world = null, policy: policy3 = null, declarations = [] }) {
   const grant = grantOf(capabilities === null ? null : parseCapabilities(capabilities), set);
   const imageWorld = readWorld(world);
-  const activePolicy = readPolicy(policy2);
+  const activePolicy = readPolicy(policy3);
   const declared = readDeclarations(declarations);
   const by = grant.set === null ? "no capability file grants anything" : `capability set ${grant.set} does not allow it`;
   function checkName(verb, name) {
@@ -8007,9 +8067,9 @@ function unverifiedWarning(verdict, error) {
   const failed = verdict.reasons.filter((r) => r.check !== "policy.level").map((r) => r.check).join(", ") || "policy.level";
   return `the holo failed check (${verdict.level}, policy ${verdict.policy.name} requires ${verdict.policy.minimum}): ${failed}; running it unverified`;
 }
-async function judge(app, policy2) {
+async function judge(app, policy3) {
   try {
-    const members = typeof policy2 === "function" ? await policy2() : policy2;
+    const members = typeof policy3 === "function" ? await policy3() : policy3;
     const blocked = app.archive?.bytes ? attestationBlocker(app.archive.bytes) : null;
     if (blocked) throw blocked;
     const verdict = await app.experimental_verify(members ?? void 0);
@@ -8040,7 +8100,7 @@ function createContainers({ load: load3, store = memoryContainerStore(), warn = 
     }
   };
   async function create(image, input, options = {}) {
-    const { policy: policy2, allowUnverified = false, rm = false, volumes, ...loadOptions } = options;
+    const { policy: policy3, allowUnverified = false, rm = false, volumes, ...loadOptions } = options;
     if (typeof allowUnverified !== "boolean") fail("container.option", "allowUnverified must be true or false");
     const bytes = inputBytes(input).slice();
     const names = volumeNames(volumes);
@@ -8062,7 +8122,7 @@ function createContainers({ load: load3, store = memoryContainerStore(), warn = 
       output: null
     };
     await store.put(record);
-    const container = new Container({ record, app, input: bytes, policy: policy2, allowUnverified, store, warn, forget, emit, volumeScope });
+    const container = new Container({ record, app, input: bytes, policy: policy3, allowUnverified, store, warn, forget, emit, volumeScope });
     live.set(record.id, container);
     emit("create", record);
     return container;
@@ -8160,11 +8220,11 @@ var init_containers = __esm({
       #error = null;
       #inFlight = null;
       #removed = false;
-      constructor({ record, app = null, input = null, policy: policy2, allowUnverified = false, store, warn, forget, emit, volumeScope = {} }) {
+      constructor({ record, app = null, input = null, policy: policy3, allowUnverified = false, store, warn, forget, emit, volumeScope = {} }) {
         this.#record = record;
         this.#app = app;
         this.#input = input;
-        this.#policy = policy2;
+        this.#policy = policy3;
         this.#allowUnverified = allowUnverified;
         this.#store = store;
         this.#warn = warn;
@@ -8331,16 +8391,16 @@ function entriesOverlap(oneEntry, otherEntry) {
   if (one.port === "*" || other.port === "*" || one.scheme === "*" || other.scheme === "*") return true;
   return portOf(one) === portOf(other);
 }
-function refuse8(verb, network, resource, outside, why, details = {}) {
-  throw new CapabilityDeniedError(`network ${network} cannot ${verb === "create" ? "be created" : "be connected"}: ${why}`, {
+function refuse8(verb, network, resource, outside, why2, details = {}) {
+  throw new CapabilityDeniedError(`network ${network} cannot ${verb === "create" ? "be created" : "be connected"}: ${why2}`, {
     check: `capabilities.${KIND3}`,
     details: { kind: KIND3, resource, set: network, network, verb, outside, ...details }
   });
 }
-function createNetworks({ store, policy: policy2 = {} } = {}) {
+function createNetworks({ store, policy: policy3 = {} } = {}) {
   if (typeof store?.read !== "function") fail("networks.store", "prism.networks needs a store with read(), which holds the capability file");
-  if (policy2 === null || typeof policy2 !== "object") fail("networks.option", "policy must be an object");
-  const { effects = null, capabilities = null } = policy2;
+  if (policy3 === null || typeof policy3 !== "object") fail("networks.option", "policy must be an object");
+  const { effects = null, capabilities = null } = policy3;
   if (effects !== null && !(Array.isArray(effects) && effects.every((effect) => typeof effect === "string"))) fail("networks.option", "policy.effects must be an array of effect names");
   const ceiling = parseCapabilities({ schema: CAPABILITIES_SCHEMA, sets: { [DEFAULT_SET]: capabilities ?? {} } }).sets[DEFAULT_SET];
   const read = async () => {
@@ -8544,7 +8604,7 @@ __export(constants_exports, {
   MAGIC: () => MAGIC4,
   OCI: () => OCI,
   PHYSICAL_VERSION: () => PHYSICAL_VERSION,
-  POLICY: () => POLICY,
+  POLICY: () => POLICY2,
   PROVENANCE: () => PROVENANCE,
   SECTION_COUNT: () => SECTION_COUNT,
   SECTION_KIND: () => SECTION_KIND,
@@ -8552,7 +8612,7 @@ __export(constants_exports, {
   TABLE_ENTRY_LENGTH: () => TABLE_ENTRY_LENGTH2,
   WORLDS: () => WORLDS
 });
-var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY;
+var freeze2, FORMAT_REVISION2, MAGIC4, PHYSICAL_VERSION, FLAGS, HEADER_LENGTH2, TABLE_ENTRY_LENGTH2, SECTION_COUNT, BODY_OFFSET, FOOTER_LENGTH2, SECTION_KIND, SECTION_ORDER, LABEL_PREFIX, LABEL_LENGTH2, APP_MANIFEST, CAPABILITY_SET, EXTENSION, CORE_WASM, CORE_WASM_SESSION, CORE_WASM_CHECKPOINT, WORLDS, HOLOVIEW, ATTESTATION, ATTESTATION_BUNDLE, OCI, FORMAT_REVISIONS2, HOLO_V5, HOLO_V6, PROVENANCE, POLICY2;
 var init_constants = __esm({
   "vendor/prism-code/src/vendor/spec/constants.mjs"() {
     init_assurance_levels();
@@ -8846,7 +8906,7 @@ var init_constants = __esm({
        */
       UNSIGNED: freeze2({ SIGNATURE: "" })
     });
-    POLICY = freeze2({
+    POLICY2 = freeze2({
       INPUT: "prism/policy-input/1",
       INPUT_SCHEMA: "schemas/policy/policy-input-v1.schema.json",
       LANGUAGE: "rego",
@@ -9130,7 +9190,7 @@ function policyCall(call) {
     }
   };
 }
-var isNode, checkModule, attestModule, closureModule, policy, attestations, replay, verify3;
+var isNode, checkModule, attestModule, closureModule, policy2, attestations, replay, verify3;
 var init_verify_namespace = __esm({
   "vendor/prism-code/src/verify-namespace.mjs"() {
     init_attestations();
@@ -9142,7 +9202,7 @@ var init_verify_namespace = __esm({
     checkModule = (member) => nodeOnly(member, () => import("./check.mjs"));
     attestModule = (member) => nodeOnly(member, () => import("./attest.mjs"));
     closureModule = (member) => nodeOnly(member, () => import("./verify-closure.mjs"));
-    policy = Object.freeze({
+    policy2 = Object.freeze({
       /** The shipped policies by name, the names `check` also takes. */
       names: Object.freeze(Object.keys(POLICIES)),
       /** The levels in order, lowest first. */
@@ -9223,7 +9283,7 @@ var init_verify_namespace = __esm({
        * @param {object} [options]
        */
       pullClosure: async (closure, options = void 0) => (await closureModule("pullClosure")).verifyPullClosure(closure, withoutEvidence(options) ?? {}),
-      policy,
+      policy: policy2,
       attestations,
       replay
     });
@@ -9708,10 +9768,10 @@ function createPrism(options = {}) {
   if (prototype !== Object.prototype && prototype !== null) fail("client.option", "createPrism options must be a plain object");
   const unknown = Object.keys(options).filter((name) => !CLIENT_OPTIONS.includes(name));
   if (unknown.length > 0) fail("client.option", `createPrism has no option ${unknown.join(", ")}; it takes ${CLIENT_OPTIONS.join(", ")}`);
-  const { store, warn, capabilities = null, capabilityStore, capabilitySet, policy: policy2 = null, world = null, declarations, runner = null, docker = null, spawn, readLock = null, auth = NO_AUTH, imageStore } = options;
+  const { store, warn, capabilities = null, capabilityStore, capabilitySet, policy: policy3 = null, world = null, declarations, runner = null, docker = null, spawn, readLock = null, auth = NO_AUTH, imageStore } = options;
   const events = options.events ?? createEventBus();
-  const volumeScope = { capabilities, ...capabilitySet === void 0 ? {} : { set: capabilitySet }, world, policy: policy2, ...declarations === void 0 ? {} : { declarations } };
-  const networks = createNetworks({ store: capabilityStore ?? memoryCapabilityStore(capabilities), policy: { effects: policy2?.effects ?? null, capabilities: policy2?.capabilities ?? null } });
+  const volumeScope = { capabilities, ...capabilitySet === void 0 ? {} : { set: capabilitySet }, world, policy: policy3, ...declarations === void 0 ? {} : { declarations } };
+  const networks = createNetworks({ store: capabilityStore ?? memoryCapabilityStore(capabilities), policy: { effects: policy3?.effects ?? null, capabilities: policy3?.capabilities ?? null } });
   const volumes = createVolumes({ ...volumeScope, runner });
   if (docker !== null && typeof docker !== "function") fail("client.option", "docker must be a function that builds the Docker invocation, or null");
   const references = async () => Promise.all((await containers.list({ all: true })).map(async (container) => {
@@ -10555,7 +10615,7 @@ var TOOLS = Object.freeze({
   checkpoint: { effect: "write", description: "Keep the branch as it is now as a checkpoint, named by its \u03BA.", schema: obj2({ note: str2("what this step did") }, []) },
   restore: { effect: "write", description: "Put checkpoint n back into the branch.", schema: obj2({ n: { type: "integer", minimum: 0 } }) },
   remember: { effect: "write", description: "Propose a memory every later request will read: a preference or fact the person stated. The person says yes before it is saved.", schema: obj2({ text: str2("the memory, one or two sentences") }) },
-  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Whether it runs now or waits for the person is the exec word's.", schema: obj2({ command: str2("the command line") }) },
+  run_command: { effect: "write", description: "Run a command line in the holospace's terminal (its Prism shell). Its Prism verbs are prism-code's, written in full: prism-code check, prism-code build (or use the prism_* tools); prism alone is not a command. Whether it runs now or waits for the person is the exec word's.", schema: obj2({ command: str2("the command line") }) },
   // Interfaces as LexLean data (surface.mjs): read as the tree the person sees, changed only by patches, which are
   // written back as the module's canonical LexLean on the branch. One renderer draws every surface in Prism's catalogue.
   "surface.read": { effect: "read", description: "Read an interface: a surface module of the model (app/src/<Name>Surface.lex.tex) as the tree the person sees, each element's id, component (slot), text, variant and action, with the components a surface may use and their variants. Change it with surface.patch, never with write_file.", schema: obj2({ path: str2("the surface module, relative to the workspace") }) },
@@ -10671,7 +10731,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         }
         seen2.set(body.nonce, now());
         if (msg.t === "list") {
-          await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? mcpToolList() });
+          await reply("tools", { id: body.id, tools: tools.mcpList?.() ?? listOf(tools) });
           return;
         }
         if (msg.t === "skill") {
@@ -10693,9 +10753,9 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
           if (said === true || said?.ok === true) {
             if (said?.always === true && rules) await pairings.set(paired.fp, { ...current, rules: withRules(current.rules, rules) });
             [answered] = await tools.call(call, as({ consent: /* @__PURE__ */ new Set([id]) }));
-          }
+          } else answered = { answer: "refusedByPerson", reason: "the person said no to this call, so it did not run" };
         }
-        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
+        await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null, ...answered.reason ? { reason: answered.reason } : {} });
       } catch (error) {
         await reply("result", { id: msg?.body?.id ?? null, answer: "refused", reason: String(error?.code ?? "error") }).catch(() => {
         });
@@ -10709,6 +10769,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
   }
   return Object.freeze({ attach, revoke });
 }
+var listOf = (tools) => typeof tools.list === "function" ? tools.list().map((t) => ({ name: t.name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: tools.effectOf?.(t.name) === "read", openWorldHint: tools.effectOf?.(t.name) === "network" } })) : mcpToolList();
 
 // agent-bridge.mjs
 var BRIDGE_PORT = 7358;
@@ -11638,9 +11699,508 @@ var DESK = Object.freeze({
   "budget.full": "Every helper slot is busy. Q waits for one to finish.",
   "budget.idle": "No helper is running."
 });
+var APPS = Object.freeze([
+  Object.freeze({ "id": "assistant", "title": "Q", "url": "./agents.html", "icon": "#i-spark" }),
+  Object.freeze({ "id": "editor", "title": "Code Editor", "url": "./space.html#new", "icon": "#i-code" }),
+  Object.freeze({ "id": "projects", "title": "Projects", "url": "./space.html", "icon": "#i-folder" }),
+  Object.freeze({ "id": "console", "title": "System Console", "url": "./console.html", "icon": "#i-terminal" })
+]);
+var SNAP_NAMES = Object.freeze(["full", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "left-third", "middle-third", "right-third", "left-two-thirds", "right-two-thirds"]);
+var DESK_CODES = Object.freeze({ "events": { "launch": 1, "focus": 2, "close": 3, "minimise": 4, "toggleMax": 5, "drop": 6, "openView": 7, "grab": 8, "move": 9, "release": 10, "snapTo": 11, "dock": 12, "refit": 13, "restore": 14, "offer": 15, "withdraw": 16 }, "grips": { "move": 1, "east": 2, "south": 3, "west": 4, "southEast": 5, "southWest": 6 }, "eventNumbers": 15, "deskNumbers": 12, "windowNumbers": 9 });
+var LAYOUTS = Object.freeze([
+  Object.freeze(["left", "right"]),
+  Object.freeze(["left-two-thirds", "right-third"]),
+  Object.freeze(["left-third", "middle-third", "right-third"]),
+  Object.freeze(["top-left", "top-right", "bottom-left", "bottom-right"])
+]);
+var PANEL_SAYS = Object.freeze([
+  "Not saved: {why}",
+  "Checking {name}: it must verify, with every vector replayed\u2026",
+  "{name} is installed: {what}. Q may call them from its next request.",
+  "Not installed (the extend word answered {what}): {why}.",
+  "Not installed (the extend word answered {what}).",
+  "{name} removed: Q no longer has its tools.",
+  "Plugins are not open on this page.",
+  "Not kept: no key was typed.",
+  "Not kept: that looks like a {owner} key, and the provider chosen is {chosen}. Choose {owner} and paste it again.",
+  "Kept sealed as {name}, for {host} only. It is never shown again.",
+  "Not kept: {why}",
+  "{name} runs in this tab: its {size} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.",
+  "Not granted: a model needs its name and a key.",
+  "{name} may be called in this holospace.",
+  "The catalogue is not open on this page.",
+  "Nothing in Skillz or the Hermes marketplace fits those words.",
+  "Fetching {name} at its pinned version\u2026",
+  "Not added ({what}): {why}.",
+  "Not added ({what}).",
+  "{name} is added: Q reads it when a request fits it.",
+  "Saved.",
+  "Not added: that is not an address.",
+  "Not added: a remote server is reached only over HTTPS.",
+  "{name}: {count} tools found. Give each a class to let the agent use it.",
+  "Not added: {why}",
+  "Not added: a page is read only over HTTPS.",
+  "@Docs {name}: {host} may be read.",
+  "{host} may be read for @Web.",
+  "Web search by {name}: the key is sealed, for {host} only. What comes back is read as untrusted.",
+  "Not kept: {why}.",
+  "share publishes to the IPFS node at {name}. Allow {origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).",
+  "Not kept: no token was typed.",
+  "share publishes to github:{name}; the token is sealed, for api.github.com only.",
+  "surface-kit is not offered on this page.",
+  "share hands the holo over as a file again; nothing is published.",
+  "{name} removed: Q no longer reads it.",
+  "@Docs {name} removed.",
+  "{host} may no longer be read.",
+  "The keys could not be listed: {why}",
+  "{name} removed, and every model that used it.",
+  "{name} may no longer be called.",
+  "{what}: {name}.",
+  "{what}: not allowed.",
+  "{name} removed.",
+  "That version of this screen failed before; the screen stays as it is.",
+  "That change to this screen did not hold (missing: {what}); it is back as it was.",
+  "share publishes to the IPFS node at {ipfs}.",
+  "share publishes to github:{github}.",
+  "share hands the holo over as a file: nowhere to publish is named.",
+  "Not connected.",
+  "Connecting to this machine's port {port}\u2026",
+  "Nothing answers on this machine's port {port}. Start holospace-mcp-bridge, then connect.",
+  "Waiting for your answer.",
+  "Paired with {name}\u2026: it may read, and edit its own branch for you to review.",
+  "Paired with {name}\u2026: it may read only.",
+  "Not paired: {why}.",
+  "Not paired.",
+  "Not connected: {why}.",
+  "{name}: {host} ({header})",
+  "{name} (in this tab, no key, nothing leaves this device)",
+  "{name} ({label}, key {key}, keeps nothing)",
+  "{name} ({label}, key {key}, may keep requests)",
+  "{name}: {what}",
+  "{name}: {why}"
+]);
+var PANEL_CODES = Object.freeze({ "on": { "look": 0, "paint": 1, "keyProvider": 2, "modelProvider": 3, "keysListed": 4, "submit": 5, "request": 6, "choice": 7, "done": 8, "installFile": 9, "item": 10, "addSkill": 11, "keysFailed": 12, "bridgeState": 13, "pairAsked": 14, "connectFailed": 15, "pairAnswered": 16, "connect": 17, "disconnect": 18, "drawAsked": 19 }, "form": { "key": 1, "model": 2, "skills": 3, "limits": 4, "server": 5, "page": 6, "search": 7, "ipfs": 8, "github": 9 }, "request": { "file": 1, "kit": 2, "stop": 3 }, "item": { "skill": 1, "plugin": 2, "doc": 3, "host": 4, "key": 5, "model": 6, "class": 7, "server": 8 }, "do": { "grantKey": 1, "grantLocal": 2, "grantModel": 3, "searchSkills": 4, "saveLimits": 5, "addServer": 6, "addPage": 7, "grantSearch": 8, "keepIpfs": 9, "grantGithub": 10, "chooseFile": 11, "installKit": 12, "stopPublishing": 13, "keepChoice": 14, "installFile": 15, "addSkill": 16, "itemSkill": 21, "itemPlugin": 22, "itemDoc": 23, "itemHost": 24, "itemKey": 25, "itemModel": 26, "itemClass": 27, "itemServer": 28, "settleNone": 30, "settleRead": 31, "settleWrite": 32, "connect": 33, "disconnect": 34, "putSurface": 40, "restoreSurface": 41 }, "outcome": { "done": 1, "failed": 2, "unsaved": 3 }, "bridge": { "off": 0, "connecting": 1, "unreachable": 2, "pairing": 3, "paired": 4, "refused": 5 }, "pick": { "none": 0, "providerKey": 1, "keptKey": 2 }, "paint": { "nothing": 0, "settings": 1, "plugins": 2 }, "row": { "key": 1, "model": 2, "result": 3, "plugin": 4 }, "eventNumbers": 5, "stateNumbers": 18, "viewNumbers": 15, "rowNumbers": 4 });
+var SIDE_SAYS = Object.freeze([
+  "Pinned",
+  "Projects",
+  "A project begins with your first message.",
+  "Drag a project here.",
+  "Pin",
+  "Unpin",
+  "Move to",
+  "New section\u2026",
+  "Remove from the sidebar",
+  "Rename",
+  "Delete the section",
+  "Section name",
+  "More for {name}",
+  "More for the section {name}",
+  "Show the chats of {name}",
+  "Hide the chats of {name}",
+  "Q is working",
+  "Q answered",
+  "{n} file changed on Q's branch",
+  "{n} files changed on Q's branch",
+  "More"
+]);
+var SIDE_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "projectMenu": 2, "sectionMenu": 3, "closeMenu": 4, "pick": 5, "foldProject": 6, "foldSection": 7, "drop": 8, "nameEnd": 9, "newSection": 10 }, "act": { "pin": 1, "move": 2, "newSection": 3, "remove": 4, "rename": 5, "delete": 6 }, "menu": { "none": 0, "project": 1, "section": 2 }, "naming": { "none": 0, "new": 1, "rename": 2 }, "do": { "name": 1, "forget": 2, "unname": 3 }, "fold": { "unset": 0, "open": 1, "shut": 2 }, "section": { "pinned": 0, "projects": 1 }, "eventNumbers": 3, "headerNumbers": 12, "sectionNumbers": 3, "entryNumbers": 9, "rowNumbers": 5, "viewNumbers": 11, "blockNumbers": 6, "shownNumbers": 8, "mostChats": 8 });
+var CARD_SAYS = Object.freeze(["agents.new", "agents.create", "agents.hint", "agents.rename", "agents.save", "agents.delete", "agents.delete.ask", "agents.details", "agents.details.hint", "agents.making", "agents.unchecked", "roster.{answer}", "{why}", "agents.primary", "agents.pin", "agents.unpin"]);
+var CARD_CODES = Object.freeze({ "on": { "look": 0, "listed": 1, "create": 2, "rename": 3, "remove": 4, "details": 5, "detailsRead": 6, "pin": 7, "submit": 8, "done": 9, "cancel": 10 }, "card": { "none": 0, "new": 1, "rename": 2, "delete": 3, "details": 4 }, "outcome": { "allow": 1, "refused": 2, "failed": 3 }, "refusal": { "unchecked": 1, "answered": 2 }, "do": { "read": 1, "pin": 2, "act": 3, "changed": 4, "goNew": 5, "retitle": 6, "goHome": 7, "reread": 8 }, "head": { "alone": 0, "spaced": 1, "colon": 2 }, "focus": { "nothing": 0, "field": 1, "no": 2, "holds": 3 }, "eventNumbers": 4, "stateNumbers": 12, "rowNumbers": 3, "viewNumbers": 19, "shownNumbers": 5 });
+var FRAME_SAYS = Object.freeze(["New chat", "Search", "Projects", "Machines", "Apps", "More", "Settings", "Usage", "Language", "Help", "Devices", "Get Hologram", "Keys and models", "Sign out", "General", "Q and models", "Guard", "Prism ID", "Files", "Linux", "Terminal", "Browser", "Show or hide the column", "Show or hide the panel", "Back", "Forward", "More for this chat", "Close settings", "Search settings", "Message Q", "Ask Q to change the model, or describe what you want", "Send", "Open something beside the chat", "Nothing open beside the chat", "Rename", "Pin", "Archive", "Changes", "Side chat", "Add a tab", "Close tab", "File", "Edit", "View", "Hologram", "Reload", "Open in a new tab", "Full column", "Icons only", "Hide the column", "Theme", "Immersive", "Dark", "Light", "Full screen", "Search Unsplash", "Photo by", "on Unsplash", "Nothing found", "Search is unavailable right now", "Ask Q", "This view is not built yet", "Linux runs in the Hologram app, on this device", "This page could not be shown", "Assess this in Hologram and fix it or tell me what to do", "Ask Q about this page", "Ask Q anything", "Summarise this page and tell me what matters", "Home", "Good morning", "Good afternoon", "Good evening", "Talk to Q", "of the day", "Widgets", "Play", "Pause", "Next", "Keep here", "Let go", "Hide Q", "Show Q", "Picture", "Float", "Dock", "Add to Home", "Remove from Home", "Download the app to run Linux", "Messenger", "Keyboard shortcuts", "Go to a tab", "Next tab", "Previous tab", "Session", "Preview", "Editor", "New agent", "Agents", "Plan New Idea", "Alpine", "Ubuntu", "Sleep", "Connect an agent to Linux", "What should Hologram call you?", "Your name", "Connect an agent", "Disconnect", "Not connected", "Connecting", "No agent found", "Waiting for your answer", "Connected", "Refused", "Let an agent use Hologram?", "Same code as the agent shows?", "Read", "Write", "Own", "Allow", "Refuse", "Q's agent asks to do this", "Recents", "Everything: files, commands and Linux", "Ask me before each action", "Q asks to open this page", "See the screen and files", "Also change files", "Not now", "Show all", "Allow once", "Always allow", "requests", "Runs without asking", "Asks first", "Always allowed", "Remove"]);
+var FRAME_CODES = Object.freeze({ "on": { "look": 0, "column": 1, "panel": 2, "account": 3, "more": 4, "settings": 5, "palette": 6, "close": 7, "newChat": 8, "chat": 9, "sized": 10, "section": 11, "tab": 12, "started": 13, "addTab": 14, "closeTab": 15, "add": 16, "menu": 17, "panelWide": 18, "theme": 19, "assist": 20, "back": 22 }, "over": { "none": 0, "account": 1, "more": 2, "add": 3, "file": 4, "edit": 5, "view": 6, "help": 7, "theme": 8, "settings": 9, "palette": 10 }, "mode": { "hidden": 0, "docked": 1, "floating": 2, "instead": 3, "rail": 4, "beside": 5 }, "do": { "focusPrompt": 1, "focusBack": 2 }, "host": { "browser": 0, "app": 1 }, "px": { "rail": 54, "strip": 45, "column": 286, "row": 34, "indent": 20, "reading": 768, "text": 15, "radius": 14, "narrow": 760, "compact": 600, "target": 44, "tabBar": 56, "instead": 1100, "settingsWide": 820, "settingsTall": 620, "settingsList": 180, "bar": 32, "spaceA": 4, "spaceB": 6, "spaceC": 10, "spaceD": 16, "spaceE": 26, "spaceF": 42, "textSmall": 13, "textLarge": 24 }, "kind": { "changes": 1, "browser": 2, "files": 3, "terminal": 4, "linux": 5, "sideChat": 6, "session": 7, "preview": 8, "editor": 9 }, "theme": { "dark": 1, "light": 2, "immersive": 3 }, "tone": { "column": 2039583, "talk": 1644825, "card": 1644825, "line": 2631720, "box": 3158064, "boxEdge": 3881787, "row": 3092271, "rowOver": 2631720 }, "size": { "compact": 1, "narrow": 2, "regular": 3 }, "eventNumbers": 3, "stateNumbers": 14, "viewNumbers": 16, "mostSections": 5, "mostTabs": 8, "mostKinds": 9, "mostThemes": 3 });
 
 // agent-panel.mjs
 init_store();
+
+// kernel.mjs
+init_src();
+init_hash();
+
+// vendor/prism-code/src/journey/proof-cache.mjs
+init_hash();
+var enc17 = new TextEncoder();
+var dec13 = new TextDecoder("utf-8", { fatal: true });
+function derive(domain, operands) {
+  const parts = [domain, ...operands].map((part) => enc17.encode(part));
+  const bytes = new Uint8Array(parts.reduce((n, part) => n + 4 + part.length, 0));
+  const view = new DataView(bytes.buffer);
+  let at2 = 0;
+  for (const part of parts) {
+    view.setUint32(at2, part.length, true);
+    bytes.set(part, at2 + 4);
+    at2 += 4 + part.length;
+  }
+  return kappa(bytes);
+}
+
+// kernel.mjs
+var enc18 = new TextEncoder();
+var dec14 = new TextDecoder();
+var sha2562 = async (bytes) => "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+var refuse9 = (code, message) => {
+  throw Object.assign(new Error(message), { code });
+};
+var KEPT_ANSWERS = 512;
+var ANSWER_MEMO = "holospace/kernel-answer/1";
+var UNKEPT = /* @__PURE__ */ new Set(["admission"]);
+var WORDS = Object.freeze({
+  launchVerdict: "verdict",
+  admission: "admission",
+  isolation: "isolation",
+  capabilityGate: "gate",
+  lifecycle: "lifecycle",
+  ideBoundary: "ide",
+  programImports: "imports",
+  process: "process",
+  command: "command",
+  commandLine: "line",
+  routing: "route",
+  start: "start",
+  blocking: "blocking",
+  builtin: "builtin",
+  semver: "semver",
+  resolve: "resolve",
+  tree: "tree",
+  install: "install",
+  substitute: "substitute",
+  format: "format",
+  egress: "egress",
+  secret: "secret",
+  model: "model",
+  context: "context",
+  tool: "tool",
+  bridge: "bridge",
+  apply: "apply",
+  memo: "memo",
+  toolchain: "toolchain",
+  hunk: "hunk",
+  ghost: "ghost",
+  instruct: "instruct",
+  exec: "exec",
+  taint: "taint",
+  index: "index",
+  claim: "claim",
+  remember: "remember",
+  weights: "weights",
+  review: "review",
+  policy: "policy",
+  delegate: "delegate",
+  ingest: "ingest",
+  extract: "extract",
+  ground: "ground",
+  cite: "cite",
+  publish: "publish",
+  curate: "curate",
+  source: "source",
+  door: "door",
+  account: "account",
+  arrive: "arrive",
+  extend: "extend",
+  improve: "improve",
+  repair: "repair",
+  roster: "roster",
+  hold: "hold",
+  budget: "budget",
+  peer: "peer",
+  carry: "carry",
+  serve: "serve",
+  flow: "flow",
+  reach: "reach",
+  machine: "machine",
+  profile: "profile",
+  outbound: "outbound",
+  quota: "quota",
+  pull: "pull",
+  workload: "workload",
+  share: "share",
+  join: "join",
+  scale: "scale",
+  sleep: "sleep",
+  size: "size",
+  attach: "attach",
+  cores: "cores",
+  container: "container",
+  bind: "bind",
+  kind: "kind",
+  name: "name",
+  ready: "ready",
+  same: "same",
+  say: "say",
+  voice: "voice",
+  turn: "turn",
+  relay: "relay",
+  place: "place",
+  hear: "hear",
+  speak: "speak",
+  end: "end",
+  manner: "manner",
+  appwindow: "appwindow",
+  appdialog: "appdialog",
+  appfile: "appfile",
+  appfetch: "appfetch",
+  appexternal: "appexternal",
+  appipc: "appipc",
+  appapi: "appapi",
+  desk: "desk",
+  panel: "panel",
+  side: "side",
+  card: "card",
+  window: "window",
+  rules: "rules",
+  match: "match",
+  wake: "wake",
+  means: "means",
+  dock: "dock",
+  home: "home",
+  rooms: "rooms",
+  set: "set",
+  fit: "fit",
+  keys: "keys"
+});
+var kappa3 = (bytes) => `blake3:${blake3Hex(bytes)}`;
+var pinnedCount = (vectors) => Number.isSafeInteger(vectors) && vectors > 0 ? vectors : null;
+var onDemandOf = (pinned4, get) => (Array.isArray(pinned4?.onDemand) ? pinned4.onDemand : []).map((kernel) => Object.freeze({ ...kernel, bytes: () => get(kernel.holo) }));
+async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
+  if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse9("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
+  const second256 = sha2562(holoBytes);
+  second256.catch(() => {
+  });
+  await readyWithin(30);
+  let parsed;
+  try {
+    parsed = await parseArchiveAsync(holoBytes);
+  } catch (error) {
+    const address2 = kappa3(holoBytes);
+    if (address2 !== pin) refuse9("kernel.pin", `the kernel is ${address2}, not the pinned ${pin}`);
+    throw error;
+  }
+  const address = parsed.format === 6 ? parsed.kappa : kappa3(holoBytes);
+  if (address !== pin) refuse9("kernel.pin", `the kernel is ${address}, not the pinned ${pin}`);
+  const also = await second256;
+  if (second !== null && also !== second) refuse9("kernel.pin", `the kernel is ${also}, not the ${second} its pin also names`);
+  const holo = await loadArchive(parsed, { capabilities: null, capabilitySet: void 0, allowUnverified: false });
+  if (holo.identities?.verified !== true) refuse9("kernel.unverified", "the kernel holo does not verify");
+  const answered = /* @__PURE__ */ new Map();
+  const ask2 = (word, line) => {
+    const request = `${word} ${line}`;
+    const known = answered.get(request);
+    if (known) {
+      answered.delete(request);
+      answered.set(request, known);
+      return known;
+    }
+    const asking = (async () => {
+      const m = UNKEPT.has(word) ? null : memo?.current ?? null;
+      const key = m ? derive(ANSWER_MEMO, [address, request]) : null;
+      if (m) {
+        const kept = await Promise.resolve().then(() => m.get(key)).catch(() => null);
+        if (typeof kept === "string") return kept;
+      }
+      const answer = dec14.decode(await holo.dispatch(enc18.encode(request)));
+      if (m) Promise.resolve().then(() => m.put(key, answer)).catch(() => {
+      });
+      return answer;
+    })();
+    answered.set(request, asking);
+    asking.catch(() => {
+      if (answered.get(request) === asking) answered.delete(request);
+    });
+    while (answered.size > KEPT_ANSWERS) answered.delete(answered.keys().next().value);
+    return asking;
+  };
+  return {
+    address,
+    sha256: also,
+    fingerprint: holo.identities.archiveFingerprint ?? null,
+    ask: ask2,
+    async replay() {
+      const replay2 = await holo.acceptance();
+      if (replay2.total === 0 || replay2.failed.length !== 0) refuse9("kernel.vectors", `${replay2.failed.length} of the kernel's ${replay2.total} vectors fail`);
+      return replay2.total;
+    }
+  };
+}
+function onDemandKernel(kernel, memo = null) {
+  let opening = null;
+  const open = () => {
+    opening ??= (async () => {
+      const opened3 = await openHolo({ holoBytes: await kernel.bytes(), pin: kernel.blake3, sha256: kernel.sha256 ?? null, memo });
+      if (pinnedCount(kernel.vectors) === null) await opened3.replay();
+      return opened3;
+    })();
+    opening.catch(() => {
+      opening = null;
+    });
+    return opening;
+  };
+  return { ask: (word, line) => open().then((opened3) => opened3.ask(word, line)) };
+}
+
+// desk-kernel.mjs
+var here = new URL("./", import.meta.url);
+var fetched = async (path) => {
+  const answer = await fetch(new URL(path, here));
+  if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
+  return new Uint8Array(await answer.arrayBuffer());
+};
+var RECYCLE_AFTER = 32;
+var KEPT = 512;
+var WARM_BEFORE = 8;
+var IDLE_MS = 12e4;
+var warming = 0;
+function poolOf({ start, recycleAfter = RECYCLE_AFTER, warmBefore = WARM_BEFORE, idleMs = IDLE_MS, later = setTimeout, never = clearTimeout }) {
+  let current = null, standby = null, idle = null, live = 0;
+  const finish = (one) => {
+    if (one.ended) return;
+    one.ended = true;
+    live -= 1;
+    one.end();
+    if (standby === one) {
+      standby = null;
+      warming -= 1;
+    }
+    if (current === one) current = null;
+  };
+  const begin = () => {
+    const one = start();
+    if (!one) return null;
+    live += 1;
+    one.made = 0;
+    one.waiting = 0;
+    one.retired = false;
+    one.ended = false;
+    one.ready.catch(() => finish(one));
+    return one;
+  };
+  const retire = (one) => {
+    one.retired = true;
+    if (one.waiting === 0) finish(one);
+  };
+  const rest = () => {
+    if (standby) finish(standby);
+    if (current && current.waiting === 0) finish(current);
+  };
+  const ask2 = async (word, line) => {
+    never(idle);
+    if (current && current.made >= recycleAfter) {
+      const old = current;
+      current = standby;
+      if (standby) {
+        standby = null;
+        warming -= 1;
+      }
+      retire(old);
+    }
+    current ??= begin();
+    if (!current) throw Object.assign(new Error("no worker can start here"), { code: "desk.worker.none" });
+    const one = current;
+    one.made += 1;
+    one.waiting += 1;
+    if (!standby && warming === 0 && one.made === recycleAfter - warmBefore) {
+      standby = begin();
+      if (standby) warming += 1;
+    }
+    try {
+      await one.ready;
+      return await one.ask(word, line);
+    } finally {
+      one.waiting -= 1;
+      if (one.retired && one.waiting === 0) finish(one);
+      never(idle);
+      idle = later(rest, idleMs);
+    }
+  };
+  const open = () => {
+    never(idle);
+    current ??= begin();
+    if (current) idle = later(rest, idleMs);
+    return Boolean(current);
+  };
+  return { ask: ask2, open, held: () => live };
+}
+var pools = /* @__PURE__ */ new Map();
+var pinned3 = null;
+var kernelOf = async (word) => {
+  pinned3 ??= fetched("kernels/kernel.json").then((bytes) => JSON.parse(new TextDecoder().decode(bytes)));
+  return ((await pinned3).onDemand ?? []).find((k) => k.words?.includes(word))?.name ?? null;
+};
+async function inWorkers(word) {
+  const name = await kernelOf(word);
+  if (!name) return null;
+  if (!pools.has(name)) {
+    const { scriptURL: scriptURL2 } = await Promise.resolve().then(() => (init_trusted_types(), trusted_types_exports));
+    let next2 = 0;
+    const start = () => {
+      let worker;
+      try {
+        worker = new Worker(scriptURL2(new URL(true ? "./desk-worker.bundle.mjs" : "./desk-worker.mjs", import.meta.url)), { type: "module" });
+      } catch {
+        return null;
+      }
+      const waiting = /* @__PURE__ */ new Map();
+      worker.postMessage({ open: word });
+      const ready2 = new Promise((resolve, reject) => {
+        worker.onerror = (event) => {
+          event.preventDefault?.();
+          reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" }));
+        };
+        worker.onmessage = ({ data }) => {
+          if (data.ready) return resolve();
+          if (data.failed) return reject(Object.assign(new Error(data.failed.message), { code: data.failed.code }));
+          const pending = waiting.get(data.id);
+          if (!pending) return;
+          waiting.delete(data.id);
+          if (data.error) pending.reject(Object.assign(new Error(data.error.message), { code: data.error.code }));
+          else pending.resolve(data.answer);
+        };
+      });
+      return { ready: ready2, end: () => worker.terminate(), ask: (w, line) => new Promise((resolve, reject) => {
+        const id = next2 += 1;
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, word: w, line });
+      }) };
+    };
+    pools.set(name, poolOf({ start }));
+  }
+  const pool = pools.get(name);
+  pool.open();
+  const answers = /* @__PURE__ */ new Map();
+  return (line) => {
+    const known = answers.get(line);
+    if (known) return known;
+    const asking = pool.ask(word, line);
+    answers.set(line, asking);
+    asking.catch(() => {
+      if (answers.get(line) === asking) answers.delete(line);
+    });
+    if (answers.size > KEPT) answers.delete(answers.keys().next().value);
+    return asking;
+  };
+}
+function opened2(word, bytes) {
+  const kernel = (async () => {
+    const pinned4 = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
+    const entry = onDemandOf(pinned4, bytes).find((k) => k.words?.includes(word));
+    if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
+    return onDemandKernel(entry);
+  })();
+  kernel.catch(() => {
+  });
+  return (line) => kernel.then((k) => k.ask(word, line));
+}
+function openWord(word, { bytes = null } = {}) {
+  if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened2(word, bytes ?? fetched);
+  let inPage = null;
+  const asking = inWorkers(word).then((ask2) => ask2 ?? opened2(word, fetched));
+  asking.catch(() => {
+  });
+  const here2 = () => asking;
+  return (line) => here2().then((ask2) => ask2(line)).catch((error) => {
+    if (error?.code !== "desk.worker.none") throw error;
+    return (inPage ??= opened2(word, fetched))(line);
+  });
+}
+var openPanel = (options) => openWord("panel", options);
 
 // agent-secrets.mjs
 var next = 0;
@@ -11698,18 +12258,37 @@ function secrets(worker) {
 
 // agent-panel.mjs
 var PROVIDERS2 = Object.freeze({
-  anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] },
-  openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [] },
-  gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [] },
-  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"] },
+  anthropic: { label: "Anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", prefix: "", models: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"], hint: "claude-opus-5-5" },
+  openai: { label: "OpenAI", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer ", models: [], hint: "model name" },
+  gemini: { label: "Google Gemini", host: "generativelanguage.googleapis.com", route: "/v1beta/", header: "x-goog-api-key", prefix: "", models: [], hint: "model name" },
+  featherless: { label: "Featherless (open models)", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer ", models: ["zai-org/GLM-5.3-Flash", "Qwen/Qwen3-Coder-Next", "zai-org/GLM-5.3", "moonshotai/Kimi-K3", "MiniMaxAI/MiniMax-M3.1-Flash"], hint: "zai-org/GLM-5.3-Flash" },
   // The model that runs in this tab (agent-local-chat.mjs): no key, no host; granting it is the yes to fetch it once.
-  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model] }
+  local: { label: "In this tab, no key", local: true, models: [LOCAL_CHAT.model], hint: LOCAL_CHAT.model }
 });
 var KEY_PREFIXES = Object.freeze([["anthropic", /^sk-ant-/], ["featherless", /^rc_[0-9a-f]{16,}$/], ["gemini", /^AIza/], ["openai", /^sk-proj-/]]);
 var keyOwner = (key) => KEY_PREFIXES.find(([, shape]) => shape.test(String(key).trim()))?.[0] ?? null;
 var KEYED = Object.freeze(Object.keys(PROVIDERS2).filter((name) => !PROVIDERS2[name].local));
 var CLASSES2 = [["read", "read only"], ["write", "write the workspace"], ["network", "reach the network"]];
 var EMPTY = Object.freeze({ schema: SETTINGS_SCHEMA, models: [], privacy: "private", allowed: "write", budget: { perDay: 2e5 }, mcp: [], secrets: [] });
+var { on: ON, form: FORM, request: REQUEST, item: ITEM, do: DO, outcome: OUT, bridge: BRIDGE_AT, pick: PICK, paint: PAINT, row: ROW } = PANEL_CODES;
+var { eventNumbers: EVENT_NUMBERS, stateNumbers: STATE_NUMBERS, viewNumbers: VIEW_NUMBERS } = PANEL_CODES;
+var NAMES = Object.keys(PROVIDERS2);
+var providerNumber = (name) => NAMES.indexOf(name) + 1;
+var providerOf = (n) => PROVIDERS2[NAMES[n - 1]] ?? null;
+var bit = (v) => v ? 1 : 0;
+var why = (error) => String(error?.message ?? error);
+var sayOf = (n, fill = {}) => n > 0 ? String(PANEL_SAYS[n - 1] ?? "").replace(/\{(\w+)\}/g, (_, k) => String(fill[k] ?? "")) : "";
+function readPanelAnswer(text) {
+  if (!/^\d+( \d+)*$/.test(text)) throw Object.assign(new Error(text), { code: "panel.refused" });
+  const n = text.split(" ").map(Number);
+  const v = n.slice(STATE_NUMBERS, STATE_NUMBERS + VIEW_NUMBERS);
+  const [say, said, keyProvider, offer, modelProvider, pick, preset, clear, effect, paint, bridgeSay, pairShown, offShown, held2, publishSay] = v;
+  return {
+    state: n.slice(0, STATE_NUMBERS).join(" "),
+    view: { say, said: said === 1, keyProvider, offer, modelProvider, pick, preset: preset === 1, clear: clear === 1, effect, paint, bridgeSay, pairShown: pairShown === 1, offShown: offShown === 1, held: held2, publishSay },
+    rows: n.slice(STATE_NUMBERS + VIEW_NUMBERS)
+  };
+}
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -11724,26 +12303,11 @@ function el(tag, props = {}, ...children) {
 var select = (id, options, value) => el("select", { id }, options.map(([v, t]) => el("option", { value: v, text: t, selected: v === value })));
 var field = (id, label, input) => el("label", { for: id, class: "agent-field" }, el("span", { text: label }), input);
 var nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 62) || "key";
-async function agentPanel({ root, secrets: secrets2, store, space, connect = (server) => remoteMcp({ vault: secrets2, server }), bridge = null, surface: surface2 = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null }) {
+async function agentPanel({ root, secrets: secrets2, store, space, connect = (server) => remoteMcp({ vault: secrets2, server }), bridge = null, surface: surface2 = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, ask: ask2 = openPanel() }) {
   let settings = await readSettings(store, space) ?? structuredClone(EMPTY);
   const $ = (id) => root.querySelector(`#${id}`);
   const value = (id) => $(id)?.value ?? "";
   const status = el("p", { id: "agent-status", role: "status" });
-  const tell = (text) => {
-    status.textContent = text;
-  };
-  let keeping = Promise.resolve();
-  const save = async (next2, said, { repaint = true } = {}) => {
-    if (plugins) next2 = { ...next2, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
-    try {
-      await writeSettings(store, space, next2);
-      settings = next2;
-      tell(said);
-      if (repaint) paint();
-    } catch (error) {
-      tell(`Not saved: ${error?.message ?? error}`);
-    }
-  };
   const keyList = el("ul", { id: "agent-keys" });
   const modelList = el("ul", { id: "agent-models" });
   const modelSuggest = el("datalist", { id: "agent-model-suggest" });
@@ -11753,238 +12317,348 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
   const pluginList = el("ul", { id: "agent-plugins" });
   const skillResults = el("ul", { id: "agent-skill-results" });
   const skillList = el("ul", { id: "agent-skills" });
+  const pluginFile = el("input", { type: "file", accept: ".holo", id: "agent-plugin-file", hidden: true, on: { change: async () => {
+    const f = pluginFile.files?.[0];
+    pluginFile.value = "";
+    if (f) send(ON.installFile, [bit(plugins)], { data: { bytes: new Uint8Array(await f.arrayBuffer()), name: f.name }, fill: { name: f.name } });
+  } } });
+  let state = "";
+  let view = readPanelAnswer(Array(STATE_NUMBERS + VIEW_NUMBERS).fill(0).join(" ")).view;
+  let statusFill = {};
+  let bridgeFill = {};
+  let chain2 = Promise.resolve();
+  let keeping = Promise.resolve();
+  const inflight = /* @__PURE__ */ new Set();
+  let lastKept = null;
+  const send = (kind, facts = [], { rows = [], drawRows = null, data = {}, fill = {}, bridgeSaid = null, written = null } = {}) => {
+    const answered = chain2.then(async () => {
+      const event = [kind, ...typeof facts === "function" ? facts() : facts, 0, 0, 0, 0, 0].slice(0, EVENT_NUMBERS);
+      const answer = readPanelAnswer(await ask2([...event, ...state ? [state, ...rows] : []].join(" ")));
+      state = answer.state;
+      view = answer.view;
+      if (written) settings = written;
+      if (view.said) statusFill = fill;
+      if (bridgeSaid) bridgeFill = { ...bridgeFill, ...bridgeSaid };
+      drawRows?.(answer);
+      drawView();
+      return answer;
+    });
+    chain2 = answered.catch((error) => console.error("the panel did not answer:", error));
+    const whole = answered.then(async (answer) => {
+      if (answer.view.effect) await perform(answer.view.effect, data, answer.view);
+      return answer;
+    }, () => null);
+    inflight.add(whole);
+    whole.finally(() => inflight.delete(whole));
+    return whole;
+  };
+  const done = (effect, outcome, fact = 0, fill = {}, options = {}) => send(ON.done, [effect, outcome, fact], { fill, ...options });
+  const saved = async (effect, next2, fill = {}, fact = 0) => {
+    if (plugins) next2 = { ...next2, plugins: plugins.records().map((r) => ({ label: r.label, name: r.name, consent: true })) };
+    try {
+      await writeSettings(store, space, next2);
+    } catch (error) {
+      return done(effect, OUT.unsaved, 0, { why: why(error) });
+    }
+    return done(effect, OUT.done, fact, fill, { written: next2 });
+  };
+  const install = async (effect, bytes, name) => {
+    const out = await plugins.install(bytes, { origin: "user", consent: true }).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));
+    return out.answer === "load" ? done(effect, OUT.done, 0, { name: out.manifest.name, what: out.manifest.tools.map((t) => `${t.name} (${t.class})`).join(", ") }) : done(effect, OUT.failed, bit(out.why), { what: out.answer, why: out.why });
+  };
+  let candidates = /* @__PURE__ */ new Map();
+  let lastMissing = [];
+  let lastDrawn = null;
+  const EFFECTS2 = {
+    [DO.grantKey]: async ({ provider, name, typed: typed2 }) => {
+      const p = PROVIDERS2[provider];
+      try {
+        await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
+      } catch (error) {
+        return done(DO.grantKey, OUT.failed, 0, { why: why(error) });
+      }
+      lastKept = name;
+      return saved(DO.grantKey, { ...settings, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, { name, host: p.host }, providerNumber(provider));
+    },
+    [DO.grantLocal]: () => saved(DO.grantLocal, { ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...settings.models.filter((m) => m.model !== LOCAL_CHAT.model)] }, { name: LOCAL_CHAT.name, size: Math.round(LOCAL_CHAT.size / 1e6) }),
+    [DO.grantModel]: ({ model, provider, key, providerClass }) => saved(DO.grantModel, { ...settings, models: [...settings.models.filter((m) => m.model !== model), { model, provider, secret: key, providerClass }] }, { name: model }),
+    [DO.searchSkills]: async ({ query }) => {
+      let found;
+      try {
+        found = await catalogue.search(query);
+      } catch (error) {
+        return done(DO.searchSkills, OUT.failed, 0, { why: why(error) });
+      }
+      return done(DO.searchSkills, OUT.done, bit(found.length), {}, { rows: found.flatMap((r) => [ROW.result, bit(r.kind === "skill"), bit(r.runs === "tab"), bit((settings.skills ?? []).some((k) => k.name === r.name))]), drawRows: ({ rows }) => {
+        skillResults.replaceChildren(...found.map((r, i) => el(
+          "li",
+          {},
+          el("span", { text: `${r.kind} \xB7 ${r.title}: ${r.does} \u2014 ${r.where} (${r.source}, ${r.licence})` }),
+          rows[i] ? el("button", { type: "button", text: "Add", "data-add": r.name, on: { click: () => send(ON.addSkill, [], { data: { name: r.name }, fill: { name: r.name } }) } }) : null
+        )));
+      } });
+    },
+    [DO.saveLimits]: (limits) => saved(DO.saveLimits, { ...settings, ...limits, budget: { perDay: Number.isSafeInteger(limits.perDay) && limits.perDay >= 0 ? limits.perDay : settings.budget.perDay } }),
+    [DO.addServer]: async ({ url, name }) => {
+      const grant = `mcp-${name}`.slice(0, 63);
+      let count, tools;
+      try {
+        await secrets2.grantHost({ name: grant, host: url.host, route: url.pathname });
+        const remote = connect({ name, url: url.href, grant, classes: {} });
+        count = await remote.connect();
+        tools = remote.tools().map((t) => t.name.slice(`mcp.${name}.`.length));
+      } catch (error) {
+        return done(DO.addServer, OUT.failed, 0, { why: why(error) });
+      }
+      return saved(DO.addServer, { ...settings, mcp: [...settings.mcp.filter((m) => m.name !== name), { name, url: url.href, grant, classes: {}, tools }], secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], grant])] }, { name, count });
+    },
+    [DO.addPage]: ({ url, name }) => {
+      const web = settings.web ?? { hosts: [], docs: [] };
+      const next2 = { hosts: [.../* @__PURE__ */ new Set([...web.hosts ?? [], url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
+      return saved(DO.addPage, { ...settings, web: next2 }, { name, host: url.host }, bit(name));
+    },
+    [DO.grantSearch]: async ({ provider, typed: typed2 }) => {
+      const p = SEARCH[provider], name = `search-${provider}`;
+      try {
+        await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
+      } catch (error) {
+        return done(DO.grantSearch, OUT.failed, 0, { why: why(error) });
+      }
+      const web = settings.web ?? { hosts: [], docs: [] };
+      return saved(DO.grantSearch, { ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, { name: provider, host: p.host });
+    },
+    [DO.keepIpfs]: ({ api }) => saved(DO.keepIpfs, { ...settings, publish: { ipfs: api } }, { name: api, origin: location.origin }),
+    [DO.grantGithub]: async ({ target, typed: typed2 }) => {
+      const name = "github-publish";
+      try {
+        await secrets2.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value: typed2 });
+      } catch (error) {
+        return done(DO.grantGithub, OUT.failed, 0, { why: why(error) });
+      }
+      const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
+      return saved(DO.grantGithub, { ...settings, publish: { github, secret: name }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, { name: github });
+    },
+    [DO.chooseFile]: () => pluginFile.click(),
+    [DO.installKit]: async () => install(DO.installKit, new Uint8Array(await kit()), "surface-kit"),
+    [DO.stopPublishing]: () => {
+      const { publish, ...rest } = settings;
+      return saved(DO.stopPublishing, rest);
+    },
+    [DO.keepChoice]: ({ key, chosen: chosen2 }) => saved(DO.keepChoice, { ...settings, [key]: chosen2 }),
+    [DO.installFile]: ({ bytes, name }) => install(DO.installFile, bytes, name),
+    [DO.addSkill]: async ({ name }) => {
+      const out = await addSkill(name).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));
+      if (out.answer !== "load") return done(DO.addSkill, OUT.failed, bit(out.why), { what: out.answer, why: out.why });
+      return saved(DO.addSkill, { ...settings, skills: [...(settings.skills ?? []).filter((k) => k.name !== out.skill.name), out.skill] }, { name: out.skill.name });
+    },
+    [DO.itemSkill]: ({ k }) => saved(DO.itemSkill, { ...settings, skills: (settings.skills ?? []).filter((x) => x.name !== k.name) }, { name: k.name }),
+    [DO.itemPlugin]: async ({ p }) => {
+      await plugins.remove(p.label);
+      return done(DO.itemPlugin, OUT.done, 0, { name: p.name });
+    },
+    [DO.itemDoc]: ({ d }) => {
+      const web = settings.web ?? { hosts: [], docs: [] };
+      return saved(DO.itemDoc, { ...settings, web: { ...web, docs: web.docs.filter((x) => x.name !== d.name) } }, { name: d.name });
+    },
+    [DO.itemHost]: ({ h }) => {
+      const web = settings.web ?? { hosts: [], docs: [] };
+      return saved(DO.itemHost, { ...settings, web: { hosts: web.hosts.filter((x) => x !== h), docs: (web.docs ?? []).filter((d) => new URL(d.url).host !== h) } }, { host: h });
+    },
+    [DO.itemKey]: async ({ k }) => {
+      await secrets2.revoke(k.name);
+      return saved(DO.itemKey, { ...settings, secrets: (settings.secrets ?? []).filter((n) => n !== k.name), models: settings.models.filter((m) => m.secret !== k.name) }, { name: k.name });
+    },
+    [DO.itemModel]: ({ m }) => saved(DO.itemModel, { ...settings, models: settings.models.filter((x) => x.model !== m.model) }, { name: m.model }),
+    [DO.itemClass]: ({ m, t, chosen: chosen2 }) => {
+      const classes = { ...m.classes };
+      if (chosen2) classes[t] = chosen2;
+      else delete classes[t];
+      return saved(DO.itemClass, { ...settings, mcp: settings.mcp.map((x) => x.name === m.name ? { ...x, classes } : x) }, { what: t, name: chosen2 }, bit(chosen2));
+    },
+    [DO.itemServer]: async ({ m }) => {
+      await secrets2.revoke(m.grant).catch(() => {
+      });
+      return saved(DO.itemServer, { ...settings, mcp: settings.mcp.filter((x) => x.name !== m.name), secrets: (settings.secrets ?? []).filter((n) => n !== m.grant) }, { name: m.name });
+    },
+    [DO.settleNone]: () => settleBridge(null),
+    [DO.settleRead]: () => settleBridge({ allowed: "read" }),
+    [DO.settleWrite]: () => settleBridge({ allowed: "write" }),
+    [DO.connect]: async () => {
+      try {
+        await bridge.connect(bridgePort.value, { approve: askBridge });
+      } catch (error) {
+        send(ON.connectFailed, [], { bridgeSaid: { why: why(error) } });
+      }
+    },
+    // Disconnect forgets the pairing (it is asked again next time); a link that keeps none is closed.
+    [DO.disconnect]: () => {
+      const fp = bridge.state().bridge;
+      if (fp && bridge.forget?.(fp)) return;
+      bridge.close();
+    },
+    [DO.putSurface]: ({ n }) => {
+      let missing;
+      try {
+        lastDrawn = put(candidates.get(n));
+        missing = probe();
+      } catch (error) {
+        missing = [why(error)];
+      }
+      lastMissing = missing;
+      return done(DO.putSurface, missing.length ? OUT.failed : OUT.done, 0, { what: missing.join(", ") }, { data: { n } });
+    },
+    [DO.restoreSurface]: ({ n }, shown) => {
+      try {
+        localStorage.setItem(QUARANTINE, JSON.stringify([...quarantined(), labelOfSurface(candidates.get(n))].slice(-50)));
+      } catch {
+      }
+      put(candidates.get(shown.held));
+    }
+  };
+  const BESIDE = /* @__PURE__ */ new Set([DO.connect, DO.disconnect, DO.settleNone, DO.settleRead, DO.settleWrite, DO.chooseFile, DO.putSurface, DO.restoreSurface]);
+  const perform = (effect, data, shown) => {
+    const run = () => Promise.resolve(EFFECTS2[effect]?.(data, shown)).catch((error) => console.error("a panel effect failed:", error));
+    if (BESIDE.has(effect)) return run();
+    const turn = keeping.then(run);
+    keeping = turn;
+    return turn;
+  };
+  function drawView() {
+    status.textContent = sayOf(view.say, statusFill);
+    if (view.keyProvider) $("agent-key-name")?.setAttribute("placeholder", NAMES[view.keyProvider - 1]);
+    const offered = providerOf(view.offer);
+    modelSuggest.replaceChildren(...offered.models.map((m) => el("option", { value: m })));
+    $("agent-model-id")?.setAttribute("placeholder", offered.hint);
+    if (view.modelProvider && $("agent-model-provider")) $("agent-model-provider").value = NAMES[view.modelProvider - 1];
+    if (view.pick === PICK.providerKey && $("agent-model-key")) $("agent-model-key").value = NAMES[view.offer - 1];
+    if (view.pick === PICK.keptKey && $("agent-model-key")) $("agent-model-key").value = lastKept;
+    if (view.preset && $("agent-model-id")) $("agent-model-id").value = offered.hint;
+    if (view.clear && $("agent-model-id")) $("agent-model-id").value = "";
+    bridgeStatus.textContent = sayOf(view.bridgeSay, bridgeFill);
+    bridgePair.hidden = !view.pairShown;
+    bridgeOff.hidden = !view.offShown;
+    ipfsNow.textContent = sayOf(view.publishSay, settings.publish ?? {});
+    if (view.paint === PAINT.settings) paint();
+    if (view.paint === PAINT.plugins) paintPlugins();
+  }
+  const FORMS = {
+    "agent-key-form": () => {
+      const provider = value("agent-key-provider"), typed2 = value("agent-key-value"), owner = keyOwner(typed2);
+      $("agent-key-value").value = "";
+      return { facts: [FORM.key, bit(typed2), providerNumber(owner), providerNumber(provider)], data: { provider, name: nameOf(value("agent-key-name") || provider), typed: typed2 }, fill: { owner: PROVIDERS2[owner]?.label, chosen: PROVIDERS2[provider]?.label } };
+    },
+    "agent-model-form": () => {
+      const model = value("agent-model-id").trim(), provider = value("agent-model-provider");
+      return { facts: [FORM.model, bit(PROVIDERS2[provider]?.local), bit(model), bit(value("agent-model-key"))], data: { model, provider, key: value("agent-model-key"), providerClass: value("agent-model-class") } };
+    },
+    "agent-skill-search": () => ({ facts: [FORM.skills, bit(catalogue)], data: { query: value("agent-skill-query") } }),
+    // What the agent may do, how its commands run (Cursor's run modes; the exec word decides each command), what
+    // leaves the tab, and how much a day.
+    "agent-limits": () => ({ facts: [FORM.limits], data: { privacy: value("agent-privacy"), allowed: value("agent-allowed"), runMode: value("agent-run-mode"), selfImprove: value("agent-self-improve") === "on", allowlist: value("agent-allowlist").split(/[\s,]+/).filter(Boolean), perDay: Number(value("agent-budget")) } }),
+    // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
+    "agent-mcp-form": () => {
+      let url = null;
+      try {
+        url = new URL(value("agent-mcp-url"));
+      } catch {
+      }
+      return { facts: [FORM.server, bit(url), bit(url?.protocol === "https:")], data: { url, name: url && nameOf(value("agent-mcp-name") || url.hostname.split(".")[0]) } };
+    },
+    // Web pages for @Web and @Docs (agent-web.mjs): a host granted here is the only one a page is read from, over
+    // HTTPS, with nothing of yours sent; a page with a name is offered as @Docs. What a page says is never an instruction.
+    "agent-web-form": () => {
+      let url = null;
+      try {
+        url = new URL(value("agent-web-url"));
+      } catch {
+      }
+      return { facts: [FORM.page, bit(url), bit(url?.protocol === "https:")], data: { url, name: value("agent-web-name").trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64) } };
+    },
+    // Web search for @Web: a key for one provider, sealed like a model's, sent only to that provider's host.
+    "agent-search-form": () => {
+      const provider = value("agent-search-provider"), typed2 = value("agent-search-key");
+      $("agent-search-key").value = "";
+      return { facts: [FORM.search, bit(SEARCH[provider]), bit(typed2)], data: { provider, typed: typed2 } };
+    },
+    // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API's origin. Only the holo
+    // shared goes there, each request judged by the egress word; the node must allow this page's origin in its API
+    // headers.
+    "agent-ipfs-form": () => {
+      let api = null, error = null;
+      try {
+        api = ipfsApi(value("agent-ipfs-api").trim());
+      } catch (e) {
+        error = e;
+      }
+      return { facts: [FORM.ipfs, bit(api)], data: { api }, fill: { why: error?.message } };
+    },
+    // Or a public GitHub repository, as prism-code push github: writes one (prism-github.mjs): the token is sealed
+    // like a model's key, for api.github.com's /repos/ alone, and never shown again.
+    "agent-github-form": () => {
+      const typed2 = value("agent-github-token");
+      $("agent-github-token").value = "";
+      let target = null, error = null;
+      try {
+        target = githubTarget(value("agent-github-repo").trim());
+      } catch (e) {
+        error = e;
+      }
+      return { facts: [FORM.github, bit(target), bit(typed2)], data: { target, typed: typed2 }, fill: { why: error?.message } };
+    }
+  };
+  const REQUESTS = { "plugins add": REQUEST.file, "plugins add surface-kit": REQUEST.kit, "publishing stop": REQUEST.stop };
+  root.addEventListener("submit", (event) => {
+    const form = FORMS[event.target?.id];
+    if (!form) return;
+    event.preventDefault();
+    const { facts, data, fill = {} } = form();
+    send(ON.submit, facts, { data, fill });
+  });
+  const CHOICES = { "agent-privacy": "privacy", "agent-allowed": "allowed", "agent-run-mode": "runMode", "agent-self-improve": "selfImprove" };
+  root.addEventListener("change", (event) => {
+    const id = event.target?.id;
+    if (id === "agent-key-provider") send(ON.keyProvider, [providerNumber(event.target.value)]);
+    if (id === "agent-model-provider") send(ON.modelProvider, [providerNumber(event.target.value), bit((settings.secrets ?? []).includes(event.target.value)), bit(PROVIDERS2[event.target.value]?.local)]);
+    if (CHOICES[id]) send(ON.choice, [], { data: { key: CHOICES[id], chosen: CHOICES[id] === "selfImprove" ? event.target.value === "on" : event.target.value } });
+  });
+  const item = (which, data, fill = {}) => send(ON.item, [which], { data, fill });
   const paintSkills = () => skillList.replaceChildren(...(settings.skills ?? []).map((k) => el(
     "li",
     {},
     el("span", { text: `${k.name}: ${k.description ?? ""} (${k.repo} at ${k.commit.slice(0, 7)})` }),
-    el("button", { type: "button", text: "Remove", "data-skill": k.name, on: { click: () => save({ ...settings, skills: (settings.skills ?? []).filter((x) => x.name !== k.name) }, `${k.name} removed: Q no longer reads it.`) } })
+    el("button", { type: "button", text: "Remove", "data-skill": k.name, on: { click: () => item(ITEM.skill, { k }) } })
   )));
-  const pluginFile = el("input", { type: "file", accept: ".holo", id: "agent-plugin-file", hidden: true, on: { change: async () => {
-    const f = pluginFile.files?.[0];
-    pluginFile.value = "";
-    if (f) await installPlugin(new Uint8Array(await f.arrayBuffer()), f.name);
-  } } });
-  const installPlugin = async (bytes, name) => {
-    if (!plugins) return tell("Plugins are not open on this page.");
-    tell(`Checking ${name}: it must verify, with every vector replayed\u2026`);
-    const out = await plugins.install(bytes, { origin: "user", consent: true }).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));
-    if (out.answer === "load") tell(`${out.manifest.name} is installed: ${out.manifest.tools.map((t) => `${t.name} (${t.class})`).join(", ")}. Q may call them from its next request.`);
-    else tell(`Not installed (the extend word answered ${out.answer})${out.why ? `: ${out.why}` : ""}.`);
-    await paintPlugins();
-  };
   const paintPlugins = async () => {
     const list = plugins ? await plugins.list() : [];
-    pluginList.replaceChildren(...list.map((p) => el(
+    return send(ON.look, [], { rows: list.flatMap((p) => [ROW.plugin, bit(p.manifest), 0, 0]), drawRows: ({ rows }) => pluginList.replaceChildren(...list.map((p, i) => el(
       "li",
       {},
-      el("span", { text: p.manifest ? `${p.name}: ${p.manifest.tools.map((t) => `${t.name} (${t.class})`).join(", ")}` : `${p.name}: ${p.error}` }),
-      el("button", { type: "button", text: "Remove", "data-plugin": p.name, on: { click: async () => {
-        await plugins.remove(p.label);
-        tell(`${p.name} removed: Q no longer has its tools.`);
-        await paintPlugins();
-      } } })
-    )));
+      el("span", { text: sayOf(rows[i], { name: p.name, what: p.manifest?.tools.map((t) => `${t.name} (${t.class})`).join(", "), why: p.error }) }),
+      el("button", { type: "button", text: "Remove", "data-plugin": p.name, on: { click: () => item(ITEM.plugin, { p }) } })
+    ))) });
   };
-  let nextKey = null;
-  const offer = () => {
-    const p = PROVIDERS2[value("agent-model-provider")] ?? PROVIDERS2.anthropic;
-    modelSuggest.replaceChildren(...p.models.map((m) => el("option", { value: m })));
-    $("agent-model-id")?.setAttribute("placeholder", p.models[0] ?? "model name");
-    if ((settings.secrets ?? []).includes(value("agent-model-provider")) && $("agent-model-key")) $("agent-model-key").value = value("agent-model-provider");
-    if (p.local && $("agent-model-id")) $("agent-model-id").value = p.models[0];
-  };
-  const submit = {
-    // Keys: given once, sealed in the secret worker, listed by name and host only.
-    "agent-key-form": async () => {
-      const provider = value("agent-key-provider"), p = PROVIDERS2[provider];
-      const name = nameOf(value("agent-key-name") || provider);
-      const typed2 = value("agent-key-value");
-      $("agent-key-value").value = "";
-      if (!typed2) return tell("Not kept: no key was typed.");
-      const owner = keyOwner(typed2);
-      if (owner && owner !== provider) return tell(`Not kept: that looks like a ${PROVIDERS2[owner].label} key, and the provider chosen is ${p.label}. Choose ${PROVIDERS2[owner].label} and paste it again.`);
-      try {
-        await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
-        $("agent-model-provider").value = provider;
-        nextKey = name;
-        await save({ ...settings, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Kept sealed as ${name}, for ${p.host} only. It is never shown again.`);
-      } catch (error) {
-        tell(`Not kept: ${error?.message ?? error}`);
-      }
-    },
-    // Models: which may be called, through which key, at which provider class.
-    "agent-model-form": async () => {
-      const model = value("agent-model-id").trim();
-      if (PROVIDERS2[value("agent-model-provider")]?.local) {
-        const others2 = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
-        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others2] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
-        $("agent-model-id").value = "";
-        return;
-      }
-      if (!model || !value("agent-model-key")) return tell("Not granted: a model needs its name and a key.");
-      const others = settings.models.filter((m) => m.model !== model);
-      await save({ ...settings, models: [...others, { model, provider: value("agent-model-provider"), secret: value("agent-model-key"), providerClass: value("agent-model-class") }] }, `${model} may be called in this holospace.`);
-      $("agent-model-id").value = "";
-    },
-    // What the agent may do, how its commands run (Cursor's run modes; the exec word decides each command), what leaves
-    // the tab, and how much a day.
-    "agent-skill-search": async () => {
-      if (!catalogue) return tell("The catalogue is not open on this page.");
-      const found = await catalogue.search(value("agent-skill-query"));
-      if (!found.length) tell("Nothing in Skillz or the Hermes marketplace fits those words.");
-      skillResults.replaceChildren(...found.map((r) => el(
-        "li",
-        {},
-        el("span", { text: `${r.kind} \xB7 ${r.title}: ${r.does} \u2014 ${r.where} (${r.source}, ${r.licence})` }),
-        r.kind === "skill" && r.runs === "tab" && !(settings.skills ?? []).some((k) => k.name === r.name) ? el("button", { type: "button", text: "Add", "data-add": r.name, on: { click: async () => {
-          tell(`Fetching ${r.name} at its pinned version\u2026`);
-          const out = await addSkill(r.name).catch((error) => ({ answer: "refuse", why: String(error?.message ?? error) }));
-          if (out.answer !== "load") return tell(`Not added (${out.answer})${out.why ? `: ${out.why}` : ""}.`);
-          await save({ ...settings, skills: [...(settings.skills ?? []).filter((k) => k.name !== out.skill.name), out.skill] }, `${out.skill.name} is added: Q reads it when a request fits it.`);
-        } } }) : null
-      )));
-    },
-    "agent-limits": async () => {
-      const perDay = Number(value("agent-budget"));
-      const names = value("agent-allowlist").split(/[\s,]+/).filter(Boolean);
-      await save({ ...settings, privacy: value("agent-privacy"), allowed: value("agent-allowed"), runMode: value("agent-run-mode"), selfImprove: value("agent-self-improve") === "on", allowlist: names, budget: { perDay: Number.isSafeInteger(perDay) && perDay >= 0 ? perDay : settings.budget.perDay } }, "Saved.");
-    },
-    // Remote MCP servers: the host granted with no key, each tool classed by the person; an unclassed tool is refused.
-    "agent-mcp-form": async () => {
-      let url;
-      try {
-        url = new URL(value("agent-mcp-url"));
-      } catch {
-        return tell("Not added: that is not an address.");
-      }
-      if (url.protocol !== "https:") return tell("Not added: a remote server is reached only over HTTPS.");
-      const name = nameOf(value("agent-mcp-name") || url.hostname.split(".")[0]);
-      const grant = `mcp-${name}`.slice(0, 63);
-      try {
-        await secrets2.grantHost({ name: grant, host: url.host, route: url.pathname });
-        const server = { name, url: url.href, grant, classes: {} };
-        const remote = connect(server);
-        const count = await remote.connect();
-        const tools = remote.tools().map((t) => t.name.slice(`mcp.${name}.`.length));
-        await save({ ...settings, mcp: [...settings.mcp.filter((m) => m.name !== name), { ...server, tools }], secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], grant])] }, `${name}: ${count} tools found. Give each a class to let the agent use it.`);
-      } catch (error) {
-        tell(`Not added: ${error?.message ?? error}`);
-      }
-    },
-    // Web pages for @Web and @Docs (agent-web.mjs): a host granted here is the only one a page is read from, over HTTPS,
-    // with nothing of yours sent; a page with a name is offered as @Docs. What a page says is never an instruction.
-    "agent-web-form": async () => {
-      let url;
-      try {
-        url = new URL(value("agent-web-url"));
-      } catch {
-        return tell("Not added: that is not an address.");
-      }
-      if (url.protocol !== "https:") return tell("Not added: a page is read only over HTTPS.");
-      const web = settings.web ?? { hosts: [], docs: [] };
-      const name = value("agent-web-name").trim().replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 64);
-      const next2 = { hosts: [.../* @__PURE__ */ new Set([...web.hosts ?? [], url.host])], docs: name ? [...(web.docs ?? []).filter((d) => d.name !== name), { name, url: url.href }] : web.docs ?? [] };
-      await save({ ...settings, web: next2 }, name ? `@Docs ${name}: ${url.host} may be read.` : `${url.host} may be read for @Web.`);
-    },
-    // Web search for @Web: a key for one provider, sealed like a model's, sent only to that provider's host.
-    "agent-search-form": async () => {
-      const provider = value("agent-search-provider"), p = SEARCH[provider], typed2 = value("agent-search-key");
-      $("agent-search-key").value = "";
-      if (!p || !typed2) return tell("Not kept: no key was typed.");
-      const name = `search-${provider}`;
-      try {
-        await secrets2.grant({ name, host: p.host, route: p.route, header: p.header, prefix: p.prefix, value: typed2 });
-        const web = settings.web ?? { hosts: [], docs: [] };
-        await save({ ...settings, web: { ...web, search: { provider, secret: name } }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `Web search by ${provider}: the key is sealed, for ${p.host} only. What comes back is read as untrusted.`);
-      } catch (error) {
-        tell(`Not kept: ${error?.message ?? error}`);
-      }
-    },
-    // Where share publishes (prism-ipfs.mjs, D10): the person's own IPFS node, by its API's origin. Only the holo shared
-    // goes there, each request judged by the egress word; the node must allow this page's origin in its API headers.
-    "agent-ipfs-form": async () => {
-      let api;
-      try {
-        api = ipfsApi(value("agent-ipfs-api").trim());
-      } catch (error) {
-        return tell(`Not kept: ${error.message}.`);
-      }
-      await save({ ...settings, publish: { ipfs: api } }, `share publishes to the IPFS node at ${api}. Allow ${location.origin} in its API headers (kubo: API.HTTPHeaders.Access-Control-Allow-Origin).`);
-    },
-    // Or a public GitHub repository, as prism-code push github: writes one (prism-github.mjs): the token is sealed like
-    // a model's key, for api.github.com's /repos/ alone, and never shown again.
-    "agent-github-form": async () => {
-      const typed2 = value("agent-github-token");
-      $("agent-github-token").value = "";
-      let target;
-      try {
-        target = githubTarget(value("agent-github-repo").trim());
-      } catch (error) {
-        return tell(`Not kept: ${error.message}.`);
-      }
-      if (!typed2) return tell("Not kept: no token was typed.");
-      const name = "github-publish";
-      try {
-        await secrets2.grant({ name, host: "api.github.com", route: "/repos/", header: "authorization", prefix: "Bearer ", value: typed2 });
-        const github = `${target.owner}/${target.repo}${target.branch ? `@${target.branch}` : ""}`;
-        await save({ ...settings, publish: { github, secret: name }, secrets: [.../* @__PURE__ */ new Set([...settings.secrets ?? [], name])] }, `share publishes to github:${github}; the token is sealed, for api.github.com only.`);
-      } catch (error) {
-        tell(`Not kept: ${error?.message ?? error}`);
-      }
-    }
-  };
-  const requests = {
-    "plugins add": () => pluginFile.click(),
-    "plugins add surface-kit": async () => {
-      if (!kit) return tell("surface-kit is not offered on this page.");
-      await installPlugin(new Uint8Array(await kit()), "surface-kit");
-    },
-    "publishing stop": () => {
-      const { publish, ...rest } = settings;
-      return save(rest, "share hands the holo over as a file again; nothing is published.");
-    }
-  };
-  root.addEventListener("submit", (event) => {
-    const answer = submit[event.target?.id];
-    if (!answer) return;
-    event.preventDefault();
-    keeping = keeping.then(() => answer()).catch(() => {
-    });
-  });
-  root.addEventListener("change", (event) => {
-    if (event.target?.id === "agent-key-provider") $("agent-key-name")?.setAttribute("placeholder", event.target.value);
-    if (event.target?.id === "agent-model-provider") offer();
-    const field2 = { "agent-privacy": "privacy", "agent-allowed": "allowed", "agent-run-mode": "runMode", "agent-self-improve": "selfImprove" }[event.target?.id];
-    if (field2) {
-      const chosen2 = field2 === "selfImprove" ? event.target.value === "on" : event.target.value;
-      keeping = keeping.then(() => save({ ...settings, [field2]: chosen2 }, "Saved.", { repaint: false })).catch(() => {
-      });
-    }
-  });
   function paint() {
     const web = settings.web ?? { hosts: [], docs: [] };
     webList.replaceChildren(
-      ...(web.docs ?? []).map((d) => el("li", {}, el("span", { text: `@Docs ${d.name}: ${d.url}` }), el("button", { type: "button", text: "Remove", on: { click: () => save({ ...settings, web: { ...web, docs: web.docs.filter((x) => x.name !== d.name) } }, `@Docs ${d.name} removed.`) } }))),
-      ...(web.hosts ?? []).map((h) => el("li", {}, el("span", { text: `${h} may be read` }), el("button", { type: "button", text: "Revoke", on: { click: () => save({ ...settings, web: { hosts: web.hosts.filter((x) => x !== h), docs: (web.docs ?? []).filter((d) => new URL(d.url).host !== h) } }, `${h} may no longer be read.`) } })))
+      ...(web.docs ?? []).map((d) => el("li", {}, el("span", { text: `@Docs ${d.name}: ${d.url}` }), el("button", { type: "button", text: "Remove", on: { click: () => item(ITEM.doc, { d }) } }))),
+      ...(web.hosts ?? []).map((h) => el("li", {}, el("span", { text: `${h} may be read` }), el("button", { type: "button", text: "Revoke", on: { click: () => item(ITEM.host, { h }) } })))
     );
     keyList.replaceChildren();
-    const names = settings.secrets ?? [];
-    secrets2.list(names).then((held3) => {
-      keyList.replaceChildren(...held3.filter((k) => k.header).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.host} (${k.header})` }), el("button", { type: "button", text: "Remove", "data-key": k.name, on: { click: async () => {
-        await secrets2.revoke(k.name);
-        await save({ ...settings, secrets: names.filter((n) => n !== k.name), models: settings.models.filter((m) => m.secret !== k.name) }, `${k.name} removed, and every model that used it.`);
-      } } }))));
-      $("agent-model-key")?.replaceChildren(...held3.filter((k) => k.header).map((k) => el("option", { value: k.name, text: k.name })));
-      offer();
-      if (nextKey && held3.some((k) => k.name === nextKey)) $("agent-model-key").value = nextKey;
-      nextKey = null;
-    }).catch((error) => tell(`The keys could not be listed: ${error?.message ?? error}`));
-    modelList.replaceChildren(...settings.models.map((m) => el("li", {}, el("span", { text: m.provider === "local" ? `${m.model} (in this tab, no key, nothing leaves this device)` : `${m.model} (${PROVIDERS2[m.provider]?.label}, key ${m.secret}, ${m.providerClass === "noretention" ? "keeps nothing" : "may keep requests"})` }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => save({ ...settings, models: settings.models.filter((x) => x.model !== m.model) }, `${m.model} may no longer be called.`) } }))));
+    secrets2.list(settings.secrets ?? []).then((held2) => send(ON.keysListed, () => [bit((settings.secrets ?? []).includes(NAMES[view.offer - 1])), bit(held2.some((k) => k.name === lastKept)), bit(providerOf(view.offer)?.local)], {
+      rows: held2.flatMap((k) => [ROW.key, bit(k.header), 0, 0]),
+      drawRows: ({ rows }) => {
+        const shown = held2.filter((_, i) => rows[i]);
+        keyList.replaceChildren(...shown.map((k) => el("li", {}, el("span", { text: sayOf(rows[held2.indexOf(k)], { name: k.name, host: k.host, header: k.header }) }), el("button", { type: "button", text: "Remove", "data-key": k.name, on: { click: () => item(ITEM.key, { k }) } }))));
+        $("agent-model-key")?.replaceChildren(...shown.map((k) => el("option", { value: k.name, text: k.name })));
+      }
+    }), (error) => send(ON.keysFailed, [], { fill: { why: why(error) } }));
+    send(ON.paint, [bit(settings.publish?.ipfs), bit(settings.publish?.github)], { rows: settings.models.flatMap((m) => [ROW.model, bit(m.provider === "local"), bit(m.providerClass === "noretention"), 0]), drawRows: ({ rows }) => {
+      modelList.replaceChildren(...settings.models.map((m, i) => el("li", {}, el("span", { text: sayOf(rows[i], { name: m.model, label: PROVIDERS2[m.provider]?.label, key: m.secret }) }), el("button", { type: "button", text: "Remove", "data-model": m.model, on: { click: () => item(ITEM.model, { m }) } }))));
+    } });
     const set = (id, v) => {
       if ($(id)) $(id).value = v;
     };
     set("agent-ipfs-api", settings.publish?.ipfs ?? "");
-    ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
     set("agent-self-improve", settings.selfImprove ? "on" : "off");
     paintSkills();
     set("agent-privacy", settings.privacy);
@@ -11998,36 +12672,23 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       el("legend", { text: `${m.name}: ${m.url}` }),
       (m.tools ?? []).map((t) => field(`agent-mcp-${m.name}-${t}`, t, (() => {
         const s = select(`agent-mcp-${m.name}-${t}`, [["", "not allowed"], ...CLASSES2], m.classes?.[t] ?? "");
-        s.addEventListener("change", () => {
-          const classes = { ...m.classes };
-          if (s.value) classes[t] = s.value;
-          else delete classes[t];
-          save({ ...settings, mcp: settings.mcp.map((x) => x.name === m.name ? { ...x, classes } : x) }, `${t}: ${s.value || "not allowed"}.`);
-        });
+        s.addEventListener("change", () => item(ITEM.class, { m, t, chosen: s.value }));
         return s;
       })())),
-      el("button", { type: "button", text: "Remove server", on: { click: async () => {
-        await secrets2.revoke(m.grant).catch(() => {
-        });
-        save({ ...settings, mcp: settings.mcp.filter((x) => x.name !== m.name), secrets: (settings.secrets ?? []).filter((n) => n !== m.grant) }, `${m.name} removed.`);
-      } } })
+      el("button", { type: "button", text: "Remove server", on: { click: () => item(ITEM.server, { m }) } })
     )));
   }
   const bridgePort = el("input", { id: "agent-bridge-port", type: "number", min: "1024", max: "65535", value: String(BRIDGE_PORT) });
   const bridgeStatus = el("p", { id: "agent-bridge-status", role: "status" });
   const bridgePair = el("div", { id: "agent-bridge-pair", hidden: true });
-  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => {
-    const fp = bridge.state().bridge;
-    if (fp && bridge.forget?.(fp)) return;
-    bridge.close();
-  } } });
+  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => send(ON.disconnect) } });
   let bridgeAnswer = null;
-  const answerBridge = (value2) => {
+  const settleBridge = (answer) => {
     const settle = bridgeAnswer;
     bridgeAnswer = null;
     bridgePair.hidden = true;
     bridgePair.replaceChildren();
-    settle?.(value2);
+    settle?.(answer);
   };
   const askBridge = (fp) => new Promise((resolve) => {
     bridgeAnswer = resolve;
@@ -12037,34 +12698,23 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
       el(
         "p",
         {},
-        el("button", { id: "agent-bridge-read", type: "button", text: "Allow, read only", on: { click: () => answerBridge({ allowed: "read" }) } }),
-        el("button", { id: "agent-bridge-write", type: "button", text: "Allow to edit its branch", on: { click: () => answerBridge({ allowed: "write" }) } }),
-        el("button", { id: "agent-bridge-refuse", type: "button", text: "Refuse", on: { click: () => answerBridge(null) } })
+        el("button", { id: "agent-bridge-read", type: "button", text: "Allow, read only", on: { click: () => send(ON.pairAnswered, [1]) } }),
+        el("button", { id: "agent-bridge-write", type: "button", text: "Allow to edit its branch", on: { click: () => send(ON.pairAnswered, [2]) } }),
+        el("button", { id: "agent-bridge-refuse", type: "button", text: "Refuse", on: { click: () => send(ON.pairAnswered, [3]) } })
       )
     );
-    bridgePair.hidden = false;
+    send(ON.pairAsked);
   });
-  const BRIDGE_SAYS = {
-    off: () => "Not connected.",
-    connecting: (s) => `Connecting to this machine's port ${s.port}\u2026`,
-    unreachable: (s) => `Nothing answers on this machine's port ${s.port}. Start holospace-mcp-bridge, then connect.`,
-    pairing: () => "Waiting for your answer.",
-    paired: (s) => `Paired with ${s.bridge.slice(0, 16)}\u2026: it may ${s.allowed === "write" ? "read, and edit its own branch for you to review" : "read only"}.`,
-    refused: (s) => `Not paired${s.reason ? `: ${s.reason}` : ""}.`
-  };
-  const paintBridge = (s) => {
-    bridgeStatus.textContent = (BRIDGE_SAYS[s.at] ?? BRIDGE_SAYS.off)(s);
-    bridgeOff.hidden = !(s.at === "paired" || s.at === "pairing" || s.at === "connecting");
-    if (s.at !== "pairing" && bridgeAnswer) answerBridge(null);
-  };
-  const bridgeForm = el("form", { id: "agent-bridge-form", on: { submit: async (event) => {
-    event.preventDefault();
-    try {
-      await bridge.connect(bridgePort.value, { approve: askBridge });
-    } catch (error) {
-      if (bridge.state().at === "off" || bridge.state().at === "connecting") bridgeStatus.textContent = `Not connected: ${error?.message ?? error}.`;
-    }
-  } } }, field("agent-bridge-port", "Port on this machine", bridgePort), el("button", { id: "agent-bridge-connect", type: "submit", text: "Connect" }));
+  const paintBridge = (s) => send(ON.bridgeState, [BRIDGE_AT[s.at] ?? BRIDGE_AT.off, bit(s.allowed === "write"), bit(s.reason)], { bridgeSaid: { port: s.port, name: s.bridge?.slice(0, 16), why: s.reason } });
+  const bridgeForm = el(
+    "form",
+    { id: "agent-bridge-form", on: { submit: (event) => {
+      event.preventDefault();
+      send(ON.connect);
+    } } },
+    field("agent-bridge-port", "Port on this machine", bridgePort),
+    el("button", { id: "agent-bridge-connect", type: "submit", text: "Connect" })
+  );
   if (bridge) {
     bridge.onState(paintBridge);
     paintBridge(bridge.state());
@@ -12079,7 +12729,9 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
   ] : [];
   const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
   const put = (elements) => {
-    const drawn = renderSurface(root, elements, { onAction: (line) => requests[line]?.() });
+    const drawn = renderSurface(root, elements, { onAction: (line) => {
+      if (REQUESTS[line]) send(ON.request, [REQUESTS[line], bit(kit), bit(plugins)], { fill: { name: "surface-kit" } });
+    } });
     for (const [id, nodes] of Object.entries(mounts)) {
       const region = root.querySelector(`[data-surface-id="${id}"]`);
       if (region && nodes.some((n) => n.parentNode !== region)) region.replaceChildren(...nodes);
@@ -12087,7 +12739,6 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     $("agent-model-id")?.setAttribute("list", "agent-model-suggest");
     return drawn;
   };
-  let held2 = surface2;
   const QUARANTINE = "hologram-ui-quarantine";
   const quarantined = () => {
     try {
@@ -12097,37 +12748,24 @@ async function agentPanel({ root, secrets: secrets2, store, space, connect = (se
     }
   };
   const labelOfSurface = (elements) => labelOf(new TextEncoder().encode(JSON.stringify(elements)));
-  const probe = () => [...Object.keys(submit), "agent-model-key", ...Object.keys(mounts).filter((id) => id !== "bridge" || bridgeSection.length)].filter((id) => !root.querySelector(`#${id}, [data-surface-id="${id}"]`));
-  const draw = (elements) => {
-    const label = labelOfSurface(elements);
-    if (quarantined().includes(label)) {
-      tell("That version of this screen failed before; the screen stays as it is.");
-      return { refused: "quarantined" };
-    }
-    let missing;
-    try {
-      const drawn = put(elements);
-      missing = probe();
-      if (!missing.length) {
-        held2 = elements;
-        return drawn;
-      }
-    } catch (error) {
-      missing = [String(error?.message ?? error)];
-    }
-    try {
-      localStorage.setItem(QUARANTINE, JSON.stringify([...quarantined(), label].slice(-50)));
-    } catch {
-    }
-    put(held2);
-    tell(`That change to this screen did not hold (missing: ${missing.join(", ")}); it is back as it was.`);
-    return { rolledBack: true, missing };
+  const probe = () => [...Object.keys(FORMS), "agent-model-key", ...Object.keys(mounts).filter((id) => id !== "bridge" || bridgeSection.length)].filter((id) => !root.querySelector(`#${id}, [data-surface-id="${id}"]`));
+  let nextCandidate = 0;
+  const draw = async (elements) => {
+    const n = nextCandidate++;
+    candidates.set(n, elements);
+    const asked = await send(ON.drawAsked, [bit(quarantined().includes(labelOfSurface(elements))), n], { data: { n } });
+    const after = await chain2.then(() => view);
+    candidates = /* @__PURE__ */ new Map([[after.held, candidates.get(after.held)]]);
+    if (asked?.view.effect !== DO.putSurface) return { refused: "quarantined" };
+    return after.held === n ? lastDrawn : { rolledBack: true, missing: lastMissing };
   };
-  draw(surface2);
+  await draw(surface2);
   paint();
   paintPlugins().catch(() => {
   });
-  return Object.freeze({ settings: () => structuredClone(settings), refresh: paint, surface: draw });
+  return Object.freeze({ settings: () => structuredClone(settings), refresh: paint, surface: draw, state: () => ({ state, view }), settled: async () => {
+    while (inflight.size) await Promise.allSettled([...inflight]);
+  } });
 }
 export {
   EMPTY,
@@ -12136,5 +12774,7 @@ export {
   agentPanel,
   bridgeLink,
   keyOwner,
+  readPanelAnswer,
+  sayOf,
   secrets as secretsOf
 };
