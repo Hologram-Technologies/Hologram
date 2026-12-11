@@ -92,9 +92,9 @@
     "account",
     "arrive"
    ],
-   "blake3": "blake3:14ced980efa6758736d8d74b03657624b3540cbcb7d3a037683d34597e3df70b",
-   "sha256": "sha256:a28f98ab3e239b1ca03fee52d835d48c9f67f9a6b28fe878f9d11b7aaabf0311",
-   "vectors": 594,
+   "blake3": "blake3:06e8a7844827d6236bf93cf6644b562c70ec58429ed64b90332f911eeeeed2a9",
+   "sha256": "sha256:9857d75918888f8e34cceffca1eef12cbdd47bb7ad471c32c26a9b6bf374d10a",
+   "vectors": 605,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
@@ -123,11 +123,12 @@
     "carry",
     "serve",
     "flow",
-    "reach"
+    "reach",
+    "machine"
    ],
-   "blake3": "blake3:376dbb498cd6bc56ede7abfcad2f9c2634a66e58dcd6722b010dfd8221d7259f",
-   "sha256": "sha256:85ddb01c13a88b1d312a8a8bbbdbe36ecade829a767506d0c1135d0eb99432c1",
-   "vectors": 81,
+   "blake3": "blake3:9a2ea4c64ebe03b793a8a3d9ad987ac4d9772c8e1e467f180a7aafda4cc0cb95",
+   "sha256": "sha256:bfc927b57c9586a35c6a3a68713d7eaec63c88910844eff2b54eb5b63be33f3e",
+   "vectors": 95,
    "source": "https://gethologram.ai/net/app.holo"
   },
   {

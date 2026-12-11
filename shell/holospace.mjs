@@ -40,6 +40,7 @@
 import { loadKernels, onDemandOf, openKernels, pinnedCount, sha256 } from "./kernel.mjs";
 import { buildOf, fetchByName, kindOf, nameOf, openApp } from "./open.mjs";
 import { ARCHITECTURES, createHost, identityOf, lifeOf, ownStorageOf } from "./host.mjs";
+import { sourceDefinition } from "./space-source.mjs";
 import { bestBacking, labelOf, memoryBacking, openStore } from "./store.mjs";
 import { STEPS_MAXIMUM, asBytes, asText, roomIn, sessionAt, stepOf } from "./session.mjs";
 import { FILE_RESOURCE, changesBetween, checkPath, gatedProvider, isBytes, quotaProvider, snapshotOf, walk, workspaceProvider } from "./workspace.mjs";
@@ -874,6 +875,16 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
     async blank({ id, arch = ARCHITECTURES[0], capabilities = ["read", "write"], trusted = false } = {}) {
       if (typeof id !== "string" || !/^[0-9a-f]{64}$/.test(id)) refuse("project.id", `${JSON.stringify(id)} is not a project ID: 64 lowercase hex, from 32 random bytes`);
       return holospaceOf({ project: id }, "proj", { project: id }, { arch, capabilities, trusted });
+    },
+    /**
+     * A repository's holospace, for code opened from where it is published: named by the source and the person
+     * (space-source.mjs sourceDefinition: { source: "github:owner/repo", person?, fresh? }), never by its files, so
+     * the same repository is the same space on every commit and keeps what it stored; a fork is another source, two
+     * people are two spaces, and "start clean" (fresh) is a new one. Gives what app() gives.
+     */
+    async source({ source, person = null, fresh = 0, arch = ARCHITECTURES[0], capabilities = ["read", "write"], trusted = false } = {}) {
+      const definition = sourceDefinition({ source, person, fresh });
+      return holospaceOf(definition, "src", { source: definition.source }, { arch, capabilities, trusted });
     },
     /**
      * A holospace's own storage: a folder kept in the store under its identity, behind the gate. The

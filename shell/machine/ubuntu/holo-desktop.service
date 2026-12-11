@@ -22,6 +22,8 @@ Environment=SHELL=/bin/bash
 Environment=XDG_SESSION_CLASS=user
 Environment=XDG_CURRENT_DESKTOP=KDE
 Environment=XDG_SESSION_DESKTOP=KDE
+# Every Qt app keeps its accessibility tree up, so holo-tree can read what is on the screen.
+Environment=QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
 # The boot splash gives up the screen, its last frame left on it until KWin draws (+: as root, not as holo).
 ExecStartPre=+-/usr/bin/plymouth quit --retain-splash
 ExecStart=/usr/bin/startplasma-wayland

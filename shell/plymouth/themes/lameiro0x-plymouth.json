@@ -1,0 +1,1 @@
+{"id":"lameiro0x-plymouth","name":"Ryce {{theme.name}}","repo":"lameiro0x/peonza-dots","commit":"590bc4f6eb2baa0a35d34b59fd2e325e5b9ca75f","licence":"MIT","dir":"theme/templates/boot/plymouth","module":"script","plays":"linux","size":null,"files":{"ryce.plymouth":["1a9da1afa551569ccf52d38b3e5540907abd64bc",363],"ryce.script":["4e7c8f6ec00262c80b6e6356d09ca1b572a766ad",4520]}}

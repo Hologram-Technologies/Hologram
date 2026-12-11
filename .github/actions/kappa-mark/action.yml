@@ -1,0 +1,22 @@
+# Keeps the mark of a whole pass, the artifact kappa-pass looks for: an empty artifact under the name, kept 90 days.
+# Called once every job a plan asked for has passed.
+name: kappa mark
+description: Keep the mark of a whole pass on a κ.
+inputs:
+  mark:
+    description: The artifact name, <scope>-pass-<hex>, from kappa-pass.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MARK: ${{ inputs.mark }}
+      run: |
+        case "$MARK" in *-pass-[0-9a-f]*) ;; *) echo "::error::$MARK is no mark"; exit 1 ;; esac
+        mkdir -p "$RUNNER_TEMP/kappa-mark" && printf '%s\n' "$MARK" > "$RUNNER_TEMP/kappa-mark/mark"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: ${{ inputs.mark }}
+        path: ${{ runner.temp }}/kappa-mark/mark
+        retention-days: 90
