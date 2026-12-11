@@ -239,7 +239,7 @@ jobs:
           cargo install --locked --git https://github.com/UOR-Foundation/UORust --rev "$UORUST_COMMIT" uorust 2>&1 | tail -3
           uorust --version
           uorust --help | head -40
-          for c in project mir prove; do echo "== uorust $c --help"; uorust $c --help 2>&1 | head -30 || true; done
+          for c in project prove embed; do echo "== uorust $c --help"; uorust $c --help 2>&1 | grep -E "^ +--|^Usage|^ +<" || true; done
       - name: R4's runtime at the pinned commit (only crates/wasm)
         run: |
           git init -q kernels-trial/.r4 && cd kernels-trial/.r4
@@ -248,12 +248,15 @@ jobs:
           git fetch -q --depth 1 --filter=blob:none origin "$R4_COMMIT"
           git checkout -q FETCH_HEAD
           wc -l crates/wasm/src/*.rs | tail -30
+          # The runtime as a workspace of its own: the sparse checkout leaves R4's workspace manifest without its members.
+          cp -r crates/wasm "$GITHUB_WORKSPACE/kernels-trial/r4-runtime"
+          printf '\n[workspace]\n' >> "$GITHUB_WORKSPACE/kernels-trial/r4-runtime/Cargo.toml"
       - name: Lift each crate and report what lifted
         working-directory: kernels-trial
         run: |
           set +e
-          for ws in r4-kernels .r4/crates/wasm r4-tokenizer r4-engine; do
-            name=$(basename "$ws"); [ "$name" = wasm ] && name=r4-runtime
+          for ws in r4-kernels r4-runtime r4-tokenizer r4-engine; do
+            name=$(basename "$ws")
             echo "=================== $name ($ws)"
             ( cd "$ws" && { [ -f Cargo.lock ] || cargo generate-lockfile; } && cargo fetch ) 2>&1 | tail -2
             start=$(date +%s)
@@ -269,6 +272,22 @@ jobs:
               echo "no frontier.toml was written"
             fi
             echo "== LexLean files written: $(find "$RUNNER_TEMP/lift-$name" -name '*.lex.tex' | wc -l)"
+          done
+          exit 0
+      - name: The MIR path, which is where UORust handles wrapping arithmetic (kernels and runtime)
+        working-directory: kernels-trial
+        run: |
+          set +e
+          for ws in r4-kernels r4-runtime; do
+            echo "=================== MIR path: $ws"
+            uorust mir "$ws" --out "$RUNNER_TEMP/mir-$ws" 2>&1 | tail -3
+            echo "mir exit $?; dump files: $(find "$RUNNER_TEMP/mir-$ws" -type f | wc -l)"
+            uorust project "$ws" --out "$RUNNER_TEMP/liftmir-$ws" --name "$ws" --last-modified 2026-12-11T00:00:00Z --mir "$RUNNER_TEMP/mir-$ws" 2>&1 | tail -6
+            echo "project --mir exit $?"
+            f=$(find "$RUNNER_TEMP/liftmir-$ws" -name frontier.toml | head -1)
+            [ -n "$f" ] && sed -n '/^\[lift\]/,/^\[\[refusal\]\]/p' "$f" | head -70
+            uorust embed "$ws" --out "$RUNNER_TEMP/embed-$ws" --mir "$RUNNER_TEMP/mir-$ws" 2>&1 | tail -25
+            echo "embed exit $?; LexLean files: $(find "$RUNNER_TEMP/embed-$ws" -name '*.lex.tex' 2>/dev/null | wc -l)"
           done
           exit 0
       - name: Keep the evidence
