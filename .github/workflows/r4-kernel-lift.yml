@@ -250,7 +250,8 @@ jobs:
           wc -l crates/wasm/src/*.rs | tail -30
           # The runtime as a workspace of its own: the sparse checkout leaves R4's workspace manifest without its members.
           cp -r crates/wasm "$GITHUB_WORKSPACE/kernels-trial/r4-runtime"
-          printf '\n[workspace]\n' >> "$GITHUB_WORKSPACE/kernels-trial/r4-runtime/Cargo.toml"
+          sed -n '/^\[workspace.package\]/,/^\[/p' Cargo.toml | sed '$d' > "$RUNNER_TEMP/wp.txt"; cat "$RUNNER_TEMP/wp.txt"
+          { printf '\n[workspace]\n\n'; cat "$RUNNER_TEMP/wp.txt"; sed -n '/^\[workspace.dependencies\]/,/^\[/p' Cargo.toml | sed '$d'; } >> "$GITHUB_WORKSPACE/kernels-trial/r4-runtime/Cargo.toml"
       - name: Lift each crate and report what lifted
         working-directory: kernels-trial
         run: |
@@ -286,8 +287,6 @@ jobs:
             echo "project --mir exit $?"
             f=$(find "$RUNNER_TEMP/liftmir-$ws" -name frontier.toml | head -1)
             [ -n "$f" ] && sed -n '/^\[lift\]/,/^\[\[refusal\]\]/p' "$f" | head -70
-            uorust embed "$ws" --out "$RUNNER_TEMP/embed-$ws" --mir "$RUNNER_TEMP/mir-$ws" 2>&1 | tail -25
-            echo "embed exit $?; LexLean files: $(find "$RUNNER_TEMP/embed-$ws" -name '*.lex.tex' 2>/dev/null | wc -l)"
           done
           exit 0
       - name: Keep the evidence
