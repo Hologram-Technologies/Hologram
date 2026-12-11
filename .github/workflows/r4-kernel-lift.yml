@@ -346,6 +346,37 @@ jobs:
           w="$RUNNER_TEMP/wasm"; find "$w" -name '*.wasm' -exec ls -l {} \;
           node tiny-e2e.mjs "$w"
 
+  real-e2e:
+    # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style
+    # endpoints into the integer engine, then the same prompt through the float model in PyTorch. Each step records
+    # what happened and exits 0; read the two result lines.
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Qwen3-0.6B through holohub.io in the integer engine
+        working-directory: kernels-trial/drop-in
+        run: |
+          free -m | head -2
+          node --max-old-space-size=12000 real-e2e.mjs "$RUNNER_TEMP/wasm" "$RUNNER_TEMP/real.json" Qwen/Qwen3-0.6B 16
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The same prompt through the float model
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers
+          python kernels-trial/tools/float_reference.py "$RUNNER_TEMP/real.json" 2>&1 | grep -E "float reference|Error|error" | head -20
+
   iroh:
     # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified
     # stream between two endpoints, and does iroh-blobs build for a browser tab (wasm32, no default features)?
