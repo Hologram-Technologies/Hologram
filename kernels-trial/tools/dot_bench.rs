@@ -30,7 +30,7 @@ fn dot_speed() {
     for _ in 0..reps { std::hint::black_box(plain(std::hint::black_box(&ws), &xs)); }
     let tp = t.elapsed().as_secs_f64() / reps as f64;
     let t = Instant::now();
-    for _ in 0..reps { std::hint::black_box(run(std::hint::black_box(lw.clone()), lx.clone())); }
+    for _ in 0..reps { let _ = std::hint::black_box(run(std::hint::black_box(lw.clone()), lx.clone())); }
     let tg = t.elapsed().as_secs_f64() / reps as f64;
     println!("dot n={n} plain={:.1}us generated={:.1}us ratio={:.1}", tp * 1e6, tg * 1e6, tg / tp);
 }

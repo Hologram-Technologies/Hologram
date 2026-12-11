@@ -21,7 +21,7 @@ fn dot_bytes_speed() {
     for _ in 0..reps { std::hint::black_box(plain(std::hint::black_box(&ws), &xs)); }
     let tp = t.elapsed().as_secs_f64() / reps as f64;
     let t = Instant::now();
-    for _ in 0..reps { std::hint::black_box(run(std::hint::black_box(bw.clone()), bx.clone())); }
+    for _ in 0..reps { let _ = std::hint::black_box(run(std::hint::black_box(bw.clone()), bx.clone())); }
     let tg = t.elapsed().as_secs_f64() / reps as f64;
     println!("dot_bytes n={n} plain={:.2}us generated={:.2}us ratio={:.1}", tp * 1e6, tg * 1e6, tg / tp);
 }
