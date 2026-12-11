@@ -255,7 +255,11 @@ export async function pipeline(task, model, options = {}) {
 }
 
 export const AutoTokenizer = {
-  async from_pretrained(model, options = {}) {
-    return (await loadModel(model, options)).tokenizer;
+  // Only config.json and tokenizer.json are fetched: a tokenizer needs no weights.
+  async from_pretrained(model, { revision = "main" } = {}) {
+    const engine = await Engine.load(env.engineUrl);
+    const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
+    engine.begin(model, config, await compileTokenizer(tokenizer));
+    return new PreTrainedTokenizer(engine, JSON.parse(config));
   },
 };

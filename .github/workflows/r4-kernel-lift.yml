@@ -423,6 +423,9 @@ jobs:
         run: |
           w="$RUNNER_TEMP/wasm"; find "$w" -name '*.wasm' -exec ls -l {} \;
           node tiny-e2e.mjs "$w"
+      - name: The tokenizer and chat template against the original JavaScript's answers (a measurement)
+        working-directory: kernels-trial/drop-in
+        run: node tokenizer-vectors.mjs "$RUNNER_TEMP/wasm"
 
   real-e2e:
     # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style
