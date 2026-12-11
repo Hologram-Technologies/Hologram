@@ -38,3 +38,9 @@ Feature: app
     Given the Holospace shell's tests q-skill-records.test.mjs, q-skill-schema.test.mjs
     When they are run by node
     Then what they measure is reported in docs/Q-HARNESS.md, and nothing more is asserted
+
+  @SKILL-07 @open
+  Scenario: A skill read from a hub bucket is taken only when every block is its CID, the text is the BLAKE3 its key names and is the text the writer would write, and its record is shaped against the tools of this device; a holder that sends other bytes is struck; a skill so read is kept off, so its words run nothing; no test reads a live hub
+    Given the Holospace shell's test q-skills-hub.test.mjs
+    When it is run by node
+    Then what it measures is reported in docs/Q-HARNESS.md, and nothing more is asserted
