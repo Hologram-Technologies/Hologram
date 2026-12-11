@@ -7,6 +7,8 @@
 // export and no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes
 // on every device.
 
+import { toBlocks, fromBlocks } from "../../shell/kappa-blocks.mjs";
+
 export const env = {
   remoteHost: "https://holohub.io/",
   remotePathTemplate: "{model}/resolve/{revision}/",
@@ -17,7 +19,11 @@ export const env = {
   fetch: (...args) => globalThis.fetch(...args),
   // Saved conversation states, by the κ of (model, prefix tokens): a prompt that starts the same way as an earlier
   // one loads that state and computes only what follows. Any store with get/set/values works (a peer, the hub).
+  // An entry holds no state bytes, only the state's κ: the CID of the first block of its UOR Containers chain.
   states: new Map(),
+  // The blocks themselves, by CID. Any store with get/set works; a block is used only after its bytes hash to its
+  // name, so the store need not be trusted.
+  blocks: new Map(),
 };
 
 const TASKS = new Set(["text-generation"]);
@@ -181,11 +187,18 @@ class TextGenerationPipeline {
     let from = null;
     for (const s of env.states.values()) if (s.model === model && s.tokens.length <= head.length && (!from || s.tokens.length > from.tokens.length) && s.tokens.every((t, i) => t === head[i])) from = s;
     this.engine.reset();
-    if (from && !this.engine.loadState(from.state)) from = null;
+    // The saved state is read back block by block, each checked against its κ; a missing or altered block means
+    // the head is computed afresh.
+    const held = from && await fromBlocks(from.kappa, async (cid) => (await env.blocks.get(cid)) ?? null).catch(() => null);
+    if (from && !(held && this.engine.loadState(held))) from = null;
     if (!from) this.engine.reset();
     const fresh = head.slice(from ? from.tokens.length : 0);
     if (fresh.length) this.engine.prefill(fresh);
-    if (head.length && fresh.length) { const state = this.engine.saveState(); env.states.set(keyOf(head), { model, tokens: head, state, kappa: this.engine.kappa(state) }); }
+    if (head.length && fresh.length) {
+      const state = this.engine.saveState(), { root, blocks } = toBlocks(state);
+      for (const [cid, block] of blocks) await env.blocks.set(cid, block);
+      env.states.set(keyOf(head), { model, tokens: head, kappa: root, bytes: state.length, blocks: blocks.size });
+    }
     this.reused = from ? from.tokens.length : 0;
     const out = [];
     let next = this.engine.prefill(ids.slice(-1));
