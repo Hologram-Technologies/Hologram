@@ -1,7 +1,7 @@
 //! A model's bytes fetched as ranges from several sources, each range checked against the
 //! file's BLAKE3 root before it counts. Hand-written test instrument for the streaming slice:
 //! the sources are this endpoint on loopback, slowed on purpose, and one of them lies.
-use blake3::hazmat::{left_subtree_len, merge_subtrees_non_root, merge_subtrees_root, HasherExt, Mode};
+use hologram_space::piece::{PieceTree, PieceTreeBuilder, PIECE_LEN};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
@@ -9,43 +9,20 @@ use std::sync::atomic::{AtomicU64, AtomicU8, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-/// Bytes in one range: 1024 chunks of the hash tree, so each range is one whole subtree.
-pub const GROUP: u64 = 1 << 20;
-pub type Value = [u8; 32];
+/// Bytes in one range: hologram-compute's piece, one whole subtree of the BLAKE3 tree.
+/// The table of pieces and every check on it are that crate's; none is restated here.
+pub const GROUP: u64 = PIECE_LEN;
 
-/// The tree value of one range that starts at `offset` in the file.
-pub fn leaf(offset: u64, data: &[u8]) -> Value {
-    let mut h = blake3::Hasher::new();
-    h.set_input_offset(offset).update(data);
-    h.finalize_non_root()
-}
-
-fn inner(values: &[Value], size: u64) -> Value {
-    if size <= GROUP { return values[0]; }
-    let left = left_subtree_len(size);
-    let n = (left / GROUP) as usize;
-    merge_subtrees_non_root(&inner(&values[..n], left), &inner(&values[n..], size - left), Mode::Hash)
-}
-
-/// The root that a list of range values stands for, or nothing when the list cannot be a file of that size.
-pub fn root(values: &[Value], size: u64) -> Option<Value> {
-    if size <= GROUP || values.len() as u64 != size.div_ceil(GROUP) { return None; }
-    let left = left_subtree_len(size);
-    let n = (left / GROUP) as usize;
-    Some(*merge_subtrees_root(&inner(&values[..n], left), &inner(&values[n..], size - left), Mode::Hash).as_bytes())
-}
-
-pub fn values_of(file: &mut std::fs::File, size: u64) -> std::io::Result<Vec<Value>> {
-    let mut out = Vec::new();
+/// The piece table of a file, read once from front to back.
+pub fn table_of(file: &mut std::fs::File) -> std::io::Result<PieceTree> {
+    let mut builder = PieceTreeBuilder::new();
     let mut buf = vec![0u8; GROUP as usize];
-    let mut offset = 0;
-    while offset < size {
-        let n = GROUP.min(size - offset) as usize;
-        file.read_exact(&mut buf[..n])?;
-        out.push(leaf(offset, &buf[..n]));
-        offset += n as u64;
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 { break; }
+        builder.update(&buf[..n]);
     }
-    Ok(out)
+    Ok(builder.finish())
 }
 
 /// Where Ollama keeps the weights file of a model it has pulled.
@@ -86,8 +63,8 @@ pub struct Fill {
     pub model: String,
     path: PathBuf,
     pub size: u64,
-    pub root: Value,
-    values: Vec<Value>,
+    pub root: [u8; 32],
+    table: PieceTree,
     rate: u64,
     /// Per range: 0 waiting, 1 being fetched, 2 + source once checked.
     state: Vec<AtomicU8>,
@@ -111,25 +88,25 @@ pub fn current() -> Option<Arc<Fill>> { slot().lock().unwrap().clone() }
 
 /// Starts fetching `model` through this endpoint at `port`, each source held to `rate` megabytes a second.
 pub fn start(model: &str, rate: u64, port: u16) -> Option<Arc<Fill>> {
-    static PREPARED: OnceLock<Mutex<Vec<(String, u64, Vec<Value>, u64)>>> = OnceLock::new();
+    static PREPARED: OnceLock<Mutex<Vec<(String, u64, PieceTree, u64)>>> = OnceLock::new();
     let path = weights(model)?;
     let mut file = std::fs::File::open(&path).ok()?;
     let size = file.metadata().ok()?.len();
     let cache = PREPARED.get_or_init(|| Mutex::new(vec![]));
     let known = cache.lock().unwrap().iter().find(|p| p.0 == model && p.1 == size).cloned();
-    let (values, prepared) = match known {
+    let (table, prepared) = match known {
         Some(p) => (p.2, p.3),
         None => {
             let t = Instant::now();
-            let values = values_of(&mut file, size).ok()?;
+            let table = table_of(&mut file).ok()?;
             let ms = t.elapsed().as_millis() as u64;
-            cache.lock().unwrap().push((model.to_string(), size, values.clone(), ms));
-            (values, ms)
+            cache.lock().unwrap().push((model.to_string(), size, table.clone(), ms));
+            (table, ms)
         }
     };
     let fill = Arc::new(Fill {
-        model: model.to_string(), path, size, root: root(&values, size)?, rate: rate.clamp(1, 2000),
-        state: values.iter().map(|_| AtomicU8::new(0)).collect(), values,
+        model: model.to_string(), path, size, root: table.root(), rate: rate.clamp(1, 2000),
+        state: (0..table.piece_count()).map(|_| AtomicU8::new(0)).collect(), table,
         checked: AtomicU64::new(0), rejected: AtomicU64::new(0), hashing: AtomicU64::new(0), asked: AtomicU64::new(0), asking: AtomicU64::new(0), stopped: AtomicU8::new(0),
         struck: [AtomicU8::new(0), AtomicU8::new(0), AtomicU8::new(0)], started: Instant::now(), prepared, ended: AtomicU64::new(0),
     });
@@ -142,7 +119,7 @@ pub fn start(model: &str, rate: u64, port: u16) -> Option<Arc<Fill>> {
 }
 
 impl Fill {
-    pub fn ranges(&self) -> usize { self.values.len() }
+    pub fn ranges(&self) -> usize { self.table.piece_count() as usize }
     fn length(&self, range: usize) -> usize { GROUP.min(self.size - range as u64 * GROUP) as usize }
 
     /// What a source sends for one range. The liar changes one byte in some of its ranges.
@@ -176,7 +153,7 @@ impl Fill {
             let Some(range) = (0..self.ranges()).find(|r| self.state[*r].compare_exchange(0, 1, Relaxed, Relaxed).is_ok()) else { break };
             let data = self.fetch(source, range, port);
             let t = Instant::now();
-            let good = data.as_ref().is_some_and(|d| d.len() == self.length(range) && leaf(range as u64 * GROUP, d) == self.values[range]);
+            let good = data.as_ref().is_some_and(|d| self.table.verify_piece(range as u64, d).is_ok());
             self.hashing.fetch_add(t.elapsed().as_micros() as u64, Relaxed);
             let spare = (0..SOURCES).any(|s| s != source && self.struck[s].load(Relaxed) == 0);
             let t = Instant::now();
@@ -218,19 +195,18 @@ impl Fill {
 mod tests {
     use super::*;
     #[test]
-    fn ranges_stand_for_the_plain_hash_and_a_changed_byte_is_seen() {
+    fn the_table_stands_for_the_plain_hash_and_a_changed_byte_is_seen() {
         for size in [GROUP + 1, 3 * GROUP, 5 * GROUP + 777, 8 * GROUP] {
             let data: Vec<u8> = (0..size).map(|i| (i * 31 % 251) as u8).collect();
-            let values: Vec<Value> = data.chunks(GROUP as usize).enumerate().map(|(i, c)| leaf(i as u64 * GROUP, c)).collect();
-            assert_eq!(root(&values, size).unwrap(), *blake3::hash(&data).as_bytes(), "size {size}");
-            let mut bad = data[GROUP as usize..].chunks(GROUP as usize).next().unwrap().to_vec();
+            let table = PieceTree::from_bytes(&data);
+            assert_eq!(table.root(), *blake3::hash(&data).as_bytes(), "size {size}");
+            let piece = &data[GROUP as usize..][..(GROUP.min(size - GROUP)) as usize];
+            assert!(table.verify_piece(1, piece).is_ok());
+            let mut bad = piece.to_vec();
             bad[0] ^= 1;
-            assert_ne!(leaf(GROUP, &bad), values[1]);
+            assert!(table.verify_piece(1, &bad).is_err());
             // The same bytes offered at another place do not check either.
-            assert_ne!(leaf(0, &data[GROUP as usize..][..1]), leaf(GROUP, &data[GROUP as usize..][..1]));
-            let mut forged = values.clone();
-            forged[0][0] ^= 1;
-            assert_ne!(root(&forged, size), root(&values, size));
+            assert!(table.verify_piece(0, piece).is_err());
         }
     }
 }

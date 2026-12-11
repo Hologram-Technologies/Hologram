@@ -32,5 +32,7 @@ uor_local_tool = { path = "../.lexlean/production/a1cfb29560a14f2d7a42068ab4bb34
 uor_surface_route = { path = "../.lexlean/production/a1cfb29560a14f2d7a42068ab4bb348235d3240902ffed1190962bb0c80c4313/packages/rust-std/uor_surface_route" }
 uor_wire_say = { path = "../.lexlean/production/a1cfb29560a14f2d7a42068ab4bb348235d3240902ffed1190962bb0c80c4313/packages/rust-std/uor_wire_say" }
 blake3 = { version = "1.8", default-features = false, features = ["pure"] }
+# The 1 MiB piece table and its checks (hologram-compute, unreleased; pinned to one commit).
+hologram-space = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "f6470306c0b00c135a251489877db65bc2243072" }
 ed25519-dalek = "3.0"
 serde_json = "1.0"
