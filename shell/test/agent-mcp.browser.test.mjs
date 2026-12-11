@@ -38,7 +38,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
     const browser = await playwright[name].launch();
     try {
       await new Promise((ok, no) => { const t = setTimeout(() => no(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); ok(); } }; child.stderr.on("data", check); check(); });
-      const fp = /key ([0-9a-f]{64})/.exec(err)[1];
+      const fp = /whole: ([0-9a-f]{64})/.exec(err)[1];
       const page = await browser.newPage();
       await page.goto(`${origin}/agent-test.html`);
       await page.evaluate(async ({ port, fp }) => {

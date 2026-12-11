@@ -1,0 +1,289 @@
+\begin{lexlean}{HolospaceMachineProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceMachine}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: machineBreaksInv001,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: (((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request port) =? (HolospaceMachine::machinePortInput))) && ((project request control) =? (HolospaceMachine::machineControlNo))) && ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive)))
+}
+
+theorem{
+  name: machineInv001Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv002,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: ((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request party) =? (HolospaceMachine::machinePartyGuest))) && ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive)))
+}
+
+theorem{
+  name: machineInv002Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv003,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: ((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request party) =? (HolospaceMachine::machinePartyGranted))) && ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive)))
+}
+
+theorem{
+  name: machineInv003Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv004,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: ((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request party) =? (HolospaceMachine::machinePartyAgent))) && ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive)))
+}
+
+theorem{
+  name: machineInv004Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv005,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: ((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request proof) =? (HolospaceMachine::machineProofInvalid))) && ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive)))
+}
+
+theorem{
+  name: machineInv005Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv006,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: ((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request offered) =? (HolospaceMachine::machineOfferedNo))) && ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive)))
+}
+
+theorem{
+  name: machineInv006Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv007,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  result: Bool,
+  body: (((((((((((project request party) <? 4) && ((project request proof) <? 2)) && ((project request port) <? 2)) && ((project request offered) <? 2)) && ((project request control) <? 2)) && ((project request party) =? (HolospaceMachine::machinePartyDevice))) && ((project request proof) =? (HolospaceMachine::machineProofValid))) && ((project request port) =? (HolospaceMachine::machinePortView))) && ((project request offered) =? (HolospaceMachine::machineOfferedYes))) && (not ((HolospaceMachine::machineJudge request) =? (HolospaceMachine::machineAnswerGive))))
+}
+
+theorem{
+  name: machineInv007Holds,
+  parameters: [request : HolospaceMachine::MachineRequest],
+  statement: ((machineBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineAnswerGive,
+      HolospaceMachine::machineAnswerRefuse,
+      HolospaceMachine::machineControlNo,
+      HolospaceMachine::machineControlYes,
+      HolospaceMachine::machineJudge,
+      HolospaceMachine::machineOfferedNo,
+      HolospaceMachine::machineOfferedYes,
+      HolospaceMachine::machinePartyAgent,
+      HolospaceMachine::machinePartyDevice,
+      HolospaceMachine::machinePartyGranted,
+      HolospaceMachine::machinePartyGuest,
+      HolospaceMachine::machinePortInput,
+      HolospaceMachine::machinePortView,
+      HolospaceMachine::machineProofInvalid,
+      HolospaceMachine::machineProofValid,
+      HolospaceMachine::machineRule1,
+      HolospaceMachine::machineRule2,
+      HolospaceMachine::machineRule3,
+      HolospaceMachine::machineRule4,
+      HolospaceMachine::machineRule5,
+      HolospaceMachine::machineRule6,
+      machineBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

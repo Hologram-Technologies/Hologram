@@ -1,12 +1,18 @@
 # Derives the repository's derived files (tools/derive.mjs) on a runner and hands them back as an artifact, for when
 # a contributor's machine cannot build a kernel. It commits nothing: the files are downloaded, read and committed by
 # a person. Run by hand on a branch, or by a pull request that changes this file.
+#
+# A kernel is built only when no verified build of its κ is kept: pages.yml builds and verifies every kernel on main
+# and keeps each under its κ (.github/actions/kernel-kappa), and this fetches it, so a branch whose kernel main already
+# built (a branch behind main, a pin to derive again) pins that build and does not prove it again. The log says, per
+# kernel, which run built what it fetched.
 name: derive
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - ".github/workflows/derive.yml"
+      - ".github/actions/kernel-kappa/**"
 permissions:
   contents: read
 concurrency:
@@ -29,6 +35,66 @@ jobs:
           node-version: 22
       - name: The base to derive against
         run: git fetch --no-tags origin main:refs/remotes/origin/main
+      # prism-code's proof store as pages.yml keeps it (the nearest store for these tools): a kernel built here does
+      # not search again for proofs a run already found. Nothing in it is trusted: Lean's kernel judges every proof in
+      # it again (pages.yml says how). Fetched only; pages.yml keeps it.
+      - name: The tools the proof store is keyed on
+        run: |
+          prism=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")
+          echo "TOOLS=${RUNNER_OS}-node$(node -p 'process.versions.node')-zlib$(node -p 'process.versions.zlib')-prism-code${prism}" >> "$GITHUB_ENV"
+      - name: prism-code's proof store, the nearest kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.prism/kappa
+          key: prism-proofs-${{ env.TOOLS }}-
+          restore-keys: prism-proofs-${{ env.TOOLS }}-
+      # A kernel's κ is of its sources as they will be built, so the routers this branch must render are rendered
+      # first; derive renders them again below, to the same bytes.
+      - name: Render the routers of the kernels this branch changes
+        run: node tools/derive.mjs --base origin/main --render
+      - name: Each kernel's κ
+        id: kappa
+        run: node tools/derive.mjs --kappa | tee -a "$GITHUB_OUTPUT"
+      - name: The launch kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: launch
+          kappa: ${{ steps.kappa.outputs.launch }}
+      - name: The work kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: work
+          kappa: ${{ steps.kappa.outputs.work }}
+      - name: The runtime kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: runtime
+          kappa: ${{ steps.kappa.outputs.runtime }}
+      - name: The agent kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: agent
+          kappa: ${{ steps.kappa.outputs.agent }}
+      - name: The voice kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: voice
+          kappa: ${{ steps.kappa.outputs.voice }}
+      - name: The net kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: net
+          kappa: ${{ steps.kappa.outputs.net }}
+      - name: The fleet kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: fleet
+          kappa: ${{ steps.kappa.outputs.fleet }}
+      - name: The names kernel's verified build of its κ, if main kept one
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: names
+          kappa: ${{ steps.kappa.outputs.names }}
       - name: Derive
         env:
           PRISM_TELEMETRY: "0"

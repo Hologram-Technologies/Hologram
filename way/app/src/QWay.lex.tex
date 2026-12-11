@@ -1,0 +1,383 @@
+\begin{lexlean}{QWay}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Ticket,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: t, fields: [Nat, Nat, Bool, Nat, Bool, (List Nat)]}]
+}
+
+inductive{
+  name: Skill,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: s, fields: [Bool, (List Nat), Nat]}]
+}
+
+definition{name: idOf, parameters: [x : Ticket], result: Nat, body: (match x | Ticket.t i k o c sc b => i), executable: true}
+definition{name: isOpen, parameters: [x : Ticket], result: Bool, body: (match x | Ticket.t i k o c sc b => o), executable: true}
+
+definition{
+  name: closedIn,
+  parameters: [ts : (List Ticket), want : Nat],
+  result: Bool,
+  body: (match ts
+    | List.nil => false
+    | List.cons head rest => ((((idOf head) =? want) && (not (isOpen head))) || (closedIn rest want))),
+  recursive_argument: ts,
+  executable: true
+}
+
+definition{
+  name: allClosed,
+  parameters: [bs : (List Nat), ts : (List Ticket)],
+  result: Bool,
+  body: (match bs
+    | List.nil => true
+    | List.cons head rest => ((closedIn ts head) && (allClosed rest ts))),
+  recursive_argument: bs,
+  executable: true
+}
+
+definition{
+  name: free,
+  parameters: [x : Ticket, ts : (List Ticket)],
+  result: Bool,
+  body: (match x | Ticket.t i k o c sc b => (o && ((c =? 0) && (sc && (allClosed b ts))))),
+  executable: true
+}
+
+definition{
+  name: onFrontier,
+  parameters: [rest : (List Ticket), ts : (List Ticket), want : Nat],
+  result: Bool,
+  body: (match rest
+    | List.nil => false
+    | List.cons head more => ((((idOf head) =? want) && (free head ts)) || (onFrontier more ts want))),
+  recursive_argument: rest,
+  executable: true
+}
+
+definition{
+  name: nextOf,
+  parameters: [rest : (List Ticket), ts : (List Ticket)],
+  result: Nat,
+  body: (match rest
+    | List.nil => 0
+    | List.cons head more => (if (free head ts) then (idOf head) else (nextOf more ts))),
+  recursive_argument: rest,
+  executable: true
+}
+
+definition{
+  name: frontierSize,
+  parameters: [rest : (List Ticket), ts : (List Ticket)],
+  result: Nat,
+  body: (match rest
+    | List.nil => 0
+    | List.cons head more => ((if (free head ts) then 1 else 0) + (frontierSize more ts))),
+  recursive_argument: rest,
+  executable: true
+}
+
+definition{
+  name: openInScope,
+  parameters: [ts : (List Ticket)],
+  result: Nat,
+  body: (match ts
+    | List.nil => 0
+    | List.cons head rest => ((match head | Ticket.t i k o c sc b => (if (o && sc) then 1 else 0)) + (openInScope rest))),
+  recursive_argument: ts,
+  executable: true
+}
+
+definition{name: arrived, parameters: [ts : (List Ticket)], result: Bool, body: ((openInScope ts) =? 0), executable: true}
+
+definition{name: canSettle, parameters: [kind : Nat, by : Nat], result: Bool, body: (if ((kind =? 1) || (kind =? 2)) then (by =? 0) else true), executable: true}
+
+definition{
+  name: allPass,
+  parameters: [gs : (List Nat)],
+  result: Bool,
+  body: (match gs
+    | List.nil => true
+    | List.cons head rest => ((head =? 1) && (allPass rest))),
+  recursive_argument: gs,
+  executable: true
+}
+
+definition{name: eligible, parameters: [x : Skill], result: Bool, body: (match x | Skill.s p g r => (p && ((allPass g) && (r =? 1)))), executable: true}
+
+definition{name: mayUse, parameters: [x : Skill, said : Bool], result: Bool, body: (said && (eligible x)), executable: true}
+
+
+definition{
+  name: nth,
+  parameters: [ns : (List Nat), i : Nat],
+  result: Nat,
+  body: (match ns
+    | List.nil => 0
+    | List.cons head rest => (match i
+      | Nat.zero => head
+      | Nat.succ j => (nth rest j))),
+  recursive_argument: ns,
+  executable: true
+}
+
+definition{
+  name: dropN,
+  parameters: [ns : (List Nat), i : Nat],
+  result: (List Nat),
+  body: (match i
+    | Nat.zero => ns
+    | Nat.succ fewer => (match ns
+      | List.nil => (nil Nat)
+      | List.cons head rest => (dropN rest fewer))),
+  recursive_argument: i,
+  executable: true
+}
+
+definition{
+  name: takeN,
+  parameters: [ns : (List Nat), i : Nat],
+  result: (List Nat),
+  body: (match i
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (match ns
+      | List.nil => (nil Nat)
+      | List.cons head rest => (cons head (takeN rest fewer)))),
+  recursive_argument: i,
+  executable: true
+}
+
+definition{
+  name: ticketAt,
+  parameters: [ns : (List Nat)],
+  result: Ticket,
+  body: (ctor Ticket.t (nth ns 0) (nth ns 1) ((nth ns 2) =? 1) (nth ns 3) ((nth ns 4) =? 1) (takeN (dropN ns 6) (nth ns 5))),
+  executable: true
+}
+
+definition{
+  name: ticketsAt,
+  parameters: [count : Nat, ns : (List Nat)],
+  result: (List Ticket),
+  body: (match count
+    | Nat.zero => (nil Ticket)
+    | Nat.succ more => (cons (ticketAt ns) (ticketsAt more (dropN ns (6 + (nth ns 5)))))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: frontierIds,
+  parameters: [rest : (List Ticket), ts : (List Ticket)],
+  result: (List Nat),
+  body: (match rest
+    | List.nil => (nil Nat)
+    | List.cons head more => (if (free head ts) then (cons (idOf head) (frontierIds more ts)) else (frontierIds more ts))),
+  recursive_argument: rest,
+  executable: true
+}
+
+definition{name: bit, parameters: [b : Bool], result: Nat, body: (if b then 1 else 0), executable: true}
+
+definition{
+  name: mapAnswer,
+  parameters: [ts : (List Ticket)],
+  result: (List Nat),
+  body: (cons (nextOf ts ts) (cons (frontierSize ts ts) (cons (bit (arrived ts)) (frontierIds ts ts)))),
+  executable: true
+}
+
+definition{
+  name: wayNums,
+  parameters: [ns : (List Nat)],
+  result: (List Nat),
+  body: (if ((nth ns 0) =? 0) then (mapAnswer (ticketsAt (nth ns 1) (dropN ns 2))) else (if ((nth ns 0) =? 1) then (cons (bit (canSettle (nth ns 1) (nth ns 2))) (nil Nat)) else (if ((nth ns 0) =? 2) then (cons (bit (eligible (ctor Skill.s ((nth ns 1) =? 1) (takeN (dropN ns 5) (nth ns 4)) (nth ns 2)))) (cons (bit (mayUse (ctor Skill.s ((nth ns 1) =? 1) (takeN (dropN ns 5) (nth ns 4)) (nth ns 2)) ((nth ns 3) =? 1))) (nil Nat))) else (nil Nat)))),
+  executable: true
+}
+
+theorem{
+  name: the_number_line_gives_next_count_arrived_and_the_frontier,
+  parameters: [],
+  statement: ((((nth (wayNums (cons 0 (cons 7 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 2 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (cons 3 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 4 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 3 (cons 5 (cons 3 (cons 1 (cons 7 (cons 1 (cons 0 (cons 6 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 7 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 99 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) 0) =? 1) && (((nth (wayNums (cons 0 (cons 7 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 2 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (cons 3 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 4 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 3 (cons 5 (cons 3 (cons 1 (cons 7 (cons 1 (cons 0 (cons 6 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 7 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 99 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) 1) =? 2) && (((nth (wayNums (cons 0 (cons 7 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 2 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (cons 3 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 4 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 3 (cons 5 (cons 3 (cons 1 (cons 7 (cons 1 (cons 0 (cons 6 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 7 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 99 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) 2) =? 0) && (((nth (wayNums (cons 0 (cons 7 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 2 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (cons 3 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 4 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 3 (cons 5 (cons 3 (cons 1 (cons 7 (cons 1 (cons 0 (cons 6 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 7 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 99 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) 3) =? 1) && (((nth (wayNums (cons 0 (cons 7 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 2 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (cons 3 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 4 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 3 (cons 5 (cons 3 (cons 1 (cons 7 (cons 1 (cons 0 (cons 6 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 7 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 99 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) 4) =? 4) && ((nth (wayNums (cons 0 (cons 7 (cons 1 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 2 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 1 (cons 3 (cons 1 (cons 0 (cons 0 (cons 1 (cons 0 (cons 4 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 3 (cons 5 (cons 3 (cons 1 (cons 7 (cons 1 (cons 0 (cons 6 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 7 (cons 2 (cons 1 (cons 0 (cons 1 (cons 1 (cons 99 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))) 0) =? 2)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_number_line_asks_who_settles_and_which_package_may_be_used,
+  parameters: [],
+  statement: ((((nth (wayNums (cons 1 (cons 2 (cons 2 (nil Nat))))) 0) =? 0) && (((nth (wayNums (cons 1 (cons 2 (cons 0 (nil Nat))))) 0) =? 1) && (((nth (wayNums (cons 2 (cons 1 (cons 1 (cons 1 (cons 2 (cons 1 (cons 1 (nil Nat))))))))) 1) =? 1) && (((nth (wayNums (cons 2 (cons 1 (cons 1 (cons 1 (cons 2 (cons 1 (cons 0 (nil Nat))))))))) 0) =? 0) && ((nth (wayNums (cons 2 (cons 1 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))) 1) =? 0))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_frontier_is_the_open_unblocked_unclaimed_tickets_in_scope,
+  parameters: [],
+  statement: (((onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 1) && ((onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 4) && ((not (onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 2)) && ((not (onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 3)) && ((not (onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 5)) && ((not (onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 6)) && ((frontierSize (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket))))))))) =? 2))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_ticket_blocked_by_one_that_does_not_exist_is_not_takeable,
+  parameters: [],
+  statement: (((not (onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 7)) && (not (onFrontier (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 99))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_next_ticket_is_the_first_on_the_frontier,
+  parameters: [],
+  statement: ((((nextOf (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket))))))))) =? 1) && ((nextOf (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket))))))))) =? 2)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: closing_a_ticket_frees_what_it_blocked,
+  parameters: [],
+  statement: (((onFrontier (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 2) && ((not (onFrontier (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) 1)) && ((frontierSize (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))) (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket))))))))) =? 2))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_way_is_clear_when_nothing_in_scope_is_open,
+  parameters: [],
+  statement: (((arrived (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 false 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (nil Ticket))))) && ((not (arrived (cons (ctor Ticket.t 1 0 true 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))))) && (not (arrived (cons (ctor Ticket.t 1 0 false 0 true (nil Nat)) (cons (ctor Ticket.t 2 2 true 0 true (cons 1 (nil Nat))) (cons (ctor Ticket.t 3 1 false 0 true (nil Nat)) (cons (ctor Ticket.t 4 2 true 0 true (cons 3 (nil Nat))) (cons (ctor Ticket.t 5 3 true 7 true (nil Nat)) (cons (ctor Ticket.t 6 0 true 0 false (nil Nat)) (cons (ctor Ticket.t 7 2 true 0 true (cons 99 (nil Nat))) (nil Ticket)))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_ticket_for_the_person_is_settled_only_by_the_person,
+  parameters: [],
+  statement: (((canSettle 2 0) && ((not (canSettle 2 1)) && ((not (canSettle 2 2)) && ((canSettle 1 0) && ((not (canSettle 1 2)) && ((canSettle 0 1) && ((canSettle 0 2) && (canSettle 3 1)))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_package_is_eligible_only_pinned_with_every_gate_passed_and_use_permitted,
+  parameters: [],
+  statement: (((eligible (ctor Skill.s true (cons 1 (cons 1 (cons 1 (nil Nat)))) 1)) && ((not (eligible (ctor Skill.s true (cons 1 (cons 0 (cons 1 (nil Nat)))) 1))) && ((not (eligible (ctor Skill.s true (cons 1 (cons 2 (cons 1 (nil Nat)))) 1))) && ((not (eligible (ctor Skill.s true (cons 1 (cons 1 (nil Nat))) 0))) && ((not (eligible (ctor Skill.s true (cons 1 (cons 1 (nil Nat))) 2))) && ((not (eligible (ctor Skill.s true (cons 1 (cons 1 (nil Nat))) 3))) && (not (eligible (ctor Skill.s false (cons 1 (cons 1 (nil Nat))) 1))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_package_is_used_only_on_the_person_s_word,
+  parameters: [],
+  statement: (((mayUse (ctor Skill.s true (cons 1 (nil Nat)) 1) true) && ((not (mayUse (ctor Skill.s true (cons 1 (nil Nat)) 1) false)) && (not (mayUse (ctor Skill.s true (cons 0 (nil Nat)) 1) true)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unknown_word_answers_nothing,
+  parameters: [ns : (List Nat)],
+  statement: ((wayNums (cons 9 ns)) = (nil Nat)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_closed_ticket_is_never_takeable,
+  parameters: [i : Nat, k : Nat, c : Nat, sc : Bool, b : (List Nat), ts : (List Ticket)],
+  statement: ((free (ctor Ticket.t i k false c sc b) ts) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_ticket_out_of_scope_is_never_takeable,
+  parameters: [i : Nat, k : Nat, b : (List Nat), ts : (List Ticket)],
+  statement: ((free (ctor Ticket.t i k true 0 false b) ts) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_map_has_nothing_to_take,
+  parameters: [ts : (List Ticket)],
+  statement: ((nextOf (nil Ticket) ts) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_map_is_arrived,
+  parameters: [],
+  statement: ((arrived (nil Ticket)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_model_never_settles_a_grilling,
+  parameters: [],
+  statement: ((canSettle 2 2) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_the_person_settles_a_grilling,
+  parameters: [by : Nat],
+  statement: ((canSettle 2 by) = (by =? 0)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_the_person_settles_a_prototype,
+  parameters: [by : Nat],
+  statement: ((canSettle 1 by) = (by =? 0)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unknown_gate_never_passes,
+  parameters: [gs : (List Nat)],
+  statement: ((allPass (cons 0 gs)) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: unknown_rights_are_never_eligible_whatever_the_pin,
+  parameters: [p : Bool, g : (List Nat)],
+  statement: ((eligible (ctor Skill.s p g 0)) = false),
+  proof: simplify{
+    definitions: [eligible]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_unpinned_package_is_never_eligible,
+  parameters: [g : (List Nat), r : Nat],
+  statement: ((eligible (ctor Skill.s false g r)) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_package_is_used_without_the_person_s_word,
+  parameters: [sk : Skill],
+  statement: ((mayUse sk false) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

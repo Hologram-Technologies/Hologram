@@ -45,6 +45,7 @@ import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
+import { frameMachines } from "./linux-machines.mjs";
 
 const $ = (id) => document.getElementById(id);
 // The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
@@ -293,6 +294,8 @@ async function projectFor(id, firstWords) {
     transcript: transcriptOf(id),
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
+    // The app's Linux machines, as Q's tools (linux-machines.mjs): an agent paired with Q runs and looks through them.
+    machines: frameMachines(),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
     wrap: (tools, settings) => withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
@@ -612,6 +615,18 @@ async function fromPanel(m) {
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
       await review();
       shown();
+    } else if (m.type === "call") {
+      // One tool the person named (a slash command): called directly, judged by the tool word, with no model.
+      // Like a first message, a first command begins the project (needing no model, as the call needs none).
+      if (!state.open && state.choosing) await state.choosing.catch(() => {});
+      if (!state.open) {
+        try { state.open = await projectFor($("start").value, String(m.tool ?? "")); } catch (error) { post({ type: "error", id: m.id, message: String(error?.message ?? error) }); return; }
+        state.visited[state.at] = state.open.id; shown();
+      }
+      const r = await door("ai.call", { tool: String(m.tool ?? ""), input: m.input ?? {}, mode: m.mode, stream: m.id }).catch((error) => ({ name: m.tool, answer: "refused", reason: String(error?.message ?? error) }));
+      post({ type: "answer", id: m.id, result: { answer: directText(r), calls: [r] } });
+      await review();
+      shown();
     } else if (m.type === "voice") {
       // The answer to a press is told to the panel even when it is a refusal, so its button never stays waiting.
       const result = await talk({ action: m.action, approval: m.approval === true }).catch((error) => ({ answer: "refuse", message: String(error?.message ?? error) }));
@@ -852,6 +867,19 @@ $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: 
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); const was = picking; closePick(); was.blur(); } });
 document.addEventListener("pointerdown", (event) => { if (picking && !event.target.closest("#pick, .picker")) closePick(); });
 $("pick-back").addEventListener("pointerdown", closePick);
+// What one direct call gave, as the chat shows it: the tool, and its result or the kernel's answer, in plain words.
+function directText(r) {
+  const name = String(r?.name ?? "the tool");
+  if (r?.answer === "ok") {
+    const out = r.result;
+    if (out && typeof out === "object" && typeof out.error === "string") return `${name} refused: ${out.message ?? out.error}`;
+    const text = typeof out === "string" ? out : JSON.stringify(out, null, 2);
+    return `${name} ran.\n\n\`\`\`\n${String(text ?? "").slice(0, 8000)}\n\`\`\``;
+  }
+  if (r?.answer === "ask") return `${name} did not run: it needs your yes, and none was given.`;
+  return `${name} did not run: the kernel answered ${r?.answer ?? "no"}${r?.reason ? `: ${r.reason}` : ""}.`;
+}
+
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
 $("customize").addEventListener("click", async () => {

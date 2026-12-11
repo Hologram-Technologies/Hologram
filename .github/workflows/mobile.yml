@@ -18,13 +18,42 @@ on:
 permissions:
   contents: read
 
+# A pull request's newer head takes the place of the run of the head before it. On main every push finishes.
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: never
   RUST_TOOLCHAIN: 1.97.1
   TAURI_CLI: 2.10.1
 
 jobs:
+  # Inputs (the paths the filter above names) a run already built whole: nothing is built again, on a pull request or
+  # a push to main (.github/actions/kappa-pass). A request always builds.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/mobile.yml
+          scope: mobile
+
   android:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     name: android, the app
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -75,8 +104,70 @@ jobs:
           # Gradle's Rust step runs `cargo tauri`, which cargo finds only on PATH.
           echo "$HOME/.tauri-cli/bin" >> "$GITHUB_PATH"
           ~/.tauri-cli/bin/cargo-tauri android init --ci
+      # Gradle's dependencies, kept between runs. Fetched fresh on every run, Maven Central refused them with 429 Too Many
+      # Requests (10 of 17 failures, 2026-12). The project is made by `tauri android init`, so its dependencies follow
+      # the pinned Tauri CLI and the app's config. Saved from main only, as the machine caches are, so pull requests
+      # never crowd main's copies out of the repository's 10 GB.
+      - name: Gradle's dependencies, as last kept
+        id: gradle
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ env.TAURI_CLI }}-${{ hashFiles('desktop-tauri/src-tauri/gen/android/**/*.gradle*', 'desktop-tauri/src-tauri/gen/android/**/gradle-wrapper.properties', 'desktop-tauri/src-tauri/tauri.conf.json') }}
+          restore-keys: gradle-${{ env.TAURI_CLI }}-
+      # Maven Central rate-limits the hosted runners' shared addresses (429, too many requests), sometimes for minutes
+      # on end. Google's mirror of Central is asked first, for plugins, build scripts and dependencies alike, by an
+      # init script, so the Gradle project Tauri makes on the runner is left as it is; Central and the plugin portal
+      # stay behind it for anything the mirror lacks. Repositories already declared keep their order after it.
+      - name: Maven Central's mirror first
+        working-directory: .
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            // A settings file that declares no plugin repositories gets the portal by default; keep it after the mirror.
+            settings.pluginManagement.repositories {
+              maven { name = 'CentralMirror'; url = mirror }
+              gradlePluginPortal()
+            }
+            settings.dependencyResolutionManagement.repositories {
+              maven { name = 'CentralMirror'; url = mirror }
+            }
+          }
+          settingsEvaluated { settings ->
+            // Project repositories are honoured only in PREFER_PROJECT mode (the default); adding them otherwise fails or is ignored.
+            if (settings.dependencyResolutionManagement.repositoriesMode.get().toString() == 'PREFER_PROJECT') {
+              settings.gradle.allprojects { project ->
+                project.buildscript.repositories { maven { name = 'CentralMirror'; url = mirror } }
+                project.repositories { maven { name = 'CentralMirror'; url = mirror } }
+              }
+            }
+          }
+          GRADLE
+          cat ~/.gradle/init.d/central-mirror.gradle
+      # Maven Central answers 429 (too many requests) to hosted runners often enough to fail most red Android runs,
+      # and a PR has no Gradle cache until main saves one. A build that fails only on a 429 is tried again after a
+      # pause, three tries in all; any other failure fails at once, so a real defect is never retried away.
       - name: The APK, for arm64 phones and x86_64 emulators
-        run: ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci
+        run: |
+          for try in 1 2 3; do
+            if ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci 2>&1 | tee build.log; test "${PIPESTATUS[0]}" = 0; then exit 0; fi
+            grep -q 'Received status code 429' build.log || exit 1
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Maven answered 429 (too many requests); trying again in $((try * 60)) s (try $try of 3)"
+            sleep $((try * 60))
+          done
+      - name: Keep Gradle's dependencies, from main
+        if: steps.gradle.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
       - name: Its size
         run: |
           {
@@ -191,6 +282,8 @@ jobs:
 
   ios:
     name: ios, the core
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
@@ -225,6 +318,8 @@ jobs:
   # read through ios_webkit_debug_proxy. GPU and memory answers are a simulator's, on the Mac's own GPU and memory.
   ios-simulator-app:
     name: ios, the app for the simulator
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: macos-15
     timeout-minutes: 75
     defaults:
@@ -364,8 +459,8 @@ jobs:
   # model, the device). A device with no record is said as such.
   phones:
     name: phones, every device
-    needs: [android-emulator, ios-simulator]
-    if: always()
+    needs: [plan, android-emulator, ios-simulator]
+    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -381,3 +476,20 @@ jobs:
           path: probes
       - name: The table
         run: node desktop-tauri/phones-table.mjs probes | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The mark of a whole pass on these inputs, every build and every device among them: any later run on the same
+  # inputs, a re-push, a rebased head, main after a squash merge, finds it (plan) and runs nothing.
+  mark:
+    name: mark the whole build
+    needs: [plan, android, android-emulator, ios, ios-simulator-app, ios-simulator]
+    if: ${{ needs.android.result == 'success' && needs.android-emulator.result == 'success' && needs.ios.result == 'success' && needs.ios-simulator-app.result == 'success' && needs.ios-simulator.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}
