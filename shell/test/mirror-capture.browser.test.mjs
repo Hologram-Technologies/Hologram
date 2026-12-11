@@ -15,7 +15,9 @@ const PAGE = `<!doctype html><form id="f"><input name="attributes"><input name="
 <div id="host"></div><p id="p">one</p>
 <img srcset="https://img.example/I/61R._AC_SX1500,QL54_.jpg 1500w, /b.jpg 2x,https://img.example/c,d.jpg,">`;
 
-test("capture reads past the document, clobbered forms and shadow roots", async () => {
+// The capture is Chromium's (the app's own webviews are): run in the job that installs it, skipped in the others.
+const chromiumOnly = { skip: (process.env.BROWSERS ?? "chromium").split(",").includes("chromium") ? false : "chromium is not this job's engine" };
+test("capture reads past the document, clobbered forms and shadow roots", chromiumOnly, async () => {
   const browser = await playwright.chromium.launch();
   try {
     const page = await browser.newPage();
@@ -48,7 +50,7 @@ test("capture reads past the document, clobbered forms and shadow roots", async 
   }
 });
 
-test("take(): private capture keeps the elements and drops what a person typed", async () => {
+test("take(): private capture keeps the elements and drops what a person typed", chromiumOnly, async () => {
   const browser = await playwright.chromium.launch();
   try {
     const page = await browser.newPage();

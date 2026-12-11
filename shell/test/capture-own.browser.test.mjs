@@ -13,7 +13,9 @@ const playwright = await import(pathToFileURL(moduleAt).href);
 const capture = await readFile(new URL("../mirror-capture.js", import.meta.url), "utf8");
 const PAGE = `data:text/html,${encodeURIComponent(`<!doctype html><h1>Title</h1><p id="p">one</p><div id="h"></div><input value="typed"><style>p{color:red}</style>`)}`;
 
-test("a captured page is named by κ, changes rename it, and the same page names the same", async () => {
+// The capture is Chromium's (the app's own webviews are): run in the job that installs it, skipped in the others.
+const chromiumOnly = { skip: (process.env.BROWSERS ?? "chromium").split(",").includes("chromium") ? false : "chromium is not this job's engine" };
+test("a captured page is named by κ, changes rename it, and the same page names the same", chromiumOnly, async () => {
   const browser = await playwright.chromium.launch();
   try {
     const page = await browser.newPage();
