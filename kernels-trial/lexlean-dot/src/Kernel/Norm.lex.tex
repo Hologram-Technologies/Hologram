@@ -27,10 +27,11 @@ definition{
     | Nat.zero => r
     | Nat.succ j => (if (prim less_than n (square (Number.Scaled::plus r (doubled (1 : Int) j))) : Bool) then (rootBits n r j) else (rootBits n (Number.Scaled::plus r (doubled (1 : Int) j)) j))),
   recursive_argument: k,
+  axioms: [propext],
   executable: true
 }
 
-definition{name: squareRoot, parameters: [n : Int], result: Int, body: (rootBits n (0 : Int) 31), executable: true}
+definition{name: squareRoot, parameters: [n : Int], result: Int, body: (rootBits n (0 : Int) 31), axioms: [propext], executable: true}
 
 definition{
   name: sumOfSquares,
@@ -53,6 +54,7 @@ definition{
   parameters: [x : (List Int), epsilon : Int],
   result: Int,
   body: (squareRoot (Number.Scaled::plus (divide (sumOfSquares x) (count x)) epsilon)),
+  axioms: [propext],
   executable: true
 }
 
@@ -72,6 +74,7 @@ definition{
   parameters: [x : (List Int), q : Nat, epsilon : Int],
   result: (List Int),
   body: (scaleEach x q (rootMeanSquare x epsilon)),
+  axioms: [propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }

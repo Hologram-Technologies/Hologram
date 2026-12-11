@@ -9,7 +9,7 @@ theorem{
   parameters: [],
   statement: ((Kernel.Softmax::expNeg (0 : Int)) = (65536 : Int)),
   proof: reflexivity{},
-  axioms: []
+  axioms: [propext]
 }
 
 theorem{
@@ -17,7 +17,7 @@ theorem{
   parameters: [],
   statement: ((Kernel.Softmax::expNeg (45426 : Int)) = (32768 : Int)),
   proof: reflexivity{},
-  axioms: []
+  axioms: [propext]
 }
 
 theorem{
@@ -25,7 +25,7 @@ theorem{
   parameters: [],
   statement: ((Kernel.Softmax::expNeg (65536 : Int)) = (24109 : Int)),
   proof: reflexivity{},
-  axioms: []
+  axioms: [propext]
 }
 
 theorem{
@@ -33,7 +33,7 @@ theorem{
   parameters: [],
   statement: ((Kernel.Softmax::expNeg (2000000 : Int)) = (0 : Int)),
   proof: reflexivity{},
-  axioms: []
+  axioms: [propext]
 }
 
 theorem{
@@ -41,7 +41,7 @@ theorem{
   parameters: [],
   statement: ((Kernel.Softmax::softmax (cons (7 : Int) (cons (7 : Int) (nil Int)))) = (cons (32768 : Int) (cons (32768 : Int) (nil Int)))),
   proof: reflexivity{},
-  axioms: []
+  axioms: [propext]
 }
 
 theorem{
@@ -49,7 +49,7 @@ theorem{
   parameters: [],
   statement: ((Kernel.Softmax::softmax (cons (0 : Int) (cons (65536 : Int) (cons (131072 : Int) (nil Int))))) = (cons (5900 : Int) (cons (16038 : Int) (cons (43597 : Int) (nil Int))))),
   proof: reflexivity{},
-  axioms: []
+  axioms: [propext]
 }
 \end{semanticmodule}
 \end{lexlean}

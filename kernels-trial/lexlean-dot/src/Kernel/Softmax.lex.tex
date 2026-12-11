@@ -35,6 +35,7 @@ definition{
     | Nat.zero => (0 : Int)
     | Nat.succ f => (if (prim less_than n (1 : Int) : Bool) then v else (halved (Kernel.Norm::divide v (2 : Int)) (minus n (1 : Int)) f))),
   recursive_argument: fuel,
+  axioms: [propext],
   executable: true
 }
 
@@ -43,6 +44,7 @@ definition{
   parameters: [t : Int],
   result: Int,
   body: (halved (series (minus t (prim multiply (Kernel.Norm::divide t (45426 : Int)) (45426 : Int) : Int))) (Kernel.Norm::divide t (45426 : Int)) 18),
+  axioms: [propext],
   executable: true
 }
 
@@ -51,6 +53,7 @@ definition{
   parameters: [x : (List Int), start : Int],
   result: Int,
   body: (prim list_fold (fun [] (best : Int) (v : Int) => (if (prim less_than best v : Bool) then v else best)) start x : Int),
+  axioms: [propext],
   executable: true
 }
 
@@ -62,6 +65,7 @@ definition{
     | List.nil => (nil Int)
     | List.cons v rest => (cons (expNeg (minus top v)) (weights rest top))),
   recursive_argument: x,
+  axioms: [propext],
   executable: true
 }
 
@@ -91,6 +95,7 @@ definition{
   body: (match x
     | List.nil => (nil Int)
     | List.cons v rest => (shares (weights x (largest rest v)) (total (weights x (largest rest v))))),
+  axioms: [propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
