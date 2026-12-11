@@ -12,7 +12,8 @@ name: pages
 # On a pull request this runs only when what it alone proves has changed: a kernel's model or registers, the tools
 # that write them, the pinned kernels and toolchain, or this workflow. The shell's own tests are `shell test`'s, and a
 # pull request that changes only the shell or documents does not build four unchanged kernels again. A draft is not
-# built; marking it ready builds it. On main every push builds and publishes.
+# built; marking it ready builds it. On main every push builds and verifies, and keeps each kernel's build under its κ;
+# it publishes only a signed release (the release job, tools/release-gate.mjs; owner decision 2026-12-10).
 on:
   push:
     branches: [main]
@@ -79,8 +80,32 @@ jobs:
           workflow: .github/workflows/pages.yml
           scope: pages
 
+  # Whether this push publishes: only when the newest signed promotion in deploy/releases moves the one the site serves
+  # and names the commit built here (.github/actions/release-gate). A push that is not a release builds and verifies
+  # all the same, and publishes nothing.
+  release:
+    name: release gate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.g.outputs.deploy }}
+      promotion: ${{ steps.g.outputs.promotion }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - id: g
+        uses: ./.github/actions/release-gate
+
   build:
-    needs: [plan]
+    needs: [plan, release]
     name: both kernels and the shell; sign the kernels' provenance
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
     runs-on: ubuntu-24.04
@@ -567,8 +592,16 @@ jobs:
         run: |
           find site -mindepth 1 -name '.*' ! -path site/.well-known -prune -exec rm -rf {} +
           test -f site/.well-known/mcp.json
+      # The promotion this site is published from, served beside it: the next release's gate reads it as the checkpoint.
+      - name: Serve the release's promotion
+        if: needs.release.outputs.deploy == 'true'
+        env:
+          PROMOTION: ${{ needs.release.outputs.promotion }}
+        run: |
+          mkdir -p site/release
+          cp "deploy/releases/$PROMOTION" site/release/promotion.cbor
       - name: Upload the page
-        if: github.event_name != 'pull_request'
+        if: needs.release.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: site
@@ -576,8 +609,8 @@ jobs:
 
   deploy:
     name: publish the page
-    if: github.event_name != 'pull_request'
-    needs: build
+    if: needs.release.outputs.deploy == 'true'
+    needs: [release, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

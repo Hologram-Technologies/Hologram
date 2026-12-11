@@ -12,6 +12,11 @@ on:
   push:
     branches: ["ubuntu/**"]
     paths: [".github/workflows/ubuntu-storj.yml"]
+# A newer push to the same branch takes the place of the run before it. A run asked for by hand is never cut short.
+concurrency:
+  group: ubuntu-storj-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 permissions:
   contents: read
 env:

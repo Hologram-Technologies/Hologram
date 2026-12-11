@@ -50,8 +50,10 @@ test("a bundle is current while the modules it lists give its κ; one changed mo
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test("every bundle the repository keeps names its inputs' κ on its first line", async () => {
+// A bundle is built from its inputs wherever it is used (bundle.mjs, run by npm run precache in CI and before any page
+// is served), never committed: two branches that each commit a bundle conflict on bytes no person should merge (owner
+// decision, 2026-12-10).
+test("the repository keeps no bundle", () => {
   const kept = execFileSync("git", ["ls-files", "*.bundle.mjs"], { cwd: shell, encoding: "utf8" }).split("\n").filter((p) => p && !p.includes("/"));
-  assert.ok(kept.length >= 4, kept.join(", "));
-  for (const path of kept) assert.ok(embeddedInputs(await readFile(new URL(path, shell))), `${path} names no inputs κ: run node tools/derive.mjs`);
+  assert.deepEqual(kept, [], `committed bundles: ${kept.join(", ")}; build them with node bundle.mjs and commit none`);
 });
