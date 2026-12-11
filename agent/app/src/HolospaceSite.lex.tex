@@ -1,0 +1,228 @@
+\begin{lexlean}{HolospaceSite}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: siteGrantGranted, parameters: [], result: Nat, body: 0}
+
+definition{name: siteGrantNone, parameters: [], result: Nat, body: 1}
+
+definition{name: siteArchRendered, parameters: [], result: Nat, body: 0}
+
+definition{name: siteArchOther, parameters: [], result: Nat, body: 1}
+
+definition{name: siteFitsTab, parameters: [], result: Nat, body: 0}
+
+definition{name: siteFitsMachine, parameters: [], result: Nat, body: 1}
+
+definition{name: siteFitsNone, parameters: [], result: Nat, body: 2}
+
+definition{name: siteMachineReady, parameters: [], result: Nat, body: 0}
+
+definition{name: siteMachineNone, parameters: [], result: Nat, body: 1}
+
+definition{name: siteKeyHeld, parameters: [], result: Nat, body: 0}
+
+definition{name: siteKeyNone, parameters: [], result: Nat, body: 1}
+
+definition{name: siteAnswerTab, parameters: [], result: Nat, body: 0}
+
+definition{name: siteAnswerMachine, parameters: [], result: Nat, body: 1}
+
+definition{name: siteAnswerProvider, parameters: [], result: Nat, body: 2}
+
+definition{name: siteAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: SiteRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: grant, type: Nat},
+    {name: arch, type: Nat},
+    {name: fits, type: Nat},
+    {name: machine, type: Nat},
+    {name: key, type: Nat}
+  ]
+}
+
+definition{
+  name: siteByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteParseGrant,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (siteGrantGranted)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (siteGrantNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: siteParseArch,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656e6465726564 : Bool) then (ctor Option.some [Nat] (siteArchRendered)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (siteArchOther)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: siteParseFits,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x746162 : Bool) then (ctor Option.some [Nat] (siteFitsTab)) else (if (prim equal value 0x6d616368696e65 : Bool) then (ctor Option.some [Nat] (siteFitsMachine)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (siteFitsNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: siteParseMachine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7265616479 : Bool) then (ctor Option.some [Nat] (siteMachineReady)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (siteMachineNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: siteParseKey,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x68656c64 : Bool) then (ctor Option.some [Nat] (siteKeyHeld)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (siteKeyNone)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: siteSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: siteFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (siteByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (siteFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: siteDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option SiteRequest),
+  body: (let e : Nat := (siteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (siteParseKey (siteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SiteRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SiteRequest] (record SiteRequest {grant := v1, arch := v2, fits := v3, machine := v4, key := v5})) else (ctor Option.none [SiteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option SiteRequest),
+  body: (let e : Nat := (siteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (siteParseMachine (siteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SiteRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (siteDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [SiteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option SiteRequest),
+  body: (let e : Nat := (siteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (siteParseFits (siteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SiteRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (siteDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [SiteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SiteRequest),
+  body: (let e : Nat := (siteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (siteParseArch (siteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SiteRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (siteDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [SiteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SiteRequest),
+  body: (let e : Nat := (siteFieldEnd s start (Foundation.Bytes::byteLength s)); (match (siteParseGrant (siteSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SiteRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (siteDecodeField2 s (e + 1) v1) else (ctor Option.none [SiteRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteRule1,
+  parameters: [request : SiteRequest],
+  result: Bool,
+  body: ((project request grant) =? (siteGrantNone))
+}
+
+definition{
+  name: siteRule2,
+  parameters: [request : SiteRequest],
+  result: Bool,
+  body: (((project request arch) =? (siteArchRendered)) && ((project request fits) =? (siteFitsTab)))
+}
+
+definition{
+  name: siteRule3,
+  parameters: [request : SiteRequest],
+  result: Bool,
+  body: (((project request machine) =? (siteMachineReady)) && ((project request fits) =? (siteFitsTab)))
+}
+
+definition{
+  name: siteRule4,
+  parameters: [request : SiteRequest],
+  result: Bool,
+  body: (((project request machine) =? (siteMachineReady)) && ((project request fits) =? (siteFitsMachine)))
+}
+
+definition{
+  name: siteRule5,
+  parameters: [request : SiteRequest],
+  result: Bool,
+  body: ((project request key) =? (siteKeyHeld))
+}
+
+definition{
+  name: siteJudge,
+  parameters: [request : SiteRequest],
+  result: Nat,
+  body: (if (siteRule1 request) then (siteAnswerRefuse) else (if (siteRule2 request) then (siteAnswerTab) else (if (siteRule3 request) then (siteAnswerMachine) else (if (siteRule4 request) then (siteAnswerMachine) else (if (siteRule5 request) then (siteAnswerProvider) else (siteAnswerRefuse))))))
+}
+
+definition{
+  name: siteEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (siteAnswerTab)) then 0x746162 else (if (code =? (siteAnswerMachine)) then 0x6d616368696e65 else (if (code =? (siteAnswerProvider)) then 0x70726f7669646572 else (if (code =? (siteAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: siteDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (siteDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (siteEncodeAnswer (siteJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

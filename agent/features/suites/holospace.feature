@@ -131,6 +131,20 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with weights are answered by the agent kernel, by HolospaceWeights
 
+  @HK-99 @build
+  Scenario: A model runs only where the person granted it: in the tab when the engine has a LexLean rendering of its architecture and it fits, else on the person's own Linux machine when it fits there, else at a provider only with the person's key; never sent away when the tab or the person's machine can run it
+    Given the model in app/src/HolospaceSiteProofs.lex.tex
+    When prism-code check proves its 12 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with site are answered by the agent kernel, by HolospaceSite
+
+  @HK-100 @build
+  Scenario: Every answer in Hologram is named by the κ of its operation and inputs: an exact integer operation's recorded answer is read back, never recomputed; otherwise its inputs are fetched by κ and it is computed once and recorded; no floating-point operation runs
+    Given the model in app/src/HolospaceReuseProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with reuse are answered by the agent kernel, by HolospaceReuse
+
   @HK-36 @build
   Scenario: A review agent's finding is admitted only as a comment from a read-only review, and a fix only as a branch of its own; a review never edits the code it reviews and never reaches the live tree
     Given the model in app/src/HolospaceReviewProofs.lex.tex

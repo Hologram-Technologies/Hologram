@@ -1,0 +1,289 @@
+\begin{lexlean}{HolospaceReuseProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceReuse}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: reuseBreaksInv001,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request op) =? (HolospaceReuse::reuseOpFloat))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerReuse)))
+}
+
+theorem{
+  name: reuseInv001Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv002,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request op) =? (HolospaceReuse::reuseOpFloat))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerCompute)))
+}
+
+theorem{
+  name: reuseInv002Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv003,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request answer) =? (HolospaceReuse::reuseAnswerBroken))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerReuse)))
+}
+
+theorem{
+  name: reuseInv003Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv004,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request answer) =? (HolospaceReuse::reuseAnswerNone))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerReuse)))
+}
+
+theorem{
+  name: reuseInv004Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv005,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request inputs) =? (HolospaceReuse::reuseInputsMissing))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerCompute)))
+}
+
+theorem{
+  name: reuseInv005Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv006,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: (((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request op) =? (HolospaceReuse::reuseOpInteger))) && ((project request answer) =? (HolospaceReuse::reuseAnswerStored))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerCompute)))
+}
+
+theorem{
+  name: reuseInv006Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv007,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: (((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request op) =? (HolospaceReuse::reuseOpInteger))) && ((project request answer) =? (HolospaceReuse::reuseAnswerStored))) && (not ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerReuse))))
+}
+
+theorem{
+  name: reuseInv007Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseBreaksInv008,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  result: Bool,
+  body: ((((((project request op) <? 2) && ((project request inputs) <? 2)) && ((project request answer) <? 3)) && ((project request op) =? (HolospaceReuse::reuseOpInteger))) && ((HolospaceReuse::reuseJudge request) =? (HolospaceReuse::reuseAnswerRefuse)))
+}
+
+theorem{
+  name: reuseInv008Holds,
+  parameters: [request : HolospaceReuse::ReuseRequest],
+  statement: ((reuseBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceReuse::reuseAnswerBroken,
+      HolospaceReuse::reuseAnswerCompute,
+      HolospaceReuse::reuseAnswerFetch,
+      HolospaceReuse::reuseAnswerNone,
+      HolospaceReuse::reuseAnswerRefuse,
+      HolospaceReuse::reuseAnswerReuse,
+      HolospaceReuse::reuseAnswerStored,
+      HolospaceReuse::reuseInputsHeld,
+      HolospaceReuse::reuseInputsMissing,
+      HolospaceReuse::reuseJudge,
+      HolospaceReuse::reuseOpFloat,
+      HolospaceReuse::reuseOpInteger,
+      HolospaceReuse::reuseRule1,
+      HolospaceReuse::reuseRule2,
+      HolospaceReuse::reuseRule3,
+      HolospaceReuse::reuseRule4,
+      reuseBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

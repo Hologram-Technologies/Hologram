@@ -159,6 +159,20 @@ statement = "A local model runs only when its piece table is the pinned one, eve
 theorems = ["HolospaceWeightsProofs.weightsInv001Holds", "HolospaceWeightsProofs.weightsInv002Holds", "HolospaceWeightsProofs.weightsInv003Holds", "HolospaceWeightsProofs.weightsInv004Holds", "HolospaceWeightsProofs.weightsInv005Holds", "HolospaceWeightsProofs.weightsInv006Holds", "HolospaceWeightsProofs.weightsInv007Holds"]
 
 [[id]]
+id = "HK-99"
+level = "build"
+suite = "holospace"
+statement = "A model runs only where the person granted it: in the tab when the engine has a LexLean rendering of its architecture and it fits, else on the person's own Linux machine when it fits there, else at a provider only with the person's key; never sent away when the tab or the person's machine can run it"
+theorems = ["HolospaceSiteProofs.siteInv001Holds", "HolospaceSiteProofs.siteInv002Holds", "HolospaceSiteProofs.siteInv003Holds", "HolospaceSiteProofs.siteInv004Holds", "HolospaceSiteProofs.siteInv005Holds", "HolospaceSiteProofs.siteInv006Holds", "HolospaceSiteProofs.siteInv007Holds", "HolospaceSiteProofs.siteInv008Holds", "HolospaceSiteProofs.siteInv009Holds", "HolospaceSiteProofs.siteInv010Holds", "HolospaceSiteProofs.siteInv011Holds", "HolospaceSiteProofs.siteInv012Holds"]
+
+[[id]]
+id = "HK-100"
+level = "build"
+suite = "holospace"
+statement = "Every answer in Hologram is named by the κ of its operation and inputs: an exact integer operation's recorded answer is read back, never recomputed; otherwise its inputs are fetched by κ and it is computed once and recorded; no floating-point operation runs"
+theorems = ["HolospaceReuseProofs.reuseInv001Holds", "HolospaceReuseProofs.reuseInv002Holds", "HolospaceReuseProofs.reuseInv003Holds", "HolospaceReuseProofs.reuseInv004Holds", "HolospaceReuseProofs.reuseInv005Holds", "HolospaceReuseProofs.reuseInv006Holds", "HolospaceReuseProofs.reuseInv007Holds", "HolospaceReuseProofs.reuseInv008Holds"]
+
+[[id]]
 id = "HK-36"
 level = "build"
 suite = "holospace"

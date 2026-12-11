@@ -1,0 +1,177 @@
+\begin{lexlean}{HolospaceReuse}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: reuseOpInteger, parameters: [], result: Nat, body: 0}
+
+definition{name: reuseOpFloat, parameters: [], result: Nat, body: 1}
+
+definition{name: reuseInputsHeld, parameters: [], result: Nat, body: 0}
+
+definition{name: reuseInputsMissing, parameters: [], result: Nat, body: 1}
+
+definition{name: reuseAnswerNone, parameters: [], result: Nat, body: 0}
+
+definition{name: reuseAnswerStored, parameters: [], result: Nat, body: 1}
+
+definition{name: reuseAnswerBroken, parameters: [], result: Nat, body: 2}
+
+definition{name: reuseAnswerReuse, parameters: [], result: Nat, body: 0}
+
+definition{name: reuseAnswerFetch, parameters: [], result: Nat, body: 1}
+
+definition{name: reuseAnswerCompute, parameters: [], result: Nat, body: 2}
+
+definition{name: reuseAnswerRefuse, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: ReuseRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: op, type: Nat},
+    {name: inputs, type: Nat},
+    {name: answer, type: Nat}
+  ]
+}
+
+definition{
+  name: reuseByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseParseOp,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x696e7465676572 : Bool) then (ctor Option.some [Nat] (reuseOpInteger)) else (if (prim equal value 0x666c6f6174 : Bool) then (ctor Option.some [Nat] (reuseOpFloat)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: reuseParseInputs,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x68656c64 : Bool) then (ctor Option.some [Nat] (reuseInputsHeld)) else (if (prim equal value 0x6d697373696e67 : Bool) then (ctor Option.some [Nat] (reuseInputsMissing)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: reuseParseAnswer,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (reuseAnswerNone)) else (if (prim equal value 0x73746f726564 : Bool) then (ctor Option.some [Nat] (reuseAnswerStored)) else (if (prim equal value 0x62726f6b656e : Bool) then (ctor Option.some [Nat] (reuseAnswerBroken)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: reuseSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: reuseFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (reuseByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (reuseFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: reuseDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option ReuseRequest),
+  body: (let e : Nat := (reuseFieldEnd s start (Foundation.Bytes::byteLength s)); (match (reuseParseAnswer (reuseSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReuseRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [ReuseRequest] (record ReuseRequest {op := v1, inputs := v2, answer := v3})) else (ctor Option.none [ReuseRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option ReuseRequest),
+  body: (let e : Nat := (reuseFieldEnd s start (Foundation.Bytes::byteLength s)); (match (reuseParseInputs (reuseSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReuseRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (reuseDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [ReuseRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option ReuseRequest),
+  body: (let e : Nat := (reuseFieldEnd s start (Foundation.Bytes::byteLength s)); (match (reuseParseOp (reuseSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [ReuseRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (reuseDecodeField2 s (e + 1) v1) else (ctor Option.none [ReuseRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: reuseRule1,
+  parameters: [request : ReuseRequest],
+  result: Bool,
+  body: ((project request op) =? (reuseOpFloat))
+}
+
+definition{
+  name: reuseRule2,
+  parameters: [request : ReuseRequest],
+  result: Bool,
+  body: ((project request answer) =? (reuseAnswerStored))
+}
+
+definition{
+  name: reuseRule3,
+  parameters: [request : ReuseRequest],
+  result: Bool,
+  body: ((project request inputs) =? (reuseInputsMissing))
+}
+
+definition{
+  name: reuseRule4,
+  parameters: [request : ReuseRequest],
+  result: Bool,
+  body: ((project request inputs) =? (reuseInputsHeld))
+}
+
+definition{
+  name: reuseJudge,
+  parameters: [request : ReuseRequest],
+  result: Nat,
+  body: (if (reuseRule1 request) then (reuseAnswerRefuse) else (if (reuseRule2 request) then (reuseAnswerReuse) else (if (reuseRule3 request) then (reuseAnswerFetch) else (if (reuseRule4 request) then (reuseAnswerCompute) else (reuseAnswerRefuse)))))
+}
+
+definition{
+  name: reuseEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (reuseAnswerReuse)) then 0x7265757365 else (if (code =? (reuseAnswerFetch)) then 0x6665746368 else (if (code =? (reuseAnswerCompute)) then 0x636f6d70757465 else (if (code =? (reuseAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))))
+}
+
+definition{
+  name: reuseDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (reuseDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (reuseEncodeAnswer (reuseJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

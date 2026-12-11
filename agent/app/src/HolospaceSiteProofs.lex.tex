@@ -1,0 +1,489 @@
+\begin{lexlean}{HolospaceSiteProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSite}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: siteBreaksInv001,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request grant) =? (HolospaceSite::siteGrantNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerTab)))
+}
+
+theorem{
+  name: siteInv001Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv002,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request grant) =? (HolospaceSite::siteGrantNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerMachine)))
+}
+
+theorem{
+  name: siteInv002Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv003,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request grant) =? (HolospaceSite::siteGrantNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerProvider)))
+}
+
+theorem{
+  name: siteInv003Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv004,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request arch) =? (HolospaceSite::siteArchOther))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerTab)))
+}
+
+theorem{
+  name: siteInv004Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv005,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request fits) =? (HolospaceSite::siteFitsMachine))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerTab)))
+}
+
+theorem{
+  name: siteInv005Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv006,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request fits) =? (HolospaceSite::siteFitsNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerTab)))
+}
+
+theorem{
+  name: siteInv006Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv007,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request machine) =? (HolospaceSite::siteMachineNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerMachine)))
+}
+
+theorem{
+  name: siteInv007Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv008,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request fits) =? (HolospaceSite::siteFitsNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerMachine)))
+}
+
+theorem{
+  name: siteInv008Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv009,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request key) =? (HolospaceSite::siteKeyNone))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerProvider)))
+}
+
+theorem{
+  name: siteInv009Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv010,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request grant) =? (HolospaceSite::siteGrantGranted))) && ((project request arch) =? (HolospaceSite::siteArchRendered))) && ((project request fits) =? (HolospaceSite::siteFitsTab))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerProvider)))
+}
+
+theorem{
+  name: siteInv010Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv011,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request grant) =? (HolospaceSite::siteGrantGranted))) && ((project request machine) =? (HolospaceSite::siteMachineReady))) && ((project request fits) =? (HolospaceSite::siteFitsMachine))) && ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerProvider)))
+}
+
+theorem{
+  name: siteInv011Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: siteBreaksInv012,
+  parameters: [request : HolospaceSite::SiteRequest],
+  result: Bool,
+  body: ((((((((((project request grant) <? 2) && ((project request arch) <? 2)) && ((project request fits) <? 3)) && ((project request machine) <? 2)) && ((project request key) <? 2)) && ((project request grant) =? (HolospaceSite::siteGrantGranted))) && ((project request arch) =? (HolospaceSite::siteArchRendered))) && ((project request fits) =? (HolospaceSite::siteFitsTab))) && (not ((HolospaceSite::siteJudge request) =? (HolospaceSite::siteAnswerTab))))
+}
+
+theorem{
+  name: siteInv012Holds,
+  parameters: [request : HolospaceSite::SiteRequest],
+  statement: ((siteBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSite::siteAnswerMachine,
+      HolospaceSite::siteAnswerProvider,
+      HolospaceSite::siteAnswerRefuse,
+      HolospaceSite::siteAnswerTab,
+      HolospaceSite::siteArchOther,
+      HolospaceSite::siteArchRendered,
+      HolospaceSite::siteFitsMachine,
+      HolospaceSite::siteFitsNone,
+      HolospaceSite::siteFitsTab,
+      HolospaceSite::siteGrantGranted,
+      HolospaceSite::siteGrantNone,
+      HolospaceSite::siteJudge,
+      HolospaceSite::siteKeyHeld,
+      HolospaceSite::siteKeyNone,
+      HolospaceSite::siteMachineNone,
+      HolospaceSite::siteMachineReady,
+      HolospaceSite::siteRule1,
+      HolospaceSite::siteRule2,
+      HolospaceSite::siteRule3,
+      HolospaceSite::siteRule4,
+      HolospaceSite::siteRule5,
+      siteBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
