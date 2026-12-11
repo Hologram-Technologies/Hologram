@@ -479,6 +479,55 @@ jobs:
           cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
           exit 0
 
+  vtensor:
+    # A measurement, not a gate: afflom/vTensor (a GGML backend modelled in LexLean, MIT or Apache-2.0) built as it
+    # stands and loaded by the llama.cpp it pins, on Qwen3-0.6B from holohub.io, next to llama.cpp's own CPU
+    # backend: does it load, does it give the same text, and how long does each take.
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Build vTensor's backend
+        run: |
+          set +e
+          git clone --quiet --depth 1 https://github.com/afflom/vTensor "$RUNNER_TEMP/vtensor"
+          cd "$RUNNER_TEMP/vtensor" && git rev-parse HEAD
+          start=$(date +%s)
+          cargo build --locked --release -p vtensor-backend 2>&1 | tail -4
+          echo "vtensor build: exit ${PIPESTATUS[0]}, $(( $(date +%s) - start )) s"
+          ls -l target/release/libvtensor_backend.so
+      - name: Build the llama.cpp it pins
+        run: |
+          set +e
+          git clone --quiet https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          cd "$RUNNER_TEMP/llama" && git checkout --quiet 9a080f44b503c64f66c84a6274b9d9ee5d5b09d5
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_NATIVE=OFF -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_CURL=OFF > /dev/null 2>&1
+          cmake --build build --config Release --target llama-simple ggml-cpu --parallel 2>&1 | tail -2
+          ls build/bin | head -20
+      - name: Models through holohub.io
+        run: |
+          mkdir -p "$RUNNER_TEMP/gguf" && cd "$RUNNER_TEMP/gguf"
+          curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf" || echo "qwen gguf: not fetched"
+          curl -fsSL --retry 5 -C - -o stories.gguf "https://holohub.io/tensorblock/stories15M_MOE-GGUF/resolve/main/stories15M_MOE-Q8_0.gguf" || echo "stories gguf: not fetched"
+          ls -l
+      - name: The same prompt on vTensor and on llama.cpp's CPU backend
+        run: |
+          set +e
+          host="$RUNNER_TEMP/llama/build"
+          mkdir -p "$RUNNER_TEMP/only/bin" && cp "$host/bin/llama-simple" "$RUNNER_TEMP/only/bin/"
+          for m in "$RUNNER_TEMP"/gguf/*.gguf; do
+            [ -s "$m" ] || continue
+            echo "===== $(basename "$m") on llama.cpp's CPU backend"
+            cd "$host/bin"; start=$(date +%s.%N)
+            LD_LIBRARY_PATH="$host/bin" timeout 1200 ./llama-simple -m "$m" -n 8 -ngl 0 "The capital of France is" > "$RUNNER_TEMP/cpu.out" 2> "$RUNNER_TEMP/cpu.err"
+            echo "exit $?, $(echo "$(date +%s.%N) - $start" | bc) s"; cat "$RUNNER_TEMP/cpu.out"; echo; grep -i -E "load_backend|eval time|decoded|speed" "$RUNNER_TEMP/cpu.err" | head -8
+            echo "===== $(basename "$m") on vTensor alone"
+            cd "$RUNNER_TEMP/only/bin"; start=$(date +%s.%N)
+            LD_LIBRARY_PATH="$host/bin" GGML_BACKEND_PATH="$RUNNER_TEMP/vtensor/target/release/libvtensor_backend.so" timeout 2400 ./llama-simple -m "$m" -n 8 -ngl 0 "The capital of France is" > "$RUNNER_TEMP/vt.out" 2> "$RUNNER_TEMP/vt.err"
+            echo "exit $?, $(echo "$(date +%s.%N) - $start" | bc) s"; cat "$RUNNER_TEMP/vt.out"; echo; grep -i -E "load_backend|eval time|decoded|speed|error|unsupported|failed" "$RUNNER_TEMP/vt.err" | head -12
+            cmp -s "$RUNNER_TEMP/cpu.out" "$RUNNER_TEMP/vt.out" && echo "vtensor: same text as the CPU backend, byte for byte" || echo "vtensor: text differs from the CPU backend"
+          done
+          exit 0
+
   real-e2e:
     # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style
     # endpoints into the integer engine, then the same prompt through the float model in PyTorch. Each step records
