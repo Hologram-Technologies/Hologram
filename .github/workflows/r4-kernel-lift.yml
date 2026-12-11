@@ -1,0 +1,79 @@
+# Trial: lift R4's scalar integer kernels into LexLean with UORust, and test R4's SIMD128 kernels against them.
+# Runs only on the trial branch. Linux, because UORust's Windows source build has a known issue (UORust #85).
+name: r4 kernel lift (trial)
+
+on:
+  push:
+    branches: [ubuntu/r4-kernel-lift]
+    paths: [kernels-trial/**, .github/workflows/r4-kernel-lift.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust 1.97.1 with wasm32
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.1
+          rustc --version
+
+      - name: UORust v0.4.0, checked against its published SHA256SUMS
+        run: |
+          base=https://github.com/UOR-Foundation/UORust/releases/download/v0.4.0
+          mkdir -p "$RUNNER_TEMP/uorust" && cd "$RUNNER_TEMP/uorust"
+          curl -fsSLO "$base/uorust-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSLO "$base/SHA256SUMS"
+          grep ' uorust-x86_64-unknown-linux-gnu.tar.gz$' SHA256SUMS | sha256sum -c -
+          tar xzf uorust-x86_64-unknown-linux-gnu.tar.gz
+          bin=$(find . -type f -name uorust | head -1)
+          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+
+      - name: Lock the kernel crate (UORust reads Cargo metadata offline; the crate has no dependencies)
+        working-directory: kernels-trial/r4-kernels
+        run: cargo generate-lockfile && cargo fetch && cargo test --release
+
+      - name: Lift the scalar kernels
+        working-directory: kernels-trial/r4-kernels
+        run: |
+          start=$(date +%s)
+          uorust project . --out "$RUNNER_TEMP/lift" --name r4-kernels --last-modified 2026-12-11T00:00:00Z 2>&1 | tee "$RUNNER_TEMP/lift.log"
+          uorust check . --out "$RUNNER_TEMP/lift" --name r4-kernels --last-modified 2026-12-11T00:00:00Z 2>&1 | tee -a "$RUNNER_TEMP/lift.log"
+          echo "lift seconds: $(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/lift.log"
+          for f in frontier.toml lift-verdicts.toml; do
+            p=$(find "$RUNNER_TEMP/lift" -name "$f" | head -1)
+            echo "== $f ($p)"; [ -n "$p" ] && cat "$p"
+          done
+          echo "== dot functions named in the projection"
+          grep -rn -i "dot_i8_group32\|dot_i4_group32" "$RUNNER_TEMP/lift" | head -40 || true
+
+      - name: Build the SIMD128 harness
+        working-directory: kernels-trial/r4-kernels-wasm
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+        run: cargo build --release --target wasm32-unknown-unknown -p r4-kernels-wasm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Differential test, SIMD against scalar
+        working-directory: kernels-trial
+        run: node harness/differential.mjs r4-kernels-wasm/target/wasm32-unknown-unknown/release/r4_kernels_wasm.wasm 1000000 | tee "$RUNNER_TEMP/differential.json"
+
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r4-kernel-lift
+          path: |
+            ${{ runner.temp }}/lift
+            ${{ runner.temp }}/lift.log
+            ${{ runner.temp }}/differential.json
