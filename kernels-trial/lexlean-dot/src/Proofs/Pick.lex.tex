@@ -27,5 +27,77 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+
+definition{
+  name: higher,
+  parameters: [a : Nat, b : Nat],
+  result: Nat,
+  body: (if (a <? b) then b else a)
+}
+
+definition{
+  name: maxList,
+  parameters: [scores : (List Nat)],
+  result: Nat,
+  body: (match scores
+    | List.nil => 0
+    | List.cons s rest => (higher s (maxList rest))),
+  recursive_argument: scores
+}
+
+theorem{
+  name: step_is_higher,
+  parameters: [best : Nat, s : Nat],
+  statement: ((if (best <? s) then s else best) = (higher best s)),
+  proof: linear_arithmetic{definitions: [higher]},
+  axioms: [propext]
+}
+
+theorem{
+  name: higher_regroups,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  statement: ((higher (higher a b) c) = (higher a (higher b c))),
+  proof: linear_arithmetic{definitions: [higher]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: higher_keeps_left,
+  parameters: [a : Nat, b : Nat],
+  statement: (a <= (higher a b)),
+  proof: linear_arithmetic{definitions: [higher]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: best_score_is_max,
+  parameters: [scores : (List Nat), best : Nat],
+  statement: ((Kernel.Pick::bestScore scores best) = (higher best (maxList scores))),
+  proof: induction{
+    branches: [
+      {
+        proof: linear_arithmetic{definitions: [Kernel.Pick::bestScore, higher, maxList]},
+        binders: [],
+        constructor: nil
+      },
+      {
+        proof: simplify{definitions: [higher_regroups, hypothesis, maxList, step_is_higher, Kernel.Pick::bestScore]},
+        binders: [s, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [best],
+    scrutinee: scores
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_best_never_falls,
+  parameters: [scores : (List Nat), best : Nat],
+  statement: (best <= (Kernel.Pick::bestScore scores best)),
+  proof: simplify{definitions: [best_score_is_max, higher_keeps_left]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}
