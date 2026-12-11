@@ -1,0 +1,6 @@
+name = "HologramHubKernel"
+version = "0.1.0"
+defaultTargets = ["HologramHubKernel"]
+
+[[lean_lib]]
+name = "HologramHubKernel"

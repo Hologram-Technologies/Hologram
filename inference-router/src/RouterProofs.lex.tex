@@ -1,0 +1,585 @@
+\begin{lexlean}{RouterProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceHubStream}
+\importmodule{Router}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: releasedNeverFallsBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((Router::nextReleased released phase answer) <? released)
+}
+
+theorem{
+  name: releasedNeverFalls,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((releasedNeverFallsBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      releasedNeverFallsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: releasedByOneAtMostBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((released + 1) <? (Router::nextReleased released phase answer))
+}
+
+theorem{
+  name: releasedByOneAtMost,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((releasedByOneAtMostBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      releasedByOneAtMostBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: waitAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (HolospaceHubStream::hubStreamAnswerWait)) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: waitAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((waitAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      waitAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resumeAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (HolospaceHubStream::hubStreamAnswerResume)) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: resumeAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((resumeAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      resumeAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: refereeAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (HolospaceHubStream::hubStreamAnswerReferee)) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: refereeAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((refereeAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      refereeAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: finishAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (HolospaceHubStream::hubStreamAnswerFinish)) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: finishAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((finishAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      finishAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: failAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (HolospaceHubStream::hubStreamAnswerFail)) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: failAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((failAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      failAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: unknownAnswerAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((HolospaceHubStream::hubStreamAnswerFail) <? answer) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: unknownAnswerAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((unknownAnswerAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      unknownAnswerAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endedReplyAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((1 <? phase) && (released <? (Router::nextReleased released phase answer)))
+}
+
+theorem{
+  name: endedReplyAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((endedReplyAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      endedReplyAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doneStaysDoneBelowBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((phase =? (Router::phaseDone)) && ((Router::nextPhase phase answer) <? (Router::phaseDone)))
+}
+
+theorem{
+  name: doneStaysDoneBelow,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((doneStaysDoneBelowBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      doneStaysDoneBelowBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doneStaysDoneAboveBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((phase =? (Router::phaseDone)) && ((Router::phaseDone) <? (Router::nextPhase phase answer)))
+}
+
+theorem{
+  name: doneStaysDoneAbove,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((doneStaysDoneAboveBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      doneStaysDoneAboveBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: failedStaysFailedBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((phase =? (Router::phaseFailed)) && ((Router::nextPhase phase answer) <? (Router::phaseFailed)))
+}
+
+theorem{
+  name: failedStaysFailed,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((failedStaysFailedBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      failedStaysFailedBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: providerNeverGoesBackBreaks,
+  parameters: [provider : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((Router::nextProvider provider phase answer) <? provider)
+}
+
+theorem{
+  name: providerNeverGoesBack,
+  parameters: [provider : Nat, phase : Nat, answer : Nat],
+  statement: ((providerNeverGoesBackBreaks provider phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      providerNeverGoesBackBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: releaseNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (HolospaceHubStream::hubStreamAnswerRelease))) && ((Router::nextPhase phase answer) =? (Router::phaseFailed)))
+}
+
+theorem{
+  name: releaseNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((releaseNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      releaseNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: waitNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (HolospaceHubStream::hubStreamAnswerWait))) && ((Router::nextPhase phase answer) =? (Router::phaseFailed)))
+}
+
+theorem{
+  name: waitNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((waitNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      waitNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resumeNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (HolospaceHubStream::hubStreamAnswerResume))) && ((Router::nextPhase phase answer) =? (Router::phaseFailed)))
+}
+
+theorem{
+  name: resumeNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((resumeNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      resumeNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: refereeNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (HolospaceHubStream::hubStreamAnswerReferee))) && ((Router::nextPhase phase answer) =? (Router::phaseFailed)))
+}
+
+theorem{
+  name: refereeNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((refereeNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      refereeNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: finishNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (HolospaceHubStream::hubStreamAnswerFinish))) && ((Router::nextPhase phase answer) =? (Router::phaseFailed)))
+}
+
+theorem{
+  name: finishNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((finishNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubStream::hubStreamAnswerFail,
+      HolospaceHubStream::hubStreamAnswerFinish,
+      HolospaceHubStream::hubStreamAnswerReferee,
+      HolospaceHubStream::hubStreamAnswerRelease,
+      HolospaceHubStream::hubStreamAnswerResume,
+      HolospaceHubStream::hubStreamAnswerWait,
+      Router::nextPhase,
+      Router::nextProvider,
+      Router::nextReleased,
+      Router::phaseDone,
+      Router::phaseFailed,
+      Router::phaseRefereeing,
+      Router::phaseStreaming,
+      finishNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

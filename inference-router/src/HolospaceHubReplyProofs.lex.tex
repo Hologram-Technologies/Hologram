@@ -1,0 +1,596 @@
+\begin{lexlean}{HolospaceHubReplyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceHubReply}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubReplyBreaksInv001,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (HolospaceHubReply::hubReplyChainBroken))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv001Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv001
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv002,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (HolospaceHubReply::hubReplyChainBroken))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv002Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv002
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv003,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (HolospaceHubReply::hubReplyChainBroken))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerUnchecked)))
+}
+
+theorem{
+  name: hubReplyInv003Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv004,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request kind) =? (HolospaceHubReply::hubReplyKindOther))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv004Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv005,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request kind) =? (HolospaceHubReply::hubReplyKindOther))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv005Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv005
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv006,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request kind) =? (HolospaceHubReply::hubReplyKindOther))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv006Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv007,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (HolospaceHubReply::hubReplyOwnAbsent))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv007Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv008,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (HolospaceHubReply::hubReplyOwnDiffer))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv008Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv009,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (HolospaceHubReply::hubReplyOwnDiffer))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv009Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv010,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (HolospaceHubReply::hubReplyOwnAbsent))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv010Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv011,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (HolospaceHubReply::hubReplyOwnEqual))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv011Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv012,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request signed) =? (HolospaceHubReply::hubReplySignedNone))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv012Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv013,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request signed) =? (HolospaceHubReply::hubReplySignedNone))) && ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv013Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv014,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  result: Bool,
+  body: (((((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (HolospaceHubReply::hubReplyChainLinked))) && ((project request kind) =? (HolospaceHubReply::hubReplyKindExact))) && ((project request own) =? (HolospaceHubReply::hubReplyOwnEqual))) && (not ((HolospaceHubReply::hubReplyJudge request) =? (HolospaceHubReply::hubReplyAnswerRecomputed))))
+}
+
+theorem{
+  name: hubReplyInv014Holds,
+  parameters: [request : HolospaceHubReply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceHubReply::hubReplyAnswerCheckable,
+      HolospaceHubReply::hubReplyAnswerHold,
+      HolospaceHubReply::hubReplyAnswerRecomputed,
+      HolospaceHubReply::hubReplyAnswerRefuse,
+      HolospaceHubReply::hubReplyAnswerStrike,
+      HolospaceHubReply::hubReplyAnswerUnchecked,
+      HolospaceHubReply::hubReplyChainBroken,
+      HolospaceHubReply::hubReplyChainLinked,
+      HolospaceHubReply::hubReplyJudge,
+      HolospaceHubReply::hubReplyKindExact,
+      HolospaceHubReply::hubReplyKindOther,
+      HolospaceHubReply::hubReplyOwnAbsent,
+      HolospaceHubReply::hubReplyOwnDiffer,
+      HolospaceHubReply::hubReplyOwnEqual,
+      HolospaceHubReply::hubReplyRule1,
+      HolospaceHubReply::hubReplyRule2,
+      HolospaceHubReply::hubReplyRule3,
+      HolospaceHubReply::hubReplyRule4,
+      HolospaceHubReply::hubReplyRule5,
+      HolospaceHubReply::hubReplyRule6,
+      HolospaceHubReply::hubReplyRule7,
+      HolospaceHubReply::hubReplySignedNone,
+      HolospaceHubReply::hubReplySignedValid,
+      hubReplyBreaksInv014
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
