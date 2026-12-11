@@ -10,7 +10,7 @@ kappa = "blake3:07305a7ca7be7e1e6a3230fab22bff2ff6ea2b860e71a53221cdc4ff38ea6b58
 
 [[workspace_file]]
 path = "lakefile.toml"
-kappa = "blake3:a9eea5a8b38c8b015788b729bf7258ce72a9c53701b5bcbf927dc5a406523a63"
+kappa = "blake3:c28071900b9ef53ebd21a58ae927a096bec48e213314b8e648bace226d6124d1"
 
 [[workspace_file]]
 path = "lean-toolchain"
