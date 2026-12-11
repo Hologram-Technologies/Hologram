@@ -673,6 +673,27 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     return { answer: null, turns: maxTurns, calls, gates, stopped: "maxTurns" };
   }
 
+  /**
+   * One tool call the person named: a slash command, a button, exact words. No model chooses it or sees it. The tool
+   * word judges it as it judges a model's call in the same mode (the same class and scope), and a call it answers ask
+   * waits for the person's yes, which names this call only. Gives the call's answer as the run's calls have it.
+   */
+  let directs = 0;
+  async function direct({ tool, input = {} } = {}, { mode = "agent", ask: askPerson = ask } = {}) {
+    if (!Object.hasOwn(MODES, mode)) refuse("agent.mode", `${JSON.stringify(mode)} is not a mode`);
+    if (typeof tool !== "string" || tool === "") refuse("agent.direct", "name the tool to call");
+    if (input === null || typeof input !== "object" || Array.isArray(input)) refuse("agent.direct", "a tool's input is an object");
+    const caller = { granted: true, live: true, signed: true, bound: true, scope: settings.scope ?? "all", allowed: MODES[mode] ?? settings.allowed ?? "write", consent: new Set() };
+    const call = { id: `direct-${(directs += 1)}`, name: tool, input };
+    let [result] = await tools.call([call], caller);
+    if (result.answer === "ask") {
+      caller.consent = await askPerson([result]);
+      if (caller.consent.has(call.id)) [result] = await tools.call([call], caller);
+    }
+    await t.append({ tools: [{ id: call.id, name: tool, answer: result.answer, label: result.label ?? null }], note: "direct" });
+    return result;
+  }
+
   /** The review of the branch against the live tree (HK-60), opened once per session. */
   const review = openReview({ kernels, branch, live, root });
 
@@ -687,5 +708,5 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
 
   /** What the model picker offers: the granted models, by name and provider (never a key or a secret's name). */
   const models = async () => (await granted()).map((m) => ({ model: m.model, provider: m.provider }));
-  return Object.freeze({ chat, edit, complete, next, run, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, restore, extensions, models, skills, learn, adopt, trial, learnLast, adoptLast, helpers });
+  return Object.freeze({ chat, edit, complete, next, run, direct, review, ghost, trust, docs, transcript: t, branch, budget, tools, fork, forget, restore, extensions, models, skills, learn, adopt, trial, learnLast, adoptLast, helpers });
 }

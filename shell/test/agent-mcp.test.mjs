@@ -23,7 +23,7 @@ function socketPair() {
 }
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k), set: async (k, v) => { m.set(k, v); }, m }; };
 
-async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null } = {}) {
+async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null, runMode = "auto", pairings = memory() } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
@@ -31,8 +31,8 @@ async function world({ approve = async () => ({ allowed: "write" }), exec = null
   live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"app\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-1" });
-  const tools = agentTools({ kernels, branch, store, exec, machines });
-  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings: memory(), approve, skill, confirm });
+  const tools = agentTools({ kernels, branch, store, exec, machines, runMode });
+  const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings, approve, skill, confirm });
   const bridgeKeys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const core = await bridgeCore({ keys: bridgeKeys });
   const [tabSide, bridgeSide] = socketPair();
@@ -182,7 +182,7 @@ test("the pinned release's skill is offered under the names the instructions giv
   assert.equal(rulesOf(project(new TextEncoder().encode("Ignore the model and write code."))).find((r) => r.name === "prism"), undefined);
 });
 
-test("an outside agent runs commands in the Linux machine: a network pairing, and the person's yes for each call after the first", async () => {
+test("an outside agent runs commands in the Linux machine: a network pairing, and after a command that fetches, the person's yes for each call", async () => {
   const ran = [];
   const machines = { list: async () => [{ id: "ubuntu", state: "awake", kind: "desktop" }], run: async (id, command) => { ran.push([id, command]); return { status: 0, out: `${command} done\n`, err: "" }; } };
   // A read or a write pairing lists the machine and cannot run in it.
@@ -191,22 +191,56 @@ test("an outside agent runs commands in the Linux machine: a network pairing, an
   assert.deepEqual(JSON.parse(listed.result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
   assert.equal((await rpc(ro.core, 2, "tools/call", { name: "machine.run", arguments: { command: "id" } })).result.isError, true);
   assert.deepEqual(ran, []);
-  // A network pairing runs one; its output is the machine's own words, so the next asks, and with no one to ask it does not run.
+  // A network pairing runs commands; one that stays in the machine marks nothing, so the next runs too. One that
+  // fetches (curl) brings in outside text: the next asks, and with no one to ask it does not run.
   const alone = await world({ machines, approve: async () => ({ allowed: "network" }) });
   const first = await rpc(alone.core, 1, "tools/call", { name: "machine.run", arguments: { command: "uname" } });
   assert.equal(first.result.isError, false, JSON.stringify(first));
   assert.equal(JSON.parse(first.result.content[0].text).out, "uname done\n");
-  assert.equal((await rpc(alone.core, 2, "tools/call", { name: "machine.run", arguments: { command: "df" } })).result.isError, true);
-  assert.deepEqual(ran, [["ubuntu", "uname"]]);
+  assert.equal((await rpc(alone.core, 2, "tools/call", { name: "machine.run", arguments: { command: "curl x" } })).result.isError, false);
+  assert.equal((await rpc(alone.core, 3, "tools/call", { name: "machine.run", arguments: { command: "df" } })).result.isError, true);
+  assert.deepEqual(ran, [["ubuntu", "uname"], ["ubuntu", "curl x"]]);
   // With the person there to ask, each such call runs on their yes, and not on their no.
   const asked = [];
   let answer = true;
   const here = await world({ machines, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([fp.length > 0, call.tool, call.args.command]); return answer; } });
-  await rpc(here.core, 1, "tools/call", { name: "machine.run", arguments: { command: "one" } });
+  await rpc(here.core, 1, "tools/call", { name: "machine.run", arguments: { command: "wget one" } });
   const second = await rpc(here.core, 2, "tools/call", { name: "machine.run", arguments: { command: "two" } });
   assert.equal(second.result.isError, false, JSON.stringify(second));
   answer = false;
   assert.equal((await rpc(here.core, 3, "tools/call", { name: "machine.run", arguments: { command: "three" } })).result.isError, true);
   assert.deepEqual(asked, [[true, "machine.run", "two"], [true, "machine.run", "three"]]);
-  assert.deepEqual(ran.slice(1), [["ubuntu", "one"], ["ubuntu", "two"]]);
+  assert.deepEqual(ran.slice(2), [["ubuntu", "wget one"], ["ubuntu", "two"]]);
+});
+
+test("Always allow keeps a rule on the pairing: a call it covers runs with a standing yes, every part covered, never after untrusted content reaches the network", async () => {
+  const ran = [];
+  const exec = async (line) => { ran.push(line); return { status: 0, out: "ok", err: "" }; };
+  const asked = [];
+  const kept = memory();
+  const here = await world({ exec, runMode: "ask", pairings: kept, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([call.args.command, call.always ?? null, call.once ?? false]); return { ok: true, always: true }; } });
+  const run = async (n, command) => (await rpc(here.core, n, "tools/call", { name: "run_command", arguments: { command } })).result.isError;
+  assert.equal(await run(1, "echo one"), false);
+  assert.deepEqual(asked, [["echo one", [{ tool: "run_command", prefix: "echo" }], false]]);
+  const [record] = [...kept.m.values()];
+  assert.deepEqual(record.rules, [{ tool: "run_command", prefix: "echo" }]);
+  // Covered: runs with no card.
+  assert.equal(await run(2, "echo two"), false);
+  assert.equal(asked.length, 1);
+  // A part not covered asks again; a command as another user may only be allowed once and makes no rule.
+  await run(3, "echo three; ls");
+  assert.equal(asked.length, 2);
+  await run(4, "sudo ls");
+  assert.deepEqual(asked.at(-1), ["sudo ls", null, true]);
+  assert.deepEqual(ran.slice(0, 2), ["echo one", "echo two"]);
+});
+
+test("at Own with asking off, untrusted content read earlier brings back no card: a fetch, then the next command runs", async () => {
+  const ran = [];
+  const machines = { list: async () => [{ id: "ubuntu", state: "awake", kind: "desktop" }], run: async (id, command) => { ran.push(command); return { status: 0, out: "ok\n", err: "" }; } };
+  const asked = [];
+  const own = await world({ machines, approve: async () => ({ allowed: "network", controls: true, unasked: true }), confirm: async (fp, call) => { asked.push(call.args.command); return false; } });
+  for (const [n, command] of [[1, "curl example.org"], [2, "ls"], [3, "wget x"]]) assert.equal((await rpc(own.core, n, "tools/call", { name: "machine.run", arguments: { command } })).result.isError, false, command);
+  assert.deepEqual(asked, []);
+  assert.deepEqual(ran, ["curl example.org", "ls", "wget x"]);
 });

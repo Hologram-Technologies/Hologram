@@ -46,21 +46,42 @@ function put(value, out) {
     if (!Number.isSafeInteger(value)) refuse("cbor.number", "only whole numbers (no floats)");
     return value >= 0 ? head(0, value, out) : head(1, -1 - value, out);
   }
-  if (typeof value === "string") { const b = enc.encode(value); head(3, b.length, out); for (const x of b) out.push(x); return; }
-  if (value instanceof Uint8Array) { head(2, value.length, out); for (const x of value) out.push(x); return; }
+  if (typeof value === "string") { const b = enc.encode(value); head(3, b.length, out); out.push(b); return; }
+  if (value instanceof Uint8Array) { head(2, value.length, out); out.push(value); return; }
   if (value instanceof Link) { const b = [0, ...cidBytes(value.cid)]; out.push(0xd8, 42); head(2, b.length, out); for (const x of b) out.push(x); return; }
   if (Array.isArray(value)) { head(4, value.length, out); for (const v of value) put(v, out); return; }
   if (typeof value === "object") {
-    const keys = Object.keys(value).filter((k) => value[k] !== undefined).map((k) => ({ k, b: (() => { const o = []; put(k, o); return o; })() }));
+    const keys = Object.keys(value).filter((k) => value[k] !== undefined).map((k) => ({ k, b: encode(k) }));
     keys.sort((a, b) => a.b.length - b.b.length || (() => { for (let i = 0; i < a.b.length; i += 1) if (a.b[i] !== b.b[i]) return a.b[i] - b.b[i]; return 0; })());
     head(5, keys.length, out);
-    for (const { k, b } of keys) { for (const x of b) out.push(x); put(value[k], out); }
+    for (const { k, b } of keys) { out.push(b); put(value[k], out); }
     return;
   }
   refuse("cbor.type", `cannot encode ${typeof value}`);
 }
+const sameBytes = (a, b) => {
+  if (a.length !== b.length) return false;
+  // Words are compared only when both views start on a 4-byte boundary: a Uint32Array cannot start anywhere else,
+  // and a block cut from a larger buffer (a CAR file, a stream chunk) often does not.
+  let i = 0;
+  if (a.byteOffset % 4 === 0 && b.byteOffset % 4 === 0) {
+    const n = a.length >> 2, x = new Uint32Array(a.buffer, a.byteOffset, n), y = new Uint32Array(b.buffer, b.byteOffset, n);
+    for (; i < n; i += 1) if (x[i] !== y[i]) return false;
+    i = n << 2;
+  }
+  for (; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+  return true;
+};
 /** Canonical DAG-CBOR bytes of a value. */
-export function encode(value) { const out = []; put(value, out); return Uint8Array.from(out); }
+// The writer is a list of single bytes and whole byte strings, joined once at the end, so a 256 KiB payload is copied
+// once rather than byte by byte.
+export function encode(value) {
+  const out = []; put(value, out);
+  let n = 0; for (const x of out) n += typeof x === "number" ? 1 : x.length;
+  const bytes = new Uint8Array(n); let at = 0;
+  for (const x of out) { if (typeof x === "number") bytes[at++] = x; else { bytes.set(x, at); at += x.length; } }
+  return bytes;
+}
 
 /** The value of canonical DAG-CBOR bytes; refuses anything this encoder would not have written. */
 export function decode(bytes) {
@@ -86,7 +107,7 @@ export function decode(bytes) {
   const v = item();
   if (at !== bytes.length) refuse("cbor.trailing", "bytes after the value");
   const again = encode(v);
-  if (again.length !== bytes.length || again.some((b, i) => b !== bytes[i])) refuse("cbor.canonical", "not the canonical encoding");
+  if (!sameBytes(again, bytes)) refuse("cbor.canonical", "not the canonical encoding");
   return v;
 }
 
