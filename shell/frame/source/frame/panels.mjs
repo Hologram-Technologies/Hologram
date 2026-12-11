@@ -410,13 +410,19 @@ export const prismId = () =>
 // window in which it must be checked after signing (Prism id's actionFresh);
 // anyone checking a kept session later checks it as of its own signing
 // (fresh: 0), and its expiry bounds it.
-export async function verifySession(session, { now = Date.now(), fresh = 60000, hear = true } = {}) {
+// A session may name a scope (`payload.scope`, a short name such as "device-sync"): a page without the frame signs
+// one that way (front-session.mjs), and it is good only where the checker asks for that scope. A checker that names
+// none (sharing, grants, settling, the frame's own uses) refuses every scoped session; an unscoped session, the
+// frame's own, is good everywhere as before.
+export async function verifySession(session, { now = Date.now(), fresh = 60000, hear = true, scope = null } = {}) {
   const Prism = await prismId();
   const { app, envelope, records } = session ?? {};
   const body = envelope?.body;
   if (typeof app !== "string" || !/^https?:\/\/[^/]+$/.test(app)) deny("app", "The session names no app");
   if (body?.action !== SESSION_ACTION) deny("action", "The signature is not a session");
   const { sessionKey, expires } = body.payload ?? {};
+  const named = body.payload?.scope;
+  if (named !== undefined && (typeof named !== "string" || named !== scope)) deny("scope", "The session is not for this use");
   if (typeof sessionKey !== "string" || !/^[\w-]{87}$/.test(sessionKey)) deny("key", "The session key is malformed");
   if (!Number.isSafeInteger(expires) || expires <= now) deny("expired", "The session has expired");
   if (expires > body.at + MAX_SESSION_MS) deny("expired", "The session lasts too long");
