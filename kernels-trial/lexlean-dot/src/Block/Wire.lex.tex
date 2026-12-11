@@ -1,0 +1,46 @@
+\begin{lexlean}{Block.Wire}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: byte, parameters: [n : Nat, place : Nat], result: Nat, body: (prim remainder (prim quotient n place 0 : Nat) 256 0 : Nat), executable: true}
+
+definition{
+  name: lengthHead,
+  parameters: [major : Nat, n : Nat, rest : (List Nat)],
+  result: (List Nat),
+  body: (if (n <? 24) then (cons ((prim multiply 32 major : Nat) + n) rest)
+    else (if (n <? 256) then (cons ((prim multiply 32 major : Nat) + 24) (cons n rest))
+    else (if (n <? 65536) then (cons ((prim multiply 32 major : Nat) + 25) (cons (byte n 256) (cons (byte n 1) rest)))
+    else (cons ((prim multiply 32 major : Nat) + 26) (cons (byte n 16777216) (cons (byte n 65536) (cons (byte n 256) (cons (byte n 1) rest)))))))),
+  executable: true
+}
+
+definition{
+  name: blockHead,
+  parameters: [payloadLength : Nat, hasNext : Bool],
+  result: (List Nat),
+  body: (cons (if hasNext then 162 else 161) (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (lengthHead 2 payloadLength (nil Nat)))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+definition{
+  name: nextLink,
+  parameters: [digest : (List Nat)],
+  result: (List Nat),
+  body: (cons 100 (cons 110 (cons 101 (cons 120 (cons 116 (cons 216 (cons 42 (cons 88 (cons 37 (cons 0 (cons 1 (cons 113 (cons 30 (cons 32 digest)))))))))))))),
+  executable: true
+}
+
+definition{name: payloadLimit, parameters: [], result: Nat, body: 262144, executable: true}
+
+definition{
+  name: firstPayloadLength,
+  parameters: [total : Nat],
+  result: Nat,
+  body: (if (total =? 0) then 0 else (if ((prim remainder total 262144 0 : Nat) =? 0) then 262144 else (prim remainder total 262144 0 : Nat))),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,10 +1,23 @@
 {
   "expect": {
-    "lock_kappa": "blake3:4929279fda9ad5d21fe590d7280f9806cc0bdb213f0f08ddaf68372de681ffdc",
-    "semantic_id": "blake3:47a8f49340368b82bc10b172132770ed47c2f4a06dcc50239e7da7c9c7af2df9",
-    "source_id": "blake3:76d1c10f020b1d06722e0e9fef02c08b6803d90591be803594c29b650dc36b31"
+    "lock_kappa": "blake3:11c2b5f09aab0946a1f0568165b2213df5b92ed826010bea872aa3b6b20896e3",
+    "semantic_id": "blake3:0c0d5414a47f2e5762fa7f0f18ca2cdef2e5813dea789c68ad4b0094f2250b0d",
+    "source_id": "blake3:dfadcdf167e153f94880c8b090e3d26dc20236d0920c064ba18f80e32564f099"
   },
   "roots": [
+    {
+      "package": {
+        "name": "uor_block_head",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Block.Wire.blockHead",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
     {
       "package": {
         "name": "uor_dot_bytes",
@@ -37,6 +50,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Kernel.MatVec.matVecBf16",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_rms_norm",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.Norm.rmsNorm",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

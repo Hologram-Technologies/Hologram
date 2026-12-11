@@ -1,0 +1,71 @@
+\begin{lexlean}{Block.WireProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Block.Wire}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_full_block_with_a_link_starts_with_eleven_bytes,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 262144 true) = (cons 162 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 90 (cons 0 (cons 4 (cons 0 (cons 0 (nil Nat))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_short_last_block,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 5 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 69 (nil Nat))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_header_of_a_published_containers_block,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 1701 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 89 (cons 6 (cons 165 (nil Nat))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_one_byte_length,
+  parameters: [],
+  statement: ((Block.Wire::lengthHead 2 200 (nil Nat)) = (cons 88 (cons 200 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_two_byte_length,
+  parameters: [],
+  statement: ((Block.Wire::lengthHead 2 1699 (nil Nat)) = (cons 89 (cons 6 (cons 163 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_link_is_a_blake3_dag_cbor_cid,
+  parameters: [],
+  statement: ((Block.Wire::nextLink (nil Nat)) = (cons 100 (cons 110 (cons 101 (cons 120 (cons 116 (cons 216 (cons 42 (cons 88 (cons 37 (cons 0 (cons 1 (cons 113 (cons 30 (cons 32 (nil Nat)))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_payload_takes_the_remainder,
+  parameters: [],
+  statement: ((Block.Wire::firstPayloadLength 600000) = 75712),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_first_payload_fits_a_block,
+  parameters: [total : Nat],
+  statement: ((Block.Wire::firstPayloadLength total) < 262145),
+  proof: linear_arithmetic{definitions: [Block.Wire::firstPayloadLength]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
