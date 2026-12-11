@@ -230,3 +230,31 @@ jobs:
         with:
           name: r4-engine
           path: ${{ runner.temp }}/r4-engine.wasm
+
+  iroh:
+    # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified
+    # stream between two endpoints, and does iroh-blobs build for a browser tab (wasm32, no default features)?
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.97.1 with wasm32
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.1
+      - name: Probe (native, two endpoints in one process)
+        working-directory: kernels-trial/iroh-probe
+        run: |
+          cargo build --release
+          ./target/release/iroh-probe 64
+          ./target/release/iroh-probe 256
+      - name: iroh-blobs for a browser tab
+        working-directory: kernels-trial
+        env:
+          RUSTFLAGS: --cfg getrandom_backend="wasm_js"
+        run: |
+          cargo new --lib --vcs none iroh-web && cd iroh-web
+          printf '\n[workspace]\n' >> Cargo.toml
+          cargo add iroh-blobs@0.105 --no-default-features
+          cargo build --release --target wasm32-unknown-unknown
+          ls -l target/wasm32-unknown-unknown/release/ || true
