@@ -1,6 +1,6 @@
 # Trial: lift R4's scalar integer kernels into LexLean with UORust, and test R4's SIMD128 kernels against them.
 # Runs only on the trial branch. Linux, because UORust's Windows source build has a known issue (UORust #85).
-name: r4 kernel lift (trial)
+name: r4 kernel lift and engine (trial)
 
 on:
   push:
@@ -10,6 +10,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
 
 jobs:
   lift:
@@ -68,6 +72,33 @@ jobs:
         working-directory: kernels-trial
         run: node harness/differential.mjs r4-kernels-wasm/target/wasm32-unknown-unknown/release/r4_kernels_wasm.wasm 1000000 | tee "$RUNNER_TEMP/differential.json"
 
+      - name: Lean (elan) and LexLean 0.4.0, the prover UORust v0.4.0's lock names
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.0
+          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
+          curl -fsSLO "$base/lexlean-0.4.0-binaries.tar.gz" && curl -fsSLO "$base/checksums.txt"
+          grep ' lexlean-0.4.0-binaries.tar.gz$' checksums.txt | sha256sum -c -
+          tar xzf lexlean-0.4.0-binaries.tar.gz
+          bin=$(find . -type f -name lexlean -path '*linux*' | head -1); [ -n "$bin" ] || bin=$(find . -type f -name lexlean | head -1)
+          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+
+      - name: Lift through MIR and prove each translation with lexlean verify
+        continue-on-error: true
+        working-directory: kernels-trial/r4-kernels
+        run: |
+          start=$(date +%s)
+          uorust mir . --out "$RUNNER_TEMP/mir" 2>&1 | tail -5
+          uorust prove . --out "$RUNNER_TEMP/lift-mir" --name r4-kernels --last-modified 2026-12-11T00:00:00Z \
+            --mir "$RUNNER_TEMP/mir" --verdicts "$RUNNER_TEMP/verdicts.toml" --scratch "$RUNNER_TEMP/scratch" --json 2>&1 | tee "$RUNNER_TEMP/prove.log" | tail -60
+          echo "prove seconds: $(( $(date +%s) - start ))"
+          echo "== verdicts"; cat "$RUNNER_TEMP/verdicts.toml" 2>/dev/null | head -80
+          f=$(find "$RUNNER_TEMP/lift-mir" -name frontier.toml | head -1)
+          echo "== frontier [lift] and rows"; [ -n "$f" ] && sed -n '/^\[lift\]/,$p' "$f" | head -80
+
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,3 +108,75 @@ jobs:
             ${{ runner.temp }}/lift
             ${{ runner.temp }}/lift.log
             ${{ runner.temp }}/differential.json
+            ${{ runner.temp }}/mir
+            ${{ runner.temp }}/lift-mir
+            ${{ runner.temp }}/verdicts.toml
+            ${{ runner.temp }}/prove.log
+
+  engine:
+    # R4's integer runtime behind our C ABI, built for wasm32 with SIMD128, cut down to our exports,
+    # then audited: the whole module must contain no floating point.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      R4_COMMIT: fee82f8a21c344ca4a2acf71e99a4ab606e4aa04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust 1.97.1 with wasm32, and binaryen
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.1
+          sudo apt-get update -qq && sudo apt-get install -y -qq binaryen
+          wasm-opt --version
+
+      - name: R4's runtime at the pinned commit (only crates/wasm)
+        run: |
+          git init -q kernels-trial/.r4 && cd kernels-trial/.r4
+          git remote add origin https://github.com/Casey-allard/lexlean-r4.git
+          git sparse-checkout set crates/wasm
+          git fetch -q --depth 1 --filter=blob:none origin "$R4_COMMIT"
+          git checkout -q FETCH_HEAD
+          git rev-parse HEAD
+          # The crate inherits from its workspace; give it the values directly, as only this crate is here.
+          cd crates/wasm
+          sed -i 's/^version.workspace = true/version = "0.14.0"/; s/^edition.workspace = true/edition = "2021"/; s/^rust-version.workspace = true/rust-version = "1.89"/; s/^license.workspace = true/license = "MIT OR Apache-2.0"/' Cargo.toml
+          sed -i '/^\[lints\]/,/^workspace = true/d' Cargo.toml
+          cat Cargo.toml
+
+      - name: Build
+        working-directory: kernels-trial/r4-engine
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+        run: |
+          start=$(date +%s)
+          cargo build --release --target wasm32-unknown-unknown
+          echo "build seconds: $(( $(date +%s) - start ))"
+          ls -l target/wasm32-unknown-unknown/release/r4_engine.wasm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Keep only the engine's exports, then remove what nothing calls
+        working-directory: kernels-trial
+        run: |
+          raw=r4-engine/target/wasm32-unknown-unknown/release/r4_engine.wasm
+          node tools/float-free.mjs "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
+          node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos
+          wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/r4-engine.wasm"
+          ls -l "$RUNNER_TEMP/r4-engine.wasm"
+          sha256sum "$RUNNER_TEMP/r4-engine.wasm"
+
+      - name: Float audit of the whole module (exit 1 on any float)
+        working-directory: kernels-trial
+        run: |
+          node tools/where.mjs "$RUNNER_TEMP/r4-engine.wasm" | head -60 || true
+          node tools/float-free.mjs "$RUNNER_TEMP/r4-engine.wasm"
+
+      - name: Keep the engine
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/r4-engine.wasm
