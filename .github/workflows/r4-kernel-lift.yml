@@ -71,8 +71,24 @@ jobs:
           grep -n "pub fn run" -A3 src/lib.rs | head -6
           grep -n "struct Bytes\|type Bytes\|impl.*for Bytes" src/lib.rs | head -8
           grep -n "fn f[0-9]*(" -A14 src/lib.rs | tail -40
-          mkdir -p tests && cp "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bytes_bench.rs" tests/
-          cargo test --release --test dot_bytes_bench -- --nocapture 2>&1 | grep -E "error|^ *--> |dot_bytes|panicked|test result" | head -30
+          grep -n "impl Bytes" -A8 src/lib.rs | head -24 || true
+          # The crate gives Bytes no public constructor, so the bench is appended to the crate itself.
+          cat "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bytes_bench.rs" >> src/lib.rs
+          cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |dot_bytes|panicked|test result" | head -30
+      - name: LexLean's generated weight decoders (BF16, F16, F32, F8_E4M3) and matrix-vector product against plain Rust
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          for pair in uor_bf16:bf16_test uor_f16:f16_test uor_f32:f32_test uor_f8e4m3:f8e4m3_test uor_matvec_bf16:matvec_test; do
+            crate=${pair%%:*}; t=${pair##*:}
+            out=$(find .lexlean -type d -name "$crate" | head -1); echo "== $crate ($out)"
+            cp -r "$out" "$RUNNER_TEMP/$crate"
+            (
+              cd "$RUNNER_TEMP/$crate"
+              grep -n "pub fn run" -A2 src/lib.rs | head -4
+              cat "$GITHUB_WORKSPACE/kernels-trial/tools/$t.rs" >> src/lib.rs
+              cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|panicked|left|right|test result" | head -30
+            )
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: uor-dot-i8-rust

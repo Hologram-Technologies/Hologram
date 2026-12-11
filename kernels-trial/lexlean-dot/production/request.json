@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:b6da7f1695ae923fcb04aa7323cb7ae5d79a9f43a95d049482d92b1e7e3a16e4",
-    "semantic_id": "blake3:45861b0ea93cdcec945081dbb8345c78ce4a1c7e72bf39b6b4a7f6cf574448a8",
-    "source_id": "blake3:a56198bd411313945710302d3d6358624f3432cb68185053038e2184f97a0559"
+    "lock_kappa": "blake3:4929279fda9ad5d21fe590d7280f9806cc0bdb213f0f08ddaf68372de681ffdc",
+    "semantic_id": "blake3:47a8f49340368b82bc10b172132770ed47c2f4a06dcc50239e7da7c9c7af2df9",
+    "source_id": "blake3:76d1c10f020b1d06722e0e9fef02c08b6803d90591be803594c29b650dc36b31"
   },
   "roots": [
     {
@@ -24,6 +24,71 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Kernel.DotI8.dotI8",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_matvec_bf16",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.MatVec.matVecBf16",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_bf16",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Number.Bf16.fixedAt",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_f16",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Number.F16.fixedAt",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_f32",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Number.F32.fixedAt",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_f8e4m3",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Number.F8e4m3.fixedAt",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

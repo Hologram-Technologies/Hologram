@@ -1,6 +1,7 @@
 \begin{lexlean}{Number.Bf16}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Scaled}
 \title{addition}
 \begin{semanticmodule}
 definition{name: bitsOf, parameters: [lo : Nat, hi : Nat], result: Nat, body: (lo + (prim multiply 256 hi : Nat)), executable: true}
@@ -33,6 +34,24 @@ definition{
   result: Bool,
   body: ((exponentField bits) <? 255),
   executable: true
+}
+
+definition{
+  name: fixedOf,
+  parameters: [bits : Nat, q : Nat],
+  result: Int,
+  body: (if (isFinite bits) then (Number.Scaled::signed (isNegative bits) (Number.Scaled::scaled (mantissa bits) ((scale bits) + q) 134)) else (0 : Int)),
+  executable: true
+}
+
+definition{
+  name: fixedAt,
+  parameters: [b : Bytes, i : Nat, q : Nat],
+  result: Int,
+  body: (fixedOf (bitsOf (Number.Scaled::byteAt b (prim multiply 2 i : Nat)) (Number.Scaled::byteAt b ((prim multiply 2 i : Nat) + 1))) q),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}
