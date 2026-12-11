@@ -210,7 +210,10 @@ jobs:
           ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
           node tools/float-free.mjs "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos
-          wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/r4-engine.wasm"
+          wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
+          # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
+          # trait tables: each body becomes a trap. tiny-e2e then runs the engine with them trapped.
+          node tools/trap-out.mjs "$RUNNER_TEMP/opt.wasm" "$RUNNER_TEMP/r4-engine.wasm" 14JsonUnexpectedNtNtCsdkdt1aaAg1T_4core3fmt7Display3fmt,4core3fmt5floatdNtB7_7Display3fmt,10serde_json5value3serNtB5_5ValueNtNtCs91vTZkrU66M_10serde_core3ser9Serialize9serialize,write_to_zmij_buffer
           ls -l "$RUNNER_TEMP/r4-engine.wasm"
           sha256sum "$RUNNER_TEMP/r4-engine.wasm"
 
