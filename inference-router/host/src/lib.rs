@@ -49,6 +49,7 @@ pub fn step(state: State, request: &str) -> Option<State> {
 pub mod wire;
 pub mod provider;
 pub mod route;
+pub mod exact;
 pub mod fill;
 pub mod serve;
 
