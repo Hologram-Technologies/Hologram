@@ -1,0 +1,82 @@
+\begin{lexlean}{Kernel.Norm}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: doubled,
+  parameters: [m : Int, k : Nat],
+  result: Int,
+  body: (match k
+    | Nat.zero => m
+    | Nat.succ r => (doubled (prim multiply (2 : Int) m : Int) r)),
+  recursive_argument: k,
+  executable: true
+}
+
+definition{name: square, parameters: [a : Int], result: Int, body: (prim multiply a a : Int), executable: true}
+
+definition{name: divide, parameters: [a : Int, b : Int], result: Int, body: (prim quotient a b (0 : Int) : Int), executable: true}
+
+definition{
+  name: rootBits,
+  parameters: [n : Int, r : Int, k : Nat],
+  result: Int,
+  body: (match k
+    | Nat.zero => r
+    | Nat.succ j => (if (prim less_than n (square (Number.Scaled::plus r (doubled (1 : Int) j))) : Bool) then (rootBits n r j) else (rootBits n (Number.Scaled::plus r (doubled (1 : Int) j)) j))),
+  recursive_argument: k,
+  axioms: [propext],
+  executable: true
+}
+
+definition{name: squareRoot, parameters: [n : Int], result: Int, body: (rootBits n (0 : Int) 31), axioms: [propext], executable: true}
+
+definition{
+  name: sumOfSquares,
+  parameters: [x : (List Int)],
+  result: Int,
+  body: (prim list_fold (fun [] (acc : Int) (v : Int) => (Number.Scaled::plus acc (square v))) (0 : Int) x : Int),
+  executable: true
+}
+
+definition{
+  name: count,
+  parameters: [x : (List Int)],
+  result: Int,
+  body: (prim list_fold (fun [] (acc : Int) (v : Int) => (Number.Scaled::plus acc (1 : Int))) (0 : Int) x : Int),
+  executable: true
+}
+
+definition{
+  name: rootMeanSquare,
+  parameters: [x : (List Int), epsilon : Int],
+  result: Int,
+  body: (squareRoot (Number.Scaled::plus (divide (sumOfSquares x) (count x)) epsilon)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: scaleEach,
+  parameters: [x : (List Int), q : Nat, by : Int],
+  result: (List Int),
+  body: (match x
+    | List.nil => (nil Int)
+    | List.cons v rest => (cons (divide (doubled v q) by) (scaleEach rest q by))),
+  recursive_argument: x,
+  executable: true
+}
+
+definition{
+  name: rmsNorm,
+  parameters: [x : (List Int), q : Nat, epsilon : Int],
+  result: (List Int),
+  body: (scaleEach x q (rootMeanSquare x epsilon)),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

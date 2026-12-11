@@ -1,0 +1,6 @@
+name = "r4_dot_host"
+version = "0.1.0"
+defaultTargets = ["R4DotHost"]
+
+[[lean_lib]]
+name = "R4DotHost"

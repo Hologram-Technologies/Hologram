@@ -1,0 +1,35 @@
+\begin{lexlean}{Kernel.Pick}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: pickFrom,
+  parameters: [scores : (List Nat), at : Nat, bestAt : Nat, best : Nat],
+  result: Nat,
+  body: (match scores
+    | List.nil => bestAt
+    | List.cons s rest => (if (best <? s) then (pickFrom rest (at + 1) at s) else (pickFrom rest (at + 1) bestAt best))),
+  recursive_argument: scores
+}
+
+definition{
+  name: pick,
+  parameters: [scores : (List Nat)],
+  result: Nat,
+  body: (match scores
+    | List.nil => 0
+    | List.cons s rest => (pickFrom rest 1 0 s))
+}
+
+definition{
+  name: bestScore,
+  parameters: [scores : (List Nat), best : Nat],
+  result: Nat,
+  body: (match scores
+    | List.nil => best
+    | List.cons s rest => (bestScore rest (if (best <? s) then s else best))),
+  recursive_argument: scores
+}
+\end{semanticmodule}
+\end{lexlean}

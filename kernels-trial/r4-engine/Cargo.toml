@@ -1,0 +1,24 @@
+[package]
+name = "r4-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Integer-only inference: R4's runtime behind a small C ABI, with nothing else exported"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+# R4's runtime, from Casey-allard/lexlean-r4 (MIT OR Apache-2.0). CI checks it out at a pinned commit into ../.r4.
+lexlean-r4-wasm = { path = "../.r4/crates/wasm" }
+# kappa: BLAKE3 of bytes, integer code only, for naming saved states.
+blake3 = { version = "1", default-features = false }
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

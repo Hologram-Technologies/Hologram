@@ -1,0 +1,62 @@
+\begin{lexlean}{Proofs.DotI4}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.DotI4}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: unpack_rebuilds_byte,
+  parameters: [b : Nat],
+  statement: (((Kernel.DotI4::nibLo b) + (prim multiply 16 (Kernel.DotI4::nibHi b) : Nat)) = b),
+  proof: linear_arithmetic{definitions: [Kernel.DotI4::nibHi, Kernel.DotI4::nibLo]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: low_nibble_fits,
+  parameters: [b : Nat],
+  statement: ((Kernel.DotI4::nibLo b) < 16),
+  proof: linear_arithmetic{definitions: [Kernel.DotI4::nibLo]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_nibble_fits,
+  parameters: [b : Nat],
+  statement: ((b < 256) -> ((Kernel.DotI4::nibHi b) < 16)),
+  proof: linear_arithmetic{definitions: [Kernel.DotI4::nibHi]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: add_regroup,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  statement: (((a + b) + c) = (a + (b + c))),
+  proof: linear_arithmetic{},
+  axioms: [propext]
+}
+
+theorem{
+  name: accumulator_is_the_dot,
+  parameters: [ws : (List Nat), acc : Nat, xs : (List Nat)],
+  statement: ((Kernel.DotI4::dotAcc ws acc xs) = (acc + (Kernel.DotI4::dot ws xs))),
+  proof: induction{
+    branches: [
+      {
+        proof: linear_arithmetic{definitions: [Kernel.DotI4::dot, Kernel.DotI4::dotAcc]},
+        binders: [],
+        constructor: nil
+      },
+      {
+        proof: simplify{definitions: [add_regroup, hypothesis, Kernel.DotI4::dot, Kernel.DotI4::dotAcc]},
+        binders: [w, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [acc, xs],
+    scrutinee: ws
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
