@@ -28,11 +28,11 @@ fn every_operation_of_the_published_api_is_served_or_plainly_not_offered() {
         let code = ["", "GET", "POST", "PUT", "PATCH", "DELETE"].iter().position(|m| *m == method).unwrap() as u8;
         // a path with a named part is asked with something in its place
         let asked: String = path.split('/').map(|p| if p.starts_with('{') { "x" } else { p }).collect::<Vec<_>>().join("/");
-        let expected = match (method, path) { ("POST", "/chat/completions") => 1, ("GET", "/models") => 2, _ => 3 };
+        let expected = match (method, path) { ("POST", "/chat/completions") => 1, ("GET", "/models") => 2, ("POST", "/messages") => 5, ("POST", "/responses") => 6, ("POST", "/embeddings") => 7, _ => 3 };
         served += (expected != 3) as usize;
         for prefix in ["/api/v1", "/v1"] { assert_eq!(route(code, &format!("{prefix}{asked}")), expected, "{method} {prefix}{asked}"); }
     }
-    assert_eq!(served, 2);
+    assert_eq!(served, 5);
     assert_eq!(route(1, "/api/v1/chat/completions"), 4, "a served path asked with another method");
     assert_eq!(route(5, "/v1/models"), 4);
     for unknown in ["/api/v1/nothing", "/api/v1/modelsx", "/models", "/api/v2/models", "/", "", "/api/v1"] { assert_eq!(route(1, unknown), 0, "{unknown}"); }
@@ -42,7 +42,7 @@ fn every_operation_of_the_published_api_is_served_or_plainly_not_offered() {
 fn the_endpoint_answers_each_kind_in_the_api_s_error_shape() {
     let address = serve(vec![spawn(81, Conduct::Honest)]);
     let code = |body: &str| serde_json::from_str::<serde_json::Value>(body).unwrap()["error"]["code"].as_u64().unwrap();
-    for (method, path, status) in [("POST", "/api/v1/embeddings", 501), ("GET", "/api/v1/credits", 501), ("GET", "/api/v1/key", 501),
+    for (method, path, status) in [("POST", "/api/v1/rerank", 501), ("POST", "/api/v1/embeddings", 400), ("GET", "/api/v1/credits", 501), ("GET", "/api/v1/key", 501),
                                    ("GET", "/api/v1/chat/completions", 405), ("GET", "/api/v1/nothing", 404), ("GET", "/api/v1/models?limit=5", 200)] {
         let (got, body) = call(address, method, path, "");
         assert_eq!(got, status, "{method} {path}");
@@ -85,6 +85,7 @@ fn program(model: &'static str, list: bool) -> u16 {
         reader.read_exact(&mut body).unwrap();
         let out = if !list { "<!doctype html><html></html>".to_string() }
             else if first.starts_with("GET /v1/models") { format!(r#"{{"object":"list","data":[{{"id":"{model}","object":"model"}}]}}"#) }
+            else if first.starts_with("POST /v1/messages") { format!(r#"{{"id":"msg-1","type":"message","role":"assistant","model":"{model}","content":[{{"type":"text","text":"messages from {model}"}}]}}"#) }
             else { format!(r#"{{"id":"local-1","object":"chat.completion","model":"{model}","choices":[{{"index":0,"message":{{"role":"assistant","content":"from {model}, {} bytes asked"}},"finish_reason":"stop"}}]}}"#, body.len()) };
         write!(s, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len()).unwrap();
     });
@@ -111,6 +112,16 @@ fn a_program_on_this_machine_is_found_and_used_with_nothing_set_up() {
     // a server that is not such a program is never sent a prompt, though it answers 200 to anything
     let only_other = serve_with(Setup { providers: vec![], added: vec![Tool { port: other, base: 0, stays: 0 }], table: false });
     assert_eq!(ask(only_other, "llama3.2", false).0, 404);
+    // the other request shapes apps use go to the program too, and nowhere when no program has the model
+    let (status, body) = call(address, "POST", "/v1/messages", r#"{"model":"llama3.2","max_tokens":8,"messages":[{"role":"user","content":"hi"}]}"#);
+    assert!(status == 200 && body.contains("messages from llama3.2"), "{status} {body}");
+    assert_eq!(call(address, "POST", "/v1/messages", r#"{"model":"mistral","max_tokens":8,"messages":[]}"#).0, 404);
+    // the model list names the program's model beside the endpoint's own
+    let (status, body) = call(address, "GET", "/v1/models", "");
+    let list: serde_json::Value = serde_json::from_str(&body).unwrap();
+    let ids: Vec<&str> = list["data"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap()).collect();
+    assert_eq!((status, ids, list["total_count"].as_u64()), (200, vec!["stand-in", "llama3.2"], Some(2)));
+    assert!(list["data"][1].get("pricing").is_some() && list["data"][1].get("architecture").is_some());
 }
 
 #[test]

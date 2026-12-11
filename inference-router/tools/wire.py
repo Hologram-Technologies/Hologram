@@ -8,12 +8,15 @@ Wire: every byte the endpoint answers with. One root, `say`, reads a first byte:
   04 token                                 one token as text: its number and a space (the stand-in model has no vocabulary)
   05 json model messages stream            what to do with a chat request: 00 stream, 01 whole, 02 refuse (400), 03 refuse (no such model)
                                            model: 0 another model, 1 the model served, 2 none named
-  06                                       the list of models
+  06                                       the list of models, this endpoint's own alone
+  08 id...                                 one more entry of that list, for a model a local program has (led by a comma)
+  09 count entries...                      the list with those entries after its own
 Surface: `route` takes a method byte (1 GET 2 POST 3 PUT 4 PATCH 5 DELETE) and a path, and answers one byte:
-  1 chat, 2 models, 3 an operation of that API this endpoint does not offer, 4 a served path asked with another method, 0 unknown.
+  1 chat, 2 models, 3 an operation of that API this endpoint does not offer, 4 a served path asked with another method, 0 unknown,
+  5 messages, 6 responses, 7 embeddings: taken only when a program on this machine has the model, and passed to it.
   The table of operations is tools/specs/openrouter_ops.json, facts read from OpenRouter's published OpenAPI document.
 LocalTools: the AI programs a person may run on their own machine, as a table. `tool`: 00 i gives row i
-  (port(2) base stays speaks, then its name) or ff past the end; 01 base what gives a path (what: 0 the model list, 1 chat).
+  (port(2) base stays speaks, then its name) or ff past the end; 01 base what gives a path (what: 0 the model list, 1 chat, 2 messages, 3 responses, 4 embeddings).
 Labels: 0 recomputed, 1 checkable, 2 unchecked. Anything not understood answers the single byte ff.
 """
 import json, os
@@ -74,7 +77,12 @@ wire = [
    lit('","refusal":null},"finish_reason":"stop"}]'), usage(), lit(',"evidence":"'), "(labelName label)", lit('"}'))),
  d("refusal", "code : Nat", "Bytes", chain([(f"(code =? {c})", refusal(c, s, m)) for c, s, m in REFUSALS[1:]], refusal(*REFUSALS[0]))),
  d("intake", "json : Nat, model : Nat, messages : Nat, stream : Nat", "Nat", "(if (json =? 1) then (if (messages =? 1) then (if (model =? 0) then 3 else (if (stream =? 1) then 0 else 1)) else 2) else 2)"),
- d("models", "", "Bytes", lit('{"data":[{"id":"stand-in","canonical_slug":"stand-in","name":"Stand-in engine of the loopback test","created":0,"description":"A fixed integer step, not a language model.","context_length":64,"architecture":{"modality":"text->text","input_modalities":["text"],"output_modalities":["text"],"tokenizer":"none","instruct_type":null},"pricing":{"prompt":"0","completion":"0"},"top_provider":{"context_length":64,"max_completion_tokens":64,"is_moderated":false},"per_request_limits":null,"supported_parameters":["max_tokens","stream"],"default_parameters":{},"supported_voices":null,"links":{"details":""},"endpoints":[]}],"total_count":1,"links":{"next":null}}')),
+ d("own", "", "Bytes", lit('{"id":"stand-in","canonical_slug":"stand-in","name":"Stand-in engine of the loopback test","created":0,"description":"A fixed integer step, not a language model.","context_length":64,"architecture":{"modality":"text->text","input_modalities":["text"],"output_modalities":["text"],"tokenizer":"none","instruct_type":null},"pricing":{"prompt":"0","completion":"0"},"top_provider":{"context_length":64,"max_completion_tokens":64,"is_moderated":false},"per_request_limits":null,"supported_parameters":["max_tokens","stream"],"default_parameters":{},"supported_voices":null,"links":{"details":""},"endpoints":[]}')),
+ # a model a program on this machine has: what is known of it is its id, so the rest says so
+ d("entry", "named : Bytes", "Bytes", cat(lit(',{"id":"'), "named", lit('","canonical_slug":"'), "named", lit('","name":"'), "named",
+   lit('","created":0,"description":"A model a program on this machine has. Its replies are passed on unchecked.","context_length":null,"architecture":{"modality":"text->text","input_modalities":["text"],"output_modalities":["text"],"tokenizer":"unknown","instruct_type":null},"pricing":{"prompt":"0","completion":"0"},"top_provider":{"context_length":null,"max_completion_tokens":null,"is_moderated":false},"per_request_limits":null,"supported_parameters":[],"default_parameters":{},"supported_voices":null,"links":{"details":""},"endpoints":[]}'))),
+ d("listing", "count : Nat, entries : Bytes", "Bytes", cat(lit('{"data":['), "(own)", "entries", lit('],"total_count":'), "(number (count + 1))", lit(',"links":{"next":null}}'))),
+ d("models", "", "Bytes", "(listing 0 (rest 0x00 1))"),
  root("say", chain([
   (f"(({n(0)} =? 0) && (({L} =? 8) && (labelKnown {n(2)})))", f"(event {n(1)} {n(2)} {n(3)} ({R4} input 4))"),
   (f"(({n(0)} =? 1) && ({L} =? 7))", f"(last {n(1)} ({R4} input 2) {n(6)})"),
@@ -82,13 +90,16 @@ wire = [
   (f"(({n(0)} =? 3) && ({L} =? 2))", f"(refusal {n(1)})"),
   (f"(({n(0)} =? 4) && ({L} =? 2))", f"(piece {n(1)})"),
   (f"(({n(0)} =? 5) && ({L} =? 5))", f"({B} (intake {n(1)} {n(2)} {n(3)} {n(4)}))"),
-  (f"(({n(0)} =? 6) && ({L} =? 1))", "(models)")], "0xff")),
+  (f"(({n(0)} =? 6) && ({L} =? 1))", "(models)"),
+  (f"(({n(0)} =? 8) && (1 <? {L}))", "(entry (rest input 1))"),
+  (f"(({n(0)} =? 9) && (1 <? {L}))", f"(listing {n(1)} (rest input 2))")], "0xff")),
 ]
 module("Wire", ["Foundation.Bytes", "TokenRecord"], wire)
 
 # ---- Surface
 OPS = [tuple(o) for o in json.load(open("tools/specs/openrouter_ops.json"))["operations"]]
-SERVED = {("POST", "/chat/completions"): 1, ("GET", "/models"): 2}
+# 5, 6 and 7 are served only by passing the request to a program on this machine that has the model
+SERVED = {("POST", "/chat/completions"): 1, ("GET", "/models"): 2, ("POST", "/messages"): 5, ("POST", "/responses"): 6, ("POST", "/embeddings"): 7}
 FAMILIES = sorted({p.split("/")[1] for _, p in OPS})
 eq = lambda a, b: f"(prim equal {a} {b} : Bool)"
 is_path = lambda p: f"(({L2} =? {len(p)}) && {eq('path', lit(p))})"
@@ -123,7 +134,7 @@ row = lambda name, port, base, stays: lit(bytes([port >> 8, port & 255, base, st
 local = [
  d("row", "i : Nat", "Bytes", chain([(f"(i =? {i})", row(*t)) for i, t in enumerate(TOOLS)], "0xff")),
  d("base", "code : Nat", "Bytes", chain([(f"(code =? {i})", lit(b)) for i, b in enumerate(BASES[1:], 1)], lit(BASES[0]))),
- d("path", "code : Nat, what : Nat", "Bytes", cat("(base code)", "(if (what =? 1) then " + lit("/chat/completions") + " else " + lit("/models") + ")")),
+ d("path", "code : Nat, what : Nat", "Bytes", cat("(base code)", chain([("(what =? 1)", lit("/chat/completions")), ("(what =? 2)", lit("/messages")), ("(what =? 3)", lit("/responses")), ("(what =? 4)", lit("/embeddings"))], lit("/models")))),
  root("tool", chain([(f"(({n(0)} =? 0) && ({L} =? 2))", f"(row {n(1)})"), (f"(({n(0)} =? 1) && ({L} =? 3))", f"(path {n(1)} {n(2)})")], "0xff")),
 ]
 module("LocalTools", ["Foundation.Bytes", "TokenRecord"], local)

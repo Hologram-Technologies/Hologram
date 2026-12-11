@@ -48,14 +48,32 @@ fn models_of(t: Tool) -> Option<Vec<String>> {
     s.read_to_end(&mut all).ok()?;
     let split = all.windows(4).position(|w| w == b"\r\n\r\n")?;
     if !all.starts_with(b"HTTP/1.1 200") && !all.starts_with(b"HTTP/1.0 200") { return None; }
-    let list: serde_json::Value = serde_json::from_slice(&all[split + 4..]).ok()?;
+    let chunked = String::from_utf8_lossy(&all[..split]).to_ascii_lowercase().contains("transfer-encoding: chunked");
+    let body = if chunked { unchunk(&all[split + 4..])? } else { all[split + 4..].to_vec() };
+    let list: serde_json::Value = serde_json::from_slice(&body).ok()?;
     list.get("data")?.as_array()?.iter().map(|m| m.get("id")?.as_str().map(str::to_string)).collect()
 }
 
+/// The bytes of a reply sent in chunks, each led by its length in hex.
+pub fn unchunk(mut rest: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    loop {
+        let end = rest.windows(2).position(|w| w == b"\r\n")?;
+        let size = usize::from_str_radix(std::str::from_utf8(&rest[..end]).ok()?.split(';').next()?.trim(), 16).ok()?;
+        if size == 0 { return Some(out); }
+        out.extend_from_slice(rest.get(end + 2..end + 2 + size)?);
+        rest = rest.get(end + 4 + size..)?;
+    }
+}
+
+/// The programs to ask: those the person added, then the model's own table.
+fn tools_of(setup: &Setup) -> Vec<Tool> {
+    setup.added.iter().copied().chain(if setup.table { table().into_iter().map(|(t, _)| t).collect() } else { vec![] }).collect()
+}
+
 /// Asks the local word about each program in turn; the first it says to use gets the request, passed through unchanged.
-fn try_local(stream: &mut TcpStream, setup: &Setup, model: Option<&str>, private: bool, body: &[u8]) -> std::io::Result<bool> {
-    let tools = setup.added.iter().copied().chain(if setup.table { table().into_iter().map(|(t, _)| t).collect() } else { vec![] });
-    for t in tools {
+fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str>, private: bool, body: &[u8]) -> std::io::Result<bool> {
+    for t in tools_of(setup) {
         let list = models_of(t);
         let answers = if list.is_some() { "yes" } else { "silent" };
         let served = match (&list, model) { (Some(l), Some(m)) => l.iter().any(|id| id == m), (Some(l), None) => !l.is_empty(), _ => false };
@@ -63,7 +81,7 @@ fn try_local(stream: &mut TcpStream, setup: &Setup, model: Option<&str>, private
                             if private { "private" } else { "open" }, if served { "served" } else { "absent" });
         if hub_local(&facts).as_deref() != Some("use") { continue; }
         let Some(mut up) = local(t.port) else { continue };
-        let path = String::from_utf8(tool(&[1, t.base, 1])).unwrap_or_default();
+        let path = String::from_utf8(tool(&[1, t.base, what])).unwrap_or_default();
         write!(up, "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", t.port, body.len())?;
         up.write_all(body)?;
         // What the program answers is passed on as it is. It is not checked, and this endpoint adds no label to it.
@@ -106,25 +124,40 @@ fn answer(mut stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
     let method = ["", "GET", "POST", "PUT", "PATCH", "DELETE"].iter().position(|m| Some(*m) == parts.clone().next()).unwrap_or(0) as u8;
     let path = parts.nth(1).unwrap_or("").split('?').next().unwrap_or("");
     let operation = uor_surface_route::run(uor_surface_route::Bytes::lit(&[&[method][..], path.as_bytes()].concat())).ok().and_then(|b| b.octets().first().copied());
+    // The facts the models decide on. Reading them out of the JSON is this file's; deciding is theirs.
+    let json: Option<serde_json::Value> = serde_json::from_slice(&body).ok().filter(|v: &serde_json::Value| v.is_object());
+    let field = |name: &str| json.as_ref().and_then(|v| v.get(name));
+    let model = field("model").and_then(|m| m.as_str());
+    let private = field("provider").and_then(|p| p.get("data_collection")).and_then(|d| d.as_str()) == Some("deny");
     match operation {
         Some(1) => {}
-        Some(2) => return whole(&mut stream, "200 OK", &say(&[6])),
+        // Messages, responses and embeddings are served only by a program on this machine that has the model.
+        Some(kind @ 5..=7) => {
+            if json.is_none() { return refuse(&mut stream, 1); }
+            if try_local(&mut stream, setup, kind - 3, model, private, &body)? { return Ok(()); }
+            return refuse(&mut stream, 2);
+        }
+        Some(2) => {
+            // The list is this endpoint's own model and every model a program on this machine has, each named once.
+            let mut ids: Vec<String> = tools_of(setup).into_iter().filter_map(models_of).flatten()
+                .filter(|id| id != "stand-in" && !id.is_empty() && id.len() < 200 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:/-@".contains(&b))).collect();
+            ids.sort();
+            ids.dedup();
+            ids.truncate(98);
+            let entries: Vec<u8> = ids.iter().flat_map(|id| say(&[&[8][..], id.as_bytes()].concat())).collect();
+            return whole(&mut stream, "200 OK", &say(&[&[9, ids.len() as u8][..], &entries].concat()));
+        }
         Some(3) => return refuse(&mut stream, 4),
         Some(4) => return refuse(&mut stream, 7),
         _ => return refuse(&mut stream, 3),
     }
-    // The facts the models decide on. Reading them out of the JSON is this file's; deciding is theirs.
-    let json: Option<serde_json::Value> = serde_json::from_slice(&body).ok().filter(|v: &serde_json::Value| v.is_object());
-    let field = |name: &str| json.as_ref().and_then(|v| v.get(name));
     let messages = field("messages").and_then(|m| m.as_array()).filter(|m| !m.is_empty());
-    let model = field("model").and_then(|m| m.as_str());
-    let private = field("provider").and_then(|p| p.get("data_collection")).and_then(|d| d.as_str()) == Some("deny");
     let named = match model { Some("stand-in") => 1, Some(_) => 0, None => 2 };
     let facts = [5, json.is_some() as u8, named, messages.is_some() as u8, (field("stream").and_then(|s| s.as_bool()) == Some(true)) as u8];
     let code = say(&facts).first().copied().unwrap_or(2);
     if code == 2 { return refuse(&mut stream, 1); }
     // A model this endpoint does not itself serve, or none named, may be one a program on this machine has.
-    if named != 1 && try_local(&mut stream, setup, model, private, &body)? { return Ok(()); }
+    if named != 1 && try_local(&mut stream, setup, 1, model, private, &body)? { return Ok(()); }
     if code == 3 { return refuse(&mut stream, 2); }
     // The stand-in model has no vocabulary: the prompt only seeds it, by the first bytes of its BLAKE3.
     let prompt = serde_json::to_vec(messages.expect("the model took the request")).unwrap_or_default();
@@ -152,8 +185,11 @@ fn answer(mut stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
 }
 
 /// Serves the endpoint on 127.0.0.1 until the process ends.
-pub fn serve_with(setup: Setup) -> SocketAddr {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+pub fn serve_with(setup: Setup) -> SocketAddr { serve_on(0, setup) }
+
+/// As `serve_with`, on a port of the caller's choosing (0 lets the system pick).
+pub fn serve_on(port: u16, setup: Setup) -> SocketAddr {
+    let listener = TcpListener::bind(("127.0.0.1", port)).expect("bind");
     let address = listener.local_addr().expect("address");
     let setup = Arc::new(setup);
     std::thread::spawn(move || {

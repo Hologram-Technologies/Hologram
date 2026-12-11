@@ -95,8 +95,8 @@ fn the_exported_models_take_any_bytes() {
         let out = uor_surface_route::run(uor_surface_route::Bytes::lit(&input)).expect("route does not fail").octets().to_vec();
         assert_eq!(out.len(), 1);
         let code = if out[0] == 0xff { 0 } else { out[0] };
-        assert!(code <= 4, "{input:?} gave {out:?}");
-        routed[code as usize] += 1;
+        assert!(code <= 7, "{input:?} gave {out:?}");
+        routed[(code as usize).min(4)] += 1;
         // a request is served only when it is exactly a served method and path
         let text = &input[1.min(input.len())..];
         let exact = |m: u8, p: &str| input.first() == Some(&m) && (text == format!("/api/v1{p}").as_bytes() || text == format!("/v1{p}").as_bytes());

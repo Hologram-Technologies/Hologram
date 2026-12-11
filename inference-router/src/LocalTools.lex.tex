@@ -26,7 +26,7 @@ definition{
   name: path,
   parameters: [code : Nat, what : Nat],
   result: Bytes,
-  body: (Foundation.Bytes::appendBytes (base code) (if (what =? 1) then 0x2f636861742f636f6d706c6574696f6e73 else 0x2f6d6f64656c73)),
+  body: (Foundation.Bytes::appendBytes (base code) (if (what =? 1) then 0x2f636861742f636f6d706c6574696f6e73 else (if (what =? 2) then 0x2f6d65737361676573 else (if (what =? 3) then 0x2f726573706f6e736573 else (if (what =? 4) then 0x2f656d62656464696e6773 else 0x2f6d6f64656c73))))),
   executable: true
 }
 

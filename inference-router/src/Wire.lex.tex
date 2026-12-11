@@ -103,10 +103,34 @@ definition{
 }
 
 definition{
+  name: own,
+  parameters: [],
+  result: Bytes,
+  body: 0x7b226964223a227374616e642d696e222c2263616e6f6e6963616c5f736c7567223a227374616e642d696e222c226e616d65223a225374616e642d696e20656e67696e65206f6620746865206c6f6f706261636b2074657374222c2263726561746564223a302c226465736372697074696f6e223a224120666978656420696e746567657220737465702c206e6f742061206c616e6775616765206d6f64656c2e222c22636f6e746578745f6c656e677468223a36342c22617263686974656374757265223a7b226d6f64616c697479223a22746578742d3e74657874222c22696e7075745f6d6f64616c6974696573223a5b2274657874225d2c226f75747075745f6d6f64616c6974696573223a5b2274657874225d2c22746f6b656e697a6572223a226e6f6e65222c22696e7374727563745f74797065223a6e756c6c7d2c2270726963696e67223a7b2270726f6d7074223a2230222c22636f6d706c6574696f6e223a2230227d2c22746f705f70726f7669646572223a7b22636f6e746578745f6c656e677468223a36342c226d61785f636f6d706c6574696f6e5f746f6b656e73223a36342c2269735f6d6f64657261746564223a66616c73657d2c227065725f726571756573745f6c696d697473223a6e756c6c2c22737570706f727465645f706172616d6574657273223a5b226d61785f746f6b656e73222c2273747265616d225d2c2264656661756c745f706172616d6574657273223a7b7d2c22737570706f727465645f766f69636573223a6e756c6c2c226c696e6b73223a7b2264657461696c73223a22227d2c22656e64706f696e7473223a5b5d7d,
+  executable: true
+}
+
+definition{
+  name: entry,
+  parameters: [named : Bytes],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes 0x2c7b226964223a22 named) 0x222c2263616e6f6e6963616c5f736c7567223a22) named) 0x222c226e616d65223a22) named) 0x222c2263726561746564223a302c226465736372697074696f6e223a2241206d6f64656c20612070726f6772616d206f6e2074686973206d616368696e65206861732e20497473207265706c6965732061726520706173736564206f6e20756e636865636b65642e222c22636f6e746578745f6c656e677468223a6e756c6c2c22617263686974656374757265223a7b226d6f64616c697479223a22746578742d3e74657874222c22696e7075745f6d6f64616c6974696573223a5b2274657874225d2c226f75747075745f6d6f64616c6974696573223a5b2274657874225d2c22746f6b656e697a6572223a22756e6b6e6f776e222c22696e7374727563745f74797065223a6e756c6c7d2c2270726963696e67223a7b2270726f6d7074223a2230222c22636f6d706c6574696f6e223a2230227d2c22746f705f70726f7669646572223a7b22636f6e746578745f6c656e677468223a6e756c6c2c226d61785f636f6d706c6574696f6e5f746f6b656e73223a6e756c6c2c2269735f6d6f64657261746564223a66616c73657d2c227065725f726571756573745f6c696d697473223a6e756c6c2c22737570706f727465645f706172616d6574657273223a5b5d2c2264656661756c745f706172616d6574657273223a7b7d2c22737570706f727465645f766f69636573223a6e756c6c2c226c696e6b73223a7b2264657461696c73223a22227d2c22656e64706f696e7473223a5b5d7d),
+  executable: true
+}
+
+definition{
+  name: listing,
+  parameters: [count : Nat, entries : Bytes],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes 0x7b2264617461223a5b (own)) entries) 0x5d2c22746f74616c5f636f756e74223a) (number (count + 1))) 0x2c226c696e6b73223a7b226e657874223a6e756c6c7d7d),
+  executable: true
+}
+
+definition{
   name: models,
   parameters: [],
   result: Bytes,
-  body: 0x7b2264617461223a5b7b226964223a227374616e642d696e222c2263616e6f6e6963616c5f736c7567223a227374616e642d696e222c226e616d65223a225374616e642d696e20656e67696e65206f6620746865206c6f6f706261636b2074657374222c2263726561746564223a302c226465736372697074696f6e223a224120666978656420696e746567657220737465702c206e6f742061206c616e6775616765206d6f64656c2e222c22636f6e746578745f6c656e677468223a36342c22617263686974656374757265223a7b226d6f64616c697479223a22746578742d3e74657874222c22696e7075745f6d6f64616c6974696573223a5b2274657874225d2c226f75747075745f6d6f64616c6974696573223a5b2274657874225d2c22746f6b656e697a6572223a226e6f6e65222c22696e7374727563745f74797065223a6e756c6c7d2c2270726963696e67223a7b2270726f6d7074223a2230222c22636f6d706c6574696f6e223a2230227d2c22746f705f70726f7669646572223a7b22636f6e746578745f6c656e677468223a36342c226d61785f636f6d706c6574696f6e5f746f6b656e73223a36342c2269735f6d6f64657261746564223a66616c73657d2c227065725f726571756573745f6c696d697473223a6e756c6c2c22737570706f727465645f706172616d6574657273223a5b226d61785f746f6b656e73222c2273747265616d225d2c2264656661756c745f706172616d6574657273223a7b7d2c22737570706f727465645f766f69636573223a6e756c6c2c226c696e6b73223a7b2264657461696c73223a22227d2c22656e64706f696e7473223a5b5d7d5d2c22746f74616c5f636f756e74223a312c226c696e6b73223a7b226e657874223a6e756c6c7d7d,
+  body: (listing 0 (rest 0x00 1)),
   executable: true
 }
 
@@ -114,7 +138,7 @@ definition{
   name: say,
   parameters: [input : Bytes],
   result: Bytes,
-  body: (if (((TokenRecord::natAt input 0) =? 0) && (((Foundation.Bytes::byteLength input) =? 8) && (labelKnown (TokenRecord::natAt input 2)))) then (event (TokenRecord::natAt input 1) (TokenRecord::natAt input 2) (TokenRecord::natAt input 3) (TokenRecord::readFour input 4)) else (if (((TokenRecord::natAt input 0) =? 1) && ((Foundation.Bytes::byteLength input) =? 7)) then (last (TokenRecord::natAt input 1) (TokenRecord::readFour input 2) (TokenRecord::natAt input 6)) else (if (((TokenRecord::natAt input 0) =? 2) && ((6 <? (Foundation.Bytes::byteLength input)) && (labelKnown (TokenRecord::natAt input 1)))) then (whole (TokenRecord::natAt input 1) (TokenRecord::readFour input 2) (TokenRecord::natAt input 6) (rest input 7)) else (if (((TokenRecord::natAt input 0) =? 3) && ((Foundation.Bytes::byteLength input) =? 2)) then (refusal (TokenRecord::natAt input 1)) else (if (((TokenRecord::natAt input 0) =? 4) && ((Foundation.Bytes::byteLength input) =? 2)) then (piece (TokenRecord::natAt input 1)) else (if (((TokenRecord::natAt input 0) =? 5) && ((Foundation.Bytes::byteLength input) =? 5)) then (TokenRecord::byteOf (intake (TokenRecord::natAt input 1) (TokenRecord::natAt input 2) (TokenRecord::natAt input 3) (TokenRecord::natAt input 4))) else (if (((TokenRecord::natAt input 0) =? 6) && ((Foundation.Bytes::byteLength input) =? 1)) then (models) else 0xff))))))),
+  body: (if (((TokenRecord::natAt input 0) =? 0) && (((Foundation.Bytes::byteLength input) =? 8) && (labelKnown (TokenRecord::natAt input 2)))) then (event (TokenRecord::natAt input 1) (TokenRecord::natAt input 2) (TokenRecord::natAt input 3) (TokenRecord::readFour input 4)) else (if (((TokenRecord::natAt input 0) =? 1) && ((Foundation.Bytes::byteLength input) =? 7)) then (last (TokenRecord::natAt input 1) (TokenRecord::readFour input 2) (TokenRecord::natAt input 6)) else (if (((TokenRecord::natAt input 0) =? 2) && ((6 <? (Foundation.Bytes::byteLength input)) && (labelKnown (TokenRecord::natAt input 1)))) then (whole (TokenRecord::natAt input 1) (TokenRecord::readFour input 2) (TokenRecord::natAt input 6) (rest input 7)) else (if (((TokenRecord::natAt input 0) =? 3) && ((Foundation.Bytes::byteLength input) =? 2)) then (refusal (TokenRecord::natAt input 1)) else (if (((TokenRecord::natAt input 0) =? 4) && ((Foundation.Bytes::byteLength input) =? 2)) then (piece (TokenRecord::natAt input 1)) else (if (((TokenRecord::natAt input 0) =? 5) && ((Foundation.Bytes::byteLength input) =? 5)) then (TokenRecord::byteOf (intake (TokenRecord::natAt input 1) (TokenRecord::natAt input 2) (TokenRecord::natAt input 3) (TokenRecord::natAt input 4))) else (if (((TokenRecord::natAt input 0) =? 6) && ((Foundation.Bytes::byteLength input) =? 1)) then (models) else (if (((TokenRecord::natAt input 0) =? 8) && (1 <? (Foundation.Bytes::byteLength input))) then (entry (rest input 1)) else (if (((TokenRecord::natAt input 0) =? 9) && (1 <? (Foundation.Bytes::byteLength input))) then (listing (TokenRecord::natAt input 1) (rest input 2)) else 0xff))))))))),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
