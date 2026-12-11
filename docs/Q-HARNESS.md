@@ -504,3 +504,32 @@ no public JSON API was found):
    It needs a fix in #83: allow the template's bound files when init writes them, or run init as the person.
 8. **Helper model defaults** (`settings.helperModels`) need a form in Agents. **Parallel tool calls** (OpenCode) are
    still worth doing.
+
+## 11. The skill record, `hologram.skill/1` (`shell/q-skills.mjs`; SKILL-06, open)
+
+A second form of skill beside 5.2's project module: a record of words with holes and the tool calls they stand for,
+made from two runs of one shape or asked for with `skill.save`, and run with no model. This section says what is on
+main and what was measured; nothing more is asserted.
+
+- **On main:** the module (`shell/q-skills.mjs`) and its tests. **Not on main:** Q's use of it. No page imports it
+  yet; the session's `keptSkills` setting and the tabs' wiring are in pull request 274.
+- **The form.** `lexleanOf(record)` writes one module text; `recordOfLexlean(text)` reads back only a text the writer
+  would write, byte for byte. The label a skill is kept under is the BLAKE3 of the text's UTF-8 bytes. `putSkill`
+  keeps the same text as one DAG-CBOR block `{ data }` (a chain past 262,144 bytes, which a 4,096-byte record never
+  reaches) named by its CID. The CID names the block's bytes and the label the text's: they are different digests.
+- **Measured** (`test/q-skill-schema.test.mjs`, 5 tests; `test/q-skill-records.test.mjs`, 21 tests; node 22): one
+  record, its exact 1,474-byte text, its label, its CID and its 1,483-byte block are held as a vector.
+- **Not accepted by LexLean yet.** `prism-code@0.11.14 check` refuses the text as written: `LLL1004: Text is not a
+  phrase concept`. Its `\title{Text application model}` is a phrase of `prism.arch`, which the text does not name.
+  With `\useglossary{prism.arch@1.0.0}` added (as 5.2's writer has) the same check accepts it, in a project that
+  carries that lexicon. Adding the line moves every label, so it is the owner's decision and is not made here.
+- **Admission is not the proved model's.** `shapeOf`, `silentOk`, `callAsks` and `needsConfirm` are a hand-written
+  mirror of `skill/app/src/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
+  and nothing in the shell opens it. No test compares the mirror with the kernel on generated records.
+- **Planted defects** (each applied to `q-skills.mjs`, run with `node --test test/q-skill-schema.test.mjs
+  test/q-skill-records.test.mjs`, then restored to 26 of 26 passing):
+  - `madeBy` written before `calls`: 3 fail, all in the schema test (text, label, CID). The records test alone
+    passes this defect, since it reads back what it wrote.
+  - the reader's last line removed (`not the canonical form`): 2 fail, one in each file.
+  - SKILL-06 registered with `CONFORMANCE.md` left as it was: `prism-code check` in `skill/` exits 1 with
+    `contract.conformance`; after `prism-code build`, 0 violations, 30 of 30 theorems, 8 of 8 vectors.
