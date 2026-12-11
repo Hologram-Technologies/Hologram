@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry, STILL_WORDS } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -102,13 +102,16 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     const start = async (bridge, options) => { starts.push(options); return { display: {}, run: async (command) => { ran.push([options.id, command]); }, stop: async () => { slept.push(options.id); } }; };
     const manifest = async (get, file) => ({ base: "blake3:ab", file });
     const size = async () => { asked.push("size"); return { name: "medium", processors: 4, memoryMiB: 3072 }; };
-    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
+    const screens = [];
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (ask) => { screens.push(ask); } }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
     await entry.enter();
     assert.equal(entry.state.phase, "linux");
+    // A machine found awake at another size is asked for this box's size, so it is not drawn stretched.
+    assert.deepEqual(screens, [{ id: "desktop", width: 1280, height: 720 }], "in CSS pixels, as Alpine is started");
     assert.equal(starts[0].id, "desktop");
     assert.equal(starts[0].manifest.file, "./machine/native-base.json");
     assert.deepEqual(starts[0].allow, []);
-    assert.deepEqual([starts[0].width, starts[0].height], [2560, 1440]);
+    assert.deepEqual([starts[0].width, starts[0].height], [1280, 720], "Alpine, which does not scale, is given CSS pixels");
     assert.deepEqual(ran, []);
     assert.equal(await entry.choose("debian"), "alpine");
     assert.equal(await entry.choose("ubuntu"), "ubuntu");
@@ -171,7 +174,9 @@ test("the size word, asked for a desktop as the page asks it, gives a desktop at
   const fleet = fleetKernel(kernels);
   for (const device of [{ memoryGiB: 8, processors: 4 }, { memoryGiB: 32, processors: 16 }, {}]) {
     const size = await sizeFor(fleet, device, "desktop");
-    assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 3072, JSON.stringify(size));
+    // At most the largest row (8192 MiB), which only a device that reports far more memory than that is given.
+    assert.ok(size.processors >= 2 && size.memoryMiB >= 2048 && size.memoryMiB <= 8192, JSON.stringify(size));
+    if (!(device.memoryGiB > 8)) assert.equal(size.memoryMiB, 2048, JSON.stringify(size));
   }
 });
 
@@ -220,6 +225,88 @@ test("a splash is told the wait's sentence and how far it is in one box, and is 
 test("a machine whose screen cannot be read is said so in words, never left as a black box", () => {
   assert.equal(screenWords(new Error("the screen came in a form this page cannot read")), "Linux started, but its screen could not be shown: the screen came in a form this page cannot read");
   assert.equal(screenWords(), "Linux started, but its screen could not be shown.");
+});
+
+test("a machine's last screen is kept when it sleeps and shown, with words and no input, while that same sleep wakes", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, storage: Object.getOwnPropertyDescriptor(globalThis, "localStorage") };
+  const node = (tag, props) => ({ tag, style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null, ...props });
+  globalThis.document = { createElement: (tag) => node(tag) };
+  globalThis.addEventListener = () => {};
+  globalThis.removeEventListener = () => {};
+  const kept = new Map();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+  try {
+    // A whole 8 by 8 look, as the app sends it.
+    const bytes = new Uint8Array(52 + 16 + 8 * 8 * 4), view = new DataView(bytes.buffer);
+    [8, 8, 0, 1].forEach((v, i) => view.setUint32(i * 4, v, true));
+    [0, 0, 8, 8].forEach((v, i) => view.setUint32(52 + i * 4, v, true));
+    const blobs = new Map();
+    const frames = { get: async (l) => blobs.get(l) ?? null, put: async (l, b) => { blobs.set(l, b); }, delete: async (l) => { blobs.delete(l); } };
+    const layer = { ...node("div"), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
+    const record = { snapshot: null };
+    const bridge = { list: async () => ({ machines: { desktop: record } }), screen: async () => {} };
+    let wake, painted = [], sent = 0, fails = false, next = "blake3:s1";
+    const start = async () => { await new Promise((go) => { wake = go; }); return { display: {}, frame: () => bytes.buffer, stop: async () => (fails ? null : { snapshot: (record.snapshot = next) }) }; };
+    const attach = () => { sent++; return { stop() {} }; };
+    const entry = startLinuxEntry({ layer, bridge, manifest: async () => null, start, attach, image: "alpine", frames, paint: async (canvas, b) => { painted.push([canvas.width, canvas.height, b.length]); } });
+    // No sleep yet: the plain wait, no picture.
+    let entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-note"]);
+    wake(); await entering;
+    assert.equal(entry.state.phase, "linux");
+    // It goes to sleep: the frame is kept for the sleep the app's record now names. (The test's encoder is the
+    // browser's, absent here, so give the kept record by hand as keepFrame would with one.)
+    globalThis.OffscreenCanvas = class { constructor(w, h) { this.w = w; this.h = h; } getContext() { return { putImageData() {} }; } async convertToBlob() { return { arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer }; } };
+    globalThis.ImageData = globalThis.ImageData ?? class { constructor(d, w, h) { Object.assign(this, { data: d, width: w, height: h }); } };
+    await entry.leave();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    const rec = JSON.parse(kept.get("holo.linux-frame:desktop"));
+    assert.deepEqual([rec.width, rec.height, rec.snapshot], [8, 8, "blake3:s1"]);
+    assert.equal(blobs.size, 1);
+    // Opened again: the picture is there before the machine answers, under the words, and nothing is attached to it.
+    const before = sent;
+    entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-still", "linux-note"]);
+    assert.equal(layer.children[1].children[0].textContent, STILL_WORDS);
+    assert.deepEqual(painted, [[8, 8, 4]]);
+    assert.equal(sent, before);
+    wake(); await entering;
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-screen"]);
+    // A sleep that fails answers nothing and the record keeps the older sleep: no picture is kept against it.
+    fails = true;
+    await entry.leave();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.equal(kept.has("holo.linux-frame:desktop"), false);
+    assert.equal(blobs.size, 0);
+    fails = false; next = "blake3:s2";
+    entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-note"]);
+    wake(); await entering;
+    // Leaving and coming straight back: the frame being kept is kept first, and is the one shown.
+    entry.leave();
+    entering = entry.enter();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-still", "linux-note"]);
+    assert.equal(JSON.parse(kept.get("holo.linux-frame:desktop")).snapshot, "blake3:s2");
+    wake(); await entering;
+    // The record names another sleep now (slept elsewhere): the plain wait, and the stale picture is dropped.
+    await entry.leave();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    record.snapshot = "blake3:other";
+    entering = entry.enter();
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(layer.children.map((c) => c.className), ["linux-note"]);
+    assert.equal(kept.has("holo.linux-frame:desktop"), false);
+    assert.equal(blobs.size, 0);
+    wake(); await entering;
+  } finally {
+    globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
+    delete globalThis.OffscreenCanvas;
+    if (saved.storage) Object.defineProperty(globalThis, "localStorage", saved.storage); else delete globalThis.localStorage;
+  }
 });
 
 const shelf = (start = {}) => { const m = new Map(Object.entries(start)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), map: m }; };
@@ -397,5 +484,101 @@ test("a page that goes away ends its watch of the screen and leaves the machine 
     assert.equal(quiet.state.phase, "linux");
   } finally {
     globalThis.document = saved.document; globalThis.addEventListener = saved.add; globalThis.removeEventListener = saved.remove;
+  }
+});
+
+test("the whole screen always shows: sized from the frames, drawn smaller while larger than the view, fitted again when the view alone narrows", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, ro: globalThis.ResizeObserver };
+  const node = () => ({ style: {}, children: [], width: 300, height: 150, append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const boxes = [];
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 1;
+  globalThis.ResizeObserver = class { constructor(fn) { this.fn = fn; boxes.push(this); } observe() {} disconnect() { this.off = true; } };
+  try {
+    let box = { width: 1000, height: 600 };
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => box };
+    const asked = [];
+    // A drawer like the WebGPU one: it sets the canvas's own size from its CSS box, so that size is never the screen's.
+    let screen = null, told = null, stopped = false;
+    const attach = (canvas) => {
+      const view = { canvas, get screen() { return screen; }, onScreen(fn) { told = fn; return () => { told = null; }; }, stop() { stopped = true; } };
+      view.frame = (width, height) => { screen = { width, height }; told?.(screen); canvas.width = parseInt(canvas.style.width, 10); canvas.height = parseInt(canvas.style.height, 10); };
+      return view;
+    };
+    let view = null;
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (s) => { asked.push(s); } }, manifest: async () => ({ base: "blake3:ab" }), start: async () => ({ display: {}, stop: async () => {} }), attach: (c, d) => (view = attach(c, d)), image: "alpine" });
+    await entry.enter();
+    const canvas = layer.children[0];
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "600px"], "before a frame, the size asked, not the canvas's 300 by 150");
+    view.frame(1920, 1080); // the machine woke at the size it slept with
+    assert.deepEqual([canvas.style.width, canvas.style.height, canvas.style.marginTop], ["1000px", "562px", "19px"], "drawn smaller, whole, centred");
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(asked.at(-1), { id: "desktop", width: 1000, height: 600 }, "a machine that woke at another size is asked for the view's");
+    view.frame(1920, 1080);
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "562px"], "the drawer sizing the canvas does not shrink it further");
+    box = { width: 500, height: 600 }; // the panel narrowed: no window resize
+    boxes[0].fn();
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["500px", "281px"]);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(asked.at(-1), { id: "desktop", width: 496, height: 600 }, "and the machine is asked for the view's new size");
+    box = { width: 1000, height: 600 }; boxes[0].fn();
+    view.frame(1000, 600);
+    assert.deepEqual([canvas.style.width, canvas.style.height], ["1000px", "600px"], "it grows back, one pixel for one once the machine has the size");
+    entry.leave();
+    assert.ok(boxes.every((o) => o.off) && told === null && stopped, "leaving stops watching");
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, ResizeObserver: saved.ro });
+  }
+});
+
+test("moved to a display of another density, Ubuntu is scaled again and asked for the new device pixels", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, mm: globalThis.matchMedia };
+  const node = () => ({ style: {}, children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const medias = [];
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 1;
+  globalThis.matchMedia = (q) => { const m = { q, fns: new Set(), addEventListener(_, f) { this.fns.add(f); }, removeEventListener(_, f) { this.fns.delete(f); } }; medias.push(m); return m; };
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1000, height: 600 }) };
+    const ran = [], asked = [];
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (s) => { asked.push([s.width, s.height]); } }, manifest: async () => ({ base: "blake3:ab" }), start: async () => ({ display: {}, run: async (c) => { ran.push(c); }, stop: async () => {} }), attach: (c) => ({ canvas: c, screen: null, onScreen: () => () => {}, stop() {} }), size: async () => null, image: "ubuntu" });
+    await entry.enter();
+    await Promise.resolve();
+    assert.deepEqual(ran, ["holo-scale 1"]);
+    assert.equal(medias.at(-1).q, "(resolution: 1dppx)");
+    globalThis.devicePixelRatio = 2;
+    for (const f of [...medias.at(-1).fns]) f();
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(ran, ["holo-scale 1", "holo-scale 2"]);
+    assert.deepEqual(asked.at(-1), [2000, 1200]);
+    assert.equal(medias.at(-1).q, "(resolution: 2dppx)", "and the next change is watched");
+    entry.leave();
+    assert.ok(medias.every((m) => m.fns.size === 0), "leaving stops watching");
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, matchMedia: saved.mm });
+  }
+});
+
+test("Alpine on a dense display: given CSS pixels and drawn larger by the ratio, filling the view", async () => {
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio };
+  const node = () => ({ style: {}, children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  globalThis.document = { createElement: node };
+  globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
+  globalThis.devicePixelRatio = 2;
+  try {
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1000, height: 600 }) };
+    const starts = [];
+    let screen = null, told = null;
+    const entry = startLinuxEntry({ layer, bridge: { screen: async () => {} }, manifest: async () => ({ base: "blake3:ab" }), start: async (b, o) => { starts.push(o); return { display: {}, stop: async () => {} }; }, attach: (c) => ({ canvas: c, get screen() { return screen; }, onScreen(fn) { told = fn; return () => {}; }, stop() {} }), image: "alpine" });
+    await entry.enter();
+    assert.deepEqual([starts[0].width, starts[0].height], [1000, 600]);
+    screen = { width: 1000, height: 600 }; told(screen);
+    const canvas = layer.children[0];
+    assert.deepEqual([canvas.style.width, canvas.style.height, canvas.style.marginLeft, canvas.style.marginTop], ["1000px", "600px", "0px", "0px"], "the whole view, at twice the machine's pixels");
+    entry.leave();
+  } finally {
+    Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio });
   }
 });
