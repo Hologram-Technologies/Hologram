@@ -156,3 +156,39 @@ test("tree: an edit writes only the nodes on its path; keys order by UTF-8 bytes
   const built = await buildBucket((async function* () { yield* sorted; })(), (c, x) => sb.set(c, x));
   assert.equal(built.version, v.version);
 });
+
+// The property readers rely on: the same entries give the same version root, whatever order they were inserted in.
+// Run with KAPPA_BIG=1 to do it with a million keys inserted in random order (about a minute and 1.5 GB).
+async function insertedInOrder(keys, batch, pick) {
+  let blocks = new Map(), v = writeBucket(new Map());
+  for (const [c, b] of v.blocks) blocks.set(c, b);
+  let version = v.version;
+  for (let at = 0; at < keys.length;) {
+    const n = Math.min(keys.length - at, pick(batch)), ops = keys.slice(at, at + n).map((k) => ({ put: k, entry: fake(k.length) })); at += n;
+    const e = await editBucket(version, ops, async (c) => blocks.get(c) ?? null);
+    version = e.version; for (const [c, b] of e.blocks) blocks.set(c, b);
+    // Keep only what the newest version reaches, so memory stays one tree.
+    if (blocks.size > 4 * (e.blocks.size + 64)) {
+      const kept = new Map(), walk = (c) => { const x = blocks.get(c); if (!x || kept.has(c)) return; kept.set(c, x); const d = decode(x); if (d.root) walk(d.root.cid); else if (d.level) for (const [, ch] of d.items) walk(ch.node.cid); };
+      walk(version); blocks = kept;
+    }
+  }
+  return (await openBucket(version, async (c) => blocks.get(c) ?? null)).root;
+}
+const { decode } = await import("../kappa-blocks.mjs");
+const shuffled = (keys, s) => { const a = [...keys]; let x = s; for (let i = a.length - 1; i > 0; i -= 1) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rootOf = async (keys) => { const w = writeBucket(new Map(keys.map((k) => [k, fake(k.length)]))); return (await openBucket(w.version, async (c) => w.blocks.get(c))).root; };
+
+test("tree: the same entries inserted in two different orders give the same root", async () => {
+  const keys = Array.from({ length: 20000 }, (_, i) => keyOf(i)), want = await rootOf(keys);
+  const forward = await insertedInOrder([...keys].sort(compareKeys), 3000, (b) => b);
+  const random = await insertedInOrder(shuffled(keys, 99), 400, (b) => 1 + rnd(b));
+  const backward = await insertedInOrder([...keys].sort(compareKeys).reverse(), 1, () => 997);
+  assert.equal(forward, want); assert.equal(random, want); assert.equal(backward, want);
+});
+
+test("tree: a million keys inserted in random order give the root of the same keys built at once", { skip: process.env.KAPPA_BIG ? false : "set KAPPA_BIG=1 (about a minute, 1.5 GB)" }, async () => {
+  const keys = Array.from({ length: 1000000 }, (_, i) => `models/m${String(i % 997).padStart(3, "0")}/shard-${String(i).padStart(7, "0")}.safetensors`);
+  const want = await rootOf(keys);
+  assert.equal(await insertedInOrder(shuffled(keys, 12345), 100000, (b) => b), want);
+});
