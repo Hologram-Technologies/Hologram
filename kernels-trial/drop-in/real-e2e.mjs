@@ -15,13 +15,34 @@ t.env.remoteHost = result.host;
 // The engine's two wasm files come from disk; everything else goes over the network, counted.
 let bytesFetched = 0, requests = 0;
 const net = globalThis.fetch;
+// A weight file is read whole before the engine sees it, resuming by HTTP Range when the connection drops: the
+// engine compiles each tensor as it arrives, and a sender closes a stream left unread that long (the first run
+// lost its connection at 174 MB). Streaming with back-pressure in the drop-in itself is still to do.
+let resumes = 0;
+async function whole(url) {
+  const parts = []; let have = 0, total = null, status = 200;
+  for (let attempt = 0; attempt < 40 && (total === null || have < total); attempt++) {
+    try {
+      const res = await net(url, have ? { headers: { range: `bytes=${have}-` } } : {});
+      if (!res.ok) { status = res.status; break; }
+      if (have && res.status !== 206) throw new Error("the sender ignored Range");
+      total ??= Number(res.headers.get("content-length"));
+      for await (const chunk of res.body) { parts.push(chunk); have += chunk.length; bytesFetched += chunk.length; }
+    } catch (e) { resumes++; console.log(`resuming at ${have} of ${total}: ${e.message}`); }
+  }
+  if (status !== 200) return new Response(null, { status });
+  if (have !== total) throw new Error(`got ${have} of ${total} bytes`);
+  let i = 0;
+  return new Response(new ReadableStream({ pull(c) { if (i < parts.length) { c.enqueue(parts[i]); parts[i++] = null; } else c.close(); } }));
+}
 t.env.fetch = async (url, ...rest) => {
   if (String(url).startsWith("file:")) return new Response(readFileSync(new URL(url)));
   requests++;
+  if (String(url).endsWith(".safetensors")) return whole(url);
   const res = await net(url, ...rest);
-  if (!res.body) return res;
-  const counted = res.body.pipeThrough(new TransformStream({ transform(chunk, c) { bytesFetched += chunk.length; c.enqueue(chunk); } }));
-  return new Response(counted, { status: res.status, headers: res.headers });
+  const body = new Uint8Array(await res.arrayBuffer());
+  bytesFetched += body.length;
+  return new Response(res.status === 204 || res.status === 304 ? null : body, { status: res.status, headers: res.headers });
 };
 t.env.engineUrl = pathToFileURL(join(wasmDir, "r4-engine.wasm")).href;
 t.env.tokenizerUrl = pathToFileURL(join(wasmDir, "r4-tokenizer.wasm")).href;
@@ -41,6 +62,6 @@ try {
 } catch (e) {
   result.error = String(e?.stack || e).slice(0, 1500);
 }
-Object.assign(result, { requests, bytesFetched, rssMegabytes: Math.round(process.memoryUsage().rss / 2 ** 20) });
+Object.assign(result, { requests, resumes, bytesFetched, rssMegabytes: Math.round(process.memoryUsage().rss / 2 ** 20) });
 writeFileSync(outPath, JSON.stringify(result, null, 2));
 console.log("real model, integer engine: " + JSON.stringify(result));
