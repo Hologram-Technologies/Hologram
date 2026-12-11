@@ -1,0 +1,80 @@
+\begin{lexlean}{Kernel.Attention}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\importmodule{Kernel.Softmax}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: dot,
+  parameters: [a : (List Int), b : (List Int)],
+  result: Int,
+  body: (match a
+    | List.nil => (0 : Int)
+    | List.cons x ra => (match b
+      | List.nil => (0 : Int)
+      | List.cons y rb => (Number.Scaled::plus (prim multiply x y : Int) (dot ra rb)))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: scoresOf,
+  parameters: [q : (List Int), keys : (List (List Int)), scale : Int],
+  result: (List Int),
+  body: (match keys
+    | List.nil => (nil Int)
+    | List.cons k rest => (cons (Kernel.Norm::divide (prim multiply (Kernel.Norm::divide (dot q k) (65536 : Int)) scale : Int) (65536 : Int)) (scoresOf q rest scale))),
+  recursive_argument: keys,
+  executable: true
+}
+
+definition{
+  name: scaleVector,
+  parameters: [v : (List Int), w : Int],
+  result: (List Int),
+  body: (match v
+    | List.nil => (nil Int)
+    | List.cons x rest => (cons (Kernel.Norm::divide (prim multiply x w : Int) (65536 : Int)) (scaleVector rest w))),
+  recursive_argument: v,
+  executable: true
+}
+
+definition{
+  name: addVectors,
+  parameters: [a : (List Int), b : (List Int)],
+  result: (List Int),
+  body: (match a
+    | List.nil => b
+    | List.cons x ra => (match b
+      | List.nil => a
+      | List.cons y rb => (cons (Number.Scaled::plus x y) (addVectors ra rb)))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: mix,
+  parameters: [w : (List Int), values : (List (List Int))],
+  result: (List Int),
+  body: (match values
+    | List.nil => (nil Int)
+    | List.cons v rest => (match w
+      | List.nil => (nil Int)
+      | List.cons share others => (addVectors (scaleVector v share) (mix others rest)))),
+  recursive_argument: values,
+  executable: true
+}
+
+definition{
+  name: attend,
+  parameters: [q : (List Int), keys : (List (List Int)), values : (List (List Int)), scale : Int],
+  result: (List Int),
+  body: (mix (Kernel.Softmax::softmax (scoresOf q keys scale)) values),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

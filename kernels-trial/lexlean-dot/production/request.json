@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:eb78e1388b292f42a37730f5cc769cb437060199cc3ffa938d9aae61d409f806",
-    "semantic_id": "blake3:be2eff3ceac4bf991f45abc76c90207e2524f284018875c0de8dc55cfd955c3f",
-    "source_id": "blake3:e1bcf61cd10017e1319598673004e9abb687af923700b830100f6170d966e13d"
+    "lock_kappa": "blake3:44c64f4229a7e93188b7e439ff7c3b0a120804884f4a6788c0ace4c4b98ad5e3",
+    "semantic_id": "blake3:f33da01447018b1fb7bcab096713a426794eeae99734826bc30e08b050fe5241",
+    "source_id": "blake3:572c19497a0a6a688f416c8ea8b289355cac2860d44c9fb0b427b5253ad2981f"
   },
   "roots": [
     {
@@ -37,6 +37,32 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Block.Wire.chainAccepted",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_silu",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.Activation.siluEach",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_attend",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.Attention.attend",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -89,6 +115,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Kernel.Norm.rmsNorm",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_softmax",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.Softmax.softmax",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
