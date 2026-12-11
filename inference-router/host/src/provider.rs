@@ -2,7 +2,7 @@
 //! Request, one line: `GEN <seed> <count> <from position> <previous link, hex>`. Reply: one signed record a line, then `END`.
 //! `GET <state address, hex>` answers with the state's block, which the asker checks against the address.
 
-use crate::wire::{hex, model_link, state_address, state_block, unhex, Record, Signed, RULE};
+use crate::wire::{hex, model_link, state_address, state_block, unhex, Record, Signed};
 use ed25519_dalek::{SigningKey, VerifyingKey};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpListener};
@@ -58,7 +58,7 @@ pub fn spawn(name: u8, conduct: Conduct) -> Provider {
                 let mut token = engine_token(state);
                 if matches!(conduct, Conduct::LiesFrom(at) if position >= at) { token = (token + 1) % 251; }
                 let record = Record {
-                    prev, model: model_link(), position, token_in, token_out: token, rule: RULE.into(),
+                    prev, model: model_link(), position, token_in, token_out: token,
                     state_before: state_address(state), state_after: state_address(engine_state(state)),
                 };
                 prev = record.link();

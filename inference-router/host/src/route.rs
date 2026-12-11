@@ -1,9 +1,10 @@
-//! The router loop. It gathers facts (hashes, signatures, its own run of a step), asks the exported
-//! decisions what to do, and does it. It decides nothing itself.
+//! The router loop. It gathers facts (what each feed sent, signatures, its own run of a step), hands them to
+//! the exported models, and does what they answer: the Round model names the event and the effect, the Judge
+//! model labels each record, and the Router model's functions move the state.
 
 use crate::provider::{engine_state, engine_token, Provider};
-use crate::wire::{hex, name, request_link, state_address, unhex, Hash, Signed};
-use crate::{hub_compute, hub_reply, hub_stream, step, State};
+use crate::wire::{hex, judge, name, request_link, state_address, state_of, unhex, Hash, Signed, VERDICTS};
+use crate::{apply, hub_compute, State};
 use std::io::{BufRead, BufReader, Lines, Write};
 use std::net::TcpStream;
 
@@ -44,7 +45,7 @@ fn fetch(providers: &[Provider], provider: usize, address: &Hash) -> Option<u64>
     BufReader::new(stream).read_line(&mut line).ok()?;
     let block = unhex(line.trim())?;
     if name(&block) != *address { return None; }
-    Some(u64::from_le_bytes(crate::cbor::payload(&block)?.try_into().ok()?))
+    state_of(&block)
 }
 
 fn hear(feed: &mut Feed) -> Heard {
@@ -67,7 +68,7 @@ pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
     if out.placed != "exact" {
         return out;
     }
-    let able = if request.referee { "able" } else { "unable" };
+    let able: u8 = if request.referee { 0 } else { 1 };
     // The address the next record must name as its state before the step: the last released record's state after.
     let mut expected = state_address(request.seed);
     let mut unused: Vec<usize> = (0..providers.len()).rev().collect();
@@ -80,21 +81,7 @@ pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
     }
     while out.state.phase < 2 {
         let position = out.tokens.len() as u64;
-        // Whether a provider other than `this` is still to be had.
-        let others = |unused: &Vec<usize>, feeds: &Vec<Feed>, this: Option<usize>| {
-            if unused.is_empty() && !feeds.iter().any(|f| Some(f.provider) != this) { "none" } else { "left" }
-        };
-        if feeds.is_empty() {
-            // Nobody is answering: the last connection closed.
-            let left = if unused.is_empty() { "none" } else { "left" };
-            let event = format!("gone release {left} {able}");
-            out.state = step(out.state, &event).expect("a step");
-            if out.state.phase < 2 {
-                let p = unused.pop().expect("a provider is left");
-                if let Some(f) = open(providers, p, request, position, &out.head) { feeds.push(f); }
-            }
-            continue;
-        }
+        // Hear one message from every open feed.
         let mut heard: Vec<(usize, Signed)> = vec![];
         let mut ended = false;
         let mut gone: Vec<usize> = vec![];
@@ -106,80 +93,82 @@ pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
             }
         }
         for i in gone.into_iter().rev() { feeds.remove(i); }
-        if heard.is_empty() {
-            if ended {
-                out.state = step(out.state, &format!("end release {} {able}", others(&unused, &feeds, None))).expect("a step");
-            }
-            continue;
-        }
-        let differ = heard.len() == 2 && heard[0].1.record != heard[1].1.record;
+        let same = heard.len() == 2 && heard[0].1.record == heard[1].1.record;
+        // The Round model names the event these facts amount to, the stream word's answer to it, and what to do.
+        let facts = [heard.len() as u8, same as u8, ended as u8, feeds.len() as u8, unused.len() as u8, able];
+        let [event, answer, effect] = round(uor_round_plan::run(uor_round_plan::Bytes::lit(&facts)).ok().map(|b| b.octets().to_vec()));
         let mut own: Option<(u64, Hash)> = None;
-        if differ {
-            let left = if unused.is_empty() { "none" } else { "left" };
-            let event = format!("differ release {left} {able}");
-            let answer = hub_stream(&event).unwrap_or_default();
-            out.state = step(out.state, &event).expect("a step");
-            if answer == "referee" {
-                // Fetch the state before this step by its address, check it, and run the one step here.
-                let state = heard.iter().find_map(|(p, _)| fetch(providers, *p, &expected));
-                if let Some(state) = state {
-                    own = Some((engine_token(state), state_address(engine_state(state))));
-                    out.own_steps += 1;
-                }
-            } else {
-                // Nobody's word decides it. Neither reply is taken; another provider is asked when the word says resume.
-                feeds.clear();
-                if answer == "resume" {
-                    let p = unused.pop().expect("a provider is left");
-                    if let Some(f) = open(providers, p, request, position, &out.head) { feeds.push(f); }
+        if event != NOTHING {
+            out.state = apply(out.state, answer);
+            match effect {
+                ASK_NEXT | CLOSE_ALL_ASK_NEXT => {
+                    if effect == CLOSE_ALL_ASK_NEXT { feeds.clear(); }
+                    if let Some(p) = unused.pop() {
+                        if let Some(f) = open(providers, p, request, position, &out.head) { feeds.push(f); }
+                    }
                     continue;
                 }
-                break;
+                RUN_STEP_HERE => {
+                    // Fetch the state before this step by its address, check it, and run the one step here.
+                    if let Some(state) = heard.iter().find_map(|(p, _)| fetch(providers, *p, &expected)) {
+                        own = Some((engine_token(state), state_address(engine_state(state))));
+                        out.own_steps += 1;
+                    }
+                }
+                _ => continue,
             }
+        } else if heard.is_empty() {
+            continue;
         }
         let mut released = false;
         // Every record heard for this position is judged against the chain as it stood before any of them.
         let (head, before, last) = (out.head, expected, out.tokens.last().copied().unwrap_or(0));
         for (provider, signed) in heard {
             let r = signed.record.clone();
-            let chain = if r.follows(&head, position, &before, last) { "linked" } else { "broken" };
-            let valid = if signed.valid(&providers[provider].key) { "valid" } else { "none" };
-            let mine = match own {
-                None => "absent",
-                Some((token, after)) if token == r.token_out && after == r.state_after => "equal",
-                Some(_) => "differ",
-            };
-            let label = hub_reply(&format!("{chain} exact {valid} {mine}")).unwrap_or_default();
-            let verdict = match label.as_str() {
-                "recomputed" | "checkable" | "unchecked" => "release",
-                "hold" => "hold",
-                "strike" => "strike",
-                _ => "refuse",
-            };
+            // The Judge model checks the record against the chain and this device's own run, and gives its label and verdict.
+            let (label, verdict) = judge(&r, signed.valid(&providers[provider].key), &head, position, &before, last, own).unwrap_or(("refuse", "refuse"));
+            if verdict == "release" && released { continue; }
             if verdict == "strike" {
                 out.strikes.push(Strike { provider, evidence: signed.clone(), own_token: own.map(|o| o.0).unwrap_or_default() });
             }
-            if verdict != "release" {
-                feeds.retain(|f| f.provider != provider);
-            }
-            if verdict == "release" && released { continue; }
-            let before = out.state.released;
-            out.state = step(out.state, &format!("link {verdict} {} {able}", others(&unused, &feeds, Some(provider)))).expect("a step");
-            if out.state.released > before {
-                out.tokens.push(r.token_out);
-                out.labels.push(label);
-                out.head = r.link();
-                expected = r.state_after;
-                released = true;
+            let code = VERDICTS.iter().position(|v| *v == verdict).unwrap_or(2) as u8;
+            let other_feeds = feeds.iter().filter(|f| f.provider != provider).count() as u8;
+            let facts = [code, other_feeds, unused.len() as u8, able];
+            let [_, answer, effect] = round(uor_round_link::run(uor_round_link::Bytes::lit(&facts)).ok().map(|b| b.octets().to_vec()));
+            out.state = apply(out.state, answer);
+            match effect {
+                RELEASE => {
+                    out.tokens.push(r.token_out);
+                    out.labels.push(label.to_string());
+                    out.head = r.link();
+                    expected = r.state_after;
+                    released = true;
+                }
+                DROP_PROVIDER => feeds.retain(|f| f.provider != provider),
+                _ => {}
             }
         }
-        if !released && out.state.phase < 2 {
+        let again = uor_round_close::run(uor_round_close::Bytes::lit(&[released as u8, out.state.phase as u8])).ok().map(|b| b.octets().to_vec());
+        if again == Some(vec![1]) {
             // The position was not released. Feeds still open are one record ahead, so they are asked again from here.
-            let again: Vec<usize> = feeds.drain(..).map(|f| f.provider).chain(unused.pop()).collect();
-            for p in again {
+            let ask: Vec<usize> = feeds.drain(..).map(|f| f.provider).chain(unused.pop()).collect();
+            for p in ask {
                 if let Some(f) = open(providers, p, request, position, &out.head) { feeds.push(f); }
             }
         }
     }
     out
+}
+
+// What the Round model can tell the loop to do.
+const NOTHING: u8 = 0xff;
+const ASK_NEXT: u8 = 1;
+const CLOSE_ALL_ASK_NEXT: u8 = 2;
+const RUN_STEP_HERE: u8 = 3;
+const RELEASE: u8 = 4;
+const DROP_PROVIDER: u8 = 5;
+
+/// The model's three bytes: event, answer, effect. Anything else stops the reply.
+fn round(bytes: Option<Vec<u8>>) -> [u8; 3] {
+    match bytes.as_deref() { Some([e, a, f]) => [*e, *a, *f], _ => [0, 5, 6] }
 }

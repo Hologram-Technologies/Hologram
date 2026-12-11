@@ -1,0 +1,79 @@
+\begin{lexlean}{Judge}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{HolospaceHubReply}
+\importmodule{TokenRecord}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: chainOf,
+  parameters: [
+    layout : Bytes,
+    head : Bytes,
+    position : Nat,
+    expected : Bytes,
+    last : Nat,
+    model : Bytes
+  ],
+  result: Nat,
+  body: (if (((((prim equal (TokenRecord::sliceOr layout 0 32) head : Bool) && ((TokenRecord::readFour layout 128) =? position)) && (prim equal (TokenRecord::sliceOr layout 64 32) expected : Bool)) && ((TokenRecord::readFour layout 132) =? last)) && (prim equal (TokenRecord::sliceOr layout 32 32) model : Bool)) then (HolospaceHubReply::hubReplyChainLinked) else (HolospaceHubReply::hubReplyChainBroken)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: ownOf,
+  parameters: [layout : Bytes, own : Bytes],
+  result: Nat,
+  body: (if ((Foundation.Bytes::byteLength own) =? 36) then (if (((TokenRecord::readFour own 0) =? (TokenRecord::readFour layout 136)) && (prim equal (TokenRecord::sliceOr own 4 32) (TokenRecord::sliceOr layout 96 32) : Bool)) then (HolospaceHubReply::hubReplyOwnEqual) else (HolospaceHubReply::hubReplyOwnDiffer)) else (HolospaceHubReply::hubReplyOwnAbsent)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: labelOf,
+  parameters: [
+    layout : Bytes,
+    signed : Nat,
+    head : Bytes,
+    position : Nat,
+    expected : Bytes,
+    last : Nat,
+    model : Bytes,
+    own : Bytes
+  ],
+  result: Nat,
+  body: (HolospaceHubReply::hubReplyJudge (record HolospaceHubReply::HubReplyRequest {chain := (chainOf layout head position expected last model), kind := (HolospaceHubReply::hubReplyKindExact), signed := signed, own := (ownOf layout own)})),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: verdictOf,
+  parameters: [label : Nat],
+  result: Nat,
+  body: (if (label <? 3) then 0 else (if (label =? (HolospaceHubReply::hubReplyAnswerHold)) then 1 else (if (label =? (HolospaceHubReply::hubReplyAnswerStrike)) then 3 else 2))),
+  executable: true
+}
+
+definition{
+  name: answerOf,
+  parameters: [label : Nat],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (TokenRecord::byteOf label) (TokenRecord::byteOf (verdictOf label))),
+  executable: true
+}
+
+definition{
+  name: judgeRecord,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) <? 245) then 0x00 else (answerOf (labelOf (TokenRecord::sliceOr input 0 140) (TokenRecord::natAt input 140) (TokenRecord::sliceOr input 141 32) (TokenRecord::readFour input 173) (TokenRecord::sliceOr input 177 32) (TokenRecord::readFour input 209) (TokenRecord::sliceOr input 213 32) (TokenRecord::sliceOr input 245 (prim subtract (Foundation.Bytes::byteLength input) 245 : Nat))))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

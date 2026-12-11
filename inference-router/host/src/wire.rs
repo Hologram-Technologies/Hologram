@@ -1,78 +1,90 @@
-//! The token record, with the fields the engine session suggested, as one wrapped containers record:
-//! kind, prev, model, position, token_in, token_out, rule, state_before, state_after.
-//! Every name is the BLAKE3 hash of a block's bytes, carried as a link. The `kind` strings are placeholders.
+//! Token records and the objects they name. Every byte of them is produced and read by the Rust that
+//! LexLean exported from the TokenRecord model; this file only lays fields out for it and hashes and signs the result.
 
-use crate::cbor::{block, unwrap, wrap, Value};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 
 pub type Hash = [u8; 32];
 
-pub const TOKEN_KIND: &str = "draft.inference.token/0";
-pub const RULE: &str = "greedy";
-
 /// The name of a block: BLAKE3 of its bytes.
 pub fn name(block: &[u8]) -> Hash { *blake3::hash(block).as_bytes() }
 
+fn object(input: &[u8]) -> Vec<u8> {
+    uor_token_object::run(uor_token_object::Bytes::lit(input)).expect("no overflow").octets().to_vec()
+}
+
 /// The block holding a stand-in state: its eight bytes as a one-block chain.
-pub fn state_block(state: u64) -> Vec<u8> { block(&state.to_le_bytes()) }
+pub fn state_block(state: u64) -> Vec<u8> { object(&[&[0u8][..], &state.to_le_bytes()].concat()) }
 
 /// A state is named by the first block of the chain holding its bytes.
 pub fn state_address(state: u64) -> Hash { name(&state_block(state)) }
 
-/// The stand-in model, as an object with a name.
-pub fn model_link() -> Hash {
-    name(&wrap(&Value::Map(vec![("kind".into(), Value::Text("draft.inference.model/0".into())), ("name".into(), Value::Text("stand-in".into()))])))
+/// The stand-in state inside a block, for a block the model would itself produce.
+pub fn state_of(block: &[u8]) -> Option<u64> {
+    let state = u64::from_le_bytes(block.get(block.len().checked_sub(8)?..)?.try_into().ok()?);
+    (state_block(state) == block).then_some(state)
 }
+
+/// The stand-in model, as an object with a name.
+pub fn model_link() -> Hash { name(&object(&[1])) }
 
 /// The request as an object. A reply's first record names it as `prev`, which binds the chain to the request.
 pub fn request_link(seed: u64, count: u64) -> Hash {
-    name(&wrap(&Value::Map(vec![
-        ("kind".into(), Value::Text("draft.inference.request/0".into())),
-        ("model".into(), Value::Link(model_link())),
-        ("seed".into(), Value::Uint(seed)),
-        ("count".into(), Value::Uint(count)),
-    ])))
+    name(&object(&[&[2u8][..], &model_link(), &(seed as u32).to_be_bytes(), &(count as u32).to_be_bytes()].concat()))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub prev: Hash, pub model: Hash, pub position: u64, pub token_in: u64, pub token_out: u64,
-    pub rule: String, pub state_before: Hash, pub state_after: Hash,
+    pub state_before: Hash, pub state_after: Hash,
 }
 
 impl Record {
-    pub fn block(&self) -> Vec<u8> {
-        wrap(&Value::Map(vec![
-            ("kind".into(), Value::Text(TOKEN_KIND.into())),
-            ("prev".into(), Value::Link(self.prev)),
-            ("model".into(), Value::Link(self.model)),
-            ("position".into(), Value::Uint(self.position)),
-            ("token_in".into(), Value::Uint(self.token_in)),
-            ("token_out".into(), Value::Uint(self.token_out)),
-            ("rule".into(), Value::Text(self.rule.clone())),
-            ("state_before".into(), Value::Link(self.state_before)),
-            ("state_after".into(), Value::Link(self.state_after)),
-        ]))
+    /// The fixed layout the model takes and gives: four links, then three numbers of four bytes.
+    pub fn layout(&self) -> Vec<u8> {
+        [&self.prev[..], &self.model, &self.state_before, &self.state_after,
+         &(self.position as u32).to_be_bytes(), &(self.token_in as u32).to_be_bytes(), &(self.token_out as u32).to_be_bytes()].concat()
     }
-    /// Reads a record from its block. Only a block that this code would itself produce for the record is taken.
+    pub fn block(&self) -> Vec<u8> {
+        uor_token_encode::run(uor_token_encode::Bytes::lit(&self.layout())).expect("no overflow").octets().to_vec()
+    }
+    /// Reads a record from its block. The model takes only a block it would itself produce.
     pub fn parse(bytes: &[u8]) -> Option<Record> {
-        let Value::Map(entries) = unwrap(bytes)? else { return None };
-        let get = |k: &str| entries.iter().find(|(key, _)| key == k).map(|(_, v)| v.clone());
-        let link = |k: &str| match get(k) { Some(Value::Link(h)) => Some(h), _ => None };
-        let uint = |k: &str| match get(k) { Some(Value::Uint(n)) => Some(n), _ => None };
-        let text = |k: &str| match get(k) { Some(Value::Text(t)) => Some(t), _ => None };
-        if text("kind")? != TOKEN_KIND { return None; }
-        let record = Record {
-            prev: link("prev")?, model: link("model")?, position: uint("position")?, token_in: uint("token_in")?,
-            token_out: uint("token_out")?, rule: text("rule")?, state_before: link("state_before")?, state_after: link("state_after")?,
-        };
-        (record.block() == bytes).then_some(record)
+        let out = uor_token_decode::run(uor_token_decode::Bytes::lit(bytes)).ok()?;
+        let l = out.octets();
+        if l.len() != 140 { return None; }
+        let four = |i: usize| u32::from_be_bytes(l[i..i + 4].try_into().expect("four bytes")) as u64;
+        Some(Record {
+            prev: l[..32].try_into().ok()?, model: l[32..64].try_into().ok()?, state_before: l[64..96].try_into().ok()?,
+            state_after: l[96..128].try_into().ok()?, position: four(128), token_in: four(132), token_out: four(136),
+        })
     }
     pub fn link(&self) -> Hash { name(&self.block()) }
-    /// Whether this record is the next one after a chain whose head, position, state and last token are given.
-    pub fn follows(&self, head: &Hash, position: u64, state: &Hash, last_token: u64) -> bool {
-        self.prev == *head && self.position == position && self.state_before == *state
-            && self.token_in == last_token && self.model == model_link() && self.rule == RULE
+}
+
+pub const LABELS: [&str; 6] = ["recomputed", "checkable", "unchecked", "hold", "refuse", "strike"];
+pub const VERDICTS: [&str; 4] = ["release", "hold", "refuse", "strike"];
+
+/// What this device's own run of the step gave: the token, and the address of the state after it.
+pub type Own = Option<(u64, Hash)>;
+
+/// The Judge model's answer for one record: its label and its verdict.
+/// The facts are the chain's head, position, expected state and last token, whether the signature holds, and this device's own run.
+pub fn judge(record: &Record, signed: bool, head: &Hash, position: u64, expected: &Hash, last: u64, own: Own) -> Option<(&'static str, &'static str)> {
+    let mut input = record.layout();
+    input.push(if signed { 0 } else { 1 });
+    input.extend_from_slice(head);
+    input.extend_from_slice(&(position as u32).to_be_bytes());
+    input.extend_from_slice(expected);
+    input.extend_from_slice(&(last as u32).to_be_bytes());
+    input.extend_from_slice(&model_link());
+    if let Some((token, after)) = own {
+        input.extend_from_slice(&(token as u32).to_be_bytes());
+        input.extend_from_slice(&after);
+    }
+    let out = uor_judge_record::run(uor_judge_record::Bytes::lit(&input)).ok()?;
+    match out.octets() {
+        [label, verdict] => Some((LABELS.get(*label as usize)?, VERDICTS.get(*verdict as usize)?)),
+        _ => None,
     }
 }
 

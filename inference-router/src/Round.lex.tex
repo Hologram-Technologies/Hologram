@@ -1,0 +1,80 @@
+\begin{lexlean}{Round}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{HolospaceHubStream}
+\importmodule{TokenRecord}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: leftOf,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (if (0 <? count) then (HolospaceHubStream::hubStreamOthersLeft) else (HolospaceHubStream::hubStreamOthersNone)),
+  executable: true
+}
+
+definition{
+  name: effectOf,
+  parameters: [event : Nat, answer : Nat],
+  result: Nat,
+  body: (if ((answer =? (HolospaceHubStream::hubStreamAnswerFinish)) || (answer =? (HolospaceHubStream::hubStreamAnswerFail))) then 6 else (if (event =? (HolospaceHubStream::hubStreamEventGone)) then (if (answer =? (HolospaceHubStream::hubStreamAnswerResume)) then 1 else 0) else (if (event =? (HolospaceHubStream::hubStreamEventDiffer)) then (if (answer =? (HolospaceHubStream::hubStreamAnswerReferee)) then 3 else (if (answer =? (HolospaceHubStream::hubStreamAnswerResume)) then 2 else 0)) else (if (event =? (HolospaceHubStream::hubStreamEventLink)) then (if (answer =? (HolospaceHubStream::hubStreamAnswerRelease)) then 4 else 5) else 0)))),
+  executable: true
+}
+
+definition{
+  name: answered,
+  parameters: [event : Nat, answer : Nat],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (TokenRecord::byteOf event) (TokenRecord::byteOf answer)) (TokenRecord::byteOf (effectOf event answer))),
+  executable: true
+}
+
+definition{
+  name: ask,
+  parameters: [event : Nat, verdict : Nat, others : Nat, able : Nat],
+  result: Bytes,
+  body: (answered event (HolospaceHubStream::hubStreamJudge (record HolospaceHubStream::HubStreamRequest {event := event, verdict := verdict, others := others, referee := able}))),
+  executable: true
+}
+
+definition{
+  name: beforeLinks,
+  parameters: [heard : Nat, same : Nat, ended : Nat, open : Nat, unused : Nat, able : Nat],
+  result: Bytes,
+  body: (if (open =? 0) then (ask (HolospaceHubStream::hubStreamEventGone) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else (if (heard =? 0) then (if (ended =? 1) then (ask (HolospaceHubStream::hubStreamEventEnd) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf (open + unused)) able) else 0xffff00) else (if ((heard =? 2) && (same =? 0)) then (ask (HolospaceHubStream::hubStreamEventDiffer) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else 0xffff00))),
+  executable: true
+}
+
+definition{
+  name: plan,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) =? 6) then (beforeLinks (TokenRecord::natAt input 0) (TokenRecord::natAt input 1) (TokenRecord::natAt input 2) (TokenRecord::natAt input 3) (TokenRecord::natAt input 4) (TokenRecord::natAt input 5)) else 0x00),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: link,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) =? 4) then (ask (HolospaceHubStream::hubStreamEventLink) (TokenRecord::natAt input 0) (leftOf ((TokenRecord::natAt input 1) + (TokenRecord::natAt input 2))) (TokenRecord::natAt input 3)) else 0x00),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: close,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) =? 2) then (if (((TokenRecord::natAt input 0) =? 0) && ((TokenRecord::natAt input 1) <? 2)) then 0x01 else 0x00) else 0xff),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

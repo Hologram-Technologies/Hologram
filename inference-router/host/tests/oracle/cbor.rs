@@ -95,6 +95,7 @@ fn take(bytes: &[u8], at: &mut usize, depth: u8) -> Option<Value> {
 pub fn block(payload: &[u8]) -> Vec<u8> { encode(&Value::Map(vec![("data".into(), Value::Bytes(payload.to_vec()))])) }
 
 /// The payload of a block with no continuation.
+#[allow(dead_code)]
 pub fn payload(block: &[u8]) -> Option<Vec<u8>> {
     match decode(block)? {
         Value::Map(mut e) if e.len() == 1 && e[0].0 == "data" => match e.remove(0).1 { Value::Bytes(b) if b.len() <= 262144 => Some(b), _ => None },
@@ -105,4 +106,5 @@ pub fn payload(block: &[u8]) -> Option<Vec<u8>> {
 /// A structured record as one block: `{ data: canonical DAG-CBOR of value }`.
 pub fn wrap(value: &Value) -> Vec<u8> { block(&encode(value)) }
 
+#[allow(dead_code)]
 pub fn unwrap(block: &[u8]) -> Option<Value> { decode(&payload(block)?) }
