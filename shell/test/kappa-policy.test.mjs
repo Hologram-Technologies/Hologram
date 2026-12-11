@@ -71,3 +71,17 @@ test("a bucket is found through a signed pointer and a channel; a forged or stal
   onDht = null;
   assert.equal((await s.info("ns/b")).version, v2.version, "the DHT answers nothing: the checkpoint still serves");
 });
+
+test("every provider a person can pick has facts to compare, each with its date; an unconfirmed figure is marked", async () => {
+  const { PROVIDER_FACTS, AS_OF, COMMON_SMALL_PRINT } = await import("../kappa-provider-facts.mjs");
+  const { PROVIDERS } = await import("../kappa-providers.mjs");
+  assert.match(AS_OF, /^\d{4}-\d{2}-\d{2}$/); assert.ok(COMMON_SMALL_PRINT.length >= 4);
+  for (const id of Object.keys(PROVIDERS)) if (id !== "custom") assert.ok(PROVIDER_FACTS[id], `facts for ${id}`);
+  for (const [id, r] of Object.entries(PROVIDER_FACTS)) {
+    assert.ok(Object.hasOwn(PROVIDERS, r.via), `${id} is reached through a listed adapter`);
+    assert.ok(r.label && r.storage && r.egress && Array.isArray(r.smallPrint), id);
+    assert.equal(typeof r.confirmed, "boolean"); assert.equal(typeof r.approx, "boolean");
+  }
+  assert.equal(PROVIDER_FACTS["google-cloud"].confirmed, false);
+  assert.ok(PROVIDER_FACTS.wasabi.smallPrint.some((l) => l.includes("90 days")));
+});

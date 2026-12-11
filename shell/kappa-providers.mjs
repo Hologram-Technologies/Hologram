@@ -6,8 +6,12 @@
 //
 //   s3Source        any S3-compatible store, path style: GET | PUT <endpoint>/<bucket>/<prefix><cid>, signed with AWS
 //                   Signature Version 4 when a key is given, unsigned (a public bucket) when not.
+//   providerSource  s3Source for a provider named in PROVIDERS: the person gives a bucket and keys, the host comes
+//                   from the table, so a key is only ever sent to that provider's own host.
+//   place           blocks put on each chosen source and read back, each checked against its CID both ways.
 //   registrySource  a kappa-registry (UOR-Foundation/kappa-registry): GET | PUT /v2/<namespace>/blobs/blake3:<hex>,
 //                   the block's κ label, which the registry itself checks on a put.
+import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 import { checkPointer } from "./kappa-pointer.mjs";
 
@@ -105,4 +109,78 @@ export function pointerSource(name, { find, buckets, channels, subtle = globalTh
       return null;
     },
   };
+}
+
+/**
+ * Stores that speak the S3 API, by the host each documents. {region} and {account} are filled from what the person
+ * gives and may hold only lower-case letters, digits and '-', so nothing they type can change the host. "custom" takes
+ * a whole endpoint (a self-run SeaweedFS, Garage, Ceph or MinIO, or a provider not listed), https unless it is this
+ * machine. The hosts are as documented by each provider; none has been contacted by this code's tests.
+ */
+export const PROVIDERS = Object.freeze({
+  "aws-s3": { label: "Amazon S3", endpoint: "https://s3.{region}.amazonaws.com", region: "us-east-1" },
+  "backblaze-b2": { label: "Backblaze B2", endpoint: "https://s3.{region}.backblazeb2.com", region: "us-west-004" },
+  "cloudflare-r2": { label: "Cloudflare R2", endpoint: "https://{account}.r2.cloudflarestorage.com", region: "auto" },
+  "digitalocean": { label: "DigitalOcean Spaces", endpoint: "https://{region}.digitaloceanspaces.com", region: "nyc3" },
+  "filebase": { label: "Filebase", endpoint: "https://s3.filebase.com", region: "us-east-1" },
+  "google-cloud": { label: "Google Cloud Storage", endpoint: "https://storage.googleapis.com", region: "auto" },
+  "hetzner": { label: "Hetzner", endpoint: "https://{region}.your-objectstorage.com", region: "fsn1" },
+  "linode": { label: "Akamai (Linode)", endpoint: "https://{region}.linodeobjects.com", region: "us-east-1" },
+  "scaleway": { label: "Scaleway", endpoint: "https://s3.{region}.scw.cloud", region: "fr-par" },
+  "vultr": { label: "Vultr", endpoint: "https://{region}.vultrobjects.com", region: "ewr1" },
+  "wasabi": { label: "Wasabi", endpoint: "https://s3.{region}.wasabisys.com", region: "us-east-1" },
+  "custom": { label: "Another S3-compatible store", endpoint: null, region: "us-east-1" },
+});
+const WORD = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+
+/** An S3 source for provider `id`: { bucket, accessKeyId, secretAccessKey, region?, account?, endpoint? (custom), prefix?, name? }. */
+export function providerSource(id, { name = id, region, account, endpoint, ...rest } = {}) {
+  const row = Object.hasOwn(PROVIDERS, id) ? PROVIDERS[id] : refuse("providers.unknown", `no provider ${id}`);
+  const reg = region ?? row.region;
+  if (!WORD.test(reg)) refuse("providers.region", "a region is lower-case letters, digits and '-'");
+  let host;
+  if (row.endpoint) {
+    if (endpoint) refuse("providers.endpoint", `${id} has its own host; only "custom" takes an endpoint`);
+    if (row.endpoint.includes("{account}") && !WORD.test(account ?? "")) refuse("providers.account", `${id} needs the account id`);
+    host = row.endpoint.replace("{region}", reg).replace("{account}", account);
+  } else {
+    let u; try { u = new URL(endpoint); } catch { refuse("providers.endpoint", "a custom store needs its endpoint URL"); }
+    if (u.username || u.password || u.search || u.hash) refuse("providers.endpoint", "an endpoint is a scheme, a host and a path only");
+    if (!(u.protocol === "https:" || (u.protocol === "http:" && LOCAL.test(u.hostname)))) refuse("providers.endpoint", "an endpoint is https, or http on this machine only");
+    host = u.href;
+  }
+  return { ...s3Source(name, { ...rest, endpoint: host, region: reg }), provider: id };
+}
+
+/**
+ * Put `blocks` (Map of CID -> bytes) on each of `targets` (sources with put) and read each back. A block whose bytes
+ * are not its CID is refused before anything is sent. Gives one row per target: { name, kind, placed, failed: [{ cid,
+ * why }] }; a target holds the object only when failed is empty. One target failing does not stop another.
+ */
+export async function place(blocks, targets, { parallel = 8, verify = true } = {}) {
+  const want = new Map();
+  for (const [cid, bytes] of blocks) {
+    const digest = labelOfCid(String(cid)).label.slice("blake3:".length);
+    if (toHex(blake3(bytes)) !== digest) refuse("providers.block", `block ${cid}: its bytes are not this κ`);
+    want.set(String(cid), digest);
+  }
+  const todo = [...blocks];
+  return Promise.all(targets.map(async (t) => {
+    const row = { name: t.name, kind: t.kind ?? "other", placed: 0, failed: [] };
+    if (typeof t.put !== "function") { row.failed = todo.map(([cid]) => ({ cid, why: "this source takes no writes" })); return row; }
+    let at = 0;
+    const worker = async () => {
+      while (at < todo.length) {
+        const [cid, bytes] = todo[at++];
+        try {
+          await t.put(cid, bytes);
+          if (verify) { const back = await t.get(cid); if (!back || toHex(blake3(back)) !== want.get(String(cid))) throw new Error("read back as other bytes, or not at all"); }
+          row.placed += 1;
+        } catch (e) { row.failed.push({ cid, why: String(e?.message ?? e) }); }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, Math.min(parallel, todo.length)) }, worker));
+    return row;
+  }));
 }
