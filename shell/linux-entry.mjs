@@ -155,20 +155,17 @@ export async function sizeHere(bridge = globalThis.hologramMachine) {
 }
 
 /**
- * The size a machine starts with: the one kept from its first start when there is one (a machine that slept wakes
- * only with the memory it slept with), else `ask`'s answer, kept. `store` is localStorage's shape. Null when the
- * word cannot be asked or answers nothing usable: the engine's own size is used then.
+ * The size a machine is started with, { processors, memoryMiB }: `ask`'s answer, asked at every start, so a machine
+ * follows the device as it is now and the word as it is now. Nothing is kept here: a start that wakes a sleep takes the
+ * sleep's own processors and memory whatever is asked (hologram-hv's wake reads them from the sleep), so the answer
+ * only ever sizes a cold start. Null when the word cannot be asked or answers nothing usable: the engine's own size is
+ * used then.
  */
-export async function sizeKept(id, ask, store) {
-  const key = `holo.linux-size:${id}`;
-  const whole = (size) => Number.isSafeInteger(size?.processors) && Number.isSafeInteger(size?.memoryMiB) && size.processors > 0 && size.memoryMiB > 0;
-  try { const kept = JSON.parse(store?.getItem(key) ?? "null"); if (whole(kept)) return kept; } catch { /* asked afresh */ }
+export async function sizeAsked(ask) {
   let size = null;
   try { size = await ask(); } catch { return null; }
-  if (!whole(size)) return null;
-  const { processors, memoryMiB } = size;
-  try { store?.setItem(key, JSON.stringify({ processors, memoryMiB })); } catch { /* asked again next time */ }
-  return { processors, memoryMiB };
+  const whole = Number.isSafeInteger(size?.processors) && Number.isSafeInteger(size?.memoryMiB) && size.processors > 0 && size.memoryMiB > 0;
+  return whole ? { processors: size.processors, memoryMiB: size.memoryMiB } : null;
 }
 
 /** One plain sentence for a refusal (the app names them: machine.grant, machine.busy, machine.call, machine.failed). */
@@ -299,8 +296,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       const image = IMAGES[state.image];
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
       const onProgress = (progress) => { if (state.phase === "waking") waiting(progressWords(progress), share(progress)); };
-      // The machine's size is asked before it starts: a machine that slept wakes only with the memory it slept with.
-      const sized = sizeOf && image.sized ? await sizeKept(image.id, () => sizeOf(bridge), sizes()) : null;
+      // The machine's size is asked before every start; it sizes a cold start only (a sleep wakes with its own).
+      const sized = sizeOf && image.sized ? await sizeAsked(() => sizeOf(bridge)) : null;
       // Only Alpine may start with no record here (the app holds its own): any other image started without its record
       // would come up as whatever the app has, under the wrong name.
       const record = await manifest(undefined, image.manifest);

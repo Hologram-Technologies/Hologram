@@ -537,7 +537,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 
-  test(`${name}: a first message with no model granted says how to grant one`, { timeout: 300_000 }, async () => {
+  test(`${name}: a first message with no model chosen says so, begins no project, and its one button opens the models`, { timeout: 300_000 }, async () => {
     const browser = await playwright[name].launch();
     try {
       const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
@@ -552,20 +552,21 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const chat = page.frameLocator("#chat");
       await chat.locator("textarea").fill("Rename the Agents heading.");
       await chat.locator("textarea").press("Enter");
-      await chat.locator(".thread").getByText(/model/i).first().waitFor({ timeout: 120_000 });
+      await chat.locator(".thread .error").getByText(/No model is chosen yet/).waitFor({ timeout: 120_000 });
       const said = await chat.locator(".thread").innerText();
-      assert.match(said, /Customize|grant a model|add a key/i, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
-      assert.match(said, /runs in this tab \(no key/, "and the model in the tab is named");
-      // The project that message began has no settings of its own. A model granted now, in Customize, is the one its
-      // session may call, at once (agents.mjs settingsFor; agent-session.mjs Auto). Found in the built-in browser:
-      // before, such a project never saw the grant.
-      await page.click("#customize");
+      assert.match(said, /No model is chosen yet, so nothing was sent/, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
+      assert.match(said, /runs in this tab needs no key/, "and the model in the tab is named");
+      assert.doesNotMatch(said, /model word|answered invalid/, "and the kernel's own words are not shown to the person");
+      // Nothing could be sent, so nothing was begun: no project, and the status line does not say it a second time.
+      assert.equal(await page.evaluate(() => globalThis.holospaceHome.open ?? null), null);
+      assert.doesNotMatch(await page.locator("#status").innerText(), /No model is chosen/);
+      // The error's one button opens where models are chosen (in the frame, Keys and models opens the same place).
+      await chat.locator(".thread .error button").getByText("Choose a model").click();
       await page.waitForSelector("#settings-root #agent-model-provider");
       await page.selectOption("#settings-root #agent-model-provider", "local");
       await page.click("#settings-root #agent-model-form button[type=submit]");
       await page.waitForFunction(() => /runs in this tab: its 986 MB/.test(document.getElementById("settings-root").textContent));
       await page.click("#settings-close");
-      assert.deepEqual(await page.evaluate(async () => (await globalThis.holospaceHome.open.ai.models()).map((m) => m.model)), ["qwen2.5-coder-1.5b-instruct"]);
     } finally { await browser.close(); }
   });
 

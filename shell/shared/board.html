@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'">
+<title>Board</title>
+<style>body { font: 14px system-ui, sans-serif; margin: 8px; } .shared-board input { width: 70%; } .also, .refused, .waiting { color: #a15c00; }</style>
+<main id="board"></main>
+<script type="module" src="./board-boot.mjs"></script>
