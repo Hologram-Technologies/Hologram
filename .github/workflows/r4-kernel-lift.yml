@@ -48,7 +48,11 @@ jobs:
           lexlean production build --request production/request.json --diagnostic-format json | tee "$RUNNER_TEMP/production.json"
           out=$(find .lexlean -type d -name uor_kv_bytes | head -1); echo "package: $out"; find "$out" -type f | head -20
           cp -r "$out" "$RUNNER_TEMP/uor_kv_bytes"
-          cd "$RUNNER_TEMP/uor_kv_bytes" && cargo test --release 2>&1 | tail -5
+          cd "$RUNNER_TEMP/uor_kv_bytes"
+          grep -n "pub fn run" -A12 src/lib.rs | head -30
+          # Cross-check LexLean's own output against State.BytesProofs' byte vectors.
+          printf '\n#[cfg(test)]\nmod lexlean_vectors {\n    use super::*;\n    #[test]\n    fn the_proved_vectors() {\n        println!("4660,2 -> {:?}", run(4660, 2));\n        println!("65535,2 -> {:?}", run(65535, 2));\n        println!("305419896,4 -> {:?}", run(305419896, 4));\n    }\n}\n' >> src/lib.rs
+          cargo test --release -- --nocapture 2>&1 | grep -E "error|->|expected|found|test result" | head -30
           grep -n "^pub fn\|^pub mod\|^pub use\|little\|Little" src/lib.rs | grep -v "pub mod fixed_\|fn nat_\|fn int_\|fn bool_" | head -40; sed -n "/little_endian\|littleEndian/,+25p" src/lib.rs | head -60; cat package.json | head -c 1500
       - uses: actions/upload-artifact@v4
         with:
