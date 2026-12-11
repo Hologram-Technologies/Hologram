@@ -4,20 +4,22 @@
 \importmodule{Kernel.DotI4}
 \title{addition}
 \begin{semanticmodule}
-definition{name: wrap32, parameters: [x : Nat], result: Nat, body: (prim remainder x 4294967296 0 : Nat)}
+definition{name: wrap32, parameters: [x : Nat], result: Nat, body: (prim remainder x 4294967296 0 : Nat), executable: true}
 
 definition{
   name: signExtend8,
   parameters: [b : Nat],
   result: Nat,
-  body: (if (b <? 128) then b else (b + 4294967040))
+  body: (if (b <? 128) then b else (b + 4294967040)),
+  executable: true
 }
 
 definition{
   name: signExtend16,
   parameters: [a : Nat],
   result: Nat,
-  body: (if (a <? 32768) then a else (a + 4294901760))
+  body: (if (a <? 32768) then a else (a + 4294901760)),
+  executable: true
 }
 
 definition{
@@ -31,7 +33,8 @@ definition{
   name: multiply32,
   parameters: [x : Nat, y : Nat],
   result: Nat,
-  body: (wrap32 (prim multiply x y : Nat))
+  body: (wrap32 (prim multiply x y : Nat)),
+  executable: true
 }
 
 definition{
@@ -41,14 +44,17 @@ definition{
   body: (match ws
     | List.nil => acc
     | List.cons w rest => (dotI8From rest (wrap32 (acc + (multiply32 (signExtend8 w) (signExtend16 (Kernel.DotI4::headOr xs))))) (Kernel.DotI4::tailOf xs))),
-  recursive_argument: ws
+  recursive_argument: ws,
+  executable: true
 }
 
 definition{
   name: dotI8,
   parameters: [ws : (List Nat), xs : (List Nat)],
   result: Nat,
-  body: (dotI8From ws 0 xs)
+  body: (dotI8From ws 0 xs),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

@@ -1,12 +1,36 @@
 {
   "expect": {
     "lock_kappa": "blake3:e1d1108be543074dd92ea5ffc99176e3d1a1635ddd600e4425dbcae35d17bf32",
-    "semantic_id": "blake3:75e15d03c75f251d283446e8604f0b7c38f71371bb6c1117b2f497d6666b5f80",
-    "source_id": "blake3:ea9584fbf605906d2edc8349a5da1b71fb8564049bfba9e7efde49cae5cb9921"
+    "semantic_id": "blake3:367fbb8bd639434c676c09c918463c670ec84afb2af5846fb4e97b88fe4b9d40",
+    "source_id": "blake3:4520ae0c2560918704edb60a5b97babfd40b6e7c1528b0461b3bef04a8c4811a"
   },
   "roots": [
-    {"package": {"name": "uor_kv_bytes", "version": "0.1.0"}, "root": "R4Dot.State.Bytes.littleEndian",
-     "targets": [{"digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df", "id": "rust-std"}]}
+    {
+      "package": {
+        "name": "uor_kv_bytes",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.State.Bytes.littleEndian",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_dot_i8",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.DotI8.dotI8",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    }
   ],
   "spec": "lexlean/production-request/2"
 }

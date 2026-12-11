@@ -11,14 +11,16 @@ definition{
   name: headOr,
   parameters: [xs : (List Nat)],
   result: Nat,
-  body: (match xs | List.nil => 0 | List.cons x rest => x)
+  body: (match xs | List.nil => 0 | List.cons x rest => x),
+  executable: true
 }
 
 definition{
   name: tailOf,
   parameters: [xs : (List Nat)],
   result: (List Nat),
-  body: (match xs | List.nil => (nil Nat) | List.cons x rest => rest)
+  body: (match xs | List.nil => (nil Nat) | List.cons x rest => rest),
+  executable: true
 }
 
 definition{

@@ -54,6 +54,20 @@ jobs:
           printf '\n#[cfg(test)]\nmod lexlean_vectors {\n    use super::*;\n    fn bytes(l: List<u64>) -> Vec<u64> { (0..length_list(l.clone())).map(|i| index_list(l.clone(), i).unwrap()).collect() }\n    #[test]\n    fn the_proved_vectors() {\n        assert_eq!(bytes(run(4660, 2)), vec![52, 18]);\n        assert_eq!(bytes(run(65535, 2)), vec![255, 255]);\n        assert_eq!(bytes(run(305419896, 4)), vec![120, 86, 52, 18]);\n        println!("generated codec matches the proved vectors");\n    }\n}\n' >> src/lib.rs
           cargo test --release -- --nocapture 2>&1 | grep -E "error|matches the proved|panicked|left|right|test result" | head -30
           grep -n "^pub fn\|^pub mod\|^pub use\|little\|Little" src/lib.rs | grep -v "pub mod fixed_\|fn nat_\|fn int_\|fn bool_" | head -40; sed -n "/little_endian\|littleEndian/,+25p" src/lib.rs | head -60; cat package.json | head -c 1500
+      - name: LexLean's generated int8 dot against plain Rust (speed decides forward route or lift route)
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          out=$(find .lexlean -type d -name uor_dot_i8 | head -1); cp -r "$out" "$RUNNER_TEMP/uor_dot_i8"; cd "$RUNNER_TEMP/uor_dot_i8"
+          grep -n "pub fn run" -A4 src/lib.rs | head -8
+          grep -n "enum List\|struct List\|impl.*for List\|impl<T.*> List\|fn from_vec\|fn cons\|fn nil" src/lib.rs | head -12
+          sed -n "/enum List\|struct List/,+12p" src/lib.rs | head -20
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/dot-bench.mjs" src/lib.rs > /dev/null 2>&1 || true
+          cp "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bench.rs" tests/ 2>/dev/null || { mkdir -p tests && cp "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bench.rs" tests/; }
+          cargo test --release --test dot_bench -- --nocapture 2>&1 | grep -E "error|^ *--> |dot |matches|panicked|test result" | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uor-dot-i8-rust
+          path: ${{ runner.temp }}/uor_dot_i8
       - uses: actions/upload-artifact@v4
         with:
           name: uor-kv-bytes-rust
