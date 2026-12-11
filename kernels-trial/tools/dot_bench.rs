@@ -14,7 +14,7 @@ fn plain(ws: &[u64], xs: &[u64]) -> u64 {
     acc
 }
 
-fn list(v: &[u64]) -> List<u64> { v.iter().cloned().collect() }
+fn list(v: &[u64]) -> List<u64> { v.iter().rev().fold(List::nil(), |tail, &x| List::cons(x, tail)) }
 
 #[test]
 fn dot_speed() {
@@ -24,7 +24,7 @@ fn dot_speed() {
     let (lw, lx) = (list(&ws), list(&xs));
     let want = plain(&ws, &xs);
     let got = run(lw.clone(), lx.clone());
-    println!("dot generated={got:?} plain={want}");
+    std::hint::black_box((&got, want));
     let reps = 200;
     let t = Instant::now();
     for _ in 0..reps { std::hint::black_box(plain(std::hint::black_box(&ws), &xs)); }

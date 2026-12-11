@@ -15,7 +15,7 @@ fn dot_bytes_speed() {
     let (bw, bx): (Bytes, Bytes) = (ws.clone().into(), xs.clone().into());
     let want = plain(&ws, &xs);
     let got = run(bw.clone(), bx.clone());
-    println!("dot_bytes generated={got:?} plain={want}");
+    std::hint::black_box((&got, want));
     let reps = 2000;
     let t = Instant::now();
     for _ in 0..reps { std::hint::black_box(plain(std::hint::black_box(&ws), &xs)); }
