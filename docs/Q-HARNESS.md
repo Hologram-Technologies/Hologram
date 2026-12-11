@@ -534,3 +534,34 @@ main and what was measured; nothing more is asserted.
   - the reader's last line removed (`not the canonical form`): 2 fail, one in each file.
   - SKILL-06 registered with `CONFORMANCE.md` left as it was: `prism-code check` in `skill/` exits 1 with
     `contract.conformance`; after `prism-code build`, 0 violations, 30 of 30 theorems, 8 of 8 vectors.
+
+### 11.1 Skills read from a hub's bucket (SKILL-07, open)
+
+`shell/q-skills-hub.mjs` reads the executable skills a hub keeps in one bucket (`hologram/skills`, keys
+`modules/<64 hex>.lex.tex`) through `openStorage` (`kappa-storage.mjs`). What `node --test
+test/q-skills-hub.test.mjs` measures, 5 of 5 passing on 2026-12-11:
+
+- Every block is checked against its CID by `openStorage`; a source that sends other bytes is struck and the same
+  skills come back from the next source.
+- A text is taken only when its BLAKE3 is the hex in its key, it is exactly the text `lexleanOf` writes, and its
+  record is shaped against this device's tools. Each refusal is listed with its code: `skill.key`, `skill.text`,
+  `skill.tool`, `skill.received`, `skill.size`. A text over 65,536 bytes is refused from its bucket entry, before any
+  of its blocks is asked for.
+- The hex in a key is a key and a check. A skill's address is the CID of its chain's first block, given as `cid`
+  (the owner's "Chain only", 2026-12-11).
+- `keepFromHub` keeps a skill with `received: true`, so it is listed and its words run nothing.
+- `holohubSources(base)` gives a hub's two routes as sources: `GET <base>/_hologram/containers/buckets` names a
+  bucket's version, `GET <base>/_hologram/containers/ipfs/<cid>?format=raw` gives a block.
+
+What it does not show:
+
+- **No live hub was read.** The fifth test answers the two routes from memory. The hub's cross-origin header for the
+  block route is on hub pull request 116, not deployed, so a tab cannot yet read holohub.io's blocks.
+- **The version a hub names is believed for "which is newest".** Its bytes are checked against its CID, so a hub
+  cannot alter a bucket, but it can name an older one. A signed statement beside each version is agreed as an interim
+  (owner, 2026-12-11) and is not built on either side.
+- **No page loads this module.** Nothing in Q's frame calls it, and nothing offers a person a hub's skill.
+- **Admission is still the hand-written mirror's** (section 11).
+- **Planted defects** (each applied to `q-skills-hub.mjs`, then restored to 5 of 5): the key check switched off, 4
+  fail; `received: true` dropped in `keepFromHub`, 1 fails. SKILL-07 registered with `CONFORMANCE.md` left as it was:
+  `prism-code check` in `skill/` reports `contract.conformance`; after `prism-code build`, 7 IDs, 0 violations.
