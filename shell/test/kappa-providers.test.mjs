@@ -78,8 +78,10 @@ test("an S3 store that swaps a block for other bytes is struck; a public bucket 
     assert.equal(src.put, undefined);
     assert.deepEqual(await fromBlocks(root, openSources([src]).get), data);
     s.held.set(`/pub/${cids[1]}`, Buffer.from("other bytes"));
-    const o = openSources([src], { hedge: 5 });
+    const o = openSources([src, registrySource("reg", { base: endpoint, namespace: "n" }), { name: "mine", get: async () => null }], { hedge: 5 });
+    assert.deepEqual(o.sources(), [{ name: "public", kind: "s3", struck: false }, { name: "reg", kind: "kappa-registry", struck: false }, { name: "mine", kind: "other", struck: false }]);
     assert.equal(await o.get(cids[1]), null); assert.deepEqual(o.struck(), ["public"]);
+    assert.equal(o.sources()[0].struck, true);
   } finally { s.srv.close(); }
 });
 

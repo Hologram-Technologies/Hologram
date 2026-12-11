@@ -38,7 +38,7 @@ export function s3Source(name, { endpoint, bucket, prefix = "", region = "us-eas
   const urlOf = (cid) => { labelOfCid(cid); return `${String(endpoint).replace(/\/+$/, "")}/${segment(bucket)}/${prefix.split("/").map(segment).join("/")}${cid}`; };
   const sign = async (method, url, body) => (accessKeyId ? signS3({ method, url, body, accessKeyId, secretAccessKey, region, subtle }) : {});
   const source = {
-    name,
+    name, kind: "s3",
     async get(cid, signal) {
       const url = urlOf(String(cid)), r = await f(url, { headers: await sign("GET", url), signal });
       if (r.status === 200) return new Uint8Array(await r.arrayBuffer());
@@ -59,7 +59,7 @@ export function registrySource(name, { base, namespace, token = null, fetch: f =
   const urlOf = (cid) => new URL(`/v2/${namespace}/blobs/${labelOfCid(String(cid)).label}`, base).href;
   const auth = token ? { authorization: `Bearer ${token}` } : {};
   return {
-    name,
+    name, kind: "kappa-registry",
     async get(cid, signal) {
       const r = await f(urlOf(cid), { headers: auth, signal });
       if (r.status === 200) return new Uint8Array(await r.arrayBuffer());
