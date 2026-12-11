@@ -1,0 +1,42 @@
+\begin{lexlean}{State.Bytes}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: lowByte, parameters: [n : Nat], result: Nat, body: (prim remainder n 256 0 : Nat)}
+
+definition{name: highByte, parameters: [n : Nat], result: Nat, body: (prim quotient n 256 0 : Nat)}
+
+definition{
+  name: encode16,
+  parameters: [values : (List Nat)],
+  result: (List Nat),
+  body: (match values
+    | List.nil => (nil Nat)
+    | List.cons v rest => (cons (lowByte v) (cons (lowByte (highByte v)) (encode16 rest)))),
+  recursive_argument: values
+}
+
+definition{
+  name: decodeFrom,
+  parameters: [bytes : (List Nat), low : Nat, odd : Bool],
+  result: (List Nat),
+  body: (match bytes
+    | List.nil => (nil Nat)
+    | List.cons x rest => (if odd then (cons (low + (prim multiply 256 x : Nat)) (decodeFrom rest 0 false)) else (decodeFrom rest x true))),
+  recursive_argument: bytes
+}
+
+definition{name: decode16, parameters: [bytes : (List Nat)], result: (List Nat), body: (decodeFrom bytes 0 false)}
+
+definition{
+  name: littleEndian,
+  parameters: [v : Nat, k : Nat],
+  result: (List Nat),
+  body: (match k
+    | Nat.zero => (nil Nat)
+    | Nat.succ r => (cons (lowByte v) (littleEndian (highByte v) r))),
+  recursive_argument: k
+}
+\end{semanticmodule}
+\end{lexlean}

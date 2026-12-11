@@ -12,6 +12,7 @@
 use lexlean_r4_wasm::holo_geometric_runtime::{HfRepoHoloStreamCompiler, HoloTok13, HoloV13Model};
 
 mod config;
+mod state;
 use std::cell::RefCell;
 
 const NOT_READY: i32 = -1;
@@ -217,4 +218,39 @@ pub extern "C" fn step(tok: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn eos() -> i32 {
     ENGINE.with(|e| e.borrow().model.as_ref().map_or(NOT_READY, |m| m.eos_token_id as i32))
+}
+
+/// Saves the conversation state (the context and the model's cache) into the out buffer; returns its length.
+/// The host names the bytes by their κ and keeps them, so the same start of a prompt is never computed twice.
+#[no_mangle]
+pub extern "C" fn save_state() -> i32 {
+    ENGINE.with(|e| {
+        let mut e = e.borrow_mut();
+        let Some(m) = e.model.as_ref() else { return NOT_READY };
+        let bytes = state::save(&m.kv_cache, &e.context);
+        let n = bytes.len() as i32;
+        e.out = bytes;
+        n
+    })
+}
+
+/// Restores a state `save_state` wrote for this model; the next `prefill` or `step` continues from it.
+#[no_mangle]
+pub extern "C" fn load_state(ptr: *const u8, len: usize) -> i32 {
+    ENGINE.with(|e| {
+        let mut e = e.borrow_mut();
+        let Some(n_layers) = e.model.as_ref().map(|m| m.n_layers) else { return NOT_READY };
+        let Some((kv, context)) = state::load(bytes(ptr, len), n_layers) else { return REFUSED };
+        if let Some(m) = e.model.as_mut() { m.kv_cache = kv; }
+        e.context = context;
+        0
+    })
+}
+
+/// The BLAKE3 of `len` bytes, 32 bytes into the out buffer: the κ the host names a block by.
+#[no_mangle]
+pub extern "C" fn kappa(ptr: *const u8, len: usize) -> i32 {
+    let digest = blake3::hash(bytes(ptr, len));
+    ENGINE.with(|e| e.borrow_mut().out = digest.as_bytes().to_vec());
+    32
 }

@@ -12,6 +12,8 @@ path = "src/lib.rs"
 [dependencies]
 # R4's runtime, from Casey-allard/lexlean-r4 (MIT OR Apache-2.0). CI checks it out at a pinned commit into ../.r4.
 lexlean-r4-wasm = { path = "../.r4/crates/wasm" }
+# kappa: BLAKE3 of bytes, integer code only, for naming saved states.
+blake3 = { version = "1", default-features = false }
 [workspace]
 
 [profile.release]

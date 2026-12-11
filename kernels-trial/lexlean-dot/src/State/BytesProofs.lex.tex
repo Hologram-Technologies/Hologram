@@ -1,0 +1,47 @@
+\begin{lexlean}{State.BytesProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{State.Bytes}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_value_is_its_two_bytes,
+  parameters: [v : Nat],
+  statement: ((v < 65536) -> (((State.Bytes::lowByte v) + (prim multiply 256 (State.Bytes::lowByte (State.Bytes::highByte v)) : Nat)) = v)),
+  proof: linear_arithmetic{definitions: [State.Bytes::highByte, State.Bytes::lowByte]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: three_values_come_back,
+  parameters: [],
+  statement: ((State.Bytes::decode16 (State.Bytes::encode16 (cons 0 (cons 65535 (cons 4660 (nil Nat)))))) = (cons 0 (cons 65535 (cons 4660 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: sixteen_bits_low_first,
+  parameters: [],
+  statement: ((State.Bytes::littleEndian 4660 2) = (cons 52 (cons 18 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: minus_one_in_sixteen_bits,
+  parameters: [],
+  statement: ((State.Bytes::littleEndian 65535 2) = (cons 255 (cons 255 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: thirty_two_bits_low_first,
+  parameters: [],
+  statement: ((State.Bytes::littleEndian 305419896 4) = (cons 120 (cons 86 (cons 52 (cons 18 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

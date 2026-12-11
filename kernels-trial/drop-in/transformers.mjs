@@ -15,6 +15,9 @@ export const env = {
   // Compiles tokenizer.json to R4's UORTK13 bytes once per model; the engine never parses JSON.
   tokenizerUrl: new URL("./r4-tokenizer.wasm", import.meta.url).href,
   fetch: (...args) => globalThis.fetch(...args),
+  // Saved conversation states, by the κ of (model, prefix tokens): a prompt that starts the same way as an earlier
+  // one loads that state and computes only what follows. Any store with get/set/values works (a peer, the hub).
+  states: new Map(),
 };
 
 const TASKS = new Set(["text-generation"]);
@@ -88,6 +91,10 @@ class Engine {
     } finally { this.free([w[0], w[1] * 4]); }
   }
   reset() { this.x.reset(); }
+  out(n) { return new Uint8Array(this.x.memory.buffer, this.x.out_ptr(), n).slice(); }
+  saveState() { return this.out(this.check(this.x.save_state(), "saving the state")); }
+  loadState(bytes) { const r = this.bytes(bytes); try { return this.check(this.x.load_state(...r), "a saved state") === 0; } finally { this.free(r); } }
+  kappa(bytes) { const r = this.bytes(bytes); try { this.x.kappa(...r); return "blake3:" + [...this.out(32)].map((b) => b.toString(16).padStart(2, "0")).join(""); } finally { this.free(r); } }
   prefill(ids) { const w = this.words(ids); try { return this.check(this.x.prefill(...w), "the prompt"); } finally { this.free([w[0], w[1] * 4]); } }
   step(id) { return this.check(this.x.step(id), "a step"); }
   get eos() { return this.x.eos(); }
@@ -161,15 +168,27 @@ export class TextStreamer {
 }
 
 class TextGenerationPipeline {
-  constructor(engine, tokenizer) { this.engine = engine; this.tokenizer = tokenizer; }
+  constructor(engine, tokenizer, model) { this.engine = engine; this.tokenizer = tokenizer; this.model = model; }
   async _call(input, { max_new_tokens = 64, streamer, return_full_text = true } = {}) {
     const chat = Array.isArray(input) && input.length && typeof input[0] === "object";
     const prompt = chat ? this.tokenizer.apply_chat_template(input) : input;
     const ids = this.engine.encode(prompt);
     streamer?.put(ids);
+    // Every token but the last is the prompt's head: the longest saved head it starts with is loaded, the rest
+    // computed and the new head saved under its κ. The last token then gives the first reply token.
+    const head = ids.slice(0, -1), model = this.model;
+    const keyOf = (tokens) => this.engine.kappa(new TextEncoder().encode(`${model}\n${tokens.join(",")}`));
+    let from = null;
+    for (const s of env.states.values()) if (s.model === model && s.tokens.length <= head.length && (!from || s.tokens.length > from.tokens.length) && s.tokens.every((t, i) => t === head[i])) from = s;
     this.engine.reset();
+    if (from && !this.engine.loadState(from.state)) from = null;
+    if (!from) this.engine.reset();
+    const fresh = head.slice(from ? from.tokens.length : 0);
+    if (fresh.length) this.engine.prefill(fresh);
+    if (head.length && fresh.length) { const state = this.engine.saveState(); env.states.set(keyOf(head), { model, tokens: head, state, kappa: this.engine.kappa(state) }); }
+    this.reused = from ? from.tokens.length : 0;
     const out = [];
-    let next = this.engine.prefill(ids);
+    let next = this.engine.prefill(ids.slice(-1));
     while (out.length < max_new_tokens && next !== this.engine.eos) {
       out.push(next);
       streamer?.put([next]);
@@ -217,9 +236,9 @@ async function loadModel(model, { revision = "main", progress_callback } = {}) {
 export async function pipeline(task, model, options = {}) {
   if (!TASKS.has(task)) throw new Error(`task ${task} is not supported yet; supported: ${[...TASKS].join(", ")}`);
   const { engine, tokenizer } = await loadModel(model, options);
-  const p = new TextGenerationPipeline(engine, tokenizer);
+  const p = new TextGenerationPipeline(engine, tokenizer, model);
   const call = (input, opts) => p._call(input, opts);
-  return Object.assign(call, { task, model, tokenizer, dispose: async () => {} });
+  return Object.assign(call, { task, model, tokenizer, pipeline: p, dispose: async () => {} });
 }
 
 export const AutoTokenizer = {

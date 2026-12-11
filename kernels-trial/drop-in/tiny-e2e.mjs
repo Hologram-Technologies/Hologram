@@ -81,8 +81,11 @@ try {
   const first = await generate("hello", { max_new_tokens: 12, streamer: new t.TextStreamer(generate.tokenizer, { callback_function: (s) => streamed.push(s) }) });
   const genMs = Date.now() - start;
   const second = await generate("hello", { max_new_tokens: 12 });
-  console.log(JSON.stringify({ loadMs, genMs, first, streamedPieces: streamed.length, requests: seen.length }));
+  const reused = generate.pipeline.reused;
+  const saved = [...t.env.states.values()].map((s) => ({ tokens: s.tokens.length, bytes: s.state.length, kappa: s.kappa }));
+  console.log(JSON.stringify({ loadMs, genMs, first, streamedPieces: streamed.length, requests: seen.length, reused, saved }));
   assert.equal(typeof first[0].generated_text, "string");
-  assert.deepEqual(second, first, "the same prompt gives the same bytes");
+  assert.deepEqual(second, first, "the same prompt gives the same bytes, the second time from the saved state");
+  assert.ok(reused > 0, "the second run loaded the first run's saved head");
   console.log("tiny end to end: ok");
 } finally { server.close(); }
