@@ -48,5 +48,17 @@ with torch.no_grad():
 with open(f"{out_dir}/expect.txt", "a") as f:
     f.write(" ".join(map(str, more)) + "\n")
 print("float model, greedy: " + json.dumps(more))
+# Typed choices: a prompt and the allowed answers, each answer's first token, and the float model's shares among them.
+from transformers import AutoTokenizer
+tok = AutoTokenizer.from_pretrained(model_dir)
+with open(f"{out_dir}/choice.txt", "w") as f:
+    for prompt, answers in (("The capital of France is", [" London", " Paris", " Rome", " Berlin"]),
+                            ("Two plus two equals", [" three", " five", " four"])):
+        p = tok(prompt)["input_ids"]
+        a = [tok(x)["input_ids"][0] for x in answers]
+        with torch.no_grad():
+            shares = torch.softmax(model(torch.tensor([p])).logits[0, -1][a], 0).tolist()
+        f.write(" ".join(map(str, p)) + "\n" + " ".join(map(str, a)) + "\n" + " ".join(f"{v:.6f}" for v in shares) + "\n")
+        print("float model, choice: " + json.dumps({"prompt": prompt, "ids": p, "answers": answers, "answerIds": a, "shares": [round(v, 4) for v in shares]}))
 print("float model: " + json.dumps({"next": nxt, "top5": top.indices.tolist(), "top5scores": [round(v, 3) for v in top.values.tolist()],
                                     "hiddenStates": len(out.hidden_states)}))

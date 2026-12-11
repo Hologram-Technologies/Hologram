@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:f404e5ca8fc6c05711c173c748920d29cc490f3ece7cd450e6f74697f05c3ca9",
-    "semantic_id": "blake3:9a9760c080f6409191e9b88870145d8c0ec3859f3b84149915440f0aa4592a22",
-    "source_id": "blake3:d130aea811f6f27060330ddc4fdeb4e2cd5e098b7c25e6f90cc300aecd532052"
+    "lock_kappa": "blake3:1a9154e49cd8ec0414ca4b44e61bc34ee15dcd0dcc2b842ad58c495858c69deb",
+    "semantic_id": "blake3:eb6ddbca72ec3d8a59c26c4698299d33b947b51c11415c7dd95b72a32055fced",
+    "source_id": "blake3:81c83bdda83fc50f68378dc6f34668f8f8b2791fd15669c904be24fbd974c1df"
   },
   "roots": [
     {
@@ -167,6 +167,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Model.Cached.generate",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_choose",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Model.Choice.choose",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

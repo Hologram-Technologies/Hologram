@@ -116,7 +116,7 @@ jobs:
         working-directory: kernels-trial/lexlean-dot
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -452,7 +452,7 @@ jobs:
       - name: The model's two files through holohub.io
         run: |
           mkdir -p "$RUNNER_TEMP/qwen" && cd "$RUNNER_TEMP/qwen"
-          for f in config.json model.safetensors; do curl -fsSL --retry 5 -C - -o "$f" "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/$f"; done
+          for f in config.json tokenizer.json tokenizer_config.json model.safetensors; do curl -fsSL --retry 5 -C - -o "$f" "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/$f"; done
           ls -l
       - uses: actions/setup-python@v5
         with:
@@ -480,6 +480,8 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate"
           grep -n "pub fn run" -A2 src/lib.rs | head -4
           QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
+          cd "$RUNNER_TEMP/forward/uor_choose" && cat "$t/forward_test.rs" "$t/forward_choice.rs" >> src/lib.rs
+          QWEN_CHOICE="$RUNNER_TEMP/qwen/choice.txt" cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -16
           exit 0
 
   vtensor:
