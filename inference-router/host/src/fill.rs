@@ -37,7 +37,7 @@ pub fn weights(model: &str) -> Option<PathBuf> {
 }
 
 /// Where the proved rules app answers (the Prism app in ../play, served by prism-code on loopback).
-pub const RULES: u16 = 8791;
+pub const RULES: u16 = 8788;
 
 /// Asks the rules app one question and gives its answer, or nothing when it does not answer.
 /// Every decision in this file is its answer: no rule is restated here.
