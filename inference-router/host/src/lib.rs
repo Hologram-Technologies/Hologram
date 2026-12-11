@@ -33,6 +33,7 @@ pub fn step(state: State, request: &str) -> Option<State> {
     })
 }
 
+pub mod cbor;
 pub mod wire;
 pub mod provider;
 pub mod route;

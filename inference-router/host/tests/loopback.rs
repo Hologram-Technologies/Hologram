@@ -34,7 +34,7 @@ fn a_liar_is_struck_on_its_own_signature_and_the_text_is_right() {
     assert!(strike.evidence.valid(&providers[0].key), "the evidence is the liar's own signed record");
     assert_eq!(strike.evidence.record.position, 5);
     assert_eq!(strike.own_token, expected()[5]);
-    assert_ne!(strike.evidence.record.token, strike.own_token);
+    assert_ne!(strike.evidence.record.token_out, strike.own_token);
     assert_eq!(out.labels[5], "recomputed");
     assert!(out.labels.iter().enumerate().all(|(i, l)| i == 5 || l == "checkable"));
     assert_eq!(out.own_steps, 1, "the state before the step is fetched by its address, so one step settles it");

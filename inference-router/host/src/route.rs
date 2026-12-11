@@ -2,7 +2,7 @@
 //! decisions what to do, and does it. It decides nothing itself.
 
 use crate::provider::{engine_state, engine_token, Provider};
-use crate::wire::{hex, request_link, state_address, Hash, Signed};
+use crate::wire::{hex, name, request_link, state_address, unhex, Hash, Signed};
 use crate::{hub_compute, hub_reply, hub_stream, step, State};
 use std::io::{BufRead, BufReader, Lines, Write};
 use std::net::TcpStream;
@@ -42,8 +42,9 @@ fn fetch(providers: &[Provider], provider: usize, address: &Hash) -> Option<u64>
     writeln!(stream, "GET {}", hex(address)).ok()?;
     let mut line = String::new();
     BufReader::new(stream).read_line(&mut line).ok()?;
-    let state = line.trim().parse::<u64>().ok()?;
-    (state_address(state) == *address).then_some(state)
+    let block = unhex(line.trim())?;
+    if name(&block) != *address { return None; }
+    Some(u64::from_le_bytes(crate::cbor::payload(&block)?.try_into().ok()?))
 }
 
 fn hear(feed: &mut Feed) -> Heard {
@@ -138,14 +139,14 @@ pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
         }
         let mut released = false;
         // Every record heard for this position is judged against the chain as it stood before any of them.
-        let (head, before) = (out.head, expected);
+        let (head, before, last) = (out.head, expected, out.tokens.last().copied().unwrap_or(0));
         for (provider, signed) in heard {
-            let r = signed.record;
-            let chain = if r.prev == head && r.position == position && r.state == before { "linked" } else { "broken" };
+            let r = signed.record.clone();
+            let chain = if r.follows(&head, position, &before, last) { "linked" } else { "broken" };
             let valid = if signed.valid(&providers[provider].key) { "valid" } else { "none" };
             let mine = match own {
                 None => "absent",
-                Some((token, after)) if token == r.token && after == r.after => "equal",
+                Some((token, after)) if token == r.token_out && after == r.state_after => "equal",
                 Some(_) => "differ",
             };
             let label = hub_reply(&format!("{chain} exact {valid} {mine}")).unwrap_or_default();
@@ -165,10 +166,10 @@ pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
             let before = out.state.released;
             out.state = step(out.state, &format!("link {verdict} {} {able}", others(&unused, &feeds, Some(provider)))).expect("a step");
             if out.state.released > before {
-                out.tokens.push(r.token);
+                out.tokens.push(r.token_out);
                 out.labels.push(label);
                 out.head = r.link();
-                expected = r.after;
+                expected = r.state_after;
                 released = true;
             }
         }
