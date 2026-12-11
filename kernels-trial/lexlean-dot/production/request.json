@@ -1,0 +1,12 @@
+{
+  "expect": {
+    "lock_kappa": "blake3:e1d1108be543074dd92ea5ffc99176e3d1a1635ddd600e4425dbcae35d17bf32",
+    "semantic_id": "blake3:6e0041b909965a61eefb3337cf8d2baaa2ecc7dda6ada9fafd9bdbab98dcd64b",
+    "source_id": "blake3:7a8e37884e9c9d990e049fc318322ab1d0ce69ae7a82ca278668377cec6cc798"
+  },
+  "roots": [
+    {"package": {"name": "uor_kv_bytes", "version": "0.1.0"}, "root": "R4Dot.State.Bytes.littleEndian",
+     "targets": [{"digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df", "id": "rust-std"}]}
+  ],
+  "spec": "lexlean/production-request/2"
+}

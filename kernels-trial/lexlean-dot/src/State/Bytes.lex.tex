@@ -3,9 +3,9 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \title{addition}
 \begin{semanticmodule}
-definition{name: lowByte, parameters: [n : Nat], result: Nat, body: (prim remainder n 256 0 : Nat)}
+definition{name: lowByte, parameters: [n : Nat], result: Nat, body: (prim remainder n 256 0 : Nat), executable: true}
 
-definition{name: highByte, parameters: [n : Nat], result: Nat, body: (prim quotient n 256 0 : Nat)}
+definition{name: highByte, parameters: [n : Nat], result: Nat, body: (prim quotient n 256 0 : Nat), executable: true}
 
 definition{
   name: encode16,
@@ -36,7 +36,9 @@ definition{
   body: (match k
     | Nat.zero => (nil Nat)
     | Nat.succ r => (cons (lowByte v) (littleEndian (highByte v) r))),
-  recursive_argument: k
+  recursive_argument: k,
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 \end{semanticmodule}
 \end{lexlean}

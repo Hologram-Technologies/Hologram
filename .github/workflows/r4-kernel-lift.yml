@@ -42,6 +42,18 @@ jobs:
           start=$(date +%s)
           lexlean verify --diagnostic-format json | tee "$RUNNER_TEMP/verify.json"
           echo "verify seconds: $(( $(date +%s) - start ))"
+      - name: Saved-state codec as LexLean's own Rust (production build, rust-std)
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          lexlean production build --request production/request.json --diagnostic-format json | tee "$RUNNER_TEMP/production.json"
+          out=$(find .lexlean -type d -name uor_kv_bytes | head -1); echo "package: $out"; find "$out" -type f | head -20
+          cp -r "$out" "$RUNNER_TEMP/uor_kv_bytes"
+          cd "$RUNNER_TEMP/uor_kv_bytes" && cargo test --release 2>&1 | tail -5
+          grep -rn "pub fn little_endian\|pub fn littleEndian\|pub fn " src | head -10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uor-kv-bytes-rust
+          path: ${{ runner.temp }}/uor_kv_bytes
 
   lift:
     runs-on: ubuntu-latest
