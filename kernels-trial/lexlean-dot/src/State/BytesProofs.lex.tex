@@ -43,5 +43,28 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+
+theorem{
+  name: every_list_comes_back_in_sixteen_bits,
+  parameters: [values : (List Nat)],
+  statement: ((State.Bytes::decode16 (State.Bytes::encode16 values)) = (State.Bytes::wrap16 values)),
+  proof: induction{
+    branches: [
+      {
+        proof: simplify{definitions: [State.Bytes::decode16, State.Bytes::decodeFrom, State.Bytes::encode16, State.Bytes::wrap16]},
+        binders: [],
+        constructor: nil
+      },
+      {
+        proof: simplify{definitions: [hypothesis, State.Bytes::decode16, State.Bytes::decodeFrom, State.Bytes::encode16, State.Bytes::wrap16]},
+        binders: [v, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [],
+    scrutinee: values
+  },
+  axioms: [propext]
+}
 \end{semanticmodule}
 \end{lexlean}
