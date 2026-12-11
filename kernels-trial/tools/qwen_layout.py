@@ -43,5 +43,10 @@ top = torch.topk(out.logits[0, -1], 5)
 with open(f"{out_dir}/expect.txt", "w") as f:
     f.write(f"{nxt}\n")
     for h in out.hidden_states: f.write(" ".join(f"{v:.6f}" for v in h[0, -1, :8].tolist()) + "\n")
+with torch.no_grad():
+    more = model.generate(torch.tensor([ids]), max_new_tokens=12, do_sample=False)[0, len(ids):].tolist()
+with open(f"{out_dir}/expect.txt", "a") as f:
+    f.write(" ".join(map(str, more)) + "\n")
+print("float model, greedy: " + json.dumps(more))
 print("float model: " + json.dumps({"next": nxt, "top5": top.indices.tolist(), "top5scores": [round(v, 3) for v in top.values.tolist()],
                                     "hiddenStates": len(out.hidden_states)}))

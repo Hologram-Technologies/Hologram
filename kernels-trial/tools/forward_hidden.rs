@@ -1,3 +1,4 @@
+    fn call(s: &Setup, layers: List<List<u64>>) -> R<List<i64>> { run(s.w.clone(), s.embed, s.norm, layers, nats(&s.tokens), nats(&s.dims), s.scale, s.spread, s.eps) }
     fn report(got: R<List<i64>>, s: &Setup, layers: usize, secs: f64) {
         match got {
             Ok(l) => {

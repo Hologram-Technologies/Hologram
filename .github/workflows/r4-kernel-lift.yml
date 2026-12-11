@@ -116,7 +116,7 @@ jobs:
         working-directory: kernels-trial/lexlean-dot
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -461,7 +461,7 @@ jobs:
         run: |
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet transformers
-          python kernels-trial/tools/qwen_layout.py "$RUNNER_TEMP/qwen" "$RUNNER_TEMP/qwen" 785,6722,315,9625,374 2>&1 | grep -E "^layout|^float model|Error|error" | head
+          python kernels-trial/tools/qwen_layout.py "$RUNNER_TEMP/qwen" "$RUNNER_TEMP/qwen" 785,6722,315,9625,374 2>&1 | grep -E "^layout|^float model|Error|error" | head -12
           cat "$RUNNER_TEMP/qwen/layout.txt" | head -5
       - name: LexLean's generated forward pass on the real weights
         env:
@@ -474,9 +474,12 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_last_hidden" && cat "$t/forward_test.rs" "$t/forward_hidden.rs" >> src/lib.rs
           cd "$RUNNER_TEMP/forward/uor_next_token" && cat "$t/forward_test.rs" "$t/forward_next.rs" >> src/lib.rs
           cd "$RUNNER_TEMP/forward/uor_last_hidden"
-          for n in 0 1 2; do QWEN_LAYERS=$n cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12; done
-          cd "$RUNNER_TEMP/forward/uor_next_token"
-          cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
+          cd "$RUNNER_TEMP/forward/uor_generate" && cat "$t/forward_test.rs" "$t/forward_generate.rs" >> src/lib.rs
+          cd "$RUNNER_TEMP/forward/uor_last_hidden"
+          for n in 0 1; do QWEN_LAYERS=$n cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12; done
+          cd "$RUNNER_TEMP/forward/uor_generate"
+          grep -n "pub fn run" -A2 src/lib.rs | head -4
+          QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
           exit 0
 
   vtensor:

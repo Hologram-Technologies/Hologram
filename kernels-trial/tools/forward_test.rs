@@ -41,7 +41,7 @@ mod forward_test {
             let take: usize = std::env::var("QWEN_LAYERS").ok().and_then(|n| n.parse().ok()).unwrap_or(s.layers.len());
             let layers = s.layers[..take.min(s.layers.len())].iter().rev().fold(List::nil(), |l, x| List::cons(nats(x), l));
             let t = Instant::now();
-            let got = run(s.w.clone(), s.embed, s.norm, layers, nats(&s.tokens), nats(&s.dims), s.scale, s.spread, s.eps);
+            let got = call(&s, layers);
             let secs = t.elapsed().as_secs_f64();
             report(got, &s, take, secs);
         });
