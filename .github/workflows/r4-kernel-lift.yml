@@ -112,6 +112,16 @@ jobs:
               cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|block head|block:|block chain|rms norm|silu:|softmax:|attend:|layer:|rope:|panicked|left|right|test result" | head -30
             )
           done
+      - name: Set the forward-pass crates aside for the real-model job
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          mkdir -p "$RUNNER_TEMP/forward"
+          for crate in uor_next_token uor_last_hidden; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
       - uses: actions/upload-artifact@v4
         with:
           name: uor-dot-i8-rust
@@ -425,6 +435,49 @@ jobs:
       - name: The tokenizer and chat template against the original JavaScript's answers (a measurement)
         working-directory: kernels-trial/drop-in
         run: node tokenizer-vectors.mjs "$RUNNER_TEMP/wasm"
+
+  native-e2e:
+    # A measurement, not a gate: the forward pass written wholly in LexLean (Model.Forward), as the Rust LexLean
+    # generates from it, on Qwen3-0.6B's real weight bytes fetched through holohub.io, next to the float model in
+    # PyTorch: the hidden state after the embedding, after one layer, and the next token after all layers.
+    needs: dot-i4
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+      - name: The model's two files through holohub.io
+        run: |
+          mkdir -p "$RUNNER_TEMP/qwen" && cd "$RUNNER_TEMP/qwen"
+          for f in config.json model.safetensors; do curl -fsSL --retry 5 -C - -o "$f" "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/$f"; done
+          ls -l
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Where each tensor starts, and the float model's answers
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers
+          python kernels-trial/tools/qwen_layout.py "$RUNNER_TEMP/qwen" "$RUNNER_TEMP/qwen" 785,6722,315,9625,374 2>&1 | grep -E "^layout|^float model|Error|error" | head
+          cat "$RUNNER_TEMP/qwen/layout.txt" | head -5
+      - name: LexLean's generated forward pass on the real weights
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/qwen/model.safetensors
+          QWEN_LAYOUT: ${{ runner.temp }}/qwen/layout.txt
+          QWEN_EXPECT: ${{ runner.temp }}/qwen/expect.txt
+        run: |
+          set +e
+          t="$GITHUB_WORKSPACE/kernels-trial/tools"
+          cd "$RUNNER_TEMP/forward/uor_last_hidden" && cat "$t/forward_test.rs" "$t/forward_hidden.rs" >> src/lib.rs
+          cd "$RUNNER_TEMP/forward/uor_next_token" && cat "$t/forward_test.rs" "$t/forward_next.rs" >> src/lib.rs
+          cd "$RUNNER_TEMP/forward/uor_last_hidden"
+          for n in 0 1 2; do QWEN_LAYERS=$n cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12; done
+          cd "$RUNNER_TEMP/forward/uor_next_token"
+          cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
+          exit 0
 
   real-e2e:
     # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style

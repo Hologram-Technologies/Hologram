@@ -20,7 +20,7 @@ mod rope_test {
                 let lo: Vec<i64> = (0..half).map(|_| next()).collect();
                 let hi: Vec<i64> = (0..half).map(|_| next()).collect();
                 for pos in [0, 1, 2, limit / 4, limit / 2, limit - 1] {
-                    let got = match run(list(&lo), list(&hi), pos, d as i64) { Ok(l) => vec(l), Err(_) => panic!("rope: run returned an error") };
+                    let got = match run(list(&lo), list(&hi), pos, d as i64, 19_779_055_341) { Ok(l) => vec(l), Err(_) => panic!("rope: run returned an error") };
                     assert_eq!(got.len(), d);
                     for j in 0..half {
                         let t = pos as f64 * 10000f64.powf(-2.0 * j as f64 / d as f64);

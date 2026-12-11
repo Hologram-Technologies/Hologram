@@ -1,0 +1,63 @@
+\begin{lexlean}{Model.ForwardProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Model.Forward}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: take_two,
+  parameters: [],
+  statement: ((Model.Forward::take 2 (cons (1 : Int) (cons (2 : Int) (cons (3 : Int) (nil Int))))) = (cons (1 : Int) (cons (2 : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: drop_two,
+  parameters: [],
+  statement: ((Model.Forward::drop 2 (cons (1 : Int) (cons (2 : Int) (cons (3 : Int) (nil Int))))) = (cons (3 : Int) (nil Int))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: heads_side_by_side,
+  parameters: [],
+  statement: ((Model.Forward::zipJoin (cons (cons (1 : Int) (nil Int)) (cons (cons (2 : Int) (nil Int)) (nil (List Int)))) (cons (cons (3 : Int) (nil Int)) (cons (cons (4 : Int) (nil Int)) (nil (List Int))))) = (cons (cons (1 : Int) (cons (3 : Int) (nil Int))) (cons (cons (2 : Int) (cons (4 : Int) (nil Int))) (nil (List Int))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_head_joins_nothing,
+  parameters: [],
+  statement: ((Model.Forward::zipJoin (nil (List Int)) (cons (cons (3 : Int) (nil Int)) (cons (cons (4 : Int) (nil Int)) (nil (List Int))))) = (cons (cons (3 : Int) (nil Int)) (cons (cons (4 : Int) (nil Int)) (nil (List Int))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_last_position,
+  parameters: [],
+  statement: ((Model.Forward::lastOf (cons (cons (1 : Int) (nil Int)) (cons (cons (2 : Int) (nil Int)) (cons (cons (3 : Int) (cons (4 : Int) (nil Int))) (nil (List Int)))))) = (cons (3 : Int) (cons (4 : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_of_the_largest_scores,
+  parameters: [],
+  statement: ((Model.Forward::pickOf (cons (3 : Int) (cons (prim negate (5 : Int) : Int) (cons (9 : Int) (cons (2 : Int) (cons (9 : Int) (nil Int))))))) = 2),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_norm_with_unit_gains,
+  parameters: [],
+  statement: ((Model.Forward::normed (cons (196608 : Int) (cons (prim negate (262144 : Int) : Int) (nil Int))) (cons (65536 : Int) (cons (65536 : Int) (nil Int))) (0 : Int)) = (cons (55611 : Int) (cons (prim negate (74148 : Int) : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

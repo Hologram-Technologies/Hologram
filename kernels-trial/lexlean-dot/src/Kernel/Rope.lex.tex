@@ -61,9 +61,9 @@ definition{
 
 definition{
   name: angle,
-  parameters: [position : Int, j : Int, d : Int],
+  parameters: [position : Int, j : Int, d : Int, spread : Int],
   result: Int,
-  body: (prim multiply position (expNegFine (Kernel.Norm::divide (prim multiply (19779055341 : Int) j : Int) d)) : Int),
+  body: (prim multiply position (expNegFine (Kernel.Norm::divide (prim multiply spread j : Int) d)) : Int),
   axioms: [propext],
   executable: true
 }
@@ -78,13 +78,13 @@ definition{
 
 definition{
   name: rotatedLow,
-  parameters: [lo : (List Int), hi : (List Int), position : Int, j : Int, d : Int],
+  parameters: [lo : (List Int), hi : (List Int), position : Int, j : Int, d : Int, spread : Int],
   result: (List Int),
   body: (match lo
     | List.nil => (nil Int)
     | List.cons a ra => (match hi
       | List.nil => (nil Int)
-      | List.cons b rb => (cons (Kernel.Norm::divide (Kernel.Softmax::minus (prim multiply a (cosineOfTurn (reduced (angle position j d))) : Int) (prim multiply b (sineOfTurn (reduced (angle position j d))) : Int)) (65536 : Int)) (rotatedLow ra rb position (Number.Scaled::plus j (1 : Int)) d)))),
+      | List.cons b rb => (cons (Kernel.Norm::divide (Kernel.Softmax::minus (prim multiply a (cosineOfTurn (reduced (angle position j d spread))) : Int) (prim multiply b (sineOfTurn (reduced (angle position j d spread))) : Int)) (65536 : Int)) (rotatedLow ra rb position (Number.Scaled::plus j (1 : Int)) d spread)))),
   recursive_argument: lo,
   axioms: [propext],
   executable: true
@@ -92,13 +92,13 @@ definition{
 
 definition{
   name: rotatedHigh,
-  parameters: [lo : (List Int), hi : (List Int), position : Int, j : Int, d : Int],
+  parameters: [lo : (List Int), hi : (List Int), position : Int, j : Int, d : Int, spread : Int],
   result: (List Int),
   body: (match lo
     | List.nil => (nil Int)
     | List.cons a ra => (match hi
       | List.nil => (nil Int)
-      | List.cons b rb => (cons (Kernel.Norm::divide (Number.Scaled::plus (prim multiply b (cosineOfTurn (reduced (angle position j d))) : Int) (prim multiply a (sineOfTurn (reduced (angle position j d))) : Int)) (65536 : Int)) (rotatedHigh ra rb position (Number.Scaled::plus j (1 : Int)) d)))),
+      | List.cons b rb => (cons (Kernel.Norm::divide (Number.Scaled::plus (prim multiply b (cosineOfTurn (reduced (angle position j d spread))) : Int) (prim multiply a (sineOfTurn (reduced (angle position j d spread))) : Int)) (65536 : Int)) (rotatedHigh ra rb position (Number.Scaled::plus j (1 : Int)) d spread)))),
   recursive_argument: lo,
   axioms: [propext],
   executable: true
@@ -117,9 +117,9 @@ definition{
 
 definition{
   name: rope,
-  parameters: [lo : (List Int), hi : (List Int), position : Int, d : Int],
+  parameters: [lo : (List Int), hi : (List Int), position : Int, d : Int, spread : Int],
   result: (List Int),
-  body: (joined (rotatedLow lo hi position (0 : Int) d) (rotatedHigh lo hi position (0 : Int) d)),
+  body: (joined (rotatedLow lo hi position (0 : Int) d spread) (rotatedHigh lo hi position (0 : Int) d spread)),
   axioms: [propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
