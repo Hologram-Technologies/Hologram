@@ -25,7 +25,7 @@ export const RESOURCE = Object.freeze({
   // The agent surface (docs/CURSOR-PARITY.md 1.5 to 1.9): the IDE draws chat, inline edit, Tab and the diff review;
   // the holospace's agent session decides and does the work. No key, grant or reveal crosses this channel.
   "ai.chat": "ai", "ai.edit": "ai", "ai.complete": "ai", "ai.next": "ai", "ai.docs": "ai", "ai.diff": "ai", "ai.checkpoints": "ai", "ai.restore": "ai", "ai.promote": "ai", "ai.undoPromote": "ai", "ai.snapshotLive": "ai",
-  "ai.run": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.models": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai", "ai.helpers": "ai", "ai.learn": "ai", "ai.adopt": "ai", "ai.skills": "ai",
+  "ai.run": "ai", "ai.call": "ai", "ai.review": "ai", "ai.hunk": "ai", "ai.file": "ai", "ai.ghost": "ai", "ai.read": "ai", "ai.transcript": "ai", "ai.checkpoint": "ai", "ai.consent": "ai", "ai.trust": "ai", "ai.models": "ai", "ai.check": "ai", "ai.settings": "ai", "ai.stop": "ai", "ai.fork": "ai", "ai.forget": "ai", "ai.extensions": "ai", "ai.projection": "ai", "ai.trustProject": "ai", "ai.helpers": "ai", "ai.learn": "ai", "ai.adopt": "ai", "ai.skills": "ai",
   // Agents on the person's other devices (3.1, 3.9; agent-inbox.mjs): what arrived, sending a task, and the person's
   // run, keep or resume of something listed. Each is decided inside by the delegate word.
   "ai.inbox": "ai", "ai.delegate": "ai", "ai.inboxRun": "ai", "ai.inboxKeep": "ai", "ai.inboxResume": "ai",
@@ -194,6 +194,12 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const onContext = (c) => tell({ kind: "context", used: num(c?.used), window: num(c?.window), compacted: num(c?.compacted), parts: Object.fromEntries(["rules", "files", "tools", "pinned", "turns", "results", "summaries", "total"].map((k) => [k, num(c?.parts?.[k])])) });
       const run = (boundary = null) => ai.run(String(o.goal ?? ""), { files: Array.isArray(o.files) ? o.files.map(String) : [], context, mode: String(o.mode ?? "agent"), onEvent, onCalls, onContext, ...chatOf(o), ...useOf(o), ...modelOf(o), ...(stream !== null ? { ask } : {}), ...(boundary ? { boundary } : {}) });
       return said(o.steer === "queue" || o.steer === "now" ? steered(ai, String(o.goal ?? ""), o.steer, run) : run());
+    }
+    // One tool call the person named (a slash command, a button, exact words): the session's direct path, judged by
+    // the tool word with no model; an ask waits for the person as a run's does.
+    if (call === "ai.call") {
+      if (typeof ai.direct !== "function") refuse("ide.refused", "this session takes no direct calls");
+      return ai.direct({ tool: String(o.tool ?? ""), input: o.input && typeof o.input === "object" && !Array.isArray(o.input) ? o.input : {} }, { mode: String(o.mode ?? "agent"), ask });
     }
     if (call === "ai.consent") { const w = waitingOf(ai); const resolve = w.get(o.stream); w.delete(o.stream); resolve?.(new Set(Array.isArray(o.ids) ? o.ids.map(String) : [])); return Boolean(resolve); }
     if (call === "ai.trust") return ai.trust();

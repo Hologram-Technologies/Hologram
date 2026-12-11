@@ -64,7 +64,7 @@ theorems = ["HolospaceContextProofs.contextInv001Holds", "HolospaceContextProofs
 id = "HK-27"
 level = "build"
 suite = "holospace"
-statement = "A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, a tainted session reaches the network only with the person's yes, and control (class 4: typing, keys and pointing in a machine) only when the grant gives it on its own"
+statement = "A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, a tainted session reaches the network only with the person's yes or when the person lets the caller act without asking, and control (class 4: typing, keys and pointing in a machine) only when the grant gives it on its own"
 theorems = ["HolospaceToolProofs.toolInv001Holds", "HolospaceToolProofs.toolInv002Holds", "HolospaceToolProofs.toolInv003Holds", "HolospaceToolProofs.toolInv004Holds", "HolospaceToolProofs.toolInv005Holds", "HolospaceToolProofs.toolInv006Holds", "HolospaceToolProofs.toolInv007Holds", "HolospaceToolProofs.toolInv008Holds", "HolospaceToolProofs.toolInv009Holds", "HolospaceToolProofs.toolInv010Holds", "HolospaceToolProofs.toolInv011Holds", "HolospaceToolProofs.toolInv012Holds", "HolospaceToolProofs.toolInv013Holds", "HolospaceToolProofs.toolInv014Holds"]
 
 [[id]]
@@ -120,8 +120,8 @@ theorems = ["HolospaceInstructProofs.instructInv001Holds", "HolospaceInstructPro
 id = "HK-30"
 level = "build"
 suite = "holospace"
-statement = "An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, or in auto mode when it stays off the network; never on the network after untrusted content without the person's yes; otherwise it waits for the person"
-theorems = ["HolospaceExecProofs.execInv001Holds", "HolospaceExecProofs.execInv002Holds", "HolospaceExecProofs.execInv003Holds", "HolospaceExecProofs.execInv004Holds", "HolospaceExecProofs.execInv005Holds", "HolospaceExecProofs.execInv006Holds", "HolospaceExecProofs.execInv007Holds"]
+statement = "An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, when an agent paired at Own acts (untrusted content or not), or in auto mode when it stays off the network; otherwise never on the network after untrusted content without the person's yes; otherwise it waits for the person"
+theorems = ["HolospaceExecProofs.execInv001Holds", "HolospaceExecProofs.execInv002Holds", "HolospaceExecProofs.execInv003Holds", "HolospaceExecProofs.execInv004Holds", "HolospaceExecProofs.execInv005Holds", "HolospaceExecProofs.execInv006Holds", "HolospaceExecProofs.execInv007Holds", "HolospaceExecProofs.execInv008Holds", "HolospaceExecProofs.execInv009Holds", "HolospaceExecProofs.execInv010Holds", "HolospaceExecProofs.execInv011Holds", "HolospaceExecProofs.execInv012Holds", "HolospaceExecProofs.execInv013Holds", "HolospaceExecProofs.execInv014Holds"]
 
 [[id]]
 id = "HK-31"

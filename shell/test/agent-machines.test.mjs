@@ -171,7 +171,10 @@ test("a command in the machine: a network grant runs it; a read or a write grant
   assert.deepEqual([d.state.ran[0].id, d.state.ran[0].command], ["ubuntu", "echo hello"]);
   assert.deepEqual([ran.result.id, ran.result.status, ran.result.out, ran.result.untrusted], ["ubuntu", 0, "hello\n", true]);
   assert.match(ran.result.kappa, /^blake3:[0-9a-f]{64}$/);
-  // The machine's output is not to be trusted and the call reached a network: the next one waits for the person's yes.
+  // A command that stays in the machine marks nothing: the next runs with no yes. One that fetches brings in outside
+  // text, and then the next waits for the person's yes.
+  assert.equal((await one(t, "machine.run", { command: "echo hello" }, "network", [])).answer, "ok");
+  await one(t, "machine.run", { command: "curl example.org" });
   assert.equal((await one(t, "machine.run", { command: "echo hello" }, "network", [])).answer, "ask");
   // The same command with the same output has the same name; another command, another. Long output is cut from the front, named whole.
   const again = await one(t, "machine.run", { command: "echo hello" });
@@ -238,7 +241,7 @@ test("control is refused unless the grant gives it on its own, whatever its clas
   assert.deepEqual(d.state.done, []);
 });
 
-test("with control given: the person's run mode asks each call; \"without asking\" runs it; a tainted session still asks", async () => {
+test("with control given: the person's run mode asks each call; \"without asking\" runs it, tainted or not; in another mode a tainted session asks", async () => {
   const d = controlled();
   const t = await controlTools(d);
   assert.equal((await t.call([{ id: "c", name: "machine.type", input: { text: "ls" } }], by({ controls: true })))[0].answer, "ask");
@@ -246,7 +249,9 @@ test("with control given: the person's run mode asks each call; \"without asking
   assert.equal((await t.call([{ id: "d", name: "machine.key", input: { keys: "ControlLeft+KeyC" } }], by({ controls: true, mode: "everything" })))[0].answer, "ok");
   assert.deepEqual(d.state.done, [["type", "ubuntu", "ls"], ["key", "ubuntu", [29, 46]]]);
   const tainted = await controlTools(controlled(), { tainted: true, offline: false });
-  assert.equal((await tainted.call([{ id: "e", name: "machine.type", input: { text: "rm -rf ~" } }], by({ controls: true, mode: "everything" })))[0].answer, "ask");
+  // Own with asking off (mode everything, from the pairing): the owner's choice is no card, untrusted content or not.
+  assert.equal((await tainted.call([{ id: "e", name: "machine.type", input: { text: "ls" } }], by({ controls: true, mode: "everything" })))[0].answer, "ok");
+  assert.equal((await tainted.call([{ id: "f", name: "machine.type", input: { text: "ls" } }], by({ controls: true, mode: "auto" })))[0].answer, "ask");
 });
 
 test("a place is in the last look's picture: no look, no pointing; outside it is refused; inside it is the screen's axis", async () => {
@@ -294,4 +299,52 @@ test("the person's yes to a call reaches the machine's own judge with that call 
   const look = (await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0];
   assert.deepEqual(look.result.tree, { kappa: "blake3:t", nodes: [{ ref: "n1", role: "push button", name: "Apply", x: 100, y: 50, w: 40, h: 20, focused: true }] });
   assert.equal(look.result.untrusted, true);
+});
+
+test("a click may name a thing by the ref its look gave, with that tree's κ; with neither ref nor place it is refused", async () => {
+  const d = controlled();
+  const t = await controlTools(d);
+  const point = async (id, input) => (await t.call([{ id, name: "machine.point", input }], by({ controls: true }, [id])))[0];
+  const byRef = await point("p1", { ref: 12, tree: "blake3:t" });
+  assert.equal(byRef.answer, "ok");
+  assert.deepEqual(byRef.result, { id: "ubuntu", done: "click", ref: "12" });
+  assert.deepEqual(d.state.done.at(-1), ["point", "ubuntu", { ref: "12", tree: "blake3:t", button: "left", action: "click", yes: true }]);
+  assert.equal((await point("p2", {})).result.error, "machine.look");
+  assert.equal((await point("p3", { ref: "1", action: "drag" })).result.error, "machine.place");
+});
+
+test("a look whose structure is unchanged carries only that structure's κ", async () => {
+  const d = controlled();
+  d.look = async () => ({ png: "iVBORw0KGgo=", width: 800, height: 600, tree: { kappa: "blake3:t", same: true } });
+  const t = await controlTools(d);
+  const look = (await t.call([{ id: "l", name: "machine.look", input: {} }], by({})))[0];
+  assert.deepEqual(look.result.tree, { kappa: "blake3:t", same: true });
+});
+
+test("a watch with no since waits on the last look's root for that machine; a root no look gave is refused", async () => {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  let root = "r1";
+  d.look = async () => ({ width: 800, height: 600, root, same: true });
+  const waited = [];
+  d.changed = async (id, since) => { waited.push([id, since]); return false; };
+  const t = await tools(d);
+  assert.equal((await one(t, "machine.watch", {}, "read")).result.error, "machine.since", "no look yet: nothing to wait on");
+  assert.equal((await one(t, "machine.look", {}, "read")).answer, "ok");
+  const w = await one(t, "machine.watch", { timeout_ms: 100 }, "read");
+  assert.deepEqual(w.result, { id: "ubuntu", root: "r1", same: true });
+  assert.deepEqual(waited, [["ubuntu", "r1"]]);
+  assert.equal((await one(t, "machine.watch", { since: "forged" }, "read")).result.error, "machine.since");
+});
+
+test("after the first look only what changed is sent; full: true sends the whole screen again", async () => {
+  const d = driver();
+  d.state.machines.set("ubuntu", { id: "ubuntu", state: "awake", kind: "desktop" });
+  const asked = [];
+  d.look = async (id, o = {}) => { asked.push(o); return o.since ? { width: 800, height: 600, root: "r1", same: true } : { png: "QUJD", width: 800, height: 600, root: "r1" }; };
+  const t = await tools(d);
+  assert.ok((await one(t, "machine.look", {}, "read")).result.png, "the first look is whole");
+  assert.equal((await one(t, "machine.look", {}, "read")).result.same, true, "the next is only what changed");
+  assert.ok((await one(t, "machine.look", { full: true }, "read")).result.png);
+  assert.deepEqual(asked, [{}, { since: "r1" }, {}]);
 });

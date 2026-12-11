@@ -17,6 +17,7 @@ import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surfac
 import { reachOf } from "./agent-plugins.mjs";
 import { applies, rewriteText, stepsWith } from "./skill.mjs";
 import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
+import { fetches } from "./agent-always.mjs";
 import { fleetKernel } from "./fleet.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
@@ -302,6 +303,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   };
   // yes: the person said yes to this very call (its id in caller.consent); a machine's own judge may let an act it
   // would ask about go then, never one it refuses.
+  // The exec word's consent for a call: the person's yes to it just now; else a kind of call they always allow for this
+  // pairing (caller.standing, the ids a rule of theirs covers); else none. The word decides what a standing yes may do.
+  const standingOf = (caller, c) => (caller.consent?.has?.(c.id) ? "fresh" : caller.standing?.has?.(c.id) ? "standing" : "none");
+
   async function runOne(name, input, yes = false) {
     const own = pluginTools.get(name);
     if (own) {
@@ -443,7 +448,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
         effect: EFFECTS.includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
-        consent: caller.consent?.has?.(c.id) ? "fresh" : "none", controls: caller.controls === true ? "yes" : "no",
+        // Own with asking off (the pairing runs everything): untrusted content read earlier does not bring back the card.
+        consent: caller.consent?.has?.(c.id) ? "fresh" : caller.mode === "everything" ? "own" : "none", controls: caller.controls === true ? "yes" : "no",
       }];
     });
     const answers = await askAll(kernels, facts);
@@ -465,15 +471,17 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         continue;
       }
       // Control in a machine is, like a command, the exec word's too: it acts inside the machine, which has a network.
-      const mode = ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
+      // An outside agent paired at Own with asking off carries mode everything (agent-mcp.mjs grantOf): to the exec word
+      // that is own, which untrusted content does not stop; the person's own Run everything still asks after it.
+      const mode = caller.mode === "everything" ? "own" : ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
       if (answers[i] === "ok" && effectOf(c.name) === "control") {
-        const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+        const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];
@@ -519,7 +527,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         if (repaired) { result = repaired; out.push(...sub); }
       }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")))) await taintBy("remote");
+      // What may bring in outside text marks the session: a network tool, a project command that fetches, and a command
+      // in a Linux machine only when it fetches (agent-always.mjs fetches), never echo, ls or a click.
+      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")));
+      if (brought) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer, result, label });
     }
     return out;

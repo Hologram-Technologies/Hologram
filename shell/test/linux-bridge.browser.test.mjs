@@ -67,14 +67,12 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
     const browser = await playwright[name].launch();
     try {
       await new Promise((ok, no) => { const t = setTimeout(() => no(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); ok(); } }; child.stderr.on("data", check); check(); });
-      const fp = /key ([0-9a-f]{64})/.exec(err)[1];
+      const fp = /whole: ([0-9a-f]{64})/.exec(err)[1];
       const page = await browser.newPage();
       const violations = [];
       page.on("console", (m) => { if (/trusted|content security policy|refused to/i.test(m.text()) && !/unknown directive/i.test(m.text())) violations.push(m.text()); });
       await page.goto(`${origin}/linux-test.html`);
       await open(page, port);
-      // Paired, the card folds to a mark in the corner: Disconnect is behind it.
-      const end = async () => { if (!(await page.isVisible("#linux-agent-end"))) await page.click("#linux-agent-pill"); await page.click("#linux-agent-end"); };
       const says = (re) => page.waitForFunction((source) => new RegExp(source).test(document.getElementById("linux-agent").textContent), re.source, { timeout: 20_000 })
         .catch(async (error) => { throw new Error(`${error.message}; the card says: ${JSON.stringify(await page.textContent("#linux-agent"))}; the bridge said: ${err.slice(-300)}`); });
       assert.equal(await page.isVisible("#linux-agent"), false);
@@ -90,15 +88,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       // To see: the machine and its screen, the machine's tools only, and no command.
       await page.click("#linux-agent-read");
       await says(/may see your Linux machine\./);
-      // Folded: two words in the corner, the full sentence one click away, and nothing else of the card on screen.
-      assert.equal(await page.textContent("#linux-agent-pill"), "Agent sees Linux");
-      assert.equal(await page.isVisible(".linux-agent-more"), false);
-      await page.click("#linux-agent-pill");
-      assert.equal(await page.isVisible("#linux-agent-end"), true);
-      assert.equal(await page.getAttribute("#linux-agent-pill", "aria-expanded"), "true");
-      await page.click("#linux-agent-pill");
-      assert.equal(await page.isVisible(".linux-agent-more"), false);
-      assert.deepEqual((await answered(2)).result.tools.map((t) => t.name).sort(), ["machine_list", "machine_look", "machine_run"]);
+      assert.deepEqual((await answered(2)).result.tools.map((t) => t.name).sort(), ["machine_key", "machine_list", "machine_look", "machine_point", "machine_run", "machine_type", "machine_watch"]);
       assert.deepEqual(JSON.parse((await call(tool(3, "machine_list"))).result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
       const look = JSON.parse((await call(tool(4, "machine_look"))).result.content[0].text);
       assert.deepEqual([look.width, look.height, look.png.startsWith("iVBOR"), /^blake3:[0-9a-f]{64}$/.test(look.kappa)], [64, 40, true, true]);
@@ -107,7 +97,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       assert.deepEqual(await page.evaluate(() => globalThis.ran), []);
 
       // To run: each command is the person's press on the page's own card; a refusal runs nothing.
-      await end();
+      await page.click("#linux-agent-end");
       await page.click("#linux-agent-btn");
       await page.waitForSelector("#linux-agent-fingerprint");
       await page.click("#linux-agent-run");
@@ -134,33 +124,6 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       const runMs = performance.now() - began;
       assert.deepEqual(await page.evaluate(() => globalThis.ran.slice(1)), Array.from({ length: RUNS }, (_, k) => `echo ${k}`), "each ran once, in order");
       console.log(`# ${name}: ${READS} reads at once ${readMs.toFixed(0)} ms (${(readMs / READS).toFixed(2)} ms each); ${RUNS} commands, each pressed, ${runMs.toFixed(0)} ms (${(runMs / RUNS).toFixed(1)} ms each)`);
-
-      // Without asking: the person's own choice at pairing. A command runs with no card, the card says what ran, and
-      // ending the pairing ends the choice: the next pairing asks again.
-      await end();
-      await page.click("#linux-agent-btn");
-      await page.waitForSelector("#linux-agent-fingerprint");
-      await page.click("#linux-agent-free");
-      await says(/without asking you/);
-      await page.evaluate(() => { globalThis.ran.length = 0; });
-      assert.equal((await call(tool(3000, "machine_run", { command: "echo free" }))).result.isError, false);
-      assert.equal(await page.isVisible("#linux-agent-call"), false, "no card was put up");
-      await page.waitForFunction(() => document.getElementById("linux-agent-pill")?.textContent === "Agent has full access1", null, { timeout: 20_000 });
-      assert.match(await page.getAttribute("#linux-agent-pill", "title"), /It has run 1; the last: echo free/, "the mark counts what ran, and says it in full");
-      await page.click("#linux-agent-pill");
-      assert.equal(await page.textContent(".linux-agent-more code"), "echo free", "unfolded, it shows what ran last");
-      assert.deepEqual(await page.evaluate(() => globalThis.ran), ["echo free"]);
-      assert.equal((await call(tool(3001, "read_file", { path: "a" }))).result.isError, true, "still no tool but the machine's");
-      await end();
-      await page.click("#linux-agent-btn");
-      await page.waitForSelector("#linux-agent-fingerprint");
-      await page.click("#linux-agent-run");
-      await says(/each time you say yes/);
-      send(tool(3002, "machine_run", { command: "echo asked" }));
-      await page.waitForSelector("#linux-agent-call");
-      await page.click("#linux-agent-no");
-      assert.equal((await answered(3002)).result.isError, true);
-      assert.deepEqual(await page.evaluate(() => globalThis.ran), ["echo free"]);
       assert.deepEqual(violations, [], "nothing the page's policy refuses was asked for");
     } finally { await browser.close(); child.kill(); await rm(dir, { recursive: true, force: true }).catch(() => {}); }
   });

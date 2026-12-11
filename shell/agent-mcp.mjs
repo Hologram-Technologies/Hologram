@@ -3,7 +3,7 @@
 // An external agent (Claude Code, any MCP client) speaks MCP over stdio to holospace-mcp-bridge, a small program the
 // person runs on their own machine (mcp-bridge/). The tab connects out to it over a WebSocket on loopback (a browser
 // cannot listen), so nothing of Holospace's own is a server. Pairing is the person's: the bridge sends its public key,
-// the shell shows its full fingerprint, and only the person's yes (`approve`) makes a pairing, with the effect class it
+// the shell shows its fingerprint (the first 16 hex characters in fours, the whole on Show all), and only the person's yes (`approve`) makes a pairing, with the effect class it
 // allows. Every call after is a frame signed by the paired key, with a fresh nonce and a time within the window; the
 // bridge word decides whether it is admitted, then the tool word whether the tool runs. Every answer is signed by the
 // tab's key, which the bridge pins. Anything the kernel cannot be asked about is refused (fail closed).
@@ -11,6 +11,7 @@ import { ask } from "./agent-kernel.mjs";
 import { NONCE, WINDOW_MS, b64, fingerprint, importPublic, nonce, rawPublic, sign, unb64, verify } from "./mcp-frame.mjs";
 import { mcpToolList } from "./agent-tools.mjs";
 import { labelOf } from "./store.mjs";
+import { covered, rulesFor, withRules } from "./agent-always.mjs";
 
 const dec = new TextDecoder();
 
@@ -25,7 +26,10 @@ const dec = new TextDecoder();
  * `arrive` (agent-account.mjs `arrival`) decides a key that shows an account; without it every key is the person's to pair.
  * `confirm(fp, { tool, args })` asks the person about one call the tool word answered `ask` (a call that reaches a
  * network after the session read what it cannot trust, say): true is their yes to that call alone, and it is then
- * put to the word again as consented. Without `confirm` such a call is answered `ask`, as before, and does not run.
+ * put to the word again as consented. It is also told `always`, the rules "Always allow" would keep (agent-always.mjs),
+ * or `once: true` when the call may only ever be allowed once; { ok: true, always: true } keeps those rules on the
+ * pairing (`rules`), and a later call they cover is put to the words with a standing yes instead of asking. Without
+ * `confirm` such a call is answered `ask`, as before, and does not run.
  * Gives { attach(socket) } for a socket-like { send(text), addEventListener("message") , close() }.
  */
 /** What a pairing adds to the caller: control in a machine, and "without asking" as the run mode for its calls. */
@@ -101,17 +105,26 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
           await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec.decode(bytes)])) } : null });
           return;
         }
-        const [out] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
-          granted: true, live: current.live, signed: true, bound: true,
-          scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(), ...grantOf(current),
-        });
-        let answered = out;
-        if (out.answer === "ask" && confirm && await confirm(paired.fp, { tool: body.tool, args: body.args }) === true) {
-          // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
-          [answered] = await tools.call([{ id: String(body.id), name: body.tool, input: body.args }], {
-            granted: true, live: current.live, signed: true, bound: true,
-            scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set([String(body.id)]), ...grantOf(current),
-          });
+        const id = String(body.id);
+        const call = [{ id, name: body.tool, input: body.args }];
+        const as = (extra) => ({ granted: true, live: current.live, signed: true, bound: true, scope: current.scope === "all" ? "all" : new Set(current.scope), allowed: current.allowed, consent: new Set(), ...grantOf(current), ...extra });
+        // An ask is the tool word's or exec word's (answer ask), or the machine's own judge's (its result says ask; once
+        // when it may only ever be allowed once: a command as another user, or a shell given fetched text).
+        const asks = (r) => r.answer === "ask" || r.result?.answer === "ask";
+        const onceOnly = (r) => r.result?.once === true;
+        let [answered] = await tools.call(call, as({}));
+        // A kind of call the person always allows for this pairing: put again with that standing yes, which the words
+        // weigh (it never carries a session that read untrusted content to the network).
+        if (asks(answered) && !onceOnly(answered) && covered(current.rules, body.tool, body.args)) [answered] = await tools.call(call, as({ standing: new Set([id]) }));
+        if (asks(answered) && confirm) {
+          const rules = onceOnly(answered) ? null : rulesFor(body.tool, body.args);
+          const said = await confirm(paired.fp, { tool: body.tool, args: body.args, ...(rules ? { always: rules } : { once: true }) });
+          if (said === true || said?.ok === true) {
+            // "Always allow" keeps the rules it was shown on this pairing, beside its grant, before the call is put again.
+            if (said?.always === true && rules) await pairings.set(paired.fp, { ...current, rules: withRules(current.rules, rules) });
+            // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
+            [answered] = await tools.call(call, as({ consent: new Set([id]) }));
+          }
         }
         await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
       } catch (error) {
