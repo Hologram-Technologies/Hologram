@@ -14,6 +14,11 @@ on:
   pull_request:
     paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
   workflow_dispatch:
+    inputs:
+      phones:
+        description: "Real phones in Firebase Test Lab, by Test Lab's ids (empty: none), e.g. model=shiba,version=34 model=oriole,version=33"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -191,6 +196,119 @@ jobs:
             desktop-tauri/src-tauri/gen/android/**/build.gradle.kts
             desktop-tauri/src-tauri/gen/android/**/tauri.properties
           if-no-files-found: error
+      # Real phones (Firebase Test Lab), only when asked by hand: a probe build of the same app. No debugger reaches a
+      # phone there, so agents.html also loads the probe's questions as a page script (phone-probe.mjs --emit-page),
+      # which writes each answer to the phone's log. The script is added to the shell on this runner before its release
+      # is made, so the probe build has its own manifest and the core serves it as it serves any release file; nothing
+      # of it is committed, and the APK above is built before it and kept apart.
+      - name: A probe build for real phones
+        if: inputs.phones != ''
+        run: |
+          cd ../../shell
+          node ../desktop-tauri/phone-probe.mjs --emit-page phone-probe-page.js
+          sed -i 's|<script type="module" src="./agents-start.mjs"></script>|<script src="./phone-probe-page.js"></script>\n&|' agents.html
+          sed -i 's|const HOME_PAGE = \["agents.html", |const HOME_PAGE = ["agents.html", "phone-probe-page.js", |' precache.mjs
+          grep -q 'src="./phone-probe-page.js"' agents.html && grep -q '"phone-probe-page.js"' precache.mjs
+          node precache.mjs
+          cd ../desktop-tauri/src-tauri
+          node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --ci
+          mkdir -p ../../probe-apk
+          cp "$(find gen/android/app/build/outputs/apk -name '*.apk' | head -1)" ../../probe-apk/hologram-probe.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.phones != ''
+        with:
+          name: hologram-android-probe
+          path: probe-apk/hologram-probe.apk
+          if-no-files-found: error
+
+  # The probe build above on real phones in Firebase Test Lab, only when asked by hand (the `phones` input). Test Lab's
+  # robot starts the app and moves through it; the page has written its answers to the phone's log by then, and
+  # phone-probe.mjs --logcat reads them back into the same table as the emulators'. Signing in to Google Cloud is keyless:
+  # GitHub's own token for this run, exchanged through workload identity federation, so the repository keeps no key.
+  # The project, its provider, the service account and the results bucket are repository variables, set by the owner
+  # once (desktop-tauri/README.md, "Real phones").
+  android-phones:
+    name: android, the app on real phones (Firebase Test Lab)
+    if: inputs.phones != ''
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT: ${{ vars.HOLOGRAM_TESTLAB_PROJECT }}
+      PROVIDER: ${{ vars.HOLOGRAM_TESTLAB_PROVIDER }}
+      ACCOUNT: ${{ vars.HOLOGRAM_TESTLAB_ACCOUNT }}
+      BUCKET: ${{ vars.HOLOGRAM_TESTLAB_BUCKET }}
+      PHONES: ${{ inputs.phones }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-android-probe
+          path: probe-apk
+      - name: Test Lab is set up
+        run: |
+          missing=
+          for name in PROJECT PROVIDER ACCOUNT BUCKET; do
+            if [ -z "${!name}" ]; then echo "::error::the repository variable HOLOGRAM_TESTLAB_$name is not set (desktop-tauri/README.md, Real phones)"; missing=1; fi
+          done
+          [ -z "$missing" ]
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ env.PROJECT }}
+          workload_identity_provider: ${{ env.PROVIDER }}
+          service_account: ${{ env.ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: The real phones Test Lab offers now
+        run: |
+          {
+            echo "### Firebase Test Lab: physical phones on offer"
+            echo
+            echo '```'
+            gcloud firebase test android models list --filter="form=PHYSICAL" --format="table(id,name,supportedVersionIds.list())"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run on each phone, read its log
+        run: |
+          dir="hologram-probe/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          devices=()
+          for phone in $PHONES; do devices+=(--device "$phone"); done
+          # The robot's own verdict is not the answer (a crash it records is seen in the log too); the logs are read
+          # whatever it says.
+          ran=0
+          gcloud firebase test android run --type robo --app probe-apk/hologram-probe.apk "${devices[@]}" \
+            --timeout 5m --results-bucket "$BUCKET" --results-dir "$dir" --no-record-video || ran=$?
+          echo "Test Lab's robot finished with exit $ran" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p results
+          gcloud storage cp -r "gs://$BUCKET/$dir/*" results/
+          logs=$(find results -name logcat -type f)
+          if [ -z "$logs" ]; then echo "::error::Test Lab returned no phone's log"; exit 1; fi
+          failed=0
+          for log in $logs; do
+            phone=$(basename "$(dirname "$log")")
+            node desktop-tauri/phone-probe.mjs --logcat "$log" --device "$phone" --apk probe-apk/hologram-probe.apk --out "phones/$phone" || failed=1
+            cat "phones/$phone/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: hologram-probe-real-phones
+          path: |
+            phones
+            results/**/logcat
+          if-no-files-found: warn
 
   # The debug APK above, run: an x86_64 Android emulator on this runner's KVM boots a pinned system image, adb installs
   # the APK and starts it, and phone-probe.mjs asks the page the app opened, through the debug webview's DevTools
