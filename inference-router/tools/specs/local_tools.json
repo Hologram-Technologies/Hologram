@@ -1,0 +1,89 @@
+{
+ "about": "The rows of the LocalTools model, for pages that list them. Default addresses as each program's own documents give them, read 2026-12-11; a person may have changed theirs.",
+ "tools": [
+  {
+   "name": "Ollama",
+   "port": 11434,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "LM Studio",
+   "port": 1234,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "llama.cpp",
+   "port": 8080,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "Jan",
+   "port": 1337,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "GPT4All",
+   "port": 4891,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "vLLM",
+   "port": 8000,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "text-generation-webui",
+   "port": 5000,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "KoboldCpp",
+   "port": 5001,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "Lemonade",
+   "port": 13305,
+   "base": "/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "Docker Model Runner",
+   "port": 12434,
+   "base": "/engines/v1",
+   "stays": "device",
+   "speaks": "chat"
+  },
+  {
+   "name": "EXO",
+   "port": 52415,
+   "base": "/v1",
+   "stays": "own",
+   "speaks": "chat"
+  },
+  {
+   "name": "Mesh LLM",
+   "port": 9337,
+   "base": "/v1",
+   "stays": "shared",
+   "speaks": "chat"
+  }
+ ]
+}

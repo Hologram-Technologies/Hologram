@@ -1,0 +1,100 @@
+\begin{lexlean}{Surface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{TokenRecord}
+\importmodule{Wire}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: known0,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: (((prim equal (TokenRecord::sliceOr path 0 9) 0x2f6163746976697479 : Bool) && (((Foundation.Bytes::byteLength path) =? 9) || ((TokenRecord::natAt path 9) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 10) 0x2f616e616c7974696373 : Bool) && (((Foundation.Bytes::byteLength path) =? 10) || ((TokenRecord::natAt path 10) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 4) 0x2f617069 : Bool) && (((Foundation.Bytes::byteLength path) =? 4) || ((TokenRecord::natAt path 4) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 6) 0x2f617564696f : Bool) && (((Foundation.Bytes::byteLength path) =? 6) || ((TokenRecord::natAt path 6) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 5) 0x2f61757468 : Bool) && (((Foundation.Bytes::byteLength path) =? 5) || ((TokenRecord::natAt path 5) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 8) 0x2f62617463686573 : Bool) && (((Foundation.Bytes::byteLength path) =? 8) || ((TokenRecord::natAt path 8) =? 47))) || ((prim equal (TokenRecord::sliceOr path 0 11) 0x2f62656e63686d61726b73 : Bool) && (((Foundation.Bytes::byteLength path) =? 11) || ((TokenRecord::natAt path 11) =? 47))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: known1,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: (((prim equal (TokenRecord::sliceOr path 0 5) 0x2f62796f6b : Bool) && (((Foundation.Bytes::byteLength path) =? 5) || ((TokenRecord::natAt path 5) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 5) 0x2f63686174 : Bool) && (((Foundation.Bytes::byteLength path) =? 5) || ((TokenRecord::natAt path 5) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 16) 0x2f636c617373696669636174696f6e73 : Bool) && (((Foundation.Bytes::byteLength path) =? 16) || ((TokenRecord::natAt path 16) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 11) 0x2f636f6e7461696e657273 : Bool) && (((Foundation.Bytes::byteLength path) =? 11) || ((TokenRecord::natAt path 11) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 8) 0x2f63726564697473 : Bool) && (((Foundation.Bytes::byteLength path) =? 8) || ((TokenRecord::natAt path 8) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 9) 0x2f6461746173657473 : Bool) && (((Foundation.Bytes::byteLength path) =? 9) || ((TokenRecord::natAt path 9) =? 47))) || ((prim equal (TokenRecord::sliceOr path 0 10) 0x2f6465636973696f6e73 : Bool) && (((Foundation.Bytes::byteLength path) =? 10) || ((TokenRecord::natAt path 10) =? 47))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: known2,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: (((prim equal (TokenRecord::sliceOr path 0 11) 0x2f656d62656464696e6773 : Bool) && (((Foundation.Bytes::byteLength path) =? 11) || ((TokenRecord::natAt path 11) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 10) 0x2f656e64706f696e7473 : Bool) && (((Foundation.Bytes::byteLength path) =? 10) || ((TokenRecord::natAt path 10) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 15) 0x2f65787465726e616c2d7573657273 : Bool) && (((Foundation.Bytes::byteLength path) =? 15) || ((TokenRecord::natAt path 15) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 6) 0x2f66696c6573 : Bool) && (((Foundation.Bytes::byteLength path) =? 6) || ((TokenRecord::natAt path 6) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 11) 0x2f67656e65726174696f6e : Bool) && (((Foundation.Bytes::byteLength path) =? 11) || ((TokenRecord::natAt path 11) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 11) 0x2f67756172647261696c73 : Bool) && (((Foundation.Bytes::byteLength path) =? 11) || ((TokenRecord::natAt path 11) =? 47))) || ((prim equal (TokenRecord::sliceOr path 0 7) 0x2f696d61676573 : Bool) && (((Foundation.Bytes::byteLength path) =? 7) || ((TokenRecord::natAt path 7) =? 47))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: known3,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: (((prim equal (TokenRecord::sliceOr path 0 4) 0x2f6b6579 : Bool) && (((Foundation.Bytes::byteLength path) =? 4) || ((TokenRecord::natAt path 4) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 5) 0x2f6b657973 : Bool) && (((Foundation.Bytes::byteLength path) =? 5) || ((TokenRecord::natAt path 5) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 9) 0x2f6d65737361676573 : Bool) && (((Foundation.Bytes::byteLength path) =? 9) || ((TokenRecord::natAt path 9) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 6) 0x2f6d6f64656c : Bool) && (((Foundation.Bytes::byteLength path) =? 6) || ((TokenRecord::natAt path 6) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 7) 0x2f6d6f64656c73 : Bool) && (((Foundation.Bytes::byteLength path) =? 7) || ((TokenRecord::natAt path 7) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 6) 0x2f6f61757468 : Bool) && (((Foundation.Bytes::byteLength path) =? 6) || ((TokenRecord::natAt path 6) =? 47))) || ((prim equal (TokenRecord::sliceOr path 0 14) 0x2f6f62736572766162696c697479 : Bool) && (((Foundation.Bytes::byteLength path) =? 14) || ((TokenRecord::natAt path 14) =? 47))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: known4,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: (((prim equal (TokenRecord::sliceOr path 0 13) 0x2f6f7267616e697a6174696f6e : Bool) && (((Foundation.Bytes::byteLength path) =? 13) || ((TokenRecord::natAt path 13) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 8) 0x2f70726573657473 : Bool) && (((Foundation.Bytes::byteLength path) =? 8) || ((TokenRecord::natAt path 8) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 18) 0x2f707269766174652d656e64706f696e7473 : Bool) && (((Foundation.Bytes::byteLength path) =? 18) || ((TokenRecord::natAt path 18) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 18) 0x2f707269766174652d70726f766964657273 : Bool) && (((Foundation.Bytes::byteLength path) =? 18) || ((TokenRecord::natAt path 18) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 10) 0x2f70726f766964657273 : Bool) && (((Foundation.Bytes::byteLength path) =? 10) || ((TokenRecord::natAt path 10) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 7) 0x2f726572616e6b : Bool) && (((Foundation.Bytes::byteLength path) =? 7) || ((TokenRecord::natAt path 7) =? 47))) || ((prim equal (TokenRecord::sliceOr path 0 10) 0x2f726573706f6e736573 : Bool) && (((Foundation.Bytes::byteLength path) =? 10) || ((TokenRecord::natAt path 10) =? 47))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: known5,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: (((prim equal (TokenRecord::sliceOr path 0 8) 0x2f726f7574696e67 : Bool) && (((Foundation.Bytes::byteLength path) =? 8) || ((TokenRecord::natAt path 8) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 5) 0x2f7363696d : Bool) && (((Foundation.Bytes::byteLength path) =? 5) || ((TokenRecord::natAt path 5) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 10) 0x2f73797374656d6f6e65 : Bool) && (((Foundation.Bytes::byteLength path) =? 10) || ((TokenRecord::natAt path 10) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 6) 0x2f746f6f6c73 : Bool) && (((Foundation.Bytes::byteLength path) =? 6) || ((TokenRecord::natAt path 6) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 6) 0x2f7661756c74 : Bool) && (((Foundation.Bytes::byteLength path) =? 6) || ((TokenRecord::natAt path 6) =? 47))) || (((prim equal (TokenRecord::sliceOr path 0 7) 0x2f766964656f73 : Bool) && (((Foundation.Bytes::byteLength path) =? 7) || ((TokenRecord::natAt path 7) =? 47))) || ((prim equal (TokenRecord::sliceOr path 0 11) 0x2f776f726b737061636573 : Bool) && (((Foundation.Bytes::byteLength path) =? 11) || ((TokenRecord::natAt path 11) =? 47))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: known,
+  parameters: [path : Bytes],
+  result: Bool,
+  body: ((known0 path) || ((known1 path) || ((known2 path) || ((known3 path) || ((known4 path) || (known5 path)))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: inner,
+  parameters: [full : Bytes],
+  result: Bytes,
+  body: (if (prim equal (TokenRecord::sliceOr full 0 8) 0x2f6170692f76312f : Bool) then (TokenRecord::sliceOr full 7 (prim subtract (Foundation.Bytes::byteLength full) 7 : Nat)) else (if (prim equal (TokenRecord::sliceOr full 0 4) 0x2f76312f : Bool) then (TokenRecord::sliceOr full 3 (prim subtract (Foundation.Bytes::byteLength full) 3 : Nat)) else 0x00)),
+  executable: true
+}
+
+definition{
+  name: answer,
+  parameters: [method : Nat, path : Bytes],
+  result: Nat,
+  body: (if ((((Foundation.Bytes::byteLength path) =? 17) && (prim equal path 0x2f636861742f636f6d706c6574696f6e73 : Bool)) && (method =? 2)) then 1 else (if ((((Foundation.Bytes::byteLength path) =? 7) && (prim equal path 0x2f6d6f64656c73 : Bool)) && (method =? 1)) then 2 else (if (((Foundation.Bytes::byteLength path) =? 17) && (prim equal path 0x2f636861742f636f6d706c6574696f6e73 : Bool)) then 4 else (if (((Foundation.Bytes::byteLength path) =? 7) && (prim equal path 0x2f6d6f64656c73 : Bool)) then 4 else (if (known path) then 3 else 0))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: route,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if (0 <? (Foundation.Bytes::byteLength input)) then (TokenRecord::byteOf (answer (TokenRecord::natAt input 0) (inner (Wire::rest input 1)))) else 0xff),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -56,7 +56,10 @@ fn hear(feed: &mut Feed) -> Heard {
     }
 }
 
-pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
+pub fn run(request: &Request, providers: &[Provider]) -> Outcome { run_with(request, providers, &mut |_, _| {}) }
+
+/// As `run`, telling `released` each token and its label the moment the models release it.
+pub fn run_with(request: &Request, providers: &[Provider], on_release: &mut dyn FnMut(u64, &str)) -> Outcome {
     let mut out = Outcome {
         tokens: vec![], labels: vec![], head: request_link(request.seed, request.count),
         state: State { released: 0, provider: 0, phase: 0, referees: 0 }, strikes: vec![], own_steps: 0, placed: String::new(),
@@ -140,6 +143,7 @@ pub fn run(request: &Request, providers: &[Provider]) -> Outcome {
                 RELEASE => {
                     out.tokens.push(r.token_out);
                     out.labels.push(label.to_string());
+                    on_release(r.token_out, label);
                     out.head = r.link();
                     expected = r.state_after;
                     released = true;

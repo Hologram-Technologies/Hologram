@@ -26,5 +26,11 @@ uor_judge_record = { path = "../.lexlean/production/939161f501126bc5290e3c6fbc44
 uor_round_plan = { path = "../.lexlean/production/939161f501126bc5290e3c6fbc449cce5597ecebebe8f191e9fa895f36f4bee5/packages/rust-std/uor_round_plan" }
 uor_round_link = { path = "../.lexlean/production/939161f501126bc5290e3c6fbc449cce5597ecebebe8f191e9fa895f36f4bee5/packages/rust-std/uor_round_link" }
 uor_round_close = { path = "../.lexlean/production/939161f501126bc5290e3c6fbc449cce5597ecebebe8f191e9fa895f36f4bee5/packages/rust-std/uor_round_close" }
+# The endpoint's models, production result blake3:dc6ed12253fdeedb78182bae9a9bef2cfcb86b444b2699b22521c160af7468d2 (production/wire.json).
+uor_hub_local = { path = "../.lexlean/production/dc6ed12253fdeedb78182bae9a9bef2cfcb86b444b2699b22521c160af7468d2/packages/rust-std/uor_hub_local" }
+uor_local_tool = { path = "../.lexlean/production/dc6ed12253fdeedb78182bae9a9bef2cfcb86b444b2699b22521c160af7468d2/packages/rust-std/uor_local_tool" }
+uor_surface_route = { path = "../.lexlean/production/dc6ed12253fdeedb78182bae9a9bef2cfcb86b444b2699b22521c160af7468d2/packages/rust-std/uor_surface_route" }
+uor_wire_say = { path = "../.lexlean/production/dc6ed12253fdeedb78182bae9a9bef2cfcb86b444b2699b22521c160af7468d2/packages/rust-std/uor_wire_say" }
 blake3 = { version = "1.8", default-features = false, features = ["pure"] }
 ed25519-dalek = "3.0"
+serde_json = "1.0"

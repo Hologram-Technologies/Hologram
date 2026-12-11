@@ -1,0 +1,169 @@
+//! The endpoint of the loopback test, taking requests in the shape OpenRouter's API uses.
+//! Which operation a request is, whether it is taken, where it may be computed and every byte of every body
+//! come from exported models (Surface, Wire, LocalTools, the local word and the router's own).
+//! This file reads the request, asks the models, and moves bytes.
+use crate::hub_local;
+use crate::provider::Provider;
+use crate::route::{run_with, Request};
+use crate::wire::LABELS;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+fn say(input: &[u8]) -> Vec<u8> {
+    uor_wire_say::run(uor_wire_say::Bytes::lit(input)).map(|b| b.octets().to_vec()).unwrap_or_default()
+}
+fn tool(input: &[u8]) -> Vec<u8> {
+    uor_local_tool::run(uor_local_tool::Bytes::lit(input)).map(|b| b.octets().to_vec()).unwrap_or_default()
+}
+fn label_code(label: &str) -> u8 { LABELS.iter().position(|l| *l == label).unwrap_or(255) as u8 }
+
+/// A program on the person's own machine: its port, the model's code for its base path, and where a prompt sent to it stays.
+#[derive(Clone, Copy, Debug)]
+pub struct Tool { pub port: u16, pub base: u8, pub stays: u8 }
+
+/// What the endpoint serves from: the providers, any programs the person added, and whether the model's own table is tried.
+pub struct Setup { pub providers: Vec<Provider>, pub added: Vec<Tool>, pub table: bool }
+
+/// The LocalTools model's rows, read until it says there are no more.
+pub fn table() -> Vec<(Tool, String)> {
+    (0u8..=254).map(|i| tool(&[0, i])).take_while(|r| r.len() >= 5)
+        .map(|r| (Tool { port: u16::from_be_bytes([r[0], r[1]]), base: r[2], stays: r[3] }, String::from_utf8_lossy(&r[5..]).into_owned())).collect()
+}
+
+fn local(port: u16) -> Option<TcpStream> {
+    let s = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), Duration::from_millis(300)).ok()?;
+    s.set_read_timeout(Some(Duration::from_secs(120))).ok()?;
+    Some(s)
+}
+
+/// The ids in a program's model list, or None when what answered is not a model list (any other server may hold the port).
+fn models_of(t: Tool) -> Option<Vec<String>> {
+    let mut s = local(t.port)?;
+    s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
+    let path = String::from_utf8(tool(&[1, t.base, 0])).ok()?;
+    write!(s, "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAccept: application/json\r\nConnection: close\r\n\r\n", t.port).ok()?;
+    let mut all = Vec::new();
+    s.read_to_end(&mut all).ok()?;
+    let split = all.windows(4).position(|w| w == b"\r\n\r\n")?;
+    if !all.starts_with(b"HTTP/1.1 200") && !all.starts_with(b"HTTP/1.0 200") { return None; }
+    let list: serde_json::Value = serde_json::from_slice(&all[split + 4..]).ok()?;
+    list.get("data")?.as_array()?.iter().map(|m| m.get("id")?.as_str().map(str::to_string)).collect()
+}
+
+/// Asks the local word about each program in turn; the first it says to use gets the request, passed through unchanged.
+fn try_local(stream: &mut TcpStream, setup: &Setup, model: Option<&str>, private: bool, body: &[u8]) -> std::io::Result<bool> {
+    let tools = setup.added.iter().copied().chain(if setup.table { table().into_iter().map(|(t, _)| t).collect() } else { vec![] });
+    for t in tools {
+        let list = models_of(t);
+        let answers = if list.is_some() { "yes" } else { "silent" };
+        let served = match (&list, model) { (Some(l), Some(m)) => l.iter().any(|id| id == m), (Some(l), None) => !l.is_empty(), _ => false };
+        let facts = format!("{answers} chat {} {} {}", ["device", "own", "shared"].get(t.stays as usize).unwrap_or(&"shared"),
+                            if private { "private" } else { "open" }, if served { "served" } else { "absent" });
+        if hub_local(&facts).as_deref() != Some("use") { continue; }
+        let Some(mut up) = local(t.port) else { continue };
+        let path = String::from_utf8(tool(&[1, t.base, 1])).unwrap_or_default();
+        write!(up, "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", t.port, body.len())?;
+        up.write_all(body)?;
+        // What the program answers is passed on as it is. It is not checked, and this endpoint adds no label to it.
+        std::io::copy(&mut up, stream)?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+fn head(stream: &mut TcpStream, status: &str, kind: &str, length: Option<usize>) -> std::io::Result<()> {
+    let length = length.map(|n| format!("Content-Length: {n}\r\n")).unwrap_or_default();
+    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\n{length}Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+}
+
+fn whole(stream: &mut TcpStream, status: &str, body: &[u8]) -> std::io::Result<()> {
+    head(stream, status, "application/json", Some(body.len()))?;
+    stream.write_all(body)
+}
+
+const STATUS: [&str; 8] = ["400 Bad Request", "400 Bad Request", "404 Not Found", "404 Not Found", "501 Not Implemented", "502 Bad Gateway", "503 Service Unavailable", "405 Method Not Allowed"];
+fn refuse(stream: &mut TcpStream, code: u8) -> std::io::Result<()> { whole(stream, STATUS[code as usize % 8], &say(&[3, code])) }
+
+fn answer(mut stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(30)))?;
+    let mut reader = BufReader::new(stream.try_clone()?);
+    let mut first = String::new();
+    reader.read_line(&mut first)?;
+    let mut length = 0usize;
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line)? == 0 || line.trim().is_empty() { break; }
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("content-length") { length = value.trim().parse().unwrap_or(0); }
+        }
+    }
+    if length > 1 << 20 { return refuse(&mut stream, 1); }
+    let mut body = vec![0u8; length];
+    reader.read_exact(&mut body)?;
+    let mut parts = first.split_whitespace();
+    let method = ["", "GET", "POST", "PUT", "PATCH", "DELETE"].iter().position(|m| Some(*m) == parts.clone().next()).unwrap_or(0) as u8;
+    let path = parts.nth(1).unwrap_or("").split('?').next().unwrap_or("");
+    let operation = uor_surface_route::run(uor_surface_route::Bytes::lit(&[&[method][..], path.as_bytes()].concat())).ok().and_then(|b| b.octets().first().copied());
+    match operation {
+        Some(1) => {}
+        Some(2) => return whole(&mut stream, "200 OK", &say(&[6])),
+        Some(3) => return refuse(&mut stream, 4),
+        Some(4) => return refuse(&mut stream, 7),
+        _ => return refuse(&mut stream, 3),
+    }
+    // The facts the models decide on. Reading them out of the JSON is this file's; deciding is theirs.
+    let json: Option<serde_json::Value> = serde_json::from_slice(&body).ok().filter(|v: &serde_json::Value| v.is_object());
+    let field = |name: &str| json.as_ref().and_then(|v| v.get(name));
+    let messages = field("messages").and_then(|m| m.as_array()).filter(|m| !m.is_empty());
+    let model = field("model").and_then(|m| m.as_str());
+    let private = field("provider").and_then(|p| p.get("data_collection")).and_then(|d| d.as_str()) == Some("deny");
+    let named = match model { Some("stand-in") => 1, Some(_) => 0, None => 2 };
+    let facts = [5, json.is_some() as u8, named, messages.is_some() as u8, (field("stream").and_then(|s| s.as_bool()) == Some(true)) as u8];
+    let code = say(&facts).first().copied().unwrap_or(2);
+    if code == 2 { return refuse(&mut stream, 1); }
+    // A model this endpoint does not itself serve, or none named, may be one a program on this machine has.
+    if named != 1 && try_local(&mut stream, setup, model, private, &body)? { return Ok(()); }
+    if code == 3 { return refuse(&mut stream, 2); }
+    // The stand-in model has no vocabulary: the prompt only seeds it, by the first bytes of its BLAKE3.
+    let prompt = serde_json::to_vec(messages.expect("the model took the request")).unwrap_or_default();
+    let seed = u32::from_be_bytes(blake3::hash(&prompt).as_bytes()[..4].try_into().expect("four bytes")) as u64;
+    let count = field("max_tokens").or(field("max_completion_tokens")).and_then(|n| n.as_u64()).unwrap_or(12).clamp(1, 64);
+    let request = Request { seed, count, private, referee: true };
+    let created = (SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as u32).to_be_bytes();
+    let mut sent = 0u64;
+    let out = run_with(&request, &setup.providers, &mut |token, label| {
+        if code != 0 { return; }
+        // The head goes out with the first released token, so a reply that never starts can still be refused plainly.
+        if sent == 0 { let _ = head(&mut stream, "200 OK", "text/event-stream", None); }
+        let _ = stream.write_all(&say(&[&[0, token as u8, label_code(label), (sent == 0) as u8][..], &created].concat())).and_then(|_| stream.flush());
+        sent += 1;
+    });
+    let done = out.state.phase == 2;
+    if code == 0 && sent > 0 {
+        return stream.write_all(&say(&[&[1, !done as u8][..], &created, &[out.tokens.len() as u8]].concat()));
+    }
+    if !done { return refuse(&mut stream, if out.placed == "none" { 6 } else { 5 }); }
+    // A whole reply carries the weakest label any of its tokens has.
+    let label = out.labels.iter().map(|l| label_code(l)).max().unwrap_or(2);
+    let text: Vec<u8> = out.tokens.iter().flat_map(|t| say(&[4, *t as u8])).collect();
+    whole(&mut stream, "200 OK", &say(&[&[2, label][..], &created, &[out.tokens.len() as u8], &text].concat()))
+}
+
+/// Serves the endpoint on 127.0.0.1 until the process ends.
+pub fn serve_with(setup: Setup) -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("address");
+    let setup = Arc::new(setup);
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let setup = setup.clone();
+            std::thread::spawn(move || { let _ = answer(stream, &setup); });
+        }
+    });
+    address
+}
+
+/// Serves over these providers alone: no program on this machine is asked.
+pub fn serve(providers: Vec<Provider>) -> SocketAddr { serve_with(Setup { providers, added: vec![], table: false }) }
