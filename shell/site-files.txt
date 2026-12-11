@@ -36,6 +36,7 @@ boot-splash.css
 boot-splash.html
 boot-splash.mjs
 boot-themes.mjs
+bundle-fresh.mjs
 cluster.mjs
 console.html
 derived.mjs

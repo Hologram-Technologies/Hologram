@@ -36,8 +36,13 @@ const held = [];
 // Held only until the bundle answers messages itself (it sets onmessage), so none is handled twice.
 const hold = (event) => { if (typeof self.onmessage !== "function") held.push(event); };
 addEventListener("message", hold);
+// Served from this machine, the bundle is run only if it was made from the sources beside it (bundle-fresh.mjs), else
+// worker.mjs and its imports as they are; a published site loads nothing more to run it. A checker that cannot be
+// loaded (offline, say) judges nothing, and the bundle is run as it was before there was one.
+const checkout = location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 try {
-  await import("./worker.bundle.mjs");
+  if (!checkout || (await import("./bundle-fresh.mjs").then((m) => m.freshOrModules("./worker.bundle.mjs", import.meta.url)).catch(() => true))) await import("./worker.bundle.mjs");
+  else await import("./worker.mjs");
 } finally {
   removeEventListener("message", hold);
   for (const event of held) dispatchEvent(new MessageEvent("message", { data: event.data, ports: [...event.ports] }));

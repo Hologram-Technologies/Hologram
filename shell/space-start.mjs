@@ -13,4 +13,12 @@ early("./kernels/kernel.json").then((bytes) => {
   try { const pin = bytes && JSON.parse(new TextDecoder().decode(bytes)); if (typeof pin?.holo === "string") early(`./${pin.holo}`); } catch { /* space.mjs reads it again */ }
 });
 globalThis.holospaceAhead = (url) => ahead.get(url) ?? null;
-import("./space.bundle.mjs").catch((error) => (error instanceof TypeError && /module|fetch/i.test(error.message) ? import("./space.mjs") : Promise.reject(error)));
+// Served from this machine, the bundle is run only if it was made from the sources beside it (bundle-fresh.mjs); a
+// published site, whose build made its bundles from the sources it ships, loads nothing more to run it.
+const checkout = location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+// A tab that measures the published site from a checkout says so (test/open.browser.test.mjs): its bundles were built
+// for the run, and what it counts is what the published site asks for. A checker that cannot be loaded (offline, say)
+// judges nothing, and the bundle is run as it was before there was one.
+const asPublished = () => { try { return sessionStorage.getItem("holospace:bundles") === "as-published"; } catch { return false; } };
+const fresh = checkout && !asPublished() ? import("./bundle-fresh.mjs").then((m) => m.freshOrModules("./space.bundle.mjs", import.meta.url)).catch(() => true) : Promise.resolve(true);
+fresh.then((bundle) => (bundle ? import("./space.bundle.mjs").catch((error) => (error instanceof TypeError && /module|fetch/i.test(error.message) ? import("./space.mjs") : Promise.reject(error))) : import("./space.mjs")));
