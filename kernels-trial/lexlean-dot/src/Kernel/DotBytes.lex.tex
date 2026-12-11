@@ -1,0 +1,25 @@
+\begin{lexlean}{Kernel.DotBytes}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: signedAt,
+  parameters: [b : Bytes, i : Nat],
+  result: Int,
+  body: (match (prim index b i : (Option UInt8))
+    | Option.none => (0 : Int)
+    | Option.some p => (if ((prim to_nat p : Nat) <? 128) then (prim to_int p : Int) else (prim subtract (prim to_int p : Int) (256 : Int) : Int))),
+  executable: true
+}
+
+definition{
+  name: dotFrom,
+  parameters: [ws : Bytes, xs : Bytes],
+  result: Int,
+  body: (second (prim iterate (fun [ws, xs] (state : (Nat * Int)) => (((first state) + 1), (prim subtract (second state) (prim negate (prim multiply (signedAt ws (first state)) (signedAt xs (first state)) : Int) : Int) : Int))) (prim length ws : Nat) (0, (0 : Int)) : (Nat * Int))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
