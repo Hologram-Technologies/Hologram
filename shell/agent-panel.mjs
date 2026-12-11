@@ -261,7 +261,8 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     [DO.connect]: async () => {
       try { await bridge.connect(bridgePort.value, { approve: askBridge }); } catch (error) { send(ON.connectFailed, [], { bridgeSaid: { why: why(error) } }); }
     },
-    [DO.disconnect]: () => bridge.close(),
+    // Disconnect forgets the pairing (it is asked again next time); a link that keeps none is closed.
+    [DO.disconnect]: () => { const fp = bridge.state().bridge; if (fp && bridge.forget?.(fp)) return; bridge.close(); },
     [DO.putSurface]: ({ n }) => {
       let missing;
       try { lastDrawn = put(candidates.get(n)); missing = probe(); } catch (error) { missing = [why(error)]; }
@@ -427,7 +428,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const bridgePair = el("div", { id: "agent-bridge-pair", hidden: true });
   const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => send(ON.disconnect) } });
   let bridgeAnswer = null; // the bridge's question, waiting for the answer the model settles it with
-  const settleBridge = (answer) => { const settle = bridgeAnswer; bridgeAnswer = null; bridgePair.replaceChildren(); settle?.(answer); };
+  const settleBridge = (answer) => { const settle = bridgeAnswer; bridgeAnswer = null; bridgePair.hidden = true; bridgePair.replaceChildren(); settle?.(answer); };
   const askBridge = (fp) => new Promise((resolve) => {
     bridgeAnswer = resolve;
     bridgePair.replaceChildren(

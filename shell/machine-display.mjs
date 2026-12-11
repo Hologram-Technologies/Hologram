@@ -43,6 +43,37 @@ const CODE_OF_KEY = {
   Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Escape", Shift: "ShiftLeft", Control: "ControlLeft", Alt: "AltLeft",
 };
 
+const SHIFTED = new Set([..."_+{}:\"~|<>?!@#$%^&*()"]);
+const codeOfKey = (key) => CODE_OF_KEY[key] ?? (/^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : /^[A-Z][A-Za-z0-9]+$/.test(key) ? key : "");
+/**
+ * Keys from a keyboard that is not the canvas's (a phone's on-screen keyboard relayed from an input): items of
+ * { key, code, text, down }. An item with `text` is typed whole, each character a press and release, with Shift held
+ * where a US keyboard needs it; any other is one key going down or up, by its `code` or else its `key`. Gives
+ * { events, skipped }: the machine's key events, and the characters a US keyboard cannot type (left out, never guessed).
+ */
+export function keyEventsOf(items = []) {
+  const events = [];
+  let skipped = "";
+  const press = (code, shift) => {
+    if (shift) events.push({ kind: "key", code: KEYCODES.ShiftLeft, down: true });
+    events.push({ kind: "key", code, down: true }, { kind: "key", code, down: false });
+    if (shift) events.push({ kind: "key", code: KEYCODES.ShiftLeft, down: false });
+  };
+  for (const item of items) {
+    if (typeof item?.text === "string" && item.text) {
+      for (const ch of item.text) {
+        const code = KEYCODES[codeOfKey(ch === "\n" ? "Enter" : ch === "\t" ? "Tab" : ch)];
+        if (code === undefined) { skipped += ch; continue; }
+        press(code, SHIFTED.has(ch) || /^[A-Z]$/.test(ch));
+      }
+      continue;
+    }
+    const code = KEYCODES[item?.code] ?? KEYCODES[codeOfKey(item?.key ?? "")];
+    if (code !== undefined && typeof item.down === "boolean") events.push({ kind: "key", code, down: item.down });
+  }
+  return { events, skipped };
+}
+
 // One triangle that covers the canvas. The canvas has the device's own pixels for the box it is shown in (its CSS size
 // times devicePixelRatio, the guest's shape kept), so nothing is stretched after this: each pixel is the guest's screen
 // scaled "sharp bilinear", by the largest whole factor as whole pixels and only the rest blended between neighbours,

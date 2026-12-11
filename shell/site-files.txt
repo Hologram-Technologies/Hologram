@@ -54,6 +54,7 @@ fixtures
 fleet.mjs
 freshness.mjs
 front-app.mjs
+front-session.mjs
 get-app.mjs
 github-push.mjs
 github.mjs
@@ -90,10 +91,14 @@ lockscreen.mjs
 login.mjs
 machine-app.mjs
 machine-ca.mjs
+machine-devices.mjs
 machine-display.mjs
+machine-link.mjs
 machine-native-display.mjs
 machine-net.mjs
 machine-pieces.mjs
+machine-share-panel.mjs
+machine-share.mjs
 machine-tls.mjs
 machine-tls.wasm
 machine-v64-worker.mjs

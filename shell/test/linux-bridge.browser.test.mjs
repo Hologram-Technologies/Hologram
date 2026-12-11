@@ -67,7 +67,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
     const browser = await playwright[name].launch();
     try {
       await new Promise((ok, no) => { const t = setTimeout(() => no(new Error(`bridge did not start: ${err}`)), 15000); const check = () => { if (err.includes("waiting for your holospace")) { clearTimeout(t); ok(); } }; child.stderr.on("data", check); check(); });
-      const fp = /key ([0-9a-f]{64})/.exec(err)[1];
+      const fp = /whole: ([0-9a-f]{64})/.exec(err)[1];
       const page = await browser.newPage();
       const violations = [];
       page.on("console", (m) => { if (/trusted|content security policy|refused to/i.test(m.text()) && !/unknown directive/i.test(m.text())) violations.push(m.text()); });
@@ -88,7 +88,7 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       // To see: the machine and its screen, the machine's tools only, and no command.
       await page.click("#linux-agent-read");
       await says(/may see your Linux machine\./);
-      assert.deepEqual((await answered(2)).result.tools.map((t) => t.name).sort(), ["machine_list", "machine_look", "machine_run"]);
+      assert.deepEqual((await answered(2)).result.tools.map((t) => t.name).sort(), ["machine_key", "machine_list", "machine_look", "machine_point", "machine_run", "machine_type", "machine_watch"]);
       assert.deepEqual(JSON.parse((await call(tool(3, "machine_list"))).result.content[0].text), [{ id: "ubuntu", state: "awake", kind: "desktop" }]);
       const look = JSON.parse((await call(tool(4, "machine_look"))).result.content[0].text);
       assert.deepEqual([look.width, look.height, look.png.startsWith("iVBOR"), /^blake3:[0-9a-f]{64}$/.test(look.kappa)], [64, 40, true, true]);

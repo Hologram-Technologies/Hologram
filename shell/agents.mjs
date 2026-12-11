@@ -916,7 +916,13 @@ async function fromPanel(m) {
       // (A project begun by the first message is where this visit now is, for back and forward.)
       // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.
       if (!state.open && state.choosing) await state.choosing.catch(() => {});
-      if (!state.open) { state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {}); }
+      if (!state.open) {
+        // With no model chosen at all, nothing could be sent, so no project is begun for it: a first question that
+        // cannot be answered leaves nothing behind. Which model may answer is still the model word's, at the request.
+        const granted = (await settingsFor(await library(), HOME).catch(() => null))?.models ?? [];
+        if (granted.length === 0) throw Object.assign(new Error("No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again."), { code: "agent.model", need: "model" });
+        state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {});
+      }
       const project = state.open;
       say("");
       const files = (m.context ?? []).filter((c) => typeof c === "string");
@@ -933,6 +939,18 @@ async function fromPanel(m) {
       // A message sent now was handed to the run under way: it has no answer of its own.
       if (result?.steered === true) { post({ type: "steered", id: m.id }); return; }
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
+      await review();
+      shown();
+    } else if (m.type === "call") {
+      // One tool the person named (a slash command): called directly, judged by the tool word, with no model.
+      // Like a first message, a first command begins the project (needing no model, as the call needs none).
+      if (!state.open && state.choosing) await state.choosing.catch(() => {});
+      if (!state.open) {
+        try { state.open = await projectFor($("start").value, String(m.tool ?? "")); } catch (error) { post({ type: "error", id: m.id, message: String(error?.message ?? error) }); return; }
+        state.visited[state.at] = state.open.id; shown();
+      }
+      const r = await door("ai.call", { tool: String(m.tool ?? ""), input: m.input ?? {}, mode: m.mode, stream: m.id }).catch((error) => ({ name: m.tool, answer: "refused", reason: String(error?.message ?? error) }));
+      post({ type: "answer", id: m.id, result: { answer: directText(r), calls: [r] } });
       await review();
       shown();
     } else if (m.type === "voice") {
@@ -995,10 +1013,13 @@ async function fromPanel(m) {
     else if (m.type === "learn") { if (state.open) post({ type: "skill", proposal: await door("ai.learn", { model: m.model }) }); }
     else if (m.type === "adopt") { if (state.open) post({ type: "skill", adopted: await door("ai.adopt", { consent: m.consent === true }) }); }
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
+    else if (m.type === "chooseModel") $("customize").click(); // the models and keys, where the frame's Keys and models also opens
     else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");
   } catch (error) {
-    post({ type: "error", id: m.id, message: String(error?.message ?? error) });
-    say(String(error?.message ?? error));
+    // No model chosen: the thread says so with one button to choose one, and the status line does not say it again.
+    const needsModel = error?.code === "agent.model" && error?.need === "model";
+    post({ type: "error", id: m.id, message: String(error?.message ?? error), ...(needsModel ? { action: { label: "Choose a model", type: "chooseModel" } } : {}) });
+    if (!needsModel) say(String(error?.message ?? error));
   }
 }
 
@@ -1191,6 +1212,19 @@ $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: 
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); const was = picking; closePick(); was.blur(); } });
 document.addEventListener("pointerdown", (event) => { if (picking && !event.target.closest("#pick, .picker")) closePick(); });
 $("pick-back").addEventListener("pointerdown", closePick);
+// What one direct call gave, as the chat shows it: the tool, and its result or the kernel's answer, in plain words.
+function directText(r) {
+  const name = String(r?.name ?? "the tool");
+  if (r?.answer === "ok") {
+    const out = r.result;
+    if (out && typeof out === "object" && typeof out.error === "string") return `${name} refused: ${out.message ?? out.error}`;
+    const text = typeof out === "string" ? out : JSON.stringify(out, null, 2);
+    return `${name} ran.\n\n\`\`\`\n${String(text ?? "").slice(0, 8000)}\n\`\`\``;
+  }
+  if (r?.answer === "ask") return `${name} did not run: it needs your yes, and none was given.`;
+  return `${name} did not run: the kernel answered ${r?.answer ?? "no"}${r?.reason ? `: ${r.reason}` : ""}.`;
+}
+
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
 // Framed, the frame is told while the settings are shown, so nothing of its own is drawn over them.
