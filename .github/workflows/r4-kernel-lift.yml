@@ -225,7 +225,7 @@ jobs:
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
           # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
           # trait tables: each body becomes a trap. tiny-e2e then runs the engine with them trapped.
-          node tools/trap-out.mjs "$RUNNER_TEMP/opt.wasm" "$RUNNER_TEMP/r4-engine.wasm" 14JsonUnexpectedNtNtCsdkdt1aaAg1T_4core3fmt7Display3fmt,4core3fmt5floatdNtB7_7Display3fmt,10serde_json5value3serNtB5_5ValueNtNtCs91vTZkrU66M_10serde_core3ser9Serialize9serialize,write_to_zmij_buffer
+          node tools/trap-out.mjs "$RUNNER_TEMP/opt.wasm" "$RUNNER_TEMP/r4-engine.wasm" 14JsonUnexpectedNtNtCsdkdt1aaAg1T_4core3fmt7Display3fmt,4core3fmt5floatdNtB7_7Display3fmt,10serde_json5value3serNtB5_5ValueNtNtCs91vTZkrU66M_10serde_core3ser9Serialize9serialize,write_to_zmij_buffer,js_sys12Float64Array,js_sys12Float16Array,js_sys12Float32Array
           # Re-emit: binaryen validates the module and writes only the types still used, so the float ones go.
           mv "$RUNNER_TEMP/r4-engine.wasm" "$RUNNER_TEMP/trapped.wasm"
           wasm-opt -all -O1 -g "$RUNNER_TEMP/trapped.wasm" -o "$RUNNER_TEMP/r4-engine.wasm"
