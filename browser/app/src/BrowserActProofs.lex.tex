@@ -1,0 +1,136 @@
+\begin{lexlean}{BrowserActProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{BrowserAct}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: the_person_is_never_refused_their_own_browser,
+  parameters: [verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, pr : Nat],
+  statement: (((12 <=? verb) || ((BrowserAct::actJudge 0 verb granted tainted fresh pr) =? 0)) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_touches_a_host_the_person_did_not_grant,
+  parameters: [verb : Nat, tainted : Nat, fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 verb 0 tainted fresh 0) =? 2) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_downloads_without_asking,
+  parameters: [tainted : Nat, fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 9 1 tainted fresh 0) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::files]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_uploads_without_asking,
+  parameters: [tainted : Nat, fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 10 1 tainted fresh 0) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::files]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_clicks_on_a_page_it_has_not_seen_as_it_is,
+  parameters: [tainted : Nat],
+  statement: (((BrowserAct::actJudge 1 5 1 tainted 0 0) =? 3) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_types_on_a_page_it_has_not_seen_as_it_is,
+  parameters: [tainted : Nat],
+  statement: (((BrowserAct::actJudge 1 6 1 tainted 0 0) =? 3) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_that_read_untrusted_text_asks_before_it_goes,
+  parameters: [fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 0 1 1 fresh 0) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_that_read_untrusted_text_asks_before_it_clicks,
+  parameters: [],
+  statement: (((BrowserAct::actJudge 1 5 1 1 1 0) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_reads_a_granted_page_without_asking,
+  parameters: [tainted : Nat, fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 1 1 tainted fresh 0) =? 0) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_submits_a_form_without_asking,
+  parameters: [tainted : Nat],
+  statement: (((BrowserAct::actJudge 1 11 1 tainted 1 0) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_submits_a_page_it_has_not_seen_as_it_is,
+  parameters: [tainted : Nat],
+  statement: (((BrowserAct::actJudge 1 11 1 tainted 0 0) =? 3) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::agentAnswer, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: with_public_read_an_agent_reads_any_site,
+  parameters: [tainted : Nat, fresh : Nat],
+  statement: ((((BrowserAct::actJudge 1 1 0 tainted fresh 1) =? 0) && (((BrowserAct::actJudge 1 2 0 tainted fresh 1) =? 0) && (((BrowserAct::actJudge 1 3 0 tainted fresh 1) =? 0) && (((BrowserAct::actJudge 1 4 0 tainted fresh 1) =? 0) && ((BrowserAct::actJudge 1 8 0 tainted fresh 1) =? 0))))) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: with_public_read_an_agent_opens_any_site_from_a_clean_session,
+  parameters: [fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 0 0 0 fresh 1) =? 0) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: with_public_read_an_open_after_untrusted_text_still_asks,
+  parameters: [fresh : Nat],
+  statement: (((BrowserAct::actJudge 1 0 0 1 fresh 1) =? 1) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: public_read_never_lets_an_agent_act_on_a_site_not_granted,
+  parameters: [tainted : Nat, fresh : Nat],
+  statement: ((((BrowserAct::actJudge 1 5 0 tainted fresh 1) =? 2) && (((BrowserAct::actJudge 1 6 0 tainted fresh 1) =? 2) && (((BrowserAct::actJudge 1 7 0 tainted fresh 1) =? 2) && (((BrowserAct::actJudge 1 9 0 tainted fresh 1) =? 2) && (((BrowserAct::actJudge 1 10 0 tainted fresh 1) =? 2) && ((BrowserAct::actJudge 1 11 0 tainted fresh 1) =? 2)))))) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge, BrowserAct::acts, BrowserAct::agentAnswer, BrowserAct::files, BrowserAct::reads, BrowserAct::submits]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_action_outside_the_set_is_refused,
+  parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, pr : Nat],
+  statement: (((verb <? 12) || ((BrowserAct::actJudge who verb granted tainted fresh pr) =? 2)) = true),
+  proof: linear_arithmetic{definitions: [BrowserAct::actJudge]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

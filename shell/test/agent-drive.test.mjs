@@ -24,7 +24,8 @@ test("the drive word's table holds its guarantees on every request", async () =>
   assert.deepEqual([...seen].sort(), ["ask", "do", "refuse"]);
   assert.deepEqual(["ask", "allowlist", "auto", "everything", undefined].map(driveMode), ["manual", "allowlist", "auto", "auto", "manual"]);
   assert.equal(driveModeOf({ mode: "everything" }, "ask"), "own");
-  assert.equal(driveModeOf({}, "everything"), "auto");
+  assert.equal(driveModeOf({}, "everything"), "own", "with the no-cookie reader, the person's Run everything is Own: public reads");
+  assert.equal(driveMode("everything"), "auto", "the run mode alone, as 275 names it");
 });
 
 /** The agent's other tools, standing in: one tool, and what taints the session is recorded. */

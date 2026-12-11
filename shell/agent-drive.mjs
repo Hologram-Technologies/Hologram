@@ -40,7 +40,9 @@ export const driveTable = async ({ target, action, destination, mode, listed, se
 export const driveMode = (runMode) => (runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual");
 /** The mode a call is judged in: own for an outside agent paired at Own with asking off (its caller carries mode
  * everything, agent-mcp.mjs), else the person's run mode as driveMode names it. */
-export const driveModeOf = (caller, runMode) => (caller?.mode === "everything" ? "own" : driveMode(runMode));
+// Own for the person's own Run everything too, now that a page there is read with none of their sign-ins (the no-cookie
+// reader, agent-web-tools pub and the Browser tab's publicPage): the owner's public-read ruling.
+export const driveModeOf = (caller, runMode) => (caller?.mode === "everything" || runMode === "everything" ? "own" : driveMode(runMode));
 
 /**
  * `tools`: the agent's tools (agentTools), given back with the three above added. `view()`: the mounted View's

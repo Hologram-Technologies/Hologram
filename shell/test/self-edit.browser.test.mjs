@@ -294,6 +294,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Pointing Q at a part of the preview names that element to the chat: its module as a pill, its id in a line.
       await page.click('.aside-tab [role=tab]:has-text("Preview")');
       await page.waitForSelector(".aside-surface [data-surface-id]");
+      // The marks are put away until asked for: the Browser bar's marks button (or Ctrl+Shift+M) brings them out.
+      const marksOut = async () => { if (!(await page.isVisible('#aside [aria-label="Point Q at a part of the screen"]'))) await page.click("#aside .aside-markup"); };
+      await marksOut();
       await page.click('#aside [aria-label="Point Q at a part of the screen"]');
       assert.equal(await page.getAttribute('#aside [aria-label="Point Q at a part of the screen"]', "aria-pressed"), "true");
       await page.click('.aside-surface [data-surface-id="agents"]');
@@ -305,6 +308,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await pill.click();
       await chat.locator("textarea").fill("");
       // A box drawn around the heading names it by its id, as the model calls it.
+      await marksOut();
       await page.click('#aside [aria-label="Box a part of the screen"]');
       const heading = await page.locator('.aside-surface [data-surface-id="agents"]').boundingBox();
       await page.mouse.move(heading.x - 6, heading.y - 6);

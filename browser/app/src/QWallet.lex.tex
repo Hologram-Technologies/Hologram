@@ -1,0 +1,25 @@
+\begin{lexlean}{QWallet}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: whoPerson, parameters: [], result: Nat, body: 0}
+definition{name: whoQ, parameters: [], result: Nat, body: 1}
+
+definition{name: askOwnPage, parameters: [], result: Nat, body: 0}
+definition{name: askOther, parameters: [], result: Nat, body: 1}
+
+definition{name: refuse, parameters: [], result: Nat, body: 0}
+definition{name: showToPerson, parameters: [], result: Nat, body: 1}
+definition{name: signIt, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: walletGate,
+  parameters: [who : Nat, ask : Nat, wordsCarryName : Nat, testNet : Nat, deviceChecked : Nat],
+  result: Nat,
+  body: (if ((ask =? 0) && ((wordsCarryName =? 1) && (testNet =? 1))) then (if (deviceChecked =? 1) then 2 else 1) else 0),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

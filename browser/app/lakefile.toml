@@ -1,0 +1,6 @@
+name = "PrismBrowser"
+version = "0.1.0"
+defaultTargets = ["PrismBrowser"]
+
+[[lean_lib]]
+name = "PrismBrowser"

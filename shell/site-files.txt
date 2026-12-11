@@ -76,6 +76,8 @@ index.html
 install.mjs
 ipfs.mjs
 jsh.mjs
+kappa-blocks.mjs
+kappa-cid.mjs
 kappa-remote.mjs
 kappa-scene.mjs
 kappa-stream.mjs
@@ -158,6 +160,7 @@ project.html
 project.mjs
 q
 q-facts.mjs
+q-skills.mjs
 q.mjs
 qr.mjs
 receipt.mjs

@@ -1,0 +1,48 @@
+\begin{lexlean}{QWalletProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{QWallet}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: only_owning_a_page_reaches_the_wallet,
+  parameters: [who : Nat, ask : Nat, w : Nat, t : Nat, d : Nat],
+  statement: ((((QWallet::walletGate who ask w t d) =? 0) || (ask =? 0)) = true),
+  proof: linear_arithmetic{definitions: [QWallet::walletGate]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_is_signed_without_the_device_check,
+  parameters: [who : Nat, ask : Nat, w : Nat, t : Nat],
+  statement: ((not ((QWallet::walletGate who ask w t 0) =? 2)) = true),
+  proof: linear_arithmetic{definitions: [QWallet::walletGate]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_signed_words_carry_the_page_name,
+  parameters: [who : Nat, ask : Nat, t : Nat, d : Nat],
+  statement: (((QWallet::walletGate who ask 0 t d) =? 0) = true),
+  proof: linear_arithmetic{definitions: [QWallet::walletGate]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: test_networks_only,
+  parameters: [who : Nat, ask : Nat, w : Nat, d : Nat],
+  statement: (((QWallet::walletGate who ask w 0 d) =? 0) = true),
+  proof: linear_arithmetic{definitions: [QWallet::walletGate]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: q_gets_no_more_than_the_person,
+  parameters: [ask : Nat, w : Nat, t : Nat, d : Nat],
+  statement: (((QWallet::walletGate 1 ask w t d) =? (QWallet::walletGate 0 ask w t d)) = true),
+  proof: linear_arithmetic{definitions: [QWallet::walletGate]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
