@@ -143,7 +143,9 @@ test("agents.html: the agent-first home reaches the person's model provider and 
   assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
   // blob: is the page's own: the model in the tab is handed to its engine as a blob address it reads with fetch
   // (agent-local-chat.mjs); without it the 1 GB download ended in "Failed to fetch" (found in the built-in browser).
-  assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https:", "ws://127.0.0.1:*"]);
+  // ipc: and http://ipc.localhost: the desktop app's own channel to its core (Tauri), refused before, so every call
+  // took the postMessage fallback and raw bytes came as lists of numbers (the installed Windows app, 2026-12-08).
+  assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https:", "ws://127.0.0.1:*", "ipc:", "http://ipc.localhost"]);
   // https: is the Browser tab's live view: a web page shown as Chrome draws it, in a sandboxed frame that cannot reach
   // the page or navigate it (agents-aside.mjs); 'self' is the chat panel's page.
   assert.deepEqual(d["frame-src"], ["'self'", "https:"], "the chat panel's page, and a web page shown live");

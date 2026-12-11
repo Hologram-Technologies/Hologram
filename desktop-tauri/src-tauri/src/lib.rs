@@ -43,6 +43,8 @@ mod release;
 // The switches of Settings, kept on the app's own side (src/settings.rs); a phone keeps them in the page for now.
 #[cfg(desktop)]
 mod settings;
+#[cfg(desktop)]
+mod window;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -209,7 +211,7 @@ const PROBE: &str = r#"(() => {
       const m = window.hologramMachine;
       if (!m) return { error: "no machine bridge" };
       try {
-        const list = await m.list();
+        const list = await m.list({ permitted: false });
         const refused = await m.wake({ id: "probe" }).then(() => false, (e) => e.code);
         return { backend: list.backend, available: list.available, engine: list.engine, why: list.why, console: typeof m.onConsole, refused };
       } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
@@ -234,6 +236,18 @@ fn open_link<R: tauri::Runtime>(app: &tauri::AppHandle<R>, link: Option<&str>) {
         let _ = window.show();
         let _ = window.set_focus();
     }
+}
+
+/// The window's size when it is not maximised, in logical pixels: 1480 by 940, cut to the work area of the screen it
+/// opens on, less a margin, so it never runs onto a second screen. The window opens maximised (the owner's decision,
+/// 2026-12-08: "Maximised"); this is the size it restores to.
+#[cfg(desktop)]
+fn opening_size(monitor: Option<tauri::Monitor>) -> (f64, f64) {
+    let Some(monitor) = monitor else { return (1480.0, 940.0) };
+    let scale = monitor.scale_factor().max(0.5);
+    let area = monitor.work_area().size;
+    let fit = |want: f64, room: u32| want.min((f64::from(room) / scale - 48.0).max(320.0));
+    (fit(1480.0, area.width), fit(940.0, area.height))
 }
 
 /// Hologram's own address: the window's home, set once at start.
@@ -332,7 +346,15 @@ pub fn run() {
             let probing = probe.clone();
             let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home)).initialization_script(settings::bridge(&home));
+            let (wide, tall) = opening_size(app.primary_monitor().ok().flatten());
+            #[cfg(desktop)]
+            let window = window.inner_size(wide, tall).min_inner_size(900.0_f64.min(wide), 600.0_f64.min(tall)).center().maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home)).initialization_script(settings::bridge(&home)).initialization_script(window::bridge(&home));
+            // No system title bar: the frame's tab row is the window's top (src/window.rs). On macOS the title bar is an
+            // overlay that keeps the system's own three buttons; elsewhere the window has no decorations at all.
+            #[cfg(all(desktop, not(target_os = "macos")))]
+            let window = window.decorations(false);
+            #[cfg(target_os = "macos")]
+            let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,

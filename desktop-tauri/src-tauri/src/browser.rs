@@ -26,7 +26,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse};
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webview, WebviewBuilder, WebviewUrl};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Runtime, Url, Webview, WebviewBuilder, WebviewUrl};
 
 /// The page agent, a function expression the core calls with one request.
 const AGENT: &str = include_str!("browser_agent.js");
@@ -272,7 +272,7 @@ pub async fn browser_show<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
     let id = id_of(&body)?;
     let shown = tab(&app, &tabs, &id)?;
     let b = body.get("bounds").cloned().unwrap_or(Value::Null);
-    let n = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(0.0).round();
+    let n = |k: &str| b.get(k).and_then(Value::as_f64).unwrap_or(0.0);
     for (other, label) in tabs.labels.lock().unwrap().iter() {
         if *other != id {
             if let Some(v) = app.get_webview(label) {
@@ -280,10 +280,20 @@ pub async fn browser_show<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
             }
         }
     }
-    let _ = shown.set_position(LogicalPosition::new(n("x"), n("y")));
-    let _ = shown.set_size(LogicalSize::new(n("width").max(1.0), n("height").max(1.0)));
+    // The page's rectangle, in CSS pixels with their fractions, placed on device pixels edge by edge: each edge is
+    // rounded on its own, so a view meets the row above it with no seam and no overlap at 125% or 150%.
+    let scale = shown.window().scale_factor().unwrap_or(1.0);
+    let (left, top, right, bottom) = device_edges(n("x"), n("y"), n("width"), n("height"), scale);
+    let _ = shown.set_position(PhysicalPosition::new(left, top));
+    let _ = shown.set_size(PhysicalSize::new((right - left).max(1) as u32, (bottom - top).max(1) as u32));
     shown.show().map_err(|e| fail("browser.tab", e.to_string()))?;
     Ok(Value::Bool(true))
+}
+
+/// A rectangle in CSS pixels as device-pixel edges (left, top, right, bottom), each rounded on its own.
+fn device_edges(x: f64, y: f64, width: f64, height: f64, scale: f64) -> (i32, i32, i32, i32) {
+    let edge = |v: f64| (v * scale).round() as i32;
+    (edge(x), edge(y), edge(x + width.max(0.0)), edge(y + height.max(0.0)))
 }
 
 #[tauri::command]
@@ -485,6 +495,20 @@ pub(crate) fn origin_literal(home: &Url) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_view_meets_the_row_above_it_on_device_pixels() {
+        // The frame's address row ends at 76.8 CSS pixels; the site's view starts there. At 125% and 150% the row's
+        // bottom edge and the view's top edge round to the same device pixel, so no seam and no overlap.
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let (_, _, _, row_bottom) = device_edges(0.0, 40.4, 1280.0, 36.4, scale);
+            let (left, top, right, bottom) = device_edges(0.0, 76.8, 1280.0, 643.2, scale);
+            assert_eq!(top, row_bottom, "at {scale}");
+            assert_eq!((left, right), (0, (1280.0 * scale) as i32), "at {scale}");
+            assert_eq!(bottom, ((76.8 + 643.2) * scale).round() as i32, "at {scale}");
+        }
+        assert_eq!(device_edges(10.0, 10.0, -5.0, 0.0, 1.0), (10, 10, 10, 10), "a negative size is none");
+    }
 
     fn url(s: &str) -> Url {
         s.parse().unwrap()
