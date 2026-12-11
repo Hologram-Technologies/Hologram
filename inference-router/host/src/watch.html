@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Endpoint under load</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#111;color:#e8e8e8;font:14px/1.45 ui-sans-serif,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:18px;font-weight:600;margin:0 0 2px}
+p.sub{margin:0 0 16px;color:#999}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+.tile{background:#1b1b1b;border:1px solid #2c2c2c;border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile span{color:#999;font-size:12px}
+.bad b{color:#ff7a70}.good b{color:#7ddc8c}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+section{background:#1b1b1b;border:1px solid #2c2c2c;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+h2{font-size:13px;font-weight:600;margin:0 0 8px;color:#bbb}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:3px 6px;border-bottom:1px solid #262626}th{color:#999;font-weight:500}
+td.n,th.n{text-align:right}
+button,select,input{background:#262626;color:#e8e8e8;border:1px solid #3a3a3a;border-radius:6px;padding:6px 10px;font:inherit}
+button{cursor:pointer}button:hover{background:#303030}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#live{font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;height:150px;overflow:auto;color:#cfcfcf}
+#log{font:12px/1.5 ui-monospace,Consolas,monospace;height:150px;overflow:auto;color:#aaa}
+canvas{width:100%;height:120px;display:block}
+.k0{color:#7ddc8c}.k1{color:#8ab4ff}.k2{color:#d9b36c}
+</style></head><body><main>
+<h1>Endpoint under load</h1>
+<p class="sub">Counters are the endpoint's own, for every client: this page, command-line apps, anything else. Refreshed twice a second.</p>
+<div class="tiles">
+ <div class="tile"><b id="t-total">0</b><span>requests answered</span></div>
+ <div class="tile"><b id="t-rate">0</b><span>requests a second</span></div>
+ <div class="tile"><b id="t-flight">0</b><span>in flight now</span></div>
+ <div class="tile good"><b id="t-ok">0</b><span>answered 2xx</span></div>
+ <div class="tile"><b id="t-refused">0</b><span>refused 4xx, 501</span></div>
+ <div class="tile bad"><b id="t-failed">0</b><span>failed 502, 503</span></div>
+</div>
+<section><h2>Requests a second, last two minutes</h2><canvas id="chart" width="1060" height="120"></canvas></section>
+<div class="row">
+<section><h2>By kind of request</h2><table id="kinds"><thead><tr><th>Kind</th><th>Used by</th><th class="n">Count</th></tr></thead><tbody></tbody></table></section>
+<section><h2>By answer</h2><table id="statuses"><thead><tr><th>Status</th><th>Meaning</th><th class="n">Count</th></tr></thead><tbody></tbody></table></section>
+</div>
+<section><h2>Load from this page</h2>
+<div class="controls">
+ <select id="model"></select>
+ <label>at once <input id="conc" type="number" value="16" min="1" max="256" style="width:70px"></label>
+ <label>requests <input id="count" type="number" value="400" min="1" max="100000" style="width:90px"></label>
+ <button id="go">Start load</button><button id="stop">Stop</button><button id="one">One streamed reply</button>
+</div>
+<div class="tiles" style="grid-template-columns:repeat(6,1fr)">
+ <div class="tile"><b id="p-sent">0</b><span>sent by this page</span></div>
+ <div class="tile good"><b id="p-right">0</b><span>right</span></div>
+ <div class="tile bad"><b id="p-wrong">0</b><span>wrong text</span></div>
+ <div class="tile"><b id="p-refused">0</b><span>ended with an error</span></div>
+ <div class="tile"><b id="p-med">0</b><span>median ms</span></div>
+ <div class="tile"><b id="p-p99">0</b><span>99th ms</span></div>
+</div>
+<p class="sub" id="rule" style="margin:0"></p>
+</section>
+<div class="row">
+<section><h2>A reply as it arrives <span style="font-weight:400">(<span class="k0">recomputed</span> <span class="k1">checkable</span> <span class="k2">unchecked or local</span>)</span></h2><div id="live"></div></section>
+<section><h2>Events</h2><div id="log"></div></section>
+</div>
+</main><script>
+const $=id=>document.getElementById(id), KIND={chat:"OpenAI-shape apps: Pi, OpenCode, Cline, Qwen Code",messages:"Claude Code",responses:"Codex",embeddings:"embedding clients",models:"every app, on start","not offered":"other operations of the API",other:"unknown paths, bad requests",preflight:"browser pages"};
+const MEAN={200:"answered",204:"preflight allowed",400:"not understood",404:"no such model or path",405:"wrong method",501:"not offered here",502:"a provider failed",503:"nothing allowed could compute it"};
+let hist=[],last=null,stopFlag=false,times=[],p={sent:0,right:0,wrong:0,refused:0};
+function log(s){const d=$("log");d.textContent=new Date().toLocaleTimeString()+"  "+s+"\n"+d.textContent.slice(0,6000)}
+function rows(id,obj,mean){const tb=$(id).tBodies[0];tb.innerHTML="";for(const [k,v] of Object.entries(obj)){const tr=tb.insertRow();tr.insertCell().textContent=k;tr.insertCell().textContent=mean[k]||"";const c=tr.insertCell();c.textContent=v.toLocaleString();c.className="n"}}
+function draw(){const c=$("chart"),g=c.getContext("2d"),w=c.width,h=c.height;g.clearRect(0,0,w,h);const m=Math.max(10,...hist);g.strokeStyle="#333";g.beginPath();g.moveTo(0,h-.5);g.lineTo(w,h-.5);g.stroke();g.fillStyle="#999";g.font="11px sans-serif";g.fillText(Math.round(m)+" /s",4,12);g.strokeStyle="#8ab4ff";g.lineWidth=2;g.beginPath();hist.forEach((v,i)=>{const x=i*(w/239),y=h-4-(v/m)*(h-18);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+async function poll(){try{const s=await (await fetch("/__test/stats")).json();const now=performance.now();if(last){const r=(s.total-last.s.total)/((now-last.t)/1000);hist.push(r);if(hist.length>240)hist.shift();$("t-rate").textContent=Math.round(r).toLocaleString()}last={s,t:now};
+ $("t-total").textContent=s.total.toLocaleString();$("t-flight").textContent=s.in_flight;let ok=0,ref=0,fail=0;for(const [k,v] of Object.entries(s.status)){const n=+k;if(n<300)ok+=v;else if(n>=502)fail+=v;else ref+=v}
+ $("t-ok").textContent=ok.toLocaleString();$("t-refused").textContent=ref.toLocaleString();$("t-failed").textContent=fail.toLocaleString();rows("kinds",s.kind,KIND);rows("statuses",s.status,MEAN);draw()}catch(e){}}
+setInterval(poll,500);poll();
+async function models(){const l=await (await fetch("/api/v1/models")).json();$("model").innerHTML=l.data.map(m=>`<option>${m.id}</option>`).join("");rule()}
+function rule(){$("rule").textContent=$("model").value==="stand-in"?"Right means: the streamed text equals the text of the same request asked whole, and it ended with the done line. The stand-in engine is fixed, so any difference is a fault.":"Right means: the reply ended with the done line and has text. A real model's wording is not checked."}
+$("model").onchange=rule;models();
+async function stream(model,prompt,show){const t=performance.now();const r=await fetch("/api/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model,stream:true,max_tokens:16,messages:[{role:"user",content:prompt}]})});
+ if(!r.ok)return{refused:true,status:r.status};const rd=r.body.getReader(),dec=new TextDecoder();let buf="",text="",done=false,err=false;if(show)$("live").innerHTML="";
+ for(;;){const {value,done:d}=await rd.read();if(d)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf("\n\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+2);if(!line.startsWith("data: "))continue;const body=line.slice(6);if(body==="[DONE]"){done=true;continue}
+  try{const e=JSON.parse(body);if(e.error){err=true;continue}const c=e.choices&&e.choices[0]&&e.choices[0].delta&&e.choices[0].delta.content;if(c){text+=c;if(show){const s=document.createElement("span");s.className=e.evidence==="recomputed"?"k0":e.evidence==="checkable"?"k1":"k2";s.textContent=c;$("live").appendChild(s)}}}catch(x){}}}
+ return{text,done,err,ms:performance.now()-t}}
+async function whole(model,prompt){const r=await fetch("/api/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model,max_tokens:16,messages:[{role:"user",content:prompt}]})});if(!r.ok)return null;return (await r.json()).choices[0].message.content}
+function show(){for(const k in p)$("p-"+k).textContent=p[k].toLocaleString();const s=[...times].sort((a,b)=>a-b);if(s.length){$("p-med").textContent=Math.round(s[Math.floor(s.length*.5)]);$("p-p99").textContent=Math.round(s[Math.floor((s.length-1)*.99)])}}
+async function job(model,n,show1){const prompt="request "+n+" "+Math.random().toString(36).slice(2,8);p.sent++;try{const s=await stream(model,prompt,show1);
+ if(s.refused||s.err){p.refused++;if(p.refused<4)log("ended with an error: "+(s.status||"error event"))}
+ else if(model==="stand-in"){const w=n%8===0?await whole(model,prompt):s.text;if(s.done&&s.text&&w===s.text)p.right++;else{p.wrong++;log("WRONG request "+n+": "+JSON.stringify(s.text)+" vs "+JSON.stringify(w))}}
+ else if(s.done&&s.text)p.right++;else{p.wrong++;log("WRONG: no text or no done line, request "+n)}
+ if(s.ms)times.push(s.ms)}catch(e){p.refused++;if(p.refused<4)log("request "+n+" could not be sent: "+e.message)}show()}
+async function run(){stopFlag=false;p={sent:0,right:0,wrong:0,refused:0};times=[];const model=$("model").value,conc=+$("conc").value,count=+$("count").value;let next=0;const t=performance.now();log(`load started: ${count} streamed requests to ${model}, ${conc} at once`);
+ await Promise.all(Array.from({length:conc},async()=>{while(next<count&&!stopFlag){const n=next++;await job(model,n,n%Math.max(1,conc)===0)}}));
+ log(`load ended: ${p.sent} sent, ${p.right} right, ${p.wrong} wrong, ${p.refused} ended with an error, ${((performance.now()-t)/1000).toFixed(1)} s`)}
+$("go").onclick=run;$("stop").onclick=()=>{stopFlag=true};$("one").onclick=()=>job($("model").value,p.sent,true);
+window.startLoad=(model,conc,count)=>{$("model").value=model;$("conc").value=conc;$("count").value=count;rule();return run()};
+</script></body></html>

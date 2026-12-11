@@ -8,7 +8,9 @@ use crate::route::{run_with, Request};
 use crate::wire::LABELS;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 fn say(input: &[u8]) -> Vec<u8> {
@@ -18,6 +20,24 @@ fn tool(input: &[u8]) -> Vec<u8> {
     uor_local_tool::run(uor_local_tool::Bytes::lit(input)).map(|b| b.octets().to_vec()).unwrap_or_default()
 }
 fn label_code(label: &str) -> u8 { LABELS.iter().position(|l| *l == label).unwrap_or(255) as u8 }
+
+/// What the endpoint has answered since it started, for the watch page. Test instrument only.
+#[derive(Default)]
+pub struct Stats { total: AtomicU64, in_flight: AtomicU64, kind: Mutex<BTreeMap<&'static str, u64>>, status: Mutex<BTreeMap<u16, u64>> }
+static STATS: OnceLock<Stats> = OnceLock::new();
+fn stats() -> &'static Stats { STATS.get_or_init(Stats::default) }
+fn count(kind: &'static str, status: u16) {
+    let s = stats();
+    s.total.fetch_add(1, Ordering::Relaxed);
+    *s.kind.lock().unwrap().entry(kind).or_insert(0) += 1;
+    *s.status.lock().unwrap().entry(status).or_insert(0) += 1;
+}
+fn stats_json() -> String {
+    let s = stats();
+    let map = |m: Vec<(String, u64)>| m.iter().map(|(k, v)| format!("\"{k}\":{v}")).collect::<Vec<_>>().join(",");
+    format!("{{\"total\":{},\"in_flight\":{},\"kind\":{{{}}},\"status\":{{{}}}}}", s.total.load(Ordering::Relaxed), s.in_flight.load(Ordering::Relaxed),
+        map(s.kind.lock().unwrap().iter().map(|(k, v)| (k.to_string(), *v)).collect()), map(s.status.lock().unwrap().iter().map(|(k, v)| (k.to_string(), *v)).collect()))
+}
 
 /// A program on the person's own machine: its port, the model's code for its base path, and where a prompt sent to it stays.
 #[derive(Clone, Copy, Debug)]
@@ -85,11 +105,20 @@ fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str
         write!(up, "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", t.port, body.len())?;
         up.write_all(body)?;
         // What the program answers is passed on as it is. It is not checked, and this endpoint adds no label to it.
+        let mut up = BufReader::new(up);
+        let mut status = String::new();
+        up.read_line(&mut status)?;
+        LAST.with(|l| l.set(status.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0)));
+        // One header is added so a page in a browser may read the reply; the rest is the program's own.
+        stream.write_all(status.as_bytes())?;
+        stream.write_all(b"Access-Control-Allow-Origin: *\r\n")?;
         std::io::copy(&mut up, stream)?;
         return Ok(true);
     }
     Ok(false)
 }
+
+thread_local! { static LAST: std::cell::Cell<u16> = const { std::cell::Cell::new(0) }; }
 
 fn head(stream: &mut TcpStream, status: &str, kind: &str, length: Option<usize>) -> std::io::Result<()> {
     let length = length.map(|n| format!("Content-Length: {n}\r\n")).unwrap_or_default();
@@ -97,14 +126,28 @@ fn head(stream: &mut TcpStream, status: &str, kind: &str, length: Option<usize>)
 }
 
 fn whole(stream: &mut TcpStream, status: &str, body: &[u8]) -> std::io::Result<()> {
+    LAST.with(|l| l.set(status[..3].parse().unwrap_or(0)));
     head(stream, status, "application/json", Some(body.len()))?;
     stream.write_all(body)
 }
 
+const WATCH: &str = include_str!("watch.html");
 const STATUS: [&str; 8] = ["400 Bad Request", "400 Bad Request", "404 Not Found", "404 Not Found", "501 Not Implemented", "502 Bad Gateway", "503 Service Unavailable", "405 Method Not Allowed"];
 fn refuse(stream: &mut TcpStream, code: u8) -> std::io::Result<()> { whole(stream, STATUS[code as usize % 8], &say(&[3, code])) }
 
-fn answer(mut stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
+fn answer(stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
+    let s = stats();
+    s.in_flight.fetch_add(1, Ordering::Relaxed);
+    LAST.with(|l| l.set(0));
+    let mut kind = "other";
+    let out = answer_one(stream, setup, &mut kind);
+    s.in_flight.fetch_sub(1, Ordering::Relaxed);
+    let status = LAST.with(|l| l.get());
+    if status != 0 { count(kind, status); }
+    out
+}
+
+fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> std::io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(30)))?;
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut first = String::new();
@@ -123,12 +166,21 @@ fn answer(mut stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
     let mut parts = first.split_whitespace();
     let method = ["", "GET", "POST", "PUT", "PATCH", "DELETE"].iter().position(|m| Some(*m) == parts.clone().next()).unwrap_or(0) as u8;
     let path = parts.nth(1).unwrap_or("").split('?').next().unwrap_or("");
+    // Not part of the API: the watch page and its counters, and a browser's question before it sends JSON.
+    if method == 1 && path == "/__test" { LAST.with(|l| l.set(0)); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(WATCH.len()))?; return stream.write_all(WATCH.as_bytes()); }
+    if method == 1 && path == "/__test/stats" { let b = stats_json(); head(&mut stream, "200 OK", "application/json", Some(b.len()))?; return stream.write_all(b.as_bytes()); }
+    if first.starts_with("OPTIONS ") {
+        *kind = "preflight";
+        LAST.with(|l| l.set(204));
+        return stream.write_all(b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Max-Age: 600\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    }
     let operation = uor_surface_route::run(uor_surface_route::Bytes::lit(&[&[method][..], path.as_bytes()].concat())).ok().and_then(|b| b.octets().first().copied());
     // The facts the models decide on. Reading them out of the JSON is this file's; deciding is theirs.
     let json: Option<serde_json::Value> = serde_json::from_slice(&body).ok().filter(|v: &serde_json::Value| v.is_object());
     let field = |name: &str| json.as_ref().and_then(|v| v.get(name));
     let model = field("model").and_then(|m| m.as_str());
     let private = field("provider").and_then(|p| p.get("data_collection")).and_then(|d| d.as_str()) == Some("deny");
+    *kind = match operation { Some(1) => "chat", Some(2) => "models", Some(3) => "not offered", Some(5) => "messages", Some(6) => "responses", Some(7) => "embeddings", _ => "other" };
     match operation {
         Some(1) => {}
         // Messages, responses and embeddings are served only by a program on this machine that has the model.
@@ -169,7 +221,7 @@ fn answer(mut stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
     let out = run_with(&request, &setup.providers, &mut |token, label| {
         if code != 0 { return; }
         // The head goes out with the first released token, so a reply that never starts can still be refused plainly.
-        if sent == 0 { let _ = head(&mut stream, "200 OK", "text/event-stream", None); }
+        if sent == 0 { LAST.with(|l| l.set(200)); let _ = head(&mut stream, "200 OK", "text/event-stream", None); }
         let _ = stream.write_all(&say(&[&[0, token as u8, label_code(label), (sent == 0) as u8][..], &created].concat())).and_then(|_| stream.flush());
         sent += 1;
     });
