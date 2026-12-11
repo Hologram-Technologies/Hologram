@@ -46,3 +46,32 @@ test("Hub bucket API: info, namespace list, tree by level and in pages, paths-in
     assert.equal((await fetch(at("/u?list-type=2"))).status, 404);
   } finally { await g.close(); }
 });
+
+test("a block no source holds: 502 before any header, never a 200 that breaks off; a later block lost ends the connection", async () => {
+  const { blocksOf } = await import("../kappa-tree.mjs");
+  const blocks = new Map(), entries = new Map(), hidden = new Set(), get = async (c) => (hidden.has(c) ? null : blocks.get(c) ?? null);
+  const big = new Uint8Array(PAYLOAD * 3 + 11).map((_, i) => (i * 5 + (i >> 7)) & 255);
+  const { entry, blocks: bs } = putObject(big); for (const [c, x] of bs) blocks.set(c, x); entries.set("model.bin", entry);
+  const v = writeBucket(entries); for (const [c, b] of v.blocks) blocks.set(c, b);
+  const chain = (await blocksOf(entry.list, get)).blocks; // in order, with offsets
+  const g = await openGateway({ get, window: 1, bucketOf: async (n) => (n === "u/b" ? v.version : null) });
+  const at = (p) => `http://127.0.0.1:${g.port}${p}`, url = at("/buckets/u/b/resolve/model.bin");
+  try {
+    // The first block lost: a whole read and a range inside it both answer 502 with an error code, and no bytes.
+    hidden.add(chain[0].cid);
+    for (const headers of [{}, { range: "bytes=0-99" }]) {
+      const r = await fetch(url, { headers });
+      assert.equal(r.status, 502); assert.equal(r.headers.get("x-error-code"), "SourceUnavailable"); await r.text();
+    }
+    // A range that starts in a block still held is served whole, since its first block is there.
+    const tail = await fetch(url, { headers: { range: `bytes=${chain[3].offset}-${big.length - 1}` } });
+    assert.equal(tail.status, 206); assert.equal(sha(Buffer.from(await tail.arrayBuffer())), sha(big.subarray(chain[3].offset)));
+    // A block after the first window lost: headers are already out, so the connection ends and the body never completes.
+    hidden.clear(); hidden.add(chain[2].cid);
+    const r = await fetch(url); assert.equal(r.status, 200);
+    await assert.rejects(r.arrayBuffer());
+    // Nothing lost: the whole object, exactly.
+    hidden.clear();
+    assert.equal(sha(Buffer.from(await (await fetch(url)).arrayBuffer())), sha(big));
+  } finally { await g.close(); }
+});
