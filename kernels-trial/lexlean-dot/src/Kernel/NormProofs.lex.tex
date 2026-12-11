@@ -1,0 +1,71 @@
+\begin{lexlean}{Kernel.NormProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: the_root_of_sixteen,
+  parameters: [],
+  statement: ((Kernel.Norm::squareRoot (16 : Int)) = (4 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_root_of_seventeen_rounds_down,
+  parameters: [],
+  statement: ((Kernel.Norm::squareRoot (17 : Int)) = (4 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_root_of_two_at_thirty_bits,
+  parameters: [],
+  statement: ((Kernel.Norm::squareRoot (2305843009213693952 : Int)) = (1518500249 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_root_of_zero,
+  parameters: [],
+  statement: ((Kernel.Norm::squareRoot (0 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: division_truncates_toward_zero,
+  parameters: [],
+  statement: ((Kernel.Norm::divide (prim negate (7 : Int) : Int) (2 : Int)) = (prim negate (3 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: division_by_zero_is_zero,
+  parameters: [],
+  statement: ((Kernel.Norm::divide (7 : Int) (0 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: three_and_four_have_mean_square_twelve,
+  parameters: [],
+  statement: ((Kernel.Norm::rootMeanSquare (cons (3 : Int) (cons (4 : Int) (nil Int))) (0 : Int)) = (3 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_two_element_norm,
+  parameters: [],
+  statement: ((Kernel.Norm::rmsNorm (cons (300 : Int) (cons (prim negate (400 : Int) : Int) (nil Int))) 8 (0 : Int)) = (cons (217 : Int) (cons (prim negate (290 : Int) : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}
