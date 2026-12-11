@@ -14,7 +14,9 @@ import { ready } from "../hash.mjs";
 import { toBlocks, fromBlocks } from "../kappa-blocks.mjs";
 import { labelOfCid } from "../kappa-cid.mjs";
 import { openSources } from "../kappa-sources.mjs";
-import { s3Source, registrySource, signS3 } from "../kappa-providers.mjs";
+import { s3Source, registrySource, signS3, providerSource, place, PROVIDERS } from "../kappa-providers.mjs";
+import { putObject, writeBucket } from "../kappa-bucket.mjs";
+import { openStorage } from "../kappa-storage.mjs";
 await ready;
 
 const data = new Uint8Array(600000).map((_, i) => (i * 29 + (i >> 8)) & 255);
@@ -83,6 +85,55 @@ test("an S3 store that swaps a block for other bytes is struck; a public bucket 
     assert.equal(await o.get(cids[1]), null); assert.deepEqual(o.struck(), ["public"]);
     assert.equal(o.sources()[0].struck, true);
   } finally { s.srv.close(); }
+});
+
+test("a provider is chosen by name: the host comes from the table, and nothing a person types can change it", async () => {
+  const seen = [], f = async (url, init) => { seen.push([url, init.headers.authorization]); return new Response(null, { status: 404 }); };
+  const keys = { bucket: "b", accessKeyId: KEY, secretAccessKey: SECRET, fetch: f };
+  assert.equal(await providerSource("cloudflare-r2", { ...keys, account: "abc123" }).get(cids[0]), null);
+  assert.equal(await providerSource("backblaze-b2", { ...keys, region: "eu-central-003" }).get(cids[0]), null);
+  assert.equal(await providerSource("google-cloud", keys).get(cids[0]), null);
+  assert.deepEqual(seen.map(([u]) => new URL(u).host), ["abc123.r2.cloudflarestorage.com", "s3.eu-central-003.backblazeb2.com", "storage.googleapis.com"]);
+  assert.match(seen[0][1], /Credential=AKIDEXAMPLE\/\d{8}\/auto\/s3\/aws4_request/);
+  const src = providerSource("wasabi", keys); assert.deepEqual([src.kind, src.provider, src.name], ["s3", "wasabi", "wasabi"]);
+  for (const id of Object.keys(PROVIDERS)) if (PROVIDERS[id].endpoint) assert.match(PROVIDERS[id].endpoint, /^https:\/\/[a-z0-9.{}-]+$/, id);
+  const no = (code) => (e) => e.code === code;
+  assert.throws(() => providerSource("nobody", keys), no("providers.unknown"));
+  assert.throws(() => providerSource("cloudflare-r2", keys), no("providers.account"));
+  assert.throws(() => providerSource("cloudflare-r2", { ...keys, account: "x.evil.example/" }), no("providers.account"));
+  assert.throws(() => providerSource("wasabi", { ...keys, region: "us.evil.example#" }), no("providers.region"));
+  assert.throws(() => providerSource("wasabi", { ...keys, endpoint: "https://evil.example" }), no("providers.endpoint"));
+  assert.throws(() => providerSource("custom", { ...keys, endpoint: "http://store.example" }), no("providers.endpoint"));
+  assert.throws(() => providerSource("custom", { ...keys, endpoint: "https://user:pw@store.example" }), no("providers.endpoint"));
+  assert.equal(seen.length, 3, "a refused source sends nothing");
+});
+
+test("a file placed on two stores is read back by name from either; a store that fails or lies is reported, not trusted", async () => {
+  const a = s3Server(), b = s3Server(), ea = await listen(a.srv), eb = await listen(b.srv);
+  try {
+    const keys = { bucket: "kappa", accessKeyId: KEY, secretAccessKey: SECRET };
+    const one = providerSource("custom", { ...keys, name: "one", endpoint: ea }), two = providerSource("custom", { ...keys, name: "two", endpoint: eb });
+    const o = putObject(data, { type: "application/octet-stream" }), made = writeBucket(new Map([["big.bin", o.entry]]));
+    const all = new Map([...o.blocks, ...made.blocks]);
+    const readOnly = s3Source("public", { endpoint: ea, bucket: "kappa" });
+    const denied = providerSource("custom", { ...keys, name: "denied", endpoint: ea, secretAccessKey: "wrong" });
+    const forgetful = { name: "forgetful", kind: "s3", put: async () => {}, get: async () => null };
+    const rows = await place(all, [one, two, readOnly, denied, forgetful]);
+    assert.deepEqual(rows.map((r) => [r.name, r.placed, r.failed.length]), [["one", all.size, 0], ["two", all.size, 0], ["public", 0, all.size], ["denied", 0, all.size], ["forgetful", 0, all.size]]);
+    assert.equal(a.held.size, all.size); assert.equal(b.held.size, all.size);
+    await assert.rejects(place(new Map([[cids[0], blocks.get(cids[1])]]), [one]), (e) => e.code === "providers.block", "a wrong block is never sent");
+
+    const names = { name: "names", resolve: async (n) => (n === "me/files" ? made.version : null) };
+    for (const only of [["one"], ["two"]]) {
+      const s = openStorage({ sources: [names, one, two], policy: { only: ["names", ...only] } });
+      const r = await s.get("me/files", "big.bin"), parts = []; for await (const x of r) parts.push(x);
+      assert.deepEqual(new Uint8Array(Buffer.concat(parts)), data, `read from ${only[0]} alone`);
+    }
+    a.srv.close(); // one store gone: the other still serves
+    const s = openStorage({ sources: [names, one, two], policy: { hedge: 5 } });
+    const r = await s.get("me/files", "big.bin", { start: 300000, end: 300100 }), parts = []; for await (const x of r) parts.push(x);
+    assert.deepEqual(new Uint8Array(Buffer.concat(parts)), data.subarray(300000, 300100));
+  } finally { a.srv.close(); b.srv.close(); }
 });
 
 test("a registry source asks for the block's blake3 label, sends its token, and gives null for 404", async () => {
