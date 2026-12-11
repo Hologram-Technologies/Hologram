@@ -132,6 +132,7 @@ fn whole(stream: &mut TcpStream, status: &str, body: &[u8]) -> std::io::Result<(
 }
 
 const WATCH: &str = include_str!("watch.html");
+const PLAY: &str = include_str!("play.html");
 const STATUS: [&str; 8] = ["400 Bad Request", "400 Bad Request", "404 Not Found", "404 Not Found", "501 Not Implemented", "502 Bad Gateway", "503 Service Unavailable", "405 Method Not Allowed"];
 fn refuse(stream: &mut TcpStream, code: u8) -> std::io::Result<()> { whole(stream, STATUS[code as usize % 8], &say(&[3, code])) }
 
@@ -169,6 +170,24 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     // Not part of the API: the watch page and its counters, and a browser's question before it sends JSON.
     if method == 1 && path == "/__test" { LAST.with(|l| l.set(0)); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(WATCH.len()))?; return stream.write_all(WATCH.as_bytes()); }
     if method == 1 && path == "/__test/stats" { let b = stats_json(); head(&mut stream, "200 OK", "application/json", Some(b.len()))?; return stream.write_all(b.as_bytes()); }
+    if method == 1 && path == "/__test/play" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(PLAY.len()))?; return stream.write_all(PLAY.as_bytes()); }
+    if let Some(rest) = path.strip_prefix("/__test/fill/") {
+        let mut p = rest.split('/');
+        let fill = match p.next() {
+            Some("start") => { let model = p.next().unwrap_or(""); let rate = p.next().and_then(|r| r.parse().ok()).unwrap_or(12); let port = stream.local_addr()?.port(); crate::fill::start(model, rate, port) }
+            _ => crate::fill::current(),
+        };
+        let b = fill.map(|f| f.json()).unwrap_or_else(|| "{}".to_string());
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if let Some(rest) = path.strip_prefix("/__test/source/") {
+        let mut p = rest.split('/').map(|n| n.parse::<usize>().ok());
+        return match (crate::fill::current(), p.next().flatten(), p.next().flatten()) {
+            (Some(f), Some(source), Some(range)) if source < crate::fill::SOURCES => f.serve(source, range, &mut stream),
+            _ => stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+        };
+    }
     if first.starts_with("OPTIONS ") {
         *kind = "preflight";
         LAST.with(|l| l.set(204));

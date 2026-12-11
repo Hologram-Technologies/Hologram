@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Play a model</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#111;color:#e8e8e8;font:14px/1.5 ui-sans-serif,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:18px;font-weight:600;margin:0 0 2px}h2{font-size:13px;font-weight:600;margin:0 0 8px;color:#bbb}
+p.sub{margin:0 0 14px;color:#999}
+section{background:#1b1b1b;border:1px solid #2c2c2c;border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,input{background:#262626;color:#e8e8e8;border:1px solid #3a3a3a;border-radius:6px;padding:6px 10px;font:inherit}
+input#prompt{flex:1;min-width:240px}button{cursor:pointer}button#go{background:#e8e8e8;color:#111;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.tile{background:#151515;border:1px solid #2c2c2c;border-radius:8px;padding:9px 11px}
+.tile b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.tile span{color:#999;font-size:12px}
+canvas{width:100%;height:46px;display:block;border-radius:4px}
+#text{white-space:pre-wrap;min-height:180px;max-height:340px;overflow:auto;font-size:15px}
+.r{color:#8ab4ff}.d{color:#7ddc8c}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 12px}
+#log{font:12px/1.5 ui-monospace,Consolas,monospace;color:#aaa;white-space:pre-wrap;max-height:130px;overflow:auto}
+code{font:12px ui-monospace,Consolas,monospace;color:#bbb;word-break:break-all}
+</style></head><body><main>
+<h1>Play a model</h1>
+<p class="sub">The reply starts from a provider that already runs the model. Meanwhile the model's own bytes arrive from three sources, each range checked against the model's root before it counts. When all of it has checked, the device takes over in the middle of the reply.</p>
+<section><div class="controls">
+ <select id="model"></select>
+ <input id="prompt" value="Write a very long, detailed story in twenty chapters about a lighthouse keeper and the sea.">
+ <label>line speed <select id="rate"><option value="6">150 Mbit</option><option value="12" selected>300 Mbit</option><option value="40">1 Gbit</option><option value="400">no limit</option></select></label>
+ <button id="go">Play</button>
+</div></section>
+<section><div class="tiles">
+ <div class="tile"><b id="m-first">-</b><span>ms to first word</span></div>
+ <div class="tile"><b id="m-fill">-</b><span>MB checked</span></div>
+ <div class="tile"><b id="m-speed">-</b><span>MB a second</span></div>
+ <div class="tile"><b id="m-rej">-</b><span>ranges rejected</span></div>
+ <div class="tile"><b id="m-hand">-</b><span>handoff at second</span></div>
+ <div class="tile"><b id="m-pause">-</b><span>longest pause, ms</span></div>
+</div></section>
+<section><h2>The model arriving <span class="key" style="font-weight:400"><i style="background:#8ab4ff"></i>source 1<i style="background:#c9a0ff"></i>source 2<i style="background:#d9b36c"></i>source 3<i style="background:#555"></i>being fetched</span></h2>
+<canvas id="bar" width="1060" height="46"></canvas>
+<p class="sub" style="margin:8px 0 0">Root <code id="root">-</code></p></section>
+<section><h2>The reply <span style="font-weight:400">(<span class="r">from the provider</span>, <span class="d">from this device</span>)</span></h2><div id="text"></div></section>
+<section><h2>What happened</h2><div id="log"></div></section>
+<p class="sub">On this machine the provider and the device are two separate processes of the same engine, and the line speed is a delay added on purpose. What is real: the bytes are the model's real file, every range is really checked, one source really sends changed bytes, and the handoff really continues the reply from a second, separate request.</p>
+</main><script>
+const $=id=>document.getElementById(id), COL=["#2a2a2a","#555","#8ab4ff","#c9a0ff","#d9b36c"];
+let t0=0, busy=false; window.result=null;
+function log(s){$("log").textContent+=((performance.now()-t0)/1000).toFixed(2).padStart(6)+" s  "+s+"\n";$("log").scrollTop=1e9}
+function bar(state){const c=$("bar"),g=c.getContext("2d"),n=state.length,cols=Math.ceil(n/3),w=c.width/cols,h=c.height/3;g.clearRect(0,0,c.width,c.height);for(let i=0;i<n;i++){g.fillStyle=COL[+state[i]]||COL[0];g.fillRect(Math.floor(i/3)*w,(i%3)*h,Math.max(1,w-.5),h-1)}}
+const DEVICE="http://127.0.0.1:11435";
+async function* stream(body,ctl,where=""){const r=await fetch(where+"/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal});if(!r.ok)throw new Error("status "+r.status);
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf="";for(;;){const {value,done}=await rd.read();if(done)return;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf("\n\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+2);if(!line.startsWith("data: ")||line==="data: [DONE]")continue;try{const c=JSON.parse(line.slice(6)).choices[0].delta.content;if(c)yield c}catch(e){}}}}
+async function play(){if(busy)return;busy=true;const model=$("model").value,prompt=$("prompt").value,rate=$("rate").value,K=24;
+ $("text").innerHTML="";$("log").textContent="";for(const m of ["first","fill","speed","rej","hand","pause"])$("m-"+m).textContent="-";
+ t0=performance.now();const user={role:"user",content:prompt},base={model,stream:true,temperature:0,seed:1,max_tokens:4000};
+ const R=[],D=[],stamps=[];let told=0,followed=0,lastLag=0,n0=-1,prefix="",switched=false,failed="",remoteDone=false,deviceDone=false,first=0,handAt=0,fillEnd=0,fillInfo=null,compared=0,shownR=0,shownD=0;
+ const rc=new AbortController(),dc=new AbortController();
+ const rspan=document.createElement("span");rspan.className="r";const dspan=document.createElement("span");dspan.className="d";$("text").append(rspan,dspan);
+ function paint(){const r=R.join(""),tail=n0<0?"":R.slice(n0).join(""),d=D.join("");rspan.textContent=r;const extra=switched&&d.length>tail.length?d.slice(tail.length):"";if(r.length+extra.length>shownR+shownD)stamps.push(performance.now());shownR=r.length;shownD=extra.length;dspan.textContent=extra;$("text").scrollTop=1e9}
+ function check(){if(n0<0||failed)return;const tail=R.slice(n0).join(""),d=D.join(""),c=Math.min(tail.length,d.length);if(tail.slice(0,c)!==d.slice(0,c)){let k=0;while(tail[k]===d[k])k++;failed="the device's text differed from the provider's after "+k+" characters";log("NO HANDOFF: "+failed+"; the provider carries on");dc.abort();return}
+  compared=Math.max(compared,c);if(!switched&&c>=K){switched=true;handAt=performance.now();rc.abort();log("handoff: "+c+" characters agreed; the provider's feed is closed and the device carries on");$("m-hand").textContent=((handAt-t0)/1000).toFixed(1)}}
+ fetch("/__test/fill/start/"+model+"/"+rate).then(r=>r.json()).then(f=>{$("root").textContent="blake3:"+f.root;log("fetching "+(f.size/1048576).toFixed(0)+" MB in "+f.ranges+" ranges from 3 sources; root known first (prepared in "+f.prepare_ms+" ms)")});
+ const poll=setInterval(async()=>{try{const f=await (await fetch("/__test/fill/state")).json();if(!f.state)return;fillInfo=f;bar(f.state);const mb=f.checked*1048576>f.size?f.size/1048576:f.checked;$("m-fill").textContent=Math.round(mb)+" / "+Math.round(f.size/1048576);const ms=f.ended_ms||f.elapsed_ms;$("m-speed").textContent=(mb/(ms/1000)).toFixed(1);$("m-rej").textContent=f.rejected;
+  if(f.rejected&&!told){told=1;log("a range from source "+(f.struck.indexOf(1)+1)+" did not check against the root: thrown away, fetched again elsewhere, and that source is not asked again")}
+  if(f.ended_ms&&!fillEnd){fillEnd=performance.now();clearInterval(poll);log("all "+f.ranges+" ranges checked in "+(f.ended_ms/1000).toFixed(1)+" s; time spent checking "+f.hash_ms+" ms");
+   if(!remoteDone&&R.length){(async()=>{
+    // The device first follows: it reads the reply so far and says what comes next, which is compared with what the provider said.
+    for(let round=1;round<=3&&!remoteDone&&!failed;round++){const at=R.length,pre=R.join(""),ts=performance.now(),fc=new AbortController();let got="",ttft=0;
+     try{for await(const c of stream({...base,max_tokens:12,messages:[user,{role:"assistant",content:pre}]},fc,DEVICE)){if(!ttft)ttft=performance.now()-ts;got+=c}}catch(e){}
+     await new Promise(r=>setTimeout(r,60));const tail=R.slice(at).join(""),c=Math.min(tail.length,got.length);
+     if(!got){log("follow "+round+": the device said nothing");continue}
+     if(tail.slice(0,c)!==got.slice(0,c)){failed="while following, the device's next words differed from the provider's";log("NO HANDOFF: "+failed);break}
+     followed+=c;log("follow "+round+": device read "+at+" words and answered in "+Math.round(ttft)+" ms; its next "+c+" characters match the provider's");lastLag=ttft}
+    if(failed||remoteDone){if(remoteDone&&!failed)log("the reply ended while the device was following: it is ready for the next message");deviceDone=true;finish();return}
+    n0=R.length;prefix=R.join("");log("the device takes the lead from word "+n0);
+    try{for await(const c of stream({...base,messages:[user,{role:"assistant",content:prefix}]},dc,DEVICE)){D.push(c);check();paint()}}catch(e){}deviceDone=true;finish()})()}
+   else{log("the reply ended before the model had arrived: no handoff this time");deviceDone=true;finish()}}}catch(e){}},150);
+ function finish(){if(!(remoteDone&&(deviceDone||n0<0&&fillEnd)))return;if(window.result)return;const gaps=stamps.slice(1).map((t,i)=>t-stamps[i]),after=stamps.filter(t=>t>=handAt-50);let pause=0;if(switched)for(let i=1;i<after.length;i++)pause=Math.max(pause,after[i]-after[i-1]);const sorted=[...gaps].sort((a,b)=>a-b);
+  $("m-pause").textContent=switched?Math.round(pause):"-";
+  window.result={model,first_ms:Math.round(first),fill_s:fillInfo&&fillInfo.ended_ms/1000,rejected:fillInfo&&fillInfo.rejected,hash_ms:fillInfo&&fillInfo.hash_ms,handoff:switched,failed,handoff_s:switched?+((handAt-t0)/1000).toFixed(2):null,compared_chars:compared,followed_chars:followed,pause_ms:Math.round(pause),median_gap_ms:Math.round(sorted[Math.floor(sorted.length/2)]||0),chars_provider:shownR,chars_device:shownD,total_s:+((performance.now()-t0)/1000).toFixed(1)};
+  log("done: "+JSON.stringify(window.result));busy=false}
+ window.result=null;
+ try{for await(const c of stream({...base,messages:[user]},rc)){if(!first){first=performance.now()-t0;$("m-first").textContent=Math.round(first);log("first word from the provider")}R.push(c);check();paint()}}catch(e){}
+ remoteDone=true;if(!switched&&n0>=0&&!failed)log("the provider's reply ended while the device was still being compared");finish()}
+$("go").onclick=()=>{if($("model").value)play()};window.play=play;
+fetch("/v1/models").then(r=>r.json()).then(l=>{$("model").innerHTML=l.data.filter(m=>m.id!=="stand-in").map(m=>`<option>${m.id}</option>`).join("")});
+</script></body></html>
