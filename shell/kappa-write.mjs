@@ -131,6 +131,13 @@ async function objectOf(parts, put, type) {
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const unxml = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 const b64 = (hex) => Buffer.from(hex, "hex").toString("base64");
+// Before refusing a request whose body is still arriving, read up to `most` more bytes of it, so the client is not
+// reset mid-send and reads the refusal; past that the connection is closed after the answer.
+async function drain(q, r, most = 8 << 20) {
+  if (q.complete || q.readableEnded) return;
+  let n = 0;
+  try { for await (const c of q.iterator({ destroyOnReturn: false })) { n += c.length; if (n > most) { r.shouldKeepAlive = false; r.setHeader?.("connection", "close"); return; } } } catch {}
+}
 async function small(q, most = 4 << 20) { const parts = []; let n = 0; for await (const c of q) { n += c.length; if (n > most) fail(400, "EntityTooLarge", "this body is limited to 4 MiB"); parts.push(c); } return Buffer.concat(parts); }
 
 /**
@@ -225,7 +232,7 @@ export function openWrites({ writer, bucketOf, get }) {
         return done(r, 204, { "x-amz-version-id": v });
       }
       fail(405, "MethodNotAllowed", "not a write this gateway knows");
-    } catch (e) { q.resume(); if (!r.headersSent) s3err(r, e); else r.destroy(e); }
+    } catch (e) { if (!r.headersSent) { await drain(q, r); s3err(r, e); } else r.destroy(e); }
   }
 
   // OCI distribution pushes. Credentials: HTTP Basic, an access key and its secret.
@@ -289,7 +296,7 @@ export function openWrites({ writer, bucketOf, get }) {
         return done(r, 201, { location: `/v2/${name}/manifests/${digest}`, "docker-content-digest": digest });
       }
       return false; // a read: the gateway serves it
-    } catch (e) { q.resume(); if (!r.headersSent) ocierr(r, e); else r.destroy(e); }
+    } catch (e) { if (!r.headersSent) { await drain(q, r); ocierr(r, e); } else r.destroy(e); }
   }
   return { s3, oci, basicOk };
 }
