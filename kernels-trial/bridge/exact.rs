@@ -67,13 +67,18 @@ pub fn product(weights: &[i32], cols: usize, largest_weight: i64, input: &[i32],
     if failed.into_inner() { Err(Overflow) } else { Ok(()) }
 }
 
-/// A BF16 weight as the model reads it: its value times 2^20, toward zero. Nothing for a value that is not finite or does not fit.
+/// A BF16 weight as the model reads it: its value times 2^20, toward zero, by integer steps only
+/// (sign, 8-bit exponent, 7-bit fraction, shift). Nothing for infinity, not-a-number, or a value outside i32.
 pub fn weight_from_bf16(bits: u16) -> Option<i32> {
-    let value = f32::from_bits((bits as u32) << 16);
-    if !value.is_finite() { return None; }
-    // Exact: a BF16 value has 8 significant bits, so times 2^20 is exact in f64 and truncation is the model's.
-    let scaled = (value as f64 * (1u64 << Q) as f64).trunc();
-    if scaled < i32::MIN as f64 || scaled > i32::MAX as f64 { None } else { Some(scaled as i32) }
+    let negative = bits >> 15 == 1;
+    let exponent = ((bits >> 7) & 0xff) as i32;
+    let fraction = (bits & 0x7f) as i64;
+    if exponent == 255 { return None; }
+    // A normal value is (128 + fraction) * 2^(exponent - 134); the smallest values have no leading one and exponent 1.
+    let (whole, power) = if exponent == 0 { (fraction, 1 - 134) } else { (128 + fraction, exponent - 134) };
+    let shift = power + Q as i32;
+    let size: i64 = if shift >= 0 { if shift > 32 { return None; } whole << shift } else if shift <= -8 { 0 } else { whole >> -shift };
+    i32::try_from(if negative { -size } else { size }).ok()
 }
 
 #[cfg(test)]
@@ -118,7 +123,14 @@ mod tests {
         assert_eq!(weight_from_bf16(0x0000), Some(0));
         assert_eq!(weight_from_bf16(0x7f80), None); // infinity
         assert_eq!(weight_from_bf16(0x4500), None); // 2048: times 2^20 leaves i32
-        assert_eq!(weight_from_bf16(0x3a83), Some(((f32::from_bits(0x3a83_0000) as f64) * 1048576.0).trunc() as i32));
+        assert_eq!(weight_from_bf16(0xc500), Some(i32::MIN)); // -2048: the one value at the edge that fits
+        assert_eq!(weight_from_bf16(0x0001), Some(0)); // the smallest value: far below one part in 2^20
+        // Test only: every value against the floating-point reading. The engine itself uses no float.
+        for bits in 0..=u16::MAX {
+            let value = f32::from_bits((bits as u32) << 16);
+            let want = if value.is_finite() { let s = (value as f64 * 1048576.0).trunc(); if s < i32::MIN as f64 || s > i32::MAX as f64 { None } else { Some(s as i32) } } else { None };
+            assert_eq!(weight_from_bf16(bits), want, "bits {bits:#06x}");
+        }
     }
 
     /// Speed, not correctness: `cargo test --release exact -- --ignored --nocapture`.
