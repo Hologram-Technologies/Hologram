@@ -1,8 +1,8 @@
 
 // Appended to the generated uor_rope crate's src/lib.rs by CI. LexLean's generated rotary position rotation (`run`:
 // the low and high halves of a vector, a position and the width, values scaled by 2^16) against f64 with
-// frequencies 10000^(-2j/d). A test of closeness, not a proof. The error grows with the position, because the
-// frequency itself carries about 2 units of 2^-16 of error and is multiplied by the position.
+// frequencies 10000^(-2j/d). A test of closeness, not a proof. Frequencies and the turn reduction are
+// carried at 30 fractional bits: at 16 the error reached 0.17 by position 4096 (first CI measurement).
 #[cfg(test)]
 mod rope_test {
     use super::*;
@@ -13,7 +13,7 @@ mod rope_test {
     fn rotation_is_close_to_the_float() {
         let mut seed = 0xe7037ed1a0b428dbu64;
         let mut next = || { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; (seed % (4 * 65536)) as i64 - 2 * 65536 };
-        for limit in [16i64, 256, 4096] {
+        for limit in [16i64, 256, 4096, 131072] {
             let mut worst = 0f64;
             for d in [4usize, 64, 128] {
                 let half = d / 2;
@@ -31,7 +31,7 @@ mod rope_test {
                 }
             }
             println!("rope: positions below {limit}, widths 4 to 128, largest error {worst:.5} (values within 2.0)");
-            if limit == 16 { assert!(worst <= 0.01); }
+            assert!(worst <= 0.01);
         }
     }
 }

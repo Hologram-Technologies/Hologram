@@ -63,7 +63,31 @@ theorem{
 theorem{
   name: a_rotation_at_position_three,
   parameters: [],
-  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (3 : Int) (4 : Int)) = (cons (prim negate (64881 : Int) : Int) (cons (prim negate (36682 : Int) : Int) (cons (9248 : Int) (cons (130034 : Int) (nil Int)))))),
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (3 : Int) (4 : Int)) = (cons (prim negate (64881 : Int) : Int) (cons (prim negate (36684 : Int) : Int) (cons (9248 : Int) (cons (130033 : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_rotation_at_position_four_thousand,
+  parameters: [],
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (4000 : Int) (4 : Int)) = (cons (prim negate (47839 : Int) : Int) (cons (prim negate (75809 : Int) : Int) (cons (prim negate (44794 : Int) : Int) (cons (prim negate (111834 : Int) : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_first_frequency_is_one,
+  parameters: [],
+  statement: ((Kernel.Rope::expNegFine (0 : Int)) = (1073741824 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_frequency_one_log_two_down_is_a_half,
+  parameters: [],
+  statement: ((Kernel.Rope::expNegFine (744261118 : Int)) = (536870912 : Int)),
   proof: reflexivity{},
   axioms: [propext]
 }
