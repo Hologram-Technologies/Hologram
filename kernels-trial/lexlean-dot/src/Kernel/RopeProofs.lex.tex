@@ -1,0 +1,71 @@
+\begin{lexlean}{Kernel.RopeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Rope}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: sine_of_zero,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (0 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: cosine_of_zero,
+  parameters: [],
+  statement: ((Kernel.Rope::cosine (0 : Int)) = (65536 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sine_of_one,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (65536 : Int)) = (55147 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: cosine_of_two,
+  parameters: [],
+  statement: ((Kernel.Rope::cosine (131072 : Int)) = (prim negate (27274 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sine_of_five,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (327680 : Int)) = (prim negate (62844 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sine_past_a_whole_turn,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (720896 : Int)) = (prim negate (65537 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: position_zero_changes_nothing,
+  parameters: [],
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (0 : Int) (4 : Int)) = (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (cons (0 : Int) (cons (131072 : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_rotation_at_position_three,
+  parameters: [],
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (3 : Int) (4 : Int)) = (cons (prim negate (64881 : Int) : Int) (cons (prim negate (36682 : Int) : Int) (cons (9248 : Int) (cons (130034 : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

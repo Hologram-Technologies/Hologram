@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:707f3754984831814e77bd7ec5a6bba4fa95e843fa4bfbac4c62e3d74855847a",
-    "semantic_id": "blake3:89f17cd90ed2ba8ef31fe2cb672d1ae86ef2530182f59b897e053144705ed8c9",
-    "source_id": "blake3:85b5e6d67b519bc6e3dfb4572da1ce82759127641336a8b657df0cdc8a44c312"
+    "lock_kappa": "blake3:9252e8855f6187732881314306669aef3b3a4897f304e728127cf70df66cd4a3",
+    "semantic_id": "blake3:a769163c106f5bee86f4fe967591210b426369afc87c3f94cfe4d3041e038bf7",
+    "source_id": "blake3:6c250b0cb6a69c33d57a531dc6f97261bfbc07f28fbbd6af027ae84c8ab257dd"
   },
   "roots": [
     {
@@ -128,6 +128,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Kernel.Norm.rmsNorm",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_rope",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Kernel.Rope.rope",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
