@@ -38,4 +38,30 @@ mod decoder_test {
             println!("f32 decoder q={q}: {same} of {} patterns equal the reference; {large} too large to compare", patterns.len());
         }
     }
+
+    // Real weights: HOLO_WEIGHTS names a file of F32 tensor bytes that CI fetched through holohub.io.
+    #[test]
+    fn real_weights_match() {
+        let Ok(path) = std::env::var("HOLO_WEIGHTS") else {
+            println!("f32 decoder, real weights: skipped, HOLO_WEIGHTS is not set");
+            return;
+        };
+        let raw = std::fs::read(&path).expect("the weights file");
+        let (n, q) = (raw.len() / 4, 16);
+        let b = bytes(raw.clone());
+        let mut same = 0usize;
+        for i in 0..n {
+            let mut le = [0u8; 8];
+            le[..4].copy_from_slice(&raw[i * 4..(i + 1) * 4]);
+            let p = u64::from_le_bytes(le);
+            if let Some(w) = want(p, q) {
+                match run(b.clone(), i as u64, q as u64) {
+                    Ok(got) => { assert_eq!(got, w, "value {i}, pattern {p:#x}"); same += 1; }
+                    Err(_) => panic!("decoder: run returned an error for value {i}, pattern {p:#x}"),
+                }
+            }
+        }
+        println!("f32 decoder, real weights through holohub: {same} of {n} values equal the reference at q={q}");
+        assert_eq!(same, n, "every real weight is finite and small enough to compare");
+    }
 }

@@ -75,6 +75,11 @@ jobs:
           # The bench is appended to the crate itself (Bytes::lit would also build the input from outside).
           cat "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bytes_bench.rs" >> src/lib.rs
           cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |dot_bytes|panicked|test result" | head -30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: A real model through holohub.io's Hugging Face-style endpoints, cut into blocks named by kappa
+        run: node kernels-trial/drop-in/holohub-e2e.mjs "$RUNNER_TEMP/holohub"
       - name: LexLean's generated weight decoders, matrix-vector product, containers block header and RMSNorm against plain Rust
         working-directory: kernels-trial/lexlean-dot
         run: |
@@ -83,6 +88,11 @@ jobs:
             out=$(find .lexlean -type d -name "$crate" | head -1); echo "== $crate ($out)"
             cp -r "$out" "$RUNNER_TEMP/$crate"
             (
+              # Real weights fetched through holohub for the two formats the step above wrote out.
+              case "$crate" in
+                uor_f32) export HOLO_WEIGHTS="$RUNNER_TEMP/holohub/f32.bin" ;;
+                uor_bf16) export HOLO_WEIGHTS="$RUNNER_TEMP/holohub/bf16.bin" ;;
+              esac
               cd "$RUNNER_TEMP/$crate"
               grep -n "pub fn run" -A2 src/lib.rs | head -4
               cat "$GITHUB_WORKSPACE/kernels-trial/tools/$t.rs" >> src/lib.rs
@@ -340,6 +350,13 @@ jobs:
           cargo build --release
           ./target/release/iroh-probe 64
           ./target/release/iroh-probe 256
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The blocks of a real model, fetched through holohub.io, carried by iroh by their kappa alone
+        run: |
+          node kernels-trial/drop-in/holohub-e2e.mjs "$RUNNER_TEMP/holohub" > /dev/null
+          kernels-trial/iroh-probe/target/release/iroh-probe "$RUNNER_TEMP/holohub/blocks"
       - name: iroh-blobs for a browser tab
         working-directory: kernels-trial
         env:
