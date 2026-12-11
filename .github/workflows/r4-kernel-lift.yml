@@ -49,7 +49,7 @@ jobs:
           out=$(find .lexlean -type d -name uor_kv_bytes | head -1); echo "package: $out"; find "$out" -type f | head -20
           cp -r "$out" "$RUNNER_TEMP/uor_kv_bytes"
           cd "$RUNNER_TEMP/uor_kv_bytes" && cargo test --release 2>&1 | tail -5
-          grep -n "pub fn\|pub mod\|pub type\|pub enum\|pub struct" src/lib.rs | head -60; wc -l src/lib.rs; cat Cargo.toml
+          grep -n "^pub fn\|^pub mod\|^pub use\|little\|Little" src/lib.rs | grep -v "pub mod fixed_\|fn nat_\|fn int_\|fn bool_" | head -40; sed -n "/little_endian\|littleEndian/,+25p" src/lib.rs | head -60; cat package.json | head -c 1500
       - uses: actions/upload-artifact@v4
         with:
           name: uor-kv-bytes-rust
