@@ -117,8 +117,49 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ env.TAURI_CLI }}-${{ hashFiles('desktop-tauri/src-tauri/gen/android/**/*.gradle*', 'desktop-tauri/src-tauri/gen/android/**/gradle-wrapper.properties', 'desktop-tauri/src-tauri/tauri.conf.json') }}
           restore-keys: gradle-${{ env.TAURI_CLI }}-
+      # Maven Central rate-limits the hosted runners' shared addresses (429, too many requests), sometimes for minutes
+      # on end. Google's mirror of Central is asked first, for plugins, build scripts and dependencies alike, by an
+      # init script, so the Gradle project Tauri makes on the runner is left as it is; Central and the plugin portal
+      # stay behind it for anything the mirror lacks. Repositories already declared keep their order after it.
+      - name: Maven Central's mirror first
+        working-directory: .
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            // A settings file that declares no plugin repositories gets the portal by default; keep it after the mirror.
+            settings.pluginManagement.repositories {
+              maven { name = 'CentralMirror'; url = mirror }
+              gradlePluginPortal()
+            }
+            settings.dependencyResolutionManagement.repositories {
+              maven { name = 'CentralMirror'; url = mirror }
+            }
+          }
+          settingsEvaluated { settings ->
+            // Project repositories are honoured only in PREFER_PROJECT mode (the default); adding them otherwise fails or is ignored.
+            if (settings.dependencyResolutionManagement.repositoriesMode.get().toString() == 'PREFER_PROJECT') {
+              settings.gradle.allprojects { project ->
+                project.buildscript.repositories { maven { name = 'CentralMirror'; url = mirror } }
+                project.repositories { maven { name = 'CentralMirror'; url = mirror } }
+              }
+            }
+          }
+          GRADLE
+          cat ~/.gradle/init.d/central-mirror.gradle
+      # Maven Central answers 429 (too many requests) to hosted runners often enough to fail most red Android runs,
+      # and a PR has no Gradle cache until main saves one. A build that fails only on a 429 is tried again after a
+      # pause, three tries in all; any other failure fails at once, so a real defect is never retried away.
       - name: The APK, for arm64 phones and x86_64 emulators
-        run: ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci
+        run: |
+          for try in 1 2 3; do
+            if ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --target x86_64 --ci 2>&1 | tee build.log; test "${PIPESTATUS[0]}" = 0; then exit 0; fi
+            grep -q 'Received status code 429' build.log || exit 1
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Maven answered 429 (too many requests); trying again in $((try * 60)) s (try $try of 3)"
+            sleep $((try * 60))
+          done
       - name: Keep Gradle's dependencies, from main
         if: steps.gradle.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -419,7 +460,7 @@ jobs:
   phones:
     name: phones, every device
     needs: [plan, android-emulator, ios-simulator]
-    if: ${{ always() && needs.plan.outputs.skip != 'true' }}
+    if: ${{ !cancelled() && needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
