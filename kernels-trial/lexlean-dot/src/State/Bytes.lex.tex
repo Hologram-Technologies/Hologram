@@ -23,7 +23,9 @@ definition{
   result: (List Nat),
   body: (match bytes
     | List.nil => (nil Nat)
-    | List.cons x rest => (if odd then (cons (low + (prim multiply 256 x : Nat)) (decodeFrom rest 0 false)) else (decodeFrom rest x true))),
+    | List.cons x rest => (match odd
+      | Bool.false => (decodeFrom rest x true)
+      | Bool.true => (cons (low + (prim multiply 256 x : Nat)) (decodeFrom rest 0 false)))),
   recursive_argument: bytes
 }
 
