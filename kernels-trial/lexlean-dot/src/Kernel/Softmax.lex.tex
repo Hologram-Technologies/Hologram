@@ -1,0 +1,98 @@
+\begin{lexlean}{Kernel.Softmax}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{name: one, parameters: [], result: Int, body: (65536 : Int), executable: true}
+
+definition{name: logTwo, parameters: [], result: Int, body: (45426 : Int), executable: true}
+
+definition{name: minus, parameters: [a : Int, b : Int], result: Int, body: (prim subtract a b : Int), executable: true}
+
+definition{
+  name: step,
+  parameters: [r : Int, inner : Int, k : Int],
+  result: Int,
+  body: (minus (65536 : Int) (Kernel.Norm::divide (Kernel.Norm::divide (prim multiply r inner : Int) (65536 : Int)) k)),
+  executable: true
+}
+
+definition{
+  name: series,
+  parameters: [r : Int],
+  result: Int,
+  body: (step r (step r (step r (step r (step r (step r (65536 : Int) (6 : Int)) (5 : Int)) (4 : Int)) (3 : Int)) (2 : Int)) (1 : Int)),
+  executable: true
+}
+
+definition{
+  name: halved,
+  parameters: [v : Int, n : Int, fuel : Nat],
+  result: Int,
+  body: (match fuel
+    | Nat.zero => (0 : Int)
+    | Nat.succ f => (if (prim less_than n (1 : Int) : Bool) then v else (halved (Kernel.Norm::divide v (2 : Int)) (minus n (1 : Int)) f))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: expNeg,
+  parameters: [t : Int],
+  result: Int,
+  body: (halved (series (minus t (prim multiply (Kernel.Norm::divide t (45426 : Int)) (45426 : Int) : Int))) (Kernel.Norm::divide t (45426 : Int)) 18),
+  executable: true
+}
+
+definition{
+  name: largest,
+  parameters: [x : (List Int), start : Int],
+  result: Int,
+  body: (prim list_fold (fun [] (best : Int) (v : Int) => (if (prim less_than best v : Bool) then v else best)) start x : Int),
+  executable: true
+}
+
+definition{
+  name: weights,
+  parameters: [x : (List Int), top : Int],
+  result: (List Int),
+  body: (match x
+    | List.nil => (nil Int)
+    | List.cons v rest => (cons (expNeg (minus top v)) (weights rest top))),
+  recursive_argument: x,
+  executable: true
+}
+
+definition{
+  name: total,
+  parameters: [x : (List Int)],
+  result: Int,
+  body: (prim list_fold (fun [] (acc : Int) (v : Int) => (Number.Scaled::plus acc v)) (0 : Int) x : Int),
+  executable: true
+}
+
+definition{
+  name: shares,
+  parameters: [w : (List Int), sum : Int],
+  result: (List Int),
+  body: (match w
+    | List.nil => (nil Int)
+    | List.cons v rest => (cons (Kernel.Norm::divide (prim multiply v (65536 : Int) : Int) sum) (shares rest sum))),
+  recursive_argument: w,
+  executable: true
+}
+
+definition{
+  name: softmax,
+  parameters: [x : (List Int)],
+  result: (List Int),
+  body: (match x
+    | List.nil => (nil Int)
+    | List.cons v rest => (shares (weights x (largest rest v)) (total (weights x (largest rest v))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
