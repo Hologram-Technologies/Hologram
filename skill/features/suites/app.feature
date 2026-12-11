@@ -32,3 +32,9 @@ Feature: app
     Given the model in app/src/ChannelStep.lex.tex
     When prism-code check has Lean's kernel prove ChannelStep.a_promotion_moves_the_checkpoint_only_when_held_signed_trusted_newer_and_descending_and_two_at_one_seq_conflict, ChannelStep.the_js_mirror_gives_the_same_decision_in_every_case, ChannelStep.an_untrusted_key_never_moves_it, ChannelStep.bytes_that_are_not_their_kappa_never_move_it, ChannelStep.a_bad_signature_never_moves_it, ChannelStep.with_no_checkpoint_a_history_that_does_not_reach_its_first_promotion_is_a_conflict, ChannelStep.a_signer_set_that_needs_no_signature_is_never_enough, ChannelStep.fewer_valid_signatures_than_needed_are_never_enough_and_enough_are
     Then a promotion moves a device's checkpoint only when its bytes are its κ, it is signed by enough of the keys before it, its channel is trusted, it is newer and it descends from the checkpoint; two promotions at one sequence number are a conflict, and the checkpoint is kept
+
+  @SKILL-06 @open
+  Scenario: A kept skill is one hologram.skill/1 record written as one canonical LexLean module text, named by the BLAKE3 of that text; a reader takes only the text the writer would write, and the same text as DAG-CBOR blocks is read back by its CID; LexLean check accepts the text in a project that carries the prism.arch lexicon, and no test of the shell runs that check
+    Given the Holospace shell's tests q-skill-records.test.mjs, q-skill-schema.test.mjs
+    When they are run by node
+    Then what they measure is reported in docs/Q-HARNESS.md, and nothing more is asserted
