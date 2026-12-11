@@ -80,7 +80,8 @@ test("every provider a person can pick has facts to compare, each with its date;
   for (const [id, r] of Object.entries(PROVIDER_FACTS)) {
     assert.ok(Object.hasOwn(PROVIDERS, r.via), `${id} is reached through a listed adapter`);
     assert.ok(r.label && r.storage && r.egress && Array.isArray(r.smallPrint), id);
-    assert.equal(typeof r.confirmed, "boolean"); assert.equal(typeof r.approx, "boolean");
+    assert.equal(typeof r.confirmed, "boolean"); assert.equal(typeof r.termsOpened, "boolean");
+    for (const u of [r.pricing, r.terms]) assert.equal(new URL(u).protocol, "https:", id);
   }
   assert.equal(PROVIDER_FACTS["google-cloud"].confirmed, false);
   assert.ok(PROVIDER_FACTS.wasabi.smallPrint.some((l) => l.includes("90 days")));
