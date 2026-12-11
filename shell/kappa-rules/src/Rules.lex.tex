@@ -1,0 +1,26 @@
+\begin{lexlean}{Rules}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: asked, parameters: [ignored : Bool, hasOnly : Bool, inOnly : Bool], result: Bool, body: (if ignored then false else (if hasOnly then inOnly else true)), executable: true}
+
+definition{name: rankOf, parameters: [picked : Bool, at : Nat, picks : Nat, kind : Nat], result: Nat, body: (if picked then at else (picks + kind)), executable: true}
+
+definition{name: holds, parameters: [takesWrites : Bool, failed : Nat, placed : Nat, total : Nat], result: Bool, body: (if takesWrites then ((failed =? 0) && (placed =? total)) else false), executable: true}
+
+definition{name: mayShow, parameters: [smallPrintShown : Bool, dateShown : Bool, confirmed : Bool, markedUnconfirmed : Bool], result: Bool, body: (if smallPrintShown then (if dateShown then (if confirmed then true else markedUnconfirmed) else false) else false), executable: true}
+
+theorem{name: an_ignored_source_is_never_asked, parameters: [o : Bool, i : Bool], statement: ((asked true o i) = false), proof: reflexivity{}, axioms: []}
+theorem{name: with_an_only_list_a_source_outside_it_is_never_asked, parameters: [], statement: ((asked false true false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: with_no_lists_every_source_is_asked, parameters: [i : Bool], statement: ((asked false false i) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_picked_source_stands_where_the_person_put_it, parameters: [at : Nat, picks : Nat, kind : Nat], statement: ((rankOf true at picks kind) = at), proof: reflexivity{}, axioms: []}
+theorem{name: the_fixed_order_asks_the_device_first_and_billed_stores_last, parameters: [], statement: ((((rankOf false 0 2 0) <? (rankOf false 0 2 1)) && (((rankOf false 0 2 3) <? (rankOf false 0 2 5)) && ((rankOf true 1 2 5) <? (rankOf false 0 2 0)))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_store_that_takes_no_writes_holds_nothing, parameters: [f : Nat, p : Nat, t : Nat], statement: ((holds false f p t) = false), proof: reflexivity{}, axioms: []}
+theorem{name: one_failed_block_means_the_store_does_not_hold_the_object, parameters: [], statement: ((holds true 1 9 10) = false), proof: reflexivity{}, axioms: []}
+theorem{name: every_block_placed_and_none_failed_means_it_holds_the_object, parameters: [], statement: ((holds true 0 10 10) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_price_is_never_shown_without_its_small_print, parameters: [d : Bool, c : Bool, m : Bool], statement: ((mayShow false d c m) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_price_is_never_shown_without_its_date, parameters: [c : Bool, m : Bool], statement: ((mayShow true false c m) = false), proof: reflexivity{}, axioms: []}
+theorem{name: an_unconfirmed_price_is_shown_only_when_marked, parameters: [], statement: ((mayShow true true false false) = false), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
