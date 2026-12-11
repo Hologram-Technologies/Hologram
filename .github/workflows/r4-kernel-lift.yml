@@ -51,8 +51,8 @@ jobs:
           cd "$RUNNER_TEMP/uor_kv_bytes"
           grep -n "pub fn run" -A12 src/lib.rs | head -30
           # Cross-check LexLean's own output against State.BytesProofs' byte vectors.
-          printf '\n#[cfg(test)]\nmod lexlean_vectors {\n    use super::*;\n    #[test]\n    fn the_proved_vectors() {\n        println!("4660,2 -> {:?}", run(4660, 2));\n        println!("65535,2 -> {:?}", run(65535, 2));\n        println!("305419896,4 -> {:?}", run(305419896, 4));\n    }\n}\n' >> src/lib.rs
-          cargo test --release -- --nocapture 2>&1 | grep -E "error|->|expected|found|test result" | head -30
+          printf '\n#[cfg(test)]\nmod lexlean_vectors {\n    use super::*;\n    fn bytes(l: List<u64>) -> Vec<u64> { (0..length_list(l.clone())).map(|i| index_list(l.clone(), i).unwrap()).collect() }\n    #[test]\n    fn the_proved_vectors() {\n        assert_eq!(bytes(run(4660, 2)), vec![52, 18]);\n        assert_eq!(bytes(run(65535, 2)), vec![255, 255]);\n        assert_eq!(bytes(run(305419896, 4)), vec![120, 86, 52, 18]);\n        println!("generated codec matches the proved vectors");\n    }\n}\n' >> src/lib.rs
+          cargo test --release -- --nocapture 2>&1 | grep -E "error|matches the proved|panicked|left|right|test result" | head -30
           grep -n "^pub fn\|^pub mod\|^pub use\|little\|Little" src/lib.rs | grep -v "pub mod fixed_\|fn nat_\|fn int_\|fn bool_" | head -40; sed -n "/little_endian\|littleEndian/,+25p" src/lib.rs | head -60; cat package.json | head -c 1500
       - uses: actions/upload-artifact@v4
         with:
