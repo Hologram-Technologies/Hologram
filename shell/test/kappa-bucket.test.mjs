@@ -169,13 +169,13 @@ async function insertedInOrder(keys, batch, pick) {
     version = e.version; for (const [c, b] of e.blocks) blocks.set(c, b);
     // Keep only what the newest version reaches, so memory stays one tree.
     if (blocks.size > 4 * (e.blocks.size + 64)) {
-      const kept = new Map(), walk = (c) => { const x = blocks.get(c); if (!x || kept.has(c)) return; kept.set(c, x); const d = decode(x); if (d.root) walk(d.root.cid); else if (d.level) for (const [, ch] of d.items) walk(ch.node.cid); };
+      const kept = new Map(), walk = (c) => { const x = blocks.get(c); if (!x || kept.has(c)) return; kept.set(c, x); const d = unwrap(x); if (d.root) walk(d.root.cid); else if (d.level) for (const [, ch] of d.items) walk(ch.node.cid); };
       walk(version); blocks = kept;
     }
   }
   return (await openBucket(version, async (c) => blocks.get(c) ?? null)).root;
 }
-const { decode } = await import("../kappa-blocks.mjs");
+const { unwrap } = await import("../kappa-blocks.mjs");
 const shuffled = (keys, s) => { const a = [...keys]; let x = s; for (let i = a.length - 1; i > 0; i -= 1) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rootOf = async (keys) => { const w = writeBucket(new Map(keys.map((k) => [k, fake(k.length)]))); return (await openBucket(w.version, async (c) => w.blocks.get(c))).root; };
 

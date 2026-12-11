@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
 import { toTree, fromTree, blocksOf, FANOUT } from "../kappa-tree.mjs";
-import { PAYLOAD, encode, decode, cidOfBlock, Link, toBlocks, fromBlocks } from "../kappa-blocks.mjs";
+import { PAYLOAD, encode, decode, wrap, cidOfBlock, Link, toBlocks, fromBlocks } from "../kappa-blocks.mjs";
 
 await ready;
 const bytesOf = (n, seed = 1) => { const b = new Uint8Array(n); for (let i = 0; i < n; i += 1) b[i] = (i * 31 + seed * 7 + (i >> 9)) & 255; return b; };
@@ -40,7 +40,7 @@ test("block lists: tampered, missing, reordered, lying sizes and foreign chains 
   await assert.rejects(fromTree(root, getter(bad)), { code: "tree.kappa" });
   const gone = new Map(blocks); gone.delete(leaf);
   await assert.rejects(fromTree(root, getter(gone)), { code: "tree.missing" });
-  const put = (node) => { const b = encode(node), c = cidOfBlock(b); blocks.set(c, b); return c; };
+  const put = (node) => { const b = wrap(node), c = cidOfBlock(b); blocks.set(c, b); return c; };
   const links = list.map((b) => new Link(b.cid));
   const swapped = [links[0], links[2], links[1], ...links.slice(3)];
   await assert.rejects(fromTree(put({ size: bytes.length, chain: new Link(chain), blocks: swapped }), getter(blocks)), { code: "tree.shape" });

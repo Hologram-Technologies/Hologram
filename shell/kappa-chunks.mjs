@@ -15,7 +15,7 @@
 // canonical bytes (the UOR-ADDR label form, on its BLAKE3 axis); a chunk's canonical bytes are the chunk itself. A
 // CID (raw for chunks, dag-cbor for index nodes, multihash BLAKE3-256) only carries that label: kappaOf(cid) gives it.
 //
-// An object's chunk index, { kind: "hologram.chunks/1", list, size, part: [Link], lens: [n] } for at most 4096 chunks,
+// An object's chunk index, { kind: "hologram.chunks/2", list, size, part: [Link], lens: [n] } for at most 4096 chunks,
 // or { kind, list, size, tree: [Link], lens: [n] } above that, names the object's block list (kappa-tree.mjs) so the
 // spec blocks can be rebuilt in order. Every key is four bytes long, so the map's keys sort the same by DAG-CBOR's rule
 // (length, then bytes) and by RFC 8949 §4.2.1's (bytes), which UOR-ADDR's CBOR realization uses: one encoding is
@@ -23,10 +23,10 @@
 // stored; spec blocks are not.
 import { blake3, toHex } from "./hash.mjs";
 import { cidOf, labelOfCid } from "./kappa-cid.mjs";
-import { encode, decode, Link, cidOfBlock, PAYLOAD } from "./kappa-blocks.mjs";
+import { encode, wrap, unwrap, Link, cidOfBlock, PAYLOAD } from "./kappa-blocks.mjs";
 import { toTreeStreaming, blocksOf } from "./kappa-tree.mjs";
 
-export const CHUNKS_KIND = "hologram.chunks/1";
+export const CHUNKS_KIND = "hologram.chunks/2";
 export const MIN = 8192, MAX = 131072, FANOUT = 4096;
 const MASK = 0xffff0000;
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -76,7 +76,7 @@ export async function storeChunked(size, readRange, { put, has = async () => fal
 }
 
 async function indexOf(list, size, links, lengths, put) {
-  const node = (fields) => { const bytes = encode({ kind: CHUNKS_KIND, list: new Link(list), ...fields }); return { cid: cidOfBlock(bytes), bytes }; };
+  const node = (fields) => { const bytes = wrap({ kind: CHUNKS_KIND, list: new Link(list), ...fields }); return { cid: cidOfBlock(bytes), bytes }; };
   let level = [];
   for (let i = 0; i < Math.max(1, links.length); i += FANOUT) {
     const ls = lengths.slice(i, i + FANOUT), n = node({ size: ls.reduce((a, b) => a + b, 0), part: links.slice(i, i + FANOUT).map((c) => new Link(c)), lens: ls });
@@ -105,7 +105,7 @@ export async function readIndex(index, get) {
   const out = []; let list = null, total = null;
   const walk = async (cid, at, depth) => {
     if (depth > 4) refuse("chunks.shape", "too deep");
-    const n = decode(await checked(cid, get, "chunk index"));
+    const n = unwrap(await checked(cid, get, "chunk index"));
     const keys = n && typeof n === "object" ? Object.keys(n).sort().join() : "";
     if (n?.kind !== CHUNKS_KIND || !(n.list instanceof Link) || !Number.isSafeInteger(n.size) || (keys !== "kind,lens,list,part,size" && keys !== "kind,lens,list,size,tree")) refuse("chunks.shape", "a chunk index node is { kind, list, size, part | tree, lens }");
     list ??= n.list.cid; total ??= n.size;
