@@ -73,7 +73,7 @@ pub fn weight_from_bf16(bits: u16) -> Option<i32> {
     if !value.is_finite() { return None; }
     // Exact: a BF16 value has 8 significant bits, so times 2^20 is exact in f64 and truncation is the model's.
     let scaled = (value as f64 * (1u64 << Q) as f64).trunc();
-    if scaled.abs() > i32::MAX as f64 { None } else { Some(scaled as i32) }
+    if scaled < i32::MIN as f64 || scaled > i32::MAX as f64 { None } else { Some(scaled as i32) }
 }
 
 #[cfg(test)]
