@@ -525,7 +525,16 @@ async function runIos() {
   const id = answers.bundle.measured ? answers.bundle.value.id : PACKAGE;
   answers.install = attempt(() => simctl(["install", UDID, app], { timeout: 300000 }) || "installed");
   if (!answers.install.measured) throw new Error(`simctl install refused the app: ${answers.install.reason}`);
-  answers.start = attempt(() => simctl(["launch", UDID, id]));
+  // A simulator's first launch after install can outlast two minutes on a hosted Mac (xcrun ETIMEDOUT failed the
+  // newest iPhone and iPad 2 runs in 5): up to three launches, four minutes each, and only a timeout is tried again.
+  for (let tries = 1; ; tries++) {
+    let timedOut = false;
+    answers.start = attempt(() => {
+      try { return simctl(["launch", UDID, id], { timeout: 240000 }); } catch (e) { timedOut = e.code === "ETIMEDOUT"; throw e; }
+    });
+    if (answers.start.measured || !timedOut || tries === 3) break;
+    console.error(`launch timed out (try ${tries} of 3); trying again`);
+  }
   if (!answers.start.measured) throw new Error(`the app did not start: ${answers.start.reason}`);
 
   const found = await findIosPage();
