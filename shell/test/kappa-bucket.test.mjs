@@ -81,3 +81,78 @@ test("gateway: S3 list, get, range, head, conditional and errors; OCI manifests 
     assert.equal(bad, "cut");
   } finally { await g.close(); }
 });
+
+// ---- The key-range tree: canonical shape, path-local edits, lazy reads, checks.
+const { editBucket, openBucket, compareKeys, buildBucket } = await import("../kappa-bucket.mjs");
+const fake = (i) => ({ list: "bafyr4iaxm3f6uychblfqwbapii4r5trrjm6upv26k7a3fcdylb2hlyhyhy", size: i, sha256: (i.toString(16).padStart(8, "0")).repeat(8) });
+let seed = 7; const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed % n; };
+const keyOf = (i) => `d${i % 37}/s${(i * 7919) % 211}/f${i}.bin`;
+
+test("tree: any order of edits gives the same version as writing the final entries at once", async () => {
+  const s = store(), m = new Map(); for (let i = 0; i < 30000; i += 1) m.set(keyOf(i), fake(i));
+  const v0 = writeBucket(m); s.add(v0.blocks);
+  const root = await openBucket(v0.version, s.get);
+  assert.ok((await s.get(root.root)) && root.count === 30000);
+  let v = v0.version; const want = new Map(m);
+  for (let round = 0; round < 25; round += 1) {
+    const ops = [];
+    for (let j = 0; j < 1 + rnd(40); j += 1) {
+      const r = rnd(10), keys = [...want.keys()];
+      if (r < 4) { const k = `n/${rnd(100000)}/${round}`; ops.push({ put: k, entry: fake(rnd(1000)) }); want.set(k, ops.at(-1).entry); }
+      else if (r < 7 && keys.length) { const k = keys[rnd(keys.length)]; if (want.has(k)) { ops.push({ delete: k }); want.delete(k); } }
+      else if (keys.length) { const k = keys[rnd(keys.length)], to = `${k}.copy${round}`; if (want.has(k)) { ops.push({ copy: k, to }); want.set(to, want.get(k)); } }
+    }
+    const e = await editBucket(v, ops, s.get); s.add(e.blocks); v = e.version;
+    assert.equal(v === writeBucket(want, null).version, false, "a version names its parent");
+    const fresh = writeBucket(want, null), mine = await openBucket(v, s.get);
+    const freshRoot = (await openBucket(fresh.version, async (c) => fresh.blocks.get(c))).root;
+    assert.equal(mine.root, freshRoot, `round ${round}: the tree after edits is the tree built from scratch`);
+    assert.equal(mine.count, want.size);
+  }
+  // Deleting everything gives the empty bucket's tree.
+  const all = [...want.keys()].map((k) => ({ delete: k }));
+  const empty = await editBucket(v, all, s.get); s.add(empty.blocks);
+  assert.equal((await openBucket(empty.version, s.get)).root, (await openBucket(writeBucket(new Map()).version, async (c) => writeBucket(new Map()).blocks.get(c))).root);
+});
+
+test("tree: lookups and S3 listings read only what they need and match a plain sorted listing", async () => {
+  const s = store(), m = new Map(); for (let i = 0; i < 50000; i += 1) m.set(keyOf(i), fake(i));
+  const v = writeBucket(m); s.add(v.blocks);
+  let reads = 0; const counted = async (c) => { reads += 1; return s.blocks.get(c) ?? null; };
+  const b = await openBucket(v.version, counted);
+  reads = 0; assert.deepEqual(await b.lookup(keyOf(4321)), fake(4321)); assert.equal(await b.lookup("nope"), null);
+  assert.ok(reads <= 2 * 3 + 16 * 3, `a lookup reads one path (plus prefetch): ${reads}`);
+  for (const opts of [{ prefix: "d3/", delimiter: "/" }, { prefix: "d3/s5", max: 7 }, { delimiter: "/" }, { prefix: "d1", delimiter: "/", max: 3 }, { prefix: "zz" }, { max: 5, after: keyOf(10) }]) {
+    // Page through and compare with the Map listing, page by page.
+    let after = opts.after ?? "", pages = 0; const got = [], want = [];
+    for (;;) { const p = await b.list({ ...opts, after }); got.push(...p.contents.map((c) => c.key), ...p.prefixes); pages += 1; if (!p.truncated || pages > 400) break; after = p.next; }
+    after = opts.after ?? ""; pages = 0;
+    for (;;) { const p = list(m, { ...opts, after }); want.push(...p.contents.map((c) => c.key), ...p.prefixes); pages += 1; if (!p.truncated || pages > 400) break; after = p.next; }
+    assert.deepEqual(got.sort(), [...new Set(want)].sort(), JSON.stringify(opts));
+  }
+  reads = 0; const top = await b.list({ delimiter: "/" });
+  assert.equal(top.prefixes.length, 37); assert.ok(reads < 200, `a top-level listing jumps over each prefix: ${reads} node reads for 50,000 keys`);
+});
+
+test("tree: an edit writes only the nodes on its path; keys order by UTF-8 bytes; big keys; a lie is refused", async () => {
+  const s = store(), m = new Map(); for (let i = 0; i < 50000; i += 1) m.set(keyOf(i), fake(i));
+  const v = writeBucket(m); s.add(v.blocks);
+  const e = await editBucket(v.version, [{ put: "d5/new.bin", entry: fake(1) }], s.get);
+  assert.ok(e.blocks.size <= 8, `one put writes ${e.blocks.size} blocks of ${v.blocks.size}`);
+  const keys = ["a", "￿", "\u{1f600}", "b", "", "é"], u = writeBucket(new Map(keys.map((k, i) => [k, fake(i)]))), us = new Map(u.blocks);
+  const listed = (await (await openBucket(u.version, async (c) => us.get(c))).list({})).contents.map((c) => c.key);
+  assert.deepEqual(listed, [...keys].sort((x, y) => Buffer.compare(Buffer.from(x), Buffer.from(y))));
+  assert.ok(keys.every((x) => keys.every((y) => Math.sign(compareKeys(x, y)) === Math.sign(Buffer.compare(Buffer.from(x), Buffer.from(y))))));
+  const long = new Map(); for (let i = 0; i < 2000; i += 1) long.set(`${"k".repeat(1000)}${String(i).padStart(5, "0")}`.slice(-1024), fake(i));
+  const L = writeBucket(long); assert.ok([...L.blocks.values()].every((b) => b.length <= 262144), "no node passes a block's size");
+  const lb = await openBucket(L.version, async (c) => L.blocks.get(c)); let n = 0; for await (const _ of lb.entries()) n += 1; assert.equal(n, 2000);
+  // A node changed in storage, or a parent that lies about its child, is refused.
+  const b = await openBucket(v.version, s.get), leaf = [...v.blocks.keys()][3];
+  const bad = new Map(s.blocks); const t = Uint8Array.from(bad.get(leaf)); t[t.length - 2] ^= 1; bad.set(leaf, t);
+  await assert.rejects((async () => { const x = await openBucket(v.version, async (c) => bad.get(c)); for await (const _ of x.entries()); })(), (er) => er.code === "bucket.kappa");
+  assert.ok(b.count === 50000);
+  // Streaming build: the same version from an async iterable, in order.
+  const sorted = [...m].sort((x, y) => compareKeys(x[0], y[0])); const sb = new Map();
+  const built = await buildBucket((async function* () { yield* sorted; })(), (c, x) => sb.set(c, x));
+  assert.equal(built.version, v.version);
+});
