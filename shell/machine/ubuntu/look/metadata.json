@@ -3,7 +3,7 @@
     "KPlugin": {
         "Id": "ai.hologram.desktop",
         "Name": "Hologram",
-        "Description": "Hologram's arrangement of KDE Plasma: a bar on top, a floating dock below, Breeze Dark.",
+        "Description": "Hologram's arrangement of KDE Plasma: no bar of its own (the frame is the one bar), a floating dock below, Breeze Dark.",
         "Version": "1.0",
         "License": "MIT"
     },

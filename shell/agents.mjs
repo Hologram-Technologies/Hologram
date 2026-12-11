@@ -60,6 +60,7 @@ import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
+import { frameMachines } from "./linux-machines.mjs";
 
 const $ = (id) => document.getElementById(id);
 // The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
@@ -331,6 +332,8 @@ async function projectFor(id, firstWords) {
     transcript: transcriptOf(id),
     // The day's budget is the person's, stored once for every project (the budget word, HK-98).
     budget: budgetOf(h),
+    // The app's Linux machines, as Q's tools (linux-machines.mjs): an agent paired with Q runs and looks through them.
+    machines: frameMachines(),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
     wrap: (tools, settings) => withSkillNames(withSkills(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.

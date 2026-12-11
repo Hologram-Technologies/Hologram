@@ -1,5 +1,5 @@
-// inputs blake3:5494c8bece02e74a0bd257dafda1f5045af3a75df02ebbc1bd3ee0a5ac3b81c4
-// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:593281cd230f14d5216c9dbeea16b20399be70ed8dad6e174058f2d445dcaa9b\nentry agent-panel.mjs\ndefine {}\nagent-always.mjs\tblake3:49766861a4d73163eef806c34e0f08585e434c8fc8c27e67cdd47db4a19e1d00\nagent-branch.mjs\tblake3:c1dcd2226ca3cc4258b6c2cad29f7dbec24659f5bf046113d6307f3de0e78b86\nagent-bridge.mjs\tblake3:437bfd8b178774ef8d626ad04c9b2340a1e1f1eec43fdaabe1575784fc49b984\nagent-capsule.mjs\tblake3:59a2ef17671c64d26cc4ac2eca453232a2866147baab4a7d304f4a532896e92f\nagent-context.mjs\tblake3:eac192e458d189abf2a2f00fc696a45eda0a69e34095800c5d2b5ce53c7d643b\nagent-embed.mjs\tblake3:c70317ef35343a96aedd892324a20cd6afae8aca464a393b3ebcc0e6e461b1e1\nagent-extend.mjs\tblake3:dab8d8402ddae2367ef9f9f60e9ad72944d16dbfb69c25c5c5813da2eb05b2fe\nagent-grants.mjs\tblake3:0d4b42967847d52572fd581f3b042eb7b31e52ea5db24bbda19e0f4fd3397d17\nagent-graph.mjs\tblake3:22c512a18d8c94da6a183bdf9b07336036a8826b491b125035fe7b5c503d55d8\nagent-index.mjs\tblake3:bd16c5a9194d1b15ae816e9cc44491e1529eb648f9cd231ae6d6bf16483fb3a5\nagent-kernel.mjs\tblake3:8200edb2a9c0dc29f7b450048fa5f4d949729d9ff71d6975d67c593f11df917f\nagent-local-chat.mjs\tblake3:a993bb9b8a1d2b0bf97bc6adbfb9f9bb99bc99ee36ff3a9c3343925387ec5a98\nagent-local.mjs\tblake3:e3b5b2df125d5e06d3004b856e7e29bc02dfa5d366e71f0ec5b2983c5c3f6a6b\nagent-machines.mjs\tblake3:4d2d62fe2ea4edbd7c55f97b455b2a2e82c0a5470a35e625167e9ae53d52244f\nagent-mcp-client.mjs\tblake3:eb0882e328a7359aa146f51752396ac4f9ae38ce95e7f1aa2488e26b08b0b82f\nagent-mcp.mjs\tblake3:8c01b8a59bb175b65f97a526a82378929724c56d2c396d950be794ad1b33671d\nagent-panel.mjs\tblake3:7f79ccb21b3d240600d36c37cb55642a404fbe21c5d1363212fab19cce22bd02\nagent-pieces.mjs\tblake3:deece6bb09def5b91cc715f912ee763e1bc10b5edf1c58fa917101f244af5354\nagent-plugins.mjs\tblake3:90089c1f525af0fb3776e28c8dc15c2e5a2fdc5180cb8ff17e9d232118b4f6d6\nagent-prefix.mjs\tblake3:ceda405e40c34fbb04ddc20a7153652297fa70c2b7807e30b87b8f09d73de8bd\nagent-providers.mjs\tblake3:c54ec166a9739dcf8e07f0638ee9fe3b435b56c588e59da98a9e06f9945706be\nagent-register.mjs\tblake3:bc977724388d4c406f71009787f4a597a9fa20215287a38bfa8a3fdadd3d2029\nagent-rules.mjs\tblake3:416219bbbf3d716f53acf5a4c05034bbd5df2ebe9ad38c4cecf3adff11ac3c8e\nagent-search.mjs\tblake3:a103507ec8d94c10374b93c3b07a92db80e015ea63dc7217bbe50b3c579485f6\nagent-secrets.mjs\tblake3:b234e978d332e64f19eb9bed2a4d8712f821b737b9cb9806f17e8b9de1de4efb\nagent-tools.mjs\tblake3:afa3b896205f97c2ba1076c7d29dd8c495e0ca134ae3f3757dc528c76cae3c5d\nbacking.mjs\tblake3:01ea8fe3e4e622e0fef97a6616a90ba8891e81049323fde2793bc25e5182713b\ncluster.mjs\tblake3:5037f9ac6eb6e983f1484d0a4484e9dd7c3952a1056d8a18e1f917e75c85f71d\ndoor.mjs\tblake3:05df4ef6ec5d5171b91f1a25e9c4a6e676d381a13c2299716bd7d3f1dcea6da7\nfleet.mjs\tblake3:c76c6a74bcb0eb49275f8117af6ce0e67d1bcc95a1e9046b5229c732ed225368\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nkappa-remote.mjs\tblake3:618d3c1969ec5495cabd60ba624d17baa383dd5a89801e40c05ff89d803edf4f\nknowledge-parse.mjs\tblake3:1697bc6878b347462108a39ab8bcc1fd2f4e0a34dad6927ce1358c4ae9e455d5\nknowledge-pdf.mjs\tblake3:11d416a14a44f611bc22fbcb7c12f405eb0ca09f7df79567c98309e8a9d911d2\nknowledge.mjs\tblake3:0207b7d615b6419eb9e60fbb19c1f153fb165094a3da417f4a705f79d1e1c1ac\nmachine-display.mjs\tblake3:b9125cd8d6de9790a7ee8c3d070aeabeac585aaef00e22a9ea78b8d1b480efc5\nmachine-driver.mjs\tblake3:bb34a283c3542273a3180b2e2b54568941544813a80739bf89844dd6c2fae397\nmcp-frame.mjs\tblake3:59d458048c66ed5c5a0df483b11409351e6d51e3710ebef9262b5b585b9123c7\nprism-github.mjs\tblake3:eefa21f3bd9399a4da29441b58f8813dc1ae79b7682ca169d44e1ea3833bcc04\nprism-ipfs.mjs\tblake3:b0ff463069d11e26a0d170e7cedc7402fc98ddff1b8bfe16ce4a57f0e597f9d4\nskill.mjs\tblake3:87cfb12cf70fa57b008f476ea408499366a01293c70057e7993764fece6bd912\nsource-kind.mjs\tblake3:db6824f65739a0a1f9013eb2be206554730886b426d86ad8c29986a689989be1\nstore.mjs\tblake3:80ef430fcfb99e1bf17d9cd92960e503969291f996647ebe107b0ba71020f522\nsurface-render.mjs\tblake3:b107e6e004e8f70977cb78de31e2f11d789dbad6e2f311e21990235684959236\nsurface.mjs\tblake3:02841564df4ab776b203efc0cc12176af5cda9804e8a5fcbe15a0ed0c349522d\ntoolchain-pin.mjs\tblake3:d29d22b7e0f71a1254e7cd32d4dd2915a6dc6eac1f22df3301d545c8d0f23b4e\ntrusted-types.mjs\tblake3:097735a59f0345bd3d312e98543ad4b5e613ea515a5219e01d1f0ad57c9b5b58\nui-surfaces.mjs\tblake3:923f8f4d471307521db54e9587ce6c9cb580f4019c4ec5600b2b01a10b1afdd9\nvectors.mjs\tblake3:75744e271d69a6042097acd93db3546b45048427ac288a92fb56e53b2d50998e\nvectors/wasm.mjs\tblake3:72d5eaee3342f07fcb69311a4f7dc8bfc65198a3437bdc4a5617ac60ad5498e2\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\nvfs.mjs\tblake3:18a8e651329ebbf92058295ae054add79ecfe6da37a202e4a97f932ba3cda5eb\nworkspace.mjs\tblake3:1e583901b8dc1248ac08d289bd2c4e0ef6d1de6049d7e7ae7b2e03c99193b064\n"
+// inputs blake3:828679a13b01ef634a8c1758ba295e31056adbe22c468c6f6626436237664c46
+// "holospace/bundle-inputs/1\nbundler esbuild@0.25.10 blake3:593281cd230f14d5216c9dbeea16b20399be70ed8dad6e174058f2d445dcaa9b\nentry agent-panel.mjs\ndefine {}\nagent-always.mjs\tblake3:49766861a4d73163eef806c34e0f08585e434c8fc8c27e67cdd47db4a19e1d00\nagent-branch.mjs\tblake3:c1dcd2226ca3cc4258b6c2cad29f7dbec24659f5bf046113d6307f3de0e78b86\nagent-bridge.mjs\tblake3:437bfd8b178774ef8d626ad04c9b2340a1e1f1eec43fdaabe1575784fc49b984\nagent-capsule.mjs\tblake3:59a2ef17671c64d26cc4ac2eca453232a2866147baab4a7d304f4a532896e92f\nagent-context.mjs\tblake3:eac192e458d189abf2a2f00fc696a45eda0a69e34095800c5d2b5ce53c7d643b\nagent-embed.mjs\tblake3:c70317ef35343a96aedd892324a20cd6afae8aca464a393b3ebcc0e6e461b1e1\nagent-extend.mjs\tblake3:dab8d8402ddae2367ef9f9f60e9ad72944d16dbfb69c25c5c5813da2eb05b2fe\nagent-grants.mjs\tblake3:0d4b42967847d52572fd581f3b042eb7b31e52ea5db24bbda19e0f4fd3397d17\nagent-graph.mjs\tblake3:22c512a18d8c94da6a183bdf9b07336036a8826b491b125035fe7b5c503d55d8\nagent-index.mjs\tblake3:bd16c5a9194d1b15ae816e9cc44491e1529eb648f9cd231ae6d6bf16483fb3a5\nagent-kernel.mjs\tblake3:8200edb2a9c0dc29f7b450048fa5f4d949729d9ff71d6975d67c593f11df917f\nagent-local-chat.mjs\tblake3:a993bb9b8a1d2b0bf97bc6adbfb9f9bb99bc99ee36ff3a9c3343925387ec5a98\nagent-local.mjs\tblake3:e3b5b2df125d5e06d3004b856e7e29bc02dfa5d366e71f0ec5b2983c5c3f6a6b\nagent-machines.mjs\tblake3:4d2d62fe2ea4edbd7c55f97b455b2a2e82c0a5470a35e625167e9ae53d52244f\nagent-mcp-client.mjs\tblake3:eb0882e328a7359aa146f51752396ac4f9ae38ce95e7f1aa2488e26b08b0b82f\nagent-mcp.mjs\tblake3:8c01b8a59bb175b65f97a526a82378929724c56d2c396d950be794ad1b33671d\nagent-panel.mjs\tblake3:7f79ccb21b3d240600d36c37cb55642a404fbe21c5d1363212fab19cce22bd02\nagent-pieces.mjs\tblake3:deece6bb09def5b91cc715f912ee763e1bc10b5edf1c58fa917101f244af5354\nagent-plugins.mjs\tblake3:90089c1f525af0fb3776e28c8dc15c2e5a2fdc5180cb8ff17e9d232118b4f6d6\nagent-prefix.mjs\tblake3:ceda405e40c34fbb04ddc20a7153652297fa70c2b7807e30b87b8f09d73de8bd\nagent-providers.mjs\tblake3:c54ec166a9739dcf8e07f0638ee9fe3b435b56c588e59da98a9e06f9945706be\nagent-register.mjs\tblake3:bc977724388d4c406f71009787f4a597a9fa20215287a38bfa8a3fdadd3d2029\nagent-rules.mjs\tblake3:416219bbbf3d716f53acf5a4c05034bbd5df2ebe9ad38c4cecf3adff11ac3c8e\nagent-search.mjs\tblake3:a103507ec8d94c10374b93c3b07a92db80e015ea63dc7217bbe50b3c579485f6\nagent-secrets.mjs\tblake3:b234e978d332e64f19eb9bed2a4d8712f821b737b9cb9806f17e8b9de1de4efb\nagent-tools.mjs\tblake3:afa3b896205f97c2ba1076c7d29dd8c495e0ca134ae3f3757dc528c76cae3c5d\nbacking.mjs\tblake3:01ea8fe3e4e622e0fef97a6616a90ba8891e81049323fde2793bc25e5182713b\ncluster.mjs\tblake3:5037f9ac6eb6e983f1484d0a4484e9dd7c3952a1056d8a18e1f917e75c85f71d\ndoor.mjs\tblake3:05df4ef6ec5d5171b91f1a25e9c4a6e676d381a13c2299716bd7d3f1dcea6da7\nfleet.mjs\tblake3:5216a7e5a9e4186e9d9924baf7e879ea560b6ffcd6a9ce838a11386cfa5cb2ea\nhash.mjs\tblake3:6d9bd354a2ecc32523e2d37c785cd0f307cd4e69417356da5d31cd0d136429eb\nhash/wasm.mjs\tblake3:f9b9cfb0cff83782017d15f5417145945fb3da30897eb81a6c808755bd48ae55\nkappa-blocks.mjs\tblake3:4a8ee61a850b3820c0023fa8948e8d027673c431b9fa20d148d80f2c5e33afa3\nkappa-cid.mjs\tblake3:4b17f1afbe8e6ed82fbbe08fd36a964d753f339a28fd33ed18dee7e15edf4b2f\nkappa-remote.mjs\tblake3:618d3c1969ec5495cabd60ba624d17baa383dd5a89801e40c05ff89d803edf4f\nkappa-scene.mjs\tblake3:3069756b8dce809b61f4ff90132784df17ffd65f84a291aea818d33df3a5b908\nknowledge-parse.mjs\tblake3:1697bc6878b347462108a39ab8bcc1fd2f4e0a34dad6927ce1358c4ae9e455d5\nknowledge-pdf.mjs\tblake3:11d416a14a44f611bc22fbcb7c12f405eb0ca09f7df79567c98309e8a9d911d2\nknowledge.mjs\tblake3:0207b7d615b6419eb9e60fbb19c1f153fb165094a3da417f4a705f79d1e1c1ac\nmachine-display.mjs\tblake3:6bacbda640a8697a834da7aaf27888b874abe5819667908c3358edf66749b305\nmachine-driver.mjs\tblake3:66d91379a372a9efbf07d7df3f86af6b248f7fa2c26f35b28ad4e391be57a7e8\nmcp-frame.mjs\tblake3:59d458048c66ed5c5a0df483b11409351e6d51e3710ebef9262b5b585b9123c7\nprism-github.mjs\tblake3:eefa21f3bd9399a4da29441b58f8813dc1ae79b7682ca169d44e1ea3833bcc04\nprism-ipfs.mjs\tblake3:b0ff463069d11e26a0d170e7cedc7402fc98ddff1b8bfe16ce4a57f0e597f9d4\nskill.mjs\tblake3:87cfb12cf70fa57b008f476ea408499366a01293c70057e7993764fece6bd912\nsource-kind.mjs\tblake3:db6824f65739a0a1f9013eb2be206554730886b426d86ad8c29986a689989be1\nstore.mjs\tblake3:80ef430fcfb99e1bf17d9cd92960e503969291f996647ebe107b0ba71020f522\nsurface-render.mjs\tblake3:b107e6e004e8f70977cb78de31e2f11d789dbad6e2f311e21990235684959236\nsurface.mjs\tblake3:02841564df4ab776b203efc0cc12176af5cda9804e8a5fcbe15a0ed0c349522d\ntoolchain-pin.mjs\tblake3:d29d22b7e0f71a1254e7cd32d4dd2915a6dc6eac1f22df3301d545c8d0f23b4e\ntrusted-types.mjs\tblake3:097735a59f0345bd3d312e98543ad4b5e613ea515a5219e01d1f0ad57c9b5b58\nui-surfaces.mjs\tblake3:923f8f4d471307521db54e9587ce6c9cb580f4019c4ec5600b2b01a10b1afdd9\nvectors.mjs\tblake3:75744e271d69a6042097acd93db3546b45048427ac288a92fb56e53b2d50998e\nvectors/wasm.mjs\tblake3:72d5eaee3342f07fcb69311a4f7dc8bfc65198a3437bdc4a5617ac60ad5498e2\nvendor/prism-code/src/archive.mjs\tblake3:abd3f391bf15bc04274823ddf8c4ad3e45b3b2790bec2a422789f95b593780ef\nvendor/prism-code/src/attestations.mjs\tblake3:8903a3eb57bf4435f192e1864367c61f4c0b1143c2f2037064bc3d7eab23757a\nvendor/prism-code/src/blake3.mjs\tblake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb\nvendor/prism-code/src/browser.mjs\tblake3:814d8ba59d3f8de2924b8f2d2bdff19ca015d533852ede8cc3a4dc9558d1bcde\nvendor/prism-code/src/canonical/index.js\tblake3:9c2979d0f1b3d9366ff10d61c72e7b6f0ec26212732fa154e1e5c6aa99faf3d8\nvendor/prism-code/src/capabilities.mjs\tblake3:73179252b2cc9b8c084c848dde760e0fee517dc151bdfb47fc077c0fb41aa54f\nvendor/prism-code/src/closure.mjs\tblake3:d8d0f51ca2217fe1fc5577e8ba6c2370328ec442f2675e4256fbd04ae2239327\nvendor/prism-code/src/containers.mjs\tblake3:0a379cb6b1bf9859a7c58f159232c87419acea9a022eafb2296509855a4e144b\nvendor/prism-code/src/core.mjs\tblake3:dcbaaa74c1d97be5881242fcaf0f8b9a254337eb08362c8e54981d99f7af5e82\nvendor/prism-code/src/errors-namespace.mjs\tblake3:b2c02a5ef2351a056693c646435e3bdd43768fad940edee1e77a54f38edac4f5\nvendor/prism-code/src/errors.mjs\tblake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c\nvendor/prism-code/src/index.mjs\tblake3:eb2d27492cc10b8240c59e1aeca358b897ad737a7eeda84c9ab64fdebaad88c4\nvendor/prism-code/src/inspect.mjs\tblake3:fa4ecdb815d6b58ca9b26c29274a1cbdabf7f0854399094a1b5650873869ee52\nvendor/prism-code/src/lock.mjs\tblake3:8862529c153310a157971f6a51634b71386d3cd03729dc6baa26b157ee138889\nvendor/prism-code/src/manifest.mjs\tblake3:02c57aa4cdc6232ed57e90d8e1efeff3df766cf1639ff96e3ec0705ffe6c7b94\nvendor/prism-code/src/middleware.mjs\tblake3:9aa7e75a0ff6f13ed8f131da1ac19865819c27ca3649dbfe4b0a4cc33c7a78bf\nvendor/prism-code/src/networks.mjs\tblake3:0b714d60001def2d1726733c7cb5d1e0a689fc2bebf09af36b278c0f593704a5\nvendor/prism-code/src/provenance.mjs\tblake3:c6bcb0878e4b426cb9f5132e4f7817dd75a5c08ccabc09cc0ef89bd8fd0995e7\nvendor/prism-code/src/replay.mjs\tblake3:8d1d33f0afcf87f2969b7d215408cab20eaf5452cf06f78a4cba0307bb1f70fd\nvendor/prism-code/src/session.mjs\tblake3:a7ce5ba6680b92e2f27f7a858832d46a35410b4e992483cedd203d412f461f5b\nvendor/prism-code/src/sha256.mjs\tblake3:8d6b54cbc1ad147758e9ecfef0e3de801ff59aa56e1a18867b02757f51e776ba\nvendor/prism-code/src/system.mjs\tblake3:0713d75791d01affadc40918d5f28eb78773bf062fe09df4c8ca7b261c26dc77\nvendor/prism-code/src/toml.mjs\tblake3:50dad3b8d2f73d7e4c6aa10eac378595aac7fc37d8788e11b4d961f1b378cc07\nvendor/prism-code/src/tracing.mjs\tblake3:53ad09bb4dc1e72d1c9ffc34edbc266b6be443186a9d42f8b65306066cdbe39f\nvendor/prism-code/src/uorc.mjs\tblake3:30d9a08aac35c768e633b237ae10fba482e6907b0ed4c765cd30ecd6e140a305\nvendor/prism-code/src/vendor/spec/assurance-levels.mjs\tblake3:7603d142b660480762b9d1c344391b3c3214337b70230dcdecc9a13b1b6910cc\nvendor/prism-code/src/vendor/spec/constants.mjs\tblake3:9aba2314fda54c89efc9b8c8b93cf367b1f92556d3acb83dba858dd9144d63ce\nvendor/prism-code/src/vendor/verify.mjs\tblake3:c67541f7cb0da5425dbb7c2ed5f1a41dfa5cda70dad6f5ab01bc213f3cbc098a\nvendor/prism-code/src/verify-namespace.mjs\tblake3:7f317a0505656a5181f20449b66e3b49e740e2637583ba58f98b005eb778e5db\nvendor/prism-code/src/verify.mjs\tblake3:3304c2b38da0c2c99f3f61c0d18ce428872ec74cb11bba7525778c622def6423\nvendor/prism-code/src/version.mjs\tblake3:378fff67372dd410e83dd5f4f85f25cbacd69c26852f6ff3cceb2ee09941ecfd\nvendor/prism-code/src/view.mjs\tblake3:8aa69096f5b21f5f9ec90f0b7d52f70a818078402ddb95510f6557a8ecf856f6\nvendor/prism-code/src/volumes.mjs\tblake3:68b63c7d43c53298396571791aba0e492cf4e1e4daea9385537ef68490b8538e\nvfs.mjs\tblake3:18a8e651329ebbf92058295ae054add79ecfe6da37a202e4a97f932ba3cda5eb\nworkspace.mjs\tblake3:1e583901b8dc1248ac08d289bd2c4e0ef6d1de6049d7e7ae7b2e03c99193b064\n"
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __esm = (fn, res) => function __init() {
@@ -3668,7 +3668,7 @@ var init_verify = __esm({
         const nested = readArchive(bytes, SOURCES_BUDGET);
         if (nested.problem) return `the sources object does not read: ${nested.problem}`;
         if (!nested.sealed) return "the sources object's BLAKE3 seal does not match";
-        const decoded = decode(nested.objects[0].bytes);
+        const decoded = decode2(nested.objects[0].bytes);
         if (decoded.error) return `the sources index ${decoded.error}`;
         const index = decoded.value;
         if (canonical2(index) !== utf83.decode(nested.objects[0].bytes)) return "the sources index is not canonical JSON";
@@ -3784,7 +3784,7 @@ var init_verify = __esm({
         }
         if (text === "" || !text.endsWith("\n")) return null;
         for (const line of text.slice(0, -1).split("\n")) {
-          const decoded = decode(new TextEncoder().encode(line));
+          const decoded = decode2(new TextEncoder().encode(line));
           const signatures = decoded.value?.dsseEnvelope?.signatures;
           if (decoded.error || !Array.isArray(signatures) || signatures.length === 0 || signatures.some((signature) => signature?.sig !== "")) return null;
         }
@@ -3801,7 +3801,7 @@ var init_verify = __esm({
         }
         return JSON.stringify(value);
       }
-      function decode(bytes) {
+      function decode2(bytes) {
         try {
           const value = JSON.parse(utf83.decode(bytes));
           return value && typeof value === "object" && !Array.isArray(value) ? { value } : { error: "is not a JSON object" };
@@ -3866,7 +3866,7 @@ var init_verify = __esm({
         const labelOf3 = (index) => at2(index)?.label ?? (at2(index) ? kappa3(at2(index).payload, version) : void 0);
         {
           const problems = [];
-          const decoded = at2(0) ? decode(at2(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
+          const decoded = at2(0) ? decode2(at2(0).payload) : { error: "is missing: the archive does not hold the objects of a holo" };
           const manifest = decoded.value;
           if (decoded.error) problems.push(`the holo manifest ${decoded.error}`);
           else {
@@ -3889,7 +3889,7 @@ var init_verify = __esm({
         }
         const documentCheck = (id, what, object, schemaPath, key, check) => {
           if (!object) return add("documents", id, false, `${what} is missing`);
-          const decoded = decode(object.payload ?? object.content);
+          const decoded = decode2(object.payload ?? object.content);
           if (decoded.error) return add("documents", id, false, `${what} ${decoded.error}`);
           const path = typeof schemaPath === "function" ? schemaPath(decoded.value) : schemaPath;
           if (!path) return add("documents", id, false, `${what} names schema ${JSON.stringify(decoded.value?.schema)}, which no known format revision packs into a holo`);
@@ -3901,7 +3901,7 @@ var init_verify = __esm({
         const revisions = Object.values(spec.FORMAT_REVISIONS);
         const modelSchemas = new Set(revisions.flatMap((r) => r.modelDocumentSchemas));
         const evaluatorProvenance = version === 6 ? spec.HOLO_V6.EVALUATOR_PROVENANCE_SCHEMA : null;
-        const byEvaluator = evaluatorProvenance !== null && at2(2) !== void 0 && decode(at2(2).payload).value?.schema === evaluatorProvenance;
+        const byEvaluator = evaluatorProvenance !== null && at2(2) !== void 0 && decode2(at2(2).payload).value?.schema === evaluatorProvenance;
         documentCheck("metadata.schema", "the source manifest", at2(1), byEvaluator ? spec.HOLO_SCHEMAS.EVALUATOR_SOURCE_MANIFEST : spec.HOLO_SCHEMAS.SOURCE_MANIFEST, "sourceManifest");
         skip("documents", "directory.schema", `not checked: a holo v${version} names its layers in the manifest`);
         documentCheck(
@@ -3922,7 +3922,7 @@ var init_verify = __esm({
           const optionalAt = (role) => optional.includes(role) ? at2(ROLES2.length + optional.indexOf(role)) : void 0;
           const snapshot = optionalAt("snapshot");
           if (snapshot) {
-            const files = at2(1) ? decode(at2(1).payload).value?.files : void 0;
+            const files = at2(1) ? decode2(at2(1).payload).value?.files : void 0;
             const row2 = Array.isArray(files) ? files.find((f) => f?.kind === SNAPSHOT_SOURCE_KIND2) : void 0;
             if (!row2) optionalProblems.push(`the holo carries a snapshot, and its source manifest names no ${SNAPSHOT_SOURCE_KIND2}`);
             else if (row2.sha256 !== sha256Hex2(snapshot.payload)) optionalProblems.push(`the snapshot object's sha256 is not the source manifest's ${SNAPSHOT_SOURCE_KIND2} ${row2.sha256}`);
@@ -10367,8 +10367,8 @@ var SEATS = 32;
 var SIZES = Object.freeze({
   tiny: Object.freeze({ processors: 1, memoryMiB: 1024 }),
   small: Object.freeze({ processors: 2, memoryMiB: 2048 }),
-  medium: Object.freeze({ processors: 4, memoryMiB: 3072 }),
-  large: Object.freeze({ processors: 4, memoryMiB: 3072 })
+  medium: Object.freeze({ processors: 4, memoryMiB: 4096 }),
+  large: Object.freeze({ processors: 4, memoryMiB: 8192 })
 });
 var CORES = Object.freeze({ one: 1, two: 2, four: 4, eight: 8, twelve: 12 });
 var ENGINE_HOLDS = Object.freeze({ whp: "twelve" });
@@ -10379,6 +10379,26 @@ var DEFAULT_POOL = Object.freeze({ name: "default", min: 1, max: SEATS, spot: fa
 
 // agent-machines.mjs
 init_store();
+
+// machine-driver.mjs
+init_hash();
+
+// kappa-scene.mjs
+init_hash();
+init_store();
+
+// kappa-cid.mjs
+var CODEC = Object.freeze({ raw: 85, "dag-cbor": 113 });
+
+// kappa-blocks.mjs
+init_hash();
+var enc15 = new TextEncoder();
+var dec11 = new TextDecoder("utf-8", { fatal: true });
+
+// kappa-scene.mjs
+var TILE = 64;
+var TILE_BYTES = TILE * TILE * 4;
+var FORMAT = Object.freeze({ rgbx: 1, bgrx: 2 });
 
 // machine-driver.mjs
 var BUTTON = Object.freeze({ left: 272, right: 273, middle: 274 });
@@ -10416,6 +10436,7 @@ var KEYCODES = {
   MetaRight: 126,
   ContextMenu: 127
 };
+var SHIFTED = /* @__PURE__ */ new Set([...'_+{}:"~|<>?!@#$%^&*()']);
 
 // agent-machines.mjs
 var str = (description) => ({ type: "string", description });
@@ -10440,7 +10461,7 @@ var MACHINE_TOOLS = Object.freeze({
   "cluster.apply": { effect: "network", description: "Apply a Kubernetes manifest to the cluster (kubectl apply), given as JSON: one resource or a List. Kinds: Namespace, ConfigMap, Service, PersistentVolumeClaim, Pod, Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob. A container that asks to run privileged, to use the node's disk or namespaces, or to add capabilities is refused.", schema: obj({ manifest: { type: "object", description: "the resource, or a List of resources, as Kubernetes JSON" } }) }
 });
 var OUTPUT_MOST = 64 * 1024;
-var enc15 = new TextEncoder();
+var enc16 = new TextEncoder();
 var POD_SPEC = Object.freeze({
   Namespace: null,
   ConfigMap: null,
@@ -10502,8 +10523,8 @@ var withRules = (rules, more) => {
 
 // agent-tools.mjs
 var COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...c.variants ? { variants: c.variants } : {}, ...c.text ? { text: true } : {}, ...c.kids ? { children: true } : {}, ...c.action ? { action: true } : {} }]));
-var enc16 = new TextEncoder();
-var dec11 = new TextDecoder();
+var enc17 = new TextEncoder();
+var dec12 = new TextDecoder();
 var CLASS = Object.freeze(["read", "write", "network", "other"]);
 var EFFECTS = Object.freeze(["read", "write", "network", "control"]);
 var SELECTION = {
@@ -10585,7 +10606,7 @@ var mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, descri
 
 // agent-mcp.mjs
 init_store();
-var dec12 = new TextDecoder();
+var dec13 = new TextDecoder();
 var grantOf2 = (record) => ({ controls: record.controls === true, ...record.unasked === true ? { mode: "everything" } : {} });
 function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(), channel = "loopback", skill = null, arrive = null, confirm = null }) {
   const ended = (record) => Number.isFinite(record?.expires) && now() > record.expires;
@@ -10666,7 +10687,7 @@ function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Date.now(
         if (msg.t === "skill") {
           const files = skill ? await skill() : null;
           const main = files?.get("SKILL.md") ?? null;
-          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec12.decode(bytes)])) } : null });
+          await reply("skill", { id: body.id, skill: main ? { name: "prism", label: labelOf(main), files: Object.fromEntries([...files].filter(([path]) => path.endsWith(".md")).map(([path, bytes]) => [path, dec13.decode(bytes)])) } : null });
           return;
         }
         const id = String(body.id);

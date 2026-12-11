@@ -115,9 +115,10 @@ export async function loadTheme(url, options = {}) {
 
 /**
  * Draw `theme` on `canvas`, filling it, at device resolution. progress() answers 0..1. Gives
- * { rect(): the CSS-pixel box the sprite is drawn in, stop() }.
+ * { rect(): the CSS-pixel box the sprite is drawn in, stop() }. With `contain`, a picture larger than the canvas
+ * is drawn smaller so that all of it shows (a preview); without it, at its own size, as plymouthd does.
  */
-export function play(theme, canvas, { progress = () => 0, ratio = () => globalThis.devicePixelRatio || 1 } = {}) {
+export function play(theme, canvas, { progress = () => 0, ratio = () => globalThis.devicePixelRatio || 1, contain = false } = {}) {
   const g = canvas.getContext("2d", { alpha: false });
   const sprite = theme.progress[0] ?? theme.throbber[0] ?? theme.loop[0];
   // Plymouth draws an image at its own pixels (doubled when the screen is HiDPI); a theme may say otherwise for the web.
@@ -143,7 +144,9 @@ export function play(theme, canvas, { progress = () => 0, ratio = () => globalTh
     const arrived = (frames, i) => { for (let k = i; k >= 0; k -= 1) if (frames[k]) return frames[k]; return frames[0]; };
     const image = theme.progress.length ? arrived(theme.progress, Math.min(theme.progress.length - 1, Math.round(Math.min(1, Math.max(0, progress())) * (theme.progress.length - 1))))
       : theme.loop.length ? theme.loop[tick % theme.loop.length] : theme.throbber[tick % theme.throbber.length];
-    const [cw, ch] = css(image ?? sprite);
+    let [cw, ch] = css(image ?? sprite);
+    // A preview's canvas may be smaller than the theme's picture: with `contain` it is shown whole, never enlarged.
+    if (contain) { const k = Math.min(1, canvas.clientWidth * 0.92 / cw, canvas.clientHeight * 0.92 / ch); cw *= k; ch *= k; }
     const x = canvas.clientWidth * theme.align[0] - cw * theme.align[0];
     const y = canvas.clientHeight * theme.align[1] - ch * theme.align[1];
     box = { x, y, width: cw, height: ch };

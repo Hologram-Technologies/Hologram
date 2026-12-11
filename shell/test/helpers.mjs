@@ -71,6 +71,7 @@ export const SPECS = {
   serve: "./specs/serve.json",
   flow: "./specs/flow.json",
   reach: "./specs/reach.json",
+  machine: "./specs/machine.json",
   profile: "./specs/profile.json",
   outbound: "./specs/outbound.json",
   quota: "./specs/quota.json",
