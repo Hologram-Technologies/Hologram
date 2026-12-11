@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:4481ba10c130377cebdf96813e16cff668dffa80cabce10674e3bb0817d8d5fd",
-    "semantic_id": "blake3:f3eee85404e6d0112a006235d586160fa73d63a1f8f46754a3ce69f8c66c03b1",
-    "source_id": "blake3:e1aeb0ed1bb4303ba955697f77becbccbc44a4a6db638f6917f987e36be8cafb"
+    "lock_kappa": "blake3:3f55cb3f8bd93c9b14ca08dddb5113f8f292c44ee041a85ab53381a7e51bc0c5",
+    "semantic_id": "blake3:9f1fa6168ba8d72ee7457dff4bb06a228551afc6f76eb35fd88f620b5b67c656",
+    "source_id": "blake3:d7d18cd615aa055c8979a5a949a7ed8dc034b6f4354e28fefeda9a93f17ff73e"
   },
   "roots": [
     {
@@ -102,6 +102,32 @@
         "version": "0.1.0"
       },
       "root": "HologramHubKernel.Router.nextReleased",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_standin_state",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.StandIn.stepState",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_standin_token",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.StandIn.stepToken",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

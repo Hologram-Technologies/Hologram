@@ -1,4 +1,4 @@
-# The exported packages are LexLean's output for production result blake3:c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70.
+# The exported packages are LexLean's output for production result blake3:8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246.
 # Rebuild them with: lexlean production build --request production/request.json
 [package]
 name = "inference-router-host"
@@ -9,11 +9,15 @@ publish = false
 [workspace]
 
 [dependencies]
-uor_hub_compute = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_compute" }
-uor_hub_provider = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_provider" }
-uor_hub_reply = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_reply" }
-uor_hub_stream = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_stream" }
-uor_router_phase = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_phase" }
-uor_router_provider = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_provider" }
-uor_router_referees = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_referees" }
-uor_router_released = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_released" }
+uor_hub_compute = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_hub_compute" }
+uor_hub_provider = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_hub_provider" }
+uor_hub_reply = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_hub_reply" }
+uor_hub_stream = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_hub_stream" }
+uor_router_phase = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_router_phase" }
+uor_router_provider = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_router_provider" }
+uor_router_referees = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_router_referees" }
+uor_router_released = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_router_released" }
+uor_standin_state = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_standin_state" }
+uor_standin_token = { path = "../.lexlean/production/8175e1c2ccc485dc517d228f66b6f6395a5399a987d5c2d4443dc5495579f246/packages/rust-std/uor_standin_token" }
+blake3 = { version = "1.8", default-features = false, features = ["pure"] }
+ed25519-dalek = "3.0"

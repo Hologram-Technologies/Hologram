@@ -32,3 +32,11 @@ pub fn step(state: State, request: &str) -> Option<State> {
         referees: uor_router_referees::run(state.referees, state.phase, code).ok()?,
     })
 }
+
+pub mod wire;
+pub mod provider;
+pub mod route;
+
+/// The stand-in engine step, as LexLean exported it from the StandIn model.
+pub fn stand_in_state(state: u64) -> u64 { uor_standin_state::run(state).expect("no overflow below 251 * 109 + 89") }
+pub fn stand_in_token(state: u64) -> u64 { uor_standin_token::run(state) }
