@@ -66,3 +66,10 @@ level = "build"
 suite = "holospace"
 statement = "A connection from a guest or a container is answered here when it is to itself or to the pinned mirror, carried as a stream to a port another of the person's devices shared only while a session is open, and leaves for the internet only through an exit the person runs, to a host they granted, as TLS from the guest's own end; with no exit it is refused"
 theorems = ["HolospaceReachProofs.reachInv001Holds", "HolospaceReachProofs.reachInv002Holds", "HolospaceReachProofs.reachInv003Holds", "HolospaceReachProofs.reachInv004Holds", "HolospaceReachProofs.reachInv005Holds", "HolospaceReachProofs.reachInv006Holds", "HolospaceReachProofs.reachInv007Holds", "HolospaceReachProofs.reachInv008Holds", "HolospaceReachProofs.reachInv009Holds", "HolospaceReachProofs.reachInv010Holds"]
+
+[[id]]
+id = "HK-100"
+level = "build"
+suite = "holospace"
+statement = "A machine is shown over a link only to one of the person's own devices, on a proved key, while the person shares it; its keys and pointer are taken only from a device the person gave control; viewing never gives control; and nothing of it is ever given to a guest, a granted identity or an agent"
+theorems = ["HolospaceMachineProofs.machineInv001Holds", "HolospaceMachineProofs.machineInv002Holds", "HolospaceMachineProofs.machineInv003Holds", "HolospaceMachineProofs.machineInv004Holds", "HolospaceMachineProofs.machineInv005Holds", "HolospaceMachineProofs.machineInv006Holds", "HolospaceMachineProofs.machineInv007Holds"]

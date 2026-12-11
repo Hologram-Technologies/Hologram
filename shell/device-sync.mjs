@@ -95,6 +95,9 @@ export async function signSignal(identity, fields) {
  *   signal.replay     it was taken once already
  * `verify(delegation, options)` is the frame's verifySession; `account` this device's Prism ID; `origin` this page's.
  */
+/** The scope a session made without the frame names (front-session.mjs): good for device sync's signals and asks only. */
+export const SYNC_SCOPE = "device-sync";
+
 export async function checkSignal(message, { verify, account, origin, now = Date.now(), seen = null }) {
   if (message?.kind !== SIGNAL || typeof message.signal !== "string" || typeof message.signature !== "string" || !B64U.test(message.signature)
     || typeof message.delegation !== "object" || message.delegation === null) refuse("signal.shape", "not a holospace signal");
@@ -106,7 +109,7 @@ export async function checkSignal(message, { verify, account, origin, now = Date
   if (Math.abs(now - s.at) > SIGNAL_LIMITS.age) refuse("signal.stale", "the signal is too old to take");
   if (message.delegation.app !== origin) refuse("signal.app", `the signal's session is for ${String(message.delegation.app).slice(0, 200)}, not ${origin}`);
   let who;
-  try { who = await verify(message.delegation, { fresh: 0, now }); } catch (error) { refuse("signal.session", `the signal's session does not verify (${error?.code ?? error?.message ?? error})`); }
+  try { who = await verify(message.delegation, { fresh: 0, now, scope: SYNC_SCOPE }); } catch (error) { refuse("signal.session", `the signal's session does not verify (${error?.code ?? error?.message ?? error})`); }
   if (who?.account !== account) refuse("signal.identity", "the signal was signed by a device of another Prism ID");
   if (who.key !== s.from) refuse("signal.device", "the signal names another device than the one that signed it");
   let valid = false;
@@ -182,8 +185,29 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // `invite` is told what the check found (empty when every check passed), so an invite is claimed only by a device
   // whose signal proved itself, and the device's own signals never claim it.
   const peerFacts = (found = {}, device = null) => ({ party, proof: "valid", invite: invite(device === me?.key ? null : device, found), fresh: "yes", privacy, asker: "person", ...found });
-  // What a device of the person's is given: any object this store holds, except what is never sent (the settings).
-  const shared = given ?? (async ({ kind, label }) => ({ within: kind === "object" ? "yes" : ports.size > 0 ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
+  // What a device of the person's is given: any object this store holds, except what is never sent (the settings), and
+  // a stream to a port this page shares. A machine's port (machine-link.mjs: `handler.machine`, its kind and the
+  // person's control switch for that device) is given only when the net kernel's machine word (HK-100) says so; it
+  // is that word, not this page, that decides who sees and who controls. Every peer here was proved (checkSignal).
+  const machineFacts = (handler, device) => ({ party, proof: "valid", port: handler.machine.port, offered: "yes", control: handler.machine.control(device) });
+  const portWithin = async (port, device) => {
+    const handler = ports.get(port);
+    if (!handler) return false;
+    if (!handler.machine) return true;
+    return (await net.ask("machine", machineFacts(handler, device))) === "give";
+  };
+  // The same word for every message of a stream, with no await: its answer for these facts was had when the stream opened.
+  const mayNow = (port, device) => () => { const handler = ports.get(port); return Boolean(handler?.machine) && net.known("machine", machineFacts(handler, device)) === "give"; };
+  const shared = given ?? (async ({ kind, label, port, device }) => ({ within: kind === "object" ? "yes" : (await portWithin(port, device)) ? "yes" : "no", privacy, secret: kind === "object" && (await skip(label)) ? "yes" : "no", mode: "write" }));
+  // `device` here is always the peers map's key, never a name the device sends. A key enters the map only from a signal
+  // checkSignal passed: the frame's verifySession proved the session is the Prism ID's and its device is `s.from`
+  // (who.key === s.from), and that session's key signed the signal. The offer and answer are such signals, and their
+  // SDP carries the DTLS fingerprint, so the data channel the link runs on ends at the holder of that device's key; a
+  // party without it fails DTLS and no link is made. A link's requests are made here from local values (link.mjs),
+  // and `device` is put last, so nothing can name another.
+  // Each device's link sees the ports through this: a stream's handler is told which device opened it, and the
+  // facts asked of the serve word name that device, so a port can be shared with one device and not another.
+  const portsOf = (device) => ({ get: (name) => { const handler = ports.get(name); return handler ? (duplex) => handler(duplex, handler.machine ? { device, may: mayNow(name, device) } : { device }) : undefined; }, has: (name) => ports.has(name), get size() { return ports.size; } });
   // No direct path: the relay carries what goes to that device, if the kernel allows it; otherwise nothing does.
   const fallBack = (peer) => { close(peer); setPath(peer, paths.store === "relayed" ? "relay" : "off"); };
 
@@ -239,7 +263,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       peer.lc.binaryType = "arraybuffer";
       peer.lc.onopen = () => {
         if (peers.get(device) !== peer) return;
-        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared, ports });
+        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared: (request) => shared({ ...request, device }), ports: portsOf(device) });
         peer.link.on("refused", (event) => { note({ refused: event.code, via: "link" }); emit("refused", { code: event.code, via: "link", answer: event.answer, label: event.label }); });
       };
       peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
@@ -388,7 +412,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     if (party !== "device") {
       let found = {};
       try {
-        const who = await identity.verify(value.delegation, { fresh: 0 });
+        const who = await identity.verify(value.delegation, { fresh: 0, scope: SYNC_SCOPE });
         if (who.key !== value.from) found = { party: "stranger" };
         else {
           const key = await crypto.subtle.importKey("raw", fromB64u(who.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);

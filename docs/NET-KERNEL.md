@@ -245,3 +245,7 @@ It is a plain viewer, not the editor: the session that owns the IDE's layout sug
 | From the share being asked for to the file shown | 135 ms | 201 ms | 457 ms, relayed | 2,000 ms |
 
 Still not built: the editor as the guest's window, a Share button in the agent-first home (that file is the other session's, on #52), and a card for a proposal left while the person was away. Not tried against ntfy.sh itself.
+
+### Machine (HK-100)
+
+The sixth word of the net kernel, 7 theorems; the kernel is now 55 theorems, 95 vectors, 1,715,831 bytes. It decides who sees and who controls a machine from another device (machine-link.mjs), replacing the page's own check: device sync asks it, with the party, the proof, the port (view or input), whether the machine is shared and the person's control switch for that device, and gives the stream only on `give`. The input port asks it again for every message, so a switch turned off stops the next key. machine-share.mjs keeps only the person's switches. Guarantees: input never without control; viewing never gives control; nothing to a guest, a granted identity or an agent (an agent reaches a machine only through Q); nothing on an unproved key or of a machine not shared. Planted defect: "when port is input and control is no then refuse" made to answer `give`; refused, `machineInv001Holds`; restored.

@@ -103,6 +103,8 @@ body.up #greeter::before { opacity: 1; }
 .get-app:hover, .get-app:focus-visible { background: rgba(255, 255, 255, 0.18); }
 .get-app[hidden] { display: none; }
 @media (max-width: 640px) { .get-app span { display: none; } .get-app { padding: 0 7px; } }
+/* A phone: the bar keeps the menus, status and account in the width; the name beside the mark, the clock and the desktop download (there is no app for a phone) give way. */
+@media (max-width: 480px) { .brand-btn span, .panel-clock, .panel-tray .get-app { display: none; } .menu-btn { padding-left: 7px; padding-right: 7px; } }
 .sys-btn > span { display: inline-flex; align-items: center; gap: 5px; }
 .sep-title { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 #proof[data-state="idle"], #proof[data-state="busy"] { color: var(--ink-3); }

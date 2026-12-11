@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { STILL_WORDS, deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeKept, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry, STILL_WORDS } from "../linux-entry.mjs";
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -150,21 +150,16 @@ test("a size given for the first boot reaches the app's wake as memory and vcpus
   assert.deepEqual(woke[1], { id: "desktop", base: "blake3:b", allow: [], width: 1920, height: 1080 });
 });
 
-test("a machine's size is asked once and kept: later starts use the kept one, whatever the word would say now", async () => {
-  const kept = new Map();
-  const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+test("a machine's size is asked at every start, and nothing is kept between starts", async () => {
   let asks = 0;
-  const first = await sizeKept("ubuntu", async () => { asks++; return { name: "medium", processors: 4, memoryMiB: 3072 }; }, store);
-  const later = await sizeKept("ubuntu", async () => { asks++; return { name: "small", processors: 2, memoryMiB: 2048 }; }, store);
+  const first = await sizeAsked(async () => { asks++; return { name: "medium", processors: 4, memoryMiB: 3072 }; });
+  const later = await sizeAsked(async () => { asks++; return { name: "large", processors: 12, memoryMiB: 3072 }; });
   assert.deepEqual(first, { processors: 4, memoryMiB: 3072 });
-  assert.deepEqual(later, first);
-  assert.equal(asks, 1);
-  // A word that cannot be asked, or an answer that is no size, gives none and keeps nothing.
-  assert.equal(await sizeKept("other", async () => { throw new Error("fleet.size"); }, store), null);
-  assert.equal(await sizeKept("other", async () => ({ processors: 0, memoryMiB: "2048" }), store), null);
-  assert.equal(kept.has("holo.linux-size:other"), false);
-  // No store at all still gives the answer.
-  assert.deepEqual(await sizeKept("ubuntu", async () => ({ processors: 2, memoryMiB: 2048 }), null), { processors: 2, memoryMiB: 2048 });
+  assert.deepEqual(later, { processors: 12, memoryMiB: 3072 }, "a later start follows the word as it is then");
+  assert.equal(asks, 2);
+  // A word that cannot be asked, or an answer that is no size, gives none.
+  assert.equal(await sizeAsked(async () => { throw new Error("fleet.size"); }), null);
+  assert.equal(await sizeAsked(async () => ({ processors: 0, memoryMiB: "2048" })), null);
 });
 
 test("the device is what the app says it has, else what the page sees", async () => {
