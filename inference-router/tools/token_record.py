@@ -13,7 +13,7 @@ def cat(*p):
 def lit(b): return "0x" + b.hex()
 def text(s): b = s.encode(); assert len(b) < 24; return bytes([0x60 + len(b)]) + b
 LINK = bytes.fromhex("d82a58250001711e20")
-KIND = "draft.inference.token/0"
+KIND = "hologram.token/1"
 def d(name, params, result, body): return f"definition{{\n  name: {name},\n  parameters: [{params}],\n  result: {result},\n  body: {body},\n  executable: true\n}}"
 def root(name, params, result, body): return f"definition{{\n  name: {name},\n  parameters: [{params}],\n  result: {result},\n  body: {body},\n  executable: true,\n  production: {{effects: [allocation, overflow, recursion], targets: [rust-std]}}\n}}"
 rem = lambda a, b: f"(prim remainder {a} {b} 0 : Nat)"

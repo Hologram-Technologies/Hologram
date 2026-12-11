@@ -28,7 +28,7 @@ fn text(s: &str) -> Value { Value::Text(s.into()) }
 
 fn oracle_record(r: &Record) -> Vec<u8> {
     wrap(&Value::Map(vec![
-        ("kind".into(), text("draft.inference.token/0")), ("prev".into(), Value::Link(r.prev)), ("model".into(), Value::Link(r.model)),
+        ("kind".into(), text("hologram.token/1")), ("prev".into(), Value::Link(r.prev)), ("model".into(), Value::Link(r.model)),
         ("position".into(), Value::Uint(r.position)), ("token_in".into(), Value::Uint(r.token_in)), ("token_out".into(), Value::Uint(r.token_out)),
         ("rule".into(), text("greedy")), ("state_before".into(), Value::Link(r.state_before)), ("state_after".into(), Value::Link(r.state_after)),
     ]))

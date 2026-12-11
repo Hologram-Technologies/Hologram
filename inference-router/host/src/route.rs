@@ -106,7 +106,9 @@ pub fn run_with(request: &Request, providers: &[Provider], on_release: &mut dyn 
             match effect {
                 ASK_NEXT | CLOSE_ALL_ASK_NEXT => {
                     if effect == CLOSE_ALL_ASK_NEXT { feeds.clear(); }
-                    if let Some(p) = unused.pop() {
+                    // A feed kept open has already sent this position, so it is asked again from here beside the new one.
+                    let ask: Vec<usize> = feeds.drain(..).map(|f| f.provider).chain(unused.pop()).collect();
+                    for p in ask {
                         if let Some(f) = open(providers, p, request, position, &out.head) { feeds.push(f); }
                     }
                     continue;

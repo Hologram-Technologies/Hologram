@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:b61af8c6e563437c8c7904afb3c83675d92e12ab62230cb15d430127fa74d1cf",
-    "semantic_id": "blake3:f0745bf5b38e6d44ceb55867c7f80b2c205fcb36c28065b30cf536b546f2eccf",
-    "source_id": "blake3:8ba570d71af7c8b785c5463782b9d6649bccc5be65068eea8029a68831664ff6"
+    "lock_kappa": "blake3:3ff032620d5bbae33e58a2eb34cc7ad1ef5d043cbff3414cadb75ca58161ca17",
+    "semantic_id": "blake3:278041522140bf40447a7136a2a3a8c3e0e41536cafb95f062e51a0bed66f70f",
+    "source_id": "blake3:f36a3c05c816fc47cbef4879f2f6a5c453df4488cfcbd54331c6b79397ae563d"
   },
   "roots": [
     {
@@ -11,6 +11,19 @@
         "version": "0.1.0"
       },
       "root": "HologramHubKernel.HolospaceHubCompute.hubComputeDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_local",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.HolospaceHubLocal.hubLocalDispatch",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -63,6 +76,19 @@
         "version": "0.1.0"
       },
       "root": "HologramHubKernel.Judge.judgeRecord",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_local_tool",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.LocalTools.tool",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -189,6 +215,19 @@
     },
     {
       "package": {
+        "name": "uor_surface_route",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.Surface.route",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
         "name": "uor_token_decode",
         "version": "0.1.0"
       },
@@ -219,6 +258,19 @@
         "version": "0.1.0"
       },
       "root": "HologramHubKernel.TokenRecord.object",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_wire_say",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.Wire.say",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

@@ -108,7 +108,7 @@ definition{
     tokenOut : Nat
   ],
   result: Bytes,
-  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes 0xa9646b696e647764726166742e696e666572656e63652e746f6b656e2f306470726576d82a58250001711e20 prev) 0x6472756c6566677265656479656d6f64656cd82a58250001711e20) model) 0x68706f736974696f6e) (number position)) 0x68746f6b656e5f696e) (number tokenIn)) 0x69746f6b656e5f6f7574) (number tokenOut)) 0x6b73746174655f6166746572d82a58250001711e20) after) 0x6c73746174655f6265666f7265d82a58250001711e20) before),
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes 0xa9646b696e6470686f6c6f6772616d2e746f6b656e2f316470726576d82a58250001711e20 prev) 0x6472756c6566677265656479656d6f64656cd82a58250001711e20) model) 0x68706f736974696f6e) (number position)) 0x68746f6b656e5f696e) (number tokenIn)) 0x69746f6b656e5f6f7574) (number tokenOut)) 0x6b73746174655f6166746572d82a58250001711e20) after) 0x6c73746174655f6265666f7265d82a58250001711e20) before),
   executable: true
 }
 
@@ -143,7 +143,7 @@ definition{
   name: layoutOf,
   parameters: [s : Bytes],
   result: Bytes,
-  body: (let a : Nat := ((153 + (numberWidth s 153)) + 9); (let b : Nat := ((a + (numberWidth s a)) + 10); (let c : Nat := ((b + (numberWidth s b)) + 21); (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (sliceOr s 53 32) (sliceOr s 112 32)) (sliceOr s ((c + 32) + 22) 32)) (sliceOr s c 32)) (four (numberValue s 153))) (four (numberValue s a))) (four (numberValue s b)))))),
+  body: (let a : Nat := ((146 + (numberWidth s 146)) + 9); (let b : Nat := ((a + (numberWidth s a)) + 10); (let c : Nat := ((b + (numberWidth s b)) + 21); (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (sliceOr s 46 32) (sliceOr s 105 32)) (sliceOr s ((c + 32) + 22) 32)) (sliceOr s c 32)) (four (numberValue s 146))) (four (numberValue s a))) (four (numberValue s b)))))),
   axioms: [Quot.sound, propext],
   executable: true
 }

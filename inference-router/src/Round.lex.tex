@@ -43,7 +43,7 @@ definition{
   name: beforeLinks,
   parameters: [heard : Nat, same : Nat, ended : Nat, open : Nat, unused : Nat, able : Nat],
   result: Bytes,
-  body: (if (open =? 0) then (ask (HolospaceHubStream::hubStreamEventGone) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else (if (heard =? 0) then (if (ended =? 1) then (ask (HolospaceHubStream::hubStreamEventEnd) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf (open + unused)) able) else 0xffff00) else (if ((heard =? 2) && (same =? 0)) then (ask (HolospaceHubStream::hubStreamEventDiffer) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else 0xffff00))),
+  body: (if ((open <? 2) && (0 <? unused)) then (ask (HolospaceHubStream::hubStreamEventGone) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else (if (open =? 0) then (ask (HolospaceHubStream::hubStreamEventGone) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else (if (heard =? 0) then (if (ended =? 1) then (ask (HolospaceHubStream::hubStreamEventEnd) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf (open + unused)) able) else 0xffff00) else (if ((heard =? 2) && (same =? 0)) then (ask (HolospaceHubStream::hubStreamEventDiffer) (HolospaceHubStream::hubStreamVerdictRelease) (leftOf unused) able) else 0xffff00)))),
   executable: true
 }
 
