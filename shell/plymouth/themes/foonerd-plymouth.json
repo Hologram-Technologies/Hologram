@@ -1,0 +1,1 @@
+{"id":"foonerd-plymouth","name":"evo","repo":"foonerd/evo-device-boot","commit":"91ea59ce527078855ddc415f0d31682ae3265e2c","licence":"Apache-2.0","dir":"plymouth","module":"script","plays":"linux","size":null,"files":{"evo.plymouth":["6dfd8a33259ea00241a51d43205f7abc55a903d3",200],"evo.script":["2d07711901bafc55de415975e359dac8f105f30c",3834]}}

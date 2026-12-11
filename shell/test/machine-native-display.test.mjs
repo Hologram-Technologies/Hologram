@@ -3,6 +3,7 @@
 // canvas's evdev tuples sent as the app's input events.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import { bytesOf, eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
 
 /** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
@@ -339,6 +340,16 @@ test("a watch begun anew waits for the last one's end, so a late end never ends 
   assert.equal(new Uint8Array(frame.pixels)[0], 5, "the ended watch's look is left");
 });
 
+test("a screen made in another realm is read as one made here: a framed page may be handed the top page's machine", () => {
+  const here = look({ width: 128, height: 64, frames: 3, tiles: [{ x: 64, y: 0, w: 64, h: 64, fill: 5 }] });
+  const there = runInNewContext("(bytes) => { const b = new ArrayBuffer(bytes.length); new Uint8Array(b).set(bytes); return b; }")(Array.from(new Uint8Array(bytesOf(here))));
+  assert.equal(there instanceof ArrayBuffer, false, "the other realm's buffer is no instance of this one's");
+  assert.equal(bytesOf(there), there);
+  assert.deepEqual(readLook(there), readLook(here));
+  const view = runInNewContext("(b) => new Uint8Array(b, 4, 8)")(there);
+  assert.equal(bytesOf(view).byteLength, 8);
+});
+
 test("a watch that sends nothing is not waited on for ever: the whole screen is asked for, and it is counted", async () => {
   const asked = [];
   const machine = {
@@ -381,4 +392,48 @@ test("a watch that sends is never asked beside; what goes wrong in a pushed look
     assert.equal(display.counts.pushed, 1);
     assert.match(display.counts.error, /cannot read/);
   } finally { Date.now = real; }
+});
+
+test("where the app pushes a scene of names, the watch asks for it, each frame is checked, and a refused frame begins the watch anew", async () => {
+  const { FORMAT, TILE_BYTES, sceneSender } = await import("../kappa-scene.mjs");
+  const head = (width, height) => { const b = new Uint8Array(52), v = new DataView(b.buffer); [width, height, FORMAT.bgrx, 0].forEach((n, i) => v.setUint32(i * 4, n, true)); return b; };
+  const pushOf = (record) => { const out = new Uint8Array(52 + record.length); out.set(head(64, 64), 0); out.set(record, 52); return out.buffer; };
+  const tile = (fill) => { const p = new Uint8Array(TILE_BYTES); for (let i = 0; i < TILE_BYTES; i += 4) p.set([fill, fill, fill, 255], i); return p; };
+  const asked = [];
+  let push = null;
+  const machine = { scenes: 1, watch: async (body, onLook) => { asked.push(body); push = onLook; return () => {}; }, look: async () => { throw new Error("not asked"); } };
+  const display = nativeDisplay(machine, "ubuntu");
+  assert.equal(await display.frame(), null);
+  assert.deepEqual(asked, [{ id: "ubuntu", scene: 1 }]);
+  let sender = sceneSender(1, 1, FORMAT.bgrx);
+  push(pushOf(sender.record(sender.frame([{ index: 0, pixels: tile(7) }]))));
+  const frame = await display.frame();
+  assert.equal(frame.tiles[0].data[frame.tiles[0].offset], 7);
+  assert.deepEqual([display.counts.scene.frames, display.counts.scene.checked, display.counts.scene.refused], [1, 1, 0]);
+  // One byte of a tile changed on the way: nothing of the frame is drawn, it is said, and the watch is begun anew.
+  const bad = new Uint8Array(pushOf(sender.record(sender.frame([{ index: 0, pixels: tile(9) }]))));
+  bad[bad.length - 2] ^= 1;
+  push(bad.buffer);
+  assert.match(display.counts.error, /^scene\.mismatch/);
+  assert.equal(await display.frame(), null, "nothing of the refused frame is handed on");
+  await display.frame();
+  assert.equal(asked.length, 2, "the watch was begun anew");
+  sender = sceneSender(1, 1, FORMAT.bgrx);
+  push(pushOf(sender.record(sender.frame([{ index: 0, pixels: tile(9) }]))));
+  const after = await display.frame();
+  assert.equal(after.tiles[0].data[after.tiles[0].offset], 9);
+  assert.ok(display.counts.scene.ms >= 0 && display.counts.scene.worstMs >= 0 && display.counts.scene.worstTiles === 1, "the check's cost is counted");
+  // Three refused in a row, none accepted between: scenes are given up, the next watch is a plain one, and it is said.
+  assert.equal(display.counts.scenesGivenUp, undefined);
+  for (let i = 0; i < 3; i += 1) {
+    const s = sceneSender(1, 1, FORMAT.bgrx);
+    const wrong = new Uint8Array(pushOf(s.record(s.frame([{ index: 0, pixels: tile(30 + i) }]))));
+    wrong[wrong.length - 2] ^= 1;
+    push(wrong.buffer);
+    await display.frame(); await display.frame();
+  }
+  assert.match(display.counts.scenesGivenUp, /3 refused/);
+  assert.deepEqual(asked.at(-1), { id: "ubuntu" }, "the watch is now a plain one");
+  assert.match(display.counts.scene.error, /^scene\.mismatch/);
+  display.stop?.();
 });
