@@ -6,9 +6,11 @@
 // This module takes a resolver's answer as given: whether a name may be served is decided before it, by whoever
 // builds the list of sources.
 //
-// openStorage({ sources, policy }) gives { info, list, head, get, put, struck }. Every failure is a StorageError whose
-// `code` is one of FAILURES. policy: { hedge, timeout } for openSources; { parallel, window } blocks per read.
-import { openSources } from "./kappa-sources.mjs";
+// openStorage({ sources, policy }) gives { info, list, head, get, put, struck, sources }. Every failure is a StorageError whose
+// `code` is one of FAILURES. policy: { hedge, timeout } for openSources; { parallel, window } blocks per read;
+// { order, only, ignore } name sources or kinds (kappa-sources.mjs arrange: a person's order first, then free and
+// unowned holders before billed ones). A resolver is called resolve(bucket, get), get giving checked blocks.
+import { openSources, arrange } from "./kappa-sources.mjs";
 import { openBucket, readObject } from "./kappa-bucket.mjs";
 import { PAYLOAD } from "./kappa-blocks.mjs";
 
@@ -22,9 +24,10 @@ const fail = (code, message, cause) => { throw new StorageError(code, message, c
 const reading = async (what, work) => { try { return await work(); } catch (e) { if (e instanceof StorageError) throw e; fail("SourceUnavailable", `no source gave ${what}`, e); } };
 
 export function openStorage({ sources = [], policy = {} } = {}) {
-  const { hedge, timeout, parallel = 64, window = 64 } = policy;
-  const resolvers = sources.filter((s) => typeof s.resolve === "function");
-  const blocks = openSources(sources.filter((s) => typeof s.get === "function"), { ...(hedge === undefined ? {} : { hedge }), ...(timeout === undefined ? {} : { timeout }) });
+  const { hedge, timeout, parallel = 64, window = 64, order, only, ignore } = policy;
+  const asked = arrange(sources, { order, only, ignore });
+  const resolvers = asked.filter((s) => typeof s.resolve === "function");
+  const blocks = openSources(asked.filter((s) => typeof s.get === "function"), { ...(hedge === undefined ? {} : { hedge }), ...(timeout === undefined ? {} : { timeout }) });
   const get = (cid) => blocks.get(cid);
   const opened = new Map(); // version CID -> opened bucket; a version never changes
 
@@ -32,7 +35,7 @@ export function openStorage({ sources = [], policy = {} } = {}) {
   async function versionOf(bucket) {
     let failed = null;
     for (const s of resolvers) {
-      try { const v = await s.resolve(bucket); if (v) return String(v); } catch (e) { failed = e; }
+      try { const v = await s.resolve(bucket, get); if (v) return String(v); } catch (e) { failed = e; }
     }
     return failed ? fail("SourceUnavailable", `could not resolve bucket ${bucket}`, failed) : fail("BucketNotFound", `no bucket ${bucket}`);
   }
@@ -84,5 +87,7 @@ export function openStorage({ sources = [], policy = {} } = {}) {
   /** Writes are off. */
   async function put(bucket) { fail("WriteRefused", `bucket ${bucket} takes no writes here`); }
 
-  return { info, list, head, get: read, put, struck: blocks.struck };
+  /** Every source in asking order: [{ name, kind, names, blocks, struck }]. */
+  const listed = () => asked.map((s) => ({ name: s.name, kind: s.kind ?? "other", names: typeof s.resolve === "function", blocks: typeof s.get === "function", struck: blocks.struck().includes(s.name) }));
+  return { info, list, head, get: read, put, struck: blocks.struck, sources: listed };
 }

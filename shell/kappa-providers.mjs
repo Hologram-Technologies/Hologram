@@ -9,6 +9,7 @@
 //   registrySource  a kappa-registry (UOR-Foundation/kappa-registry): GET | PUT /v2/<namespace>/blobs/blake3:<hex>,
 //                   the block's κ label, which the registry itself checks on a put.
 import { labelOfCid } from "./kappa-cid.mjs";
+import { checkPointer } from "./kappa-pointer.mjs";
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -69,6 +70,39 @@ export function registrySource(name, { base, namespace, token = null, fetch: f =
     async put(cid, bytes, signal) {
       const r = await f(urlOf(cid), { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream" }, body: bytes, signal });
       if (!r.ok) refuse("providers.registry", `${name}: PUT answered ${r.status}`, { status: r.status });
+    },
+  };
+}
+
+/**
+ * A name source over the BitTorrent Mainline DHT: a bucket's newest version from a signed pointer nobody hosts.
+ * `find(key)` gives the BEP 44 record under a publisher key ({ key, seq, value, sig }) or null; a host supplies it, since
+ * a page cannot reach the DHT. `buckets` maps a bucket id to { key, channel }: the publisher key and the channel's first
+ * promotion, both pinned by the app or the person, never taken from a record. `channels` is openChannels(...) trusting
+ * those channels. The record is only a hint: its signature is checked (kappa-pointer.mjs), then the promotion it names
+ * must descend from the device's checkpoint with every step signed by enough keys (kappa-channel.mjs). A record that
+ * fails any check changes nothing, and the checkpoint's version is still given.
+ */
+export function pointerSource(name, { find, buckets, channels, subtle = globalThis.crypto.subtle }) {
+  return {
+    name, kind: "mainline-dht",
+    async resolve(bucket, get) {
+      const pin = buckets[bucket];
+      if (!pin) return null;
+      let failed = null;
+      try {
+        const record = await find(pin.key);
+        if (record) {
+          if (record.key !== pin.key) throw Object.assign(new Error("a record under another key"), { code: "pointer.key" });
+          const p = await checkPointer(record, subtle);
+          if (!p.promotion) throw Object.assign(new Error("not a channel pointer"), { code: "pointer.value" });
+          await channels.advance(p.promotion, get);
+        }
+      } catch (e) { failed = e; }
+      const now = await channels.current(pin.channel);
+      if (now) return now.head;
+      if (failed) throw failed;
+      return null;
     },
   };
 }

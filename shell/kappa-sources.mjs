@@ -5,8 +5,30 @@
 // whose BLAKE3 equals the CID's digest are returned and every other request is cancelled. A source that sends wrong
 // bytes is struck: it is never asked again by this instance, and its bytes are never passed on. Nothing else changes
 // the order. Gives { get, struck, sources }.
+//
+// arrange(sources, { order, only, ignore }) puts sources in the order they are asked. A person's own `order` (names or
+// kinds) comes first. The rest follow KIND_ORDER: what the device already holds, then holders nobody owns and nobody
+// charges for (iroh, the Mainline DHT, IPFS), then a kappa-registry, then stores that bill by the byte (S3). The order
+// is fixed by kind. Nothing here measures a source or remembers how it did; the hedge delay is what makes a slow
+// source cost little.
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
+
+export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "kappa-registry", "s3"]);
+const kindOf = (s) => s.kind ?? "other";
+
+/** Sources in asking order. `only` and `ignore` are lists of names or kinds; `order` puts the named ones first. */
+export function arrange(sources, { order = [], only = null, ignore = [] } = {}) {
+  const named = (list, s) => list.includes(s.name) || list.includes(kindOf(s));
+  const rank = (s) => {
+    const first = order.findIndex((o) => o === s.name || o === kindOf(s));
+    if (first >= 0) return first;
+    const k = KIND_ORDER.indexOf(kindOf(s));
+    return order.length + (k >= 0 ? k : KIND_ORDER.length);
+  };
+  return sources.filter((s) => (!only || named(only, s)) && !named(ignore, s))
+    .map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+}
 
 export function openSources(sources, { hedge = 25, timeout = 10000 } = {}) {
   const struck = new Set();
