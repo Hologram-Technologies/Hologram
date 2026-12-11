@@ -248,10 +248,9 @@ jobs:
           git fetch -q --depth 1 --filter=blob:none origin "$R4_COMMIT"
           git checkout -q FETCH_HEAD
           wc -l crates/wasm/src/*.rs | tail -30
-          # The runtime as a workspace of its own: the sparse checkout leaves R4's workspace manifest without its members.
-          cp -r crates/wasm "$GITHUB_WORKSPACE/kernels-trial/r4-runtime"
-          sed -n '/^\[workspace.package\]/,/^\[/p' Cargo.toml | sed '$d' > "$RUNNER_TEMP/wp.txt"; cat "$RUNNER_TEMP/wp.txt"
-          { printf '\n[workspace]\n\n'; cat "$RUNNER_TEMP/wp.txt"; sed -n '/^\[workspace.dependencies\]/,/^\[/p' Cargo.toml | sed '$d'; } >> "$GITHUB_WORKSPACE/kernels-trial/r4-runtime/Cargo.toml"
+          # The runtime is read inside R4's whole workspace: its manifest inherits fields a copy on its own lacks.
+          git clone -q --depth 1 https://github.com/Casey-allard/lexlean-r4.git "$GITHUB_WORKSPACE/kernels-trial/r4-runtime"
+          cd "$GITHUB_WORKSPACE/kernels-trial/r4-runtime" && git fetch -q --depth 1 origin "$R4_COMMIT" && git checkout -q FETCH_HEAD && ls
       - name: Lift each crate and report what lifted
         working-directory: kernels-trial
         run: |
@@ -269,6 +268,7 @@ jobs:
               sed -n '/^\[lift\]/,/^\[\[refusal\]\]/p' "$f" | head -90
               echo "== lifted rows: $(grep -c '^\[\[lifted\]\]' "$f")  residue rows: $(grep -c '^\[\[residue\]\]' "$f")  effect rows: $(grep -c '^\[\[effect\]\]' "$f")  foreign rows: $(grep -c '^\[\[foreign\]\]' "$f")"
               echo "== first lifted functions"; grep -A3 '^\[\[lifted\]\]' "$f" | grep '^function' | head -40
+              echo "== rows naming the runtime file: lifted $(grep -B6 'holo_geometric_runtime' "$f" | grep -c '^\[\[lifted\]\]')  residue $(grep -B6 'holo_geometric_runtime' "$f" | grep -c '^\[\[residue\]\]')"
             else
               echo "no frontier.toml was written"
             fi
