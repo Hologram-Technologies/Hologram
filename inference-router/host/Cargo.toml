@@ -1,0 +1,19 @@
+# The exported packages are LexLean's output for production result blake3:c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70.
+# Rebuild them with: lexlean production build --request production/request.json
+[package]
+name = "inference-router-host"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+uor_hub_compute = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_compute" }
+uor_hub_provider = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_provider" }
+uor_hub_reply = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_reply" }
+uor_hub_stream = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_hub_stream" }
+uor_router_phase = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_phase" }
+uor_router_provider = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_provider" }
+uor_router_referees = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_referees" }
+uor_router_released = { path = "../.lexlean/production/c4e558a19331d321a02ba429141d123badb41673c26bb545e62e27d229c36c70/packages/rust-std/uor_router_released" }

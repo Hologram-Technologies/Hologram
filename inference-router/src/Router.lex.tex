@@ -5,13 +5,13 @@
 \importmodule{HolospaceHubStream}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: phaseStreaming, parameters: [], result: Nat, body: 0}
+definition{name: phaseStreaming, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: phaseRefereeing, parameters: [], result: Nat, body: 1}
+definition{name: phaseRefereeing, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: phaseDone, parameters: [], result: Nat, body: 2}
+definition{name: phaseDone, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: phaseFailed, parameters: [], result: Nat, body: 3}
+definition{name: phaseFailed, parameters: [], result: Nat, body: 3, executable: true}
 
 structure{
   name: RouterState,
@@ -29,42 +29,52 @@ definition{
   name: nextReleased,
   parameters: [released : Nat, phase : Nat, answer : Nat],
   result: Nat,
-  body: (if (1 <? phase) then released else (if (answer =? (HolospaceHubStream::hubStreamAnswerRelease)) then (released + 1) else released))
+  body: (if (1 <? phase) then released else (if (answer =? (HolospaceHubStream::hubStreamAnswerRelease)) then (released + 1) else released)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 
 definition{
   name: nextProvider,
   parameters: [provider : Nat, phase : Nat, answer : Nat],
   result: Nat,
-  body: (if (1 <? phase) then provider else (if (answer =? (HolospaceHubStream::hubStreamAnswerResume)) then (provider + 1) else provider))
+  body: (if (1 <? phase) then provider else (if (answer =? (HolospaceHubStream::hubStreamAnswerResume)) then (provider + 1) else provider)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 
 definition{
   name: nextReferees,
   parameters: [referees : Nat, phase : Nat, answer : Nat],
   result: Nat,
-  body: (if (1 <? phase) then referees else (if (answer =? (HolospaceHubStream::hubStreamAnswerReferee)) then (referees + 1) else referees))
+  body: (if (1 <? phase) then referees else (if (answer =? (HolospaceHubStream::hubStreamAnswerReferee)) then (referees + 1) else referees)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 
 definition{
   name: nextPhase,
   parameters: [phase : Nat, answer : Nat],
   result: Nat,
-  body: (if (1 <? phase) then phase else (if (answer =? (HolospaceHubStream::hubStreamAnswerRelease)) then (phaseStreaming) else (if (answer =? (HolospaceHubStream::hubStreamAnswerWait)) then phase else (if (answer =? (HolospaceHubStream::hubStreamAnswerResume)) then (phaseStreaming) else (if (answer =? (HolospaceHubStream::hubStreamAnswerReferee)) then (phaseRefereeing) else (if (answer =? (HolospaceHubStream::hubStreamAnswerFinish)) then (phaseDone) else (phaseFailed)))))))
+  body: (if (1 <? phase) then phase else (if (answer =? (HolospaceHubStream::hubStreamAnswerRelease)) then (phaseStreaming) else (if (answer =? (HolospaceHubStream::hubStreamAnswerWait)) then phase else (if (answer =? (HolospaceHubStream::hubStreamAnswerResume)) then (phaseStreaming) else (if (answer =? (HolospaceHubStream::hubStreamAnswerReferee)) then (phaseRefereeing) else (if (answer =? (HolospaceHubStream::hubStreamAnswerFinish)) then (phaseDone) else (phaseFailed))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
 }
 
 definition{
   name: routerApply,
   parameters: [state : RouterState, answer : Nat],
   result: RouterState,
-  body: (record RouterState {released := (nextReleased (project state released) (project state phase) answer), provider := (nextProvider (project state provider) (project state phase) answer), phase := (nextPhase (project state phase) answer), referees := (nextReferees (project state referees) (project state phase) answer)})
+  body: (record RouterState {released := (nextReleased (project state released) (project state phase) answer), provider := (nextProvider (project state provider) (project state phase) answer), phase := (nextPhase (project state phase) answer), referees := (nextReferees (project state referees) (project state phase) answer)}),
+  executable: true
 }
 
 definition{
   name: routerStep,
   parameters: [state : RouterState, request : HolospaceHubStream::HubStreamRequest],
   result: RouterState,
-  body: (routerApply state (HolospaceHubStream::hubStreamJudge request))
+  body: (routerApply state (HolospaceHubStream::hubStreamJudge request)),
+  executable: true
 }
 \end{semanticmodule}
 \end{lexlean}
