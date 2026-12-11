@@ -217,6 +217,7 @@ jobs:
           # Re-emit: binaryen validates the module and writes only the types still used, so the float ones go.
           mv "$RUNNER_TEMP/r4-engine.wasm" "$RUNNER_TEMP/trapped.wasm"
           wasm-opt -all -O1 -g "$RUNNER_TEMP/trapped.wasm" -o "$RUNNER_TEMP/r4-engine.wasm"
+          node tools/float-types.mjs "$RUNNER_TEMP/r4-engine.wasm" || true
           ls -l "$RUNNER_TEMP/r4-engine.wasm"
           ls -l "$RUNNER_TEMP/r4-engine.wasm"
           sha256sum "$RUNNER_TEMP/r4-engine.wasm"
