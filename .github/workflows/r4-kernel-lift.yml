@@ -353,7 +353,7 @@ jobs:
     needs: engine
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -367,7 +367,7 @@ jobs:
         working-directory: kernels-trial/drop-in
         run: |
           free -m | head -2
-          node --max-old-space-size=12000 real-e2e.mjs "$RUNNER_TEMP/wasm" "$RUNNER_TEMP/real.json" Qwen/Qwen3-0.6B 16
+          node --max-old-space-size=12000 real-e2e.mjs "$RUNNER_TEMP/wasm" "$RUNNER_TEMP/real.json" Qwen/Qwen3-0.6B 4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

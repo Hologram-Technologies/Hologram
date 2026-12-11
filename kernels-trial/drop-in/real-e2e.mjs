@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 
 const [wasmDir, outPath, model = "Qwen/Qwen3-0.6B", count = "16"] = process.argv.slice(2);
 const prompt = "The capital of France is";
+const began = Date.now(), at = () => `[${((Date.now() - began) / 1000).toFixed(0)}s]`;
 const result = { model, prompt, host: process.env.HOLOHUB || "https://holohub.io/", ok: false };
 const t = await import("./transformers.mjs");
 t.env.remoteHost = result.host;
@@ -27,13 +28,20 @@ async function whole(url) {
       if (!res.ok) { status = res.status; break; }
       if (have && res.status !== 206) throw new Error("the sender ignored Range");
       total ??= Number(res.headers.get("content-length"));
-      for await (const chunk of res.body) { parts.push(chunk); have += chunk.length; bytesFetched += chunk.length; }
+      for await (const chunk of res.body) {
+        if (Math.floor((have + chunk.length) / 2e8) > Math.floor(have / 2e8)) console.log(`${at()} fetched ${have + chunk.length} of ${total}`);
+        parts.push(chunk); have += chunk.length; bytesFetched += chunk.length;
+      }
     } catch (e) { resumes++; console.log(`resuming at ${have} of ${total}: ${e.message}`); }
   }
   if (status !== 200) return new Response(null, { status });
   if (have !== total) throw new Error(`got ${have} of ${total} bytes`);
-  let i = 0;
-  return new Response(new ReadableStream({ pull(c) { if (i < parts.length) { c.enqueue(parts[i]); parts[i++] = null; } else c.close(); } }));
+  console.log(`${at()} weight file read whole, ${resumes} resumes; the engine starts packing`);
+  let i = 0, given = 0;
+  return new Response(new ReadableStream({ pull(c) { if (i < parts.length) {
+      if (Math.floor((given + parts[i].length) / 1e8) > Math.floor(given / 1e8)) console.log(`${at()} engine has taken ${given + parts[i].length} of ${total} bytes`);
+      given += parts[i].length; c.enqueue(parts[i]); parts[i++] = null;
+    } else c.close(); } }));
 }
 t.env.fetch = async (url, ...rest) => {
   if (String(url).startsWith("file:")) return new Response(readFileSync(new URL(url)));
@@ -50,10 +58,11 @@ try {
   let start = Date.now();
   const generate = await t.pipeline("text-generation", model);
   result.loadSeconds = (Date.now() - start) / 1000;
+  console.log(`${at()} model loaded`);
   result.promptIds = generate.tokenizer.encode(prompt);
   const puts = [];
   start = Date.now();
-  const out = await generate(prompt, { max_new_tokens: Number(count), return_full_text: false, streamer: { put: (ids) => puts.push(Array.from(ids)), end() {} } });
+  const out = await generate(prompt, { max_new_tokens: Number(count), return_full_text: false, streamer: { put: (ids) => { puts.push(Array.from(ids)); console.log(`${at()} token ${puts.length - 1}: ${Array.from(ids).slice(0, 8)}`); }, end() {} } });
   result.generateSeconds = (Date.now() - start) / 1000;
   result.replyIds = puts.slice(1).flat();
   result.reply = out[0].generated_text;
