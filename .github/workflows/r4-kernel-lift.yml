@@ -480,6 +480,17 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate"
           grep -n "pub fn run" -A2 src/lib.rs | head -4
           QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12
+          # The same generated crates with their one product function answered by the exact fast product
+          # (kernels-trial/bridge, written by the inference-router session): same integers expected, and the time.
+          b="$GITHUB_WORKSPACE/kernels-trial/bridge"
+          for crate in uor_last_hidden uor_generate; do
+            cp -r "$RUNNER_TEMP/forward/$crate" "$RUNNER_TEMP/forward/${crate}_fast"
+            python3 "$b/patch.py" "$RUNNER_TEMP/forward/${crate}_fast" "$b/exact.rs" 2>&1 | tail -3
+          done
+          cd "$RUNNER_TEMP/forward/uor_last_hidden_fast"
+          QWEN_LAYERS=1 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -14
+          cd "$RUNNER_TEMP/forward/uor_generate_fast"
+          QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -14
           cd "$RUNNER_TEMP/forward/uor_choose" && cat "$t/forward_test.rs" "$t/forward_choice.rs" >> src/lib.rs
           QWEN_CHOICE="$RUNNER_TEMP/qwen/choice.txt" cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -16
           exit 0
