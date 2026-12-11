@@ -4,12 +4,14 @@
 //   OCI:             GET /v2/, and for a bucket holding an OCI image layout (index.json, blobs/sha256/<hex>):
 //                    GET | HEAD /v2/<bucket>/blobs/sha256:<hex>, /v2/<bucket>/manifests/<tag or digest>,
 //                    GET /v2/<bucket>/tags/list
+//   Hugging Face Hub buckets (kappa-hf.mjs): /api/buckets/<ns>/<name>[/tree|/paths-info], /buckets/<ns>/<name>/resolve/<path>
 // Buckets are found by name through bucketOf(name) -> current version CID (from a channel, a pointer, a table); bytes
 // come through get(cid, kind) from any source (a holder, gateways, mirrors), every block checked against its CID.
 // The ETag is the object's SHA-256, and x-amz-checksum-sha256 carries it as S3 does. Without a writer, writes answer
 // 501. With one (kappa-write.mjs), S3 writes need AWS Signature Version 4 and every OCI request needs HTTP Basic
 // credentials; each change becomes a new bucket version only when the writer commits it (a signed channel promotion).
 import { createServer } from "node:http";
+import { openHf } from "./kappa-hf.mjs";
 import { openBucket, readObject } from "./kappa-bucket.mjs";
 import { PAYLOAD } from "./kappa-blocks.mjs";
 import { openWrites } from "./kappa-write.mjs";
@@ -29,7 +31,7 @@ function rangeOf(header, size) {
 }
 
 /** Open the gateway on host:port. Gives { port, close }. */
-export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0, parallel = 64, window = 64, writer = null } = {}) {
+export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0, parallel = 64, window = 64, writer = null, bucketsOf = null } = {}) {
   const writes = writer ? openWrites({ writer, bucketOf, get }) : null;
   // version CID -> opened bucket (versions never change). Opening reads one block; each request then reads only the
   // nodes on its path (a lookup) or under its range (a listing), whatever the bucket's size.
@@ -81,6 +83,7 @@ export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0,
     if (m[2] === "manifests" && !type) { const doc = JSON.parse(new TextDecoder().decode(await readObject(e, get))); type = doc.mediaType ?? "application/vnd.oci.image.manifest.v1+json"; }
     return object(q, r, m[2] === "manifests" ? { ...e, type } : e, { "docker-content-digest": `sha256:${e.sha256}` });
   }
+  const hf = openHf({ bucket, object, bucketsOf });
   async function s3(q, r, url) {
     const [, name, ...rest] = url.pathname.split("/"), key = decodeURIComponent(rest.join("/"));
     if (!name) return s3Error(r, 400, "InvalidRequest", "name a bucket");
@@ -98,7 +101,7 @@ export async function openGateway({ bucketOf, get, host = "127.0.0.1", port = 0,
     return object(q, r, e, { "x-amz-version-id": b.version });
   }
   const server = createServer(async (q, r) => {
-    try { const url = new URL(q.url, "http://gateway"); await (url.pathname.startsWith("/v2") ? oci(q, r, url) : s3(q, r, url)); }
+    try { const url = new URL(q.url, "http://gateway"); if (url.pathname.startsWith("/v2")) await oci(q, r, url); else if ((await hf(q, r, url)) === false) await s3(q, r, url); }
     catch (error) { if (!r.headersSent) s3Error(r, 502, "BadGateway", error.message); else r.destroy(error); }
   });
   await new Promise((ok) => server.listen(port, host, ok));
