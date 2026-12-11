@@ -199,7 +199,7 @@ jobs:
           start=$(date +%s)
           uorust mir . --out "$RUNNER_TEMP/mir" 2>&1 | tail -5
           uorust prove . --out "$RUNNER_TEMP/lift-mir" --name r4-kernels --last-modified 2026-12-11T00:00:00Z \
-            --mir "$RUNNER_TEMP/mir" --verdicts "$RUNNER_TEMP/verdicts.toml" --scratch "$RUNNER_TEMP/scratch" --json 2>&1 | tee "$RUNNER_TEMP/prove.log" | tail -60
+            --mir "$RUNNER_TEMP/mir" --verdicts "$RUNNER_TEMP/verdicts.toml" --scratch "$RUNNER_TEMP/scratch" 2>&1 | tee "$RUNNER_TEMP/prove.log" | tail -60
           echo "prove seconds: $(( $(date +%s) - start ))"
           echo "== verdicts"; cat "$RUNNER_TEMP/verdicts.toml" 2>/dev/null | head -80
           f=$(find "$RUNNER_TEMP/lift-mir" -name frontier.toml | head -1)
@@ -218,6 +218,65 @@ jobs:
             ${{ runner.temp }}/lift-mir
             ${{ runner.temp }}/verdicts.toml
             ${{ runner.temp }}/prove.log
+
+  lift-engine:
+    # A measurement, not a gate: how much of the engine's hand-written Rust does UORust lift into LexLean today?
+    # UORust's main (882 commits past v0.4.0, which lifted neither dot kernel) is built from source at a pinned
+    # commit and pointed at the two kernels, R4's runtime, the tokenizer and our wrapper. Read the [lift] counts.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      R4_COMMIT: fee82f8a21c344ca4a2acf71e99a4ab606e4aa04
+      UORUST_COMMIT: ce49d41ff6e738f0e25a67dd01415999b121a1a3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.97.1
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.1
+      - name: UORust from source at the pinned commit
+        run: |
+          cargo install --locked --git https://github.com/UOR-Foundation/UORust --rev "$UORUST_COMMIT" uorust 2>&1 | tail -3
+          uorust --version
+          uorust --help | head -40
+          for c in project mir prove; do echo "== uorust $c --help"; uorust $c --help 2>&1 | head -30 || true; done
+      - name: R4's runtime at the pinned commit (only crates/wasm)
+        run: |
+          git init -q kernels-trial/.r4 && cd kernels-trial/.r4
+          git remote add origin https://github.com/Casey-allard/lexlean-r4.git
+          git sparse-checkout set crates/wasm
+          git fetch -q --depth 1 --filter=blob:none origin "$R4_COMMIT"
+          git checkout -q FETCH_HEAD
+          wc -l crates/wasm/src/*.rs | tail -30
+      - name: Lift each crate and report what lifted
+        working-directory: kernels-trial
+        run: |
+          set +e
+          for ws in r4-kernels .r4/crates/wasm r4-tokenizer r4-engine; do
+            name=$(basename "$ws"); [ "$name" = wasm ] && name=r4-runtime
+            echo "=================== $name ($ws)"
+            ( cd "$ws" && { [ -f Cargo.lock ] || cargo generate-lockfile; } && cargo fetch ) 2>&1 | tail -2
+            start=$(date +%s)
+            uorust project "$ws" --out "$RUNNER_TEMP/lift-$name" --name "$name" --last-modified 2026-12-11T00:00:00Z 2>&1 | tail -8
+            echo "project exit $? in $(( $(date +%s) - start )) s"
+            f=$(find "$RUNNER_TEMP/lift-$name" -name frontier.toml | head -1)
+            if [ -n "$f" ]; then
+              echo "== [lift] counts and the constructs that stop the most functions"
+              sed -n '/^\[lift\]/,/^\[\[refusal\]\]/p' "$f" | head -90
+              echo "== lifted rows: $(grep -c '^\[\[lifted\]\]' "$f")  residue rows: $(grep -c '^\[\[residue\]\]' "$f")  effect rows: $(grep -c '^\[\[effect\]\]' "$f")  foreign rows: $(grep -c '^\[\[foreign\]\]' "$f")"
+              echo "== first lifted functions"; grep -A3 '^\[\[lifted\]\]' "$f" | grep '^function' | head -40
+            else
+              echo "no frontier.toml was written"
+            fi
+            echo "== LexLean files written: $(find "$RUNNER_TEMP/lift-$name" -name '*.lex.tex' | wc -l)"
+          done
+          exit 0
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-lift
+          path: ${{ runner.temp }}/lift-*
 
   engine:
     # R4's integer runtime behind our C ABI, built for wasm32 with SIMD128, cut down to our exports,
