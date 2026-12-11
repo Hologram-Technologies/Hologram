@@ -204,7 +204,11 @@ jobs:
         run: |
           raw=r4-engine/target/wasm32-unknown-unknown/release/r4_engine.wasm
           node tools/float-free.mjs "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
-          node tools/float-free.mjs r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm || echo "(converter: report only; it is not the engine)"
+          tok=r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
+          node tools/keep-exports.mjs "$tok" "$RUNNER_TEMP/tok-kept.wasm" alloc,release,convert,out_ptr
+          wasm-opt -all -Oz --remove-unused-module-elements "$RUNNER_TEMP/tok-kept.wasm" -o "$RUNNER_TEMP/r4-tokenizer.wasm"
+          ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
+          node tools/float-free.mjs "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/r4-engine.wasm"
           ls -l "$RUNNER_TEMP/r4-engine.wasm"
@@ -217,12 +221,8 @@ jobs:
           grep -c -- "->" "$RUNNER_TEMP/graph.dot" || true
           grep -m3 'color' "$RUNNER_TEMP/graph.dot" || true
           node tools/chains.mjs JsonUnexpected,5floatd,5value3ser,zmij < "$RUNNER_TEMP/graph.dot" || true
-          # What keeps each float function in the module, through calls, tables and data (vtables).
-          cargo install twiggy --locked --quiet || true
-          for f in JsonUnexpected 5floatd 5value3ser zmij; do
-            n=$(twiggy top -n 100000 "$RUNNER_TEMP/r4-engine.wasm" 2>/dev/null | grep -o "[^ ]*$f[^ ]*" | head -1)
-            [ -n "$n" ] && twiggy paths "$RUNNER_TEMP/r4-engine.wasm" "$n" 2>&1 | head -25 | cut -c1-200
-          done
+          # What keeps each float function in the module: its table slot, the vtables holding it, the code loading them.
+          node tools/vtables.mjs "$RUNNER_TEMP/r4-engine.wasm" JsonUnexpected,5floatd,5value3ser,zmij || true
 
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: kernels-trial
@@ -237,7 +237,7 @@ jobs:
           name: r4-engine
           path: |
             ${{ runner.temp }}/r4-engine.wasm
-            kernels-trial/r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
+            ${{ runner.temp }}/r4-tokenizer.wasm
 
   tiny-e2e:
     # The drop-in end to end, nothing downloaded: a tiny Qwen3-shaped model with seeded weights on 127.0.0.1.
@@ -258,8 +258,6 @@ jobs:
         working-directory: kernels-trial/drop-in
         run: |
           w="$RUNNER_TEMP/wasm"; find "$w" -name '*.wasm' -exec ls -l {} \;
-          cp "$(find "$w" -name r4_tokenizer.wasm | head -1)" "$w/r4-tokenizer.wasm"
-          cp "$(find "$w" -name r4-engine.wasm | head -1)" "$w/r4-engine.wasm" 2>/dev/null || true
           node tiny-e2e.mjs "$w"
 
   iroh:

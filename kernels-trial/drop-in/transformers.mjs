@@ -30,11 +30,23 @@ async function getText(model, revision, file) {
   return res.text();
 }
 
+// Instantiates a module with every import it names given as a function that throws: R4 is built with
+// wasm-bindgen, whose glue the engine's paths never call, so a call to one is a fault, not a feature.
+async function instantiate(bytes) {
+  const module = await WebAssembly.compile(bytes);
+  const imports = {};
+  for (const { module: m, name, kind } of WebAssembly.Module.imports(module)) {
+    if (kind !== "function") throw new Error(`the engine imports a ${kind} ${m}.${name}`);
+    (imports[m] ??= {})[name] = () => { throw new Error(`the engine called ${m}.${name}, which it should never need`); };
+  }
+  return WebAssembly.instantiate(module, imports);
+}
+
 // The engine: one wasm instance, the C ABI of kernels-trial/r4-engine.
 class Engine {
   static async load(url) {
     const bytes = await (await env.fetch(url)).arrayBuffer();
-    const { instance } = await WebAssembly.instantiate(bytes, {});
+    const instance = await instantiate(bytes);
     return new Engine(instance.exports);
   }
   constructor(x) { this.x = x; this.enc = new TextEncoder(); this.dec = new TextDecoder(); }
@@ -176,7 +188,7 @@ class TextGenerationPipeline {
 // tokenizer.json -> UORTK13 bytes, by the converter module (kernels-trial/r4-tokenizer).
 async function compileTokenizer(json) {
   const bytes = await (await env.fetch(env.tokenizerUrl)).arrayBuffer();
-  const { instance: { exports: x } } = await WebAssembly.instantiate(bytes, {});
+  const { exports: x } = await instantiate(bytes);
   const data = new TextEncoder().encode(json);
   const p = x.alloc(data.length);
   new Uint8Array(x.memory.buffer, p, data.length).set(data);
