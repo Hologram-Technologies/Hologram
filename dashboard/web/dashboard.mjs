@@ -34,6 +34,16 @@ let notice = "";
 // A Prism ID step in progress (the app draws it): its kind, then its values, separated by 0x1f.
 let flow = "";
 let offer = null;
+// A guardian step that waits on another device runs on its own; Cancel stops it.
+let pending = null;
+let helping = null;
+const stopWaiting = () => { pending?.abort(); pending = null; helping = null; };
+const onItsOwn = (work, done) => {
+  stopWaiting();
+  pending = new AbortController();
+  work(pending.signal).then(() => { notice = done; if (route().startsWith("settings/")) location.hash = "#/settings"; }, (error) => { if (error?.code !== "account.stopped") notice = reasonOf(error); })
+    .finally(() => { flow = ""; pending = null; answers.clear(); draw(); });
+};
 const US = "\x1f";
 const setFlow = (...values) => { flow = values.join(US); answers.clear(); draw(); };
 // A link opened from another device (#join=…) holds a one-time secret: it leaves the address bar at once.
@@ -182,7 +192,10 @@ async function draw() {
   const access = await accessNow();
   const me = account.saved();
   const kit = access === "1" && (await account.loadKit().catch(() => null)) ? "1" : "0";
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit];
+  const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
+  // Your details are read only when their screen is open: reading them reaches the relay.
+  const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding)];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
 }
@@ -236,7 +249,33 @@ async function act(form) {
     offer = null;
     flow = "paired";
   }
-  else if (kind === "pair-stop") { offer?.stop?.(); offer = null; flow = ""; }
+  else if (kind === "pair-stop") { offer?.stop?.(); offer = null; stopWaiting(); flow = ""; }
+  else if (kind === "details") {
+    await account.saveDetails(Object.fromEntries(["name", "birthDate", "address", "email", "phone"].map((k) => [k, field(k)])));
+    notice = "Details saved.";
+  }
+  else if (kind === "guard") {
+    const file = form.querySelector("input[type=file]")?.files?.[0];
+    const link = field("link");
+    const kitText = file ? await file.text() : null;
+    flow = "guard-wait";
+    onItsOwn((signal) => account.addGuardian(link, { kitText, signal }), "Guardian added. Save your new recovery kit.");
+  }
+  else if (kind === "guardian") {
+    onItsOwn((signal) => account.beGuardian({ signal, onLink: (link) => setFlow("guardian", link) }), "You are their guardian now.");
+  }
+  else if (kind === "help") {
+    helping = await account.findHelpRequest(field("link"));
+    flow = ["help-check", helping.code].join(US);
+  }
+  else if (kind === "release") {
+    if (!helping) { notice = "Find their request first."; return; }
+    await helping.release();
+    helping = null;
+    flow = "";
+    notice = "Share released. They can recover now.";
+    location.hash = "#/settings";
+  }
   else if (kind === "kit") {
     const file = await account.recoveryKit();
     if (file) {

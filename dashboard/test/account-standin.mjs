@@ -102,3 +102,33 @@ export async function restore(kitText, name, { onHelp = () => {} } = {}) {
   await wait(1200);
   return create(name || "You");
 }
+
+// TEST ONLY: guardians and details, answered as the relay and a second person's device would.
+const GUARD = "holohub-dashboard-test.guard";
+const DETAILS = "holohub-dashboard-test.details";
+const guardState = () => JSON.parse(localStorage.getItem(GUARD) ?? '{"guarded":false,"guarding":0}');
+const setGuard = (next) => localStorage.setItem(GUARD, JSON.stringify({ ...guardState(), ...next }));
+const stoppable = (ms, signal) => new Promise((done, failed) => { const t = setTimeout(done, ms); signal?.addEventListener("abort", () => { clearTimeout(t); failed(Object.assign(new Error("Stopped."), { code: "account.stopped" })); }); });
+export const guardianState = async () => guardState();
+export async function addGuardian(link, { signal } = {}) {
+  if (!/^prism-guardian:[\w-]{43}$/.test(String(link).trim())) throw Object.assign(new Error("That isn't the link they sent."), { code: "account.link" });
+  await stoppable(2000, signal);
+  setGuard({ guarded: true });
+  localStorage.removeItem(KIT);
+}
+export async function beGuardian({ onLink = () => {}, signal } = {}) {
+  onLink(`prism-guardian:${"G".repeat(43)}`);
+  await stoppable(4000, signal);
+  setGuard({ guarding: guardState().guarding + 1 });
+}
+export async function findHelpRequest(link) {
+  if (!/^prism-help:[\w-]{43}$/.test(String(link).trim())) throw Object.assign(new Error("That isn't the link they sent."), { code: "account.link" });
+  if (!guardState().guarding) throw Object.assign(new Error("You hold no share for that request. It was released already, or it is for someone else."), { code: "account.share" });
+  return { code: "07 31 58", release: async () => { await wait(600); setGuard({ guarding: guardState().guarding - 1 }); } };
+}
+export const details = async () => JSON.parse(localStorage.getItem(DETAILS) ?? "{}");
+export async function saveDetails(fields) {
+  const next = { ...(await details()) };
+  for (const [k, v] of Object.entries(fields)) { if (String(v).trim()) next[k] = String(v).trim(); else delete next[k]; }
+  localStorage.setItem(DETAILS, JSON.stringify(next));
+}
