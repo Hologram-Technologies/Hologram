@@ -14,3 +14,6 @@
 **/session.json
 .env.local
 .prism/
+
+# Test-only wallet owner keys and wallet ids from the live payment script.
+.live/
