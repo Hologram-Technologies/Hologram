@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:023bfb10a1744c60eb5171bd75b244995ca1c8d4c0120347fff581bc682cdea0",
-    "semantic_id": "blake3:8431775e273ee14fb546308891d76eb3ba77c93d745a3465588dab1481610470",
-    "source_id": "blake3:5a10380bfb8191a5d3c43a9ae457400cdd0628b2804a6f3fe310c7f765af81db"
+    "lock_kappa": "blake3:62853053dcde47a11204c6d91ec84866f28bdc906b2bfa66d1647de8645b0779",
+    "semantic_id": "blake3:38583200633467e10cd88c9e078a14f533f8a3a7beb7757dd023818951297d28",
+    "source_id": "blake3:21afcc164ee79314e406a6741a305cc004fa9528ce5b474b304e8632030a0694"
   },
   "roots": [
     {
@@ -349,6 +349,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.State.Bytes.littleEndian",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_load_plan",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Load.Plan.choice",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

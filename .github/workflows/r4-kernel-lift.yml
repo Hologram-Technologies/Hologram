@@ -116,7 +116,7 @@ jobs:
         working-directory: kernels-trial/lexlean-dot
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -657,6 +657,13 @@ jobs:
           # The weights also as κ-addressed blocks (UOR Containers chain and a block list), one file per block.
           ln -sf "$GITHUB_WORKSPACE/shell" "$RUNNER_TEMP/tab/shell"
           ln -sf "$RUNNER_TEMP/bench-threads.wasm" "$RUNNER_TEMP/tab/bench-threads.wasm"
+          # The loader's choices: LexLean's Load.Plan.choice, generated as Rust and built for the tab with one C export.
+          rustup target add wasm32-unknown-unknown > /dev/null 2>&1
+          ( cd "$RUNNER_TEMP/forward/uor_load_plan" && { grep -n "pub fn run" src/lib.rs | head -2; true; } && cat "$GITHUB_WORKSPACE/kernels-trial/tools/browser/loader_shim.rs" >> src/lib.rs \
+            && sed -i 's/unsafe_code = "forbid"/unsafe_code = "allow"/; s/warnings = "deny"/warnings = "allow"/' Cargo.toml \
+            && python3 -c 'import re,sys; p="Cargo.toml"; t=open(p).read(); t=re.sub(r"\[lib\]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n", t) if "[lib]" in t else t + "\n[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"; open(p, "w").write(t)' \
+            && cargo build --release --target wasm32-unknown-unknown 2>&1 | grep -E "^error|^ +--> |Finished" | head -6 \
+            && cp target/wasm32-unknown-unknown/release/*.wasm "$RUNNER_TEMP/tab/loader.wasm" && ls -l "$RUNNER_TEMP/tab/loader.wasm" )
           root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"

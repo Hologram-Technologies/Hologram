@@ -8,7 +8,7 @@
 <script>
 const out = document.getElementById("out");
 const say = (s) => { console.log(s); out.textContent += s + "\n"; };
-const q = new URLSearchParams(location.search), root = q.get("root"), ring = 128;
+const q = new URLSearchParams(location.search), root = q.get("root");
 const args = ["/data/qwen.gguf", "/data/layout.txt", q.get("count") || "24"];
 const start = (weights) => {
   const worker = new Worker("worker.js");
@@ -19,13 +19,12 @@ const start = (weights) => {
 if (!root) start("qwen.gguf");
 else if (!crossOriginIsolated) say("wasm: stopped: the page is not cross-origin isolated, so it cannot share memory");
 else {
-  const shared = new SharedArrayBuffer(64 + ring * 262144);
   const loader = new Worker("blocks.js", { type: "module" });
   loader.onerror = (e) => say("wasm: stopped: the block loader: " + e.message);
   loader.onmessage = ({ data }) => {
     if (data.say) say(data.say);
-    if (data.list) { say(`wasm: the block list names ${data.list.count} blocks, ${data.list.size} bytes`); start({ stream: { shared, ring, ...data.list } }); }
+    if (data.list) { say(`wasm: the block list names ${data.list.count} blocks, ${data.list.size} bytes`); start({ stream: { shared: data.shared, ring: data.ring, ...data.list } }); }
   };
-  loader.postMessage({ root, base: q.get("nodes") || "blocks/", bytes: q.get("bytes"), shared, ring, parallel: 16 });
+  loader.postMessage({ root, base: q.get("nodes") || "blocks/", bytes: q.get("bytes") });
 }
 </script></body></html>
