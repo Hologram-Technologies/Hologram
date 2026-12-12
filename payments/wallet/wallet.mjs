@@ -26,7 +26,9 @@ const b64 = v => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.strin
 const unb64 = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
 const post = async (url, value) => { const r = await fetch(url, { method: 'POST', body: JSON.stringify(value) }); return { status: r.status, value: await r.json() }; };
 const tell = message => parentOrigin && parent !== window && parent.postMessage(message, parentOrigin);
-const resize = () => tell({ type: 'hologram.frame/1', height: Math.ceil(document.body.getBoundingClientRect().height) });
+// 0 when nothing shows, so the page can hide the frame; otherwise the content plus the body's own margins.
+const resize = () => { const h = document.body.getBoundingClientRect().height, s = getComputedStyle(document.body);
+  tell({ type: 'hologram.frame/1', height: h > 0 ? Math.ceil(h + parseFloat(s.marginTop) + parseFloat(s.marginBottom)) : 0 }); };
 new ResizeObserver(resize).observe(document.body);
 
 // Test-only: #fresh starts this device over (a first visit), so the time to a first payment can be measured.
@@ -114,11 +116,11 @@ const getJson = async (base, path) => (await fetch(base + path)).json();
 const getObject = async (base, k) => { const bytes = new Uint8Array(await (await fetch(`${base}/objects/${k}`)).arrayBuffer()); if (kappaOf(bytes) !== k) throw new Error('object does not match its κ'); return JSON.parse(new TextDecoder().decode(bytes)); };
 // Funds live in the Dashboard; the page that embeds this frame is told to open it there.
 // The Dashboard's envelope: whole micro-USD (USDC base units) as numbers, times in unix seconds.
-function walletAnswer(id) { return { type: 'hologram.wallet/1', id, wallet: { balance: Number(balance), spentToday: spentToday().total,
+function walletAnswer(id) { return { type: 'hologram.wallet/1', id, balance: String(balance), spentToday: String(spentToday().total), wallet: { balance: Number(balance), spentToday: spentToday().total,
   limits: { per_payment: Math.round(limits.perPayment * 1e6), per_day: Math.round(limits.perDay * 1e6), ask_above: Math.round(limits.askAbove * 1e6) } } }; }
 // verified: the provider's Prism ID signature over this receipt, naming this request and the κ of the reply, checked in
 // this frame when it arrived. A platform fee has a transaction but no provider receipt, so it is never "verified".
-function receiptOut({ kappa, name, amount, paidBy, transaction, at, valid }) { return { receipt: paidBy === 'fee' ? null : kappa, provider: name, amount, paidBy,
+function receiptOut({ kappa, name, amount, paidBy, transaction, at, valid }) { return { kappa, name, transaction, receipt: paidBy === 'fee' ? null : kappa, provider: name, amount, paidBy,
   ref: transaction, at: Math.floor(at / 1000), verified: paidBy !== 'fee' && Boolean(valid) }; }
 const openFunds = () => { tell({ type: 'hologram.open/1', sheet: 'funds' }); if (view === 'dashboard') { $('sheet').hidden = false; resize(); } };
 const confirmWith = text => new Promise(done => {
@@ -313,7 +315,11 @@ addEventListener('message', async e => {
   } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
   else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
-  else if (m.type === 'hologram.open/1') { $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize(); }
+  else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
+  else if (m.type === 'hologram.open/1') {
+    $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize();
+    if (m.sheet === 'limits') { $('perPayment').scrollIntoView(); $('perPayment').focus(); }
+  }
 });
 tell({ type: 'hologram.ready/1', readyMs, firstVisit, address: wallet.address });
 resize();
