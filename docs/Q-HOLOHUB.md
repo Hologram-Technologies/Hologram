@@ -96,7 +96,12 @@ Other pages are read from the path until they send the same event.
 
 ## 7. Stubbed or not done
 
-- Running a model records a signed approval at a fixed test price of $0.02; no inference request is made, and Q says so. The Inference router and Payments wire the real run and price.
+- Running a model is paid through the one wallet (Payments, PR 324), in `shell/q-hub/q-wallet.mjs`.
+  - Q's kernel first judges the run under the person's level and daily budget, at the seller's own price in cents rounded up.
+  - The wallet frame on the accounts origin then pays under its own limits and terms, and asks the person itself above their "pay without asking" limit. Its question appears above Q's message box.
+  - Only a paid run is kept as a change, with the wallet's receipt. It cannot be undone, because the money has moved; a refused one says why and that nothing was paid.
+  - Every run goes to the test seller's small model until the Inference router lists a seller for each model.
+  - Outside localhost, Q pays nothing until the page names the accounts and providers origins in `<meta name="hologram-accounts">` and `<meta name="hologram-providers">`.
 - A new vault is a signed record on the device; it is not published through `publishVault` to any storage provider.
 - Raising a level is a click in Q's settings, signed. Requiring the passkey prompt for raising (as Payments does) is not enforced: no passkey is bound in the test identity.
 - Two liveness facts (a question on any page is answered; a deletion at the write level is refused as above it) are tested by vectors, not proved: the prover's search did not find them.

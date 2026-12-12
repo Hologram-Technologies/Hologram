@@ -15,13 +15,16 @@ import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 import { createPrism, signAction, verifyAction } from "../frame/source/identity/prism-id.mjs";
 import { Voice } from "./q-voice.mjs";
 import { mountOrb } from "../q/orb.mjs";
+import { runOffer, payRun, showIn } from "./q-wallet.mjs";
 
 const AUDIENCE = "holohub.io";
 const LEVELS = ["Off", "Read", "Write", "Own"]; // only window.q's answer to an agent; the panel shows the kernel's own names
 const PAGES = { home: 0, models: 1, model: 2, storage: 3, vault: 4, compute: 5, other: 6 };
 const INTENT_ACT = { 2: 0, 3: 1, 4: 2 }; // kernel intent -> change record act (vault.new, model.run, vault.delete)
-const RUN_PRICE = 2; // cents, test money: the price row comes from the Inference router's listing once it is wired
 const YEAR = 365 * 864e5;
+// The wallet's reason, said once: some of its reasons already say nothing was paid.
+const notRun = (why) => { const w = String(why ?? "").trim().replace(/\.+$/, ""); return /nothing was paid/i.test(w) ? `Not run. ${w}.` : `Not run: ${w}. Nothing was paid.`; };
+const dollars = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -113,13 +116,13 @@ async function setGrant(level, limit) {
 
 // ---------------------------------------------------------------- changes: signed, addressed, undoable
 async function changes() { return (await get("changes")) ?? []; }
-async function keepChange(act, subject, amount, note) {
+async function keepChange(act, subject, amount, note, receipt = null) {
   const { out } = await dispatch(`2 ${act} ${amount}\n${subject}`);
   if (out.startsWith("refused")) throw new Error(out);
   const kappa = `blake3:${blake3Hex(enc.encode(out))}`;
   const envelope = await signAction(await prismId(), "q.change", { kappa, record: out }, { now: Date.now(), audience: AUDIENCE });
   const list = await changes();
-  list.unshift({ kappa, act, subject, amount, note, at: Date.now(), envelope, undone: false });
+  list.unshift({ kappa, act, subject, amount, note, at: Date.now(), envelope, undone: false, receipt });
   await put("changes", list);
   return kappa;
 }
@@ -127,7 +130,8 @@ function undo(kappa) { return oneAtATime(() => undoNow(kappa)); }
 async function undoNow(kappa) {
   const list = await changes();
   const c = list.find((x) => x.kappa === kappa);
-  if (!c || c.undone) return;
+  // A paid run is not undone: the money has moved, and its receipt stays in the wallet.
+  if (!c || c.undone || c.receipt) return;
   // An undo is a new signed record naming the one it reverses; nothing is erased.
   c.undone = await signAction(await prismId(), "q.undo", { kappa }, { now: Date.now(), audience: AUDIENCE });
   await put("changes", list);
@@ -185,7 +189,10 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const s = await prismId();
   const g = await grantOf(as);
   const left = Math.max(0, g.limit - (await spentToday()));
-  const amount = RUN_PRICE;
+  // A run's price is the seller's own offer, in cents rounded up; with no wallet or seller on this site, it is 0 and
+  // the run is refused below, after the kernel's verdict, with nothing paid.
+  const offer = await runOffer();
+  const amount = offer?.cents ?? 0;
   const line = [1, p.kind, g.level, s && g.signed ? 1 : 0, as === "agent" ? 1 : 0, confirm ? 1 : 0, amount, left, untrusted ? 1 : 0].join(" ");
   // The kernel takes at most 1,024 bytes in all: the words are cut at 900 bytes of UTF-8, never inside a character.
   let clean = "", bytes = 0;
@@ -198,18 +205,25 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
   const [head, name, title, steps, ...rest] = out.split("\n");
   const [answer, intent] = head.split(" ").map(Number);
-  let kappa = null;
+  let kappa = null, run = null;
   const slots = [...p.slots];
-  if (answer === 2) {
+  if (answer === 2 && intent === 3) {
+    // The kernel said yes under the person's level and budget; the wallet now pays, under its own limits too, and may
+    // ask the person itself. Only a paid run is kept as a change, with the wallet's receipt.
+    run = offer ? await payRun(offer, clean) : { ok: false, why: "payments are not on this site yet" };
+    run.cents = amount;
+    if (run.ok) kappa = await keepChange(1, p.id, amount, `ran ${p.slots[0]} · paid $${dollars(amount)}`, run.receipt);
+  } else if (answer === 2) {
     const subject = intent === 2 ? name : p.id;
-    kappa = await keepChange(INTENT_ACT[intent], subject, intent === 3 ? amount : 0, intent === 3 ? `approved a run of ${p.slots[0]}` : intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`);
+    kappa = await keepChange(INTENT_ACT[intent], subject, 0, intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`);
   }
   if (intent === 5) slots[8] = (await myVaults()).join(", ") || "none yet";
   // `markup` is the kernel's text with its {n} slots still in it; the panel fills them as plain text after reading
   // the markup. `text` is the same filled in plainly, for agents.
   const markup = rest.join("\n");
-  const text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
-  return { answer, intent, title, steps, markup, slots, text, ms, reused, kappa, level: g.level, name };
+  let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
+  if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
+  return { answer, intent, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
 }
 
 // ---------------------------------------------------------------- the panel
@@ -295,7 +309,12 @@ function qSaid(r, words) {
     actions.append(yes, no);
   }
   if (r.answer === 3) actions.append(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await refresh(); note("You're signed in with a Prism ID made on this device. Its key can't be copied out of this browser. Q is set to **Read**; change it from the level under the message box."); } } }, "Sign in with Prism ID"));
-  if (r.kappa) actions.append(h("button", { type: "button", class: "q-quiet", on: { click: async (e) => { await undo(r.kappa); e.target.disabled = true; note("Undone. The change and its undo are both kept, signed."); await refresh(); } } }, "Undo"));
+  if (r.run) row.insertBefore(r.run.ok
+    ? h("div", { class: "q-run" }, h("p", { dir: "auto" }, r.run.reply),
+      h("p", { class: "q-run-meta" }, `Paid $${dollars(r.run.cents)} from your wallet${r.run.asked ? ", after your yes" : ""} · `,
+        h("code", { title: r.run.receipt }, `receipt ${String(r.run.receipt).slice(7, 15)}`)))
+    : h("p", { class: "q-run q-run-no" }, notRun(r.run.why)), actions);
+  if (r.kappa && !r.run) actions.append(h("button", { type: "button", class: "q-quiet", on: { click: async (e) => { await undo(r.kappa); e.target.disabled = true; note("Undone. The change and its undo are both kept, signed."); await refresh(); } } }, "Undo"));
   if (!actions.childElementCount) actions.remove();
   log.append(row);
 }
@@ -390,7 +409,6 @@ async function refresh() {
 // redraws in place; opening it again moves the one card to the end.
 let saving = Promise.resolve();
 const BUDGETS = [0, 100, 500, 2000]; // cents
-const dollars = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
 function card(viewName) {
   const body = h("div", { class: "q-card" });
   const draw = async (saved = false) => {
@@ -456,6 +474,9 @@ function mount() {
   empty = h("div", { class: "q-empty" }, h("div", { class: "q-mark" }, "Q"), h("h2", {}), h("p", {}));
   chips = h("div", { class: "q-chips" });
   titleEl = h("span", { class: "q-title" }, "Q");
+  // The wallet's own "Pay?" question appears here, above the message box, when a payment needs the person's yes.
+  const walletHome = h("div", { class: "q-wallet-home" });
+  showIn({ home: (f) => walletHome.append(f), needYes: () => { if (!isOpen) toggle(true); } });
   panel = h("aside", { id: "q-panel", class: "q-panel", "aria-label": "Ask Q", "aria-hidden": "true", inert: "" }, grip(),
     h("header", { class: "q-head" },
       titleEl,
@@ -465,7 +486,7 @@ function mount() {
         iconButton("more", "What Q may do", () => showCard("levels")),
         iconButton("close", "Close", () => toggle(false)))),
     h("div", { class: "q-body" }, log),
-    h("div", { class: "q-dock" }, chips,
+    h("div", { class: "q-dock" }, walletHome, chips,
       h("form", { class: "q-composer", on: { submit: (e) => { e.preventDefault(); submit(); } } }, input,
         h("div", { class: "q-composer-row" }, levelButton, h("span", { class: "q-private" }, h("span", { class: "q-private-text" })),
           iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), sendButton))));

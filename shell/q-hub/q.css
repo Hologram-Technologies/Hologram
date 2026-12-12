@@ -214,3 +214,11 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
   .q-open { width: 32px; height: 32px; padding: 0; justify-content: center; }
   .q-open .q-word { display: none; }
 }
+
+/* A paid run's reply and its receipt; and the wallet's own "Pay?" frame above the message box. */
+.q-run { margin: 10px 0 0; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; }
+.q-run p { margin: 0; white-space: pre-wrap; }
+.q-run .q-run-meta { margin-top: 8px; font-size: 12px; opacity: .65; }
+.q-run-no { opacity: .8; }
+.q-wallet-home:empty { display: none; }
+.q-wallet { display: block; width: 100%; border: 0; border-radius: 12px; background: transparent; }
