@@ -102,7 +102,10 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
       const held = records.get(envelope?.body?.payload?.log);
       if (!held) return { refused: 'refuse: records unknown' };
       const payerLog = await pid.logFromRecords(held);
-      const checked = await pid.verifyAction(envelope.body.prism, payerLog, envelope, { audience: session.prism, now: clock() });
+      // A request is signed once and stands until the expiry written inside it (the rules app refuses it after
+      // that): a card payment spends minutes on Stripe's page, far past Prism ID's 60-second action window.
+      const window = Math.max(60_000, Number(fields.expires) * 1000 - Number(envelope.body.at));
+      const checked = await pid.verifyAction(envelope.body.prism, payerLog, envelope, { audience: session.prism, now: clock(), window });
       signed = checked.allowed && envelope.body.action === KIND.request && envelope.body.payload?.kappa === requestKappa;
     } catch { signed = false; }
     return { requestKappa, fields, envelope, signed };

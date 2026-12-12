@@ -146,13 +146,15 @@ async function cardPayment(change = {}) {
   const facilitated = [];
   let session = null;
   const card = async id => (id === 'cs_test_1' ? session : null);
-  const seller = await createSeller({ pid, session: sellerSession, app, file, payTo: PAY_TO, price: 10_000, facilitator: async p => { facilitated.push(p); return {}; }, card, clock: () => T });
-  const req = makeRequest({ offer: seller.offer.kappa, service: seller.resource, payer: PAYER, amount: change.amount ?? 10_000, expires: T / 1000 + 300 });
+  let now = T;
+  const seller = await createSeller({ pid, session: sellerSession, app, file, payTo: PAY_TO, price: 10_000, facilitator: async p => { facilitated.push(p); return {}; }, card, clock: () => now });
+  const req = makeRequest({ offer: seller.offer.kappa, service: seller.resource, payer: PAYER, amount: change.amount ?? 10_000, expires: T / 1000 + (change.life ?? 300) });
   const envelope = await sign(pid, payerSession, KIND.request, req.kappa, sellerSession.prism, T);
   await seller.handle({ method: 'PUT', url: `/records/${envelope.body.payload.log}`, headers: {}, body: new TextEncoder().encode(JSON.stringify([...payerSession.log.values()])) });
   const o = envelopeObject(envelope);
   await seller.handle({ method: 'PUT', url: `/objects/${o.kappa}`, headers: {}, body: o.bytes });
   session = { paid: true, request: req.kappa, cents: 1, currency: 'usd', payment: 'pi_test_1', ...change.session };
+  now = T + (change.later ?? 0); // the buyer comes back from Stripe's page this much later
   const r = await seller.handle({ url: `/blocks/${seller.resource}`, headers: { 'hologram-card': b64({ session: change.id ?? 'cs_test_1', request: { block: Buffer.from(req.bytes).toString('base64'), signature: o.kappa } }) } });
   return { r, req, facilitated, error: r.headers['PAYMENT-REQUIRED'] ? unb64(r.headers['PAYMENT-REQUIRED']).error : null };
 }
@@ -165,6 +167,13 @@ test('a card session paid for this request is answered with the file and a recei
   const receipt = unwrap(new Uint8Array(Buffer.from(unb64(r.headers['HOLOGRAM-RECEIPT']).block, 'base64')));
   assert.equal(receipt.request, req.kappa);
   assert.equal(receipt.transaction, 'stripe:pi_test_1');
+});
+
+test('a card paid minutes after the request was signed is still served, until the request expires', async () => {
+  // Prism ID's action window is 60 s; a buyer on Stripe's page takes longer. The request's own expiry governs.
+  assert.equal((await cardPayment({ life: 540, later: 240_000 })).r.status, 200);
+  const late = await cardPayment({ life: 540, later: 560_000 });
+  assert.equal(late.r.status, 402);
 });
 
 test('wrong on purpose: card sessions that do not pay for exactly this request are refused', async () => {

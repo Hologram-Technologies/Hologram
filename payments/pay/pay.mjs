@@ -76,7 +76,7 @@ $('buy').disabled = false;
 const getObject = async k => { const bytes = new Uint8Array(await (await fetch(`/seller/objects/${k}`)).arrayBuffer()); if (kappaOf(bytes) !== k) throw new Error('object does not match its κ'); return JSON.parse(new TextDecoder().decode(bytes)); };
 
 let pending = null;
-async function prepare() {
+async function prepare(life = 300) {
   const t0 = performance.now();
   const url = `/seller/blocks/${info.resource}`;
   const required = unb64((await fetch(url)).headers.get('PAYMENT-REQUIRED'));
@@ -91,15 +91,17 @@ async function prepare() {
   const offerChecked = await pid.verifyAction(info.seller, await pid.logFromRecords(sellerRecords), offerEnvelope, { audience: 'holohub.payments', now: Date.now(), window: lifetime });
   const offerSigned = offerChecked.allowed && offerEnvelope.body.payload.kappa === kappaOf(offerBytes);
   const now = Math.floor(Date.now() / 1000);
-  const req = makeRequest({ offer: kappaOf(offerBytes), service: offer.resource, payer: wallet.address, amount: offer.price, expires: now + 300 });
-  const authorization = { from: wallet.address, to: offer.payTo, value: String(offer.price), validAfter: '0', validBefore: String(now + 300), nonce: nonceOf(req.kappa) };
+  // A card payment waits on Stripe's page, so its request lives longer; never past the offer itself.
+  const expires = Math.min(now + life, offer.validUntil);
+  const req = makeRequest({ offer: kappaOf(offerBytes), service: offer.resource, payer: wallet.address, amount: offer.price, expires: expires });
+  const authorization = { from: wallet.address, to: offer.payTo, value: String(offer.price), validAfter: '0', validBefore: String(expires), nonce: nonceOf(req.kappa) };
   const spent = spentToday(), base = x => Math.round(x * 1e6);
   const answer = await ask(app, question({ signed: { offer: offerSigned, request: true },
     policy: { perPayment: base(limits.perPayment), perDay: base(limits.perDay), perSeller: base(limits.perDay), askAbove: base(limits.askAbove), active: true },
     spent: { today: spent.total, seller: spent.bySeller[info.seller] ?? 0 }, now,
     offer: { seller: offer.seller, payTo: offer.payTo, price: offer.price, validUntil: offer.validUntil }, offerKappa: kappaOf(offerBytes),
-    request: { offer: kappaOf(offerBytes), service: offer.resource, payer: wallet.address, amount: offer.price, expires: now + 300 }, requestKappa: req.kappa,
-    authorization: { to: offer.payTo, value: offer.price, nonce: authorization.nonce, validBefore: now + 300 } }));
+    request: { offer: kappaOf(offerBytes), service: offer.resource, payer: wallet.address, amount: offer.price, expires: expires }, requestKappa: req.kappa,
+    authorization: { to: offer.payTo, value: offer.price, nonce: authorization.nonce, validBefore: expires } }));
   return { t0, url, required, req, authorization, answer, price: offer.price };
 }
 
@@ -168,18 +170,18 @@ async function finish(paid, p, transactionOf, responseHeader) {
 }
 
 /** Decide first, on this device, whichever rail pays. */
-const decideThen = rail => async () => {
+const decideThen = (rail, life) => async () => {
   $('buy').disabled = $('buyCard').disabled = true; $('confirm').hidden = true; $('result').textContent = '';
   try {
-    const p = await prepare();
+    const p = await prepare(life);
     if (p.answer === 'pay') await rail(p);
     else if (p.answer === 'ask') { pending = { p, rail }; say(`This is above your "ask me" limit. Confirm to pay ${usdc(p.price)}.`); $('confirm').hidden = false; }
     else say(`Not paid. Your rules answered: ${p.answer}`, false);
   } catch (e) { say(String(e?.message ?? e), false); }
   $('buy').disabled = $('buyCard').disabled = false;
 };
-$('buy').onclick = decideThen(pay);
-$('buyCard').onclick = decideThen(payByCard);
+$('buy').onclick = decideThen(pay, 300);
+$('buyCard').onclick = decideThen(payByCard, 1800); // Stripe keeps a Checkout open for 30 minutes
 $('confirm').onclick = async () => { $('confirm').hidden = true; const q = pending; pending = null; if (q) await q.rail(q.p); };
 
 // --- The seller's side of this demo: connect a Stripe account so this seller takes cards.
