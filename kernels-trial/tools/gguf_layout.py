@@ -32,7 +32,7 @@ arch = meta["general.architecture"]
 def m(k): return meta[f"{arch}.{k}"]
 def matrix(name):
     shape, kind, at = info[name]
-    assert kind == 7 and shape[0] % 32 == 0 and at % 2 == 0, (name, shape, kind)      # 7 is Q8_0
+    assert kind == 8 and shape[0] % 32 == 0 and at % 2 == 0, (name, shape, kind)      # 8 is Q8_0 (7 is Q5_1)
     return at
 def gains(name):
     shape, kind, at = info[name]
