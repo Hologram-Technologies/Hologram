@@ -1,8 +1,8 @@
 {
   "expect": {
     "lock_kappa": "blake3:023bfb10a1744c60eb5171bd75b244995ca1c8d4c0120347fff581bc682cdea0",
-    "semantic_id": "blake3:ca226baf411f853fcfbf751e384624aa50f0324065ca1cba42b7cdb0df8921cb",
-    "source_id": "blake3:34272098a54058739d4f3ad98c5a8f6d2017a0dbfc8454b6006636c8d2484d81"
+    "semantic_id": "blake3:8431775e273ee14fb546308891d76eb3ba77c93d745a3465588dab1481610470",
+    "source_id": "blake3:5a10380bfb8191a5d3c43a9ae457400cdd0628b2804a6f3fe310c7f765af81db"
   },
   "roots": [
     {
@@ -296,7 +296,7 @@
         "name": "uor_generate_q8",
         "version": "0.1.0"
       },
-      "root": "R4Dot.Quant.Cached.generate",
+      "root": "R4Dot.Quant.Batch.generate",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

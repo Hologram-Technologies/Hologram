@@ -137,5 +137,66 @@ definition{
   axioms: [Quot.sound, propext],
   executable: true
 }
+definition{
+  name: walkedOut,
+  parameters: [w : Bytes, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, state : ((List (List Int)) * ((List (List (List Int))) * (List (List (List Int)))))],
+  result: ((List (List Int)) * (List (List (List Int)))),
+  body: (match layers
+    | List.nil => ((first state), (Quant.Cached::reversed (second (second state))))
+    | List.cons layer rest => (walkedOut w rest dims scale spread eps position (merged state (layerOne w layer dims scale spread eps position (first state) (Quant.Cached::takeC (Quant.Forward::nth dims 2) (first (second state))) (Quant.Cached::takeC (Quant.Forward::nth dims 2) (Quant.Cached::dropC (Quant.Forward::nth dims 2) (first (second state))))) (Quant.Forward::nth dims 2)))),
+  recursive_argument: layers,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: lastKept,
+  parameters: [r : ((List (List Int)) * (List (List (List Int))))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: ((Quant.Forward::lastOf (first r)), (second r)),
+  executable: true
+}
+
+definition{
+  name: hiddenOf,
+  parameters: [w : Bytes, embed : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), position : Int, cache : (List (List (List Int)))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: (lastKept (walkedOut w layers dims scale spread eps position ((Quant.Forward::embedded w embed (Quant.Forward::nth dims 0) tokens), (cache, (nil (List (List Int))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tokenStep,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, token : Nat, position : Int, cache : (List (List (List Int)))],
+  result: (Nat * (List (List (List Int)))),
+  body: (Quant.Cached::picked w embed finalNorm dims eps (hiddenOf w embed layers dims scale spread eps (cons token (nil Nat)) position cache)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: produce,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, left : Nat, state : (Nat * (List (List (List Int)))), position : Int],
+  result: (List Nat),
+  body: (match left
+    | Nat.zero => (nil Nat)
+    | Nat.succ c => (cons (first state) (match c
+      | Nat.zero => (nil Nat)
+      | Nat.succ e => (produce w embed finalNorm layers dims scale spread eps c (tokenStep w embed finalNorm layers dims scale spread eps (first state) position (second state)) (Number.Scaled::plus position (1 : Int)))))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: generate,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (produce w embed finalNorm layers dims scale spread eps count (Quant.Cached::picked w embed finalNorm dims eps (hiddenOf w embed layers dims scale spread eps tokens (0 : Int) (nil (List (List Int))))) (Quant.Cached::lengthOf tokens)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
 \end{semanticmodule}
 \end{lexlean}
