@@ -665,6 +665,9 @@ jobs:
             && cargo build --release --target wasm32-unknown-unknown 2>&1 | grep -E "^error|^ +--> |Finished" | head -6 \
             && cp target/wasm32-unknown-unknown/release/*.wasm "$RUNNER_TEMP/tab/loader.wasm" && ls -l "$RUNNER_TEMP/tab/loader.wasm" )
           root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
+          # The programs as κ objects too, under the model they were generated from: the tab is given one manifest CID.
+          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/kernels-trial/lexlean-dot/production/request.json"))["expect"]["semantic_id"])')
+          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm"); echo "programs manifest $programs"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
           python3 "$GITHUB_WORKSPACE/kernels-trial/tools/browser/serve.py" 8765 "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
@@ -672,18 +675,18 @@ jobs:
           echo "-- the weights fetched whole"
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24" 30 2>&1 | cut -c1-600 | head -20)
           echo "-- the weights streamed as κ-addressed blocks, each checked, at most 128 held"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root" 30 2>&1 | cut -c1-600 | head -24)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 30 2>&1 | cut -c1-600 | head -24)
           # The same list, the bytes as ranges through holohub.io (a redirect to the file's host), each block rebuilt and
           # checked against the list. holohub.io pins lists made the same way (Qwen/Qwen3-0.6B is pinned; the GGUF repo is not yet).
           echo "-- the weights as byte ranges through holohub.io, each block checked against the list"
           src=$(python3 -c 'import urllib.parse; print(urllib.parse.quote("https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf", safe=""))')
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&bytes=$src" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&bytes=$src&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
           echo "-- the threaded build in the tab: one worker per processor over one shared memory, weights streamed as blocks"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
           # A block whose bytes are not its κ must stop the program before it reads them.
           bad=$(ls "$RUNNER_TEMP/tab/blocks" | sed -n 100p); cp "$RUNNER_TEMP/tab/blocks/$bad" "$RUNNER_TEMP/bad-block"; printf 'X' | dd of="$RUNNER_TEMP/tab/blocks/$bad" bs=1 seek=5000 conv=notrunc 2>/dev/null
           echo "-- one block altered"
-          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root" 5 2>&1 | grep -E "stopped|tokens|done" | cut -c1-300 | head -4)
+          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 5 2>&1 | grep -E "stopped|tokens|done" | cut -c1-300 | head -4)
           cp "$RUNNER_TEMP/bad-block" "$RUNNER_TEMP/tab/blocks/$bad"
           kill $srv || true
           echo "--- V8 with a large stack"

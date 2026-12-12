@@ -44,7 +44,7 @@ onmessage = async ({ data }) => {
       files[name] = new Uint8Array(await (await fetch(url)).arrayBuffer()); fetched += files[name].length;
     }
     say(`wasm: page fetched ${fetched} bytes of whole files`);
-    const program = new Uint8Array(await (await fetch(data.program)).arrayBuffer());
+    const program = new Uint8Array(typeof data.program === "string" ? await (await fetch(data.program)).arrayBuffer() : data.program);
     const module = await WebAssembly.compile(program);
     const threaded = WebAssembly.Module.imports(module).some((i) => i.name === "thread-spawn");
     const count = threaded ? Math.max(1, Math.min(data.threads || navigator.hardwareConcurrency || 1, 8)) : 1;

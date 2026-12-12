@@ -12,11 +12,11 @@
 import { blocksOf } from "./shell/kappa-tree.mjs";
 import { decode, encode, cidOfBlock, Link } from "./shell/kappa-blocks.mjs";
 
-onmessage = async ({ data: { root, base, bytes: fileUrl } }) => {
+onmessage = async ({ data: { root, base, bytes: fileUrl, plan: planProgram } }) => {
   let ctrl = null;
   const fail = (e) => { if (ctrl) { Atomics.store(ctrl, 2, 1); Atomics.notify(ctrl, 0); } postMessage({ say: "wasm: stopped: a block: " + (e?.message ?? e) }); };
   try {
-    const plan = (await WebAssembly.instantiate(await (await fetch("loader.wasm")).arrayBuffer())).instance.exports;
+    const plan = (await WebAssembly.instantiate(typeof planProgram === "string" ? await (await fetch(planProgram)).arrayBuffer() : planProgram)).instance.exports;
     const choose = (q, a = 0, b = 0) => { const v = plan.choice(BigInt(q), BigInt(a), BigInt(b)); if (v === 0xffffffffffffffffn) throw new Error(`the plan could not answer question ${q}`); return Number(v); };
     const [PARALLEL, RING, MAY_START, SOURCE_AFTER, COUNT, OFFSET, LENGTH, ORDER] = [0, 1, 2, 3, 4, 5, 6, 7];
     const parallel = choose(PARALLEL), ring = choose(RING);
