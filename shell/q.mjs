@@ -247,7 +247,7 @@ export function startQ({ desktop, runtime }) {
     // A desktop command (open, time, lock...) is still done here; what used to go to Q's window is asked of Q first.
     if (act.do === "ask") {
       const q = await askQ(text).catch(() => null);
-      if (q && q.intent !== 0) { say(q.text, spoken); if (q.machine) show({ state: "Machine translated" }); return; }
+      if (q && q.intent !== 0) { say(q.text, spoken); if (q.machine) show({ state: "Machine translation, not yet reviewed." }); return; }
     }
     const reply = await perform(act).catch(() => "That didn't work. Try again?");
     if (!spoken && act.do !== "ask") keepFocus();

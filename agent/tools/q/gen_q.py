@@ -126,7 +126,22 @@ MONEY_AFTER = object()
 # "- " at the start of a list line, and **bold**. Slots {0}..{5} and {8} are the page's own facts and the person's own
 # vault names, filled in by the panel as plain text after the markup is read, so a page's data can never add formatting.
 # {6} and {7} are money, which the kernel writes itself.
-from q_texts import LANGS, T, LANG_WORDS, SCRIPT_BYTES, REVIEWED
+from q_texts import LANGS, T as OWN, LANG_WORDS, SCRIPT_BYTES, REVIEWED
+
+
+def _full(l):
+    """A language's texts, each row it has none of in English."""
+    en, own = OWN["en"], OWN.get(l, {})
+    out = {}
+    for k, v in en.items():
+        mine = own.get(k)
+        out[k] = ({**v, **mine} if isinstance(v, dict) and mine else mine if mine else v)
+    return out
+
+
+T = {l: _full(l) for l in LANGS}
+# An answer is marked machine-translated when its language has texts of its own and no native speaker has read them.
+MACHINE = [l for l in LANGS if l in OWN and l not in REVIEWED]
 EN = T["en"]
 LEVEL_PHRASE, LEVEL_PHRASE_YOU = EN["lp"], EN["lpy"]
 NEED_PHRASE = {k: v for k, v in EN["need"].items() if k != "more"}
@@ -220,23 +235,23 @@ def byte_table(name, table):
 # Matching is by bytes of UTF-8, so a word is found inside a longer one ("borra" in "bórralo" is not, "elimina" in
 # "eliminar" is); words that are parts of common unrelated words were left out.
 W_DELETE = ["delete", "remove", "destroy", "elimina", "borra", "supprim", "efface", "lösch", "exclu", "apag", "cancella",
-          "удали", "удалить", "删除", "刪除", "削除", "삭제", "हटा", "मिटा", "احذف", "حذف"]
+          "удали", "удалить", "видали", "видалити", "删除", "刪除", "削除", "삭제", "हटा", "मिटा", "احذف", "حذف"]
 W_VAULT = ["vault", "bucket", "storage", "bóveda", "boveda", "almacenamiento", "coffre", "stockage", "tresor", "speicher",
-         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن", "خزنات"]
-W_THIS = ["this", "este", "esta", "esto", "cette", "cet ", "ce ", "dies", "questo", "questa", "это", "этот", "эту", "这", "這",
+         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "сховищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن", "خزنات"]
+W_THIS = ["this", "este", "esta", "esto", "cette", "cet ", "ce ", "dies", "questo", "questa", "это", "этот", "эту", "це ", "цей", "цю ", "vam", "这", "這",
         "これ", "この", "이것", "이 ", "यह", "इस", "هذا", "هذه"]
 W_NEW = ["new", "create", "make", "draft", "add", "set up", "open a", "nuev", "crea", "nouve", "crée", "neu", "erstell",
-       "novo", "nova", "cria", "nuov", "нов", "созда", "新", "作成", "作って", "새", "만들", "नया", "बना", "جديد", "أنشئ", "انشئ"]
+       "novo", "nova", "cria", "nuov", "нов", "созда", "створ", "新", "作成", "作って", "새", "만들", "नया", "बना", "جديد", "أنشئ", "انشئ"]
 W_MINE = ["my vault", "my bucket", "my storage", "what do i have", "mi bóveda", "mis bóvedas", "qué tengo", "que tengo",
         "mon coffre", "mes coffres", "qu'est-ce que j'ai", "mein tresor", "meine tresore", "was habe ich", "meu cofre",
         "meus cofres", "o que eu tenho", "mio caveau", "cosa ho", "мои хранилищ", "моё хранилищ", "мое хранилищ",
-        "что у меня", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني", "خزناتي"]
+        "что у меня", "мої сховищ", "моє сховищ", "моїх сховищ", "що в мене", "що у мене", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني", "خزناتي"]
 W_RUN = ["run", "try it", "try this", "use it", "use this", "start a job", "ejecut", "ejecút", "pruéba", "prueba", "lancer", "lance-le",
-       "exécute", "essaie", "starte", "ausführ", "probier", "executa", "experimenta", "esegui", "prova", "запусти",
+       "exécute", "essaie", "starte", "ausführ", "probier", "executa", "experimenta", "esegui", "prova", "запусти", "yiqapmoh",
        "попробуй", "运行", "運行", "试", "試", "実行", "실행", "돌려", "चलाओ", "चलाएं", "شغّل", "شغل", "جرّب", "جرب"]
 W_EXPLAIN = ["explain", "what", "tell me", "about", "summar", "describe", "how", "?", "explica", "qué es", "que es",
            "cuéntame", "describ", "explique", "qu'est-ce", "c'est quoi", "décri", "erklär", "was ist", "beschreib",
-           "o que é", "descrev", "spiega", "cos'è", "cosa è", "descrivi", "объясни", "что это", "что такое", "расскажи",
+           "o que é", "descrev", "spiega", "cos'è", "cosa è", "descrivi", "объясни", "что это", "что такое", "расскажи", "поясни", "що це", "що таке", "розкажи", "опиши", "nuq", "yiqij", "he aha", "wehewehe",
            "опиши", "解释", "解釋", "是什么", "是什麼", "介绍", "介紹", "説明", "とは", "何", "설명", "뭐", "무엇", "समझा",
            "क्या है", "बताओ", "बताइए", "اشرح", "ما هو", "ما هي", "？", "¿", "؟"]
 RULES = [
@@ -269,6 +284,7 @@ for k, needles in enumerate(LANG_NEEDLES):
     for b in needles:
         BY_FIRST.setdefault(b[0], []).append((b, 1 + k // 6, k % 6))
 JA = LANGS.index("ja")
+UK = LANGS.index("uk")
 
 
 def seen(k):
@@ -286,7 +302,8 @@ def hits_body(tally):
                   for first, ws in rows if ws], "0")
 
 
-HITS_BODIES = [hits_body(t) for t in range(3)]
+TALLIES = 1 + (len(LANGS) + 5) // 6
+HITS_BODIES = [hits_body(t) for t in range(TALLIES)]
 
 FOUND = lambda needle: f"(qFindFrom s start {hx(needle)} (Foundation.Bytes::byteLength s))"
 VNAME_BODY = (f"(match {FOUND('called ')} | Option.some i => (qOrDefault (qNameRun s i 0 41)) | Option.none => "
@@ -477,30 +494,30 @@ definition{
 }
 
 """ % hx("new-vault")
-for _t in range(3):
+for _t in range(TALLIES):
     APP += f"definition{{\n  name: qHitsAt{_t},\n  parameters: [s : Bytes, i : Nat, c : Nat],\n  result: Nat,\n  body: {HITS_BODIES[_t]}\n}}\n\n"
 APP += f"definition{{\n  name: qLangWeight,\n  parameters: [k : Nat],\n  result: Nat,\n  body: {chain([(f'(k =? {k})', str(WEIGHT(k % 6))) for k in range(len(LANGS))], '0')}\n}}\n\n"
 APP += """definition{
   name: qLangCount,
-  parameters: [b : Nat, c : Nat, k : Nat],
+  parameters: [b : Nat, c : Nat, d : Nat, k : Nat],
   result: Nat,
-  body: (prim remainder (prim quotient (if (k <? 6) then b else c) (qLangWeight k) 0 : Nat) 65536 0 : Nat),
+  body: (prim remainder (prim quotient (if (k <? 6) then b else (if (k <? 12) then c else d)) (qLangWeight k) 0 : Nat) 65536 0 : Nat),
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: qBestLang,
-  parameters: [b : Nat, c : Nat, k : Nat, best : Nat, most : Nat, fuel : Nat],
+  parameters: [b : Nat, c : Nat, d : Nat, k : Nat, best : Nat, most : Nat, fuel : Nat],
   result: Nat,
   body: (match fuel
     | Nat.zero => best
-    | Nat.succ rest => (if (most <? (qLangCount b c k)) then (qBestLang b c (k + 1) k (qLangCount b c k) rest) else (qBestLang b c (k + 1) best most rest))),
+    | Nat.succ rest => (if (most <? (qLangCount b c d k)) then (qBestLang b c d (k + 1) k (qLangCount b c d k) rest) else (qBestLang b c d (k + 1) best most rest))),
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
 }
 
 """
-APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [b : Nat, c : Nat],\n  result: Nat,\n  body: (if (0 <? (qLangCount b c {JA})) then {JA} else (qBestLang b c 0 0 0 {len(LANGS)})),\n  axioms: [Quot.sound, propext]\n}}\n\n"
+APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [b : Nat, c : Nat, d : Nat],\n  result: Nat,\n  body: (if (0 <? (qLangCount b c d {JA})) then {JA} else (if (0 <? (qLangCount b c d {UK})) then {UK} else (qBestLang b c d 0 0 0 {len(LANGS)}))),\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qIntentOfTally,\n  parameters: [m : Nat],\n  result: Nat,\n  body: {INTENT_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qVaultName,\n  parameters: [s : Bytes, start : Nat],\n  result: Bytes,\n  body: {VNAME_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += """definition{
@@ -523,7 +540,7 @@ APP += f"definition{{\n  name: qTitle,\n  parameters: [lang : Nat, intent : Nat]
 APP += f"definition{{\n  name: qSteps,\n  parameters: [lang : Nat, answer : Nat],\n  result: Bytes,\n  body: {STEPS_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, signed : Nat, left : Nat, started : Nat],\n  result: Bytes,\n  body: {VIEW_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
-APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '0') for x in REVIEWED], '1')}\n}}\n\n"
+APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '1') for x in MACHINE], '0')}\n}}\n\n"
 APP += """definition{
   name: qRequestOf,
   parameters: [intent : Nat, ns : (List Nat)],
@@ -549,13 +566,13 @@ definition{
 
 definition{
   name: qTally,
-  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, fuel : Nat, a : Nat, b : Nat, c : Nat],
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, fuel : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
   result: Bytes,
   body: (match fuel
-    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c))
+    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d))
     | Nat.succ rest => (match (byteAt s i)
-      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c))
-      | Option.some x => (qTally s ns start (i + 1) rest (a + (qHitsAt0 s i (lowerOf x))) (b + (qHitsAt1 s i (lowerOf x))) (c + (qHitsAt2 s i (lowerOf x)))))),
+      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d))
+      | Option.some x => (qTally s ns start (i + 1) rest (a + (qHitsAt0 s i (lowerOf x))) (b + (qHitsAt1 s i (lowerOf x))) (c + (qHitsAt2 s i (lowerOf x))) (d + (qHitsAt3 s i (lowerOf x)))))),
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
 }
@@ -564,7 +581,7 @@ definition{
   name: qAsk,
   parameters: [s : Bytes, ns : (List Nat), start : Nat],
   result: Bytes,
-  body: (qTally s ns start start (Foundation.Bytes::byteLength s) 0 0 0),
+  body: (qTally s ns start start (Foundation.Bytes::byteLength s) 0 0 0 0),
   axioms: [Quot.sound, propext]
 }
 
@@ -636,6 +653,7 @@ def predict_lang(words):
     b = ascii_lower(words.encode("utf-8"))
     counts = [sum(b.count(n) if len(n) == 1 else sum(1 for x in range(len(b)) if b.startswith(n, x)) for n in needles) for needles in LANG_NEEDLES]
     if counts[JA]: return JA
+    if counts[UK]: return UK
     best, most = 0, 0
     for k, c in enumerate(counts):
         if most < c: best, most = k, c
@@ -697,6 +715,13 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((4, 3, 1, 1, 0, 0, 0, 0), "delete this vault"),
     ((3, 3, 1, 0, 0, 0, 0, 1), "make a new vault called drafts"),
     ((4, 2, 1, 0, 0, 0, 0, 0), "delete this vault"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "поясни цю модель"),
+    ((3, 1, 1, 0, 0, 0, 0, 0), "що в моїх сховищах?"),
+    ((3, 2, 1, 0, 0, 0, 0, 0), "створи нове сховище"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "что это за модель?"),
+    ((0, 1, 1, 0, 0, 0, 0, 0), "nuq 'oh holohub'e'?"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "model vam yiqij"),
+    ((0, 1, 1, 0, 0, 0, 0, 0), "he aha kēia?"),
 ]
 vectors = []
 for nums, words in ASKS:
@@ -707,7 +732,7 @@ for nums, words in ASKS:
     name = predict_name(words)
     lg = predict_lang(words)
     t = T[LANGS[lg]]
-    vectors.append((req, f"{a} {i} {0 if LANGS[lg] in REVIEWED else 1}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
+    vectors.append((req, f"{a} {i} {1 if LANGS[lg] in MACHINE else 0}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
 vectors.append(("2 0 0\nresearch-notes", "hologram.q-change/1\nact vault.new\nsubject research-notes\namount 0\n"))
 vectors.append(("2 1 250\nQwen/Qwen3-0.6B", "hologram.q-change/1\nact model.run\nsubject Qwen/Qwen3-0.6B\namount 250\n"))
 vectors.append(("2 1 250\nbad subject!", REFUSAL))

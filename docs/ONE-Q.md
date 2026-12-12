@@ -3,7 +3,7 @@
 The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / written 100% in lexlean".
 
 **Where it stands:**
-- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 654 acceptance vectors pass.
+- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 661 acceptance vectors pass.
 - **Both hosts open it the same way.** holohub.io's panel and the Hologram desktop open it by its BLAKE3 κ, from the shell's one pin file, `shell/kernels/kernel.json`.
 - **Not finished.** Most of Q's decisions in the Hologram app are still made in JavaScript beside the kernel. The plan below says which ones, and in what order they move.
 

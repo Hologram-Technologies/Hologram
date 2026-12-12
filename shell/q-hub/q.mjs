@@ -303,7 +303,7 @@ function qSaid(r, words) {
   const t = Date.now();
   const steps = h("details", { class: "q-steps" },
     h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps),
-      r.machine ? h("span", { class: "q-machine", title: "Not yet read by a native speaker" }, "Machine translated") : null,
+      r.machine ? h("span", { class: "q-machine", title: "Not yet read by a native speaker" }, "Machine translation, not yet reviewed.") : null,
       h("span", { class: "q-steps-time" }, r.ms < 1 ? "<1 ms" : `${Math.round(r.ms)} ms`), svg(ICON.right, 14)),
     h("ul", {}, h("li", {}, "Read what is on this page and what is yours on this device"),
       h("li", {}, r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"),

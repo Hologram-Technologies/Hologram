@@ -93,9 +93,9 @@
     "arrive",
     "q"
    ],
-   "blake3": "blake3:aacb95cb8c128d034c5ece1a38e9f96f65ccdfebe2fa603be77948dc72c800f1",
-   "sha256": "sha256:4c9c83a3ef06872f851247b9f55dea419eeba4984a8799db70a7207ee4223287",
-   "vectors": 654,
+   "blake3": "blake3:d0ffd192b21d9551bc3ccdae5dfb0f26adfed42b05cf31fc9f3c9d4db1f565cc",
+   "sha256": "sha256:5154c7ebd7d4de2c5a8e50fd19bb3dea6193f8ec91655801eacc0671e3b2a455",
+   "vectors": 661,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
