@@ -1107,7 +1107,8 @@ async function drawModels(main) {
   const st = readState();
   const order = {};
   const sourcesParam = s.facets.find(([key]) => key === "sources")[1];
-  const strip = `<ul class="works" aria-label="${esc(s.facets.find(([key]) => key === "sources")[2])}">${s.heroSources.map(([v, logo]) => `<li><a data-in href="${href("models/")}?${sourcesParam}=${encodeURIComponent(v)}">${logo ? LOGO[logo] : `<span class="mono" aria-hidden="true">${esc(sourceName(v).slice(0, 1))}</span>`}${esc(sourceName(v))}</a></li>`).join("")}</ul>`;
+  const mark = (logo, name) => (logo ? LOGO[logo] : `<span class="mono" aria-hidden="true">${esc(name.slice(0, 1))}</span>`);
+  const strip = `<ul class="works" aria-label="${esc(s.facets.find(([key]) => key === "sources")[2])}">${s.heroSources.map(([v, logo]) => `<li><a data-in href="${href("models/")}?${sourcesParam}=${encodeURIComponent(v)}" title="${esc(s.heroLive)}">${mark(logo, sourceName(v))}${esc(sourceName(v))}<span class="dot ok" aria-hidden="true"></span></a></li>`).join("")}${s.heroSoon.map(([name, logo]) => `<li class="next" title="${esc(s.heroSoonHint)}">${mark(logo, name)}${esc(name)}</li>`).join("")}</ul>`;
   main.innerHTML = `
     <div class="bucket-land models-land">${hero({ heading: s.heading, lead: s.lead, action: `<button type="button" class="button primary" id="find">${ICON.search}${esc(s.find)}</button>`, agents: s.agents, hint: s.agentHint, commands: s.agentCommands, copy: s.copy, strip })}</div>
     <div class="browse list">

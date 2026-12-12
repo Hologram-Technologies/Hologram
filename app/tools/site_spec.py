@@ -627,7 +627,12 @@ SCREENS = {
         "agentHint": "# any agent with the hf CLI or huggingface_hub",
         "agentCommands": [f"export HF_ENDPOINT={API}", "hf download openai-community/gpt2"],
         "copy": "Copy",
-        "heroSources": [["huggingface.co", "huggingface"], ["modelscope.cn", ""], ["ipfs", "ipfs"], ["pirateface", ""]],
+        "heroSources": [["huggingface.co", "huggingface"], ["modelscope.cn", "modelscope"], ["ipfs", "ipfs"], ["pirateface", ""]],
+        # Catalogues the index reads or is adding, shown beside the ones it serves now; none is a link until it is.
+        "heroSoon": [["OpenCSG", ""], ["Kaggle", "kaggle"], ["Ollama", "ollama"], ["GitHub", "github"],
+                     ["NVIDIA NGC", "nvidia"], ["Docker Hub", "docker"], ["PyTorch Hub", "pytorch"], ["Civitai", ""],
+                     ["Zenodo", "zenodo"], ["Internet Archive", "internetarchive"], ["BitTorrent", "bittorrent"]],
+        "heroLive": "Serving now", "heroSoonHint": "Being indexed",
         "command": f"curl {API}/api/models?search=gpt2",
         "search": "Search models",
         "filters": "Filters",
