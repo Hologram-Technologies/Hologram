@@ -67,7 +67,7 @@ definition{
   name: actionAnswer,
   parameters: [access : Nat, kind : Nat, looser : Nat],
   result: Nat,
-  body: (if ((10 <=? kind) && (kind <=? 13)) then (answerEntry) else (if (not (access =? 1)) then (answerRefuse) else (if ((kind =? 0) || (34 <? kind)) then (answerRefuse) else (if (looser =? 0) then (answerDo) else (answerPasskey)))))
+  body: (if ((10 <=? kind) && (kind <=? 13)) then (answerEntry) else (if (not (access =? 1)) then (answerRefuse) else (if ((kind =? 0) || (36 <? kind)) then (answerRefuse) else (if (looser =? 0) then (answerDo) else (answerPasskey)))))
 }
 
 definition{

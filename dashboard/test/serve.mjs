@@ -92,14 +92,17 @@ createServer(async (req, res) => {
   if (p === "/") { res.writeHead(302, { location: "/dashboard/" }); return res.end(); }
   if (p === "/dashboard/") {
     // ?driver=1 adds the test machine driver before the page's own script, as the Hologram app would give its own.
-    if (url.searchParams.get("driver") !== "1") return file(res, join(dashboard, "web", "index.html"));
+    // ?wallet=1 adds a test wallet that signs with a public documentation key.
+    const extras = [url.searchParams.get("driver") === "1" && "/dashboard/machines-standin.mjs", url.searchParams.get("wallet") === "1" && "/dashboard/wallet-standin.mjs"].filter(Boolean);
+    if (!extras.length) return file(res, join(dashboard, "web", "index.html"));
     const page = await readFile(join(dashboard, "web", "index.html"), "utf8");
-    return send(res, 200, types[".html"], page.replace("<script", `<script type="module" src="/dashboard/machines-standin.mjs"></script><script`));
+    return send(res, 200, types[".html"], page.replace("<script", `${extras.map((s) => `<script type="module" src="${s}"></script>`).join("")}<script`));
   }
   if (termsRepo && p === "/terms/terms.holo") return file(res, join(termsRepo, "terms", "app", ".prism", "build", "holohub-terms.holo"));
   if (termsRepo && p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(repo, "shell", "vendor", "prism-code", "src", p.slice("/terms/vendor/prism-code/src/".length))));
   if (termsRepo && p === "/terms/vendor/prism-id.mjs") return file(res, join(termsRepo, "shell", "frame", "source", "identity", "prism-id.mjs"));
   if (termsRepo && p.startsWith("/terms/")) return file(res, normalize(join(termsRepo, "terms", "web", p.slice("/terms/".length))));
+  if (p === "/dashboard/wallet-standin.mjs") return file(res, join(here, "wallet-standin.mjs"));
   if (p === "/dashboard/machines-standin.mjs") return file(res, join(here, "machines-standin.mjs"));
   if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
   if (p === "/dashboard/account.mjs") return file(res, join(here, "account-standin.mjs"));

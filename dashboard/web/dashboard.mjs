@@ -251,10 +251,50 @@ async function draw() {
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
   const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS, access === "1" ? keptPart("destinations") : "-", access === "1" ? keptPart("trace-status") : "-"];
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS, access === "1" ? keptPart("destinations") : "-", access === "1" ? keptPart("trace-status") : "-", access === "1" ? await walletLines(me?.prism) : "-"];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
   mountTerms();
+}
+
+// Sign in with a wallet: the wallet proves which address signed a message; Entry.lex.tex decides what that allows. A
+// wallet never opens the Dashboard alone: the person's fingerprint, face or PIN (their Prism ID) is always asked too.
+const walletSignIn = () => import("../shell/wallet-sign-in.mjs");
+async function walletLines(prism) {
+  if (!prism) return "-";
+  const { links } = await walletSignIn().catch(() => ({ links: () => [] }));
+  return part(links().filter((l) => l.prism === prism).map((l) => JSON.stringify({ address: l.address, at: l.at })));
+}
+const TEST_CHAINS = ["127.0.0.1", "localhost"].includes(location.hostname) ? "1" : "0";
+async function walletEntry(form) {
+  const w = await walletSignIn();
+  const found = await w.wallets();
+  if (!found.length) { notice = "No wallet found in this browser. Use your fingerprint, face or PIN, or add a wallet such as Rainbow, MetaMask or Coinbase Wallet."; return; }
+  let signed;
+  try { signed = await w.askToSign(found[0].provider); }
+  catch (error) { notice = error?.code === 4001 ? "Nothing was signed." : "Your wallet didn't sign. Nothing changed."; return; }
+  const me = account.saved();
+  const hasId = me ? "1" : "0";
+  const linked = me && w.linkedTo(signed.signer, me.prism) ? "1" : "0";
+  const rule = (presence) => {
+    const code = w.codeFacts() ?? { code: "", age: 0, used: true };
+    return ask(`W${[signed.text, signed.signer, location.host, code.code, String(code.age), code.used ? "1" : "0", hasId, linked, presence, TEST_CHAINS].join(RS)}`);
+  };
+  let answer = await rule("0");
+  if (answer.startsWith("refuse:")) { notice = answer.slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
+  if (answer !== "passkey") { notice = "That didn't go through."; return; }
+  // The person's own presence: unlock the ID here, or make one when there is none.
+  if (me) await account.unlock();
+  else await account.create(form.querySelector("[name=name]")?.value.trim() || `Wallet ${signed.signer.slice(2, 8)}`);
+  answer = await rule("1");
+  w.useCode();
+  const [what, address] = answer.split(RS);
+  const prism = account.saved()?.prism;
+  if (what === "open") notice = "Unlocked with your wallet.";
+  else if ((what === "create" || what === "link") && prism) {
+    w.link(address, prism, signed.text, signed.signature);
+    notice = what === "create" ? "Your Prism ID is made, and this wallet is linked to it." : "Wallet linked to your Prism ID.";
+  } else notice = answer.startsWith("refuse:") ? answer.slice(8).replace(/^./, (c) => c.toUpperCase()) + "." : "That didn't go through.";
 }
 
 let termsSent = false;
@@ -301,6 +341,7 @@ function reasonOf(error) {
 const formText = (form) => [...new FormData(form)].map(([k, v]) => `${k}=${String(v).replace(/[\n\r\x1e]/g, " ")}`).join("\n");
 
 async function act(form, submitter) {
+  if ((submitter?.dataset.act ?? form.dataset.act) === "wallet") return walletEntry(form);
   const access = await accessNow();
   const answer = await ask(`A${[submitter?.dataset.act ?? form.dataset.act, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
   let steps = answer.split(RS);
@@ -389,6 +430,10 @@ async function act(form, submitter) {
     keep(which, body);
     notice = say;
     if (which === "destinations" && route().startsWith("observability/")) location.hash = "#/observability";
+  }
+  else if (kind === "unlink") {
+    (await walletSignIn()).unlink(rest[0], account.saved()?.prism);
+    notice = "Wallet unlinked.";
   }
   else if (kind === "trace") {
     const [what, name] = rest;
