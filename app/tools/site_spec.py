@@ -621,7 +621,7 @@ SCREENS = {
         # consistent throughout"): a heading, one line, a button for people and the commands for agents, then where
         # the models come from, each a link to the list filtered by that source.
         "heading": "Open Models",
-        "lead": "Discover, compare, and run open models from every source, in one content-addressed catalogue that works with the tools you already use.",
+        "lead": "Discover, compare, and run self-verifying open models from any source. All in one content-addressable index that works with your existing tools.",
         "find": "Find a model",
         "agents": "For agents",
         "agentHint": "# any agent with the hf CLI or huggingface_hub",
