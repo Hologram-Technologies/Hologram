@@ -98,6 +98,19 @@ The three honesty levels (R2):
 | `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
 | `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
 
+## storage
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `STO-01` | `build` | A receipt never keeps more bytes than it paid for | `Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for`, `Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for`, refuses with `store: past what was paid` |
+| `STO-02` | `build` | A block already counted costs nothing again | `Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again` |
+| `STO-03` | `build` | Nothing is kept without payment | `Storage.Holder.STO_03_nothing_is_kept_without_payment` |
+| `STO-04` | `build` | No byte goes to a store the terms do not pass | `Storage.Holder.STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass` |
+| `STO-05` | `build` | Enough holders sign, whatever else refused | `Storage.Holder.STO_05_enough_holders_sign_whatever_else_refused` |
+| `STO-06` | `build` | A store asking to be paid is reported first | `Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first`, refuses with `store: a store asks to be paid` |
+| `STO-07` | `build` | Terms are reported when agreement would have been enough | `Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough`, refuses with `store: your terms stop it` |
+| `STO-08` | `build` | Otherwise, too few stores held it | `Storage.Holder.STO_08_otherwise_too_few_stores_held_it`, refuses with `store: too few stores hold it` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

@@ -132,6 +132,12 @@ def meter(units, rate, price, most):
 def signq(parent, action, yes):
     return b"g" + bytes([parent, action, yes])
 
+def keepsq(counted, paid, used, length):
+    return b"h" + bytes([counted]) + u64(paid) + u64(used) + u64(length)
+
+def store_refusal(held, need, asking, unmet):
+    return b"r" + u64(held) + u64(need) + u64(asking) + u64(unmet)
+
 def idle(now, used):
     return b"i" + u64(now) + u64(used)
 
@@ -197,6 +203,15 @@ def expected_card(b):
         if parent == 1 and listed and yes == 1: return "sign: do"
         if parent == 1 and listed: return "sign: ask the person"
         return "sign: not an action this key signs" if parent == 1 else "sign: not a holohub page"
+    if len(b) == 26 and b[0:1] == b"h":
+        counted, paid, used, length = b[1], w(2), w(10), w(18)
+        return "store: keep" if counted == 1 or (1 <= paid and used + length <= paid) else "store: past what was paid"
+    if len(b) == 33 and b[0:1] == b"r":
+        held, need, asking, unmet = w(1), w(9), w(17), w(25)
+        if 1 <= need <= held: return "store: sign"
+        if 1 <= asking: return "store: a store asks to be paid"
+        if 1 <= unmet and need <= held + unmet: return "store: your terms stop it"
+        return "store: too few stores hold it"
     if len(b) == 17 and b[0:1] == b"i":
         return "session: close" if w(9) + 1800 <= w(1) else "session: keep"
     if len(b) == 10 and b[0:1] == b"z":
@@ -253,6 +268,14 @@ cases += [
     ("refuses to sign for a page that is not holohub", signq(0, 1, 1)),
     ("refuses an unlisted action", signq(1, 5, 1)),
     ("refuses action zero", signq(1, 0, 1)),
+    ("keeps up to exactly what was paid", keepsq(0, 4, 3, 1)),
+    ("refuses one byte past what was paid", keepsq(0, 4, 4, 1)),
+    ("a counted block costs nothing again", keepsq(1, 0, 9, 9)),
+    ("nothing is kept unpaid", keepsq(0, 0, 0, 0)),
+    ("enough holders sign", store_refusal(2, 2, 1, 1)),
+    ("a store asking to be paid is reported first", store_refusal(0, 2, 1, 2)),
+    ("terms are reported when agreement would have been enough", store_refusal(1, 2, 0, 1)),
+    ("otherwise too few stores held it", store_refusal(0, 2, 0, 1)),
     ("a call that failed is billed nothing", billing(0, 10_000)),
     ("a call that completed is billed its price", billing(1, 10_000)),
     ("refuses an unsigned voucher", voucher(signed=0)),

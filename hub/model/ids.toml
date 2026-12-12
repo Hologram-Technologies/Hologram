@@ -395,3 +395,67 @@ statement = "An action not on the list is never signed"
 theorems = ["Accounts.Sign.an_action_not_listed_is_never_signed"]
 failure = "sign: not an action this key signs"
 negative = "SIG-03"
+
+[[id]]
+id = "STO-01"
+level = "build"
+suite = "storage"
+statement = "A receipt never keeps more bytes than it paid for"
+theorems = ["Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
+failure = "store: past what was paid"
+negative = "STO-01"
+
+[[id]]
+id = "STO-02"
+level = "build"
+suite = "storage"
+statement = "A block already counted costs nothing again"
+theorems = ["Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again"]
+
+[[id]]
+id = "STO-03"
+level = "build"
+suite = "storage"
+statement = "Nothing is kept without payment"
+theorems = ["Storage.Holder.STO_03_nothing_is_kept_without_payment"]
+
+[[id]]
+id = "STO-04"
+level = "build"
+suite = "storage"
+statement = "No byte goes to a store the terms do not pass"
+theorems = ["Storage.Holder.STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass"]
+
+[[id]]
+id = "STO-05"
+level = "build"
+suite = "storage"
+statement = "Enough holders sign, whatever else refused"
+theorems = ["Storage.Holder.STO_05_enough_holders_sign_whatever_else_refused"]
+
+[[id]]
+id = "STO-06"
+level = "build"
+suite = "storage"
+statement = "A store asking to be paid is reported first"
+theorems = ["Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first"]
+failure = "store: a store asks to be paid"
+negative = "STO-06"
+
+[[id]]
+id = "STO-07"
+level = "build"
+suite = "storage"
+statement = "Terms are reported when agreement would have been enough"
+theorems = ["Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough"]
+failure = "store: your terms stop it"
+negative = "STO-07"
+
+[[id]]
+id = "STO-08"
+level = "build"
+suite = "storage"
+statement = "Otherwise, too few stores held it"
+theorems = ["Storage.Holder.STO_08_otherwise_too_few_stores_held_it"]
+failure = "store: too few stores hold it"
+negative = "STO-08"
