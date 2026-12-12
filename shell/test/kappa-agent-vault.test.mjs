@@ -86,3 +86,15 @@ test("a person's delegate writes into the person's namespace within its scope; a
   assert.equal(p.head.seq, 0, "the person starts the vault again from the last head a live device signed");
   await assert.rejects(W.publish("reports", files(4)), (e) => e.code === "upload.refused");
 });
+
+test("a vault pointer is a signed hint to the newest head record; the reader still checks the chain", async () => {
+  const { vaultPointerValue, signedBytes, checkPointer, bytesHex } = await import("../kappa-pointer.mjs");
+  const w = world(), a = await createAgentAccount(kernels, Prism), r = await w.make(a).publish("data", files(1));
+  const k = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const key = bytesHex(new Uint8Array(await crypto.subtle.exportKey("raw", k.publicKey))), v = vaultPointerValue(r.record);
+  const sig = bytesHex(new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, k.privateKey, signedBytes(1, v))));
+  const p = await checkPointer({ key, seq: 1, value: new TextDecoder().decode(v), sig });
+  assert.equal(p.record, r.record);
+  assert.equal((await checkVault(Prism, [p.record], w.s.get)).current.head.version, r.head.version);
+  await assert.rejects(checkPointer({ key, seq: 2, value: new TextDecoder().decode(v), sig }), (e) => e.code === "pointer.signature");
+});
