@@ -89,6 +89,7 @@ const keep = (which, body) => {
 const keptPart = (which) => { const v = kept(which); return v === null ? "-" : `0\n${v}${v.endsWith("\n") ? "" : "\n"}`; };
 
 async function accessNow() {
+  if (frameOpen) return "1";
   if (account.unlockedHere()) return "1";
   if (!account.saved()) return (await account.support()).platform ? "n" : "x";
   return "0";
@@ -113,7 +114,7 @@ async function records(open) {
   if (usage) deliver(usage);
   const l = wallet?.limits;
   const limits = l ? `0\n${json({ per_payment: Number(l.per_payment) || 0, per_day: Number(l.per_day) || 0, ask_above: Number(l.ask_above) || 0 })}\n` : "-";
-  const me = account.saved();
+  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
   const devices = me ? [json({ name: "This device", kind: "browser", added: Math.floor((me.created ?? 0) / 1000), this: 1 })] : [];
   const services = json({ router: sites || apiKeys ? 1 : 0, pay: wallet ? 1 : 0, storage: buckets ? 1 : 0 });
   return [
@@ -195,18 +196,30 @@ function walletFrame() {
   return frame;
 }
 const fromWallet = (event) => frame && event.origin === walletOrigin() && event.source === frame.contentWindow;
-function askWallet(type) {
+function askWallet(type, extra = {}, wait = 4000) {
   const f = walletFrame();
   if (!f) return Promise.resolve(null);
   const id = ++walletAsked;
   return new Promise((resolve) => {
     const done = (value) => { removeEventListener("message", on); clearTimeout(timer); resolve(value); };
     const on = (event) => { if (fromWallet(event) && event.data?.type === type && event.data.id === id) done(event.data); };
-    const timer = setTimeout(() => done(null), 4000);
+    const timer = setTimeout(() => done(null), wait);
     addEventListener("message", on);
-    f.ready.then(() => f.contentWindow.postMessage({ type, id }, walletOrigin()));
+    f.ready.then(() => f.contentWindow.postMessage({ type, id, ...extra }, walletOrigin()));
   });
 }
+
+// The device's one Prism ID lives in the accounts frame (Payments, hologram.id/1): it signs for holohub and holds the
+// person's terms. Until it can unlock (its passkey waits on the owner's yes), this page still unlocks with its own
+// account.mjs, and the frame's ID is used for what the frame signs: the person's terms.
+const idFrame = {
+  // Asked once a page: a frame that does not speak hologram.id/1 answers nothing, and is not asked again.
+  state: () => (idState ??= askWallet("hologram.id/1", { op: "state" }, 1500)),
+  unlock: () => askWallet("hologram.id/1", { op: "unlock" }, 120000),
+  sign: (action, payload) => askWallet("hologram.id/1", { op: "sign", action, payload }, 120000),
+};
+let frameOpen = null;   // the frame's state once it has unlocked here
+let idState = null;
 // Payments' view=pay frame draws nothing until asked; a sheet opens by message and closes itself (height 0).
 const SHEETS = { card: "funds", crypto: "funds", limits: "limits" };
 function openSheet(sheet) {
@@ -252,7 +265,7 @@ async function extraParts() {
 
 async function draw() {
   const access = await accessNow();
-  const me = account.saved();
+  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
   const kit = access === "1" && (await account.loadKit().catch(() => null)) ? "1" : "0";
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
@@ -279,7 +292,7 @@ async function walletEntry(form) {
   let signed;
   try { signed = await w.askToSign(found[0].provider); }
   catch (error) { notice = error?.code === 4001 ? say("nothing_was_signed") : say("your_wallet_didn_t_sign_nothing"); return; }
-  const me = account.saved();
+  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
   const hasId = me ? "1" : "0";
   const linked = me && w.linkedTo(signed.signer, me.prism) ? "1" : "0";
   const rule = (presence) => {
@@ -303,32 +316,22 @@ async function walletEntry(form) {
   } else notice = answer.startsWith("refuse:") ? whyOf(answer) : say("that_didn_t_go_through");
 }
 
-let termsSent = false;
-async function sendTerms(body) {
-  const f = walletFrame();
-  if (!f || !body) return;
-  await f.ready;
-  f.contentWindow?.postMessage({ type: "hologram.terms/1", id: ++walletAsked, ...body }, walletOrigin());
-  termsSent = true;
-}
-
 // "Your terms" is its own LexLean app (the terms session's): this page only gives it a place to draw.
 async function mountTerms() {
   const place = document.getElementById("terms");
   if (!place) return;
-  if (!sources.terms) { place.innerHTML = "<section class='d-panel d-empty' style='margin-top:20px'><h3>Your terms are not set up on this device yet</h3></section>"; return; }
+  if (!sources.terms) { place.innerHTML = await ask(`T${lang()}${RS}<section class='d-panel d-empty' style='margin-top:20px'><h3>${say("your_terms_are_not_set_up")}</h3></section>`); return; }
   try {
     const terms = await import(sources.terms);
-    terms.mount(place);
-    // The wallet checks the person's signed terms before every payment (Payments, hologram.terms/1): it gets them once
-    // here and again whenever the section saves or withdraws them.
-    if (!place.dataset.wired) {
+    // The terms are signed by the device's one Prism ID in the accounts frame, which keeps them for the wallet.
+    if (typeof terms.useIdentity === "function" && !place.dataset.wired) {
+      const id = await idFrame.state();
+      if (id?.prism) terms.useIdentity({ prism: id.prism, log: id.log, sign: async (action, payload) => { const a = await idFrame.sign(action, payload); if (!a?.envelope) throw new Error(a?.refused ?? "not signed"); return a.envelope; } });
       place.dataset.wired = "1";
-      place.addEventListener("hologram:terms", (event) => sendTerms(event.detail));
     }
-    if (!termsSent && typeof terms.signed === "function") sendTerms(await terms.signed().catch(() => null));
+    terms.mount(place);
   }
-  catch { place.innerHTML = "<section class='d-panel d-empty' style='margin-top:20px'><h3>Your terms could not be opened</h3><p>Reload the page to try again.</p></section>"; }
+  catch { place.innerHTML = await ask(`T${lang()}${RS}<section class='d-panel d-empty' style='margin-top:20px'><h3>${say("your_terms_could_not_be_opened")}</h3><p>${say("reload_the_page_to_try_again")}</p></section>`); }
 }
 
 // The QR code of a link, as the app draws it: the link, the size, then every module as 1 (dark) or 0.
@@ -355,7 +358,12 @@ async function act(form, submitter) {
   if (steps[0].startsWith("refuse:")) { notice = whyOf(steps[0]); return; }
   const [kind, ...rest] = steps;
   const field = (name) => String(new FormData(form).get(name) ?? "").trim();
-  if (kind === "unlock") await account.unlock();
+  if (kind === "unlock") {
+    // Only a frame that speaks hologram.id/1 is asked to unlock; the person may take a while there.
+    const opened = (await idFrame.state())?.prism ? await idFrame.unlock() : null;
+    if (opened?.unlocked) { idState = null; frameOpen = await idFrame.state(); }
+    else await account.unlock();
+  }
   else if (kind === "create") await account.create(field("name"));
   else if (kind === "join") {
     try { await account.join(field("link"), field("name") || account.saved()?.name || "", { onCode: (digits) => setFlow("code", digits) }); }
@@ -430,7 +438,7 @@ async function act(form, submitter) {
     const out = await tools.run(tool, JSON.parse(input || "{}"));
     notice = out?.error ? out.message ?? say("that_didn_t_go_through") : said;
   }
-  else if (kind === "forget") account.lock();
+  else if (kind === "forget") { account.lock(); frameOpen = null; }
   else if (kind === "keep") {
     const [which, body, said] = rest;
     keep(which, body);
