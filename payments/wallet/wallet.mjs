@@ -171,6 +171,9 @@ addEventListener('message', async e => {
     let answer; try { answer = await payask(m); } catch (err) { answer = { ok: false, why: String(err?.message ?? err) }; }
     tell({ type: 'hologram.payanswer/1', id: m.id, ...answer });
   } else if (m.type === 'hologram.wallet/1') refresh();
+  else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
+  // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
+  else if (m.type === 'hologram.open/1') { $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize(); }
   else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', receipts: ((await get('receipts')) ?? []).map(({ kappa, name, amount, paidBy, transaction, at }) => ({ kappa, name, amount, paidBy, transaction, at })) });
 });
 tell({ type: 'hologram.ready/1', readyMs, firstVisit, address: wallet.address });
