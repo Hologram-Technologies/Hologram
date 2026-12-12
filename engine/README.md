@@ -6,8 +6,14 @@ The engine runs language models on the person's own device. It uses integers onl
 
 This is the contract. Today the engine runs in a test tab and in CI; serving the contract to Q and apps is the next step, in the inference router and the shell. Q and every app reach the engine through this one service, and nothing calls the engine's files directly.
 
-- `generate({ model, revision, prompt, max_new_tokens, onToken })` returns the new tokens. `prompt` is text or token ids. Decoding is greedy, so the same prompt gives the same tokens on every device. `onToken` is called as each token is produced.
-- `models()` lists the models the engine can run. Today that is the GGUF 8-bit (Q8_0) files of Qwen3 models, for example `Qwen/Qwen3-0.6B-GGUF`.
+- `models()` returns `[{ model, revision, semantic_id, context_length }]`. Today that is the GGUF 8-bit (Q8_0) files of Qwen3 models, for example `Qwen/Qwen3-0.6B-GGUF`. The router names each one `hologram/<name>`.
+- `generate({ model, revision, messages | prompt, max_new_tokens, onToken, signal })`:
+  - `messages` go through the model's chat template (Qwen3's, with thinking off, ending at the assistant's opening); `prompt` is text or token ids.
+  - `onToken({ id, text, position })` is called as each token is produced.
+  - `signal` is an AbortSignal; a closed stream stops the run.
+  - The call resolves with `{ tokens, prompt_tokens, completion_tokens, finish: "stop" | "length" }`.
+  - Decoding is greedy and integer only, so any device can recompute a reply and compare.
+- Choosing a device is the router's job, not the engine's.
 
 The surface is compatible with transformers.js: `pipeline("text-generation", model)` and `TextStreamer` work against the same service (`kernels-trial/drop-in/transformers.mjs`).
 
