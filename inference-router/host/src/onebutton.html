@@ -80,6 +80,10 @@ function stream(plant) {
         const s = document.createElement("span"); s.className = m.from === "provider" ? "p" : "d"; s.textContent = m.text; $("reply").appendChild(s);
         $("where").textContent = m.from === "provider" ? "Streaming from a provider, free" : "Now running on this device";
       } else if (m.kind === "allowance") { r.allowance_ms = Math.round(now); }
+      else if (m.kind === "state") {
+        r.state = { k: m.k, bytes: m.bytes, checked: m.checked, at_ms: Math.round(now) };
+        if (m.checked) $("where").textContent = "Handing over to this device";
+      }
       else if (m.kind === "done" || m.kind === "error") {
         src.close(); $("stream").disabled = false;
         const rate = a => a.length > 1 ? +((a.length - 1) / ((a[a.length - 1] - a[0]) / 1000)).toFixed(1) : null;

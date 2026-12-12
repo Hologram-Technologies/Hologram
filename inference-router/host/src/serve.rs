@@ -297,7 +297,8 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     if method == 1 && path == "/__test/stream" { let p = crate::onebutton::page(); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(p.len()))?; return stream.write_all(p.as_bytes()); }
     if method == 1 && path.starts_with("/__test/stream/run") {
         let plant = first.split_whitespace().nth(1).and_then(|u| u.split("plant=").nth(1)).and_then(|n| n.split(&['&', ' '][..]).next()?.parse().ok());
-        return crate::onebutton::run(&mut stream, plant);
+        let plant_state = first.contains("plant=state");
+        return crate::onebutton::run(&mut stream, plant, plant_state);
     }
     if method == 1 && path.starts_with("/__test/pc/") && crate::onebutton::module(&mut stream, &path["/__test/pc/".len()..])? { return Ok(()); }
     if method == 1 && path == "/__test/hub" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(HUB.len()))?; return stream.write_all(HUB.as_bytes()); }

@@ -1,15 +1,16 @@
 //! One button to a streamed reply, on loopback: the test of the path a person takes on a model page.
 //! A press asks the rules app for a free, capped allowance (sponsorRule, play/app/src/App.lex.tex), streams the
-//! first tokens from a stand-in provider under that cap, and lets this device's real integer engine follow the
-//! same tokens and lead once the allowance ends. Every token reaches the page as one `hologram.token/1` record
+//! first tokens from a stand-in provider under that cap, then hands this device the provider's saved state
+//! (State.Saved, checked against its κ on arrival) so its real 8-bit integer engine resumes where the provider
+//! stopped, with nothing recomputed. Every token reaches the page as one `hologram.token/1` record
 //! (encoded and read only by the Rust that LexLean exported from TokenRecord) with its κ, the BLAKE3 of its
 //! block, and the page checks each one on arrival.
-//! Hand-written edges, named: sockets and HTTP, BLAKE3, the stand-in provider's pacing, the token text table.
+//! Hand-written edges, named: sockets and HTTP, BLAKE3, the stand-in provider's pacing and its saved state (made
+//! ahead by the same engine's savedAfter, standing in for the state a provider holds), the token text table.
 //! Test stage: one prompt, one model, one person, loopback only.
 use crate::wire::{hex, name, Hash, Record};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::sync::mpsc;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -18,7 +19,7 @@ static SPONSOR: Mutex<(u32, bool)> = Mutex::new((2000, false));
 /// Tokens a free key carries.
 const ASK: u32 = 24;
 
-struct Setup { dir: String, device: u16, model: Hash, ids: Vec<u64>, end: u64, reply: Vec<u64>, words: Vec<Vec<u8>> }
+struct Setup { device: u16, model: Hash, ids: Vec<u64>, end: u64, reply: Vec<u64>, words: Vec<Vec<u8>>, state: Vec<u8>, state_k: Hash }
 
 fn setup() -> Option<&'static Setup> {
     static S: OnceLock<Option<Setup>> = OnceLock::new();
@@ -30,11 +31,15 @@ fn setup() -> Option<&'static Setup> {
         let words = std::fs::read_to_string(format!("{dir}/tokens.txt")).ok()?.lines()
             .map(|l| (0..l.len() / 2).filter_map(|i| u8::from_str_radix(&l[2 * i..2 * i + 2], 16).ok()).collect()).collect();
         // The model is named by the root of its file's piece tree (hologram-compute), read once.
-        let mut file = std::fs::File::open(format!("{dir}/model.safetensors")).ok()?;
+        let mut file = std::fs::File::open(format!("{dir}/qwen.gguf")).ok()?;
         let t = Instant::now();
         let root: Hash = crate::fill::table_of(&mut file).ok()?.root();
         eprintln!("model root read in {} ms", t.elapsed().as_millis());
-        Some(Setup { dir, device, model: root, ids: nums(&reply["ids"]), end: reply["end"].as_u64()?, reply: nums(&reply["reply"]), words })
+        // The provider's saved state after the prompt and the tokens it gives (all but its last), and the κ it
+        // names that state by: one object, the BLAKE3 of its bytes.
+        let state = std::fs::read(format!("{dir}/provider.bin")).ok()?;
+        let state_k = name(&state);
+        Some(Setup { device, model: root, ids: nums(&reply["ids"]), end: reply["end"].as_u64()?, reply: nums(&reply["reply"]), words, state, state_k })
     }).as_ref()
 }
 
@@ -60,7 +65,8 @@ fn request_block(s: &Setup) -> Vec<u8> {
 pub fn page() -> &'static str { include_str!("onebutton.html") }
 
 /// The streamed run. `plant` is the position whose record is sent once with a changed token and its original κ.
-pub fn run(out: &mut TcpStream, plant: Option<u64>) -> std::io::Result<()> {
+/// `plant_state` changes one byte of the handed-over state, which must then be refused.
+pub fn run(out: &mut TcpStream, plant: Option<u64>, plant_state: bool) -> std::io::Result<()> {
     write!(out, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")?;
     let Some(s) = setup() else { return event(out, "{\"kind\":\"error\",\"why\":\"no model or device configured\"}") };
     let t0 = Instant::now();
@@ -76,37 +82,10 @@ pub fn run(out: &mut TcpStream, plant: Option<u64>) -> std::io::Result<()> {
     let cap = if answer == "issue" { *SPONSOR.lock().unwrap() = (left - ASK, true); ASK } else { 0 };
     event(out, &format!("{{\"kind\":\"sponsor\",\"asked\":\"{asked}\",\"answer\":\"{answer}\",\"cap\":{cap},\"left\":{},\"ms\":{}}}", left - cap, ms()))?;
 
-    // This device follows from the press: the prompt first, then every token the provider gives.
-    let (to_device, from_provider) = mpsc::channel::<u64>();
-    let (to_page, device_out) = mpsc::channel::<(u64, u64, u128)>();
-    let (dir_ok, port, ids, end, total) = (!s.dir.is_empty(), s.device, s.ids.clone(), s.end, s.reply.len() as u64);
-    let follow_start = Instant::now();
-    let follower = std::thread::spawn(move || {
-        if !dir_ok || device(port, "/reset").is_none() { eprintln!("device not reachable"); return; }
-        let mut next = 0;
-        for id in &ids { next = device(port, &format!("/feed/{id}")).and_then(|v| v["next"].as_u64()).unwrap_or(0); }
-        let mut position = 0u64;
-        let mut last_in = *ids.last().unwrap_or(&0);
-        // Follow: feed what the provider gave, until it stops.
-        for t in from_provider.iter() {
-            if t != next { eprintln!("device follow stopped: provider gave {t}, this engine {next}"); return; } // another token than this engine: stop following
-            last_in = t;
-            next = device(port, &format!("/feed/{t}")).and_then(|v| v["next"].as_u64()).unwrap_or(0);
-            position += 1;
-        }
-        // Lead: the allowance is spent; this device continues from where the provider stopped.
-        while position < total && next != end {
-            let _ = to_page.send((last_in, next, follow_start.elapsed().as_millis()));
-            last_in = next;
-            next = device(port, &format!("/feed/{next}")).and_then(|v| v["next"].as_u64()).unwrap_or(end);
-            position += 1;
-        }
-    });
-
     let mut prev = request_k;
     let mut position = 0u64;
-    let send = |out: &mut TcpStream, from: &str, token_in: u64, token_out: u64, prev: &mut Hash, position: &mut u64| -> std::io::Result<()> {
-        let r = Record { prev: *prev, model: s.model, position: *position, token_in, token_out, state_before: [0; 32], state_after: [0; 32] };
+    let send = |out: &mut TcpStream, from: &str, token_in: u64, token_out: u64, state_before: Hash, prev: &mut Hash, position: &mut u64| -> std::io::Result<()> {
+        let r = Record { prev: *prev, model: s.model, position: *position, token_in, token_out, state_before, state_after: [0; 32] };
         let block = r.block();
         // Read back by the LexLean-exported decoder before it leaves: what is sent is what the model would produce.
         if Record::parse(&block).as_ref() != Some(&r) { return event(out, "{\"kind\":\"error\",\"why\":\"record does not read back\"}"); }
@@ -127,17 +106,35 @@ pub fn run(out: &mut TcpStream, plant: Option<u64>) -> std::io::Result<()> {
     let mut last_in = *s.ids.last().unwrap_or(&0);
     for &t in s.reply.iter().take(cap as usize) {
         std::thread::sleep(Duration::from_millis(30));
-        send(out, "provider", last_in, t, &mut prev, &mut position)?;
-        let _ = to_device.send(t);
+        send(out, "provider", last_in, t, [0; 32], &mut prev, &mut position)?;
         last_in = t;
     }
-    drop(to_device);
     event(out, &format!("{{\"kind\":\"allowance\",\"spent\":{cap},\"ms\":{}}}", ms()))?;
-    for (token_in, token_out, _) in device_out.iter() {
-        send(out, "device", token_in, token_out, &mut prev, &mut position)?;
-    }
-    let _ = follower.join();
     SPONSOR.lock().unwrap().1 = false;
+    if cap == 0 || cap as usize >= s.reply.len() { return event(out, &format!("{{\"kind\":\"done\",\"ms\":{}}}", ms())); }
+
+    // The handover: the provider's state arrives as bytes under the κ the provider named it by. It is taken only
+    // if its bytes hash to that κ; then this device resumes from it.
+    let mut arrived = s.state.clone();
+    if plant_state { let mid = arrived.len() / 2; arrived[mid] ^= 1; }
+    let checked = name(&arrived) == s.state_k;
+    event(out, &format!("{{\"kind\":\"state\",\"k\":\"{}\",\"bytes\":{},\"checked\":{checked},\"ms\":{}}}", hex(&s.state_k), arrived.len(), ms()))?;
+    if !checked { return event(out, &format!("{{\"kind\":\"error\",\"why\":\"the provider's state does not match its κ; not taken\",\"ms\":{}}}", ms())); }
+    let Some(dir) = std::env::var("HUB_QWEN_DIR").ok() else { return Ok(()) };
+    if std::fs::write(format!("{dir}/state.bin"), &arrived).is_err() { return event(out, "{\"kind\":\"error\",\"why\":\"could not keep the state\"}"); }
+    let mut reply = device(s.device, &format!("/resume/{last_in}"));
+    let mut before = s.state_k;
+    while (position as usize) < s.reply.len() {
+        let Some(next) = reply.as_ref().and_then(|v| v["next"].as_u64()) else {
+            let why = reply.as_ref().and_then(|v| v["error"].as_str()).unwrap_or("device not reachable").to_string();
+            return event(out, &format!("{{\"kind\":\"error\",\"why\":{}}}", serde_json::Value::String(why)));
+        };
+        send(out, "device", last_in, next, before, &mut prev, &mut position)?;
+        before = [0; 32];
+        if next == s.end { break; }
+        last_in = next;
+        if (position as usize) < s.reply.len() { reply = device(s.device, "/next"); }
+    }
     event(out, &format!("{{\"kind\":\"done\",\"ms\":{}}}", ms()))
 }
 
@@ -150,5 +147,3 @@ pub fn module(out: &mut TcpStream, file: &str) -> std::io::Result<bool> {
     out.write_all(&body)?;
     Ok(true)
 }
-#[allow(dead_code)]
-fn _unused(_: BufReader<TcpStream>) -> Option<()> { let mut l = String::new(); let _ = BufReader::new(TcpStream::connect("127.0.0.1:1").ok()?).read_line(&mut l); None }
