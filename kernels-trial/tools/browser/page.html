@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- Runs the 8-bit engine's WebAssembly build in a browser tab, in a worker, with its files fetched from the page's
+     own server. Test page only: the lines the program prints go to the console and to the page. -->
+<html><head><meta charset="utf-8"><title>engine in a tab</title></head>
+<body><pre id="out"></pre>
+<script>
+const out = document.getElementById("out");
+const worker = new Worker("worker.js");
+worker.onmessage = (e) => { console.log(e.data); out.textContent += e.data + "\n"; };
+worker.onerror = (e) => { console.log("wasm: stopped: " + e.message); };
+worker.postMessage({ program: "bench.wasm", files: { "qwen.gguf": "qwen.gguf", "layout.txt": "layout.txt" }, args: ["/data/qwen.gguf", "/data/layout.txt", new URLSearchParams(location.search).get("count") || "24"] });
+</script></body></html>

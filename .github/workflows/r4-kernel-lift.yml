@@ -645,6 +645,15 @@ jobs:
             echo "-- $($n24 --version)"
             timeout 900 "$n24" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | grep -v Warning | cut -c1-400 | head -10; echo "exit ${PIPESTATUS[0]}"
           }
+          echo "--- a real browser tab: headless Chromium (Playwright) at 1280x800, the program in a worker, its files fetched by the page"
+          mkdir -p "$RUNNER_TEMP/tab" "$RUNNER_TEMP/pw" && for f in page.html worker.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" "$RUNNER_TEMP/tab/"; done
+          ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"; ln -sf "$RUNNER_TEMP/q8/layout.txt" "$RUNNER_TEMP/tab/layout.txt"
+          (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
+          cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
+          sleep 2
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24" 30 2>&1 | cut -c1-600 | head -20)
+          kill $srv || true
           echo "--- V8 with a large stack"
           (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14)
           # The generated code alone, two tokens, to see the same two tokens without the fast product (slow).
