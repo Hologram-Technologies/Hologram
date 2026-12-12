@@ -65,3 +65,11 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_refusal_is_passed_on_only_when_none_is_left
     Then a refused request moves on to the next provider while one remains
     And prism-code build replays the request f01, answered next
+
+  @PLAY-10 @build
+  Scenario: No payment without the person's word or a cap
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.no_silent_payment_without_a_cap and App.a_refused_payment_is_never_made
+    Then a provider with no capped way of paying always asks the person
+    And prism-code build replays the request w02, answered ask
+

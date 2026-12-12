@@ -29,6 +29,7 @@ The three honesty levels (R2):
 | `PLAY-07` | `build` | A request leaves this device only to a provider the person allowed, and to a third party only with the device's key | `App.leaving_needs_the_persons_word` |
 | `PLAY-08` | `build` | A web site gets an answer from this device only if it is a whole origin and is asking to pair, or the person allowed it | `App.a_site_needs_the_persons_grant` |
 | `PLAY-09` | `build` | A provider's refusal is passed on only when no other provider is left to try | `App.a_refusal_is_passed_on_only_when_none_is_left` |
+| `PLAY-10` | `build` | A payment is made without asking the person only when the person's rule says pay and the way of paying is capped (a per-request payment or a spend-capped key); a refused payment is never made | `App.no_silent_payment_without_a_cap`, `App.a_refused_payment_is_never_made` |
 
 ## Cited authorities
 
