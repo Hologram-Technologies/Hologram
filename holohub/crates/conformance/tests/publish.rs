@@ -39,7 +39,7 @@ fn pinned(
     arguments: &str,
     axioms: &str,
 ) {
-    let path = format!("app/src/Proofs/{module}.lex.tex");
+    let path = format!("../hub/app/src/Hub/Proofs/{module}.lex.tex");
     let model = read(&path);
     assert!(
         declaration(&model, breaks).ends_with(&format!("  body: {condition}")),
@@ -53,7 +53,7 @@ fn pinned(
         "{theorem} must state, for every input, that none meets {breaks}, on exactly {axioms}"
     );
     assert!(
-        read("app/lexlean.toml").contains(&format!("\"src/Proofs/{module}.lex.tex\"")),
+        read("../hub/app/lexlean.toml").contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
         "{path} must be a build entrypoint, or Lean never checks {theorem}"
     );
 }
@@ -106,12 +106,12 @@ fn publish_hk_66() {
     pinned(
         "PublishOwner",
         "breaksPublishOwner",
-        "(((Publish::publishDecision signed) =? (Publish::publishAccept)) && (not ((((project signed holds) =? 1) && ((project signed live) =? 1)) && ((project signed owner) =? 1))))",
+        "(((Hub.Publish::publishDecision signed) =? (Hub.Publish::publishAccept)) && (not ((((project signed holds) =? 1) && ((project signed live) =? 1)) && ((project signed owner) =? 1))))",
         "publishOwnerHolds",
         "signed",
         "Classical.choice, Quot.sound, propext",
     );
-    let model = read("app/src/Publish.lex.tex");
+    let model = read("../hub/app/src/Hub/Publish.lex.tex");
     assert!(
         declaration(&model, "publishDecision").ends_with("  body: (if ((project signed holds) =? 1) then (if ((project signed live) =? 1) then (if ((project signed owner) =? 1) then (publishAccept) else (publishNotOwner)) else (publishRevoked)) else (publishForged))"),
         "publishDecision changed"
@@ -149,12 +149,12 @@ fn publish_hk_67() {
     pinned(
         "ClaimFirst",
         "breaksClaimFirst",
-        "(((Publish::claimDecision claim) =? (Publish::claimAccept)) && (not ((((project claim holds) =? 1) && ((project claim taken) =? 0)) && ((project claim listed) =? 0))))",
+        "(((Hub.Publish::claimDecision claim) =? (Hub.Publish::claimAccept)) && (not ((((project claim holds) =? 1) && ((project claim taken) =? 0)) && ((project claim listed) =? 0))))",
         "claimFirstHolds",
         "claim",
         "Classical.choice, Quot.sound, propext",
     );
-    let model = read("app/src/Publish.lex.tex");
+    let model = read("../hub/app/src/Hub/Publish.lex.tex");
     assert!(
         declaration(&model, "claimDecision").ends_with("  body: (if ((project claim holds) =? 1) then (if ((project claim taken) =? 0) then (if ((project claim listed) =? 0) then (claimAccept) else (claimReserved)) else (claimTaken)) else (publishForged))"),
         "claimDecision changed"

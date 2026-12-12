@@ -99,7 +99,7 @@ fn apex_hk_30() {
         );
     }
 
-    let printed = commands(&read("app/src/Site.lex.tex"));
+    let printed = commands(&read("../hub/app/src/Hub/Site.lex.tex"));
     assert!(
         printed
             .iter()
@@ -207,7 +207,7 @@ fn guide(site: &str) -> Vec<String> {
 /// `HK-33`: A tool that asks the apex for its bare name, curl holohub.io over http or https, gets a plain-text guide published as a static file and written from the home screen's model, every curl in it reaches a route the apex answers, and the home page prints that command
 #[test]
 fn apex_hk_33() {
-    let site = read("app/src/Site.lex.tex");
+    let site = read("../hub/app/src/Hub/Site.lex.tex");
     let home = site
         .split("name: screenHome,")
         .nth(1)

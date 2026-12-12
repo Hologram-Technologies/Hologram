@@ -16,7 +16,7 @@
 # file is built.
 #
 # The rows below are the hub kernel in `app/` (HK-01 to HK-10): each names one
-# theorem Lean proves in `app/src/Proofs/`.
+# theorem Lean proves in `hub/app/src/Hub/Proofs/`.
 # A capability starts with a row here; `just new-capability` writes the row,
 # its scenario and its failing test in the order `AGENTS.md` sets out.
 

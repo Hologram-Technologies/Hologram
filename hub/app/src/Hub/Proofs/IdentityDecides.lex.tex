@@ -1,0 +1,35 @@
+\begin{lexlean}{Hub.Proofs.IdentityDecides}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksIdentityDecides,
+  parameters: [pull : Hub.Kernel::Pull],
+  result: Bool,
+  body: ((((project pull minted) =? 1) && (not (Hub.Kernel::pullBlake3Holds pull))) && (not ((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityRefuse))))
+}
+
+theorem{
+  name: identityDecidesHolds,
+  parameters: [pull : Hub.Kernel::Pull],
+  statement: ((breaksIdentityDecides pull) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::identityDecision,
+      Hub.Kernel::identityMint,
+      Hub.Kernel::identityRefuse,
+      Hub.Kernel::identityServe,
+      Hub.Kernel::pullBlake3Holds,
+      Hub.Kernel::pullNameHolds,
+      Hub.Kernel::pullSizeHolds,
+      Hub.Kernel::sameDigest,
+      breaksIdentityDecides
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

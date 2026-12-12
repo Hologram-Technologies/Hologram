@@ -41,7 +41,7 @@ fn conj(parts: &[String]) -> String {
 }
 
 /// A containers word of the kernel is its rule table, rendered: every rule, the judge and every guarantee's proof in
-/// `app/src/HolospaceHub<Word>*.lex.tex` are exactly what `app/tools/specs/<word>.json` states, the proofs are a build
+/// `hub/app/src/Hub/HolospaceHub<Word>*.lex.tex` are exactly what `app/tools/specs/<word>.json` states, the proofs are a build
 /// entrypoint, and `tests/containers/kernel.mjs` (which holds `web/containers.mjs` to the same table on every request)
 /// runs on every change.
 fn word_is_its_table(word: &str, hk: &str) {
@@ -62,8 +62,8 @@ fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
         "{word} is {hk}"
     );
     let module = format!("Holospace{}", cap(word));
-    let model = read(&format!("app/src/{module}.lex.tex"));
-    let proofs = read(&format!("app/src/{module}Proofs.lex.tex"));
+    let model = read(&format!("../hub/app/src/Hub/{module}.lex.tex"));
+    let proofs = read(&format!("../hub/app/src/Hub/{module}Proofs.lex.tex"));
     let req = format!("{}Request", cap(word));
     let c = |q: &str, f: &str, v: &str| {
         format!("((project request {f}) =? ({q}{word}{}{}))", cap(f), cap(v))
@@ -108,7 +108,7 @@ fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
         model.contains(&format!("  name: {word}Judge,\n  parameters: [request : {req}],\n  result: Nat,\n  body: {judge}\n")),
         "{module}'s judge must take its rules in the table's order"
     );
-    let q = format!("{module}::");
+    let q = format!("Hub.{module}::");
     let fields = spec["fields"].as_array().unwrap();
     for prop in spec["properties"].as_array().unwrap() {
         let num = prop["id"].as_str().unwrap().trim_start_matches("INV-");
@@ -142,7 +142,7 @@ fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
         );
     }
     assert!(
-        read("app/lexlean.toml").contains(&format!("\"src/{module}Proofs.lex.tex\"")),
+        read("../hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
         "{module}'s proofs must be a build entrypoint"
     );
     runs_on_every_change(command);
@@ -1137,7 +1137,7 @@ fn containers_hk_114() {
         ],
     );
     assert!(
-        read("app/src/Kernel.lex.tex").contains("HolospaceHubClaim::hubClaimJudge"),
+        read("../hub/app/src/Hub/Kernel.lex.tex").contains("Hub.HolospaceHubClaim::hubClaimJudge"),
         "the kernel answers operation 10 with the hubClaim word itself"
     );
 }

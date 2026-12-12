@@ -10,7 +10,7 @@ ROOT = sys.argv[1]
 
 
 def body(module, name):
-    text = open(ROOT + "/app/src/Proofs/%s.lex.tex" % module, encoding="utf-8").read()
+    text = open(ROOT + "/../hub/app/src/Hub/Proofs/%s.lex.tex" % module, encoding="utf-8").read()
     m = re.search(r"\n  name: %s,\n.*?\n  body: (.*?)\n}\n" % name, text, re.S)
     return m.group(1)
 
@@ -40,13 +40,13 @@ CASES = [
      "(encodeVerdict (concur (byteNat value 1)"),
     ("HK-16", "Every filter the browse page offers maps to one query parameter and back, so a link carries the whole state",
      [("Query", "breaksQuery", "queryHolds", "facet")],
-     "(Site::screen (byteNat value 1))"),
+     "(Hub.Site::screen (byteNat value 1))"),
     ("HK-11", "Every header item and every link that stays in the hub opens a screen the kernel renders",
      [("Nav", "breaksNav", "navHolds", "item"), ("Links", "breaksLinks", "linksHold", "link")],
-     "(Site::screen (byteNat value 1))"),
+     "(Hub.Site::screen (byteNat value 1))"),
     ("HK-12", "A Hugging Face tool sees no HTTP error exactly when the kernel delivers, and every refusal reaches it as a 4xx or 5xx status with a named error code",
      [("Dialect", "breaksDialect", "dialectHolds", "answer"), ("Errors", "breaksErrors", "errorsHold", "answer")],
-     "(Site::screen (byteNat value 1))"),
+     "(Hub.Site::screen (byteNat value 1))"),
     ("HK-13", "The page says Verified only when at least one source delivered and none sent other bytes, and any source that sent other bytes makes the verdict a mismatch",
      [("Verdict", "breaksVerdict", "verdictHolds", "r0 r1 r2 r3")],
      "(encodeVerdict (verdict (byteNat value 1)"),
@@ -98,10 +98,10 @@ fn declaration<'a>(model: &'a str, name: &str) -> &'a str {
     &model[start..start + end]
 }
 
-/// The condition no input may meet, and the theorem in `app/src/Proofs/` that
+/// The condition no input may meet, and the theorem in `hub/app/src/Hub/Proofs/` that
 /// says none does, over every input, resting on exactly `axioms`.
 fn pinned(module: &str, breaks: &str, condition: &str, theorem: &str, arguments: &str, axioms: &str) {
-    let path = format!("app/src/Proofs/{module}.lex.tex");
+    let path = format!("../hub/app/src/Hub/Proofs/{module}.lex.tex");
     let model = read(&path);
     let found = declaration(&model, breaks);
     assert!(
@@ -118,9 +118,9 @@ fn pinned(module: &str, breaks: &str, condition: &str, theorem: &str, arguments:
             && holds.contains(&format!("axioms: [{axioms}]")),
         "{theorem} is proved by linear_arithmetic on exactly {axioms}:\n{holds}"
     );
-    let lexlean = read("app/lexlean.toml");
+    let lexlean = read("../hub/app/lexlean.toml");
     assert!(
-        lexlean.contains(&format!("\"src/Proofs/{module}.lex.tex\"")),
+        lexlean.contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
         "{path} must be a build entrypoint, or Lean never checks {theorem}"
     );
 }
@@ -130,7 +130,7 @@ fn pinned(module: &str, breaks: &str, condition: &str, theorem: &str, arguments:
 /// when `delivers` holds, and otherwise the same `04 00` whatever the sources
 /// hold; an accept request is answered by `accepts`.
 fn dispatch_decides_by(function: &str) {
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let dispatch = declaration(&model, "dispatch");
     assert!(
         dispatch.contains("then (plan (observeFacts value))")
@@ -160,7 +160,7 @@ fn dispatch_decides_by(function: &str) {
 
 
 def axioms(module):
-    text = open(ROOT + "/app/src/Proofs/%s.lex.tex" % module, encoding="utf-8").read()
+    text = open(ROOT + "/../hub/app/src/Hub/Proofs/%s.lex.tex" % module, encoding="utf-8").read()
     return re.search(r"axioms: \[(.*?)\]\n}", text).group(1)
 
 
@@ -179,7 +179,7 @@ for ident, statement, theorems, decider in CASES:
         extra = '    dispatch_decides_by("%s");\n' % decider
     else:
         extra = (
-            '    let model = read("app/src/Kernel.lex.tex");\n'
+            '    let model = read("../hub/app/src/Hub/Kernel.lex.tex");\n'
             '    assert!(\n'
             '        declaration(&model, "observeFacts").contains(\n'
             '            "revision := (revisionDecision (byteNat value 3) (byteNat value 4) (byteNat value 5) (prefixEqual value 24 64 (byteNat value 5)))"\n'
@@ -193,16 +193,16 @@ parts.append(r'''
 /// `HK-10`: Received bytes are delivered exactly when their digest and size equal the expected digest and size
 #[test]
 fn kernel_hk_10() {
-    let proofs = read("app/src/Proofs/Accepts.lex.tex");
+    let proofs = read("../hub/app/src/Hub/Proofs/Accepts.lex.tex");
     let decides = declaration(&proofs, "acceptsDecides");
     assert!(
         decides.contains(
-            "statement: (((Kernel::accepts check) = true) <-> (Kernel::Accepts check)),"
-        ) && decides.contains("parameters: [check : Kernel::Check],")
+            "statement: (((Hub.Kernel::accepts check) = true) <-> (Hub.Kernel::Accepts check)),"
+        ) && decides.contains("parameters: [check : Hub.Kernel::Check],")
             && decides.contains("axioms: [propext]"),
         "HK-10's statement changed: accepts must be true exactly when Accepts holds, for every check:\n{decides}"
     );
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let accepts = declaration(&model, "Accepts");
     assert!(
         accepts.contains("((SameDigest (project check expected) (project check observed)) /\\ ((project check expectedSize) = (project check observedSize)))"),
@@ -222,7 +222,7 @@ fn kernel_hk_10() {
 /// implementation in `app/tools/gen_kernel.py` computed.
 #[test]
 fn kernel_vectors_match_reference() {
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let vectors = read("app/tools/vectors.json");
     let mut count = 0;
     for pair in vectors.split("\"request\": \"").skip(1) {
@@ -256,15 +256,15 @@ feat = ["Feature: kernel", "",
         "  and an observed digest and size, it decides whether received bytes may be",
         "  delivered. Every claim below is a theorem Lean proves for every input.", ""]
 for ident, statement, theorems, _ in CASES:
-    feat += ["  @%s @build" % ident, "  Scenario: %s" % statement, "    Given the kernel model in app/src/Kernel.lex.tex"]
+    feat += ["  @%s @build" % ident, "  Scenario: %s" % statement, "    Given the kernel model in hub/app/src/Hub/Kernel.lex.tex"]
     for i, (module, breaks, theorem, _) in enumerate(theorems):
-        feat.append("    %s the Lean kernel checks %s in app/src/Proofs/%s.lex.tex during prismpm verify"
+        feat.append("    %s the Lean kernel checks %s in hub/app/src/Hub/Proofs/%s.lex.tex during prismpm verify"
                     % ("When" if i == 0 else "And", theorem, module))
     for i, (module, breaks, theorem, _) in enumerate(theorems):
         feat.append("    %s no input meets %s" % ("Then" if i == 0 else "And", breaks))
     feat.append("")
-feat += ["  @HK-10 @build", "  Scenario: %s" % HK10, "    Given the kernel model in app/src/Kernel.lex.tex",
-         "    When the Lean kernel checks acceptsDecides in app/src/Proofs/Accepts.lex.tex during prismpm verify",
+feat += ["  @HK-10 @build", "  Scenario: %s" % HK10, "    Given the kernel model in hub/app/src/Hub/Kernel.lex.tex",
+         "    When the Lean kernel checks acceptsDecides in hub/app/src/Hub/Proofs/Accepts.lex.tex during prismpm verify",
          "    Then accepts is true exactly when Accepts holds"]
 with open(ROOT + "/features/suites/kernel.feature", "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(feat) + "\n")
@@ -274,7 +274,7 @@ ids = open(ROOT + "/model/ids.toml", encoding="utf-8").read()
 for ident, statement, _, _ in CASES:
     ids = re.sub(r'(id = "%s"\nlevel = "build"\nsuite = "kernel"\nstatement = ")[^"]*(")' % ident,
                  lambda m: m.group(1) + statement + m.group(2), ids)
-ids = ids.replace("theorem Lean proves in `app/src/KernelProofs.lex.tex`.",
-                  "theorem Lean proves in `app/src/Proofs/`.")
+ids = ids.replace("theorem Lean proves in `hub/app/src/Hub/KernelProofs.lex.tex`.",
+                  "theorem Lean proves in `hub/app/src/Hub/Proofs/`.")
 with open(ROOT + "/model/ids.toml", "w", encoding="utf-8", newline="\n") as f:
     f.write(ids)

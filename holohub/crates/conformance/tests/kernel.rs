@@ -33,7 +33,7 @@ fn declaration<'a>(model: &'a str, name: &str) -> &'a str {
     &model[start..start + end]
 }
 
-/// The condition no input may meet, and the theorem in `app/src/Proofs/` that
+/// The condition no input may meet, and the theorem in `hub/app/src/Hub/Proofs/` that
 /// says none does, over every input, resting on exactly `axioms`.
 fn pinned(
     module: &str,
@@ -43,7 +43,7 @@ fn pinned(
     arguments: &str,
     axioms: &str,
 ) {
-    let path = format!("app/src/Proofs/{module}.lex.tex");
+    let path = format!("../hub/app/src/Hub/Proofs/{module}.lex.tex");
     let model = read(&path);
     let found = declaration(&model, breaks);
     assert!(
@@ -60,9 +60,9 @@ fn pinned(
             && holds.contains(&format!("axioms: [{axioms}]")),
         "{theorem} is proved by linear_arithmetic on exactly {axioms}:\n{holds}"
     );
-    let lexlean = read("app/lexlean.toml");
+    let lexlean = read("../hub/app/lexlean.toml");
     assert!(
-        lexlean.contains(&format!("\"src/Proofs/{module}.lex.tex\"")),
+        lexlean.contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
         "{path} must be a build entrypoint, or Lean never checks {theorem}"
     );
 }
@@ -72,7 +72,7 @@ fn pinned(
 /// when `delivers` holds, and otherwise the same `04 00` whatever the sources
 /// hold; an accept request is answered by `accepts`.
 fn dispatch_decides_by(function: &str) {
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let dispatch = declaration(&model, "dispatch");
     assert!(
         dispatch.contains("then (plan (observeFacts value))")
@@ -104,7 +104,7 @@ fn kernel_hk_01() {
     pinned(
         "Privacy",
         "breaksPrivacy",
-        "((((project facts repo) =? 1) || ((project facts repo) =? 2)) && ((not ((Kernel::answer facts) =? (Kernel::answerRepoNotFound))) || (Kernel::delivers facts)))",
+        "((((project facts repo) =? 1) || ((project facts repo) =? 2)) && ((not ((Hub.Kernel::answer facts) =? (Hub.Kernel::answerRepoNotFound))) || (Hub.Kernel::delivers facts)))",
         "privacyHolds",
         "facts",
         "Quot.sound, propext",
@@ -118,7 +118,7 @@ fn kernel_hk_02() {
     pinned(
         "Delivery",
         "breaksDelivery",
-        "((((Kernel::answer facts) =? (Kernel::answerRedirect)) || ((Kernel::answer facts) =? (Kernel::answerServe))) && (not ((((project facts repo) =? 0) && ((project facts revision) =? 1)) && (((project facts entry) =? 1) || ((project facts entry) =? 2)))))",
+        "((((Hub.Kernel::answer facts) =? (Hub.Kernel::answerRedirect)) || ((Hub.Kernel::answer facts) =? (Hub.Kernel::answerServe))) && (not ((((project facts repo) =? 0) && ((project facts revision) =? 1)) && (((project facts entry) =? 1) || ((project facts entry) =? 2)))))",
         "deliveryHolds",
         "facts",
         "Classical.choice, Quot.sound, propext",
@@ -132,7 +132,7 @@ fn kernel_hk_03() {
     pinned(
         "Runner",
         "breaksRunner",
-        "(((not ((project facts runner) =? 1)) && ((Kernel::answer facts) =? (Kernel::answerServe))) || (((project facts runner) =? 1) && ((Kernel::answer facts) =? (Kernel::answerRedirect))))",
+        "(((not ((project facts runner) =? 1)) && ((Hub.Kernel::answer facts) =? (Hub.Kernel::answerServe))) || (((project facts runner) =? 1) && ((Hub.Kernel::answer facts) =? (Hub.Kernel::answerRedirect))))",
         "runnerHolds",
         "facts",
         "Quot.sound, propext",
@@ -146,7 +146,7 @@ fn kernel_hk_04() {
     pinned(
         "Vetted",
         "breaksVetted",
-        "((not ((project facts runner) =? 1)) && ((((Kernel::select facts) =? 0) && (not ((project facts vetted0) =? 1))) || ((((Kernel::select facts) =? 1) && (not ((project facts vetted1) =? 1))) || ((((Kernel::select facts) =? 2) && (not ((project facts vetted2) =? 1))) || (((Kernel::select facts) =? 3) && (not ((project facts vetted3) =? 1)))))))",
+        "((not ((project facts runner) =? 1)) && ((((Hub.Kernel::select facts) =? 0) && (not ((project facts vetted0) =? 1))) || ((((Hub.Kernel::select facts) =? 1) && (not ((project facts vetted1) =? 1))) || ((((Hub.Kernel::select facts) =? 2) && (not ((project facts vetted2) =? 1))) || (((Hub.Kernel::select facts) =? 3) && (not ((project facts vetted3) =? 1)))))))",
         "vettedHolds",
         "facts",
         "Quot.sound, propext",
@@ -160,7 +160,7 @@ fn kernel_hk_05() {
     pinned(
         "Sourced",
         "breaksSourced",
-        "((Kernel::delivers facts) && ((Kernel::select facts) =? 4))",
+        "((Hub.Kernel::delivers facts) && ((Hub.Kernel::select facts) =? 4))",
         "sourcedHolds",
         "facts",
         "Quot.sound, propext",
@@ -168,7 +168,7 @@ fn kernel_hk_05() {
     pinned(
         "Sound",
         "breaksSound",
-        "((((Kernel::select facts) =? 0) && (not (((project facts holds0) =? 1) && ((project facts failed0) =? 0)))) || ((((Kernel::select facts) =? 1) && (not (((project facts holds1) =? 1) && ((project facts failed1) =? 0)))) || ((((Kernel::select facts) =? 2) && (not (((project facts holds2) =? 1) && ((project facts failed2) =? 0)))) || (((Kernel::select facts) =? 3) && (not (((project facts holds3) =? 1) && ((project facts failed3) =? 0)))))))",
+        "((((Hub.Kernel::select facts) =? 0) && (not (((project facts holds0) =? 1) && ((project facts failed0) =? 0)))) || ((((Hub.Kernel::select facts) =? 1) && (not (((project facts holds1) =? 1) && ((project facts failed1) =? 0)))) || ((((Hub.Kernel::select facts) =? 2) && (not (((project facts holds2) =? 1) && ((project facts failed2) =? 0)))) || (((Hub.Kernel::select facts) =? 3) && (not (((project facts holds3) =? 1) && ((project facts failed3) =? 0)))))))",
         "soundHolds",
         "facts",
         "Classical.choice, Quot.sound, propext",
@@ -182,7 +182,7 @@ fn kernel_hk_06() {
     pinned(
         "Pin",
         "breaksPin",
-        "(((0 <? (project facts pin)) && ((Kernel::select facts) <? 4)) && (not (((Kernel::select facts) + 1) =? (project facts pin))))",
+        "(((0 <? (project facts pin)) && ((Hub.Kernel::select facts) <? 4)) && (not (((Hub.Kernel::select facts) + 1) =? (project facts pin))))",
         "pinHolds",
         "facts",
         "Quot.sound, propext",
@@ -196,7 +196,7 @@ fn kernel_hk_07() {
     pinned(
         "Healthy",
         "breaksHealthy",
-        "((((project facts pin) =? 0) && ((Kernel::usable0 facts) || ((Kernel::usable1 facts) || ((Kernel::usable2 facts) || (Kernel::usable3 facts))))) && (((Kernel::select facts) =? 4) || ((((Kernel::select facts) =? 0) && (not ((project facts healthy0) =? 1))) || ((((Kernel::select facts) =? 1) && (not ((project facts healthy1) =? 1))) || ((((Kernel::select facts) =? 2) && (not ((project facts healthy2) =? 1))) || (((Kernel::select facts) =? 3) && (not ((project facts healthy3) =? 1))))))))",
+        "((((project facts pin) =? 0) && ((Hub.Kernel::usable0 facts) || ((Hub.Kernel::usable1 facts) || ((Hub.Kernel::usable2 facts) || (Hub.Kernel::usable3 facts))))) && (((Hub.Kernel::select facts) =? 4) || ((((Hub.Kernel::select facts) =? 0) && (not ((project facts healthy0) =? 1))) || ((((Hub.Kernel::select facts) =? 1) && (not ((project facts healthy1) =? 1))) || ((((Hub.Kernel::select facts) =? 2) && (not ((project facts healthy2) =? 1))) || (((Hub.Kernel::select facts) =? 3) && (not ((project facts healthy3) =? 1))))))))",
         "healthyHolds",
         "facts",
         "Classical.choice, Quot.sound, propext",
@@ -210,7 +210,7 @@ fn kernel_hk_08() {
     pinned(
         "Etag",
         "breaksEtag",
-        "((Kernel::delivers facts) && (not ((((project facts entry) =? 1) && ((Kernel::etagKind facts) =? 1)) || (((project facts entry) =? 2) && ((Kernel::etagKind facts) =? 2)))))",
+        "((Hub.Kernel::delivers facts) && (not ((((project facts entry) =? 1) && ((Hub.Kernel::etagKind facts) =? 1)) || (((project facts entry) =? 2) && ((Hub.Kernel::etagKind facts) =? 2)))))",
         "etagHolds",
         "facts",
         "Classical.choice, Quot.sound, propext",
@@ -224,12 +224,12 @@ fn kernel_hk_09() {
     pinned(
         "Revision",
         "breaksRevision",
-        "((((kind =? 1) && ((length <? 7) || (40 <? length))) || ((kind =? 1) && (not (matched =? 1)))) && ((Kernel::revisionDecision kind refFound length matched) =? 1))",
+        "((((kind =? 1) && ((length <? 7) || (40 <? length))) || ((kind =? 1) && (not (matched =? 1)))) && ((Hub.Kernel::revisionDecision kind refFound length matched) =? 1))",
         "revisionHolds",
         "kind refFound length matched",
         "Quot.sound, propext",
     );
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     assert!(
         declaration(&model, "observeFacts").contains(
             "revision := (revisionDecision (byteNat value 3) (byteNat value 4) (byteNat value 5) (prefixEqual value 24 64 (byteNat value 5)))"
@@ -244,7 +244,7 @@ fn kernel_hk_17() {
     pinned(
         "Concur",
         "breaksConcur",
-        "(((((Kernel::concur ours theirs same) =? 1) && (((ours =? 1) && (theirs =? 1)) && (not (same =? 1)))) || (((Kernel::concur ours theirs same) =? 1) && (not ((ours =? 1) && (theirs =? 1))))) || ((((Kernel::concur ours theirs same) =? 2) && (((ours =? 1) && (theirs =? 1)) || ((not (ours =? 1)) && (not (theirs =? 1))))) || (((Kernel::concur ours theirs same) =? 0) && ((ours =? 1) || (theirs =? 1)))))",
+        "(((((Hub.Kernel::concur ours theirs same) =? 1) && (((ours =? 1) && (theirs =? 1)) && (not (same =? 1)))) || (((Hub.Kernel::concur ours theirs same) =? 1) && (not ((ours =? 1) && (theirs =? 1))))) || ((((Hub.Kernel::concur ours theirs same) =? 2) && (((ours =? 1) && (theirs =? 1)) || ((not (ours =? 1)) && (not (theirs =? 1))))) || (((Hub.Kernel::concur ours theirs same) =? 0) && ((ours =? 1) || (theirs =? 1)))))",
         "concurHolds",
         "ours theirs same",
         "Classical.choice, Quot.sound, propext",
@@ -258,12 +258,12 @@ fn kernel_hk_16() {
     pinned(
         "Query",
         "breaksQuery",
-        "((facet <? (Site::facetCount)) && ((not ((Site::facetParam facet) <? (Site::paramCount))) || (((not (facet =? 0)) && ((Site::facetParam facet) =? 6)) || (((not (facet =? 1)) && ((Site::facetParam facet) =? 11)) || (((not (facet =? 2)) && ((Site::facetParam facet) =? 10)) || (((not (facet =? 3)) && ((Site::facetParam facet) =? 8)) || (((not (facet =? 4)) && ((Site::facetParam facet) =? 7)) || (((not (facet =? 5)) && ((Site::facetParam facet) =? 9)) || (((not (facet =? 6)) && ((Site::facetParam facet) =? 0)) || (((not (facet =? 7)) && ((Site::facetParam facet) =? 3)) || (((not (facet =? 8)) && ((Site::facetParam facet) =? 2)) || (((not (facet =? 9)) && ((Site::facetParam facet) =? 1)) || (((not (facet =? 10)) && ((Site::facetParam facet) =? 4)) || ((not (facet =? 11)) && ((Site::facetParam facet) =? 5)))))))))))))))",
+        "((facet <? (Hub.Site::facetCount)) && ((not ((Hub.Site::facetParam facet) <? (Hub.Site::paramCount))) || (((not (facet =? 0)) && ((Hub.Site::facetParam facet) =? 6)) || (((not (facet =? 1)) && ((Hub.Site::facetParam facet) =? 11)) || (((not (facet =? 2)) && ((Hub.Site::facetParam facet) =? 10)) || (((not (facet =? 3)) && ((Hub.Site::facetParam facet) =? 8)) || (((not (facet =? 4)) && ((Hub.Site::facetParam facet) =? 7)) || (((not (facet =? 5)) && ((Hub.Site::facetParam facet) =? 9)) || (((not (facet =? 6)) && ((Hub.Site::facetParam facet) =? 0)) || (((not (facet =? 7)) && ((Hub.Site::facetParam facet) =? 3)) || (((not (facet =? 8)) && ((Hub.Site::facetParam facet) =? 2)) || (((not (facet =? 9)) && ((Hub.Site::facetParam facet) =? 1)) || (((not (facet =? 10)) && ((Hub.Site::facetParam facet) =? 4)) || ((not (facet =? 11)) && ((Hub.Site::facetParam facet) =? 5)))))))))))))))",
         "queryHolds",
         "facet",
         "Quot.sound, propext",
     );
-    dispatch_decides_by("(Site::screen (byteNat value 1))");
+    dispatch_decides_by("(Hub.Site::screen (byteNat value 1))");
 }
 
 /// `HK-11`: Every header item and every link that stays in the hub opens a screen the kernel renders
@@ -272,7 +272,7 @@ fn kernel_hk_11() {
     pinned(
         "Nav",
         "breaksNav",
-        "(((item <? (Site::navCount)) && (Site::navInternal item)) && (not (Site::hasScreen (Site::navRoute item))))",
+        "(((item <? (Hub.Site::navCount)) && (Hub.Site::navInternal item)) && (not (Hub.Site::hasScreen (Hub.Site::navRoute item))))",
         "navHolds",
         "item",
         "Quot.sound, propext",
@@ -280,12 +280,12 @@ fn kernel_hk_11() {
     pinned(
         "Links",
         "breaksLinks",
-        "((link <? (Site::linkCount)) && (not (Site::hasScreen (Site::linkRoute link))))",
+        "((link <? (Hub.Site::linkCount)) && (not (Hub.Site::hasScreen (Hub.Site::linkRoute link))))",
         "linksHold",
         "link",
         "Quot.sound, propext",
     );
-    dispatch_decides_by("(Site::screen (byteNat value 1))");
+    dispatch_decides_by("(Hub.Site::screen (byteNat value 1))");
 }
 
 /// `HK-12`: A Hugging Face tool sees no HTTP error exactly when the kernel delivers, and every refusal reaches it as a 4xx or 5xx status with a named error code, except the refusal of a client with no token, which carries exactly the headers Hugging Face sends it
@@ -294,7 +294,7 @@ fn kernel_hk_12() {
     pinned(
         "Dialect",
         "breaksDialect",
-        "((((Site::hfStatus answer) <? 400) && (not (((answer =? 1) || (answer =? 2)) || (answer =? 20)))) || ((((answer =? 1) || (answer =? 2)) || (answer =? 20)) && (not ((Site::hfStatus answer) <? 400))))",
+        "((((Hub.Site::hfStatus answer) <? 400) && (not (((answer =? 1) || (answer =? 2)) || (answer =? 20)))) || ((((answer =? 1) || (answer =? 2)) || (answer =? 20)) && (not ((Hub.Site::hfStatus answer) <? 400))))",
         "dialectHolds",
         "answer",
         "Quot.sound, propext",
@@ -302,12 +302,12 @@ fn kernel_hk_12() {
     pinned(
         "Errors",
         "breaksErrors",
-        "((not (((answer =? 1) || (answer =? 2)) || (answer =? 20))) && ((((Site::hfStatus answer) <? 400) || (599 <? (Site::hfStatus answer))) || (((Site::hfCode answer) =? 0) && (not (answer =? 18)))))",
+        "((not (((answer =? 1) || (answer =? 2)) || (answer =? 20))) && ((((Hub.Site::hfStatus answer) <? 400) || (599 <? (Hub.Site::hfStatus answer))) || (((Hub.Site::hfCode answer) =? 0) && (not (answer =? 18)))))",
         "errorsHold",
         "answer",
         "Quot.sound, propext",
     );
-    dispatch_decides_by("(Site::screen (byteNat value 1))");
+    dispatch_decides_by("(Hub.Site::screen (byteNat value 1))");
 }
 
 /// `HK-13`: The page says Verified only when at least one source delivered and none sent other bytes, and any source that sent other bytes makes the verdict a mismatch
@@ -316,7 +316,7 @@ fn kernel_hk_13() {
     pinned(
         "Verdict",
         "breaksVerdict",
-        "((((Kernel::verdict r0 r1 r2 r3) =? 1) && ((((r0 =? 21) || (r1 =? 21)) || ((r2 =? 21) || (r3 =? 21))) || (not (((r0 =? 20) || (r1 =? 20)) || ((r2 =? 20) || (r3 =? 20)))))) || ((((r0 =? 21) || (r1 =? 21)) || ((r2 =? 21) || (r3 =? 21))) && (not (((Kernel::verdict r0 r1 r2 r3) =? 2) || ((Kernel::verdict r0 r1 r2 r3) =? 0)))))",
+        "((((Hub.Kernel::verdict r0 r1 r2 r3) =? 1) && ((((r0 =? 21) || (r1 =? 21)) || ((r2 =? 21) || (r3 =? 21))) || (not (((r0 =? 20) || (r1 =? 20)) || ((r2 =? 20) || (r3 =? 20)))))) || ((((r0 =? 21) || (r1 =? 21)) || ((r2 =? 21) || (r3 =? 21))) && (not (((Hub.Kernel::verdict r0 r1 r2 r3) =? 2) || ((Hub.Kernel::verdict r0 r1 r2 r3) =? 0)))))",
         "verdictHolds",
         "r0 r1 r2 r3",
         "Quot.sound, propext",
@@ -330,7 +330,7 @@ fn kernel_hk_15() {
     pinned(
         "Complete",
         "breaksComplete",
-        "((((Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 1) && (not (Kernel::recordHolds revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated))) || ((((Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 2) && (not (passthrough =? 1))) || ((((Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 3) && (passthrough =? 1)) || (not ((((Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 1) || ((Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 2)) || ((Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 3))))))",
+        "((((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 1) && (not (Hub.Kernel::recordHolds revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated))) || ((((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 2) && (not (passthrough =? 1))) || ((((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 3) && (passthrough =? 1)) || (not ((((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 1) || ((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 2)) || ((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? 3))))))",
         "completeHolds",
         "revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough",
         "Classical.choice, Quot.sound, propext",
@@ -344,7 +344,7 @@ fn kernel_hk_14() {
     pinned(
         "Trust",
         "breaksTrust",
-        "((((((Kernel::trust present chain time log signature identity subject predicate kind owner) =? 1) || ((Kernel::trust present chain time log signature identity subject predicate kind owner) =? 2)) && (not ((present =? 1) && ((chain =? 1) && ((time =? 1) && ((log =? 1) && ((signature =? 1) && ((identity =? 1) && ((subject =? 1) && (predicate =? 1)))))))))) || (((Kernel::trust present chain time log signature identity subject predicate kind owner) =? 2) && (not ((kind =? 2) && (owner =? 1))))) || ((kind =? 1) && ((Kernel::trust present chain time log signature identity subject predicate kind owner) =? 2)))",
+        "((((((Hub.Kernel::trust present chain time log signature identity subject predicate kind owner) =? 1) || ((Hub.Kernel::trust present chain time log signature identity subject predicate kind owner) =? 2)) && (not ((present =? 1) && ((chain =? 1) && ((time =? 1) && ((log =? 1) && ((signature =? 1) && ((identity =? 1) && ((subject =? 1) && (predicate =? 1)))))))))) || (((Hub.Kernel::trust present chain time log signature identity subject predicate kind owner) =? 2) && (not ((kind =? 2) && (owner =? 1))))) || ((kind =? 1) && ((Hub.Kernel::trust present chain time log signature identity subject predicate kind owner) =? 2)))",
         "trustHolds",
         "present chain time log signature identity subject predicate kind owner",
         "Classical.choice, Quot.sound, propext",
@@ -358,7 +358,7 @@ fn kernel_hk_19() {
     pinned(
         "Addressed",
         "breaksAddressed",
-        "((((Kernel::select facts) =? 0) && ((not ((project facts vetted0) =? 1)) && (not ((project facts addressed) =? 1)))) || ((((Kernel::select facts) =? 1) && ((not ((project facts vetted1) =? 1)) && (not ((project facts addressed) =? 1)))) || ((((Kernel::select facts) =? 2) && ((not ((project facts vetted2) =? 1)) && (not ((project facts addressed) =? 1)))) || (((Kernel::select facts) =? 3) && ((not ((project facts vetted3) =? 1)) && (not ((project facts addressed) =? 1)))))))",
+        "((((Hub.Kernel::select facts) =? 0) && ((not ((project facts vetted0) =? 1)) && (not ((project facts addressed) =? 1)))) || ((((Hub.Kernel::select facts) =? 1) && ((not ((project facts vetted1) =? 1)) && (not ((project facts addressed) =? 1)))) || ((((Hub.Kernel::select facts) =? 2) && ((not ((project facts vetted2) =? 1)) && (not ((project facts addressed) =? 1)))) || (((Hub.Kernel::select facts) =? 3) && ((not ((project facts vetted3) =? 1)) && (not ((project facts addressed) =? 1)))))))",
         "addressedHolds",
         "facts",
         "Quot.sound, propext",
@@ -372,7 +372,7 @@ fn kernel_hk_22() {
     pinned(
         "Servable",
         "breaksServable",
-        "((((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds0) =? 1) && ((project facts failed0) =? 0))) && (not (Kernel::eligible0 facts))) || ((((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds1) =? 1) && ((project facts failed1) =? 0))) && (not (Kernel::eligible1 facts))) || ((((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds2) =? 1) && ((project facts failed2) =? 0))) && (not (Kernel::eligible2 facts))) || (((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds3) =? 1) && ((project facts failed3) =? 0))) && (not (Kernel::eligible3 facts))))))",
+        "((((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds0) =? 1) && ((project facts failed0) =? 0))) && (not (Hub.Kernel::eligible0 facts))) || ((((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds1) =? 1) && ((project facts failed1) =? 0))) && (not (Hub.Kernel::eligible1 facts))) || ((((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds2) =? 1) && ((project facts failed2) =? 0))) && (not (Hub.Kernel::eligible2 facts))) || (((((project facts runner) =? 1) && ((project facts addressed) =? 1)) && (((project facts holds3) =? 1) && ((project facts failed3) =? 0))) && (not (Hub.Kernel::eligible3 facts))))))",
         "servableHolds",
         "facts",
         "Classical.choice, Quot.sound, propext",
@@ -383,16 +383,16 @@ fn kernel_hk_22() {
 /// `HK-10`: Received bytes are delivered exactly when their digest and size equal the expected digest and size
 #[test]
 fn kernel_hk_10() {
-    let proofs = read("app/src/Proofs/Accepts.lex.tex");
+    let proofs = read("../hub/app/src/Hub/Proofs/Accepts.lex.tex");
     let decides = declaration(&proofs, "acceptsDecides");
     assert!(
         decides.contains(
-            "statement: (((Kernel::accepts check) = true) <-> (Kernel::Accepts check)),"
-        ) && decides.contains("parameters: [check : Kernel::Check],")
+            "statement: (((Hub.Kernel::accepts check) = true) <-> (Hub.Kernel::Accepts check)),"
+        ) && decides.contains("parameters: [check : Hub.Kernel::Check],")
             && decides.contains("axioms: [propext]"),
         "HK-10's statement changed: accepts must be true exactly when Accepts holds, for every check:\n{decides}"
     );
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let accepts = declaration(&model, "Accepts");
     assert!(
         accepts.contains("((SameDigest (project check expected) (project check observed)) /\\ ((project check expectedSize) = (project check observedSize)))"),
@@ -412,7 +412,7 @@ fn kernel_hk_10() {
 /// implementation in `app/tools/gen_kernel.py` computed.
 #[test]
 fn kernel_vectors_match_reference() {
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let vectors = read("app/tools/vectors.json");
     let mut count = 0;
     for pair in vectors.split("\"request\": \"").skip(1) {
@@ -441,16 +441,16 @@ fn kernel_vectors_match_reference() {
 /// received bytes, and falls back to another source only while one is left.
 /// The four theorems below are about this function, so its body is fixed here.
 fn piece_decision_is_fixed() {
-    let model = read("app/src/Pieces.lex.tex");
+    let model = read("../hub/app/src/Hub/Pieces.lex.tex");
     let decision = declaration(&model, "pieceDecision");
     assert!(
         decision.ends_with("  body: (if (tableHolds piece) then (if (cacheHolds piece) then (answerReuse) else (if (bytesHold piece) then (answerDeliver) else (fallback piece))) else (fallback piece))"),
         "pieceDecision changed:
 {decision}"
     );
-    let lexlean = read("app/lexlean.toml");
+    let lexlean = read("../hub/app/lexlean.toml");
     assert!(
-        lexlean.contains("\"src/Proofs/PieceVerified.lex.tex\""),
+        lexlean.contains("\"src/Hub/Proofs/PieceVerified.lex.tex\""),
         "the piece proofs must be build entrypoints"
     );
 }
@@ -461,7 +461,7 @@ fn kernel_hk_39() {
     pinned(
         "PieceVerified",
         "breaksPieceVerified",
-        "(((Pieces::pieceDecision piece) =? (Pieces::answerDeliver)) && (not ((Pieces::tableHolds piece) && (Pieces::bytesHold piece))))",
+        "(((Hub.Pieces::pieceDecision piece) =? (Hub.Pieces::answerDeliver)) && (not ((Hub.Pieces::tableHolds piece) && (Hub.Pieces::bytesHold piece))))",
         "pieceVerifiedHolds",
         "piece",
         "Classical.choice, Quot.sound, propext",
@@ -475,7 +475,7 @@ fn kernel_hk_40() {
     pinned(
         "PieceCached",
         "breaksPieceCached",
-        "(((Pieces::pieceDecision piece) =? (Pieces::answerReuse)) && (not ((Pieces::tableHolds piece) && (Pieces::cacheHolds piece))))",
+        "(((Hub.Pieces::pieceDecision piece) =? (Hub.Pieces::answerReuse)) && (not ((Hub.Pieces::tableHolds piece) && (Hub.Pieces::cacheHolds piece))))",
         "pieceCachedHolds",
         "piece",
         "Classical.choice, Quot.sound, propext",
@@ -489,7 +489,7 @@ fn kernel_hk_41() {
     pinned(
         "PieceReused",
         "breaksPieceReused",
-        "(((Pieces::tableHolds piece) && (Pieces::cacheHolds piece)) && (not ((Pieces::pieceDecision piece) =? (Pieces::answerReuse))))",
+        "(((Hub.Pieces::tableHolds piece) && (Hub.Pieces::cacheHolds piece)) && (not ((Hub.Pieces::pieceDecision piece) =? (Hub.Pieces::answerReuse))))",
         "pieceReusedHolds",
         "piece",
         "Classical.choice, Quot.sound, propext",
@@ -503,7 +503,7 @@ fn kernel_hk_42() {
     pinned(
         "PiecePersists",
         "breaksPiecePersists",
-        "((((Pieces::pieceDecision piece) =? (Pieces::answerRefuse)) && (0 <? (project piece sourcesLeft))) || (((Pieces::pieceDecision piece) =? (Pieces::answerRetry)) && ((project piece sourcesLeft) =? 0)))",
+        "((((Hub.Pieces::pieceDecision piece) =? (Hub.Pieces::answerRefuse)) && (0 <? (project piece sourcesLeft))) || (((Hub.Pieces::pieceDecision piece) =? (Hub.Pieces::answerRetry)) && ((project piece sourcesLeft) =? 0)))",
         "piecePersistsHolds",
         "piece",
         "Quot.sound, propext",
@@ -517,7 +517,7 @@ fn kernel_hk_42() {
 /// for it. The five theorems below are about this function, so its body is
 /// fixed here.
 fn identity_decision_is_fixed() {
-    let model = read("app/src/Kernel.lex.tex");
+    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
     let decision = declaration(&model, "identityDecision");
     assert!(
         decision.ends_with("  body: (if ((project pull minted) =? 1) then (if ((pullBlake3Holds pull) && ((pullSizeHolds pull) && ((project pull tensorsHold) =? 1))) then (identityServe) else (identityRefuse)) else (if ((pullNameHolds pull) && ((pullSizeHolds pull) && ((project pull tensorsHold) =? 1))) then (identityMint) else (identityRefuse)))"),
@@ -540,7 +540,7 @@ fn kernel_hk_45() {
     pinned(
         "IdentityVerified",
         "breaksIdentityVerified",
-        "((((Kernel::identityDecision pull) =? (Kernel::identityServe)) || ((Kernel::identityDecision pull) =? (Kernel::identityMint))) && (not ((Kernel::pullSizeHolds pull) && (((project pull tensorsHold) =? 1) && ((((project pull minted) =? 1) && (Kernel::pullBlake3Holds pull)) || ((not ((project pull minted) =? 1)) && (Kernel::pullNameHolds pull)))))))",
+        "((((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityServe)) || ((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityMint))) && (not ((Hub.Kernel::pullSizeHolds pull) && (((project pull tensorsHold) =? 1) && ((((project pull minted) =? 1) && (Hub.Kernel::pullBlake3Holds pull)) || ((not ((project pull minted) =? 1)) && (Hub.Kernel::pullNameHolds pull)))))))",
         "identityVerifiedHolds",
         "pull",
         "Classical.choice, Quot.sound, propext",
@@ -554,7 +554,7 @@ fn kernel_hk_46() {
     pinned(
         "IdentityDecides",
         "breaksIdentityDecides",
-        "((((project pull minted) =? 1) && (not (Kernel::pullBlake3Holds pull))) && (not ((Kernel::identityDecision pull) =? (Kernel::identityRefuse))))",
+        "((((project pull minted) =? 1) && (not (Hub.Kernel::pullBlake3Holds pull))) && (not ((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityRefuse))))",
         "identityDecidesHolds",
         "pull",
         "Classical.choice, Quot.sound, propext",
@@ -568,7 +568,7 @@ fn kernel_hk_47() {
     pinned(
         "IdentityMintOnce",
         "breaksIdentityMintOnce",
-        "(((Kernel::identityDecision pull) =? (Kernel::identityMint)) && ((project pull minted) =? 1))",
+        "(((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityMint)) && ((project pull minted) =? 1))",
         "identityMintOnceHolds",
         "pull",
         "Quot.sound, propext",
@@ -582,7 +582,7 @@ fn kernel_hk_48() {
     pinned(
         "IdentityAxis",
         "breaksIdentityAxis",
-        "(((Kernel::identityDecision pull) =? (Kernel::identityServe)) && (not ((project pull axis) =? 1)))",
+        "(((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityServe)) && (not ((project pull axis) =? 1)))",
         "identityAxisHolds",
         "pull",
         "Quot.sound, propext",
@@ -596,7 +596,7 @@ fn kernel_hk_49() {
     pinned(
         "IdentityTensors",
         "breaksIdentityTensors",
-        "((((Kernel::identityDecision pull) =? (Kernel::identityServe)) || ((Kernel::identityDecision pull) =? (Kernel::identityMint))) && (not ((project pull tensorsHold) =? 1)))",
+        "((((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityServe)) || ((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityMint))) && (not ((project pull tensorsHold) =? 1)))",
         "identityTensorsHolds",
         "pull",
         "Quot.sound, propext",
@@ -611,7 +611,7 @@ fn kernel_hk_59() {
     pinned(
         "StreamFinal",
         "breaksStreamFinal",
-        "((((Stream::releaseDecision release) =? (Stream::answerSend)) && ((project release final) =? 1)) && (not ((project release accepted) =? 1)))",
+        "((((Hub.Stream::releaseDecision release) =? (Hub.Stream::answerSend)) && ((project release final) =? 1)) && (not ((project release accepted) =? 1)))",
         "streamFinalHolds",
         "release",
         "Quot.sound, propext",
@@ -619,12 +619,12 @@ fn kernel_hk_59() {
     pinned(
         "StreamResume",
         "breaksStreamResume",
-        "(((Stream::resumeDecision resume) =? (Stream::answerResume)) && (not ((project resume sentEarly) =? 0)))",
+        "(((Hub.Stream::resumeDecision resume) =? (Hub.Stream::answerResume)) && (not ((project resume sentEarly) =? 0)))",
         "streamResumeHolds",
         "resume",
         "Quot.sound, propext",
     );
-    let model = read("app/src/Stream.lex.tex");
+    let model = read("../hub/app/src/Hub/Stream.lex.tex");
     assert!(
         declaration(&model, "releaseDecision").ends_with("  body: (if ((project release final) =? 1) then (if ((project release accepted) =? 1) then (answerSend) else (answerCut)) else (answerSend))"),
         "releaseDecision changed"

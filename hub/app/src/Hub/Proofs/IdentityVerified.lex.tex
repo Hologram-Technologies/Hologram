@@ -1,0 +1,35 @@
+\begin{lexlean}{Hub.Proofs.IdentityVerified}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksIdentityVerified,
+  parameters: [pull : Hub.Kernel::Pull],
+  result: Bool,
+  body: ((((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityServe)) || ((Hub.Kernel::identityDecision pull) =? (Hub.Kernel::identityMint))) && (not ((Hub.Kernel::pullSizeHolds pull) && (((project pull tensorsHold) =? 1) && ((((project pull minted) =? 1) && (Hub.Kernel::pullBlake3Holds pull)) || ((not ((project pull minted) =? 1)) && (Hub.Kernel::pullNameHolds pull)))))))
+}
+
+theorem{
+  name: identityVerifiedHolds,
+  parameters: [pull : Hub.Kernel::Pull],
+  statement: ((breaksIdentityVerified pull) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::identityDecision,
+      Hub.Kernel::identityMint,
+      Hub.Kernel::identityRefuse,
+      Hub.Kernel::identityServe,
+      Hub.Kernel::pullBlake3Holds,
+      Hub.Kernel::pullNameHolds,
+      Hub.Kernel::pullSizeHolds,
+      Hub.Kernel::sameDigest,
+      breaksIdentityVerified
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

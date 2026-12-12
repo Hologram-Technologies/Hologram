@@ -1,4 +1,4 @@
-"""Writes app/src/Kernel.lex.tex and app/src/KernelProofs.lex.tex.
+"""Writes Hub/Kernel.lex.tex, Hub/Site.lex.tex and Hub/Proofs/*.lex.tex in Hologram's one hub project (hub_names.py).
 
 The kernel is easier to read and change as this table-driven generator than as
 two thousand lines of LexLean; the generated modules are the authority, and
@@ -20,9 +20,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import gen_site  # noqa: E402
+import hub_names  # noqa: E402
 import site_spec  # noqa: E402
-SRC = os.path.join(HERE, "..", "src")
-PREFIX = "HologramHubKernel"
+PREFIX = hub_names.PREFIX
 
 # Request layout, operation 1 (resolve), exactly 105 bytes:
 #   0 op=1 | 1 runner (0 edge, 1 local) | 2 repo state | 3 revision kind
@@ -798,8 +798,8 @@ def kernel_module():
         'cargoDescription := "Decides how a model hub answers one file request and whether received bytes may be delivered.", '
         'cargoRepository := "https://github.com/Hologram-Technologies/hub", '
         'cargoHomepage := "https://github.com/Hologram-Technologies/hub", '
-        'libraryRoots := (cons "%s.Kernel.dispatch" (nil String)), acceptanceVectors := %s, '
-        'entryRoot := "%s.Kernel.dispatch", coreContract := "hologram:guest/core-wasm@1", '
+        'libraryRoots := (cons "%s.Hub.Kernel.dispatch" (nil String)), acceptanceVectors := %s, '
+        'entryRoot := "%s.Hub.Kernel.dispatch", coreContract := "hologram:guest/core-wasm@1", '
         'requestMaximum := (149 : UInt32), responseMaximum := (%d : UInt32), guestAllocationMaximum := (256 : UInt32), '
         'capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), '
         'view := (record %sTextView {title := "Hub kernel", heading := "Hub kernel", inputLabel := "Request facts", '
@@ -1060,10 +1060,10 @@ def proof_modules():
 
 
 def main():
-    with open(os.path.join(SRC, "Site.lex.tex"), "w", newline="\n") as f:
-        f.write(gen_site.site_module(HEAD))
-    with open(os.path.join(SRC, "Kernel.lex.tex"), "w", newline="\n") as f:
-        f.write(kernel_module())
+    modules = proof_modules()
+    texts = [gen_site.site_module(HEAD), kernel_module()] + list(modules.values())
+    for text in texts:
+        hub_names.emit(text, texts)
     # What the apex answers a bare `curl holohub.io` with (HK-33), written from the same model as the home
     # screen so the page and the file cannot say different things.
     with open(os.path.join(HERE, "..", "..", "web", "agent.txt"), "w", newline="\n") as f:
@@ -1073,19 +1073,11 @@ def main():
     with open(os.path.join(HERE, "..", "..", "deploy", "publish", "policy.json"), "w", newline="\n") as f:
         json.dump(site_spec.SCREENS["model"]["trust"]["policy"], f, indent=1, sort_keys=True)
         f.write("\n")
-    stale =os.path.join(SRC, "KernelProofs.lex.tex")
-    if os.path.exists(stale):
-        os.remove(stale)
-    os.makedirs(os.path.join(SRC, "Proofs"), exist_ok=True)
-    modules = proof_modules()
-    for name, text in modules.items():
-        with open(os.path.join(SRC, "Proofs", name + ".lex.tex"), "w", newline="\n") as f:
-            f.write(text)
     # LexLean requires the entrypoints unique and sorted (LLC0101).
     print("entrypoints = [%s]" % ", ".join(sorted(
-        ['"src/Kernel.lex.tex"', '"src/Site.lex.tex"']
-        + ['"src/Proofs/%s.lex.tex"' % n for n in list(modules) + HAND_WRITTEN]
-        + ['"src/%sProofs.lex.tex"' % n for n in CONTAINERS_WORDS + COMPUTE_WORDS + COUNT_WORDS + INDEX_WORDS])))
+        ['"src/Hub/Kernel.lex.tex"', '"src/Hub/Site.lex.tex"']
+        + ['"src/Hub/Proofs/%s.lex.tex"' % n for n in list(modules) + HAND_WRITTEN]
+        + ['"src/Hub/%sProofs.lex.tex"' % n for n in CONTAINERS_WORDS + COMPUTE_WORDS + COUNT_WORDS + INDEX_WORDS])))
     with open(os.path.join(HERE, "vectors.json"), "w", newline="\n") as f:
         json.dump([{"request": r.hex(), "response": e.hex()} for r, e in zip(VECTORS, EXPECTED)], f, indent=1)
         f.write("\n")

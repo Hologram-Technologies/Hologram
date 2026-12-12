@@ -86,7 +86,7 @@ fn buckets_hk_28() {
     );
 
     // The example the kernel serves is the SHA-256 of a Space manifest this repository carries.
-    let site = read("app/src/Site.lex.tex");
+    let site = read("../hub/app/src/Hub/Site.lex.tex");
     let marker = "\\\"example\\\":\\\"sha256:";
     let at = site
         .find(marker)
