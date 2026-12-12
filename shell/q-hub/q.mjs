@@ -12,10 +12,10 @@
 // Nothing here talks to a server. The kernel runs in this tab; the words never leave it.
 import { loadArchive, parseArchiveAsync } from "../vendor/prism-code/src/index.mjs";
 import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
-import { createPrism, signAction, verifyAction } from "../frame/source/identity/prism-id.mjs";
+import { verifyAction } from "../frame/source/identity/prism-id.mjs";
 import { Voice } from "./q-voice.mjs";
 import { mountOrb } from "../q/orb.mjs";
-import { runOffer, payRun, showIn } from "./q-wallet.mjs";
+import { runOffer, payRun, showIn, identity, sign, budget } from "./q-wallet.mjs";
 
 const AUDIENCE = "holohub.io";
 const LEVELS = ["Off", "Read", "Write", "Own"]; // only window.q's answer to an agent; the panel shows the kernel's own names
@@ -76,7 +76,7 @@ async function view(started = false) {
   const p = page();
   const s = await prismId();
   const g = await grantOf("person");
-  const left = Math.max(0, g.limit - (await spentToday()));
+  const { left } = await budget();
   const { out } = await dispatch(`3 ${p.kind} ${g.level} ${s && g.signed ? 1 : 0} ${left} ${started ? 1 : 0}\n`);
   const v = { chips: [] };
   for (const line of out.split("\n")) {
@@ -89,16 +89,16 @@ async function view(started = false) {
 }
 
 // ---------------------------------------------------------------- Prism ID: the one way in
+// The device's one Prism ID lives in the wallet frame, on the accounts origin; Q keeps no key. The frame makes it on
+// its first visit, so "signing in" is opening the frame. Where a site has no wallet, Q has no Prism ID to act for.
 let session = null;
 async function prismId() {
-  if (session) return session;
-  session = (await get("session")) ?? null;
+  session ??= await identity();
   return session;
 }
 async function signIn() {
-  session = await createPrism({ deviceClass: "browser", protection: "software" });
-  await put("session", session);
-  return session;
+  session = null;
+  return prismId();
 }
 /** The person's standing grant for Q, read only if their Prism ID signed it. A page cannot set it: unsigned is Off. */
 // One grant for the person and for every agent that works through Q: one level, one budget per day, and every spend,
@@ -109,18 +109,18 @@ async function grantOf() {
   const s = await prismId();
   if (!s) return { level: 0, limit: 0, signed: false };
   const envelope = await get(`grant.${who}`);
-  if (!envelope) return { level: 1, limit: 0, signed: true, fresh: true };
-  const ok = await verifyAction(s.prism, s.log, envelope, { audience: AUDIENCE, now: Date.now(), window: YEAR });
-  if (!ok.allowed || envelope.body.action !== `q.grant.${who}`) return { level: 0, limit: 0, signed: false };
-  return { level: envelope.body.payload.level, limit: envelope.body.payload.limit, signed: true };
+  // No grant yet, or one another key signed (a key from before the one Prism ID): Read, until the person signs one.
+  const ok = envelope ? await verifyAction(s.prism, s.log, envelope, { audience: AUDIENCE, now: Date.now(), window: YEAR }) : null;
+  if (!ok?.allowed || envelope.body.action !== `q.grant.${who}`) return { level: 1, signed: true, fresh: true };
+  return { level: envelope.body.payload.level, signed: true };
 }
-async function setGrant(level, limit) {
+/** Sign a new grant in the wallet frame, which shows the person the level and the wallet's daily limit and asks. */
+async function setGrant(level) {
   const who = "person";
-  const s = await prismId();
-  // Raising a level or a limit is meant to need the passkey's own prompt (prism-id presence); this device has none
-  // bound yet, so the person's click in Q's settings is the gesture. Stated in the report as not yet enforced.
-  const envelope = await signAction(s, `q.grant.${who}`, { level, limit }, { now: Date.now(), audience: AUDIENCE });
-  await put(`grant.${who}`, envelope);
+  const { perDay } = await budget();
+  const r = await sign(`q.grant.${who}`, { level, limit: perDay });
+  if (r.envelope) await put(`grant.${who}`, r.envelope);
+  return r;
 }
 
 // ---------------------------------------------------------------- changes: signed, addressed, undoable
@@ -129,7 +129,9 @@ async function keepChange(act, subject, amount, note, receipt = null) {
   const { out } = await dispatch(`2 ${act} ${amount}\n${subject}`);
   if (out.startsWith("refused")) throw new Error(out);
   const kappa = `blake3:${blake3Hex(enc.encode(out))}`;
-  const envelope = await signAction(await prismId(), "q.change", { kappa, record: out }, { now: Date.now(), audience: AUDIENCE });
+  const signed = await sign("q.change", { kappa, record: out });
+  if (!signed.envelope) throw new Error(signed.refused);
+  const envelope = signed.envelope;
   const list = await changes();
   list.unshift({ kappa, act, subject, amount, note, at: Date.now(), envelope, undone: false, receipt });
   await put("changes", list);
@@ -142,17 +144,15 @@ async function undoNow(kappa) {
   // A paid run is not undone: the money has moved, and its receipt stays in the wallet.
   if (!c || c.undone || c.receipt) return;
   // An undo is a new signed record naming the one it reverses; nothing is erased.
-  c.undone = await signAction(await prismId(), "q.undo", { kappa }, { now: Date.now(), audience: AUDIENCE });
+  const signed = await sign("q.undo", { kappa });
+  if (!signed.envelope) return;
+  c.undone = signed.envelope;
   await put("changes", list);
 }
 async function myVaults() {
   const list = await changes();
   const gone = new Set(list.filter((c) => c.act === 2 && !c.undone).map((c) => c.subject));
   return list.filter((c) => c.act === 0 && !c.undone && !gone.has(c.subject)).map((c) => c.subject);
-}
-async function spentToday() {
-  const day = new Date().toDateString();
-  return (await changes()).filter((c) => c.act === 1 && !c.undone && new Date(c.at).toDateString() === day).reduce((n, c) => n + c.amount, 0);
 }
 
 // ---------------------------------------------------------------- the page's own model
@@ -197,7 +197,8 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const p = page();
   const s = await prismId();
   const g = await grantOf(as);
-  const left = Math.max(0, g.limit - (await spentToday()));
+  // The one budget: what the wallet's own daily limit has left today, after what it spent and holds.
+  const { left } = await budget();
   // A run's price is the seller's own offer, in cents rounded up; with no wallet or seller on this site, it is 0 and
   // the run is refused below, after the kernel's verdict, with nothing paid.
   const offer = await runOffer();
@@ -214,22 +215,24 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
   const [head, name, title, steps, ...rest] = out.split("\n");
   const [answer, intent, machine] = head.split(" ").map(Number);
-  let kappa = null, run = null;
+  let kappa = null, run = null, unsigned = null;
   const slots = [...p.slots];
   if (answer === 2 && intent === 3) {
     // The kernel said yes under the person's level and budget; the wallet now pays, under its own limits too, and may
     // ask the person itself. Only a paid run is kept as a change, with the wallet's receipt.
     run = offer ? await payRun(offer, clean) : { ok: false, why: "payments are not on this site yet" };
     run.cents = amount;
-    if (run.ok) kappa = await keepChange(1, p.id, amount, `ran ${p.slots[0]} · paid $${dollars(amount)}`, run.receipt);
+    if (run.ok) kappa = await keepChange(1, p.id, amount, `ran ${p.slots[0]} · paid $${dollars(amount)}`, run.receipt).catch(() => null);
   } else if (answer === 2) {
     const subject = intent === 2 ? name : p.id;
-    kappa = await keepChange(INTENT_ACT[intent], subject, 0, intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`);
+    // The change is made only once the device's Prism ID, in the wallet frame, has signed its record.
+    try { kappa = await keepChange(INTENT_ACT[intent], subject, 0, intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`); }
+    catch (error) { unsigned = String(error?.message ?? error); }
   }
   if (intent === 5) slots[8] = (await myVaults()).join(", ") || "none yet";
   // `markup` is the kernel's text with its {n} slots still in it; the panel fills them as plain text after reading
   // the markup. `text` is the same filled in plainly, for agents.
-  const markup = rest.join("\n");
+  const markup = unsigned ? `Nothing was changed: your Prism ID did not sign it (${unsigned.replace(/[*\n]/g, " ")}).` : rest.join("\n");
   let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
   if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
   // `machine` is 1 when the answer's language has not been read by a native speaker yet (the kernel says which).
@@ -319,7 +322,7 @@ function qSaid(r, words) {
     const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; note("Cancelled. Nothing changed."); } } }, "Cancel");
     actions.append(yes, no);
   }
-  if (r.answer === 3) actions.append(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await refresh(); note("You're signed in with a Prism ID made on this device. Its key can't be copied out of this browser. Q is set to **Read**; change it from the level under the message box."); } } }, "Sign in with Prism ID"));
+  if (r.answer === 3) actions.append(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await refresh(); note((await prismId()) ? "You're signed in with this device's Prism ID, kept by your wallet. Q is set to **Read**; change it from the level under the message box." : "This site has no wallet yet, so there is no Prism ID here for Q to act for."); } } }, "Sign in with Prism ID"));
   if (r.run) row.insertBefore(r.run.ok
     ? h("div", { class: "q-run" }, h("p", { dir: "auto" }, r.run.reply),
       h("p", { class: "q-run-meta" }, `Paid $${dollars(r.run.cents)} from your wallet${r.run.asked ? ", after your yes" : ""} · `,
@@ -419,7 +422,6 @@ async function refresh() {
 // question is answered in a chat: no sheet over the page. A choice saves at once (signed with Prism ID) and the card
 // redraws in place; opening it again moves the one card to the end.
 let saving = Promise.resolve();
-const BUDGETS = [0, 100, 500, 2000]; // cents
 function card(viewName) {
   const body = h("div", { class: "q-card" });
   const draw = async (saved = false) => {
@@ -438,26 +440,23 @@ function card(viewName) {
     }
     const v = current ?? (await view(started));
     const g = await grantOf();
-    const save = (level, limit) => (saving = saving.then(async () => { await setGrant(level, limit); await refresh(); await draw(true); }));
+    const b = await budget();
+    const save = (level) => (saving = saving.then(async () => { const r = await setGrant(level); await refresh(); await draw(Boolean(r.envelope)); }));
     const options = h("div", { class: "q-options", role: "radiogroup", "aria-label": "What Q may do" },
       LEVELS.slice(1).map((name, i) => {
         const on = g.level === i + 1;
-        return h("button", { type: "button", role: "radio", class: "q-option", "aria-checked": String(on), on: { click: () => { if (!on) save(i + 1, g.limit); } } },
+        return h("button", { type: "button", role: "radio", class: "q-option", "aria-checked": String(on), on: { click: () => { if (!on) save(i + 1); } } },
           h("span", { class: "q-option-mark" }, on ? svg(ICON.check, 13) : ""),
           h("span", { class: "q-option-text" }, h("b", {}, name), h("span", {}, v[`levelsay${i + 1}`] ?? "")));
       }));
-    const custom = !BUDGETS.includes(g.limit);
-    const other = h("input", { type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "Other", value: custom ? (g.limit / 100).toFixed(2) : "", "aria-label": "Another daily budget, in dollars" });
-    other.addEventListener("change", () => { const c = Math.max(0, Math.round(Number(other.value) * 100) || 0); if (c !== g.limit) save(g.level, c); });
-    const budget = h("div", { class: "q-budget", role: "radiogroup", "aria-label": "Daily budget" },
-      BUDGETS.map((c) => h("button", { type: "button", role: "radio", "aria-checked": String(g.limit === c), on: { click: () => { if (g.limit !== c) save(g.level, c); } } }, c ? `$${dollars(c)}` : "None")),
-      h("label", { class: `q-other${custom ? " q-on" : ""}` }, h("span", { "aria-hidden": "true" }, "$"), other));
+    // One budget: the wallet's own daily limit. Q shows it and what is left; it is changed in the wallet, not here.
+    const budgetLine = h("p", { class: "q-card-text" }, `$${dollars(b.left)} left today of your wallet's $${dollars(b.perDay)} a day.`);
     body.replaceChildren(
       h("div", { class: "q-card-title" }, "What Q may do", h("span", { class: `q-saved${saved ? " q-show" : ""}` }, svg(ICON.check, 12), "Saved")),
       options,
-      h("div", { class: "q-card-title q-sub" }, "Daily budget", h("span", { class: "q-card-hint" }, "spent without asking")),
-      budget,
-      h("p", { class: "q-card-note" }, "Agents working through Q follow the same. Signed with your Prism ID; a page can't change it."));
+      h("div", { class: "q-card-title q-sub" }, "Daily budget", h("span", { class: "q-card-hint" }, "set in your wallet")),
+      budgetLine,
+      h("p", { class: "q-card-note" }, "Agents working through Q follow the same. Signed in your wallet with your Prism ID; a page can't change it."));
   };
   draw();
   return body;
