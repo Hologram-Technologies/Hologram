@@ -102,7 +102,7 @@ export async function upload({ bucket, files, after = null, targets, need = 1, s
   if (held.length < need) {
     // Why the stores did not hold it, in the order a caller can act on: pay, then the person's terms, then anything else.
     const payments = rows.filter((r) => r.payment).map((r) => ({ name: r.name, ...r.payment }));
-    if (payments.length) refuse("providers.payment", `${payments.map((p) => p.name).join(", ")} asks to be paid before holding the blocks; nothing was signed`, { offer: payments[0].offer, request: made.version, payments, rows });
+    if (payments.length) refuse("providers.payment", `${payments.map((p) => p.name).join(", ")} asks to be paid before holding the blocks; nothing was signed`, { offer: payments[0].offer, request: made.version, bytes: [...all.values()].reduce((n, b) => n + b.length, 0), payments, rows });
     const unmet = rows.filter((r) => r.terms).map((r) => ({ name: r.name, reason: r.terms }));
     if (unmet.length && held.length + unmet.length >= need) refuse("providers.terms", `${unmet.map((u) => u.name).join(", ")} has not agreed to the person's terms (${unmet[0].reason}); nothing was sent to it and nothing was signed`, { reason: unmet[0].reason, unmet, rows });
   }

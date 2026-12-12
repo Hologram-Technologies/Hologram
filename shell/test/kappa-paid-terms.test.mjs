@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { ready } from "../hash.mjs";
+import { ready, blake3, toHex } from "../hash.mjs";
 import { registrySource, place } from "../kappa-providers.mjs";
 import { upload, HEAD_ACTION } from "../kappa-upload.mjs";
 import { paidHolder } from "../kappa-paid-holder.mjs";
@@ -25,7 +25,7 @@ const person = async () => {
 
 test("a paid store asks first, nothing is signed; with a receipt for that version it holds every block", async () => {
   const asked = [];
-  const holder = paidHolder({ offer: OFFER, accept: ({ receipt, request, offer }) => { asked.push({ receipt, request, offer }); return receipt === RECEIPT && offer === OFFER && request === asked.want; } });
+  const holder = paidHolder({ offer: OFFER, accept: ({ receipt, request, offer }) => { asked.push({ receipt, request, offer }); return offer === OFFER && request === asked.want && asked.bytes[receipt] ? { ok: true, bytes: asked.bytes[receipt] } : { ok: false }; } });
   const srv = await serve(holder.handle);
   try {
     const { sign, submit } = await person();
@@ -41,11 +41,20 @@ test("a paid store asks first, nothing is signed; with a receipt for that versio
     const wrong = await upload({ bucket: "me/v", files, targets: [paid], sign, submit, receipts: { paid: "bafyr4i" + "c".repeat(52) } }).catch((x) => x);
     assert.equal(wrong.code, "providers.payment", "a receipt that does not pay is refused");
 
-    asked.want = e.request;
+    assert.ok(e.bytes > 200000, "the refusal says how many block bytes the version needs");
+    const SHORT = "bafyr4i" + "e".repeat(52);
+    asked.want = e.request; asked.bytes = { [SHORT]: e.bytes - 1, [RECEIPT]: e.bytes };
+    const short = await upload({ bucket: "me/v", files, targets: [paid], sign, submit, receipts: { paid: SHORT } }).catch((x) => x);
+    assert.equal(short.code, "providers.payment", "a receipt one byte short holds less than the version, so nothing is signed");
+    holder.held.clear();
     const ok = await upload({ bucket: "me/v", files, targets: [paid], sign, submit, receipts: new Map([["paid", RECEIPT]]) });
     assert.deepEqual(ok.holders, ["paid"]); assert.equal(holder.held.size, ok.blocks);
     assert.equal(ok.head.version, e.request, "the receipt paid for exactly the version that was signed");
-    assert.ok(asked.every((a) => a.request === e.request && a.offer === OFFER));
+    assert.ok(asked.slice(-2).every((a) => a.request === e.request && a.offer === OFFER));
+    const bigger = new Map([...files, ["c.bin", new Uint8Array(100000).fill(7)]]);
+    const reuse = await upload({ bucket: "me/v", files: bigger, targets: [paid], sign, submit, receipts: { paid: RECEIPT } }).catch((x) => x);
+    assert.equal(reuse.code, "providers.payment", "the receipt pays for its own version only");
+    assert.notEqual(reuse.request, e.request);
   } finally { await srv.close(); }
 });
 
@@ -65,7 +74,7 @@ test("a store the person's terms do not pass is sent no byte; the refusal names 
 });
 
 test("a paid holder refuses bytes that are not their κ, and serves what it holds for free", async () => {
-  const holder = paidHolder({ offer: OFFER, accept: () => true }), srv = await serve(holder.handle);
+  const holder = paidHolder({ offer: OFFER, accept: () => ({ ok: true, bytes: 4 }) }), srv = await serve(holder.handle);
   try {
     const url = `${srv.base}v2/demo/blobs/blake3:${"0".repeat(64)}`, req = "bafyr4i" + "d".repeat(52);
     const r = await fetch(url, { method: "PUT", headers: { "x-hologram-request": req, "x-hologram-receipt": RECEIPT }, body: enc.encode("not that") });
@@ -73,5 +82,12 @@ test("a paid holder refuses bytes that are not their κ, and serves what it hold
     const ask = await fetch(url, { method: "PUT", body: enc.encode("x") });
     assert.equal(ask.status, 402); assert.equal(ask.headers.get("x-hologram-offer"), OFFER);
     assert.equal((await fetch(url)).status, 404);
+    const put = (b) => fetch(`${srv.base}v2/demo/blobs/blake3:${toHex(blake3(b))}`, { method: "PUT", headers: { "x-hologram-request": req, "x-hologram-receipt": RECEIPT }, body: b });
+    assert.equal((await put(enc.encode("abc"))).status, 201);
+    assert.equal((await put(enc.encode("abc"))).status, 201, "a block already counted costs nothing again");
+    const over = await put(enc.encode("de"));
+    assert.equal(over.status, 402, "4 bytes paid, 3 used: 2 more is past it");
+    assert.equal((await over.json()).reason, "this receipt's bytes are used up");
+    assert.equal((await put(enc.encode("f"))).status, 201);
   } finally { await srv.close(); }
 });
