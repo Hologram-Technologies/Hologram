@@ -222,3 +222,6 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-run-no { opacity: .8; }
 .q-wallet-home:empty { display: none; }
 .q-wallet { display: block; width: 100%; border: 0; border-radius: 12px; background: transparent; }
+
+/* The kernel marks an answer in a language no native speaker has read yet. */
+.q-machine { margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; opacity: .7; border: 1px solid rgba(255, 255, 255, .15); }

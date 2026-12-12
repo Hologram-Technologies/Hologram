@@ -28,10 +28,10 @@ What to take: Cloudflare's split (reads free, every write a proposal the person 
 
 ## 3. The design
 
-**One kernel, one shell.** `qhub/` is a Prism project. Its LexLean model decides everything Q does; `shell/q-hub/` is the thin panel around it.
+**One kernel, one shell.** Q's LexLean model is part of Hologram's agent kernel (`agent/`, modules `HolospaceQ`, `HolospaceQProofs` and `HolospaceQText`), the same Q the Hologram app asks; `shell/q-hub/` is the thin panel around it, and opens the kernel by its κ from `shell/kernels/kernel.json`. See docs/ONE-Q.md.
 
 1. The person types words. The shell sends the kernel one line of numbers (page kind, signed level, whether the Prism ID signed it, person or agent, the person's yes, price, limit left, untrusted words) and the words.
-2. The kernel reads what they asked from the words (no AI model; a table of phrases in the model, in English, Spanish, French, German, Portuguese, Italian, Russian, Chinese, Japanese, Korean, Hindi and Arabic; the panel lowercases the words in every script first; the kernel also reads which language they are in, by script and then by common words, and answers in it: every answer, title and step line exists in all twelve, in `qhub/tools/qhub_texts.py`, written by the agent that built Q and not yet read by native speakers. The panel's own labels stay in English, and the voice speaks English only), judges it, and answers with a verdict and the exact sentence Q says. Page values (the model's name, licence, downloads) fill `{n}` slots as plain text.
+2. The kernel reads what they asked from the words (no AI model; a table of phrases in the model, in English, Spanish, French, German, Portuguese, Italian, Russian, Chinese, Japanese, Korean, Hindi and Arabic; the panel lowercases the words in every script first; the kernel also reads which language they are in, by script and then by common words, and answers in it: every answer, title and step line exists in all twelve, in `agent/tools/q/q_texts.py`, written by the agent that built Q and not yet read by native speakers. The panel's own labels stay in English, and the voice speaks English only), judges it, and answers with a verdict and the exact sentence Q says. Page values (the model's name, licence, downloads) fill `{n}` slots as plain text.
 3. When the verdict is "done", the kernel also writes the change record (`hologram.q-change/1`), the shell names it by the BLAKE3 of its bytes, signs it with the person's Prism ID and lists it under "Your changes". Undo is a new signed record naming the old one; nothing is erased.
 
 **Three levels**, held by a grant the person signs with their Prism ID. An unsigned or altered grant counts as Off; nothing on the page can raise it.
@@ -52,7 +52,7 @@ Also proved: nothing acts without a signed Prism ID; words from untrusted text n
 
 ## 4. What is LexLean and what is not
 
-LexLean (`qhub/app/src/`): what was asked, every decision, every sentence Q says and its formatting, money, the conversation's title, the steps shown under each answer, the change record that is signed, request parsing and refusal, and the panel's own words through the view word (`3 page level signed left started` gives the placeholder, level and what is left today, the suggestions, the empty state, the level descriptions and every voice label).
+LexLean (`agent/app/src/HolospaceQ*.lex.tex`): what was asked, every decision, every sentence Q says and its formatting, money, the conversation's title, the steps shown under each answer, the change record that is signed, request parsing and refusal, and the panel's own words through the view word (`3 page level signed left started` gives the placeholder, level and what is left today, the suggestions, the empty state, the level descriptions and every voice label).
 
 Q's answers are written in a small markup the panel draws and nothing else: a blank line between paragraphs, `- ` list lines, `**bold**`. The page's facts fill `{n}` slots after the markup is read, as text nodes, so page data can never add formatting.
 
@@ -61,8 +61,8 @@ Outside LexLean, and why (each is an effect a pure function cannot have):
 - `shell/q-hub/q-voice.mjs`: microphone, the browser's speech recognition and speech voices, the orb's level.
 - Prism ID (`shell/frame/source/identity/prism-id.mjs`, reused as is): key creation, signing, verification.
 - BLAKE3 and the holo reader (`shell/vendor/prism-code`, reused as is).
-- `qhub/tools/gen_qhub.py`: writes the three modules, because LexLean takes text only as hex. The modules are the model; the script never decides, and its predicted vector answers are checked by the build.
-- `qhub/tools/serve.mjs`: a development mirror of holohub.io with Q added.
+- `agent/tools/q/gen_q.py`: writes the three modules, because LexLean takes text only as hex. The modules are the model; the script never decides, and its predicted vector answers are checked by the build.
+- `agent/tools/q/serve-holohub.mjs`: a development mirror of holohub.io with Q added.
 
 ## 5. Measured (2026-12-12, this machine, built-in browser)
 

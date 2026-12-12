@@ -5,7 +5,7 @@
       "name": "holohub-q",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "qhub/tools/serve.mjs",
+        "agent/tools/q/serve-holohub.mjs",
         "8811"
       ],
       "port": 8811

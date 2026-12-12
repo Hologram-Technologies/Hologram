@@ -1,6 +1,6 @@
 // Q on holohub.io: one "Ask Q" panel on every page, for people and for agents.
 //
-// This file is the thin shell around the Q kernel (qhub/, a LexLean model built to a holo). It decides nothing and
+// This file is the thin shell around Q's kernel (agent/, Hologram's agent kernel, which answers the word "q"). It decides nothing and
 // writes none of Q's words: what was asked, whether Q may do it, what Q says, the conversation's title, the steps
 // shown, the panel's labels, suggestions and level all come from the kernel's words. It does what a kernel cannot:
 //   1. reads the page's own model (the object holohub drew the page from) and the person's own records on this device;
@@ -213,7 +213,7 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   }
   const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
   const [head, name, title, steps, ...rest] = out.split("\n");
-  const [answer, intent] = head.split(" ").map(Number);
+  const [answer, intent, machine] = head.split(" ").map(Number);
   let kappa = null, run = null;
   const slots = [...p.slots];
   if (answer === 2 && intent === 3) {
@@ -232,7 +232,8 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const markup = rest.join("\n");
   let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
   if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
-  return { answer, intent, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
+  // `machine` is 1 when the answer's language has not been read by a native speaker yet (the kernel says which).
+  return { answer, intent, machine: machine === 1, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
 }
 
 // ---------------------------------------------------------------- the panel
@@ -302,6 +303,7 @@ function qSaid(r, words) {
   const t = Date.now();
   const steps = h("details", { class: "q-steps" },
     h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps),
+      r.machine ? h("span", { class: "q-machine", title: "Not yet read by a native speaker" }, "Machine translated") : null,
       h("span", { class: "q-steps-time" }, r.ms < 1 ? "<1 ms" : `${Math.round(r.ms)} ms`), svg(ICON.right, 14)),
     h("ul", {}, h("li", {}, "Read what is on this page and what is yours on this device"),
       h("li", {}, r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"),

@@ -235,9 +235,9 @@ export function startQ({ desktop, runtime }) {
     const { openPinnedKernels } = await import(new URL("./api.mjs", import.meta.url).href);
     const out = await (await openPinnedKernels()).q.decide(`1 7 ${APP_LEVEL} 1 0 0 0 0 0\n${words}`);
     const [head, , , , ...rest] = String(out).split("\n");
-    const [answer, intent] = head.split(" ").map(Number);
+    const [answer, intent, machine] = head.split(" ").map(Number);
     if (!Number.isInteger(intent)) return null;
-    return { answer, intent, text: rest.join("\n").replace(/\{\d\}/g, "").replace(/\*\*/g, "") };
+    return { answer, intent, machine: machine === 1, text: rest.join("\n").replace(/\{\d\}/g, "").replace(/\*\*/g, "") };
   }
 
   async function handle(text, { spoken = false } = {}) {
@@ -247,7 +247,7 @@ export function startQ({ desktop, runtime }) {
     // A desktop command (open, time, lock...) is still done here; what used to go to Q's window is asked of Q first.
     if (act.do === "ask") {
       const q = await askQ(text).catch(() => null);
-      if (q && q.intent !== 0) { say(q.text, spoken); return; }
+      if (q && q.intent !== 0) { say(q.text, spoken); if (q.machine) show({ state: "Machine translated" }); return; }
     }
     const reply = await perform(act).catch(() => "That didn't work. Try again?");
     if (!spoken && act.do !== "ask") keepFocus();

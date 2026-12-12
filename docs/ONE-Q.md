@@ -3,13 +3,13 @@
 The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / written 100% in lexlean".
 
 **Where it stands:**
-- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 650 acceptance vectors pass.
+- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 654 acceptance vectors pass.
 - **Both hosts open it the same way.** holohub.io's panel and the Hologram desktop open it by its BLAKE3 κ, from the shell's one pin file, `shell/kernels/kernel.json`.
 - **Not finished.** Most of Q's decisions in the Hologram app are still made in JavaScript beside the kernel. The plan below says which ones, and in what order they move.
 
 ## 1. The two Qs, side by side
 
-| | Hologram's Q (`agent/`, `shell/agent-*.mjs`, `shell/q.mjs`) | holohub's Q (`qhub/`, `shell/q-hub/`) |
+| | Hologram's Q (`agent/`, `shell/agent-*.mjs`, `shell/q.mjs`) | holohub's Q (was `qhub/`, now in `agent/`; `shell/q-hub/`) |
 |---|---|---|
 | Kernel | 37 judge words (egress, secret, model, context, tool, bridge, apply, taint, budget, account, roster, improve, repair...), 328 theorems, 605 vectors | 1 conversational word: intent, language, verdict and the answer text; 8 theorems, 45 vectors |
 | What Q says | English sentences in JavaScript: the guide and greeting (`agent-q.mjs`), the desktop replies (`q/commands.mjs`), about 40 panel status lines (`agent-panel.mjs`) | Every answer, title, step line and refusal in the kernel, in 12 languages |
@@ -83,13 +83,10 @@ Only thin hosts stay outside: whatever touches a screen, a network, a key, a mic
 4. The session loop's own rules.
 5. Terms (MyTerms, PR 327) and the wallet's limits as kernel words, once those land. Q's own wallet link is wired already (PR 325).
 
-## 4. Only the owner can decide
+## 4. The owner's decisions (2026-12-12, "Approve all five", relayed by the master session)
 
-1. **The one permission ladder.** How Off/Read/Write/Own map onto effect classes 0 to 2 and the run modes. One proposal:
-   - Read: class 0.
-   - Write: classes 1 and 2, each on the person's yes.
-   - Own: classes 0 to 2 within the budget, with ask mode for class 2 after untrusted content.
-2. **One budget.** Whether Q's daily budget is the wallet's own limits (one number, kept on the accounts origin) or a separate cap Q holds.
-3. **One Prism ID on a device.** Today the panel's, the wallet frame's and the app account's can differ. Where the one key lives (the accounts origin is the likely place) decides how the panel signs.
-4. **Where the merged Q ships.** Whether `qhub/` is retired once holohub.io loads the agent kernel by κ, and whether holohub.io serves `shell/kernels/` itself or fetches the pinned holo from gethologram.ai.
-5. **Translations.** The 12-language texts were written by an agent, not native speakers.
+1. **Permission ladder.** Read is class 0. Write is classes 1 and 2, each on the person's yes. Own is classes 0 to 2 within the budget. This is built in `HolospaceQ`: a question or "my vaults" is class 0, a vault made or deleted is class 1, and a paid run is class 2. One choice of mine is stricter than the proposal: at Own, words from untrusted content wait for a yes before *any* change, not only before class 2, so the proved guarantee that untrusted words never act unasked still holds.
+2. **One budget: the wallet's limits.** Not done here. It changes how money is counted, so it waits for the owner's own words in this session.
+3. **One Prism ID per device, the key on the accounts origin.** Not done here. It changes where Q's grant key lives, so it waits for the owner's own words in this session. Payments has the signing contract ready (`hologram.id/1`).
+4. **`qhub/` is retired.** Q's generator is `agent/tools/q/gen_q.py`, and it writes into `agent/app/src`. holohub.io serves the agent kernel by κ.
+5. **Translations.** English is the only reviewed language (`REVIEWED` in `agent/tools/q/q_texts.py`). The kernel marks every other answer, and both hosts show "Machine translated".

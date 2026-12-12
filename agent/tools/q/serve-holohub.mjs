@@ -1,27 +1,25 @@
 // A local copy of holohub.io with Q in it, for trying Q before the hub takes it. Development only.
 //
 // Every path is read from https://holohub.io as it is, except:
-//   /q/*        Q's panel (shell/q-hub), Prism ID, the prism-code reader (shell/), and Q's kernel holo;
+//   /q/*        Q's panel (shell/q-hub), Prism ID, the prism-code reader and the pinned kernels (shell/);
 //   /hub.mjs    the hub's page code with one line added: when a model page is drawn, it hands Q the model it drew
 //               (`hub:page`). That line is the whole contract the hub needs; until the hub has it, Q reads the path;
 //   any page    gets Q's stylesheet and script before </head>;
 //   /sw.js      is not served, so the hub's service worker cannot answer pages from its cache without Q.
-// Usage: node qhub/tools/serve.mjs [port]   (default 8811)
+// Usage: node agent/tools/q/serve-holohub.mjs [port]   (default 8811)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, "../..");
+const repo = path.resolve(here, "../../..");
 const UP = "https://holohub.io";
 const port = Number(process.argv[2] ?? 8811);
 // /q/shell/* is this repository's shell/ (Q's panel, Prism ID, the vendored prism-code reader), served as it is, so
-// the panel imports by the same relative paths it will have in the hub. /q/qhub/holohub-q-kernel.holo is the build.
-const KERNEL = path.join(repo, "qhub/app/.prism/build/holohub-q-kernel.holo");
+// the panel imports by the same relative paths it will have in the hub, and Q's kernel by its pin (kernels/kernel.json).
 const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".holo": "application/octet-stream", ".wasm": "application/wasm", ".json": "application/json" };
 function local(p) {
-  if (p === "/q/qhub/holohub-q-kernel.holo") return KERNEL;
   if (!p.startsWith("/q/shell/")) return null;
   const file = path.resolve(repo, "shell", decodeURIComponent(p.slice("/q/shell/".length)));
   return file.startsWith(path.join(repo, "shell") + path.sep) ? file : null;

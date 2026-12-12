@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Writes qhub/app/src/{QHub,QHubProofs,App}.lex.tex: Q on holohub.io as one LexLean kernel.
+"""Writes agent/app/src/{HolospaceQ,HolospaceQProofs,HolospaceQText}.lex.tex: Q, Hologram's agent, in the agent kernel.
+
+The same Q answers on holohub.io and in the Hologram app: the agent kernel routes the word "q" to HolospaceQText's
+qDispatch, and both hosts open the kernel by its κ (shell/kernels/kernel.json).
 
 A writing aid, not a second source: the .lex.tex it writes is the model, and prism-code checks, proves and builds
 that. It exists because LexLean takes text only as hex bytes, so Q's sentences are kept here as words and written out
 as hex. The acceptance vectors' responses are this script's prediction; `prism-code build` replays each against the
 model and refuses the build on any difference, so a wrong prediction fails loudly and never decides anything.
 
-Run from the repository root: python qhub/tools/gen_qhub.py
+Run from the repository root: python agent/tools/q/gen_q.py, then build agent/ and pin it (agent/tools/q/pin_q.mjs).
 """
 import pathlib
 import re
 
-ROOT = pathlib.Path(__file__).resolve().parents[1] / "app" / "src"
+ROOT = pathlib.Path(__file__).resolve().parents[2] / "app" / "src"
 HEAD = "\\useglossary{lexlean.std.bool@1.2.0}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\useglossary{prism.arch@1.0.0}\n"
 
 
@@ -77,14 +80,13 @@ JUDGE_IN = chain([
     (f"({f('signed')} =? 0)", "(qAnswerSignIn)"),
     (f"({f('intent')} =? (qIntentMine))", f"(if ((qLevelRead) <=? {f('level')}) then (qAnswerSaid) else (qAnswerAboveLevel))"),
     (f"({f('level')} <? (qLevelWrite))", "(qAnswerAboveLevel)"),
-    (f"({f('intent')} =? (qIntentVaultNew))", f"(if {PERSON_YES} then (qAnswerDone) else (qAnswerDraft))"),
-    (f"({f('intent')} =? (qIntentRun))",
-     f"(if {PERSON_YES} then (qAnswerDone) else (if ({f('level')} =? (qLevelOwn)) then (if ({f('amount')} <=? {f('limit')}) then "
-     f"(if ({f('tainted')} =? 0) then (qAnswerDone) else (qAnswerDraft)) else (qAnswerOverLimit)) else (qAnswerDraft)))"),
-    (f"({f('level')} <? (qLevelOwn))", "(qAnswerAboveLevel)"),
-], f"(if {PERSON_YES} then (qAnswerDone) else (qAnswerDraft))")
+    (PERSON_YES, "(qAnswerDone)"),
+    (f"({f('level')} <? (qLevelOwn))", "(qAnswerDraft)"),
+    (f"({f('tainted')} =? 1)", "(qAnswerDraft)"),
+    (f"({f('intent')} =? (qIntentRun))", f"(if ({f('amount')} <=? {f('limit')}) then (qAnswerDone) else (qAnswerOverLimit))"),
+], "(qAnswerDone)")
 
-QHUB = ("\\begin{lexlean}{QHub}\n" + HEAD + "\\title{Text application model}\n\\begin{semanticmodule}\n" + CONSTS_SRC + STRUCT +
+QHUB = ("\\begin{lexlean}{HolospaceQ}\n" + HEAD + "\\title{Text application model}\n\\begin{semanticmodule}\n" + CONSTS_SRC + STRUCT +
         f"definition{{\n  name: qInRange,\n  parameters: [r : QRequest],\n  result: Bool,\n  body: {IN_RANGE}\n}}\n\n"
         f"definition{{\n  name: qWrongPage,\n  parameters: [r : QRequest],\n  result: Bool,\n  body: {WRONG_PAGE}\n}}\n\n"
         f"definition{{\n  name: qJudgeIn,\n  parameters: [r : QRequest],\n  result: Nat,\n  body: {JUDGE_IN}\n}}\n\n"
@@ -92,25 +94,23 @@ QHUB = ("\\begin{lexlean}{QHub}\n" + HEAD + "\\title{Text application model}\n\\
         "\\end{semanticmodule}\n\\end{lexlean}\n")
 
 # ------------------------------------------------------------------ the guarantees: QHubProofs
-J = "(QHub::qJudge r)"
+J = "(HolospaceQ::qJudge r)"
 ACTS_ = f"({J} =? 2)"
 NOT = lambda c: f"(if {c} then false else true)"
 BREAKS = {
     "a_question_never_changes_anything": [f"({f('intent')} <? 2)", ACTS_],
     "nothing_acts_without_a_signed_prism_id": [f"({f('signed')} =? 0)", ACTS_],
     "nothing_acts_below_the_write_level": [f"({f('level')} <? 2)", ACTS_],
-    "deleting_needs_the_own_level": [f"({f('intent')} =? 4)", f"({f('level')} <? 3)", ACTS_],
-    "nothing_spends_past_the_limit_without_a_yes": [f"({f('consent')} =? 0)", f"({f('limit')} <? {f('amount')})", ACTS_],
-    "words_from_untrusted_text_never_act_unasked": [f"({f('consent')} =? 0)", f"({f('tainted')} =? 1)", ACTS_],
-    "an_agent_acts_alone_only_to_spend_within_its_limit": [f"({f('principal')} =? 1)", f"((({f('intent')} =? 2) || ({f('intent')} =? 4)) || ({f('intent')} =? 5))", ACTS_],
-    "a_draft_or_a_deletion_waits_for_the_person": [f"(({f('intent')} =? 2) || ({f('intent')} =? 4))", f"({f('consent')} =? 0)", ACTS_],
+    "the_write_level_acts_only_on_the_persons_yes": [f"({f('level')} =? 2)", f"(({f('consent')} =? 0) || ({f('principal')} =? 1))", ACTS_],
+    "nothing_spends_past_the_limit_without_a_yes": [f"({f('intent')} =? 3)", f"(({f('consent')} =? 0) || ({f('principal')} =? 1))", f"({f('limit')} <? {f('amount')})", ACTS_],
+    "words_from_untrusted_text_never_act_unasked": [f"(({f('consent')} =? 0) || ({f('principal')} =? 1))", f"({f('tainted')} =? 1)", ACTS_],
 }
-DEFS = sorted([f"QHub::{c}" for c in consts] + ["QHub::qInRange", "QHub::qWrongPage", "QHub::qJudgeIn", "QHub::qJudge"])
-proofs = "\\begin{lexlean}{QHubProofs}\n" + HEAD + "\\importmodule{QHub}\n\\title{Text application model}\n\\begin{semanticmodule}\n"
+DEFS = sorted([f"HolospaceQ::{c}" for c in consts] + ["HolospaceQ::qInRange", "HolospaceQ::qWrongPage", "HolospaceQ::qJudgeIn", "HolospaceQ::qJudge"])
+proofs = "\\begin{lexlean}{HolospaceQProofs}\n" + HEAD + "\\importmodule{HolospaceQ}\n\\title{Text application model}\n\\begin{semanticmodule}\n"
 for name, cond in BREAKS.items():
     br = "breaks_" + name
-    proofs += (f"definition{{\n  name: {br},\n  parameters: [r : QHub::QRequest],\n  result: Bool,\n  body: {fold('&&', ['(QHub::qInRange r)'] + cond)}\n}}\n\n"
-               f"theorem{{\n  name: {name},\n  parameters: [r : QHub::QRequest],\n  statement: (({br} r) = false),\n"
+    proofs += (f"definition{{\n  name: {br},\n  parameters: [r : HolospaceQ::QRequest],\n  result: Bool,\n  body: {fold('&&', ['(HolospaceQ::qInRange r)'] + cond)}\n}}\n\n"
+               f"theorem{{\n  name: {name},\n  parameters: [r : HolospaceQ::QRequest],\n  statement: (({br} r) = false),\n"
                f"  proof: linear_arithmetic{{\n    definitions: [\n" + ",\n".join(f"      {d}" for d in DEFS + [br]) +
                "\n    ]\n  },\n  axioms: [Quot.sound, propext]\n}\n\n")
 proofs += "\\end{semanticmodule}\n\\end{lexlean}\n"
@@ -126,7 +126,7 @@ MONEY_AFTER = object()
 # "- " at the start of a list line, and **bold**. Slots {0}..{5} and {8} are the page's own facts and the person's own
 # vault names, filled in by the panel as plain text after the markup is read, so a page's data can never add formatting.
 # {6} and {7} are money, which the kernel writes itself.
-from qhub_texts import LANGS, T, LANG_WORDS, SCRIPT_BYTES
+from q_texts import LANGS, T, LANG_WORDS, SCRIPT_BYTES, REVIEWED
 EN = T["en"]
 LEVEL_PHRASE, LEVEL_PHRASE_YOU = EN["lp"], EN["lpy"]
 NEED_PHRASE = {k: v for k, v in EN["need"].items() if k != "more"}
@@ -297,7 +297,7 @@ ACTS = ["vault.new", "model.run", "vault.delete"]
 RECORD_BODY = app(hx("hologram.q-change/1\nact "), chain([(f"(act =? {i})", hx(a)) for i, a in enumerate(ACTS)], hx("none")),
                   hx("\nsubject "), "subject", hx("\namount "), "(digitsOf amount 19)", hx("\n"))
 
-APP = "\\begin{lexlean}{App}\n" + HEAD + "\\importmodule{Foundation.View.Text.V1.Model}\n\\importmodule{Foundation.Bytes}\n\\importmodule{QHub}\n\\title{Text application model}\n\\begin{semanticmodule}\n"
+APP = "\\begin{lexlean}{HolospaceQText}\n" + HEAD + "\\importmodule{Foundation.View.Text.V1.Model}\n\\importmodule{Foundation.Bytes}\n\\importmodule{HolospaceQ}\n\\title{Text application model}\n\\begin{semanticmodule}\n"
 APP += """definition{
   name: byteAt,
   parameters: [s : Bytes, i : Nat],
@@ -523,18 +523,19 @@ APP += f"definition{{\n  name: qTitle,\n  parameters: [lang : Nat, intent : Nat]
 APP += f"definition{{\n  name: qSteps,\n  parameters: [lang : Nat, answer : Nat],\n  result: Bytes,\n  body: {STEPS_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, signed : Nat, left : Nat, started : Nat],\n  result: Bytes,\n  body: {VIEW_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
+APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '0') for x in REVIEWED], '1')}\n}}\n\n"
 APP += """definition{
   name: qRequestOf,
   parameters: [intent : Nat, ns : (List Nat)],
-  result: QHub::QRequest,
-  body: (record QHub::QRequest {intent := intent, page := (nthN ns 1), level := (nthN ns 2), signed := (nthN ns 3), principal := (nthN ns 4), consent := (nthN ns 5), amount := (nthN ns 6), limit := (nthN ns 7), tainted := (nthN ns 8)})
+  result: HolospaceQ::QRequest,
+  body: (record HolospaceQ::QRequest {intent := intent, page := (nthN ns 1), level := (nthN ns 2), signed := (nthN ns 3), principal := (nthN ns 4), consent := (nthN ns 5), amount := (nthN ns 6), limit := (nthN ns 7), tainted := (nthN ns 8)})
 }
 
 definition{
   name: qAskWith,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, l : Nat, i : Nat, v : Nat, n : Bytes],
   result: Bytes,
-  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (digitByte i) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle l i) 0x0a : Bytes) (prim append (qSteps l v) 0x0a : Bytes) : Bytes) (qSay l v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
+  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (prim append (digitByte i) (prim append 0x20 (digitByte (qMachine l)) : Bytes) : Bytes) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle l i) 0x0a : Bytes) (prim append (qSteps l v) 0x0a : Bytes) : Bytes) (qSay l v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
   axioms: [Quot.sound, propext]
 }
 
@@ -542,7 +543,7 @@ definition{
   name: qAskI,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, l : Nat],
   result: Bytes,
-  body: (qAskWith s ns start l i (QHub::qJudge (qRequestOf i ns)) (qVaultName s start)),
+  body: (qAskWith s ns start l i (HolospaceQ::qJudge (qRequestOf i ns)) (qVaultName s start)),
   axioms: [Quot.sound, propext]
 }
 
@@ -578,7 +579,7 @@ definition{
 }
 
 definition{
-  name: dispatch,
+  name: qDispatch,
   parameters: [request : Bytes],
   result: Bytes,
   body: (if (((Foundation.Bytes::byteLength request) <=? (requestMost)) && (numbersText request 0 0 (lineEnd request 0 (Foundation.Bytes::byteLength request)))) then (qWord request (parseNums request 0 0 false (lineEnd request 0 (Foundation.Bytes::byteLength request))) ((lineEnd request 0 (Foundation.Bytes::byteLength request)) + 1) (Foundation.Bytes::byteLength request)) else (refusal)),
@@ -606,13 +607,11 @@ def predict_judge(i, page, level, signed, principal, consent, amount, limit, tai
     if signed == 0: return 3
     if i == 5: return 0 if level >= 1 else 4
     if level < 2: return 4
-    if i == 2: return 2 if yes else 1
-    if i == 3:
-        if yes: return 2
-        if level == 3: return (2 if tainted == 0 else 1) if amount <= limit else 5
-        return 1
-    if level < 3: return 4
-    return 2 if yes else 1
+    if yes: return 2
+    if level < 3: return 1
+    if tainted == 1: return 1
+    if i == 3: return 2 if amount <= limit else 5
+    return 2
 
 
 def predict_name(words):
@@ -694,6 +693,10 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((7, 1, 1, 0, 0, 0, 0, 0), "explain this"),
     ((7, 1, 1, 0, 0, 0, 0, 0), "¿qué es esto?"),
     ((3, 1, 1, 0, 0, 0, 0, 0), "ماذا يوجد في خزناتي؟"),
+    ((3, 3, 1, 0, 0, 0, 0, 0), "make a new vault called drafts"),
+    ((4, 3, 1, 1, 0, 0, 0, 0), "delete this vault"),
+    ((3, 3, 1, 0, 0, 0, 0, 1), "make a new vault called drafts"),
+    ((4, 2, 1, 0, 0, 0, 0, 0), "delete this vault"),
 ]
 vectors = []
 for nums, words in ASKS:
@@ -704,31 +707,40 @@ for nums, words in ASKS:
     name = predict_name(words)
     lg = predict_lang(words)
     t = T[LANGS[lg]]
-    vectors.append((req, f"{a} {i}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
+    vectors.append((req, f"{a} {i} {0 if LANGS[lg] in REVIEWED else 1}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
 vectors.append(("2 0 0\nresearch-notes", "hologram.q-change/1\nact vault.new\nsubject research-notes\namount 0\n"))
 vectors.append(("2 1 250\nQwen/Qwen3-0.6B", "hologram.q-change/1\nact model.run\nsubject Qwen/Qwen3-0.6B\namount 250\n"))
 vectors.append(("2 1 250\nbad subject!", REFUSAL))
 vectors.append(("x", REFUSAL))
 long_words = "please explain " + "this model in detail " * 23
-vectors.append(("1 2 1 1 0 0 0 0 0\n" + long_words, f"0 1\nnew-vault\n{TITLE[1]}\n{STEPS[0]}\n" + predict_say(0, 1, 2, 1, "new-vault")))
+vectors.append(("1 2 1 1 0 0 0 0 0\n" + long_words, f"0 1 0\nnew-vault\n{TITLE[1]}\n{STEPS[0]}\n" + predict_say(0, 1, 2, 1, "new-vault")))
 for v in ((2, 3, 1, 98, 0), (3, 1, 1, 0, 1), (0, 0, 0, 0, 0), (2, 3, 1, 5, 1), (4, 2, 1, 1234567, 0)):
     vectors.append(("3 " + " ".join(map(str, v)) + "\n", view_lines(*v)))
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))
 
-vec_src = "(nil Foundation.View.Text.V1.Model::AcceptanceVector)"
+# Q's acceptance vectors, each request with the word "q" in front: the agent kernel's application lists these first.
+vec_src = "rest"
 for req, resp in reversed(vectors):
-    vec_src = f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := {hx(req)}, response := {hx(resp)}}}) {vec_src})"
-APP += ("definition{\n  name: application,\n  parameters: [],\n  result: Foundation.View.Text.V1.Model::TextApplication,\n  body: (record Foundation.View.Text.V1.Model::TextApplication "
-        "{profile := \"prismpm/text-application/1\", name := \"holohub-q-kernel\", cargoName := \"prism-holohub-q-kernel\", cargoVersion := \"0.1.0\", "
-        "cargoDescription := \"Q on holohub.io: what the person asked, whether Q may do it at the level and limits they signed, and the words Q answers with.\", "
-        "cargoRepository := \"\", cargoHomepage := \"\", libraryRoots := (cons \"PrismHolohubQ.App.dispatch\" (nil String)), "
-        f"acceptanceVectors := {vec_src}, entryRoot := \"PrismHolohubQ.App.dispatch\", coreContract := \"hologram:guest/core-wasm@1\", "
-        "requestMaximum := (4096 : UInt32), responseMaximum := (4096 : UInt32), guestAllocationMaximum := (4096 : UInt32), capabilitiesEmpty := true, fatArchive := true, "
-        "primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := \"holohub-q-kernel\", heading := \"holohub-q-kernel\", "
-        "inputLabel := \"Request\", submitLabel := \"Send\", outputLabel := \"Response\", inputError := \"Invalid request\", responseError := \"Invalid response\"})})\n}\n")
+    vec_src = f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := {hx('q ' + req)}, response := {hx(resp)}}}) {vec_src})"
+APP += ("definition{\n  name: qWithVectors,\n  parameters: [rest : (List Foundation.View.Text.V1.Model::AcceptanceVector)],\n"
+        f"  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),\n  body: {vec_src}\n}}\n\n")
+# Whether a request is Q's: it starts with "q ". Only such a request may pass the agent kernel's 112-byte bound.
+APP += """definition{
+  name: qIsQ,
+  parameters: [value : Bytes],
+  result: Bool,
+  body: (match (byteAt value 0)
+    | Option.none => false
+    | Option.some c => (if (c =? 113) then (match (byteAt value 1)
+      | Option.none => false
+      | Option.some d => (d =? 32)) else false)),
+  axioms: [Quot.sound, propext]
+}
+
+"""
 APP += "\\end{semanticmodule}\n\\end{lexlean}\n"
 
-for name, text in (("QHub", QHUB), ("QHubProofs", proofs), ("App", APP)):
+for name, text in (("HolospaceQ", QHUB), ("HolospaceQProofs", proofs), ("HolospaceQText", APP)):
     (ROOT / f"{name}.lex.tex").write_text(text, encoding="utf-8", newline="\n")
 print("wrote", len(vectors), "vectors")

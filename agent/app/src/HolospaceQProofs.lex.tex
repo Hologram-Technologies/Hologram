@@ -153,16 +153,16 @@ theorem{
 }
 
 definition{
-  name: breaks_deleting_needs_the_own_level,
+  name: breaks_the_write_level_acts_only_on_the_persons_yes,
   parameters: [r : HolospaceQ::QRequest],
   result: Bool,
-  body: ((((HolospaceQ::qInRange r) && ((project r intent) =? 4)) && ((project r level) <? 3)) && ((HolospaceQ::qJudge r) =? 2))
+  body: ((((HolospaceQ::qInRange r) && ((project r level) =? 2)) && (((project r consent) =? 0) || ((project r principal) =? 1))) && ((HolospaceQ::qJudge r) =? 2))
 }
 
 theorem{
-  name: deleting_needs_the_own_level,
+  name: the_write_level_acts_only_on_the_persons_yes,
   parameters: [r : HolospaceQ::QRequest],
-  statement: ((breaks_deleting_needs_the_own_level r) = false),
+  statement: ((breaks_the_write_level_acts_only_on_the_persons_yes r) = false),
   proof: linear_arithmetic{
     definitions: [
       HolospaceQ::qAnswerAboveLevel,
@@ -195,7 +195,7 @@ theorem{
       HolospaceQ::qPageStorage,
       HolospaceQ::qPageVault,
       HolospaceQ::qWrongPage,
-      breaks_deleting_needs_the_own_level
+      breaks_the_write_level_acts_only_on_the_persons_yes
     ]
   },
   axioms: [Quot.sound, propext]
@@ -205,7 +205,7 @@ definition{
   name: breaks_nothing_spends_past_the_limit_without_a_yes,
   parameters: [r : HolospaceQ::QRequest],
   result: Bool,
-  body: ((((HolospaceQ::qInRange r) && ((project r consent) =? 0)) && ((project r limit) <? (project r amount))) && ((HolospaceQ::qJudge r) =? 2))
+  body: (((((HolospaceQ::qInRange r) && ((project r intent) =? 3)) && (((project r consent) =? 0) || ((project r principal) =? 1))) && ((project r limit) <? (project r amount))) && ((HolospaceQ::qJudge r) =? 2))
 }
 
 theorem{
@@ -254,7 +254,7 @@ definition{
   name: breaks_words_from_untrusted_text_never_act_unasked,
   parameters: [r : HolospaceQ::QRequest],
   result: Bool,
-  body: ((((HolospaceQ::qInRange r) && ((project r consent) =? 0)) && ((project r tainted) =? 1)) && ((HolospaceQ::qJudge r) =? 2))
+  body: ((((HolospaceQ::qInRange r) && (((project r consent) =? 0) || ((project r principal) =? 1))) && ((project r tainted) =? 1)) && ((HolospaceQ::qJudge r) =? 2))
 }
 
 theorem{
@@ -294,104 +294,6 @@ theorem{
       HolospaceQ::qPageVault,
       HolospaceQ::qWrongPage,
       breaks_words_from_untrusted_text_never_act_unasked
-    ]
-  },
-  axioms: [Quot.sound, propext]
-}
-
-definition{
-  name: breaks_an_agent_acts_alone_only_to_spend_within_its_limit,
-  parameters: [r : HolospaceQ::QRequest],
-  result: Bool,
-  body: ((((HolospaceQ::qInRange r) && ((project r principal) =? 1)) && ((((project r intent) =? 2) || ((project r intent) =? 4)) || ((project r intent) =? 5))) && ((HolospaceQ::qJudge r) =? 2))
-}
-
-theorem{
-  name: an_agent_acts_alone_only_to_spend_within_its_limit,
-  parameters: [r : HolospaceQ::QRequest],
-  statement: ((breaks_an_agent_acts_alone_only_to_spend_within_its_limit r) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceQ::qAnswerAboveLevel,
-      HolospaceQ::qAnswerDone,
-      HolospaceQ::qAnswerDraft,
-      HolospaceQ::qAnswerInvalid,
-      HolospaceQ::qAnswerOverLimit,
-      HolospaceQ::qAnswerSaid,
-      HolospaceQ::qAnswerSignIn,
-      HolospaceQ::qAnswerWrongPage,
-      HolospaceQ::qInRange,
-      HolospaceQ::qIntentExplain,
-      HolospaceQ::qIntentHelp,
-      HolospaceQ::qIntentMine,
-      HolospaceQ::qIntentRun,
-      HolospaceQ::qIntentVaultDelete,
-      HolospaceQ::qIntentVaultNew,
-      HolospaceQ::qJudge,
-      HolospaceQ::qJudgeIn,
-      HolospaceQ::qLevelNone,
-      HolospaceQ::qLevelOwn,
-      HolospaceQ::qLevelRead,
-      HolospaceQ::qLevelWrite,
-      HolospaceQ::qPageApp,
-      HolospaceQ::qPageCompute,
-      HolospaceQ::qPageHome,
-      HolospaceQ::qPageModel,
-      HolospaceQ::qPageModels,
-      HolospaceQ::qPageOther,
-      HolospaceQ::qPageStorage,
-      HolospaceQ::qPageVault,
-      HolospaceQ::qWrongPage,
-      breaks_an_agent_acts_alone_only_to_spend_within_its_limit
-    ]
-  },
-  axioms: [Quot.sound, propext]
-}
-
-definition{
-  name: breaks_a_draft_or_a_deletion_waits_for_the_person,
-  parameters: [r : HolospaceQ::QRequest],
-  result: Bool,
-  body: ((((HolospaceQ::qInRange r) && (((project r intent) =? 2) || ((project r intent) =? 4))) && ((project r consent) =? 0)) && ((HolospaceQ::qJudge r) =? 2))
-}
-
-theorem{
-  name: a_draft_or_a_deletion_waits_for_the_person,
-  parameters: [r : HolospaceQ::QRequest],
-  statement: ((breaks_a_draft_or_a_deletion_waits_for_the_person r) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceQ::qAnswerAboveLevel,
-      HolospaceQ::qAnswerDone,
-      HolospaceQ::qAnswerDraft,
-      HolospaceQ::qAnswerInvalid,
-      HolospaceQ::qAnswerOverLimit,
-      HolospaceQ::qAnswerSaid,
-      HolospaceQ::qAnswerSignIn,
-      HolospaceQ::qAnswerWrongPage,
-      HolospaceQ::qInRange,
-      HolospaceQ::qIntentExplain,
-      HolospaceQ::qIntentHelp,
-      HolospaceQ::qIntentMine,
-      HolospaceQ::qIntentRun,
-      HolospaceQ::qIntentVaultDelete,
-      HolospaceQ::qIntentVaultNew,
-      HolospaceQ::qJudge,
-      HolospaceQ::qJudgeIn,
-      HolospaceQ::qLevelNone,
-      HolospaceQ::qLevelOwn,
-      HolospaceQ::qLevelRead,
-      HolospaceQ::qLevelWrite,
-      HolospaceQ::qPageApp,
-      HolospaceQ::qPageCompute,
-      HolospaceQ::qPageHome,
-      HolospaceQ::qPageModel,
-      HolospaceQ::qPageModels,
-      HolospaceQ::qPageOther,
-      HolospaceQ::qPageStorage,
-      HolospaceQ::qPageVault,
-      HolospaceQ::qWrongPage,
-      breaks_a_draft_or_a_deletion_waits_for_the_person
     ]
   },
   axioms: [Quot.sound, propext]

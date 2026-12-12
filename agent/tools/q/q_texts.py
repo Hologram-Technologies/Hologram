@@ -10,6 +10,10 @@ Translations: written for this table by the agent that built Q, not by native sp
 each language before it is announced as supported.
 """
 
+# Languages a native speaker has read Q's texts in (the owner, 2026-12-12: the top languages are reviewed before
+# launch, the rest shown as machine translated). Q's answer says so for every other language.
+REVIEWED = ["en"]
+
 LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar"]
 
 T = {}
