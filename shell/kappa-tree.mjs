@@ -4,7 +4,8 @@
 // (kappa-blocks.mjs wrap) whose payload is canonical DAG-CBOR
 //   { size, chain, blocks: [Link] }  at most 4096 blocks each, or
 //   { size, chain, nodes: [Link] }   at most 4096 index nodes each,
-// named by the top node's CID. Once the index is read every block's CID is known, so all blocks are fetched at once,
+// named by the top node's CID. A reader also accepts an index node that is the bare map, not wrapped: the earlier
+// form, still held. Once the index is read every block's CID is known, so all blocks are fetched at once,
 // from many holders, and a byte range fetches only the blocks it covers. Every block is checked against its CID, its
 // next link against the list, and its payload size against the object's size, so what is read through a list is
 // exactly what reading the chain would give.
@@ -50,6 +51,16 @@ async function fetchChecked(cid, get, kind) {
   return bytes;
 }
 
+// An index node is read in either of the two forms that exist: wrapped in a { data } block (what toTree writes), or
+// the bare DAG-CBOR map itself (what was written before the wrap, and what holders still keep). The node's CID is
+// checked before this in both cases and every later check is the same, so the earlier form is no weaker to read.
+// Nothing here writes the earlier form.
+function nodeOf(bytes) {
+  const outer = decode(bytes);
+  if (outer && typeof outer === "object" && !(outer instanceof Uint8Array) && !Array.isArray(outer) && "chain" in outer && "size" in outer && !("data" in outer)) return outer;
+  return unwrap(bytes);
+}
+
 /**
  * The chain's blocks in order, as { chain, size, blocks: [{ cid, offset, size }] }, read from the index nodes only (a
  * level at a time, all of a level at once). Refuses nodes of the wrong shape, nodes naming another chain, sizes that do
@@ -61,7 +72,7 @@ export async function blocksOf(root, get, { parallel = 64 } = {}) {
     if (depth > 8) refuse("tree.shape", "too deep");
     const nodes = new Array(level.length);
     await pool(level, parallel, async (n, i) => {
-      const node = unwrap(await fetchChecked(n.cid, get, "node"));
+      const node = nodeOf(await fetchChecked(n.cid, get, "node"));
       const keys = node && typeof node === "object" ? Object.keys(node).sort().join() : "";
       const parts = node?.blocks ?? node?.nodes;
       if ((keys !== "blocks,chain,size" && keys !== "chain,nodes,size") || !Number.isSafeInteger(node.size) || node.size < 0 || !(node.chain instanceof Link) || !Array.isArray(parts) || !parts.length || parts.length > FANOUT || parts.some((p) => !(p instanceof Link))) refuse("tree.shape", "an index node is { size, chain, blocks | nodes: [Link] }");
