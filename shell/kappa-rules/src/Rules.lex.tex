@@ -21,6 +21,7 @@ definition{name: mayGive, parameters: [sealOpens : Bool, boundToThisPlace : Bool
 definition{name: before, parameters: [needA : Nat, fileA : Nat, indexA : Nat, needB : Nat, fileB : Nat, indexB : Nat], result: Bool, body: (if (needA <? needB) then true else (if (needA =? needB) then (if (fileA <? fileB) then true else (if (fileA =? fileB) then (indexA <? indexB) else false)) else false)), executable: true}
 definition{name: fetched, parameters: [need : Nat], result: Bool, body: (need <? 2), executable: true}
 definition{name: complete, parameters: [held : Nat, planned : Nat], result: Bool, body: ((1 <=? planned) && (held =? planned)), executable: true}
+definition{name: offeredBefore, parameters: [freeA : Nat, networkA : Nat, freeB : Nat, networkB : Nat], result: Bool, body: (if (freeA <? freeB) then true else (if (freeA =? freeB) then (networkA <? networkB) else false)), executable: true}
 
 theorem{name: a_head_is_never_signed_when_no_store_holds_every_block, parameters: [], statement: ((((maySign 0 1) || (maySign 0 2)) || (maySign 0 0)) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_head_is_never_signed_with_fewer_holders_than_needed, parameters: [], statement: (((maySign 1 2) || (maySign 2 3)) = false), proof: reflexivity{}, axioms: []}
@@ -70,5 +71,9 @@ theorem{name: a_file_a_reply_does_not_need_is_never_fetched, parameters: [], sta
 theorem{name: a_copy_with_a_block_missing_is_not_complete, parameters: [], statement: (((complete 9 10) || (complete 0 1)) = false), proof: reflexivity{}, axioms: []}
 theorem{name: an_empty_plan_is_never_complete, parameters: [], statement: ((complete 0 0) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_copy_holding_every_planned_block_is_complete, parameters: [], statement: (((complete 10 10) && (complete 1 1)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_free_provider_is_offered_before_a_paid_one_whatever_its_network, parameters: [], statement: ((((offeredBefore 0 1 3 0) && (offeredBefore 1 1 2 0)) && (offeredBefore 2 1 3 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_paid_decentralized_provider_is_not_offered_before_a_free_company, parameters: [], statement: ((offeredBefore 3 0 1 1) = false), proof: reflexivity{}, axioms: []}
+theorem{name: among_equally_free_providers_a_decentralized_network_comes_first, parameters: [], statement: ((if (offeredBefore 1 1 1 0) then false else (offeredBefore 1 0 1 1)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: offered_order_never_puts_a_row_before_itself, parameters: [], statement: (((offeredBefore 0 0 0 0) || (offeredBefore 3 1 3 1)) = false), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
