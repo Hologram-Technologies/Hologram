@@ -23,6 +23,6 @@ const entry = pins.onDemand.find((k) => k.name === "agent");
 entry.blake3 = `blake3:${blake3Hex(bytes)}`;
 entry.sha256 = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 entry.vectors = vectors;
-if (!entry.words.includes("q")) entry.words.push("q");
+for (const w of ["q", "project", "steer", "compact", "drive"]) if (!entry.words.includes(w)) entry.words.push(w);
 await writeFile(pinFile, JSON.stringify(pins, null, 1) + "\n");
 console.log("pinned", entry.blake3, vectors, "vectors");

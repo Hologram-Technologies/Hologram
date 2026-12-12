@@ -91,11 +91,15 @@
     "budget",
     "account",
     "arrive",
-    "q"
+    "q",
+    "project",
+    "steer",
+    "compact",
+    "drive"
    ],
-   "blake3": "blake3:d0ffd192b21d9551bc3ccdae5dfb0f26adfed42b05cf31fc9f3c9d4db1f565cc",
-   "sha256": "sha256:5154c7ebd7d4de2c5a8e50fd19bb3dea6193f8ec91655801eacc0671e3b2a455",
-   "vectors": 661,
+   "blake3": "blake3:ce5abed1263c94a2679ca126a0764edda1ae31517eb53e03cbfb6df71c76cc5f",
+   "sha256": "sha256:d41b0f51445869d18b928156bb999f4c09ff2a816bb4d15262c1a2195a4a7589",
+   "vectors": 720,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

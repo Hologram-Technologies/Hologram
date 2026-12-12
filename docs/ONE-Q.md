@@ -90,3 +90,20 @@ Only thin hosts stay outside: whatever touches a screen, a network, a key, a mic
 3. **One Prism ID per device, the key on the accounts origin.** Done, on the owner's own yes in this session. The panel keeps no key; it reads the Prism ID from the wallet frame (`hologram.id/1` state) and has the frame sign Q's grant (`q.grant.person`), which the frame asks the person about on its own sheet. Q's change records (`q.change`, `q.undo`) are sent to the frame too, but it does not list them yet, so until Payments adds them, Q makes no vault change and says so.
 4. **`qhub/` is retired.** Q's generator is `agent/tools/q/gen_q.py`, and it writes into `agent/app/src`. holohub.io serves the agent kernel by κ.
 5. **Translations.** English is the only reviewed language (`REVIEWED` in `agent/tools/q/q_texts.py`). The kernel marks every other answer, and both hosts show "Machine translated".
+
+## 5. What still decides outside LexLean (2026-12-12)
+
+Moved into the agent kernel this step: the project (HK-75), steer (HK-76), compact (HK-77) and drive (HK-80) rule tables. Each JavaScript table is now one line that asks the kernel; build 370 theorems, 720 of 720 vectors; pinned blake3:ce5abed1.
+
+| File | Lines | What still decides there |
+| --- | --- | --- |
+| shell/agent-session.mjs | 589 | session turns, step limits, when to stop |
+| shell/agent-graph.mjs | 321 | which tool runs next |
+| shell/agent-link.mjs | 157 | linkTable, a rule table not yet moved |
+| shell/q/commands.mjs | 142 | the desktop commands Q recognizes |
+| shell/agent-q.mjs | 108 | the guide's next-step choice |
+| shell/agent-policy.mjs | 82 | allow and deny lists |
+| shell/agent-scoreboard.mjs | 80 | how a run is scored |
+| shell/agent-always.mjs | 74 | the always-allowed list |
+
+shell/q-hub/q.mjs and q-wallet.mjs draw and carry; they decide nothing Q's kernel does not. Line counts are whole files, not only deciding lines; Payments' ledger format in hub-kernel.md is not there yet, so this table will move to it when it is.

@@ -52,7 +52,6 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-bubble { max-width: 85%; padding: 10px 16px; border-radius: 14px; background: color-mix(in srgb, var(--hh-text) 8%, transparent); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
 .q-meta { display: flex; align-items: center; gap: 2px; min-height: 28px; color: var(--hh-text-faint); font-size: 12px; opacity: 0; transition: opacity .15s; }
 .q-turn:hover .q-meta, .q-turn:focus-within .q-meta, .q-turn:last-child .q-meta-q { opacity: 1; }
-.q-when { padding: 0 8px; }
 .q-mini { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--hh-text-faint); cursor: pointer; transition: background .12s, color .12s; }
 .q-mini:hover { background: var(--hh-fill); color: var(--hh-text); }
 /* What Q said: the steps it took, one quiet line that opens; then the answer, set to read */
@@ -64,7 +63,6 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-steps[open] summary svg { transform: rotate(90deg); }
 .q-spark { width: 7px; height: 7px; border-radius: 50%; background: #d97757; flex: none; }
 .q-steps-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-steps-time { color: var(--hh-text-faint); flex: none; }
 .q-steps ul { margin: 8px 0 0 3px; padding: 0 0 0 14px; border-left: 1px solid var(--hh-line); list-style: none; font-size: 12.5px; line-height: 1.7; }
 .q-prose { font-family: ui-serif, "Iowan Old Style", "Charter", "Source Serif Pro", Georgia, Cambria, serif; font-size: 16.5px; line-height: 1.62; letter-spacing: -.003em; overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
 .q-prose p { margin: 0 0 .85em; }
@@ -224,4 +222,4 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-wallet { display: block; width: 100%; border: 0; border-radius: 12px; background: transparent; }
 
 /* The kernel marks an answer in a language no native speaker has read yet. */
-.q-machine { margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; opacity: .7; border: 1px solid rgba(255, 255, 255, .15); }
+.q-machine { margin: 6px 0 0; font-size: 12px; color: var(--hh-text-faint); }

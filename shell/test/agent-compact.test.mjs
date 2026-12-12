@@ -1,6 +1,6 @@
 // Compaction and the context ring (docs/HOLO-BUILD-PLAN.md, step 1.11), the body: agent-compact.mjs does what the
 // `compact` word answers, and a real agent session compacts a run past its threshold. The word is not in the agent
-// kernel yet, so the decision is its rule table as written (HK-77, provisional). The model is scripted; the session,
+// kernel yet, so the decision was its rule table; it is now the agent kernel's word (HK-77, provisional). The model is scripted; the session,
 // its tools, branch, store and kernels are real.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -25,7 +25,7 @@ test("the compact word's table: only a turn or a result, over the threshold, wit
   const fields = { item: ["rule", "memory", "pinned", "turn", "result"], fill: ["under", "over"], original: ["kept", "missing"], call: ["allowed", "refused"] };
   let summarised = 0;
   for (const item of fields.item) for (const fill of fields.fill) for (const orig of fields.original) for (const call of fields.call) {
-    const said = await compactTable({ item, fill, original: orig, call });
+    const said = await compactTable({ item, fill, original: orig, call }, kernels);
     const may = (item === "turn" || item === "result") && fill === "over" && orig === "kept" && call === "allowed";
     assert.equal(said, may ? "summarise" : "keep");
     summarised += may ? 1 : 0;
@@ -56,7 +56,7 @@ test("nothing is replaced under the threshold, with too few steps, when the byte
   assert.equal((await compact({ messages: run4(), fill: "over", store: { putBlob: async () => ({ label: "blake3:x" }), getBlob: async () => new TextEncoder().encode("other bytes") }, summarise })).kept, "the steps could not be stored");
   assert.deepEqual(calls, [], "no summarising call was made for any of those");
   const seen = [];
-  const refused = await compact({ messages: run4(), fill: "over", store: store(), decide: async (f) => { seen.push(f.call); return compactTable(f); }, summarise: async () => { throw Object.assign(new Error("the model word answered refuse"), { code: "agent.model" }); } });
+  const refused = await compact({ messages: run4(), fill: "over", store: store(), decide: async (f) => { seen.push(f.call); return compactTable(f, kernels); }, summarise: async () => { throw Object.assign(new Error("the model word answered refuse"), { code: "agent.model" }); } });
   assert.equal(refused.kept, "the summarising call was refused or failed");
   assert.ok(seen.includes("refused"), "the word is told the call was refused");
   assert.equal((await compact({ messages: run4(), fill: "over", store: store(), decide: async () => "keep", summarise })).kept, "the compact word answered keep");

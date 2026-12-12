@@ -77,7 +77,13 @@ export async function payRun(o, words) {
 /** The device's Prism ID as the frame gives it, { prism, log }, or null where this site has no wallet. */
 export async function identity() {
   if (!ACCOUNTS) return null;
-  try { const m = await call({ type: "hologram.id/1", op: "state" }); return m?.prism ? { prism: m.prism, log: m.log } : null; }
+  try {
+    const m = await call({ type: "hologram.id/1", op: "state" });
+    if (!m?.prism || !Array.isArray(m.log)) return null;
+    // The frame sends its log's records as a list; checking a signature needs them as the log they make.
+    const { logFromRecords } = await import("../frame/source/identity/prism-id.mjs");
+    return { prism: m.prism, log: await logFromRecords(m.log) };
+  }
   catch { return null; }
 }
 

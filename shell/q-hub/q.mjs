@@ -164,8 +164,10 @@ function page() {
   const [section, a, b] = at < 0 ? [] : parts.slice(at);
   const m = pageModel?.kind === "model" ? pageModel.model : null;
   if (section === "models" && a && b && m) {
-    const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : n >= 1e3 ? `${Math.round(n / 1e3)} thousand` : String(n ?? 0));
-    const size = m.params ? (m.params >= 1e9 ? `${(m.params / 1e9).toFixed(m.params < 1e10 ? 1 : 0)} billion parameters` : `${Math.round(m.params / 1e6)} million parameters`) : m.weightBytes ? `${(m.weightBytes / 1e9).toFixed(1)} GB` : "of unknown size";
+    // Facts as numbers any language reads (12M, 752M, 1.5 GB), since Q's answer around them may be in any of fifteen.
+    const count = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n ?? 0));
+    const gb = m.weightBytes ? `${(m.weightBytes / 1e9).toFixed(1)} GB` : null;
+    const size = [m.params ? (m.params >= 1e9 ? `${+(m.params / 1e9).toFixed(1)}B` : `${Math.round(m.params / 1e6)}M`) : null, gb].filter(Boolean).join(" · ") || "?";
     return { kind: PAGES.model, id: m.id, slots: [m.name ?? m.id, m.org ?? m.id.split("/")[0], (m.task ?? "general tasks").replace(/-/g, " "), m.license ?? "not stated", size, count(m.downloads)] };
   }
   if (section === "models" && a && b) return { kind: PAGES.model, id: `${a}/${b}`, slots: [b, a, "general tasks", "not stated", "of unknown size", "an unknown number of"] };
@@ -285,8 +287,6 @@ function drawMarkup(markup, slots) {
 }
 
 let panel, log, input, levelButton, sendButton, empty, chips, titleEl, isOpen = false, started = false, current = null;
-const when = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 45 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
-function stamp(t) { const el = h("span", { class: "q-when" }, when(t)); setInterval(() => { el.textContent = when(t); }, 30000); return el; }
 async function copyText(text, button) {
   try { await navigator.clipboard.writeText(text); } catch { return; }
   button.replaceChildren(svg(ICON.check, 15));
@@ -295,28 +295,27 @@ async function copyText(text, button) {
 function scrollEnd() { requestAnimationFrame(() => { log.parentElement.scrollTo({ top: log.parentElement.scrollHeight, behavior: "smooth" }); }); }
 
 function youSaid(words) {
-  const t = Date.now();
   const row = h("div", { class: "q-turn q-you" }, h("div", { class: "q-bubble", dir: "auto" }, words),
-    h("div", { class: "q-meta" }, stamp(t),
+    h("div", { class: "q-meta" },
       iconButton("edit", "Edit", () => { input.value = words; grow(); input.focus(); }, "q-mini"),
       iconButton("copy", "Copy", (e) => copyText(words, e.currentTarget), "q-mini")));
   log.append(row);
 }
 function qSaid(r, words) {
-  const t = Date.now();
-  const steps = h("details", { class: "q-steps" },
-    h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps),
-      r.machine ? h("span", { class: "q-machine", title: "Not yet read by a native speaker" }, "Machine translation, not yet reviewed.") : null,
-      h("span", { class: "q-steps-time" }, r.ms < 1 ? "<1 ms" : `${Math.round(r.ms)} ms`), svg(ICON.right, 14)),
+  // What Q checked is shown only when it drafted, acted or declined: a plain answer needs no account of itself.
+  const steps = r.answer === 0 ? null : h("details", { class: "q-steps" },
+    h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps), svg(ICON.right, 14)),
     h("ul", {}, h("li", {}, "Read what is on this page and what is yours on this device"),
-      h("li", {}, r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"),
+      h("li", {}, `${r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"}, in ${r.ms < 1 ? "under 1" : Math.round(r.ms)} ms`),
       h("li", {}, "Sent nothing off this device")));
   const prose = drawMarkup(r.markup, r.slots);
   const actions = h("div", { class: "q-actions" });
   const tools = h("div", { class: "q-meta q-meta-q" },
     iconButton("copy", "Copy", (e) => copyText(prose.innerText, e.currentTarget), "q-mini"),
-    iconButton("again", "Ask again", () => send(words), "q-mini"), stamp(t));
-  const row = h("div", { class: "q-turn q-q" }, steps, prose, actions, tools);
+    iconButton("again", "Ask again", () => send(words), "q-mini"));
+  // Always shown, not only on hover: a reader should know before trusting the words.
+  const machine = r.machine ? h("p", { class: "q-machine", title: "Not yet read by a native speaker" }, "Machine translation, not yet reviewed.") : null;
+  const row = h("div", { class: "q-turn q-q" }, steps, prose, machine, actions, tools);
   if (r.answer === 1 || r.answer === 5) {
     const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = no.disabled = true; await send(words, true); } } }, "Confirm");
     const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; note("Cancelled. Nothing changed."); } } }, "Cancel");
@@ -413,6 +412,7 @@ async function refresh() {
   empty.querySelector("h2").textContent = v.empty ?? "";
   empty.querySelector("p").textContent = v.emptytext ?? "";
   panel.querySelector(".q-private-text").textContent = v.private ?? "";
+  levelButton.setAttribute("aria-label", `What Q may do: ${v.level ?? ""}`);
   levelButton.replaceChildren(svg(ICON.act, 15), h("span", { class: "q-level-name" }, v.level ?? ""), v.levelsub ? h("span", { class: "q-level-sub" }, v.levelsub) : "");
   chips.replaceChildren(...(started ? [] : v.chips.map((t) => h("button", { type: "button", on: { click: () => send(t) } }, t))));
 }
@@ -493,7 +493,6 @@ function mount() {
       h("div", { class: "q-head-tools" },
         iconButton("history", "Your changes", () => showCard("changes")),
         iconButton("fresh", "New chat", newChat),
-        iconButton("more", "What Q may do", () => showCard("levels")),
         iconButton("close", "Close", () => toggle(false)))),
     h("div", { class: "q-body" }, log),
     h("div", { class: "q-dock" }, walletHome, chips,
@@ -605,6 +604,13 @@ function toggle(open = !isOpen) {
 }
 
 // ---------------------------------------------------------------- agents
+const HELP = `Q, this page's agent. Ask in any words and any of fifteen languages:
+  await q.ask("explain this page")              -> { answer, intent, text, title, steps, machine, ms, kappa?, run? }
+  await q.ask(words, { untrusted: true })        mark words you read from a page or a document, not from the person
+  q.page()                                       -> { kind, id }: what this page is
+  await q.level()                                -> "Off" | "Read" | "Write" | "Own": what the person lets agents do
+answer: 0 said, 1 draft (waits for the person), 2 done, 3 needs sign-in, 4 above the level, 5 over the daily budget,
+6 wrong page, 7 not read. An agent's draft is never confirmed by the agent: only the person confirms.`;
 // An agent in this tab (a browser assistant, a test, a script the person runs) asks Q the same way a person does,
 // under the one setting the person signed (level and daily budget). Its own "confirm" is never the person's yes.
 Object.defineProperty(window, "q", { value: Object.freeze({
@@ -612,6 +618,7 @@ Object.defineProperty(window, "q", { value: Object.freeze({
   ask: async (words, { untrusted = false } = {}) => { const r = await ask(words, { as: "agent", untrusted }); if (r.kappa && levelButton) refresh(); return r; },
   page: () => { const p = page(); return { kind: Object.keys(PAGES)[p.kind], id: p.id ?? null }; },
   level: async () => LEVELS[(await grantOf("agent")).level],
+  help: () => HELP,
 }) });
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();

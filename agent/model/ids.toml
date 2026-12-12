@@ -391,6 +391,34 @@ statement = "A key is paired with a runtime only when it proved whose it is and 
 theorems = ["HolospaceArriveProofs.arriveInv001Holds", "HolospaceArriveProofs.arriveInv002Holds", "HolospaceArriveProofs.arriveInv003Holds", "HolospaceArriveProofs.arriveInv004Holds", "HolospaceArriveProofs.arriveInv005Holds", "HolospaceArriveProofs.arriveInv006Holds", "HolospaceArriveProofs.arriveInv007Holds", "HolospaceArriveProofs.arriveInv008Holds", "HolospaceArriveProofs.arriveInv009Holds", "HolospaceArriveProofs.arriveInv010Holds", "HolospaceArriveProofs.arriveInv011Holds", "HolospaceArriveProofs.arriveInv012Holds"]
 
 [[id]]
+id = "HK-75"
+level = "build"
+suite = "holospace"
+statement = "A file derived from the model is called projected only when the toolchain wrote it from an app re-proved here, it derives again the same, its target is gated and its proofs were checked here; intact only when its bundle's integrity was; bindings only for a typed client"
+theorems = ["HolospaceProjectProofs.projectInv001Holds", "HolospaceProjectProofs.projectInv002Holds", "HolospaceProjectProofs.projectInv003Holds", "HolospaceProjectProofs.projectInv004Holds", "HolospaceProjectProofs.projectInv005Holds", "HolospaceProjectProofs.projectInv006Holds", "HolospaceProjectProofs.projectInv007Holds", "HolospaceProjectProofs.projectInv008Holds", "HolospaceProjectProofs.projectInv009Holds", "HolospaceProjectProofs.projectInv010Holds", "HolospaceProjectProofs.projectInv011Holds", "HolospaceProjectProofs.projectInv012Holds", "HolospaceProjectProofs.projectInv013Holds", "HolospaceProjectProofs.projectInv014Holds"]
+
+[[id]]
+id = "HK-76"
+level = "build"
+suite = "holospace"
+statement = "Only the person starts, steers or stops a run: a message they queue waits, one sent now reaches the running agent at its next step, and their stop always stops; an agent's, a model's or a tool's words do none of these"
+theorems = ["HolospaceSteerProofs.steerInv001Holds", "HolospaceSteerProofs.steerInv002Holds", "HolospaceSteerProofs.steerInv003Holds", "HolospaceSteerProofs.steerInv004Holds", "HolospaceSteerProofs.steerInv005Holds", "HolospaceSteerProofs.steerInv006Holds", "HolospaceSteerProofs.steerInv007Holds"]
+
+[[id]]
+id = "HK-77"
+level = "build"
+suite = "holospace"
+statement = "Only a model's past turns and tools' past results are ever summarised, and only when the window is full, their bytes are kept by their label and the summarising call was allowed; the person's words, rules and memories never are"
+theorems = ["HolospaceCompactProofs.compactInv001Holds", "HolospaceCompactProofs.compactInv002Holds", "HolospaceCompactProofs.compactInv003Holds", "HolospaceCompactProofs.compactInv004Holds", "HolospaceCompactProofs.compactInv005Holds", "HolospaceCompactProofs.compactInv006Holds", "HolospaceCompactProofs.compactInv007Holds"]
+
+[[id]]
+id = "HK-80"
+level = "build"
+suite = "holospace"
+statement = "An agent drives only the app's View and this holospace's previews, never types a sealed secret, and after untrusted content opens no granted page unasked, nor any page at Own; outside Own, it opens no page the person did not grant, and in manual mode or off the list it asks"
+theorems = ["HolospaceDriveProofs.driveInv001Holds", "HolospaceDriveProofs.driveInv002Holds", "HolospaceDriveProofs.driveInv003Holds", "HolospaceDriveProofs.driveInv004Holds", "HolospaceDriveProofs.driveInv005Holds", "HolospaceDriveProofs.driveInv006Holds", "HolospaceDriveProofs.driveInv007Holds", "HolospaceDriveProofs.driveInv008Holds"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"
