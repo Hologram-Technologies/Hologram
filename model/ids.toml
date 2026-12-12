@@ -398,7 +398,7 @@ statement = "A weight file the address index holds is kept unread while the sign
 id = "HK-64"
 level = "build"
 suite = "apex"
-statement = "Serving holohub.io takes nothing from GitHub: the edge as deployed loads the kernel and the signed index from the site's IPNS name through the server's own IPFS node, and the runner by default reads them from holohub.io"
+statement = "Serving holohub.io takes nothing from GitHub: the edge as deployed loads the kernel and the signed index from the site's IPNS name through the server's own IPFS node, and the runner by default reads them from holohub.io first, and from another mirror only when holohub.io does not answer (HK-118)"
 
 [[id]]
 id = "HK-65"
@@ -699,3 +699,9 @@ id = "HK-116"
 level = "build"
 suite = "containers"
 statement = "A catalogue the hub reads each night is browsed on the Models page from its own published listing: choosing it in Sources pages through its claims in model order and finds a model by the start of its name, every block checked by its κ before a row is drawn; a model only a catalogue lists opens where that catalogue shows it, one this hub has checked keeps its checked answer, a tampered or missing block or a listing of another source is refused, and where no listing is published the page says so"
+
+[[id]]
+id = "HK-118"
+level = "build"
+suite = "containers"
+statement = "the local runner reads the hub's kernel, signed index, witness manifests and address snapshot from any of its mirrors: each read goes to the first mirror that answers and holds the path, passing over one that cannot be reached, answers 5xx or does not hold it, so it runs with holohub.io's server down; a URL outside the hub is fetched as asked, a cancelled read is not retried, and with no mirror reachable the failure is thrown; the mirrors are holohub.io and the GitHub Pages mirror unless MIRRORS names others"

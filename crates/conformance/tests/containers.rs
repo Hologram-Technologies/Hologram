@@ -1199,3 +1199,23 @@ fn containers_hk_116() {
         ],
     );
 }
+
+/// `HK-118`: the local runner reads the hub's kernel, signed index, witness manifests and address snapshot from any of its mirrors: each read goes to the first mirror that answers and holds the path, passing over one that cannot be reached, answers 5xx or does not hold it, so it runs with holohub.io's server down; a URL outside the hub is fetched as asked, a cancelled read is not retried, and with no mirror reachable the failure is thrown; the mirrors are holohub.io and the GitHub Pages mirror unless MIRRORS names others
+#[test]
+fn containers_hk_118() {
+    runs_on_every_change("node tests/runner/mirrors.mjs");
+    holds(
+        "runner/serve.mjs",
+        &[(
+            "globalThis.fetch = mirrored(mirrors, globalThis.fetch);",
+            "read the hub from its mirrors in turn",
+        )],
+    );
+    holds(
+        "runner/mirrors.mjs",
+        &[(
+            "if (response.status < 500 && response.status !== 404) return response;",
+            "pass over a mirror that is failing or does not hold the path",
+        )],
+    );
+}

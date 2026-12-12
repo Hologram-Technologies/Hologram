@@ -155,6 +155,9 @@ jobs:
       - name: A model's routes are joined exactly from the providers' own lists (HK-113)
         shell: bash
         run: node tests/stream/routes.mjs
+      - name: The local runner reads the hub from any of its mirrors (HK-118)
+        shell: bash
+        run: node tests/runner/mirrors.mjs
       - name: What a catalogue says becomes κ objects, each listing whole and each block its κ (HK-115)
         shell: bash
         run: node tests/sources/claim.mjs

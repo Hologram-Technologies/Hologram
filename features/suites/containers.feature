@@ -231,3 +231,10 @@ Feature: containers
     Then a slice is the claims in model order across the pages it spans, and a name finds the models it begins
     And a block that is not its κ, a block not served and a listing of another source are refused by name
     And a host with no listings has none, and a catalogue not published is no listing
+
+  @HK-118 @build
+  Scenario: the local runner reads the hub's kernel, signed index, witness manifests and address snapshot from any of its mirrors: each read goes to the first mirror that answers and holds the path, passing over one that cannot be reached, answers 5xx or does not hold it, so it runs with holohub.io's server down; a URL outside the hub is fetched as asked, a cancelled read is not retried, and with no mirror reachable the failure is thrown; the mirrors are holohub.io and the GitHub Pages mirror unless MIRRORS names others
+    Given three mirrors served from memory: one that cannot be reached, one that holds part of the hub, one that holds all of it
+    When tests/runner/mirrors.mjs reads the hub's files through runner/mirrors.mjs
+    Then each read is answered by the first mirror that holds its path, and a URL outside the hub is fetched once
+    And a path no mirror holds is a 404, every mirror down is an error, and a cancelled read stops at once
