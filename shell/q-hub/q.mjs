@@ -188,8 +188,12 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const amount = RUN_PRICE;
   const line = [1, p.kind, g.level, s && g.signed ? 1 : 0, as === "agent" ? 1 : 0, confirm ? 1 : 0, amount, left, untrusted ? 1 : 0].join(" ");
   // The kernel takes at most 1,024 bytes in all: the words are cut at 900 bytes of UTF-8, never inside a character.
-  let clean = String(words).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ");
-  while (enc.encode(clean).length > 900) clean = clean.slice(0, Math.floor(clean.length * 0.9));
+  let clean = "", bytes = 0;
+  for (const ch of String(words).slice(0, 1800)) {
+    const c = ch.codePointAt(0), n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+    if (bytes + n > 900) break;
+    clean += (c <= 0x1f && c !== 0x0a) || c === 0x7f ? " " : ch; bytes += n;
+  }
   const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
   const [head, name, title, steps, ...rest] = out.split("\n");
   const [answer, intent] = head.split(" ").map(Number);
@@ -569,9 +573,10 @@ function toggle(open = !isOpen) {
 
 // ---------------------------------------------------------------- agents
 // An agent in this tab (a browser assistant, a test, a script the person runs) asks Q the same way a person does,
-// at the level the person signed for agents. Its own "confirm" is never the person's yes.
+// under the one setting the person signed (level and daily budget). Its own "confirm" is never the person's yes.
 Object.defineProperty(window, "q", { value: Object.freeze({
-  ask: (words, { untrusted = false } = {}) => ask(words, { as: "agent", untrusted }),
+  // What an agent changes or spends shows in the panel at once, as the person's own asks do.
+  ask: async (words, { untrusted = false } = {}) => { const r = await ask(words, { as: "agent", untrusted }); if (r.kappa && levelButton) refresh(); return r; },
   page: () => { const p = page(); return { kind: Object.keys(PAGES)[p.kind], id: p.id ?? null }; },
   level: async () => LEVELS[(await grantOf("agent")).level],
 }) });
