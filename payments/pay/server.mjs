@@ -21,6 +21,8 @@ import { sign } from '../host/objects.mjs';
 import { ask, fundingQuestion, platformFee, RAIL } from '../host/question.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+// Where the terms app's build is: the repository's own terms/ once it is merged, or TERMS_HOLO for a build elsewhere.
+const termsHolo = () => process.env.TERMS_HOLO ?? fileEnv.TERMS_HOLO ?? join(ROOT, 'terms/app/.prism/build/holohub-terms.holo');
 const PORT = Number(process.argv[2] ?? 8793);
 const VENDOR = process.argv[3];
 const RPC = 'https://sepolia.base.org';
@@ -122,6 +124,14 @@ createServer(async (req, res) => {
       if (!v.isValid) return json(res, 402, { error: v.invalidReason });
       const s = await facilitator('/settle', body2);
       return json(res, s.success ? 200 : 402, { ...s, fee });
+    }
+    // The person's terms app (MyTerms, hologram.terms/1), served only under its own κ and only when the bytes have it,
+    // so the wallet frame runs exactly the build it pins.
+    if (url.pathname.startsWith('/terms/') && url.pathname.endsWith('.holo')) {
+      const want = 'blake3:' + url.pathname.slice('/terms/'.length, -'.holo'.length);
+      const bytes = await readFile(termsHolo()).catch(() => null);
+      if (!bytes || kappaOf(bytes) !== want) return json(res, 404, { refused: 'terms app not here under that κ' });
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }).end(bytes); return;
     }
     if (url.pathname === '/stripe/config') return json(res, 200, onramp.config());
     if (url.pathname === '/stripe/session' && req.method === 'POST') { const { walletId, amount } = JSON.parse(new TextDecoder().decode(body)); const r = await onramp.handle({ walletId, amount, ip: req.socket.remoteAddress === '127.0.0.1' ? undefined : req.socket.remoteAddress }); return json(res, r.status, r.value); }

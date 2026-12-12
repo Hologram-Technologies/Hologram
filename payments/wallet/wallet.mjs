@@ -9,6 +9,7 @@ import { unwrap } from '/shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
 import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
+import { createTermsGate, TERMS_KAPPA } from '/payments/wallet/terms.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
 // Pages allowed to ask. A message from any other origin is ignored, so no other site can spend from here.
@@ -328,6 +329,15 @@ async function closeSessions(which = () => true) {
 
 // Calls to one provider go one at a time: each voucher must be above the last, and only one session may open. Calls to
 // different providers still run side by side.
+// --- Your terms (MyTerms, hologram.terms/1): before any money moves, the person's own terms must allow this seller.
+const termsGate = createTermsGate({ pid, kappaOf, askTerms: async line => new TextDecoder().decode(await (await termsHolo()).dispatch(new TextEncoder().encode(line))),
+  storage: { get: () => JSON.parse(localStorage.getItem('terms') ?? 'null'), set: v => localStorage.setItem('terms', JSON.stringify(v)) },
+  listing: base => fetch(`${base}/info`).then(r => (r.ok ? r.json() : {})).catch(() => ({})) });
+let termsApp = null;
+function termsHolo() { return (termsApp ??= load(`/terms/${TERMS_KAPPA.slice(7)}.holo`).catch(e => { termsApp = null; throw e; })); }
+const takeTerms = body => termsGate.take(body);
+const termsAllow = (base, seller) => termsGate.allow(base, seller);
+
 const lanes = new Map();
 function payask(args) {
   const key = String(args.url);
@@ -347,6 +357,8 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
   // A seller whose session is already open is paid by voucher straight away: no 402 round trip.
   const known = [...sessions.values()].find(s => s.url === url);
   if (known) {
+    const allowed = await termsAllow(base, known.seller);
+    if (allowed !== true) return done({ ok: false, why: allowed });
     const a = await payByVoucher({ url, base, bodyBytes, seller: known.seller, open: known, mark, name: known.name, by, mustAsk, max });
     if (a.ok || !a.spent) return done(a);
     sessions.delete(known.terms); keepSessions();
@@ -357,6 +369,8 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
   const required = unb64(first.headers.get('PAYMENT-REQUIRED'));
   const name = required.resource?.description ?? 'a service';
   const { offer } = await checkOffer(base, required.extensions[KIND.offer]);
+  const allowed = await termsAllow(base, offer.seller);
+  if (allowed !== true) return done({ ok: false, why: allowed });
   // The call's own price is held to the asker's cap, the funds and today's limit before any deposit is made for it.
   const precheck = await walletAllows({ cap: max, price: offer.price, balance: balance + BigInt(heldInSessions()), cost: offer.price, name, by });
   if (typeof precheck === 'string') return done({ ok: false, why: precheck });
@@ -400,6 +414,7 @@ addEventListener('message', async e => {
   } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
   else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
+  else if (m.type === 'hologram.terms/1') tell({ type: 'hologram.terms/1', id: m.id, answer: await takeTerms(m) });
   else if (m.type === 'hologram.close/1') tell({ type: 'hologram.close/1', id: m.id, closed: await closeSessions() });
   else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
   else if (m.type === 'hologram.open/1') {
