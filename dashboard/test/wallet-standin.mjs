@@ -1,6 +1,6 @@
 // TEST ONLY. A browser wallet that announces itself as wallets do (EIP-6963) and signs with web3.js's public
 // documentation key, so the wallet sign-in can be walked without installing anything. Never served outside test/serve.mjs.
-import { signAs, addressOfSecret, checksum } from "/shell/wallet-sign-in.mjs";
+import { signAs, addressOfSecret, checksum } from "/dashboard/wallet-sign-in.mjs";
 const KEY = "0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318";
 const address = checksum(addressOfSecret(KEY));
 const hexText = (h) => new TextDecoder().decode(Uint8Array.from(h.slice(2).match(/../g) ?? [], (b) => Number.parseInt(b, 16)));

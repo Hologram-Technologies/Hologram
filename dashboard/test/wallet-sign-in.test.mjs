@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { signerOf, signAs, addressOfSecret, checksum, message4361 } from "../wallet-sign-in.mjs";
+import { signerOf, signAs, addressOfSecret, checksum, message4361 } from "../web/wallet-sign-in.mjs";
 
 // A public test key from web3.js's documentation, and the address every Ethereum tool derives from it.
 const KEY = "0x4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318";

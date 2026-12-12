@@ -5,6 +5,94 @@
 # and checked_by (the workflow that holds it equal to a fresh projection); its branches are the model's. Hand-written
 # Rust is counted like any host file, and only I/O shells (sockets, TLS, files, clock) may stay hand-written.
 [[host]]
+file = "dashboard/test/account-standin.mjs"
+branches = 0
+lines = 134
+class = "test"
+why = "Stands in for the passkey account in the test page."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "dashboard/test/machines-standin.mjs"
+branches = 0
+lines = 15
+class = "test"
+why = "Stands in for the app's machine driver in the test page."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "dashboard/test/serve.mjs"
+branches = 0
+lines = 158
+class = "test"
+why = "Serves the Dashboard with made-up records for local tries."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "dashboard/test/wallet-sign-in.test.mjs"
+branches = 0
+lines = 25
+class = "test"
+why = "Checks signer recovery against a published signature."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "dashboard/test/wallet-standin.mjs"
+branches = 0
+lines = 21
+class = "test"
+why = "Stands in for a browser wallet in the test page."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "dashboard/web/account.mjs"
+branches = 0
+lines = 2
+class = "browser page"
+why = "Re-exports Hologram's passkey account module."
+removed_by = "Stays: one line, no decision."
+
+[[host]]
+file = "dashboard/web/dashboard.mjs"
+branches = 484
+lines = 739
+class = "browser page"
+why = "Carries out what a button means, reads service answers into the model's lines, builds the search index and handles keys, and carries events between the model, the wallet frame and the page."
+removed_by = "Effect plans (the model returns a typed list of effects and one generated runner carries out any list) and a JSON reader in LexLean remove about 275; key events into the model and a host generated from a LexLean host contract remove the rest."
+
+[[host]]
+file = "dashboard/web/index.html"
+branches = 0
+lines = 14
+class = "browser page"
+why = "Loads the page."
+removed_by = "Stays: no decision."
+
+[[host]]
+file = "dashboard/web/qr.mjs"
+branches = 0
+lines = 2
+class = "browser page"
+why = "Re-exports Hologram's QR encoder."
+removed_by = "Stays: one line, no decision."
+
+[[host]]
+file = "dashboard/web/wallet-sign-in.mjs"
+branches = 30
+lines = 113
+class = "browser page"
+why = "Finds the browser's wallets, asks one to sign, and recovers the signing address (secp256k1, keccak-256); whether that admits anyone is Dashboard.Entry."
+removed_by = "secp256k1 and keccak as LexLean primitives, the same signature-check primitive Payments' terms.mjs needs (afflom/stitch)."
+
+[[host]]
+file = "dashboard/web/worker.mjs"
+branches = 2
+lines = 16
+class = "browser page"
+why = "Runs the hub holo off the page's main thread."
+removed_by = "A host generated from a LexLean host contract."
+
+[[host]]
 file = "hub/tools/vectors.py"
 branches = 133
 lines = 324

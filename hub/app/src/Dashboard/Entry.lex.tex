@@ -1,9 +1,9 @@
-\begin{lexlean}{Entry}
+\begin{lexlean}{Dashboard.Entry}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
-\importmodule{Figures}
-\importmodule{Text}
+\importmodule{Dashboard.Figures}
+\importmodule{Dashboard.Text}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: nonceLife, parameters: [], result: Nat, body: 300}
@@ -187,11 +187,11 @@ theorem{
   axioms: [Classical.choice, Quot.sound, propext]
 }
 
-definition{name: f, parameters: [req : Bytes, k : Nat], result: Bytes, body: (Text::field req 30 k)}
+definition{name: f, parameters: [req : Bytes, k : Nat], result: Bytes, body: (Dashboard.Text::field req 30 k)}
 
-definition{name: bit, parameters: [s : Bytes], result: Nat, body: (if (Text::same s (prim utf8_encode "1" : Bytes)) then 1 else 0)}
+definition{name: bit, parameters: [s : Bytes], result: Nat, body: (if (Dashboard.Text::same s (prim utf8_encode "1" : Bytes)) then 1 else 0)}
 
-definition{name: startsWith, parameters: [s : Bytes, p : Bytes], result: Bool, body: (Text::same (Text::cut s 0 (Text::len p)) p)}
+definition{name: startsWith, parameters: [s : Bytes, p : Bytes], result: Bool, body: (Dashboard.Text::same (Dashboard.Text::cut s 0 (Dashboard.Text::len p)) p)}
 
 definition{
   name: lineAfter,
@@ -199,11 +199,11 @@ definition{
   result: Bytes,
   body: (match fuel
     | Nat.zero => (prim utf8_encode "" : Bytes)
-    | Nat.succ more => (if ((Text::len msg) <=? p) then (prim utf8_encode "" : Bytes) else (if (startsWith (Figures::lineOf msg p) lead) then (Text::from (Figures::lineOf msg p) (Text::len lead)) else (lineAfter msg lead (Figures::nextLine msg p) more)))),
+    | Nat.succ more => (if ((Dashboard.Text::len msg) <=? p) then (prim utf8_encode "" : Bytes) else (if (startsWith (Dashboard.Figures::lineOf msg p) lead) then (Dashboard.Text::from (Dashboard.Figures::lineOf msg p) (Dashboard.Text::len lead)) else (lineAfter msg lead (Dashboard.Figures::nextLine msg p) more)))),
   recursive_argument: fuel
 }
 
-definition{name: field4361, parameters: [msg : Bytes, lead : Bytes], result: Bytes, body: (lineAfter msg lead 0 ((Text::len msg) + 1))}
+definition{name: field4361, parameters: [msg : Bytes, lead : Bytes], result: Bytes, body: (lineAfter msg lead 0 ((Dashboard.Text::len msg) + 1))}
 
 definition{name: fold, parameters: [b : Nat], result: Nat, body: (if ((65 <=? b) && (b <=? 90)) then (b + 32) else b)}
 
@@ -213,32 +213,32 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ more => (if ((Text::len a) <=? i) then true else (if ((fold (Text::at a i)) =? (fold (Text::at b i))) then (sameFoldFrom a b (i + 1) more) else false))),
+    | Nat.succ more => (if ((Dashboard.Text::len a) <=? i) then true else (if ((fold (Dashboard.Text::at a i)) =? (fold (Dashboard.Text::at b i))) then (sameFoldFrom a b (i + 1) more) else false))),
   recursive_argument: fuel
 }
 
-definition{name: sameAddress, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((Text::len a) =? 42) && (((Text::len b) =? 42) && (sameFoldFrom a b 0 43)))}
+definition{name: sameAddress, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((Dashboard.Text::len a) =? 42) && (((Dashboard.Text::len b) =? 42) && (sameFoldFrom a b 0 43)))}
 
-definition{name: claimed, parameters: [msg : Bytes], result: Bytes, body: (Figures::lineOf msg (Figures::nextLine msg 0))}
+definition{name: claimed, parameters: [msg : Bytes], result: Bytes, body: (Dashboard.Figures::lineOf msg (Dashboard.Figures::nextLine msg 0))}
 
-definition{name: domainBit, parameters: [req : Bytes], result: Nat, body: (if (Text::same (Figures::lineOf (f req 0) 0) (Text::cat (f req 2) (prim utf8_encode " wants you to sign in with your Ethereum account:" : Bytes))) then 1 else 0)}
+definition{name: domainBit, parameters: [req : Bytes], result: Nat, body: (if (Dashboard.Text::same (Dashboard.Figures::lineOf (f req 0) 0) (Dashboard.Text::cat (f req 2) (prim utf8_encode " wants you to sign in with your Ethereum account:" : Bytes))) then 1 else 0)}
 
-definition{name: uriBit, parameters: [req : Bytes], result: Nat, body: (if ((startsWith (field4361 (f req 0) (prim utf8_encode "URI: " : Bytes)) (Text::cat3 (prim utf8_encode "https://" : Bytes) (f req 2) (prim utf8_encode "/" : Bytes))) || (((bit (f req 9)) =? 1) && (startsWith (field4361 (f req 0) (prim utf8_encode "URI: " : Bytes)) (Text::cat3 (prim utf8_encode "http://" : Bytes) (f req 2) (prim utf8_encode "/" : Bytes))))) then 1 else 0)}
+definition{name: uriBit, parameters: [req : Bytes], result: Nat, body: (if ((startsWith (field4361 (f req 0) (prim utf8_encode "URI: " : Bytes)) (Dashboard.Text::cat3 (prim utf8_encode "https://" : Bytes) (f req 2) (prim utf8_encode "/" : Bytes))) || (((bit (f req 9)) =? 1) && (startsWith (field4361 (f req 0) (prim utf8_encode "URI: " : Bytes)) (Dashboard.Text::cat3 (prim utf8_encode "http://" : Bytes) (f req 2) (prim utf8_encode "/" : Bytes))))) then 1 else 0)}
 
-definition{name: versionBit, parameters: [req : Bytes], result: Nat, body: (if (Text::same (field4361 (f req 0) (prim utf8_encode "Version: " : Bytes)) (prim utf8_encode "1" : Bytes)) then 1 else 0)}
+definition{name: versionBit, parameters: [req : Bytes], result: Nat, body: (if (Dashboard.Text::same (field4361 (f req 0) (prim utf8_encode "Version: " : Bytes)) (prim utf8_encode "1" : Bytes)) then 1 else 0)}
 
 definition{name: chainOf, parameters: [req : Bytes], result: Bytes, body: (field4361 (f req 0) (prim utf8_encode "Chain ID: " : Bytes))}
 
-definition{name: chainBit, parameters: [req : Bytes], result: Nat, body: (if ((Text::same (chainOf req) (prim utf8_encode "1" : Bytes)) || ((Text::same (chainOf req) (prim utf8_encode "8453" : Bytes)) || (((bit (f req 9)) =? 1) && (Text::same (chainOf req) (prim utf8_encode "84532" : Bytes))))) then 1 else 0)}
+definition{name: chainBit, parameters: [req : Bytes], result: Nat, body: (if ((Dashboard.Text::same (chainOf req) (prim utf8_encode "1" : Bytes)) || ((Dashboard.Text::same (chainOf req) (prim utf8_encode "8453" : Bytes)) || (((bit (f req 9)) =? 1) && (Dashboard.Text::same (chainOf req) (prim utf8_encode "84532" : Bytes))))) then 1 else 0)}
 
-definition{name: nonceBit, parameters: [req : Bytes], result: Nat, body: (if ((16 <=? (Text::len (f req 3))) && (Text::same (field4361 (f req 0) (prim utf8_encode "Nonce: " : Bytes)) (f req 3))) then 1 else 0)}
+definition{name: nonceBit, parameters: [req : Bytes], result: Nat, body: (if ((16 <=? (Dashboard.Text::len (f req 3))) && (Dashboard.Text::same (field4361 (f req 0) (prim utf8_encode "Nonce: " : Bytes)) (f req 3))) then 1 else 0)}
 
-definition{name: messageBit, parameters: [req : Bytes], result: Nat, body: (messageFacts (domainBit req) (uriBit req) (versionBit req) (chainBit req) (nonceBit req) (Text::natOf (f req 4)) (bit (f req 5)))}
+definition{name: messageBit, parameters: [req : Bytes], result: Nat, body: (messageFacts (domainBit req) (uriBit req) (versionBit req) (chainBit req) (nonceBit req) (Dashboard.Text::natOf (f req 4)) (bit (f req 5)))}
 
 definition{name: signatureBit, parameters: [req : Bytes], result: Nat, body: (if (sameAddress (claimed (f req 0)) (f req 1)) then 1 else 0)}
 
 definition{name: why, parameters: [req : Bytes], result: Bytes, body: (if ((signatureBit req) =? 0) then (prim utf8_encode "refuse: \u0001the_signature_is_not_from_the\u0002" : Bytes) else (if ((domainBit req) =? 0) then (prim utf8_encode "refuse: \u0001this_message_was_made_for_another\u0002" : Bytes) else (if ((uriBit req) =? 0) then (prim utf8_encode "refuse: \u0001this_message_names_another_address\u0002" : Bytes) else (if ((chainBit req) =? 0) then (prim utf8_encode "refuse: \u0001switch_your_wallet_to_ethereum_or\u0002" : Bytes) else (if ((nonceBit req) =? 0) then (prim utf8_encode "refuse: \u0001this_sign_in_code_is_not\u0002" : Bytes) else (if ((bit (f req 5)) =? 1) then (prim utf8_encode "refuse: \u0001this_sign_in_code_was_already\u0002" : Bytes) else (prim utf8_encode "refuse: \u0001this_sign_in_took_too_long\u0002" : Bytes)))))))}
 
-definition{name: answer, parameters: [req : Bytes], result: Bytes, body: (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decideOpen)) then (prim utf8_encode "open" : Bytes) else (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decidePasskey)) then (prim utf8_encode "passkey" : Bytes) else (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decideCreate)) then (Text::cat (prim utf8_encode "create\u001e" : Bytes) (claimed (f req 0))) else (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decideLink)) then (Text::cat (prim utf8_encode "link\u001e" : Bytes) (claimed (f req 0))) else (why req)))))}
+definition{name: answer, parameters: [req : Bytes], result: Bytes, body: (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decideOpen)) then (prim utf8_encode "open" : Bytes) else (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decidePasskey)) then (prim utf8_encode "passkey" : Bytes) else (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decideCreate)) then (Dashboard.Text::cat (prim utf8_encode "create\u001e" : Bytes) (claimed (f req 0))) else (if ((walletDecision (signatureBit req) (messageBit req) (bit (f req 6)) (bit (f req 7)) (bit (f req 8))) =? (decideLink)) then (Dashboard.Text::cat (prim utf8_encode "link\u001e" : Bytes) (claimed (f req 0))) else (why req)))))}
 \end{semanticmodule}
 \end{lexlean}

@@ -2,6 +2,7 @@
 // node dashboard/test/serve.mjs [port]   then open http://127.0.0.1:<port>/dashboard/
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -104,10 +105,14 @@ createServer(async (req, res) => {
   if (termsRepo && p.startsWith("/terms/")) return file(res, normalize(join(termsRepo, "terms", "web", p.slice("/terms/".length))));
   if (p === "/dashboard/wallet-standin.mjs") return file(res, join(here, "wallet-standin.mjs"));
   if (p === "/dashboard/machines-standin.mjs") return file(res, join(here, "machines-standin.mjs"));
-  if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
+  if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs" || p === "/dashboard/wallet-sign-in.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
   if (p === "/dashboard/account.mjs") return file(res, join(here, "account-standin.mjs"));
   if (p === "/dashboard/qr.mjs") return file(res, join(repo, "shell", "qr.mjs"));
-  if (p === "/dashboard/dashboard.holo") return file(res, join(dashboard, "app", ".prism", "build", "dashboard.holo"));
+  // The one hub project's holo: named accounts.holo until the keeper renames it hub.holo.
+  if (p === "/dashboard/hub.holo") {
+    const built = join(dashboard, "..", "hub", "app", ".prism", "build");
+    return file(res, existsSync(join(built, "hub.holo")) ? join(built, "hub.holo") : join(built, "accounts.holo"));
+  }
   if (p === "/dashboard/sources.json") {
     const o = `http://127.0.0.1:${port}`;
     return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/router/api/buckets/you`, terms: termsRepo ? `${o}/terms/terms-section.mjs` : null }));

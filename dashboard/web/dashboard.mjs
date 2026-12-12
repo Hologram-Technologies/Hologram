@@ -300,7 +300,7 @@ async function draw() {
 
 // Sign in with a wallet: the wallet proves which address signed a message; Entry.lex.tex decides what that allows. A
 // wallet never opens the Dashboard alone: the person's fingerprint, face or PIN (their Prism ID) is always asked too.
-const walletSignIn = () => import("../shell/wallet-sign-in.mjs");
+const walletSignIn = () => import("./wallet-sign-in.mjs");
 async function walletLines(prism) {
   if (!prism) return "-";
   const { links } = await walletSignIn().catch(() => ({ links: () => [] }));

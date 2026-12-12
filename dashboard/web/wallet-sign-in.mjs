@@ -5,7 +5,8 @@
 // wallet or is refused is the Dashboard's Entry.lex.tex (walletDecision, with its proofs); this file decides nothing.
 //
 // The curve is secp256k1's public parameters on noble's generic code, already vendored here: no new dependency.
-const NOBLE = "./messenger/engine/c83aa00fc1594820281c4af9132387b8f9364f306aa316acac1e39337ea455f3/vendor/noble";
+// Served, this file sits at /dashboard/ beside /shell/; read from the checkout (tests), it sits in dashboard/web/.
+const NOBLE = new URL(import.meta.url.startsWith("file:") ? "../../shell/" : "../shell/", import.meta.url).href + "messenger/engine/c83aa00fc1594820281c4af9132387b8f9364f306aa316acac1e39337ea455f3/vendor/noble";
 const [{ weierstrass, ecdsa }, { keccak_256 }, { sha256 }] = await Promise.all([
   import(`${NOBLE}/curves/abstract/weierstrass.js`),
   import(`${NOBLE}/hashes/sha3.js`),

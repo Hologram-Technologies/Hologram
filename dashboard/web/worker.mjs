@@ -1,7 +1,7 @@
-// Runs the checked dashboard app off the page's main thread, so the page never freezes while it answers.
+// Runs the checked hub app (holohub's one LexLean project; the Dashboard is its Dashboard concern) off the page's main thread, so the page never freezes while it answers.
 import { load } from "./vendor/prism-code/src/browser.mjs";
 
-const ready = load(new URL("./dashboard.holo", self.location.href).href).then((app) => {
+const ready = load(new URL("./hub.holo", self.location.href).href).then((app) => {
   if (!app.identities?.verified) throw new Error("unverified");
   return app;
 });
