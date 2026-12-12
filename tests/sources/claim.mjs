@@ -60,6 +60,23 @@ const all = await readAll({ ...CATALOGUES.opencsg, perPage: 2 }, { fetchImpl: pa
 assert.deepEqual(all.claims.map((c) => c.model), ["a/one", "a/two", "b/three"]);
 ok("a listing is read to its last page, and one page that cannot be read stops it rather than publishing part of the catalogue");
 
+// A capped catalogue read as overlapping slices: the union is the catalogue, and a union short of a whole one's total
+// is refused.
+const ends = { name: ["ai/a", "ai/b"], "-name": ["ai/c", "ai/b"] };
+const sliced = async (url) => { const o = new URL(url).searchParams.get("ordering"); return { ok: true, json: async () => ({ count: 3, results: ends[o].map((m) => ({ name: m.slice(3) })) }) }; };
+const both = await readAll(CATALOGUES.docker, { fetchImpl: sliced, pause: 0 });
+assert.deepEqual([...new Set(both.claims.map((c) => c.model))].sort(), ["ai/a", "ai/b", "ai/c"]);
+const once = listing(ms.kappa, [...new Map(both.claims.map((c) => [c.model, claim(ms.kappa, c)])).values()], { read: "2026-12-12" });
+const direct = listing(ms.kappa, ["ai/a", "ai/b", "ai/c"].map((model) => claim(ms.kappa, { model, at: `https://hub.docker.com/r/${model}` })), { read: "2026-12-12" });
+assert.equal(once.kappa, direct.kappa, "overlapping slices give the listing one read would");
+const short = async (url) => { const o = new URL(url).searchParams.get("ordering"); return { ok: true, json: async () => ({ count: 4, results: ends[o].map((m) => ({ name: m.slice(3) })) }) }; };
+await assert.rejects(readAll(CATALOGUES.docker, { fetchImpl: short, pause: 0 }), { code: "index.short" });
+const tokens = { "": { models: [{ ref: "a/one" }], nextPageToken: "t2", totalResults: 2 }, t2: { models: [{ ref: "b/two" }], nextPageToken: "", totalResults: 2 } };
+const cursor = async (url) => ({ ok: true, json: async () => tokens[new URL(url).searchParams.get("pageToken") ?? ""] });
+const followed = await readAll({ ...CATALOGUES.kaggle, slices: ["hotness"] }, { fetchImpl: cursor, pause: 0 });
+assert.deepEqual(followed.claims.map((c) => c.model), ["a/one", "b/two"]);
+ok("a capped catalogue is read as overlapping slices whose union is one listing, a cursor is followed to its end, and a union short of a whole catalogue is refused");
+
 // The kernel decides.
 const holo = process.argv[2];
 if (holo) {

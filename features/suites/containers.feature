@@ -216,9 +216,10 @@ Feature: containers
     And HolospaceHubClaim and its proofs are the table, rule by rule and guarantee by guarantee
 
   @HK-115 @build
-  Scenario: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, and the signed listings are published under data/sources/ from IPFS only
+  Scenario: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, a catalogue that caps paging is read as overlapping slices whose union is one listing and refused when that union is short of a whole catalogue's stated total, and the signed listings are published under data/sources/ from IPFS only
     Given one page of ModelScope's and of OpenCSG's own answers, a listing too large for one block, and a catalogue that stops answering
     When tests/sources/claim.mjs turns them into claims and listings with tools/sources/, and tests/sources/root.mjs checks a written listing
     Then each public model is one claim, gated, private and unnamed ones are left out, and an error page is no page
     And the same claims give the same listing κ in any order, and every page and block is its κ
     And a page that cannot be read stops the listing, so no part of a catalogue is published as the whole
+    And Docker Hub read from both ends and Kaggle read in five orders each give one listing, and a union short of a whole catalogue is refused

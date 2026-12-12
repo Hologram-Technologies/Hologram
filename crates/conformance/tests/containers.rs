@@ -1142,7 +1142,7 @@ fn containers_hk_114() {
     );
 }
 
-/// `HK-115`: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, and the signed listings are published under data/sources/ from IPFS only
+/// `HK-115`: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, a catalogue that caps paging is read as overlapping slices whose union is one listing and refused when that union is short of a whole catalogue's stated total, and the signed listings are published under data/sources/ from IPFS only
 #[test]
 fn containers_hk_115() {
     runs_on_every_change("node tests/sources/claim.mjs");
@@ -1151,6 +1151,9 @@ fn containers_hk_115() {
         &[(
             "if (page === null) throw Object.assign(new Error(`page ${n} of ${cat.source.name} could not be read`), { code: \"index.page\" });",
             "never publish part of a catalogue as the whole",
+        ), (
+            "if (cat.whole && total !== null && new Set(claims.map((c) => c.model)).size < total) {",
+            "refuse slices that do not reach a whole catalogue's total",
         )],
     );
     holds(
