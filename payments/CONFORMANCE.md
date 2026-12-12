@@ -28,6 +28,17 @@ The three honesty levels (R2):
 | `PAY-06` | `build` | A transfer authorisation that does not fit its request is refused: another address, another amount, another one-time number, or outliving the request | `App.an_authorization_that_does_not_fit_never_pays`, refuses with `refuse: authorization` |
 | `PAY-07` | `build` | A request that is not a payment question of the expected size and kind is refused as malformed | `App.a_request_of_the_wrong_size_or_kind_is_refused_as_malformed`, refuses with `refuse: malformed` |
 
+## sponsor
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `SPN-01` | `build` | A reply holohub sponsors never passes the visitor's free allowance | `App.no_sponsored_reply_passes_the_visitor_allowance`, refuses with `sponsor: refuse allowance` |
+| `SPN-02` | `build` | Replies holohub sponsors never pass the day's sponsor pool | `App.no_sponsored_reply_passes_the_daily_pool`, refuses with `sponsor: refuse pool` |
+| `SPN-03` | `build` | A visitor asking faster than the per-minute limit is not sponsored | `App.no_sponsored_reply_passes_the_rate_limit`, refuses with `sponsor: refuse rate` |
+| `SPN-04` | `build` | A visitor whose Prism ID signature did not verify is never sponsored | `App.an_unverified_visitor_is_never_sponsored`, refuses with `sponsor: refuse unverified` |
+| `SPN-05` | `build` | A child key cut from the sponsor key holds no more than the visitor has left, no more than the largest key, and lives no longer than the longest life; a spent allowance issues none | `App.a_child_key_never_holds_more_than_the_visitor_has_left`, `App.a_child_key_never_passes_the_largest_key`, `App.a_child_key_never_outlives_the_longest_life`, `App.a_spent_allowance_issues_no_key`, refuses with `key: refuse` |
+| `SPN-06` | `build` | A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer | `App.a_sponsored_reply_never_reaches_the_wallet` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

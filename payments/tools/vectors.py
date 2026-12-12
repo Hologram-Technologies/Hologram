@@ -81,8 +81,44 @@ cases = [
     ("refuses another kind of request", b"x" + pay()[1:]),
 ]
 
+
+def sponsor(verified=1, recent=0, per_minute=6, visitor_spent=0, cost=200, per_visitor=1_000, pool_spent=0, per_day=1_000_000):
+    return b"s" + bytes([verified]) + b"".join(u64(x) for x in (recent, per_minute, visitor_spent, cost, per_visitor, pool_spent, per_day))
+
+def key(cap=800, life=600, visitor_spent=200, per_visitor=1_000, max_cap=1_000, max_life=3_600):
+    return b"k" + b"".join(u64(x) for x in (cap, life, visitor_spent, per_visitor, max_cap, max_life))
+
+def expected_other(b):
+    w = lambda i: struct.unpack(">Q", b[i:i+8])[0]
+    if len(b) == 58 and b[0:1] == b"s":
+        verified, recent, per_minute, vs, cost, pv, ps, pd = b[1], w(2), w(10), w(18), w(26), w(34), w(42), w(50)
+        if verified != 1: return "sponsor: refuse unverified"
+        if not recent < per_minute: return "sponsor: refuse rate"
+        if vs + cost > pv: return "sponsor: refuse allowance"
+        if ps + cost > pd: return "sponsor: refuse pool"
+        return "sponsor: grant"
+    if len(b) == 49 and b[0:1] == b"k":
+        cap, life, vs, pv, mc, ml = (w(1 + 8 * i) for i in range(6))
+        return "key: issue" if 0 < cap and vs + cap <= pv and cap <= mc and 0 < life <= ml else "key: refuse"
+    return None
+
+cases += [
+    ("sponsors a first reply", sponsor()),
+    ("sponsors up to the visitor allowance exactly", sponsor(visitor_spent=800)),
+    ("refuses past the visitor allowance", sponsor(visitor_spent=801)),
+    ("refuses past the daily pool", sponsor(pool_spent=999_900)),
+    ("refuses past the rate limit", sponsor(recent=6)),
+    ("refuses an unverified visitor", sponsor(verified=0)),
+    ("issues a key for what is left", key()),
+    ("refuses a key holding more than is left", key(cap=801)),
+    ("refuses a key past the largest key", key(cap=1_001, visitor_spent=0, per_visitor=5_000)),
+    ("refuses a key that outlives the longest life", key(life=3_601)),
+    ("refuses a key of no life", key(life=0)),
+    ("refuses any key once the allowance is spent", key(cap=1, visitor_spent=1_000)),
+    ("refuses a truncated sponsor question", sponsor()[:-1]),
+]
 for name, b in cases:
-    answer = expected(b)
+    answer = expected_other(b) or expected(b)
     print(f"% {name}: {answer}", file=sys.stderr)
     print(f'(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := 0x{b.hex()}, response := 0x{answer.encode().hex()}}})', end=" ")
 print("(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(cases))

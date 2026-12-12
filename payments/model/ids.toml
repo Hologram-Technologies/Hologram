@@ -90,3 +90,55 @@ statement = "A request that is not a payment question of the expected size and k
 theorems = ["App.a_request_of_the_wrong_size_or_kind_is_refused_as_malformed"]
 failure = "refuse: malformed"
 negative = "PAY-07"
+
+[[id]]
+id = "SPN-01"
+level = "build"
+suite = "sponsor"
+statement = "A reply holohub sponsors never passes the visitor's free allowance"
+theorems = ["App.no_sponsored_reply_passes_the_visitor_allowance"]
+failure = "sponsor: refuse allowance"
+negative = "SPN-01"
+
+[[id]]
+id = "SPN-02"
+level = "build"
+suite = "sponsor"
+statement = "Replies holohub sponsors never pass the day's sponsor pool"
+theorems = ["App.no_sponsored_reply_passes_the_daily_pool"]
+failure = "sponsor: refuse pool"
+negative = "SPN-02"
+
+[[id]]
+id = "SPN-03"
+level = "build"
+suite = "sponsor"
+statement = "A visitor asking faster than the per-minute limit is not sponsored"
+theorems = ["App.no_sponsored_reply_passes_the_rate_limit"]
+failure = "sponsor: refuse rate"
+negative = "SPN-03"
+
+[[id]]
+id = "SPN-04"
+level = "build"
+suite = "sponsor"
+statement = "A visitor whose Prism ID signature did not verify is never sponsored"
+theorems = ["App.an_unverified_visitor_is_never_sponsored"]
+failure = "sponsor: refuse unverified"
+negative = "SPN-04"
+
+[[id]]
+id = "SPN-05"
+level = "build"
+suite = "sponsor"
+statement = "A child key cut from the sponsor key holds no more than the visitor has left, no more than the largest key, and lives no longer than the longest life; a spent allowance issues none"
+theorems = ["App.a_child_key_never_holds_more_than_the_visitor_has_left", "App.a_child_key_never_passes_the_largest_key", "App.a_child_key_never_outlives_the_longest_life", "App.a_spent_allowance_issues_no_key"]
+failure = "key: refuse"
+negative = "SPN-05"
+
+[[id]]
+id = "SPN-06"
+level = "build"
+suite = "sponsor"
+statement = "A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer"
+theorems = ["App.a_sponsored_reply_never_reaches_the_wallet"]
