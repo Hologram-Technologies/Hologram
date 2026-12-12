@@ -45,7 +45,7 @@ what = "A primitive to sign and verify (Ed25519 Prism ID envelopes, secp256k1/EI
 
 [[capability]]
 id = "crypto-hash"
-what = "A primitive for BLAKE3 and SHA-256 inside a model."
+what = "A BLAKE3 primitive inside a model (SHA-256 and SHA-512 already exist)."
 
 [[capability]]
 id = "text-parsing"
@@ -53,7 +53,7 @@ what = "A way to parse text formats (HTTP headers, JSON, TOML, source code) insi
 
 [[capability]]
 id = "examples-in-model"
-what = "Acceptance vectors stated as examples in the model, so no tool restates a rule."
+what = "Acceptance vectors written as LexLean expressions in the model (append, quotient, remainder and a byte table already suffice), so no tool restates a rule."
 
 [[host]]
 file = "hub/tools/vectors.py"
