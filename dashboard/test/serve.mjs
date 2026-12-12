@@ -66,6 +66,12 @@ document.getElementById("ok").onclick = () => {
   up({ type: "hologram.frame/1", height: 0 });
 };
 </script>`;
+const chats = [{ path: "2026-12-12/trip-plan.json", size: 4_210 }, { path: "2026-12-11/code-review.json", size: 18_400 }, { path: "2026-12-09/recipe.json", size: 2_050 }];
+const catalogue = [
+  { id: "qwen/qwen3-8b", name: "Qwen3 8B", context_length: 32768, pricing: { prompt: "0", completion: "0" } },
+  { id: "meta-llama/llama-3.1-70b-instruct", name: "Llama 3.1 70B Instruct", context_length: 131072, pricing: { prompt: "0.00000052", completion: "0.00000075" } },
+  { id: "feather/mistral-nemo", name: "Mistral Nemo", context_length: 128000, pricing: { prompt: "-1", completion: "-1" } },
+];
 const buckets = [{ name: "chats", private: 1, files: 42, bytes: 1_843_200, updated: now - 3600, verified: 1 }, { name: "notes", private: 1, files: 9, bytes: 52_100, updated: now - 5 * 86400, verified: 1 }, { name: "qwen3-8b-gguf", private: 0, files: 4, bytes: 5_030_000_000, updated: now - 12 * 86400, verified: 1 }];
 
 const send = (res, status, type, body) => { res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
@@ -80,14 +86,20 @@ createServer(async (req, res) => {
   const p = decodeURIComponent(url.pathname);
   if (p.includes("..")) return send(res, 400, "text/plain", "no");
   if (p === "/") { res.writeHead(302, { location: "/dashboard/" }); return res.end(); }
-  if (p === "/dashboard/") return file(res, join(dashboard, "web", "index.html"));
+  if (p === "/dashboard/") {
+    // ?driver=1 adds the test machine driver before the page's own script, as the Hologram app would give its own.
+    if (url.searchParams.get("driver") !== "1") return file(res, join(dashboard, "web", "index.html"));
+    const page = await readFile(join(dashboard, "web", "index.html"), "utf8");
+    return send(res, 200, types[".html"], page.replace("<script", `<script type="module" src="/dashboard/machines-standin.mjs"></script><script`));
+  }
+  if (p === "/dashboard/machines-standin.mjs") return file(res, join(here, "machines-standin.mjs"));
   if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
   if (p === "/dashboard/account.mjs") return file(res, join(here, "account-standin.mjs"));
   if (p === "/dashboard/qr.mjs") return file(res, join(repo, "shell", "qr.mjs"));
   if (p === "/dashboard/dashboard.holo") return file(res, join(dashboard, "app", ".prism", "build", "dashboard.holo"));
   if (p === "/dashboard/sources.json") {
     const o = `http://127.0.0.1:${port}`;
-    return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/storage/buckets` }));
+    return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/router/api/buckets/you` }));
   }
   if (p.startsWith("/dashboard/vendor/")) return file(res, normalize(join(repo, "shell", "vendor", p.slice("/dashboard/vendor/".length))));
   if (p.startsWith("/shell/")) return file(res, normalize(join(repo, p)));
@@ -108,7 +120,12 @@ createServer(async (req, res) => {
   }
   if (p === "/router/api/v1/keys") return send(res, 200, types[".json"], JSON.stringify({ data: apiKeys }));
   if (p === "/router/api/buckets/you/usage") return send(res, 200, types[".json"], JSON.stringify(usage));
-  if (p === "/storage/buckets") return send(res, 200, types[".json"], JSON.stringify(buckets));
+  // The router's bucket routes (Hugging Face's shape): the person's chats, kept on this device.
+  if (p === "/router/api/buckets/you") return send(res, 200, types[".json"], JSON.stringify(chats.length ? [{ id: "you/chats", author: "you", private: true, createdAt: new Date((now - 3600) * 1000).toISOString(), size: chats.reduce((n, c) => n + c.size, 0), totalFiles: chats.length, repoType: "bucket", kept: "this device" }] : []));
+  if (p === "/router/api/buckets/you/chats/tree") return send(res, 200, types[".json"], JSON.stringify(chats.map((c) => ({ type: "file", path: c.path, size: c.size, xetHash: "" }))));
+  if (p.startsWith("/router/buckets/you/chats/resolve/main/")) { const f = chats.find((c) => c.path === p.slice("/router/buckets/you/chats/resolve/main/".length)); return f ? send(res, 200, "application/json", JSON.stringify({ chat: f.path })) : send(res, 404, "text/plain", "not found"); }
+  if (req.method === "POST" && p === "/router/__test/forget") { chats.length = 0; return send(res, 200, types[".json"], `{"forgotten":true}`); }
+  if (p === "/router/api/v1/models") return send(res, 200, types[".json"], JSON.stringify({ data: catalogue, total_count: catalogue.length, links: { next: null } }));
   if (p.startsWith("/pay/")) return send(res, 200, types[".html"], `<!doctype html><title>Add funds</title><p style="font:16px system-ui;margin:40px">Test stand-in for the payments page (${url.searchParams.get("with") === "crypto" ? "crypto" : "card, Stripe sandbox"}). Nothing is charged here.</p>`);
   if (req.method === "POST" && p === "/router/__test/sites/revoke") { const v = await body(req); sites.granted = sites.granted.filter((s) => s.origin !== v.origin); return send(res, 200, types[".json"], `{"revoked":true}`); }
   if (req.method === "POST" && p === "/router/__test/gateway") { const v = await body(req); sites.providers.push({ name: String(v.name), address: String(v.address), models: "checking…" }); return send(res, 200, types[".json"], `{"added":true}`); }

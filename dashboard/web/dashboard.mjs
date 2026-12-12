@@ -107,9 +107,53 @@ async function records(open) {
   const devices = me ? [json({ name: "This device", kind: "browser", added: Math.floor((me.created ?? 0) / 1000), this: 1 })] : [];
   const services = json({ router: sites || apiKeys ? 1 : 0, pay: wallet ? 1 : 0, storage: buckets ? 1 : 0 });
   return [
-    part(usage ? [...usage].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(usageLine) : null), part(keys), part(providers), part(walletLines), part(buckets ? buckets.map(json) : null),
+    part(usage ? [...usage].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(usageLine) : null), part(keys), part(providers), part(walletLines), part(buckets ? buckets.map(bucketLine) : null),
     limits, keptPart("routing"), part(devices), keptPart("presets"), `0\n${services}\n`,
   ];
+}
+
+// A bucket as the router and the hub answer it (Hugging Face's shape), in the fields the app reads.
+const bucketLine = (b) => json({ name: b.id ?? b.name ?? "", private: b.private ? 1 : 0, files: Number(b.totalFiles) || 0, bytes: Number(b.size) || 0, updated: b.createdAt ? Math.floor(Date.parse(b.createdAt) / 1000) || 0 : 0, kept: b.kept === "this device" ? "This device" : "holohub.io" });
+// A model as GET /api/v1/models answers it (OpenRouter's shape). Prices there are dollars per token as text; "-1" means
+// the provider did not say, "0" means free (this device's own model). The app gets millionths of a dollar per 1M tokens.
+const perMillion = (price) => Math.round(Number(price) * 1e12);
+const modelLine = (m) => {
+  const p = m.pricing ?? {};
+  const stated = Number(p.prompt) >= 0 && Number(p.completion) >= 0;
+  const free = stated && Number(p.prompt) === 0 && Number(p.completion) === 0;
+  return json({ id: m.id, name: m.name || m.id, context: Number(m.context_length) || 0, priced: stated ? 1 : 0, free: free ? 1 : 0, input: stated ? perMillion(p.prompt) : 0, output: stated ? perMillion(p.completion) : 0, here: free ? 1 : 0, find: `${m.id} ${m.name ?? ""}`.toLowerCase() });
+};
+
+// Machines run through the Hologram app's driver (globalThis.hologramMachines); a browser tab has none. Every change
+// goes through the same machine tools an agent has, so the fleet kernel decides here as it does there.
+let machineTools = null;
+async function machines() {
+  if (!globalThis.hologramMachines) return null;
+  machineTools ??= (async () => {
+    const [{ onDemandOf, openKernels }, { ready }, { fleetKernel }, { machineTools: tools }] = await Promise.all([import("../shell/kernel.mjs"), import("../shell/hash.mjs"), import("../shell/fleet.mjs"), import("../shell/agent-machines.mjs")]);
+    const base = new URL("../shell/", import.meta.url);
+    const bytes = async (path) => { const r = await fetch(new URL(path, base)); if (!r.ok) throw new Error(`${path} answered ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
+    const pinned = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
+    await ready;
+    const kernels = await openKernels({ holoBytes: await bytes(pinned.holo), pin: pinned.blake3, sha256: pinned.sha256, vectors: pinned.vectors, onDemand: onDemandOf(pinned, bytes) });
+    return tools({ fleet: fleetKernel(kernels), machines: globalThis.hologramMachines });
+  })();
+  return machineTools;
+}
+async function computeParts() {
+  const tools = await machines().catch(() => null);
+  if (!tools) return ["-", "-"];
+  const list = await tools.run("machine.list");
+  const status = Array.isArray(list) ? await tools.run("cluster.status") : null;
+  return [part(Array.isArray(list) ? list.map((m) => json({ id: m.id, kind: m.kind, state: m.state })) : []), part(status?.nodes ? status.nodes.map((n) => json(n)) : [])];
+}
+// The files of the bucket open on #/storage/<namespace>/<name>, with a link to download each.
+async function bucketFiles() {
+  const id = route().startsWith("storage/") ? route().slice(8).split("?")[0] : "";
+  if (!id || !sources.router) return "-";
+  const tree = await get(new URL(`api/buckets/${id}/tree?recursive=true`, sources.router).href);
+  if (!Array.isArray(tree)) return "-";
+  return part(tree.filter((f) => f.type === "file").map((f) => json({ path: f.path, size: Number(f.size) || 0, url: new URL(`buckets/${id}/resolve/main/${f.path.split("/").map(encodeURIComponent).join("/")}`, sources.router).href })));
 }
 
 // One usage record as the app reads it: its values in a fixed order, separated by tabs (Figures.lex.tex, lineAt):
@@ -188,6 +232,12 @@ const seconds = (at) => { const n = Number(at) || 0; return n > 1e12 ? Math.floo
 
 const route = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
 
+async function extraParts() {
+  const models = await get(sources.router && new URL("api/v1/models", sources.router).href);
+  const [machineList, nodes] = route().startsWith("compute") ? await computeParts() : ["-", "-"];
+  return [part(models?.data ? models.data.map(modelLine) : null), machineList, nodes, await bucketFiles()];
+}
+
 async function draw() {
   const access = await accessNow();
   const me = account.saved();
@@ -195,9 +245,19 @@ async function draw() {
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
   const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding)];
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"])];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
+  mountTerms();
+}
+
+// "Your terms" is its own LexLean app (the terms session's): this page only gives it a place to draw.
+async function mountTerms() {
+  const place = document.getElementById("terms");
+  if (!place) return;
+  if (!sources.terms) { place.innerHTML = "<section class='d-panel d-empty' style='margin-top:20px'><h3>Your terms are not set up on this device yet</h3></section>"; return; }
+  try { (await import(sources.terms)).mount(place); }
+  catch { place.innerHTML = "<section class='d-panel d-empty' style='margin-top:20px'><h3>Your terms could not be opened</h3><p>Reload the page to try again.</p></section>"; }
 }
 
 // The QR code of a link, as the app draws it: the link, the size, then every module as 1 (dark) or 0.
@@ -286,7 +346,18 @@ async function act(form) {
       notice = "Recovery kit saved. Keep it offline.";
     }
   }
-  else if (kind === "copy") { await navigator.clipboard.writeText(account.saved()?.prism ?? ""); notice = "Prism ID copied."; }
+  else if (kind === "copy") {
+    const text = field("text");
+    await navigator.clipboard.writeText(text || (account.saved()?.prism ?? ""));
+    notice = text ? "Copied." : "Prism ID copied.";
+  }
+  else if (kind === "machines") {
+    const [tool, input, say] = rest;
+    const tools = await machines();
+    if (!tools) { notice = "Machines run in the Hologram app."; return; }
+    const out = await tools.run(tool, JSON.parse(input || "{}"));
+    notice = out?.error ? out.message ?? "That didn't go through." : say;
+  }
   else if (kind === "forget") account.lock();
   else if (kind === "keep") { const [which, body, say] = rest; keep(which, body); notice = say; }
   else if (kind === "open") {
@@ -304,6 +375,14 @@ async function act(form) {
 }
 
 root.addEventListener("submit", async (event) => {
+  // A search only changes the address; the app draws what it asks for.
+  const search = event.target.closest("form[data-nav]");
+  if (search) {
+    event.preventDefault();
+    const q = String(new FormData(search).get("q") ?? "").trim().toLowerCase();
+    location.hash = `#/${search.dataset.nav}${q ? `?q=${encodeURIComponent(q)}` : ""}`;
+    return;
+  }
   const form = event.target.closest("form[data-act]");
   if (!form) return;
   event.preventDefault();

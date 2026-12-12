@@ -4,6 +4,7 @@
   "usage": "http://127.0.0.1:8484/api/buckets/you/usage",
   "pay": "https://holohub.io/",
   "walletFrame": null,
-  "buckets": "https://holohub.io/api/buckets/you",
-  "keys": "http://127.0.0.1:8787/api/v1/keys"
+  "buckets": "http://127.0.0.1:8787/api/buckets/you",
+  "keys": "http://127.0.0.1:8787/api/v1/keys",
+  "terms": null
 }
