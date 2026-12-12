@@ -61,6 +61,14 @@ The locale's region (from `navigator.languages`) is used only to write numbers a
 - **Dashboard and Payments:** separate words from markup in `Page.lex.tex` (a word table and markup templates), so a sentence has one address; format money as integer minor units with a currency code, never preformatted text.
 - **MyTerms, Inference router, Storage:** export each screen's English as one record (key to sentence) and draw through `words.say`.
 
+## End state, agreed with Holohub (2026-12-12)
+
+- holohub's code moves into Hologram under holohub/; its words live in holohub/app/src/Site.lex.tex, the only source, pinned by κ.
+- Each language is a LexLean module in holohub/app/src, keyed like the English screens, each row carrying the BLAKE3 of its English; the site model names each table by κ and the tables ship as blocks of the κ site object. The JSON tables here are a holding pattern until the keyed English table exists.
+- The model answers a screen in a language; words.screen in the host is a stopgap.
+- Host code, by design: number, date and money formatting through the browser's Intl, language detection from navigator.languages, and the stored choice.
+- The picker slot, dir="ltr" on code and identifiers, and room for longer words belong in the site model's page markup.
+
 ## Stubbed or open
 
 - Tables move to LexLean once Holohub's English lives in .lex.tex (agreed with Holohub 2026-12-12; repository is the owner's call): one module per language, keyed like the English table, each row carrying the BLAKE3 of the English it translates; the JSON tables become build output. Nothing here edits site_spec.py.
