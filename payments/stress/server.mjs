@@ -15,7 +15,7 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const VENDOR = process.argv[3] ?? process.env.PRISM_CODE_DIR;
 const PORT = Number(process.argv[2] ?? 8791);
 const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href);
-const app = await load(join(ROOT, 'payments/app/.prism/build/payments.holo'));
+const app = await load(join(ROOT, 'hub/app/.prism/build/accounts.holo'));
 
 const sellerSession = await pid.createPrism({});
 // The relay is the production code; only Privy behind it is a stand-in, with a stand-in app id and secret.

@@ -37,7 +37,7 @@ async function getObject(k) {
 async function putObject(envelope) { const o = envelopeObject(envelope); await fetch(`/seller/objects/${o.kappa}`, { method: 'PUT', body: o.bytes }); return o.kappa; }
 
 async function rules(app) {
-  const t0 = performance.now(); const app2 = await load('/payments/app/.prism/build/payments.holo'); log('load_ms', +(performance.now() - t0).toFixed(1));
+  const t0 = performance.now(); const app2 = await load('/hub/app/.prism/build/accounts.holo'); log('load_ms', +(performance.now() - t0).toFixed(1));
   log('identities_verified', app2.identities.verified);
   const d = s => s.repeat(32).slice(0, 64), NOW = 1_800_000_000;
   const variants = [];
@@ -119,7 +119,7 @@ async function payments() {
 }
 
 try {
-  const app = await load('/payments/app/.prism/build/payments.holo');
+  const app = await load('/hub/app/.prism/build/accounts.holo');
   await rules(app);
   await payments();
   log('done', true);

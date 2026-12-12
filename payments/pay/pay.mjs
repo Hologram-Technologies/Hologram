@@ -67,7 +67,7 @@ $('card').onclick = async () => {
 };
 
 // --- The rules app, loaded and checked by its κ identities before it decides anything.
-const app = await load('/payments/app/.prism/build/payments.holo');
+const app = await load('/hub/app/.prism/build/accounts.holo');
 if (!app.identities.verified) { say('The rules app did not verify; nothing will be paid.', false); throw new Error('unverified'); }
 const info = await (await fetch('/seller/info')).json();
 $('price').textContent = usdc(info.price);

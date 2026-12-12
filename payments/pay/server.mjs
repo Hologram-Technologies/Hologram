@@ -29,7 +29,7 @@ const env = { ...fileEnv, ...Object.fromEntries(['STRIPE_API_BASE', 'STRIPE_SECR
 const appId = env.PRIVY_APP_ID, appSecret = env.PRIVY_APP_SECRET;
 const live = JSON.parse(readFileSync(new URL('../.live/state.json', import.meta.url), 'utf8'));
 const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href);
-const app = await load(join(ROOT, 'payments/app/.prism/build/payments.holo'));
+const app = await load(join(ROOT, 'hub/app/.prism/build/accounts.holo'));
 
 const relay = createRelay({ appId, appSecret });
 // Card top-ups wait for STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY in .env.local; until then the page says so.

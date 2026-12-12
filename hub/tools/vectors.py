@@ -1,11 +1,11 @@
-"""Write the acceptance vectors of app/src/App.lex.tex.
+"""Write the acceptance vectors of the accounts rules (app/src/Accounts/Route.lex.tex).
 
 Each vector is a request in the layout the model reads, and the answer an
 independent reading of the rules in this file expects. The model, not this
 file, decides; a vector whose expected answer differs from the model's makes
 `prism-code build` fail, which is the point of having two readings.
 
-python -I tools/vectors.py > app/src/Vectors.part
+python -I tools/vectors.py > app/src/Accounts/Vectors.part  (run in hub/)
 """
 import struct, sys, hashlib
 
