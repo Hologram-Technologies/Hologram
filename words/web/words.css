@@ -1,0 +1,16 @@
+/* holohub.io in the reader's language: what the words layer adds to the page. */
+[data-words-english] { text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; }
+html[data-words="en"] [data-words-english] { text-decoration: none; }
+.words-picker { position: relative; display: inline-flex; }
+.words-button { min-width: 36px; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--hh-line, rgba(255,255,255,.18)); background: transparent; color: inherit; font: 600 12px/1 Geist Mono, ui-monospace, monospace; letter-spacing: .04em; cursor: pointer; }
+.words-button:hover { background: var(--hh-fill, rgba(255,255,255,.08)); }
+.words-menu { position: fixed; z-index: 1000; min-width: 170px; padding: 6px; display: grid; gap: 2px; border-radius: 12px; border: 1px solid var(--hh-line, rgba(255,255,255,.14)); background: var(--hh-panel, #1d1b1a); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.words-menu[hidden] { display: none; }
+.words-menu button { all: unset; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; text-align: start; }
+.words-menu button:hover, .words-menu button[aria-checked="true"] { background: var(--hh-fill, rgba(255,255,255,.08)); }
+.words-menu button[aria-checked="true"]::after { content: "  ✓"; opacity: .7; }
+/* Right to left: the page mirrors; numbers, code and English stay left to right inside it. */
+html[dir="rtl"] code, html[dir="rtl"] pre, html[dir="rtl"] kbd { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] body { font-family: "Noto Sans Arabic", "Geist", system-ui, sans-serif; }
+/* Stopgap until the hub marks its own code and identifiers (asked of Holohub): commands and names stay left to right. */
+html[dir="rtl"] .copy, html[dir="rtl"] .browse-row strong, html[dir="rtl"] .meta { direction: ltr; unicode-bidi: isolate; }

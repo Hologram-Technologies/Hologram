@@ -30,7 +30,7 @@ const canonical = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object"
 const cat = JSON.parse(await readFile(at("catalogue/en.json"), "utf8"));
 const names = new Set(JSON.parse(await readFile(at("catalogue/names.json"), "utf8")).names);
 const english = [...new Set(Object.values(cat.sources).flat().map((r) => r.en))];
-const index = { spec: "holohub.words.index/1", kernel: kernelKappa, catalogue: english.length, names: [...names].map(kappa).sort(), languages: {} };
+const index = { spec: "holohub.words.index/1", kernel: kernelKappa, catalogue: english.length, sentences: english.map(kappa).sort(), names: [...names].map(kappa).sort(), languages: {} };
 for (const code of ["es", "ar", "zh"]) {
   const lang = LANGS.indexOf(code);
   const draft = JSON.parse(await readFile(at("drafts", `${code}.json`), "utf8"));
