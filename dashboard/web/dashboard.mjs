@@ -188,6 +188,9 @@ function walletFrame() {
   if (!frame) {
     frame = document.createElement("iframe");
     frame.title = "Your wallet";
+    // The page sends no referrer anywhere; the wallet frame alone gets this page's origin (never its path), which is
+    // how it knows which parent may ask it to sign.
+    frame.referrerPolicy = "origin";
     frame.hidden = true;
     frame.style.cssText = "position:fixed;z-index:50;left:50%;top:10vh;transform:translateX(-50%);width:min(460px,94vw);height:0;border:0;border-radius:14px;background:transparent";
     document.body.append(frame);
@@ -213,11 +216,19 @@ function askWallet(type, extra = {}, wait = 4000) {
 // person's terms. Until it can unlock (its passkey waits on the owner's yes), this page still unlocks with its own
 // account.mjs, and the frame's ID is used for what the frame signs: the person's terms.
 const idFrame = {
-  // Asked once a page: a frame that does not speak hologram.id/1 answers nothing, and is not asked again.
-  state: () => (idState ??= askWallet("hologram.id/1", { op: "state" }, 1500)),
+  // A real answer is kept for the page. The frame can take seconds to start, and a frame that does not speak
+  // hologram.id/1 never answers, so silence is kept only for 30 seconds, then asked again.
+  state: () => {
+    if (idState && (idState.answer || Date.now() - idState.at < 30000)) return idState.ask;
+    const ask = askWallet("hologram.id/1", { op: "state" }, 8000);
+    idState = { ask, at: Date.now(), answer: false };
+    ask.then((a) => { if (a?.prism) idState.answer = true; });
+    return ask;
+  },
   unlock: () => askWallet("hologram.id/1", { op: "unlock" }, 120000),
   sign: (action, payload) => askWallet("hologram.id/1", { op: "sign", action, payload }, 120000),
 };
+let lastWallet = "";
 let frameOpen = null;   // the frame's state once it has unlocked here
 let idState = null;
 // Payments' view=pay frame draws nothing until asked; a sheet opens by message and closes itself (height 0).
@@ -245,7 +256,11 @@ addEventListener("message", (event) => {
     else { frame.hidden = false; frame.style.height = `${height}px`; }
   }
   // A payment changed the balance: draw again.
-  if (type === "hologram.wallet/1" && event.data.id === undefined) { answers.clear(); draw(); }
+  // Only a real change redraws: the frame also announces after answering a read, and that must not start a loop.
+  if (type === "hologram.wallet/1" && event.data.id === undefined) {
+    const seen = JSON.stringify(event.data.wallet ?? event.data);
+    if (seen !== lastWallet) { lastWallet = seen; answers.clear(); draw(); }
+  }
   // "Add funds first" from the wallet: open Add funds here.
   if (type === "hologram.open/1") { location.hash = "#/credits"; openSheet("card"); }
   // A payment the person's terms stopped, in any tab: only the reason arrives, shown with a way to Your terms.
