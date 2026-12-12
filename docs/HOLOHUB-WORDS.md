@@ -63,6 +63,8 @@ The locale's region (from `navigator.languages`) is used only to write numbers a
 
 ## Stubbed or open
 
+- Tables move to LexLean once Holohub's English lives in .lex.tex (agreed with Holohub 2026-12-12; repository is the owner's call): one module per language, keyed like the English table, each row carrying the BLAKE3 of the English it translates; the JSON tables become build output. Nothing here edits site_spec.py.
+
 - The drafts are an agent's, not reviewed.
 - Only three languages have tables; only 183 sentences each.
 - The demo patches hub.mjs and q.mjs in its local server; neither owner's code is changed.
