@@ -44,7 +44,7 @@ What to take: Cloudflare's split (reads free, every write a proposal the person 
 
 Also proved: nothing acts without a signed Prism ID; words from untrusted text never act unasked; an agent acts alone only to spend within its limit at the own level.
 
-**Agents.** `window.q.ask(words, { untrusted })` in the tab, under a separate grant the person signs for agents. An agent's own "yes" is not the person's: the kernel ignores it.
+**Agents.** `window.q.ask(words, { untrusted })` in the tab, under the same signed setting as the person: one level (Read, Write or Own) and one daily budget, which every spend counts against, whoever asked. An agent's own "yes" is not the person's: the kernel ignores it.
 
 **Omnipresent, omniscient, omnipotent, as in Hologram.** Present: the same panel on every holohub page, the same kernel for people and agents. Knowing: the page's own data object (not the screen) and the person's own records on the device. Able: every action Q can take is a row in the kernel's table, so adding an action is a model change, not new host code. All three stop at the level the person signed. Today the table holds three actions (new vault, run a model, delete a vault); the rest of holohub's actions are not in it yet.
 

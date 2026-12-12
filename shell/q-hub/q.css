@@ -117,15 +117,13 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-seg { display: flex; padding: 3px; gap: 3px; border-radius: 10px; background: var(--hh-fill); }
 .q-seg button { flex: 1; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--hh-text-dim); font: inherit; font-size: 13px; cursor: pointer; transition: background .12s, color .12s; }
 .q-seg button[aria-checked="true"] { background: var(--hh-surface); color: var(--hh-text); box-shadow: 0 1px 2px var(--hh-shadow, rgba(0,0,0,.1)); }
-.q-grants { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 10px; }
-.q-who { font-size: 13px; color: var(--hh-text); }
-.q-col { font-size: 11px; color: var(--hh-text-faint); text-align: right; }
-.q-money { display: flex; align-items: center; height: 30px; padding-left: 8px; border: 1px solid var(--hh-line-strong); border-radius: 8px; background: var(--hh-surface); color: var(--hh-text-dim); font-size: 13px; }
-.q-money:focus-within { border-color: var(--hh-text-dim); }
-.q-money input { width: 58px; height: 100%; padding: 0 8px 0 3px; border: 0; background: none; color: var(--hh-text); font: inherit; outline: none; -moz-appearance: textfield; }
-.q-money input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.q-grants + .q-dim { margin-top: 10px; }
-.q-limit { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--hh-text-dim); }
+.q-seg + .q-dim { margin: 8px 2px 14px; }
+.q-limit .q-money { display: flex; align-items: center; height: 32px; padding-left: 10px; border: 1px solid var(--hh-line-strong); border-radius: 8px; background: var(--hh-surface); color: var(--hh-text-dim); font-size: 13px; }
+.q-limit .q-money:focus-within { border-color: var(--hh-text-dim); }
+.q-limit .q-money input { width: 64px; height: 100%; padding: 0 10px 0 3px; border: 0; background: none; color: var(--hh-text); font: inherit; outline: none; -moz-appearance: textfield; }
+.q-limit .q-money input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.q-note { margin: 14px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--hh-text-faint); }
+.q-limit { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--hh-text); }
 .q-limit input { width: 84px; height: 30px; padding: 0 8px; border: 1px solid var(--hh-line-strong); border-radius: 8px; background: var(--hh-surface); color: var(--hh-text); font: inherit; }
 .q-changes { margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
 .q-changes li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--hh-line); }

@@ -89,7 +89,11 @@ async function signIn() {
   return session;
 }
 /** The person's standing grant for Q, read only if their Prism ID signed it. A page cannot set it: unsigned is Off. */
-async function grantOf(who) {
+// One grant for the person and for every agent that works through Q: one level, one budget per day, and every spend,
+// whoever asked, counts against that one budget. The kernel is still told who asks, so an agent's own words and
+// limits (it acts alone only to spend within the budget) stay as proved.
+async function grantOf() {
+  const who = "person";
   const s = await prismId();
   if (!s) return { level: 0, limit: 0, signed: false };
   const envelope = await get(`grant.${who}`);
@@ -98,7 +102,8 @@ async function grantOf(who) {
   if (!ok.allowed || envelope.body.action !== `q.grant.${who}`) return { level: 0, limit: 0, signed: false };
   return { level: envelope.body.payload.level, limit: envelope.body.payload.limit, signed: true };
 }
-async function setGrant(who, level, limit) {
+async function setGrant(level, limit) {
+  const who = "person";
   const s = await prismId();
   // Raising a level or a limit is meant to need the passkey's own prompt (prism-id presence); this device has none
   // bound yet, so the person's click in Q's settings is the gesture. Stated in the report as not yet enforced.
@@ -385,30 +390,18 @@ function settings(viewName = "levels") {
     }
     if (!s) { sheet.append(h("p", { class: "q-dim" }, "Sign in with your Prism ID to choose what Q may do."), h("button", { type: "button", class: "q-primary", on: { click: async () => { await signIn(); sheet.replaceWith(settings()); await refresh(); } } }, "Sign in with Prism ID")); return; }
     const v = current ?? (await view(started));
-    // One table: a row for you and a row for agents, each with its level and its daily limit. The level's meaning is
-    // said once under it, for you, and for agents only when theirs differs.
-    const rows = [], said = [];
-    for (const who of ["person", "agent"]) {
-      const g = await grantOf(who);
-      const name = who === "person" ? "You" : "Agents";
-      const limit = h("input", { type: "number", min: "0", step: "0.01", value: (g.limit / 100).toFixed(2), "aria-label": `${name}: spend without asking, dollars per day` });
-      let level = g.level;
-      // One save reads both controls, and saves run one after another, so a later choice is never overwritten.
-      const save = () => (saving = saving.then(async () => { await setGrant(who, level, Math.round(Number(limit.value) * 100) || 0); await refresh(); }));
-      const pick = h("div", { class: "q-seg", role: "radiogroup", "aria-label": who === "person" ? "What Q may do for you" : "What agents may do through Q" },
-        LEVELS.slice(1).map((l, i) => h("button", { type: "button", role: "radio", "aria-checked": String(g.level === i + 1), on: { click: async () => { level = i + 1; await save(); sheet.replaceWith(settings()); } } }, l)));
-      limit.addEventListener("change", save);
-      rows.push(h("span", { class: "q-who" }, name), pick, h("label", { class: "q-money" }, h("span", { "aria-hidden": "true" }, "$"), limit));
-      said.push([name, g.level]);
-    }
-    const [[, mine], [, theirs]] = said;
-    sheet.append(h("h4", {}, "What Q may do"),
-      h("div", { class: "q-grants" }, h("span"), h("span"), h("span", { class: "q-col" }, "Per day"), ...rows),
-      h("p", { class: "q-dim" }, v[`levelsay${mine}`] ?? ""),
-      ...(theirs !== mine ? [h("p", { class: "q-dim" }, `Agents: ${v[`levelsay${theirs}`] ?? ""}`)] : []),
-      h("p", { class: "q-dim" }, "Per day is what Q may spend without asking."));
-    sheet.append(h("p", { class: "q-dim" }, "Each choice is signed with your Prism ID on this device. A page cannot change it."),
-      h("h4", {}, "AI model"), h("p", { class: "q-dim" }, "Off. Q answers from this page and your own records, on this device, with no AI model. Turning one on will show exactly what is sent first."));
+    const g = await grantOf();
+    const limit = h("input", { type: "number", min: "0", step: "0.01", value: (g.limit / 100).toFixed(2), "aria-label": "Budget per day, in dollars" });
+    let level = g.level;
+    // One save reads both controls, and saves run one after another, so a later choice is never overwritten.
+    const save = () => (saving = saving.then(async () => { await setGrant(level, Math.round(Number(limit.value) * 100) || 0); await refresh(); }));
+    const pick = h("div", { class: "q-seg", role: "radiogroup", "aria-label": "What Q may do" },
+      LEVELS.slice(1).map((l, i) => h("button", { type: "button", role: "radio", "aria-checked": String(g.level === i + 1), on: { click: async () => { level = i + 1; await save(); sheet.replaceWith(settings()); } } }, l)));
+    limit.addEventListener("change", save);
+    sheet.append(h("h4", {}, "What Q may do"), pick, h("p", { class: "q-dim" }, v[`levelsay${g.level}`] ?? ""),
+      h("label", { class: "q-limit" }, "Daily budget", h("span", { class: "q-money" }, h("span", { "aria-hidden": "true" }, "$"), limit)),
+      h("p", { class: "q-note" }, "Q spends up to this without asking. Agents working through Q follow the same setting and budget."));
+    sheet.append(h("p", { class: "q-note" }, "AI model: off. Q answers from this page and your own records, on this device."));
   })();
   return sheet;
 }
