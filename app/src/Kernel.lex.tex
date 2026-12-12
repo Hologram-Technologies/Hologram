@@ -507,7 +507,8 @@ definition{
   name: claimShaped,
   parameters: [value : Bytes],
   result: Bool,
-  body: (((Foundation.Bytes::byteLength value) =? 5) && (((byteNat value 0) =? 10) && (((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3))))))
+  body: (((Foundation.Bytes::byteLength value) =? 5) && (((byteNat value 0) =? 10) && (((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3)))))),
+  axioms: [Quot.sound, propext]
 }
 
 definition{

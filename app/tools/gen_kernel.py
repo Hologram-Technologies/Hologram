@@ -753,7 +753,7 @@ def kernel_module():
     # dispatch's nesting within what the linker reads.
     k.append(defn("claimShaped", "value : Bytes", "Bool",
                   "(((Foundation.Bytes::byteLength value) =? 5) && (((byteNat value 0) =? 10) && "
-                  "(((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3))))))"))
+                  "(((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3))))))", AX))
     k.append(defn("claimAnswer", "value : Bytes", "Bytes",
                   "(encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest "
                   "{signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)})))"))
