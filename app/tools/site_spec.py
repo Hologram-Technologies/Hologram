@@ -633,6 +633,8 @@ SCREENS = {
                      ["NVIDIA NGC", "nvidia"], ["Docker Hub", "docker"], ["PyTorch Hub", "pytorch"], ["Civitai", ""],
                      ["Zenodo", "zenodo"], ["Internet Archive", "internetarchive"], ["BitTorrent", "bittorrent"]],
         "heroLive": "Serving now", "heroSoonHint": "Being indexed",
+        # Nine chips fill two rows, as on Storage; the last chip shows the rest.
+        "heroShown": 9, "heroAll": "All {n} sources",
         "command": f"curl {API}/api/models?search=gpt2",
         "search": "Search models",
         "filters": "Filters",
