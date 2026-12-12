@@ -142,3 +142,57 @@ level = "build"
 suite = "sponsor"
 statement = "A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer"
 theorems = ["Accounts.Route.a_sponsored_reply_never_reaches_the_wallet"]
+
+[[id]]
+id = "CRD-01"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only when Stripe knows the session and reports it paid"
+theorems = ["Accounts.Card.a_card_session_delivers_only_when_paid"]
+failure = "card: not paid"
+negative = "CRD-01"
+
+[[id]]
+id = "CRD-02"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only the request it was paid for"
+theorems = ["Accounts.Card.a_card_session_delivers_only_the_request_it_paid_for"]
+failure = "card: paid for another request"
+negative = "CRD-02"
+
+[[id]]
+id = "CRD-03"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only when it paid the offer's price exactly, in US dollars"
+theorems = ["Accounts.Card.a_card_session_delivers_only_the_offer_price_in_dollars"]
+failure = "card: amount does not match the offer"
+negative = "CRD-03"
+
+[[id]]
+id = "CRD-04"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers once"
+theorems = ["Accounts.Card.a_card_session_delivers_once"]
+failure = "card: session already used"
+negative = "CRD-04"
+
+[[id]]
+id = "CRD-05"
+level = "build"
+suite = "card"
+statement = "A card checkout opens only for a seller whose Stripe account accepts cards"
+theorems = ["Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards"]
+failure = "card: seller does not accept cards"
+negative = "CRD-05"
+
+[[id]]
+id = "CRD-06"
+level = "build"
+suite = "card"
+statement = "A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum"
+theorems = ["Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum"]
+failure = "card: below minimum"
+negative = "CRD-06"

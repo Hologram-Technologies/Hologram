@@ -18,6 +18,7 @@ import { createOnramp } from '../stripe/onramp.mjs';
 import { createConnect } from '../stripe/connect.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { sign } from '../host/objects.mjs';
+import { ask } from '../host/question.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.argv[2] ?? 8793);
@@ -48,7 +49,7 @@ const held = new Map();
 if (connected.demoSeller) held.set(sellerSession.prism, connected.demoSeller);
 const CONNECT_PROOF = 'hologram.connect/1', CONNECT_AUDIENCE = 'holohub.connect';
 // STRIPE_API_BASE points the platform at stripe/stand-in.mjs for tests; it never does unless set.
-const connect = createConnect({ secretKey: env.STRIPE_SECRET_KEY, stripe: env.STRIPE_API_BASE ?? undefined,
+const connect = createConnect({ secretKey: env.STRIPE_SECRET_KEY, stripe: env.STRIPE_API_BASE ?? undefined, decide: bytes => ask(app, bytes),
   store: { get: prism => held.get(prism), set: (prism, account) => { held.set(prism, account); if (prism === sellerSession.prism) writeFileSync(CONNECT, JSON.stringify({ demoSeller: account })); } },
   verifySeller: async ({ envelope, records }) => {
     const prism = envelope?.body?.prism;

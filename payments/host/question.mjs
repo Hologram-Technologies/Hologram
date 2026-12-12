@@ -42,6 +42,23 @@ export function question({ signed, policy, spent, now, offer, offerKappa, reques
   return bytes;
 }
 
+/**
+ * 87 bytes: may this card session deliver. The host reports what Stripe said, as facts; the app decides.
+ * `sessionRequest` is the session's client_reference_id; anything that is not a κ is laid out as zeros,
+ * which never equals a request κ. Cents are whole US cents; price is USDC base units.
+ */
+export function cardQuestion({ known, paid, used, sessionRequest, requestKappa, currency, cents, price }) {
+  let named;
+  try { named = word32(sessionRequest); } catch { named = new Uint8Array(32); }
+  const cur = new TextEncoder().encode(String(currency ?? ''));
+  return join([Uint8Array.of(0x63, known ? 1 : 0, paid ? 1 : 0, used ? 1 : 0), named, word32(requestKappa),
+    cur.length === 3 ? cur : new Uint8Array(3), u64(Number.isSafeInteger(cents) && cents >= 0 ? cents : 0), u64(price)]);
+}
+
+/** 18 bytes: may a card checkout open. The host proposes the cents (price / 10 000, rounded down); the app checks them. */
+export const checkoutQuestion = ({ enabled, price }) =>
+  join([Uint8Array.of(0x6f, enabled ? 1 : 0), u64(Math.floor(price / 10_000)), u64(price)]);
+
 /** Ask the loaded rules app. Its answer is the decision; no answer is a refusal. */
 export async function ask(app, bytes) {
   try { return new TextDecoder().decode(await app.dispatch(bytes)); }

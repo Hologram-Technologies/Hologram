@@ -6,10 +6,7 @@
 // a Stripe account in someone else's name. A Checkout Session carries the payer's request κ as its
 // client_reference_id, so a seller can check that a paid session pays for exactly the request it was sent.
 import { STRIPE_API } from './onramp.mjs';
-
-/** Card amounts are whole US cents; offer prices are USDC base units (6 decimals), counted 1 USDC = 1 USD. */
-export const centsOf = price => (Number.isSafeInteger(price) && price % 10_000 === 0 ? price / 10_000 : null);
-export const MINIMUM_CENTS = 50; // Stripe's smallest US card charge
+import { checkoutQuestion } from '../host/question.mjs';
 // Stripe refuses POST /v1/accounts for new Connect platforms: sellers are made and onboarded through Accounts v2,
 // while reading an account and charging on it stay on v1, which accepts v2 accounts.
 export const STRIPE_VERSION = '2026-11-18.endive';
@@ -20,8 +17,9 @@ const refuse = (status, refused) => ({ status, value: { refused } });
  * @param secretKey     the platform's Stripe secret key (sk_test_… for tests)
  * @param store         { get(prism) => accountId?, set(prism, accountId) }: which Stripe account each seller connected
  * @param verifySeller  async (proof) => prism or null: checks the seller's signed proof of their Prism ID
+ * @param decide        async (question bytes) => the rules app's answer; whether a checkout may open is its call (CRD-05, CRD-06)
  */
-export function createConnect({ secretKey, store, verifySeller, fetch: send = fetch, stripe = STRIPE_API }) {
+export function createConnect({ secretKey, store, verifySeller, decide, fetch: send = fetch, stripe = STRIPE_API }) {
   const call = async (method, path, { form, account } = {}) => {
     const headers = { authorization: 'Basic ' + btoa(`${secretKey}:`) };
     if (form) headers['content-type'] = 'application/x-www-form-urlencoded';
@@ -83,14 +81,17 @@ export function createConnect({ secretKey, store, verifySeller, fetch: send = fe
     /** A Checkout Session on the seller's own account, for one request κ. */
     async checkout({ seller, requestKappa, resource, price, successUrl, cancelUrl }) {
       if (!ready()) return refuse(503, 'stripe: not set up');
-      const cents = centsOf(price);
-      if (cents === null || !/^blake3:[0-9a-f]{64}$/.test(requestKappa ?? '')) return refuse(400, 'bad request');
-      if (cents < MINIMUM_CENTS) return refuse(400, 'card: below minimum');
+      if (!Number.isSafeInteger(price) || price < 0 || !/^blake3:[0-9a-f]{64}$/.test(requestKappa ?? '')) return refuse(400, 'bad request');
       const account = await store.get(seller);
-      if (!account) return refuse(409, 'card: seller does not accept cards');
-      const acct = await call('GET', `/v1/accounts/${account}`);
-      if (acct.status !== 200) return stripeRefusal(acct);
-      if (acct.value.charges_enabled !== true) return refuse(409, 'card: seller does not accept cards');
+      let enabled = false;
+      if (account) {
+        const acct = await call('GET', `/v1/accounts/${account}`);
+        if (acct.status !== 200) return stripeRefusal(acct);
+        enabled = acct.value.charges_enabled === true;
+      }
+      const verdict = await decide(checkoutQuestion({ enabled, price }));
+      if (verdict !== 'card: open') return refuse(verdict === 'card: seller does not accept cards' ? 409 : 400, verdict);
+      const cents = Math.floor(price / 10_000);
       const form = new URLSearchParams({
         mode: 'payment', client_reference_id: requestKappa, 'metadata[request]': requestKappa,
         'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(cents),

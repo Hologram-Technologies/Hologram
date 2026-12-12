@@ -1,0 +1,135 @@
+\begin{lexlean}{Accounts.Card}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: cardRefuseUnknown, parameters: [], result: Nat, body: 0}
+
+definition{name: cardDeliver, parameters: [], result: Nat, body: 1}
+
+definition{name: cardRefuseNotPaid, parameters: [], result: Nat, body: 2}
+
+definition{name: cardRefuseOtherRequest, parameters: [], result: Nat, body: 3}
+
+definition{name: cardRefuseAmount, parameters: [], result: Nat, body: 4}
+
+definition{name: cardRefuseUsed, parameters: [], result: Nat, body: 5}
+
+definition{name: centsInPrice, parameters: [cents : Nat, price : Nat], result: Bool, body: ((prim multiply cents 10000 : Nat) =? price)}
+
+definition{
+  name: cardAnswer,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  result: Nat,
+  body: (if (not (known =? 1)) then (cardRefuseUnknown) else (if (not (paid =? 1)) then (cardRefuseNotPaid) else (if (not (sameRequest =? 1)) then (cardRefuseOtherRequest) else (if (not ((usd =? 1) && (centsInPrice cents price))) then (cardRefuseAmount) else (if (not (used =? 0)) then (cardRefuseUsed) else (cardDeliver))))))
+}
+
+definition{
+  name: breaks_a_card_session_delivers_only_when_paid,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  result: Bool,
+  body: (((cardAnswer known paid used sameRequest usd cents price) =? (cardDeliver)) && ((not (known =? 1)) || (not (paid =? 1))))
+}
+
+theorem{
+  name: a_card_session_delivers_only_when_paid,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  statement: ((breaks_a_card_session_delivers_only_when_paid known paid used sameRequest usd cents price) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_card_session_delivers_only_when_paid, cardAnswer, cardDeliver, cardRefuseAmount, cardRefuseNotPaid, cardRefuseOtherRequest, cardRefuseUnknown, cardRefuseUsed, centsInPrice]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_card_session_delivers_only_the_request_it_paid_for,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  result: Bool,
+  body: (((cardAnswer known paid used sameRequest usd cents price) =? (cardDeliver)) && (not (sameRequest =? 1)))
+}
+
+theorem{
+  name: a_card_session_delivers_only_the_request_it_paid_for,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  statement: ((breaks_a_card_session_delivers_only_the_request_it_paid_for known paid used sameRequest usd cents price) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_card_session_delivers_only_the_request_it_paid_for, cardAnswer, cardDeliver, cardRefuseAmount, cardRefuseNotPaid, cardRefuseOtherRequest, cardRefuseUnknown, cardRefuseUsed, centsInPrice]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_card_session_delivers_only_the_offer_price_in_dollars,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  result: Bool,
+  body: (((cardAnswer known paid used sameRequest usd cents price) =? (cardDeliver)) && (not ((usd =? 1) && ((prim multiply cents 10000 : Nat) =? price))))
+}
+
+theorem{
+  name: a_card_session_delivers_only_the_offer_price_in_dollars,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  statement: ((breaks_a_card_session_delivers_only_the_offer_price_in_dollars known paid used sameRequest usd cents price) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_card_session_delivers_only_the_offer_price_in_dollars, cardAnswer, cardDeliver, cardRefuseAmount, cardRefuseNotPaid, cardRefuseOtherRequest, cardRefuseUnknown, cardRefuseUsed, centsInPrice]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_card_session_delivers_once,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  result: Bool,
+  body: (((cardAnswer known paid used sameRequest usd cents price) =? (cardDeliver)) && (not (used =? 0)))
+}
+
+theorem{
+  name: a_card_session_delivers_once,
+  parameters: [known : Nat, paid : Nat, used : Nat, sameRequest : Nat, usd : Nat, cents : Nat, price : Nat],
+  statement: ((breaks_a_card_session_delivers_once known paid used sameRequest usd cents price) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_card_session_delivers_once, cardAnswer, cardDeliver, cardRefuseAmount, cardRefuseNotPaid, cardRefuseOtherRequest, cardRefuseUnknown, cardRefuseUsed, centsInPrice]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: checkoutRefuseNotAccepting, parameters: [], result: Nat, body: 0}
+
+definition{name: checkoutOpen, parameters: [], result: Nat, body: 1}
+
+definition{name: checkoutRefuseMinimum, parameters: [], result: Nat, body: 2}
+
+definition{name: checkoutRefuseAmount, parameters: [], result: Nat, body: 3}
+
+definition{name: minimumCents, parameters: [], result: Nat, body: 50}
+
+definition{
+  name: checkoutAnswer,
+  parameters: [enabled : Nat, cents : Nat, price : Nat],
+  result: Nat,
+  body: (if (not (enabled =? 1)) then (checkoutRefuseNotAccepting) else (if (not (centsInPrice cents price)) then (checkoutRefuseAmount) else (if (cents <? (minimumCents)) then (checkoutRefuseMinimum) else (checkoutOpen))))
+}
+
+definition{
+  name: breaks_a_checkout_opens_only_for_a_seller_accepting_cards,
+  parameters: [enabled : Nat, cents : Nat, price : Nat],
+  result: Bool,
+  body: (((checkoutAnswer enabled cents price) =? (checkoutOpen)) && (not (enabled =? 1)))
+}
+
+theorem{
+  name: a_checkout_opens_only_for_a_seller_accepting_cards,
+  parameters: [enabled : Nat, cents : Nat, price : Nat],
+  statement: ((breaks_a_checkout_opens_only_for_a_seller_accepting_cards enabled cents price) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_checkout_opens_only_for_a_seller_accepting_cards, centsInPrice, checkoutAnswer, checkoutOpen, checkoutRefuseAmount, checkoutRefuseMinimum, checkoutRefuseNotAccepting, minimumCents]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum,
+  parameters: [enabled : Nat, cents : Nat, price : Nat],
+  result: Bool,
+  body: (((checkoutAnswer enabled cents price) =? (checkoutOpen)) && ((not ((prim multiply cents 10000 : Nat) =? price)) || (cents <? 50)))
+}
+
+theorem{
+  name: a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum,
+  parameters: [enabled : Nat, cents : Nat, price : Nat],
+  statement: ((breaks_a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum enabled cents price) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum, centsInPrice, checkoutAnswer, checkoutOpen, checkoutRefuseAmount, checkoutRefuseMinimum, checkoutRefuseNotAccepting, minimumCents]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

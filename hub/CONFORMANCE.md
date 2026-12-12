@@ -39,6 +39,17 @@ The three honesty levels (R2):
 | `SPN-05` | `build` | A child key cut from the sponsor key holds no more than the visitor has left, no more than the largest key, and lives no longer than the longest life; a spent allowance issues none | `Accounts.Sponsor.a_child_key_never_holds_more_than_the_visitor_has_left`, `Accounts.Sponsor.a_child_key_never_passes_the_largest_key`, `Accounts.Sponsor.a_child_key_never_outlives_the_longest_life`, `Accounts.Sponsor.a_spent_allowance_issues_no_key`, refuses with `key: refuse` |
 | `SPN-06` | `build` | A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer | `Accounts.Route.a_sponsored_reply_never_reaches_the_wallet` |
 
+## card
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `CRD-01` | `build` | A paid card session delivers only when Stripe knows the session and reports it paid | `Accounts.Card.a_card_session_delivers_only_when_paid`, refuses with `card: not paid` |
+| `CRD-02` | `build` | A paid card session delivers only the request it was paid for | `Accounts.Card.a_card_session_delivers_only_the_request_it_paid_for`, refuses with `card: paid for another request` |
+| `CRD-03` | `build` | A paid card session delivers only when it paid the offer's price exactly, in US dollars | `Accounts.Card.a_card_session_delivers_only_the_offer_price_in_dollars`, refuses with `card: amount does not match the offer` |
+| `CRD-04` | `build` | A paid card session delivers once | `Accounts.Card.a_card_session_delivers_once`, refuses with `card: session already used` |
+| `CRD-05` | `build` | A card checkout opens only for a seller whose Stripe account accepts cards | `Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards`, refuses with `card: seller does not accept cards` |
+| `CRD-06` | `build` | A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum | `Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum`, refuses with `card: below minimum` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

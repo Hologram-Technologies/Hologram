@@ -102,6 +102,47 @@ def expected_other(b):
         return "key: issue" if 0 < cap and vs + cap <= pv and cap <= mc and 0 < life <= ml else "key: refuse"
     return None
 
+def card(known=1, paid=1, used=0, session_request=None, request=None, currency=b"usd", cents=50, price=500_000):
+    request = request or k("request")
+    session_request = session_request or request
+    return b"c" + bytes([known, paid, used]) + session_request + request + currency + u64(cents) + u64(price)
+
+def checkout(enabled=1, cents=50, price=500_000):
+    return b"o" + bytes([enabled]) + u64(cents) + u64(price)
+
+def expected_card(b):
+    w = lambda i: struct.unpack(">Q", b[i:i+8])[0]
+    if len(b) == 87 and b[0:1] == b"c":
+        known, paid, used, same, usd, cents, price = b[1], b[2], b[3], b[4:36] == b[36:68], b[68:71] == b"usd", w(71), w(79)
+        if known != 1: return "card: session unknown"
+        if paid != 1: return "card: not paid"
+        if not same: return "card: paid for another request"
+        if not (usd and cents * 10_000 == price): return "card: amount does not match the offer"
+        if used != 0: return "card: session already used"
+        return "card: deliver"
+    if len(b) == 18 and b[0:1] == b"o":
+        enabled, cents, price = b[1], w(2), w(10)
+        if enabled != 1: return "card: seller does not accept cards"
+        if cents * 10_000 != price: return "card: amount not whole cents"
+        if cents < 50: return "card: below minimum"
+        return "card: open"
+    return None
+
+cases += [
+    ("delivers a paid card session for this request at the offer price", card()),
+    ("refuses an unknown card session", card(known=0)),
+    ("refuses a card session not yet paid", card(paid=0)),
+    ("refuses a card session paid for another request", card(session_request=k("other request"))),
+    ("refuses a card session one cent short", card(cents=49)),
+    ("refuses a card session paid in euros", card(currency=b"eur")),
+    ("refuses a card session presented again", card(used=1)),
+    ("opens a checkout of 50 cents for 0.50 USDC", checkout()),
+    ("refuses a checkout for a seller not accepting cards", checkout(enabled=0)),
+    ("refuses a checkout below the minimum", checkout(cents=49, price=490_000)),
+    ("refuses a price that is not whole cents", checkout(cents=50, price=500_001)),
+    ("refuses a truncated card question", card()[:-1]),
+]
+
 cases += [
     ("sponsors a first reply", sponsor()),
     ("sponsors up to the visitor allowance exactly", sponsor(visitor_spent=800)),
@@ -118,7 +159,7 @@ cases += [
     ("refuses a truncated sponsor question", sponsor()[:-1]),
 ]
 for name, b in cases:
-    answer = expected_other(b) or expected(b)
+    answer = expected_card(b) or expected_other(b) or expected(b)
     print(f"% {name}: {answer}", file=sys.stderr)
     print(f'(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := 0x{b.hex()}, response := 0x{answer.encode().hex()}}})', end=" ")
 print("(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(cases))

@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createConnect, centsOf } from './connect.mjs';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { createConnect } from './connect.mjs';
+import { ask } from '../host/question.mjs';
+
+// Whether a checkout may open is the built rules app's answer, so the tests ask the real holo.
+const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
+const app = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const decide = bytes => ask(app, bytes);
 
 const SELLER = 'sha256:' + 'aa'.repeat(32);
 const REQ = 'blake3:' + 'bb'.repeat(32);
@@ -28,7 +35,7 @@ function standIn({ chargesEnabled = true, sessionStatus = 'paid' } = {}) {
 function connect(s, options = {}) {
   const held = new Map();
   return createConnect({ secretKey: 'sk_test_platform', store: { get: p => held.get(p), set: (p, a) => held.set(p, a) },
-    verifySeller: async proof => (proof === 'good' ? SELLER : null), fetch: s.fetch, ...options });
+    verifySeller: async proof => (proof === 'good' ? SELLER : null), decide, fetch: s.fetch, ...options });
 }
 const urls = { returnUrl: 'http://localhost/r', refreshUrl: 'http://localhost/f' };
 
@@ -65,16 +72,19 @@ test('checkout is a direct charge on the seller account, in cents, naming the re
   assert.equal(s.calls.at(-1).account, 'acct_1', 'the session is read on the seller account');
 });
 
-test('refusals are typed: not set up, bad price, below minimum, seller not connected or not enabled', async () => {
+test('refusals are typed: not set up, bad request, seller not connected or not enabled, below minimum, not whole cents', async () => {
   const base = { seller: SELLER, requestKappa: REQ, resource: 'r', successUrl: 'u', cancelUrl: 'u' };
   assert.deepEqual((await connect(standIn(), { secretKey: undefined }).checkout({ ...base, price: 500_000 })).value, { refused: 'stripe: not set up' });
-  assert.deepEqual((await connect(standIn()).checkout({ ...base, price: 1 })).value, { refused: 'bad request' });
-  assert.deepEqual((await connect(standIn()).checkout({ ...base, price: 10_000 })).value, { refused: 'card: below minimum' });
+  assert.deepEqual((await connect(standIn()).checkout({ ...base, price: 1.5 })).value, { refused: 'bad request' });
+  assert.deepEqual((await connect(standIn()).checkout({ ...base, requestKappa: 'nope', price: 500_000 })).value, { refused: 'bad request' });
   assert.deepEqual((await connect(standIn()).checkout({ ...base, price: 500_000 })).value, { refused: 'card: seller does not accept cards' });
+  const on = connect(standIn());
+  await on.onboard({ proof: 'good', ...urls });
+  assert.deepEqual((await on.checkout({ ...base, price: 490_000 })).value, { refused: 'card: below minimum' });
+  assert.deepEqual((await on.checkout({ ...base, price: 500_001 })).value, { refused: 'card: amount not whole cents' });
   const s = standIn({ chargesEnabled: false }), c = connect(s);
   await c.onboard({ proof: 'good', ...urls });
   assert.deepEqual((await c.checkout({ ...base, price: 500_000 })).value, { refused: 'card: seller does not accept cards' });
   assert.ok(!s.calls.some(x => x.path === '/v1/checkout/sessions'));
-  assert.equal(centsOf(500_000), 50);
   assert.equal(await connect(standIn()).paid(SELLER, 'cs_test_1'), null, 'no account, no answer');
 });

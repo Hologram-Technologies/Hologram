@@ -5,8 +5,7 @@
 import { unwrap } from '../../shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { offer as makeOffer, receipt as makeReceipt, block, sign, envelopeObject, nonceOf, KIND, BASE_SEPOLIA, USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { centsOf } from '../stripe/connect.mjs';
-import { question, ask } from '../host/question.mjs';
+import { question, cardQuestion, ask } from '../host/question.mjs';
 
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'));
@@ -153,13 +152,13 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
     if (r.refused) return paymentRequired(url, r.refused);
     const answer = await decide(r, { to: offerFields.payTo, value: offerFields.price, nonce: nonceOf(r.requestKappa), validBefore: r.fields.expires });
     if (answer !== 'pay') return paymentRequired(url, answer);
-    const charged = await card(String(sent.session ?? '')).catch(() => null);
-    if (!charged) return paymentRequired(url, 'card: session unknown');
-    if (!charged.paid) return paymentRequired(url, 'card: not paid');
-    if (charged.request !== r.requestKappa) return paymentRequired(url, 'card: paid for another request');
-    if (charged.currency !== 'usd' || charged.cents !== centsOf(offerFields.price)) return paymentRequired(url, 'card: amount does not match the offer');
-    if (usedSessions.has(String(sent.session))) return paymentRequired(url, 'card: session already used');
-    usedSessions.add(String(sent.session));
+    // What Stripe reports goes to the rules app as facts; whether it delivers is the app's answer (CRD-01..04).
+    const sessionId = String(sent.session ?? '');
+    const charged = await card(sessionId).catch(() => null);
+    const verdict = await ask(app, cardQuestion({ known: Boolean(charged), paid: charged?.paid === true, used: usedSessions.has(sessionId),
+      sessionRequest: charged?.request, requestKappa: r.requestKappa, currency: charged?.currency, cents: charged?.cents, price: offerFields.price }));
+    if (verdict !== 'card: deliver') return paymentRequired(url, verdict);
+    usedSessions.add(sessionId);
     return deliver(r, `stripe:${charged.payment}`, { name: 'HOLOGRAM-CARD-RESPONSE', value: { success: true, payment: charged.payment } });
   }
   return { handle, resource, offer: offered, requirements };
