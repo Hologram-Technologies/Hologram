@@ -1,8 +1,9 @@
 {
-  "router": "http://127.0.0.1:8484/",
+  "router": "http://127.0.0.1:8787/",
   "sites": "http://127.0.0.1:8484/__test/sites",
   "usage": "http://127.0.0.1:8484/api/buckets/you/usage",
   "pay": "https://holohub.io/",
   "walletFrame": null,
-  "buckets": "https://holohub.io/api/buckets/you"
+  "buckets": "https://holohub.io/api/buckets/you",
+  "keys": "http://127.0.0.1:8787/api/v1/keys"
 }

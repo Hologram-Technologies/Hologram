@@ -30,6 +30,7 @@ const sites = { granted: [{ name: "Notes", origin: "https://notes.example", kind
 // The wallet frame stand-in speaks Payments' envelope ({type, id} asked; wallet/receipts answered), and opens its own
 // sheet when its address asks for one (&with=card, &with=crypto, &edit=limits), as Payments' wallet.html does.
 // node test/serve.mjs 8790 --wallet <url> uses Payments' real local wallet instead.
+const apiKeys = [{ label: "hh_sk_...9f2c", name: "Notes app", hash: "Notes", created_at: new Date(Date.now() - 20 * 86400000).toISOString(), limit: 10, limit_remaining: 9.96, usage: 0.04, disabled: false }];
 const walletArg = process.argv.indexOf("--wallet");
 const realWallet = walletArg > 0 ? process.argv[walletArg + 1] : null;
 const walletPage = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui;color:#f6f5f4}.s{background:#1e1c1b;border:1px solid #ffffff22;border-radius:14px;padding:18px}button{margin-top:12px;padding:8px 14px;border-radius:10px;border:0;background:#e93b01;color:#fff}input{width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #ffffff33;background:#0003;color:#fff;box-sizing:border-box}</style>
@@ -49,15 +50,19 @@ addEventListener("message", (e) => {
   if (type === "hologram.wallet/1") up({ type, id, wallet: { balance: state.balance, spentToday: state.spentToday, limits: state.limits } });
   if (type === "hologram.receipts/1") up({ type, id, receipts: state.receipts });
 });
-const limits = q.get("edit") === "limits", funds = q.get("with");
-if (limits || funds) {
+let limits = false;
+function show(sheet) {
+  limits = sheet === "limits";
   document.getElementById("t").textContent = limits ? "Change limits (test wallet)" : "Add funds (test wallet)";
-  document.getElementById("p").textContent = limits ? "The real wallet will ask for your passkey before raising a limit." : funds === "card" ? "Card top-up is off in the sandbox." : "Send test USDC to your wallet address.";
+  document.getElementById("p").textContent = limits ? "The real wallet will ask for your passkey before raising a limit." : "Card top-up is off in the sandbox. Send test USDC to your wallet address.";
   document.getElementById("l").hidden = !limits; document.getElementById("d").value = (state.limits.per_day / 1e6).toFixed(2);
-  document.getElementById("s").hidden = false; addEventListener("load", () => up({ type: "hologram.frame/1", height: limits ? 240 : 190 }));
+  document.getElementById("s").hidden = false; up({ type: "hologram.frame/1", height: limits ? 240 : 190 });
 }
+addEventListener("message", (e) => { if (e.origin === PARENT && e.source === parent && e.data?.type === "hologram.open/1") show(e.data.sheet); });
+addEventListener("load", () => up({ type: "hologram.frame/1", height: 0 }));
 document.getElementById("ok").onclick = () => {
   if (limits) { state.limits.per_day = Math.round(Number(document.getElementById("d").value) * 1e6); save(); }
+  document.getElementById("s").hidden = true;
   up({ type: "hologram.frame/1", height: 0 });
 };
 </script>`;
@@ -82,12 +87,26 @@ createServer(async (req, res) => {
   if (p === "/dashboard/dashboard.holo") return file(res, join(dashboard, "app", ".prism", "build", "dashboard.holo"));
   if (p === "/dashboard/sources.json") {
     const o = `http://127.0.0.1:${port}`;
-    return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=dashboard`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/storage/buckets` }));
+    return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/storage/buckets` }));
   }
   if (p.startsWith("/dashboard/vendor/")) return file(res, normalize(join(repo, "shell", "vendor", p.slice("/dashboard/vendor/".length))));
   if (p.startsWith("/shell/")) return file(res, normalize(join(repo, p)));
   if (p === "/router/__test/sites") return send(res, 200, types[".json"], JSON.stringify(sites));
-  if (p === "/router/api/v1/keys") return send(res, 200, types[".json"], JSON.stringify({ data: [{ label: "hh_sk_...9f2c", name: "Notes app", hash: "Notes", limit: 10, limit_remaining: 9.96, usage: 0.04, disabled: false }] }));
+  if (p === "/router/api/v1/keys" && req.method === "POST") {
+    const sent = await body(req);
+    const secret = `hh_sk_test_${Math.random().toString(36).slice(2, 14)}`;
+    const entry = { label: `hh_sk_...${secret.slice(-4)}`, name: sent.name ?? "", hash: `h${Date.now()}`, created_at: new Date().toISOString(), limit: sent.limit ?? null, limit_remaining: sent.limit ?? null, usage: 0, disabled: false };
+    apiKeys.push(entry);
+    return send(res, 201, types[".json"], JSON.stringify({ data: entry, key: secret }));
+  }
+  if (p.startsWith("/router/api/v1/keys/") && req.method === "DELETE") {
+    const hash = decodeURIComponent(p.slice("/router/api/v1/keys/".length));
+    const i = apiKeys.findIndex((k) => k.hash === hash);
+    if (i < 0) return send(res, 404, types[".json"], JSON.stringify({ error: { message: "No such key" } }));
+    apiKeys.splice(i, 1);
+    return send(res, 200, types[".json"], JSON.stringify({ deleted: true, propagation_seconds: 0 }));
+  }
+  if (p === "/router/api/v1/keys") return send(res, 200, types[".json"], JSON.stringify({ data: apiKeys }));
   if (p === "/router/api/buckets/you/usage") return send(res, 200, types[".json"], JSON.stringify(usage));
   if (p === "/storage/buckets") return send(res, 200, types[".json"], JSON.stringify(buckets));
   if (p.startsWith("/pay/")) return send(res, 200, types[".html"], `<!doctype html><title>Add funds</title><p style="font:16px system-ui;margin:40px">Test stand-in for the payments page (${url.searchParams.get("with") === "crypto" ? "crypto" : "card, Stripe sandbox"}). Nothing is charged here.</p>`);

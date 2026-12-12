@@ -84,7 +84,7 @@ async function records(open) {
   const wallet = answer?.wallet ?? null;
   const siteKeys = sites ? sites.granted.map((o) => json(typeof o === "string" ? { name: new URL(o).host, origin: o, kind: "site" } : o)) : null;
   // The router's keys, in the shape OpenRouter's GET /key uses: limits in dollars, usage joined by the key's hash.
-  const routerKeys = apiKeys?.data ? apiKeys.data.map((k) => json({ name: k.name || k.label, origin: k.label, kind: "key", hash: k.hash, limit: k.limit == null ? 0 : Math.round(Number(k.limit) * 1e6), disabled: k.disabled ? 1 : 0 })) : null;
+  const routerKeys = apiKeys?.data ? apiKeys.data.map((k) => json({ name: k.name || k.label, origin: k.label, kind: "key", hash: k.hash, since: k.created_at ? Math.floor(Date.parse(k.created_at) / 1000) : 0, limit: k.limit == null ? 0 : Math.round(Number(k.limit) * 1e6), disabled: k.disabled ? 1 : 0 })) : null;
   const keys = siteKeys || routerKeys ? [...(routerKeys ?? []), ...(siteKeys ?? [])] : null;
   const providers = sites ? sites.providers.map((p) => json({ name: p.name, address: p.address, models: p.models ?? "" })) : null;
   // Amounts are USDC base units (millionths of a dollar); "verified" is the wallet's own check of each provider's signed receipt.
@@ -143,19 +143,18 @@ function askWallet(type) {
     f.ready.then(() => f.contentWindow.postMessage({ type, id }, walletOrigin()));
   });
 }
-const SHEETS = { card: "&with=card", crypto: "&with=crypto", limits: "&edit=limits" };
+// Payments' view=pay frame draws nothing until asked; a sheet opens by message and closes itself (height 0).
+const SHEETS = { card: "funds", crypto: "funds", limits: "limits" };
 function openSheet(sheet) {
   const f = walletFrame();
   if (!f || !SHEETS[sheet]) return false;
-  load(sources.walletFrame + SHEETS[sheet]);
-  f.hidden = false;
+  f.ready.then(() => f.contentWindow.postMessage({ type: "hologram.open/1", sheet: SHEETS[sheet] }, walletOrigin()));
   return true;
 }
 function closeSheet() {
   if (!frame || frame.hidden) return;
   frame.hidden = true;
   frame.style.height = "0";
-  load(sources.walletFrame);
   answers.clear();
   draw();
 }
@@ -166,7 +165,7 @@ addEventListener("message", (event) => {
   if (type === "hologram.frame/1") {
     const height = Math.max(0, Math.floor(Number(event.data.height) || 0));
     if (height === 0) closeSheet();
-    else frame.style.height = `${height}px`;
+    else { frame.hidden = false; frame.style.height = `${height}px`; }
   }
   // A payment changed the balance: draw again.
   if (type === "hologram.wallet/1" && event.data.id === undefined) { answers.clear(); draw(); }
@@ -257,8 +256,11 @@ async function act(form) {
   }
   else if (kind === "do") {
     const [service, method, path, body, say] = rest;
-    const r = await fetch(new URL(path.replace(/^\/+/, ""), sources[service]).href, { method, body, headers: { "content-type": "application/json" }, credentials: "omit" }).catch(() => null);
+    const r = await fetch(new URL(path.replace(/^\/+/, ""), sources[service]).href, { method, body: body || undefined, headers: { "content-type": "application/json" }, credentials: "omit" }).catch(() => null);
     notice = r?.ok ? say : "That didn't go through. Check that holohub is running on this device, then try again.";
+    // A new key is shown once, then forgotten here.
+    const made = r?.ok ? await r.json().catch(() => null) : null;
+    if (typeof made?.key === "string") { flow = ["newkey", made.key].join(US); location.hash = "#/keys"; }
   }
 }
 
@@ -269,7 +271,7 @@ root.addEventListener("submit", async (event) => {
   try { await act(form); } catch (error) { notice = reasonOf(error); }
   await draw();
 });
-addEventListener("hashchange", draw);
+addEventListener("hashchange", () => { if (flow.startsWith("newkey") && route() !== "keys") flow = ""; draw(); });
 
 try {
   sources = await (await fetch("./sources.json", { cache: "no-store" })).json();
