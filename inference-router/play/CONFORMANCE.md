@@ -24,6 +24,9 @@ The three honesty levels (R2):
 | `PLAY-02` | `build` | The device leads only when the model has arrived, its words matched the provider's, it is right behind and the reply is not over | `App.lead_only_when_ready` |
 | `PLAY-03` | `build` | When the device's words differ from the provider's, the provider stays | `App.difference_keeps_provider` |
 | `PLAY-04` | `build` | A request of an unknown kind is refused | `App.unknown_kind_refused`, refuses with `bad request` |
+| `PLAY-05` | `build` | A provider that does not answer or does not have the model is never used | `App.absent_never_used` |
+| `PLAY-06` | `build` | A private request is answered only by the person's own devices | `App.private_stays_with_the_person` |
+| `PLAY-07` | `build` | A request leaves this device only to a provider the person allowed, and to a third party only with the device's key | `App.leaving_needs_the_persons_word` |
 
 ## Cited authorities
 

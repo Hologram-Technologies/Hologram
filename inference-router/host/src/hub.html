@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Model: providers (test)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 880px; margin: 28px auto; padding: 0 18px; color: #1b1b1b; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 26px 0 8px; }
+  .note { color: #666; margin: 0 0 18px; font-size: 13px; }
+  select, input, button { font: inherit; padding: 6px 10px; border: 1px solid #c8c8c8; border-radius: 6px; background: #fff; }
+  button { cursor: pointer; } button.main { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
+  table { border-collapse: collapse; width: 100%; } th { text-align: left; font-weight: 600; font-size: 13px; color: #555; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #e6e6e6; }
+  .ready { color: #0b6b3a; } .off { color: #888; }
+  .card { border: 1px solid #dcdcdc; border-radius: 8px; padding: 14px 16px; }
+  code, pre { font: 13px/1.45 ui-monospace, Consolas, monospace; } pre { background: #f5f5f5; padding: 10px 12px; border-radius: 6px; overflow-x: auto; margin: 8px 0 0; }
+  #reply { min-height: 60px; white-space: pre-wrap; margin-top: 10px; } #by { color: #555; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .grow { flex: 1; min-width: 160px; }
+</style>
+<h1>Model <select id="model"></select></h1>
+<p class="note">Test page of the local endpoint. One list of everything that can answer this model, tried from the top.</p>
+
+<h2>Providers</h2>
+<table><thead><tr><th>Provider</th><th>Where</th><th>Checked</th><th>Paid</th><th>Speed</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="row" style="margin-top:10px"><label><input type="checkbox" id="private"> Keep my prompts on my own devices</label></p>
+
+<h2>Use this device</h2>
+<div class="card">
+  <div>Point any app at this address with this key. Nothing to sign up for.</div>
+  <pre id="snippet"></pre>
+  <div class="row" style="margin-top:8px"><button id="copy">Copy address and key</button><span id="copied" class="note" style="margin:0"></span></div>
+</div>
+
+<h2>Try it</h2>
+<div class="row"><input id="ask" class="grow" value="Say hello in one short sentence."><button id="send" class="main">Send</button></div>
+<div id="reply"></div><div id="by"></div>
+
+<h2>Add a provider you already have a key for</h2>
+<div class="row"><input id="gname" placeholder="Name" size="14"><input id="gaddr" placeholder="Address, e.g. 127.0.0.1:8786" class="grow"><input id="gkey" type="password" placeholder="Your key there" size="20"><button id="gadd">Add</button><span id="gmsg" class="note" style="margin:0"></span></div>
+<script>
+const $ = id => document.getElementById(id);
+const base = location.origin + "/v1";
+let key = "", speeds = {};
+const auth = () => ({ "Authorization": "Bearer " + key, "Content-Type": "application/json" });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function table() {
+  const model = $("model").value; if (!model) return [];
+  const rows = await fetch(`/__test/providers/${$("private").checked ? 1 : 0}/${model}`, { headers: auth() }).then(r => r.json());
+  $("rows").innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.where)}</td><td>${esc(r.checked)}</td><td>${esc(r.paid)}</td>
+    <td>${speeds[model + "|" + r.name] ? speeds[model + "|" + r.name] + " tokens/s" : r.used ? `<a href="#" data-measure="${esc(r.name)}">measure</a>` : ""}</td>
+    <td class="${r.used ? "ready" : "off"}">${r.used ? "Ready" : esc(r.why)}</td></tr>`).join("") || `<tr><td colspan="6" class="off">Nothing on this machine or in your list has this model.</td></tr>`;
+  return rows;
+}
+
+// One streamed request; returns who answered, the text, time to the first word and tokens a second.
+async function chat(text, only, show) {
+  const model = $("model").value, t0 = performance.now();
+  const body = { model, stream: true, max_tokens: 80, messages: [{ role: "user", content: text }], provider: {} };
+  if ($("private").checked) body.provider.data_collection = "deny";
+  if (only) body.provider.only = [only];
+  const r = await fetch(base + "/chat/completions", { method: "POST", headers: auth(), body: JSON.stringify(body) });
+  const by = r.headers.get("X-Holohub-Provider") || (r.ok ? "this endpoint" : "nobody");
+  if (!r.ok) return { by, ok: false, status: r.status, text: "" };
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "", out = "", n = 0, first = 0, last = 0;
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let at; while ((at = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, at).trim(); buf = buf.slice(at + 1);
+      if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+      let piece = ""; try { piece = JSON.parse(line.slice(5)).choices?.[0]?.delta?.content || ""; } catch (e) {}
+      if (!piece) continue;
+      n++; last = performance.now(); if (!first) first = last; out += piece; if (show) show(out);
+    }
+  }
+  const rate = n > 1 ? Math.round((n - 1) / ((last - first) / 1000)) : 0;
+  if (rate) speeds[model + "|" + by] = rate;
+  return { by, ok: true, status: 200, text: out, first_ms: Math.round(first - t0), tokens: n, tokens_a_second: rate };
+}
+
+async function send() {
+  $("reply").textContent = ""; $("by").textContent = "";
+  const r = await chat($("ask").value, null, t => $("reply").textContent = t);
+  $("by").textContent = r.ok ? `Answered by ${r.by}. First word after ${r.first_ms} ms, ${r.tokens_a_second} tokens a second.` : `No provider in your list could answer (${r.status}).`;
+  await table(); return r;
+}
+async function measure(name) { const r = await chat("Say hello in one short sentence.", name, null); await table(); return r; }
+async function addProvider(name, address, k) {
+  const r = await fetch("/__test/gateway", { method: "POST", headers: auth(), body: JSON.stringify({ name, address, key: k }) }).then(r => r.json());
+  $("gmsg").textContent = r.added ? "Added." : "Could not add that."; $("gkey").value = "";
+  await models(); return r;
+}
+async function models() {
+  const keep = $("model").value;
+  const list = await fetch(base + "/models", { headers: auth() }).then(r => r.json());
+  const ids = list.data.map(m => m.id);
+  const extra = await fetch("/__test/models", { headers: auth() }).then(r => r.ok ? r.json() : []).catch(() => []);
+  const all = [...new Set([...ids, ...extra])].sort();
+  $("model").innerHTML = all.map(id => `<option>${esc(id)}</option>`).join("");
+  if (all.includes(keep)) $("model").value = keep;
+  await table();
+}
+$("send").onclick = send;
+$("model").onchange = table; $("private").onchange = table;
+$("rows").onclick = e => { const n = e.target.dataset?.measure; if (n) { e.preventDefault(); e.target.textContent = "measuring"; measure(n); } };
+$("gadd").onclick = () => addProvider($("gname").value, $("gaddr").value, $("gkey").value);
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(`base address: ${base}\nkey: ${key}`); $("copied").textContent = "Copied."; } catch (e) { $("copied").textContent = "Copy it from the box above."; } };
+window.hub = { send, measure, addProvider, table, chat };
+fetch("/__test/device").then(r => r.json()).then(d => {
+  key = d.key;
+  $("snippet").textContent = `base address   ${base}\nkey            ${key.slice(0, 7)}… (shown in full when copied)\n\n# any app or library that lets you set a base address works, for example:\nfrom openai import OpenAI\nclient = OpenAI(base_url="${base}", api_key="<key>")`;
+  models();
+});
+</script>

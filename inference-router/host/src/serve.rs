@@ -60,6 +60,16 @@ fn local(port: u16) -> Option<TcpStream> {
 
 /// The ids in a program's model list, or None when what answered is not a model list (any other server may hold the port).
 fn models_of(t: Tool) -> Option<Vec<String>> {
+    // What a program answered is kept for three seconds, and a program that did not answer is asked again only after
+    // twenty, so a request does not wait on every program that is not running.
+    static SEEN: Mutex<BTreeMap<(u16, u8), (std::time::Instant, Option<Vec<String>>)>> = Mutex::new(BTreeMap::new());
+    if let Some((at, list)) = SEEN.lock().unwrap().get(&(t.port, t.base)) { if at.elapsed() < Duration::from_secs(if list.is_some() { 3 } else { 20 }) { return list.clone(); } }
+    let list = models_now(t);
+    SEEN.lock().unwrap().insert((t.port, t.base), (std::time::Instant::now(), list.clone()));
+    list
+}
+
+fn models_now(t: Tool) -> Option<Vec<String>> {
     let mut s = local(t.port)?;
     s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
     let path = String::from_utf8(tool(&[1, t.base, 0])).ok()?;
@@ -91,15 +101,26 @@ fn tools_of(setup: &Setup) -> Vec<Tool> {
     setup.added.iter().copied().chain(if setup.table { table().into_iter().map(|(t, _)| t).collect() } else { vec![] }).collect()
 }
 
+/// The same programs with the names the page shows: the table's own, or "Added program" for one the person added.
+fn named_tools(setup: &Setup) -> Vec<(Tool, String)> {
+    setup.added.iter().map(|t| (*t, "Added program".to_string())).chain(if setup.table { table() } else { vec![] }).collect()
+}
+
+/// The local word's answer for one program and one request.
+fn local_used(t: Tool, answers: &str, private: bool, served: bool) -> bool {
+    let facts = format!("{answers} chat {} {} {}", ["device", "own", "shared"].get(t.stays as usize).unwrap_or(&"shared"),
+                        if private { "private" } else { "open" }, if served { "served" } else { "absent" });
+    hub_local(&facts).as_deref() == Some("use")
+}
+
 /// Asks the local word about each program in turn; the first it says to use gets the request, passed through unchanged.
-fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str>, private: bool, body: &[u8]) -> std::io::Result<bool> {
-    for t in tools_of(setup) {
+fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str>, private: bool, only: &[String], body: &[u8]) -> std::io::Result<bool> {
+    for (t, name) in named_tools(setup) {
+        if !only.is_empty() && !only.iter().any(|o| o.eq_ignore_ascii_case(&name)) { continue; }
         let list = models_of(t);
         let answers = if list.is_some() { "yes" } else { "silent" };
         let served = match (&list, model) { (Some(l), Some(m)) => l.iter().any(|id| id == m), (Some(l), None) => !l.is_empty(), _ => false };
-        let facts = format!("{answers} chat {} {} {}", ["device", "own", "shared"].get(t.stays as usize).unwrap_or(&"shared"),
-                            if private { "private" } else { "open" }, if served { "served" } else { "absent" });
-        if hub_local(&facts).as_deref() != Some("use") { continue; }
+        if !local_used(t, answers, private, served) { continue; }
         let Some(mut up) = local(t.port) else { continue };
         let path = String::from_utf8(tool(&[1, t.base, what])).unwrap_or_default();
         write!(up, "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", t.port, body.len())?;
@@ -111,7 +132,7 @@ fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str
         LAST.with(|l| l.set(status.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0)));
         // One header is added so a page in a browser may read the reply; the rest is the program's own.
         stream.write_all(status.as_bytes())?;
-        stream.write_all(b"Access-Control-Allow-Origin: *\r\n")?;
+        write!(stream, "Access-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: X-Holohub-Provider\r\nX-Holohub-Provider: {name}\r\n")?;
         std::io::copy(&mut up, stream)?;
         return Ok(true);
     }
@@ -133,6 +154,7 @@ fn whole(stream: &mut TcpStream, status: &str, body: &[u8]) -> std::io::Result<(
 
 const WATCH: &str = include_str!("watch.html");
 const PLAY: &str = include_str!("play.html");
+const HUB: &str = include_str!("hub.html");
 const STATUS: [&str; 8] = ["400 Bad Request", "400 Bad Request", "404 Not Found", "404 Not Found", "501 Not Implemented", "502 Bad Gateway", "503 Service Unavailable", "405 Method Not Allowed"];
 fn refuse(stream: &mut TcpStream, code: u8) -> std::io::Result<()> { whole(stream, STATUS[code as usize % 8], &say(&[3, code])) }
 
@@ -153,12 +175,13 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut first = String::new();
     reader.read_line(&mut first)?;
-    let mut length = 0usize;
+    let (mut length, mut keyed) = (0usize, false);
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line)? == 0 || line.trim().is_empty() { break; }
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") { length = value.trim().parse().unwrap_or(0); }
+            if name.eq_ignore_ascii_case("authorization") { keyed = value.trim().strip_prefix("Bearer ") == Some(crate::hub::device_key()); }
         }
     }
     if length > 1 << 20 { return refuse(&mut stream, 1); }
@@ -171,6 +194,37 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     if method == 1 && path == "/__test" { LAST.with(|l| l.set(0)); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(WATCH.len()))?; return stream.write_all(WATCH.as_bytes()); }
     if method == 1 && path == "/__test/stats" { let b = stats_json(); head(&mut stream, "200 OK", "application/json", Some(b.len()))?; return stream.write_all(b.as_bytes()); }
     if method == 1 && path == "/__test/play" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(PLAY.len()))?; return stream.write_all(PLAY.as_bytes()); }
+    if method == 1 && path == "/__test/hub" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(HUB.len()))?; return stream.write_all(HUB.as_bytes()); }
+    if method == 1 && path == "/__test/device" {
+        // No cross-origin header here: only this endpoint's own page may read the device's key.
+        let b = format!("{{\"key\":\"{}\"}}", crate::hub::device_key());
+        return write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{b}", b.len());
+    }
+    if let Some(rest) = path.strip_prefix("/__test/providers/") {
+        let (private, model) = rest.split_once('/').map(|(p, m)| (p == "1", m)).unwrap_or((false, rest));
+        let devices: Vec<(String, Option<Vec<String>>, bool)> = named_tools(setup).into_iter().map(|(t, name)| {
+            let list = models_of(t);
+            let served = list.as_ref().is_some_and(|l| l.iter().any(|m| m == model));
+            let used = local_used(t, if list.is_some() { "yes" } else { "silent" }, private, served);
+            (name, list, used)
+        }).filter(|(_, list, _)| list.is_some()).collect();
+        let b = crate::hub::rows(&devices, model, private, keyed);
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if method == 1 && path == "/__test/models" {
+        // The models of the providers the person added, for the page's list; shown only with the device's key.
+        let b = if keyed { crate::hub::listed() } else { "[]".to_string() };
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if method == 2 && path == "/__test/gateway" {
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+        let done = keyed && crate::hub::add(v["name"].as_str().unwrap_or(""), v["address"].as_str().unwrap_or(""), v["key"].as_str().unwrap_or(""));
+        let b = format!("{{\"added\":{done}}}");
+        head(&mut stream, if done { "200 OK" } else { "400 Bad Request" }, "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
     if let Some(rest) = path.strip_prefix("/__test/fill/") {
         let mut p = rest.split('/');
         let fill = match p.next() {
@@ -205,13 +259,15 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let field = |name: &str| json.as_ref().and_then(|v| v.get(name));
     let model = field("model").and_then(|m| m.as_str());
     let private = field("provider").and_then(|p| p.get("data_collection")).and_then(|d| d.as_str()) == Some("deny");
+    // The person's own filter, in the field OpenRouter's API uses for it: only these providers, by name.
+    let only: Vec<String> = field("provider").and_then(|p| p.get("only")).and_then(|o| o.as_array()).map(|a| a.iter().filter_map(|n| n.as_str().map(str::to_string)).collect()).unwrap_or_default();
     *kind = match operation { Some(1) => "chat", Some(2) => "models", Some(3) => "not offered", Some(5) => "messages", Some(6) => "responses", Some(7) => "embeddings", _ => "other" };
     match operation {
         Some(1) => {}
         // Messages, responses and embeddings are served only by a program on this machine that has the model.
         Some(kind @ 5..=7) => {
             if json.is_none() { return refuse(&mut stream, 1); }
-            if try_local(&mut stream, setup, kind - 3, model, private, &body)? { return Ok(()); }
+            if try_local(&mut stream, setup, kind - 3, model, private, &only, &body)? { return Ok(()); }
             return refuse(&mut stream, 2);
         }
         Some(2) => {
@@ -234,7 +290,17 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let code = say(&facts).first().copied().unwrap_or(2);
     if code == 2 { return refuse(&mut stream, 1); }
     // A model this endpoint does not itself serve, or none named, may be one a program on this machine has.
-    if named != 1 && try_local(&mut stream, setup, 1, model, private, &body)? { return Ok(()); }
+    // The kinds of provider are tried in the order the rule gives; with no answer from it, only this device is asked.
+    if named != 1 {
+        let order = crate::hub::order();
+        let order = if order.is_empty() { vec!["device".to_string()] } else { order };
+        for place in order {
+            if place == "device" && try_local(&mut stream, setup, 1, model, private, &only, &body)? { return Ok(()); }
+            if place == "other" {
+                if let Some(status) = crate::hub::try_others(&mut stream, model, private, keyed, &only, &body)? { LAST.with(|l| l.set(status)); return Ok(()); }
+            }
+        }
+    }
     if code == 3 { return refuse(&mut stream, 2); }
     // The stand-in model has no vocabulary: the prompt only seeds it, by the first bytes of its BLAKE3.
     let prompt = serde_json::to_vec(messages.expect("the model took the request")).unwrap_or_default();

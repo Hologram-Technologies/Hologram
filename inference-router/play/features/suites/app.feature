@@ -30,3 +30,24 @@ Feature: app
     When prism-code check has Lean's kernel prove App.unknown_kind_refused
     Then a request that is neither a range nor a device question is answered bad request
     And prism-code build replays the request x, answered bad request
+
+  @PLAY-05 @build
+  Scenario: A provider that does not answer or does not have the model is never used
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.absent_never_used
+    Then no provider is used unless it answers and has the model
+    And prism-code build replays the request p010000, answered skip
+
+  @PLAY-06 @build
+  Scenario: A private request is answered only by the person's own devices
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.private_stays_with_the_person
+    Then a private request is never sent to an exact provider or a third party
+    And prism-code build replays the request p211110, answered skip
+
+  @PLAY-07 @build
+  Scenario: A request leaves this device only with the person's word
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.leaving_needs_the_persons_word
+    Then a provider off this device is used only if allowed, and a third party only with the device's key
+    And prism-code build replays the request p311100, answered skip

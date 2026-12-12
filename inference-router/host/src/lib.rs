@@ -51,6 +51,7 @@ pub mod provider;
 pub mod route;
 pub mod exact;
 pub mod fill;
+pub mod hub;
 pub mod serve;
 
 /// The stand-in engine step, as LexLean exported it from the StandIn model.

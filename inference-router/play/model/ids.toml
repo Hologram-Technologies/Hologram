@@ -62,3 +62,24 @@ theorems = ["App.unknown_kind_refused"]
 failure = "bad request"
 negative = "PLAY-04"
 
+
+[[id]]
+id = "PLAY-05"
+level = "build"
+suite = "app"
+statement = "A provider that does not answer or does not have the model is never used"
+theorems = ["App.absent_never_used"]
+
+[[id]]
+id = "PLAY-06"
+level = "build"
+suite = "app"
+statement = "A private request is answered only by the person's own devices"
+theorems = ["App.private_stays_with_the_person"]
+
+[[id]]
+id = "PLAY-07"
+level = "build"
+suite = "app"
+statement = "A request leaves this device only to a provider the person allowed, and to a third party only with the device's key"
+theorems = ["App.leaving_needs_the_persons_word"]
