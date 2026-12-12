@@ -59,6 +59,8 @@ The three honesty levels (R2):
 | `SES-02` | `build` | A voucher is never accepted twice | `Accounts.Session.a_voucher_is_never_accepted_twice`, refuses with `voucher: not above the last` |
 | `SES-03` | `build` | Every accepted voucher pays exactly the call's price, with no markup | `Accounts.Session.every_accepted_voucher_pays_exactly_the_calls_price`, refuses with `voucher: short of the price` |
 | `SES-04` | `build` | Only a voucher signed by the session's payer, for a session the seller opened, is accepted | `Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted`, refuses with `voucher: unsigned` |
+| `SES-05` | `build` | A closed session returns exactly what was not spent: refund and spent add up to the deposit | `Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent`, refuses with `close: refund is not the unspent rest` |
+| `SES-06` | `build` | Only the session's payer closes a session the seller opened | `Accounts.Session.only_the_payer_closes_a_known_session`, refuses with `close: unsigned` |
 
 ## fees
 

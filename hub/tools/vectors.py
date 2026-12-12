@@ -120,6 +120,9 @@ def voucher(known=1, signed=1, cumulative=20_000, previous=10_000, deposit=250_0
 def funding(rail, used, amount, fee):
     return b"f" + bytes([rail]) + b"".join(u64(v) for v in (used, amount, fee))
 
+def close(known=1, signed=1, last=30_000, deposit=100_000, refund=70_000):
+    return b"x" + bytes([known, signed]) + b"".join(u64(v) for v in (last, deposit, refund))
+
 def billing(completed, price):
     return b"z" + bytes([completed]) + u64(price)
 
@@ -159,6 +162,13 @@ def expected_card(b):
             ok = fee == (0 if used + amount <= A else up(amount * 50) if used >= A else up((used + amount - A) * 50))
         else: return "fee: unknown rail"
         return "fee: exact" if ok else "fee: not the platform fee"
+    if len(b) == 27 and b[0:1] == b"x":
+        known, signed, last, dep, ref = b[1], b[2], w(3), w(11), w(19)
+        if known == 1 and signed == 1 and last <= dep and ref + last == dep: return "close: refund"
+        if known != 1: return "close: session unknown"
+        if signed != 1: return "close: unsigned"
+        if dep < last: return "close: spent past the deposit"
+        return "close: refund is not the unspent rest"
     if len(b) == 10 and b[0:1] == b"z":
         return "bill: the price" if b[1] == 1 and w(2) > 0 else "bill: nothing"
     if len(b) == 65 and b[0:1] == b"v":
@@ -185,6 +195,13 @@ cases += [
     ("own keys crossing the allowance pay 5% of the part above it", funding(3, 24_950_000_000, 100_000_000, 2_500_000)),
     ("own keys past the allowance pay 5%", funding(3, 30_000_000_000, 100_000_000, 5_000_000)),
     ("refuses an unknown rail", funding(4, 0, 100_000_000, 5_000_000)),
+    ("a closed session returns the unspent rest", close()),
+    ("a session spent to the end returns nothing", close(last=100_000, refund=0)),
+    ("refuses a refund above the unspent rest", close(refund=80_000)),
+    ("refuses a refund below the unspent rest", close(refund=60_000)),
+    ("refuses a close spent past the deposit", close(last=110_000, refund=0)),
+    ("refuses an unsigned close", close(signed=0)),
+    ("refuses a close for an unknown session", close(known=0)),
     ("a call that failed is billed nothing", billing(0, 10_000)),
     ("a call that completed is billed its price", billing(1, 10_000)),
     ("refuses an unsigned voucher", voucher(signed=0)),

@@ -304,3 +304,39 @@ test('a session call that fails is billed nothing: the running total stays, and 
   assert.equal((await voucher(10_000)).status, 200, 'the retry pays with the same total');
   assert.equal(seller.sessions.get(id).last, 10_000);
 });
+
+test('a session survives a restart, and closing it returns exactly the unspent rest, once, to its payer only', async () => {
+  const sellerSession = await pid.createPrism({}), payerSession = await pid.createPrism({}), thief = await pid.createPrism({});
+  const facilitator = async path => (path === '/verify' ? { isValid: true, payer: PAYER } : { success: true, transaction: '0x' + 'ef'.repeat(32) });
+  const serve = async () => new TextEncoder().encode('ok');
+  let kept = {}; const store = { load: () => structuredClone(kept), save: v => { kept = structuredClone(v); } };
+  const refunds = []; const refund = async (to, amount) => { refunds.push([to, amount]); return { transaction: '0x' + 'aa'.repeat(32) }; };
+  const make = () => createSeller({ pid, session: sellerSession, app, serve, name: 'A call', payTo: PAY_TO, price: 10_000, deposit: 30_000, facilitator, clock: () => T, store, refund });
+  let seller = await make();
+  const id = 'blake3:' + 'cd'.repeat(32);
+  const root = await pid.logRoot(payerSession.log);
+  kept = { [id]: { payer: payerSession.prism, address: PAYER, deposit: 30_000, unit: 10_000, last: 0, log: [root, [...payerSession.log.values()]] } };
+  seller = await make();
+  const url = `/blocks/${seller.resource}`;
+  const signed = async (who, kind, fields) => sign(pid, who, kind, block({ kind, session: id, ...fields }).kappa, sellerSession.prism, T);
+  const voucher = async cumulative => {
+    const body = new TextEncoder().encode('x'), call = kappaOf(body);
+    return seller.handle({ method: 'POST', url, headers: { 'hologram-voucher': b64({ session: id, cumulative, call, envelope: await signed(payerSession, KIND.voucher, { cumulative, call }) }) }, body });
+  };
+  const close = async (who, last) => seller.handle({ method: 'POST', url, headers: { 'hologram-close': b64({ session: id, last, envelope: await signed(who, KIND.close, { last }) }) }, body: new Uint8Array() });
+
+  assert.equal((await voucher(10_000)).status, 200);
+  seller = await make();
+  assert.equal((await voucher(20_000)).status, 200, 'the restarted seller still knows the session and the payer');
+  assert.equal(kept[id].last, 20_000);
+  assert.equal((await close(thief, 20_000)).body, 'close: unsigned');
+  assert.equal((await close(payerSession, 10_000)).body, 'close: unsigned', 'a close at a total other than what was served is not the payer\'s word for this session');
+  const closed = await close(payerSession, 20_000);
+  assert.equal(closed.status, 200);
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(closed.body)), { refund: 10_000, transaction: '0x' + 'aa'.repeat(32), spent: 20_000, deposit: 30_000 });
+  assert.deepEqual(refunds, [[PAYER, 10_000]]);
+  assert.equal((await close(payerSession, 20_000)).body, 'close: session unknown', 'a session closes once');
+  assert.equal(why402(await voucher(30_000)), 'voucher: session unknown', 'a closed session pays for nothing more');
+  assert.equal(kept[id], undefined);
+});
+const why402 = r => unb64(r.headers['PAYMENT-REQUIRED']).error;

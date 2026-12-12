@@ -66,6 +66,10 @@ export const callQuestion = ({ service, called }) => join([Uint8Array.of(0x76), 
 export const voucherQuestion = ({ known, signed, cumulative, previous, deposit, unit }) =>
   join([Uint8Array.of(0x75, known ? 1 : 0, signed ? 1 : 0), ...[cumulative, previous, deposit, unit].map(u64)]);
 
+/** 27 bytes: may this session close with this refund. (SES-05, SES-06) */
+export const closeQuestion = ({ known, signed, last, deposit, refund }) =>
+  join([Uint8Array.of(0x78, known ? 1 : 0, signed ? 1 : 0), ...[last, deposit, refund].map(u64)]);
+
 /** Funding rails the platform fee knows. */
 export const RAIL = Object.freeze({ card: 1, usdc: 2, byok: 3 });
 

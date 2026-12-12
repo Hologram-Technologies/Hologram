@@ -14,7 +14,7 @@ import { createSeller } from '../seller/seller.mjs';
 import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
 import { createRelay } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
-import { createWalletRequest } from '../privy/authorize.mjs';
+import { createWalletRequest, signTypedDataRequest, transferTypedData } from '../privy/authorize.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const VENDOR = process.argv[2];
@@ -32,7 +32,21 @@ async function joinAsSeller({ name, price, serve, deposit }) {
   const made = await relay.handle({ method: 'POST', url: '/privy/wallets', body: text(JSON.stringify(await createWalletRequest(session.device.signingKey, { appId: env.PRIVY_APP_ID, jwk: session.device.record.sign }))) });
   if (made.status !== 200) throw new Error(`${name}: no wallet: ${made.body}`);
   const wallet = JSON.parse(made.body);
-  const seller = await createSeller({ pid, session, app, serve, name, deposit, payTo: wallet.address, price, ttl: 24 * 3600,
+  // A closed session's unspent rest goes back from this provider's own wallet: its Prism ID key authorises the
+  // transfer through Privy, and the platform's settler submits it with Privy paying gas.
+  const refund = async (to, amount) => {
+    const authorization = { from: wallet.address, to, value: String(amount), validAfter: '0', validBefore: String(Math.floor(Date.now() / 1000) + 300),
+      nonce: '0x' + Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex') };
+    const r = await relay.handle({ method: 'POST', url: `/privy/wallets/${wallet.id}/rpc`, body: text(JSON.stringify(await signTypedDataRequest(session.device.signingKey,
+      { appId: env.PRIVY_APP_ID, walletId: wallet.id, typedData: transferTypedData(authorization), expiry: Date.now() + 60_000 }))) });
+    if (r.status !== 200) throw new Error(`${name}: refund not authorised`);
+    const requirements = { scheme: 'exact', network: 'eip155:84532', amount: String(amount), asset: USDC_BASE_SEPOLIA, payTo: to, maxTimeoutSeconds: 300, extra: { name: 'USDC', version: '2' } };
+    const s = await settle('/settle', { paymentPayload: { x402Version: 2, accepted: requirements, payload: { signature: JSON.parse(r.body).signature, authorization } }, paymentRequirements: requirements });
+    console.log(new Date().toISOString().slice(11, 19), name, 'refund', amount, JSON.stringify(s).slice(0, 120));
+    if (!s.success) throw new Error(`${name}: refund not settled: ${s.errorReason}`);
+    return { transaction: s.transaction };
+  };
+  const seller = await createSeller({ pid, session, app, serve, name, deposit, refund, payTo: wallet.address, price, ttl: 24 * 3600,
     facilitator: async (path, body) => { const v = await settle(path, body); console.log(new Date().toISOString().slice(11, 19), name, path, JSON.stringify(v).slice(0, 160)); return v; } });
   return { name, price, deposit, prism: session.prism, payTo: wallet.address, seller };
 }
@@ -44,8 +58,8 @@ const providers = {
 };
 for (const [k, p] of Object.entries(providers)) console.log(k, p.payTo, p.prism.slice(0, 24));
 
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'PAYMENT-SIGNATURE, content-type, HOLOGRAM-VOUCHER',
-  'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT, HOLOGRAM-VOUCHER-RESPONSE' };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'PAYMENT-SIGNATURE, content-type, HOLOGRAM-VOUCHER, HOLOGRAM-CLOSE',
+  'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT, HOLOGRAM-VOUCHER-RESPONSE, HOLOGRAM-CLOSE-RESPONSE' };
 createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = new Uint8Array(Buffer.concat(chunks));

@@ -82,6 +82,12 @@ if (view === 'dashboard') {
   if (new URLSearchParams(location.search).get('edit') === 'limits') { $('perPayment').scrollIntoView(); $('perPayment').focus(); }
 }
 $('add').onclick = () => { $('sheet').hidden = !$('sheet').hidden; resize(); };
+$('closeAll').onclick = async () => {
+  $('closeAll').disabled = true; $('closeStatus').textContent = 'Closing…';
+  const done = await closeSessions();
+  $('closeStatus').textContent = done.length ? done.map(d => d.why ? `${d.provider}: ${d.why}` : `${d.provider}: ${usdc(d.refund)} back`).join(' · ') : 'No open sessions.';
+  $('closeAll').disabled = false; resize();
+};
 $('close').onclick = () => { $('sheet').hidden = true; resize(); };
 $('address').textContent = wallet.address;
 $('crypto').onclick = () => { $('cryptoBox').hidden = !$('cryptoBox').hidden; };
@@ -254,6 +260,26 @@ async function payByVoucher({ url, base, bodyBytes, seller, terms, open, mark, n
   return { ok: true, reply: new TextDecoder().decode(replyBytes), receipt: r.kappa, valid: r.valid, transaction, paidBy: 'session', left: open.deposit - cumulative };
 }
 
+/** Close every open session: each provider returns the unspent rest of its deposit, checked by the same close rule. */
+async function closeSessions() {
+  const out = [];
+  for (const open of [...sessions.values()]) {
+    const made = block({ kind: KIND.close, session: open.id, last: open.cumulative });
+    const envelope = await sign(pid, session, KIND.close, made.kappa, open.seller, Date.now());
+    const r = await fetch(open.url, { method: 'POST', headers: { 'HOLOGRAM-CLOSE': b64({ session: open.id, last: open.cumulative, envelope }) } });
+    const verdict = r.headers.get('HOLOGRAM-CLOSE-RESPONSE') ?? `HTTP ${r.status}`;
+    if (r.status === 200) {
+      const v = await r.json();
+      if (v.refund > 0) await record({ kappa: null, name: open.name, amount: v.refund, paidBy: 'refund', transaction: v.transaction, valid: false, spend: { amount: -v.refund, seller: open.seller } });
+      out.push({ provider: open.name, refund: v.refund, transaction: v.transaction });
+    } else out.push({ provider: open.name, why: verdict });
+    // A session its provider no longer knows can pay for nothing; it is forgotten here too.
+    if (r.status === 200 || r.status === 404 || verdict === 'close: session unknown') sessions.delete(open.terms);
+  }
+  keepSessions(); refresh();
+  return out;
+}
+
 async function payask({ url, body = '', max }) {
   const t0 = performance.now();
   const steps = []; let last = t0; const mark = name => { const t = performance.now(); steps.push([name, Math.round(t - last)]); last = t; };
@@ -315,6 +341,7 @@ addEventListener('message', async e => {
   } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
   else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
+  else if (m.type === 'hologram.close/1') tell({ type: 'hologram.close/1', id: m.id, closed: await closeSessions() });
   else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
   else if (m.type === 'hologram.open/1') {
     $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize();

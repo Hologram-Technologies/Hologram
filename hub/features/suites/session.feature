@@ -29,3 +29,17 @@ Feature: session
     When prism-code check has Lean's kernel prove Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted
     Then prism-code build replays a voucher whose Prism ID signature did not verify, answered voucher: unsigned
     And a voucher for a session the seller never opened is answered voucher: session unknown
+
+  @SES-05 @build @rejects
+  Scenario: A closed session returns exactly what was not spent: refund and spent add up to the deposit
+    Given the model in app/src/Accounts/
+    When prism-code check has Lean's kernel prove Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent
+    Then prism-code build replays a refund of 0.07 after 0.03 spent of a 0.10 deposit, answered close: refund
+    And a refund of 0.08 there is answered close: refund is not the unspent rest
+
+  @SES-06 @build @rejects
+  Scenario: Only the session's payer closes a session the seller opened
+    Given the model in app/src/Accounts/
+    When prism-code check has Lean's kernel prove Accounts.Session.only_the_payer_closes_a_known_session
+    Then prism-code build replays a close whose Prism ID signature did not verify, answered close: unsigned
+    And a close for a session the seller never opened is answered close: session unknown

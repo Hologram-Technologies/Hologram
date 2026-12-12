@@ -5,7 +5,7 @@
 import { unwrap } from '../../shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { offer as makeOffer, receipt as makeReceipt, block, sign, envelopeObject, nonceOf, KIND, BASE_SEPOLIA, USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { question, cardQuestion, callQuestion, voucherQuestion, billingQuestion, ask } from '../host/question.mjs';
+import { question, cardQuestion, callQuestion, voucherQuestion, billingQuestion, closeQuestion, ask } from '../host/question.mjs';
 
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'));
@@ -30,8 +30,10 @@ const AUDIENCE = 'holohub.payments';
  * @param deposit   optional, with `serve`: also sell a payment session. One deposit of this many base units settles on
  *                  chain once; then each call is paid by a voucher, a running total the payer signs on its device, and
  *                  checked with the rules app's voucher rules (SES-01..04). No chain and no Privy per call.
+ * @param store     optional { load() => object, save(object) }: where open sessions live, so a restart forgets none
+ * @param refund    optional async (address, amount) => { transaction }: returns a closed session's unspent rest
  */
-export async function createSeller({ pid, session, app, file, payTo, price, facilitator, card, serve, name = 'A κ-named file', clock = Date.now, ttl = 600, deposit, shared, terms }) {
+export async function createSeller({ pid, session, app, file, payTo, price, facilitator, card, serve, name = 'A κ-named file', clock = Date.now, ttl = 600, deposit, shared, terms, store, refund }) {
   const named = terms ?? (serve ? `service:${name}:${session.prism}` : null);
   const resource = kappaOf(named === null ? file : new TextEncoder().encode(named));
   const now0 = Math.floor(clock() / 1000);
@@ -51,11 +53,14 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
 
   // A session's terms are text whose κ is the deposit offer's resource, so the payer checks the unit price and deposit
   // against the seller's signed offer without trusting this header.
-  const sessions = new Map();
+  const sessions = new Map(Object.entries(store?.load() ?? {}));
+  // A stored session carries the payer's Prism ID records, so its vouchers and its close still check after a restart.
+  for (const s of sessions.values()) if (s.log) records.set(s.log[0], s.log[1]);
+  const saveSessions = () => store?.save(Object.fromEntries(sessions));
   const sessionTerms = deposit ? `session:${price}:${deposit}:${session.prism}` : null;
   const depositSeller = deposit ? await createSeller({ pid, session, app, payTo, price: deposit, facilitator, clock, ttl, name: `${name} · session of ${deposit / price} calls`,
     shared: { records, objects }, terms: sessionTerms,
-    serve: async (body, paid) => { sessions.set(paid.requestKappa, { payer: paid.payer, deposit, unit: price, last: 0 }); return new TextEncoder().encode(paid.requestKappa); } }) : null;
+    serve: async (body, paid) => { sessions.set(paid.requestKappa, { payer: paid.payer, address: paid.address, deposit, unit: price, last: 0, log: [paid.log, records.get(paid.log)] }); saveSessions(); return new TextEncoder().encode(paid.requestKappa); } }) : null;
   const sessionOffer = depositSeller && { terms: sessionTerms, url: `/blocks/${depositSeller.resource}`, ...depositSeller.offerSent };
 
   const paymentRequired = (url, error) => ({ status: 402, headers: { 'PAYMENT-REQUIRED': b64({
@@ -87,6 +92,7 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
     if (url !== `/blocks/${resource}`) return { status: 404, headers: {}, body: '' };
     if (serve && method !== 'POST') return { status: 405, headers: {}, body: 'POST the call' };
     const called = serve ? (sentBody ?? new Uint8Array()) : null;
+    if (depositSeller && headers['hologram-close']) return close(headers['hologram-close']);
     if (depositSeller && headers['hologram-voucher']) return payByVoucher(url, headers['hologram-voucher'], called);
     const cardHeader = headers['hologram-card'];
     if (cardHeader && card) return payByCard(url, cardHeader, called);
@@ -155,7 +161,7 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
 
   /** The file, with a receipt signed to the payer that names the request and how it was paid. */
   async function deliver({ requestKappa, fields, envelope }, transaction, response, called) {
-    const reply = called ? await serve(called, { requestKappa, payer: envelope.body.prism, amount: fields.amount }) : file;
+    const reply = called ? await serve(called, { requestKappa, payer: envelope.body.prism, address: fields.payer, amount: fields.amount, log: envelope.body.payload.log }) : file;
     const made = makeReceipt({ request: requestKappa, offer: offered.kappa, service: fields.service, result: kappaOf(reply),
       seller: session.prism, amount: fields.amount, transaction });
     const receiptEnvelope = await sign(pid, session, KIND.receipt, made.kappa, envelope.body.prism, clock());
@@ -221,8 +227,34 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
       const bill = await ask(app, billingQuestion({ completed: false, price }));
       return { status: 502, headers: { 'HOLOGRAM-BILL': bill }, body: `call failed: ${bill}` };
     }
-    if ((await ask(app, billingQuestion({ completed: true, price }))) === 'bill: the price') open.last = Number(sent.cumulative);
+    if ((await ask(app, billingQuestion({ completed: true, price }))) === 'bill: the price') { open.last = Number(sent.cumulative); saveSessions(); }
     return served;
+  }
+  /**
+   * HOLOGRAM-CLOSE carries { session, last, envelope }: the payer's signed word that the session ends at running total
+   * `last`. The rules app answers whether the refund is exactly the unspent rest; only then is it paid and the session
+   * forgotten. A close at a total below what was served is refused by the same rule, since the refund would be too large.
+   */
+  async function close(header) {
+    let sent;
+    try { sent = unb64(header); } catch { return { status: 400, headers: {}, body: 'malformed close' }; }
+    const open = sessions.get(String(sent.session));
+    const made = block({ kind: KIND.close, session: String(sent.session), last: Number(sent.last) });
+    let signed = false;
+    try {
+      const e = sent.envelope, held = records.get(e?.body?.payload?.log);
+      if (open && held && e.body.prism === open.payer) {
+        const checked = await pid.verifyAction(e.body.prism, await pid.logFromRecords(held), e, { audience: session.prism, now: clock() });
+        signed = checked.allowed && e.body.action === KIND.close && e.body.payload.kappa === made.kappa;
+      }
+    } catch { signed = false; }
+    const owed = open && open.last <= open.deposit ? open.deposit - open.last : 0;
+    const verdict = await ask(app, closeQuestion({ known: Boolean(open), signed: signed && Number(sent.last) === open.last, last: open?.last ?? 0, deposit: open?.deposit ?? 0, refund: owed }));
+    if (verdict !== 'close: refund') return { status: 409, headers: { 'HOLOGRAM-CLOSE-RESPONSE': verdict }, body: verdict };
+    const paid = owed > 0 ? await refund(open.address, owed) : { transaction: '' };
+    sessions.delete(String(sent.session)); saveSessions();
+    return { status: 200, headers: { 'HOLOGRAM-CLOSE-RESPONSE': verdict, 'content-type': 'application/json' },
+      body: new TextEncoder().encode(JSON.stringify({ refund: owed, transaction: paid.transaction, spent: open.last, deposit: open.deposit })) };
   }
   const offerSent = { block: Buffer.from(offered.bytes).toString('base64'), signature: offerSignature, log: offerEnvelope.body.payload.log };
   return { handle, resource, offer: offered, requirements, offerSent, sessions };

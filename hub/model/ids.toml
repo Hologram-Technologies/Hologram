@@ -284,3 +284,21 @@ level = "build"
 suite = "fees"
 statement = "A call that did not complete is never billed"
 theorems = ["Accounts.Fees.a_call_that_did_not_complete_is_never_billed"]
+
+[[id]]
+id = "SES-05"
+level = "build"
+suite = "session"
+statement = "A closed session returns exactly what was not spent: refund and spent add up to the deposit"
+theorems = ["Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent"]
+failure = "close: refund is not the unspent rest"
+negative = "SES-05"
+
+[[id]]
+id = "SES-06"
+level = "build"
+suite = "session"
+statement = "Only the session's payer closes a session the seller opened"
+theorems = ["Accounts.Session.only_the_payer_closes_a_known_session"]
+failure = "close: unsigned"
+negative = "SES-06"
