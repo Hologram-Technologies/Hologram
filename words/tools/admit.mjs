@@ -10,8 +10,8 @@ import { blake3Hex } from "../../shell/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);
-const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar"];
-const ANSWERS = ["admitted", "no translation", "a placeholder or mark changed", "a fixed name changed", "the glossary word is missing", "language not shipped", "invalid request"];
+const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh"];
+const ANSWERS = ["admitted", "no translation", "a placeholder or mark changed", "a fixed name changed", "the glossary word is missing", "language not shipped", "invalid request", "a figure changed", "question or statement changed", "the negation is lost", "not in the language's script", "length out of bounds"];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const holo = new Uint8Array(await readFile(at("app/.prism/build/holohub-words.holo")));
 const kernelKappa = `blake3:${blake3Hex(holo)}`;
@@ -31,7 +31,7 @@ const cat = JSON.parse(await readFile(at("catalogue/en.json"), "utf8"));
 const names = new Set(JSON.parse(await readFile(at("catalogue/names.json"), "utf8")).names);
 const english = [...new Set(Object.values(cat.sources).flat().map((r) => r.en))];
 const index = { spec: "holohub.words.index/1", kernel: kernelKappa, catalogue: english.length, sentences: english.map(kappa).sort(), names: [...names].map(kappa).sort(), languages: {} };
-for (const code of ["es", "ar", "zh"]) {
+for (const code of ["es", "fr", "de", "pt", "ru", "zh", "ja", "hi", "ar", "tlh"]) {
   const lang = LANGS.indexOf(code);
   const draft = JSON.parse(await readFile(at("drafts", `${code}.json`), "utf8"));
   const entries = {}, refused = [];

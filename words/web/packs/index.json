@@ -1,6 +1,6 @@
 {
  "spec": "holohub.words.index/1",
- "kernel": "blake3:6bc4a429b9e120380c9e1478a11b860f7c898caea12f9baa4613e0dee724cba7",
+ "kernel": "blake3:be33006c540d51f22d33a3a9116f5dfe54ed3ee2f0cbe47bd9840007f31f550b",
  "catalogue": 538,
  "sentences": [
   "blake3:001759accf2df0339e38bc6fb54a7a21089286ad494914f27d98f06288c73344",
@@ -577,21 +577,63 @@
  ],
  "languages": {
   "es": {
-   "kappa": "blake3:58eb262814cffd2f7c37f3bb44750444217ececc164bffc52132fc0b84ca1f55",
+   "kappa": "blake3:a4fa376b50c4d93a969b6fb6558111b6ccd6d0cc2866901e477f63e85863bf9d",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "fr": {
+   "kappa": "blake3:3245ed60215795c848d072822743c21ece45e98b48f4c0fca9b977aa237fc9c3",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "de": {
+   "kappa": "blake3:0e965cf839448bcf0b9723c17a3ec95d72af4db09a3e67a15ada536db93a8a1d",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "pt": {
+   "kappa": "blake3:e0b25e5141a858a5c9b9552819c463148a845ae26aa8ef191f50d02b551d4b07",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "ru": {
+   "kappa": "blake3:d9dc50655118a166434a6ce5eb237a918d8e5b479d85ae20163e66a5f31442db",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "zh": {
+   "kappa": "blake3:0e7bce8023301593d2d49efcec50ffd6dcb6050f089703a78076f2029ba393bd",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "ja": {
+   "kappa": "blake3:e43ea4dd026d8272f4f1ab71292adcda948ff550c75b826b11b3b4a6e7369d11",
+   "dir": "ltr",
+   "translated": 183,
+   "refused": 0
+  },
+  "hi": {
+   "kappa": "blake3:65fcc78f12111a480821d44ba24b31eeddd4e186f28751d87257297e4f91ae6c",
    "dir": "ltr",
    "translated": 183,
    "refused": 0
   },
   "ar": {
-   "kappa": "blake3:63e94bd2e79efe210d0d5df4b4ef6f615972004b4a32d89f2ad67e41e94ce76c",
+   "kappa": "blake3:5f24a28a9b71b80d3041cbbd64c91db020aeb4c232b271c6c04db88bdde6180b",
    "dir": "rtl",
    "translated": 183,
    "refused": 0
   },
-  "zh": {
-   "kappa": "blake3:9e3d54d5bb381909f249738b8b9dd65416149c59a23846c7c7a609705832c35a",
+  "tlh": {
+   "kappa": "blake3:23557990bd74bb4c1f0e32de6bdf503a69663945c836defe6d8055b0736a77ee",
    "dir": "ltr",
-   "translated": 183,
+   "translated": 44,
    "refused": 0
   }
  }

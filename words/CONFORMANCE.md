@@ -29,6 +29,9 @@ The three honesty levels (R2):
 | `WORDS-07` | `build` | In English the English is shown, whatever the table holds | `WordsProofs.english_shows_english` |
 | `WORDS-08` | `build` | Arabic, and only Arabic of the shipped languages, is laid out right to left | `WordsProofs.right_to_left_exactly_arabic` |
 | `WORDS-09` | `build` | A request that is not a language, a length and the sentences is refused | `WordsProofs.every_sentence_has_an_answer`, refuses with `6 0 ` |
+| `WORDS-10` | `build` | A translation is shown only when it keeps every figure of the English and asks only when the English asks | `WordsProofs.translation_keeps_figures_and_sentence_kind` |
+| `WORDS-11` | `build` | A translation of a sentence that says not, no, never or without is shown only when it says so too | `WordsProofs.translation_keeps_negation` |
+| `WORDS-12` | `build` | A translation is shown only when it is written in its language's script and its length is in bounds | `WordsProofs.translation_in_the_language_script_and_length` |
 
 ## Cited authorities
 

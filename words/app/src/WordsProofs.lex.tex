@@ -7,23 +7,28 @@
 \begin{semanticmodule}
 definition{
   name: breaksSlots,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
   result: Bool,
-  body: ((((App::verdict lang hasRecord slots names glossary) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (slots =? 0))
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (slots =? 0))
 }
 
 theorem{
   name: translation_keeps_slots,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
-  statement: ((breaksSlots lang hasRecord slots names glossary) = false),
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksSlots lang hasRecord slots names glossary figures kind negation script size) = false),
   proof: linear_arithmetic{
     definitions: [
+      App::answerFiguresChanged,
       App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
       App::answerNameChanged,
+      App::answerNegationLost,
       App::answerNoRecord,
       App::answerSlotsChanged,
       App::answerTranslated,
       App::answerUnknownLanguage,
+      App::answerWrongScript,
       App::langCount,
       App::langEnglish,
       App::verdict,
@@ -35,23 +40,28 @@ theorem{
 
 definition{
   name: breaksNames,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
   result: Bool,
-  body: ((((App::verdict lang hasRecord slots names glossary) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((names =? 0) || (glossary =? 0)))
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((names =? 0) || (glossary =? 0)))
 }
 
 theorem{
   name: translation_keeps_names_and_glossary,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
-  statement: ((breaksNames lang hasRecord slots names glossary) = false),
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksNames lang hasRecord slots names glossary figures kind negation script size) = false),
   proof: linear_arithmetic{
     definitions: [
+      App::answerFiguresChanged,
       App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
       App::answerNameChanged,
+      App::answerNegationLost,
       App::answerNoRecord,
       App::answerSlotsChanged,
       App::answerTranslated,
       App::answerUnknownLanguage,
+      App::answerWrongScript,
       App::langCount,
       App::langEnglish,
       App::verdict,
@@ -63,23 +73,28 @@ theorem{
 
 definition{
   name: breaksRecord,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
   result: Bool,
-  body: ((((App::verdict lang hasRecord slots names glossary) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (hasRecord =? 0))
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (hasRecord =? 0))
 }
 
 theorem{
   name: translation_needs_a_record,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
-  statement: ((breaksRecord lang hasRecord slots names glossary) = false),
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksRecord lang hasRecord slots names glossary figures kind negation script size) = false),
   proof: linear_arithmetic{
     definitions: [
+      App::answerFiguresChanged,
       App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
       App::answerNameChanged,
+      App::answerNegationLost,
       App::answerNoRecord,
       App::answerSlotsChanged,
       App::answerTranslated,
       App::answerUnknownLanguage,
+      App::answerWrongScript,
       App::langCount,
       App::langEnglish,
       App::verdict,
@@ -90,24 +105,128 @@ theorem{
 }
 
 definition{
-  name: breaksUnknown,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  name: breaksFigures,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
   result: Bool,
-  body: (((App::langCount) <=? lang) && (not ((App::verdict lang hasRecord slots names glossary) =? (App::answerUnknownLanguage))))
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((figures =? 0) || (kind =? 0)))
 }
 
 theorem{
-  name: unknown_language_falls_back,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
-  statement: ((breaksUnknown lang hasRecord slots names glossary) = false),
+  name: translation_keeps_figures_and_sentence_kind,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksFigures lang hasRecord slots names glossary figures kind negation script size) = false),
   proof: linear_arithmetic{
     definitions: [
+      App::answerFiguresChanged,
       App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
       App::answerNameChanged,
+      App::answerNegationLost,
       App::answerNoRecord,
       App::answerSlotsChanged,
       App::answerTranslated,
       App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksFigures
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNegation,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (negation =? 0))
+}
+
+theorem{
+  name: translation_keeps_negation,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksNegation lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksNegation
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksScript,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((script =? 0) || (size =? 0)))
+}
+
+theorem{
+  name: translation_in_the_language_script_and_length,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksScript lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksScript
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknown,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: (((App::langCount) <=? lang) && (not ((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerUnknownLanguage))))
+}
+
+theorem{
+  name: unknown_language_falls_back,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksUnknown lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
       App::langCount,
       App::langEnglish,
       App::verdict,
@@ -119,24 +238,29 @@ theorem{
 
 definition{
   name: breaksTotal,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
   result: Bool,
-  body: (not ((App::verdict lang hasRecord slots names glossary) <? (App::answerCount)))
+  body: (not ((App::verdict lang hasRecord slots names glossary figures kind negation script size) <? (App::answerCount)))
 }
 
 theorem{
   name: every_sentence_has_an_answer,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
-  statement: ((breaksTotal lang hasRecord slots names glossary) = false),
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksTotal lang hasRecord slots names glossary figures kind negation script size) = false),
   proof: linear_arithmetic{
     definitions: [
       App::answerCount,
+      App::answerFiguresChanged,
       App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
       App::answerNameChanged,
+      App::answerNegationLost,
       App::answerNoRecord,
       App::answerSlotsChanged,
       App::answerTranslated,
       App::answerUnknownLanguage,
+      App::answerWrongScript,
       App::langCount,
       App::langEnglish,
       App::verdict,

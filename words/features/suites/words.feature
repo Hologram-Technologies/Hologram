@@ -57,3 +57,21 @@ Feature: words
     Given the request "one\nTwo"
     When prism-code build replays it
     Then the answer is 6 0 and nothing else
+
+  @WORDS-10 @build
+  Scenario: A translation is shown only when it keeps every figure of the English and asks only when the English asks
+    Given a Spanish "Last 30 days" written "Últimos 3 días", and "Nothing matches that." written as a question
+    When prism-code check has Lean's kernel prove WordsProofs.translation_keeps_figures_and_sentence_kind
+    Then both show the English, answered 7 and 8
+
+  @WORDS-11 @build
+  Scenario: A translation of a sentence that says not, no, never or without is shown only when it says so too
+    Given "Do not use them." translated without a negation
+    When prism-code check has Lean's kernel prove WordsProofs.translation_keeps_negation
+    Then the English is shown, answered 9
+
+  @WORDS-12 @build
+  Scenario: A translation is shown only when it is written in its language's script and its length is in bounds
+    Given a Chinese or Russian row left in English, and a Spanish row cut to two characters
+    When prism-code check has Lean's kernel prove WordsProofs.translation_in_the_language_script_and_length
+    Then the English is shown, answered 10 and 11

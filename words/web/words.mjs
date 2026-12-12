@@ -63,7 +63,8 @@ export async function start({ base, blake3Hex, languages = globalThis.navigator?
       refusedPack = want; // bytes do not match their address: shown in English, all of it marked
     }
   }
-  const endonym = (code) => { try { return new Intl.DisplayNames([code], { type: "language" }).of(code); } catch { return code; } };
+  const OWN = { tlh: "tlhIngan Hol" };
+  const endonym = (code) => { if (OWN[code]) return OWN[code]; try { return new Intl.DisplayNames([code], { type: "language" }).of(code); } catch { return code; } };
   const here = endonym(lang);
   let missing = 0;
 

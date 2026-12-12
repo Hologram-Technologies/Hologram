@@ -96,3 +96,24 @@ statement = "A request that is not a language, a length and the sentences is ref
 theorems = ["WordsProofs.every_sentence_has_an_answer"]
 failure = "6 0\n"
 negative = "WORDS-05"
+
+[[id]]
+id = "WORDS-10"
+level = "build"
+suite = "words"
+statement = "A translation is shown only when it keeps every figure of the English and asks only when the English asks"
+theorems = ["WordsProofs.translation_keeps_figures_and_sentence_kind"]
+
+[[id]]
+id = "WORDS-11"
+level = "build"
+suite = "words"
+statement = "A translation of a sentence that says not, no, never or without is shown only when it says so too"
+theorems = ["WordsProofs.translation_keeps_negation"]
+
+[[id]]
+id = "WORDS-12"
+level = "build"
+suite = "words"
+statement = "A translation is shown only when it is written in its language's script and its length is in bounds"
+theorems = ["WordsProofs.translation_in_the_language_script_and_length"]

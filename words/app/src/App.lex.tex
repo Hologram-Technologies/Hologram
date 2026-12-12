@@ -17,7 +17,7 @@ definition{
 
 definition{name: requestMost, parameters: [], result: Nat, body: 16384}
 
-definition{name: langCount, parameters: [], result: Nat, body: 12}
+definition{name: langCount, parameters: [], result: Nat, body: 13}
 
 definition{name: langEnglish, parameters: [], result: Nat, body: 0}
 
@@ -37,7 +37,17 @@ definition{name: answerUnknownLanguage, parameters: [], result: Nat, body: 5}
 
 definition{name: answerInvalid, parameters: [], result: Nat, body: 6}
 
-definition{name: answerCount, parameters: [], result: Nat, body: 7}
+definition{name: answerFiguresChanged, parameters: [], result: Nat, body: 7}
+
+definition{name: answerKindChanged, parameters: [], result: Nat, body: 8}
+
+definition{name: answerNegationLost, parameters: [], result: Nat, body: 9}
+
+definition{name: answerWrongScript, parameters: [], result: Nat, body: 10}
+
+definition{name: answerLengthOdd, parameters: [], result: Nat, body: 11}
+
+definition{name: answerCount, parameters: [], result: Nat, body: 12}
 
 definition{
   name: directionOf,
@@ -182,14 +192,14 @@ definition{
   name: renderingOf,
   parameters: [t : Nat, lang : Nat],
   result: Bytes,
-  body: (if ((t =? 0) && (lang =? 0)) then 0x7661756c74 else (if ((t =? 0) && (lang =? 1)) then 0x62c3b376656461 else (if ((t =? 0) && (lang =? 2)) then 0x636f66667265 else (if ((t =? 0) && (lang =? 3)) then 0x747265736f72 else (if ((t =? 0) && (lang =? 4)) then 0x636f667265 else (if ((t =? 0) && (lang =? 5)) then 0x636176656175 else (if ((t =? 0) && (lang =? 6)) then 0xd185d180d0b0d0bdd0b8d0bbd0b8d189 else (if ((t =? 0) && (lang =? 7)) then 0xe4bf9de999a9e5ba93 else (if ((t =? 0) && (lang =? 8)) then 0xe4bf9de7aea1e5baab else (if ((t =? 0) && (lang =? 9)) then 0xebb3b4eab480ed95a8 else (if ((t =? 0) && (lang =? 10)) then 0xe0a4b5e0a589e0a4b2e0a58de0a49f else (if ((t =? 0) && (lang =? 11)) then 0xd8aed8b2d986 else (if ((t =? 1) && (lang =? 0)) then 0x7665726966 else (if ((t =? 1) && (lang =? 1)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 2)) then 0x76c3a972696669 else (if ((t =? 1) && (lang =? 3)) then 0x67657072c3bc6674 else (if ((t =? 1) && (lang =? 4)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 5)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 6)) then 0xd0bfd180d0bed0b2d0b5d180 else (if ((t =? 1) && (lang =? 7)) then 0xe9aa8ce8af81 else (if ((t =? 1) && (lang =? 8)) then 0xe6a49ce8a8bc else (if ((t =? 1) && (lang =? 9)) then 0xeab280eca69d else (if ((t =? 1) && (lang =? 10)) then 0xe0a4b8e0a4a4e0a58de0a4afe0a4bee0a4aae0a4bfe0a4a4 else (if ((t =? 1) && (lang =? 11)) then 0xd8aad8add982d982 else 0x))))))))))))))))))))))))
+  body: (if ((t =? 0) && (lang =? 0)) then 0x7661756c74 else (if ((t =? 0) && (lang =? 1)) then 0x62c3b376656461 else (if ((t =? 0) && (lang =? 2)) then 0x636f66667265 else (if ((t =? 0) && (lang =? 3)) then 0x747265736f72 else (if ((t =? 0) && (lang =? 4)) then 0x636f667265 else (if ((t =? 0) && (lang =? 5)) then 0x636176656175 else (if ((t =? 0) && (lang =? 6)) then 0xd185d180d0b0d0bdd0b8d0bbd0b8d189 else (if ((t =? 0) && (lang =? 7)) then 0xe4bf9de999a9e5ba93 else (if ((t =? 0) && (lang =? 8)) then 0xe4bf9de7aea1e5baab else (if ((t =? 0) && (lang =? 9)) then 0xebb3b4eab480ed95a8 else (if ((t =? 0) && (lang =? 10)) then 0xe0a4b5e0a589e0a4b2e0a58de0a49f else (if ((t =? 0) && (lang =? 11)) then 0xd8aed8b2d986 else (if ((t =? 0) && (lang =? 12)) then 0x else (if ((t =? 1) && (lang =? 0)) then 0x7665726966 else (if ((t =? 1) && (lang =? 1)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 2)) then 0x76c3a972696669 else (if ((t =? 1) && (lang =? 3)) then 0x7072c3bc66 else (if ((t =? 1) && (lang =? 4)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 5)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 6)) then 0xd0bfd180d0bed0b2d0b5d180 else (if ((t =? 1) && (lang =? 7)) then 0xe9aa8ce8af81 else (if ((t =? 1) && (lang =? 8)) then 0xe6a49ce8a8bc else (if ((t =? 1) && (lang =? 9)) then 0xeab280eca69d else (if ((t =? 1) && (lang =? 10)) then 0xe0a4b8e0a4a4e0a58de0a4afe0a4bee0a4aa else (if ((t =? 1) && (lang =? 11)) then 0xd8aad8add982d982 else (if ((t =? 1) && (lang =? 12)) then 0x else 0x))))))))))))))))))))))))))
 }
 
 definition{
   name: renderingAltOf,
   parameters: [t : Nat, lang : Nat],
   result: Bytes,
-  body: (if ((t =? 0) && (lang =? 0)) then 0x7661756c74 else (if ((t =? 0) && (lang =? 1)) then 0x62c3b376656461 else (if ((t =? 0) && (lang =? 2)) then 0x636f66667265 else (if ((t =? 0) && (lang =? 3)) then 0x747265736f72 else (if ((t =? 0) && (lang =? 4)) then 0x636f667265 else (if ((t =? 0) && (lang =? 5)) then 0x6361737361666f727465 else (if ((t =? 0) && (lang =? 6)) then 0xd185d180d0b0d0bdd0b8d0bbd0b8d189 else (if ((t =? 0) && (lang =? 7)) then 0xe4bf9de999a9e5ba93 else (if ((t =? 0) && (lang =? 8)) then 0xe4bf9de7aea1e5baab else (if ((t =? 0) && (lang =? 9)) then 0xebb3b4eab480ed95a8 else (if ((t =? 0) && (lang =? 10)) then 0xe0a4b5e0a589e0a4b2e0a58de0a49f else (if ((t =? 0) && (lang =? 11)) then 0xd8aed8b2d8a7d8a6d986 else (if ((t =? 1) && (lang =? 0)) then 0x7665726966 else (if ((t =? 1) && (lang =? 1)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 2)) then 0x76c3a972696669 else (if ((t =? 1) && (lang =? 3)) then 0x67657072c3bc6674 else (if ((t =? 1) && (lang =? 4)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 5)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 6)) then 0xd0bfd180d0bed0b2d0b5d180 else (if ((t =? 1) && (lang =? 7)) then 0xe9aa8ce8af81 else (if ((t =? 1) && (lang =? 8)) then 0xe6a49ce8a8bc else (if ((t =? 1) && (lang =? 9)) then 0xeab280eca69d else (if ((t =? 1) && (lang =? 10)) then 0xe0a4b8e0a4a4e0a58de0a4afe0a4bee0a4aae0a4bfe0a4a4 else (if ((t =? 1) && (lang =? 11)) then 0xd8aad8add982d982 else 0x))))))))))))))))))))))))
+  body: (if ((t =? 0) && (lang =? 0)) then 0x7661756c74 else (if ((t =? 0) && (lang =? 1)) then 0x62c3b376656461 else (if ((t =? 0) && (lang =? 2)) then 0x636f66667265 else (if ((t =? 0) && (lang =? 3)) then 0x747265736f72 else (if ((t =? 0) && (lang =? 4)) then 0x636f667265 else (if ((t =? 0) && (lang =? 5)) then 0x6361737361666f727465 else (if ((t =? 0) && (lang =? 6)) then 0xd185d180d0b0d0bdd0b8d0bbd0b8d189 else (if ((t =? 0) && (lang =? 7)) then 0xe4bf9de999a9e5ba93 else (if ((t =? 0) && (lang =? 8)) then 0xe4bf9de7aea1e5baab else (if ((t =? 0) && (lang =? 9)) then 0xebb3b4eab480ed95a8 else (if ((t =? 0) && (lang =? 10)) then 0xe0a4b5e0a589e0a4b2e0a58de0a49f else (if ((t =? 0) && (lang =? 11)) then 0xd8aed8b2d8a7d8a6d986 else (if ((t =? 0) && (lang =? 12)) then 0x else (if ((t =? 1) && (lang =? 0)) then 0x7665726966 else (if ((t =? 1) && (lang =? 1)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 2)) then 0x76c3a972696669 else (if ((t =? 1) && (lang =? 3)) then 0x7072c3bc66 else (if ((t =? 1) && (lang =? 4)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 5)) then 0x7665726966696361 else (if ((t =? 1) && (lang =? 6)) then 0xd0bfd180d0bed0b2d0b5d180 else (if ((t =? 1) && (lang =? 7)) then 0xe9aa8ce8af81 else (if ((t =? 1) && (lang =? 8)) then 0xe6a49ce8a8bc else (if ((t =? 1) && (lang =? 9)) then 0xeab280eca69d else (if ((t =? 1) && (lang =? 10)) then 0xe0a4b8e0a4a4e0a58de0a4afe0a4bee0a4aa else (if ((t =? 1) && (lang =? 11)) then 0xd8aad8add982d982 else (if ((t =? 1) && (lang =? 12)) then 0x else 0x))))))))))))))))))))))))))
 }
 
 definition{
@@ -212,17 +222,162 @@ definition{
 }
 
 definition{
-  name: verdict,
-  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  name: isDigitAt,
+  parameters: [s : Bytes, i : Nat],
+  result: Bool,
+  body: (match (byteAt s i) | Option.none => false | Option.some b => ((48 <=? b) && (b <=? 57))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: digitsFrom,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
   result: Nat,
-  body: (if (not (lang <? (langCount))) then (answerUnknownLanguage) else (if (lang =? (langEnglish)) then (answerTranslated) else (if (hasRecord =? 0) then (answerNoRecord) else (if (slots =? 0) then (answerSlotsChanged) else (if (names =? 0) then (answerNameChanged) else (if (glossary =? 0) then (answerGlossaryMissed) else (answerTranslated)))))))
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ rest => ((if (isDigitAt s i) then 1 else 0) + (digitsFrom s (i + 1) rest))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: runEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (if (isDigitAt s i) then (runEnd s (i + 1) rest) else i)),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: runsAgreeFrom,
+  parameters: [src : Bytes, tgt : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((if ((isDigitAt src i) && ((i =? 0) || (not (isDigitAt src (prim subtract i 1 : Nat))))) then (match (prim slice src i (prim subtract (runEnd src i (prim length src : Nat)) i : Nat) : (Option Bytes))
+          | Option.none => false
+          | Option.some run => ((count src run) =? (count tgt run))) else true) && (runsAgreeFrom src tgt (i + 1) rest))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: figuresKept,
+  parameters: [src : Bytes, tgt : Bytes],
+  result: Bool,
+  body: (((digitsFrom src 0 (prim length src : Nat)) =? (digitsFrom tgt 0 (prim length tgt : Nat))) && (runsAgreeFrom src tgt 0 (prim length src : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endsWith,
+  parameters: [s : Bytes, suffix : Bytes],
+  result: Bool,
+  body: (((prim length suffix : Nat) <=? (prim length s : Nat)) && (matchAt s (prim subtract (prim length s : Nat) (prim length suffix : Nat) : Nat) suffix 0 false (prim length suffix : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: asks,
+  parameters: [s : Bytes],
+  result: Bool,
+  body: ((endsWith s 0x3f) || ((endsWith s 0xefbc9f) || (endsWith s 0xd89f))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindKept,
+  parameters: [src : Bytes, tgt : Bytes],
+  result: Bool,
+  body: ((if (asks src) then (asks tgt) else (not (asks tgt))) && (((not (endsWith src 0xe280a6)) || (endsWith tgt 0xe280a6)) && (((not (endsWith src 0x2e)) || ((endsWith tgt 0x2e) || ((endsWith tgt 0xe38082) || ((endsWith tgt 0xe0a5a4) || (endsWith tgt 0xdb94))))) && ((not (endsWith src 0x3a)) || ((endsWith tgt 0x3a) || (endsWith tgt 0xefbc9a)))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: englishNegation,
+  parameters: [k : Nat],
+  result: Bytes,
+  body: (if (k =? 0) then 0x6e6f7420 else (if (k =? 1) then 0x6e2774 else (if (k =? 2) then 0x6e65766572 else (if (k =? 3) then 0x6e6f7468696e67 else (if (k =? 4) then 0x6e6f20 else (if (k =? 5) then 0x6e6f6e65 else (if (k =? 6) then 0x776974686f7574 else (if (k =? 7) then 0x63616e6e6f74 else (if (k =? 8) then 0x6e6f626f6479 else 0x)))))))))
+}
+
+definition{
+  name: negationOf,
+  parameters: [lang : Nat, k : Nat],
+  result: Bytes,
+  body: (if ((lang =? 1) && (k =? 0)) then 0x6e6f20 else (if ((lang =? 1) && (k =? 1)) then 0x6e6f2c else (if ((lang =? 1) && (k =? 2)) then 0x6e6f2e else (if ((lang =? 1) && (k =? 3)) then 0x73696e20 else (if ((lang =? 1) && (k =? 4)) then 0x6e616461 else (if ((lang =? 1) && (k =? 5)) then 0x6e756e6361 else (if ((lang =? 1) && (k =? 6)) then 0x6e696e67 else (if ((lang =? 1) && (k =? 7)) then 0x6e6920 else (if ((lang =? 2) && (k =? 0)) then 0x6e6520 else (if ((lang =? 2) && (k =? 1)) then 0x6e27 else (if ((lang =? 2) && (k =? 2)) then 0x706173 else (if ((lang =? 2) && (k =? 3)) then 0x617563756e else (if ((lang =? 2) && (k =? 4)) then 0x73616e73 else (if ((lang =? 2) && (k =? 5)) then 0x6a616d616973 else (if ((lang =? 2) && (k =? 6)) then 0x7269656e else (if ((lang =? 2) && (k =? 7)) then 0x6e6f6e else (if ((lang =? 3) && (k =? 0)) then 0x6e69636874 else (if ((lang =? 3) && (k =? 1)) then 0x6b65696e else (if ((lang =? 3) && (k =? 2)) then 0x6f686e65 else (if ((lang =? 3) && (k =? 3)) then 0x6e6965 else (if ((lang =? 3) && (k =? 4)) then 0x6e65696e else (if ((lang =? 4) && (k =? 0)) then 0x6ec3a36f else (if ((lang =? 4) && (k =? 1)) then 0x73656d20 else (if ((lang =? 4) && (k =? 2)) then 0x6e656e68756d else (if ((lang =? 4) && (k =? 3)) then 0x6e756e6361 else (if ((lang =? 4) && (k =? 4)) then 0x6e616461 else (if ((lang =? 4) && (k =? 5)) then 0x6e656d20 else (if ((lang =? 5) && (k =? 0)) then 0x6e6f6e else (if ((lang =? 5) && (k =? 1)) then 0x73656e7a61 else (if ((lang =? 5) && (k =? 2)) then 0x6e657373756e else (if ((lang =? 5) && (k =? 3)) then 0x6d6169 else (if ((lang =? 5) && (k =? 4)) then 0x6e69656e7465 else (if ((lang =? 5) && (k =? 5)) then 0x6ec3a9 else (if ((lang =? 6) && (k =? 0)) then 0xd0bdd0b5 else (if ((lang =? 6) && (k =? 1)) then 0xd0bdd0b5d182 else (if ((lang =? 6) && (k =? 2)) then 0xd0b1d0b5d0b7 else (if ((lang =? 6) && (k =? 3)) then 0xd0bdd0b8 else (if ((lang =? 7) && (k =? 0)) then 0xe4b88d else (if ((lang =? 7) && (k =? 1)) then 0xe6b2a1 else (if ((lang =? 7) && (k =? 2)) then 0xe697a0 else (if ((lang =? 7) && (k =? 3)) then 0xe69caa else (if ((lang =? 7) && (k =? 4)) then 0xe58bbf else (if ((lang =? 7) && (k =? 5)) then 0xe588ab else (if ((lang =? 7) && (k =? 6)) then 0xe99d9e else (if ((lang =? 8) && (k =? 0)) then 0xe381aae38184 else (if ((lang =? 8) && (k =? 1)) then 0xe381bee3819be38293 else (if ((lang =? 8) && (k =? 2)) then 0xe69caa else (if ((lang =? 8) && (k =? 3)) then 0xe4b88d else (if ((lang =? 8) && (k =? 4)) then 0xe784a1 else (if ((lang =? 8) && (k =? 5)) then 0xe3819be3819a else (if ((lang =? 8) && (k =? 6)) then 0xe381aae38197 else (if ((lang =? 8) && (k =? 7)) then 0xe38184e38184e38188 else (if ((lang =? 9) && (k =? 0)) then 0xec958a else (if ((lang =? 9) && (k =? 1)) then 0xec9786 else (if ((lang =? 9) && (k =? 2)) then 0xebaabb else (if ((lang =? 9) && (k =? 3)) then 0xec958820 else (if ((lang =? 9) && (k =? 4)) then 0xebafb8 else (if ((lang =? 9) && (k =? 5)) then 0xeba790 else (if ((lang =? 10) && (k =? 0)) then 0xe0a4a8e0a4b9e0a580e0a482 else (if ((lang =? 10) && (k =? 1)) then 0xe0a4a820 else (if ((lang =? 10) && (k =? 2)) then 0xe0a4ace0a4bfe0a4a8e0a4be else (if ((lang =? 10) && (k =? 3)) then 0xe0a4aee0a4a4 else (if ((lang =? 11) && (k =? 0)) then 0xd984d8a7 else (if ((lang =? 11) && (k =? 1)) then 0xd984d985 else (if ((lang =? 11) && (k =? 2)) then 0xd984d986 else (if ((lang =? 11) && (k =? 3)) then 0xd984d98ad8b3 else (if ((lang =? 11) && (k =? 4)) then 0xd8bad98ad8b1 else (if ((lang =? 11) && (k =? 5)) then 0xd8a8d984d8a7 else (if ((lang =? 11) && (k =? 6)) then 0xd8afd988d986 else (if ((lang =? 11) && (k =? 7)) then 0xd985d8a720 else (if ((lang =? 12) && (k =? 0)) then 0x626527 else (if ((lang =? 12) && (k =? 1)) then 0x716f27 else (if ((lang =? 12) && (k =? 2)) then 0x67686f626527 else (if ((lang =? 12) && (k =? 3)) then 0x70616768 else 0x))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: anyMarkerFrom,
+  parameters: [s : Bytes, lang : Nat, english : Bool, k : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ rest => (((0 <? (prim length (if english then (englishNegation k) else (negationOf lang k)) : Nat)) && (hasFolded s (if english then (englishNegation k) else (negationOf lang k)))) || (anyMarkerFrom s lang english (k + 1) rest))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: negationKept,
+  parameters: [src : Bytes, tgt : Bytes, lang : Nat],
+  result: Bool,
+  body: ((not (anyMarkerFrom (prim append src 0x20 : Bytes) 0 true 0 10)) || (anyMarkerFrom (prim append tgt 0x20 : Bytes) lang false 0 10)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hasLeadFrom,
+  parameters: [s : Bytes, lo : Nat, hi : Nat, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => false
+      | Option.some b => (((lo <=? b) && (b <=? hi)) || (hasLeadFrom s lo hi (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: hasLead,
+  parameters: [s : Bytes, lo : Nat, hi : Nat],
+  result: Bool,
+  body: (hasLeadFrom s lo hi 0 (prim length s : Nat)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scriptKept,
+  parameters: [src : Bytes, tgt : Bytes, lang : Nat],
+  result: Bool,
+  body: (if (lang =? 6) then (hasLead tgt 208 209) else (if (lang =? 7) then (hasLead tgt 228 233) else (if (lang =? 8) then (hasLead tgt 227 233) else (if (lang =? 9) then (hasLead tgt 234 237) else (if (lang =? 10) then (hasLead tgt 224 224) else (if (lang =? 11) then (hasLead tgt 216 219) else ((not (0 <? (count src 0x20))) || (not (prim equal src tgt : Bool))))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lengthKept,
+  parameters: [src : Bytes, tgt : Bytes],
+  result: Bool,
+  body: (((prim length src : Nat) <? 24) || (((prim length src : Nat) <=? (prim multiply (prim length tgt : Nat) 4 : Nat)) && ((prim length tgt : Nat) <=? (prim multiply (prim length src : Nat) 5 : Nat)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: verdict,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Nat,
+  body: (if (not (lang <? (langCount))) then (answerUnknownLanguage) else (if (lang =? (langEnglish)) then (answerTranslated) else (if (hasRecord =? 0) then (answerNoRecord) else (if (slots =? 0) then (answerSlotsChanged) else (if (names =? 0) then (answerNameChanged) else (if (glossary =? 0) then (answerGlossaryMissed) else (if (figures =? 0) then (answerFiguresChanged) else (if (kind =? 0) then (answerKindChanged) else (if (negation =? 0) then (answerNegationLost) else (if (script =? 0) then (answerWrongScript) else (if (size =? 0) then (answerLengthOdd) else (answerTranslated))))))))))))
 }
 
 definition{
   name: judge,
   parameters: [lang : Nat, src : Bytes, tgt : Bytes],
   result: Nat,
-  body: (verdict lang (if (0 <? (prim length tgt : Nat)) then 1 else 0) (if (slotsKept src tgt) then 1 else 0) (if (namesKept src tgt) then 1 else 0) (if (glossaryKept src tgt lang) then 1 else 0)),
+  body: (verdict lang (if (0 <? (prim length tgt : Nat)) then 1 else 0) (if (slotsKept src tgt) then 1 else 0) (if (namesKept src tgt) then 1 else 0) (if (glossaryKept src tgt lang) then 1 else 0) (if (figuresKept src tgt) then 1 else 0) (if (kindKept src tgt) then 1 else 0) (if (negationKept src tgt lang) then 1 else 0) (if (scriptKept src tgt lang) then 1 else 0) (if (lengthKept src tgt) then 1 else 0)),
   axioms: [Quot.sound, propext]
 }
 
@@ -303,7 +458,7 @@ definition{
   name: answerLine,
   parameters: [answer : Nat, lang : Nat],
   result: Bytes,
-  body: (prim append (digitByte answer) (prim append 0x20 (prim append (digitByte (directionOf lang)) 0x0a : Bytes) : Bytes) : Bytes)
+  body: (prim append (if (answer <? 10) then (digitByte answer) else (prim append 0x31 (digitByte (prim subtract answer 10 : Nat)) : Bytes)) (prim append 0x20 (prim append (digitByte (directionOf lang)) 0x0a : Bytes) : Bytes) : Bytes)
 }
 
 definition{
@@ -338,7 +493,7 @@ definition{
   name: application,
   parameters: [],
   result: Foundation.View.Text.V1.Model::TextApplication,
-  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "holohub-words", cargoName := "prism-holohub-words", cargoVersion := "0.1.0", cargoDescription := "holohub.io in the reader's language: a translation is shown only when it keeps every placeholder, name and glossary word of the English; otherwise the English is shown, marked.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismWords.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120390a7b6e7d2066696c65737b6e7d206172636869766f73, response := 0x3020300a7b6e7d206172636869766f73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313120390a7b6e7d2066696c65737b6e7d20d985d984d981d8a7d8aa, response := 0x3020310a7b6e7d20d985d984d981d8a7d8aa}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x372031340a55706461746564207b646174657de69bb4e696b0e4ba8e207b646174657d, response := 0x3020300ae69bb4e696b0e4ba8e207b646174657d}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033380a56657269666965643a207468657365207b73697a657d206d617463682074686520686173682e5665726966696361646f3a206573746f73207b73697a657d20636f696e636964656e20636f6e20656c20686173682e, response := 0x3020300a5665726966696361646f3a206573746f73207b73697a657d20636f696e636964656e20636f6e20656c20686173682e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120390a7b6e7d2066696c65736172636869766f73, response := 0x3220300a7b6e7d2066696c6573}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120390a7b6e7d2066696c65737b6e7d207b6e7d206172636869766f73, response := 0x3220300a7b6e7d2066696c6573}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033310a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e496e696369612073657369c3b36e20636f6e207475202a2a494420646520507269736d2a2a2e, response := 0x3320300a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033310a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e496e696369612073657369c3b36e20636f6e207475202a507269736d2049442a2e, response := 0x3220300a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032310a4f70656e20746865207661756c742066697273742e41627265206c612063616a6120667565727465207072696d65726f2e, response := 0x3420300a4f70656e20746865207661756c742066697273742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032310a4f70656e20746865207661756c742066697273742e41627265206c612062c3b376656461207072696d65726f2e, response := 0x3020300a41627265206c612062c3b376656461207072696d65726f2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033300a486572652069732061206472616674206f66202a2a3c4e414d453e2a2a2e417175c3ad207469656e657320756e20626f727261646f72206465202a2a3c4e414d453e2a2a2e, response := 0x3020300a417175c3ad207469656e657320756e20626f727261646f72206465202a2a3c4e414d453e2a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032370a52756e6e696e6720636f737473202a2a3c414d4f554e543e2a2a2e456a6563757461726c6f20637565737461202a2a3c4c4546543e2a2a2e, response := 0x3220300a52756e6e696e6720636f737473202a2a3c414d4f554e543e2a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x332032330a457665727920627974652069732076657269666965642e4a65646573204279746520776972642067657072c3bc66742e, response := 0x3020300a4a65646573204279746520776972642067657072c3bc66742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x322031370a53746f726167652070726f766964657273, response := 0x3120300a53746f726167652070726f766964657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x302031370a53746f726167652070726f766964657273, response := 0x3020300a53746f726167652070726f766964657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31322031370a53746f726167652070726f76696465727350726f766565646f726573, response := 0x3520300a53746f726167652070726f766964657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31312033390a52756e206f70656e206d6f64656c73206f6e20636f6d70757465206e6f626f6479206f776e732ed8b4d8bad991d98420d8a7d984d986d985d8a7d8b0d8ac20d8a7d984d985d981d8aad988d8add8a920d8b9d984d98920d8add988d8b3d8a8d8a920d984d8a720d98ad985d984d983d987d8a720d8a3d8add8af2e, response := 0x3020310ad8b4d8bad991d98420d8a7d984d986d985d8a7d8b0d8ac20d8a7d984d985d981d8aad988d8add8a920d8b9d984d98920d8add988d8b3d8a8d8a920d984d8a720d98ad985d984d983d987d8a720d8a3d8add8af2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6f6e650a54776f, response := 0x3620300a}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))), entryRoot := "PrismWords.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (16384 : UInt32), responseMaximum := (16384 : UInt32), guestAllocationMaximum := (1048576 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "words", heading := "words", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "holohub-words", cargoName := "prism-holohub-words", cargoVersion := "0.1.0", cargoDescription := "holohub.io in the reader's language: a translation is shown only when it keeps every placeholder, name and glossary word of the English; otherwise the English is shown, marked.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismWords.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120390a7b6e7d2066696c65737b6e7d206172636869766f73, response := 0x3020300a7b6e7d206172636869766f73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313120390a7b6e7d2066696c65737b6e7d20d985d984d981d8a7d8aa, response := 0x3020310a7b6e7d20d985d984d981d8a7d8aa}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x372031340a55706461746564207b646174657de69bb4e696b0e4ba8e207b646174657d, response := 0x3020300ae69bb4e696b0e4ba8e207b646174657d}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033380a56657269666965643a207468657365207b73697a657d206d617463682074686520686173682e5665726966696361646f3a206573746f73207b73697a657d20636f696e636964656e20636f6e20656c20686173682e, response := 0x3020300a5665726966696361646f3a206573746f73207b73697a657d20636f696e636964656e20636f6e20656c20686173682e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120390a7b6e7d2066696c65736172636869766f73, response := 0x3220300a7b6e7d2066696c6573}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120390a7b6e7d2066696c65737b6e7d207b6e7d206172636869766f73, response := 0x3220300a7b6e7d2066696c6573}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033310a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e496e696369612073657369c3b36e20636f6e207475202a2a494420646520507269736d2a2a2e, response := 0x3320300a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033310a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e496e696369612073657369c3b36e20636f6e207475202a507269736d2049442a2e, response := 0x3220300a5369676e20696e207769746820796f7572202a2a507269736d2049442a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032310a4f70656e20746865207661756c742066697273742e41627265206c612063616a6120667565727465207072696d65726f2e, response := 0x3420300a4f70656e20746865207661756c742066697273742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032310a4f70656e20746865207661756c742066697273742e41627265206c612062c3b376656461207072696d65726f2e, response := 0x3020300a41627265206c612062c3b376656461207072696d65726f2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033300a486572652069732061206472616674206f66202a2a3c4e414d453e2a2a2e417175c3ad207469656e657320756e20626f727261646f72206465202a2a3c4e414d453e2a2a2e, response := 0x3020300a417175c3ad207469656e657320756e20626f727261646f72206465202a2a3c4e414d453e2a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032370a52756e6e696e6720636f737473202a2a3c414d4f554e543e2a2a2e456a6563757461726c6f20637565737461202a2a3c4c4546543e2a2a2e, response := 0x3220300a52756e6e696e6720636f737473202a2a3c414d4f554e543e2a2a2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x332032330a457665727920627974652069732076657269666965642e4a65646573204279746520776972642067657072c3bc66742e, response := 0x3020300a4a65646573204279746520776972642067657072c3bc66742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x322031370a53746f726167652070726f766964657273, response := 0x3120300a53746f726167652070726f766964657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x302031370a53746f726167652070726f766964657273, response := 0x3020300a53746f726167652070726f766964657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31332031370a53746f726167652070726f76696465727350726f766565646f726573, response := 0x3520300a53746f726167652070726f766964657273}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312031320a4c6173742033302064617973c39a6c74696d6f7320332064c3ad6173, response := 0x3720300a4c6173742033302064617973}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032310a4e6f7468696e67206d61746368657320746861742ec2bf4e61646120636f696e636964653f, response := 0x3820300a4e6f7468696e67206d61746368657320746861742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312031360a5768617420697320486f6c6f4875623f5175c3a920657320486f6c6f4875622e, response := 0x3820300a5768617420697320486f6c6f4875623f}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312034390a54686520627974657320646f206e6f74206d617463682074686520686173682e20446f206e6f7420757365207468656d2e4c6f7320627974657320636f696e636964656e20636f6e20656c20686173682e20c39a73616c6f732e, response := 0x3920300a54686520627974657320646f206e6f74206d617463682074686520686173682e20446f206e6f7420757365207468656d2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x372031330a536561726368206d6f64656c73536561726368206d6f64656c73, response := 0x313020300a536561726368206d6f64656c73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x362031330a536561726368206d6f64656c73536561726368206d6f64656c73, response := 0x313020300a536561726368206d6f64656c73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312033320a536561726368696e67207468652077686f6c6520636174616c6f677565e280a642e280a6, response := 0x313120300a536561726368696e67207468652077686f6c6520636174616c6f677565e280a6}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313220340a4f70656e706f536d6f48, response := 0x3020300a706f536d6f48}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620390a4e6f2076616c756573d09dd0b5d18220d0b7d0bdd0b0d187d0b5d0bdd0b8d0b9, response := 0x3020300ad09dd0b5d18220d0b7d0bdd0b0d187d0b5d0bdd0b8d0b9}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x382033300a4e6f206d6f64656c73206d617463682074686573652066696c746572732ee38193e3828ce38289e381aee38395e382a3e383abe382bfe383bce381abe4b880e887b4e38199e3828be383a2e38387e383abe381afe38182e3828ae381bee3819be38293e38082, response := 0x3020300ae38193e3828ce38289e381aee38395e382a3e383abe382bfe383bce381abe4b880e887b4e38199e3828be383a2e38387e383abe381afe38182e3828ae381bee3819be38293e38082}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31312033390a52756e206f70656e206d6f64656c73206f6e20636f6d70757465206e6f626f6479206f776e732ed8b4d8bad991d98420d8a7d984d986d985d8a7d8b0d8ac20d8a7d984d985d981d8aad988d8add8a920d8b9d984d98920d8add988d8b3d8a8d8a920d984d8a720d98ad985d984d983d987d8a720d8a3d8add8af2e, response := 0x3020310ad8b4d8bad991d98420d8a7d984d986d985d8a7d8b0d8ac20d8a7d984d985d981d8aad988d8add8a920d8b9d984d98920d8add988d8b3d8a8d8a920d984d8a720d98ad985d984d983d987d8a720d8a3d8add8af2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6f6e650a54776f, response := 0x3620300a}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))))))))))), entryRoot := "PrismWords.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (16384 : UInt32), responseMaximum := (16384 : UInt32), guestAllocationMaximum := (1048576 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "words", heading := "words", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
 }
 \end{semanticmodule}
 \end{lexlean}
