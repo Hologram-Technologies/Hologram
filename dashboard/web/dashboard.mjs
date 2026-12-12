@@ -36,9 +36,10 @@ let notice = "";
 const say = (key, n) => `\x01${key}${n === undefined ? "" : `\x1f${n}`}\x02`;
 const whyOf = (answer) => { const why = answer.slice(8); return why.startsWith("\x01") ? why : `${why.replace(/^./, (c) => c.toUpperCase())}.`; };
 // The reader's language: their own choice when they made one, else the browser's.
-// The reader's language: the site's shared choice ("holohub.lang"), then this page's own, then the browser's. Codes are
-// two letters except tlh and haw, so only the part before a region ("pt-BR" gives "pt") is kept.
-const lang = () => (localStorage.getItem("holohub.lang") || localStorage.getItem("holohub-lang") || navigator.language || "en").split("-")[0].toLowerCase();
+// The reader's language: the site's shared choice ("holohub.lang"), then this page's own, kept whole (tlh, haw, fil,
+// zh-Hant), then the browser's, where a region is dropped ("pt-BR" gives "pt") except for traditional Chinese.
+const browserLang = () => (/^zh-(hant|tw|hk|mo)/i.test(navigator.language ?? "") ? "zh-Hant" : (navigator.language || "en").split("-")[0].toLowerCase());
+const lang = () => localStorage.getItem("holohub.lang") || localStorage.getItem("holohub-lang") || browserLang();
 const showLang = (dir) => { document.documentElement.lang = lang(); document.documentElement.dir = dir ?? (["ar", "he", "fa", "ur"].includes(lang()) ? "rtl" : "ltr"); };
 showLang();
 // A Prism ID step in progress (the app draws it): its kind, then its values, separated by 0x1f.
