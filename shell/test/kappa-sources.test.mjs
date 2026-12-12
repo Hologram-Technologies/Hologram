@@ -57,3 +57,38 @@ test("a trustless gateway source: 200 gives the block, 404 is a miss, wrong byte
     assert.equal(await s.get(cids[1]), null); assert.deepEqual(s.struck(), ["gw"]);
   } finally { srv.close(); }
 });
+
+test("the DHT source finds a holder through a router, asks it, and asks the router no more while that holder answers", async () => {
+  const { routingSource, httpsBaseOf } = await import("../kappa-sources.mjs");
+  assert.equal(httpsBaseOf("/dns4/holohub.io/tcp/443/https"), "https://holohub.io");
+  assert.equal(httpsBaseOf("/dns/gw.example/tcp/8443/tls/http"), "https://gw.example:8443");
+  assert.equal(httpsBaseOf("/ip4/1.2.3.4/udp/4001/quic-v1"), null);
+  let lookups = 0;
+  const fetcher = async (url) => {
+    if (url.startsWith("https://router.test/routing/v1/providers/")) {
+      lookups += 1;
+      return new Response(JSON.stringify({ Providers: [
+        { Schema: "peer", Addrs: ["/ip4/1.2.3.4/tcp/4001", "/dns4/empty.test/tcp/443/https"] },
+        { Schema: "peer", Addrs: ["/dns4/holder.test/tcp/443/https"] },
+      ] }));
+    }
+    const m = /^https:\/\/holder\.test\/ipfs\/([^?]+)\?format=raw$/.exec(url);
+    if (m && blocks.has(m[1])) return new Response(blocks.get(m[1]));
+    return new Response("no", { status: 404 });
+  };
+  const s = openSources([routingSource("dht", "https://router.test", fetcher)], { hedge: 5 });
+  for (const c of cids) assert.deepEqual(await s.get(c), blocks.get(c));
+  assert.equal(lookups, 1, "one lookup served the whole object");
+});
+
+test("a DHT holder that lies is struck with its source; a router that names no holder gives null", async () => {
+  const { routingSource } = await import("../kappa-sources.mjs");
+  const lying = async (url) => url.includes("/routing/v1/providers/")
+    ? new Response(JSON.stringify({ Providers: [{ Addrs: ["/dns4/liar.test/tcp/443/https"] }] }))
+    : new Response("not the block");
+  const s = openSources([routingSource("dht", "https://router.test", lying), heldSource("held", blocks)], { hedge: 5 });
+  assert.deepEqual(await s.get(cids[0]), blocks.get(cids[0]));
+  assert.deepEqual(s.struck(), ["dht"]);
+  const none = async () => new Response(JSON.stringify({ Providers: [] }));
+  assert.equal(await openSources([routingSource("dht", "https://router.test", none)], { hedge: 5 }).get(cids[0]), null);
+});

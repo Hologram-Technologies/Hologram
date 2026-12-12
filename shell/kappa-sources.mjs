@@ -14,7 +14,7 @@
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 
-export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "mapped", "kappa-registry", "s3"]);
+export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "ipfs-dht", "mapped", "kappa-registry", "s3"]);
 const kindOf = (s) => s.kind ?? "other";
 
 /** Sources in asking order. `only` and `ignore` are lists of names or kinds; `order` puts the named ones first. */
@@ -71,6 +71,50 @@ export const gatewaySource = (name, base, fetcher = fetch) => ({
     return r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null;
   },
 });
+
+/** The HTTPS base a provider record's multiaddr names for a trustless gateway, or null: /dns4|dns6|dns/<host>/tcp/<port>/https and /tls/http forms. */
+export function httpsBaseOf(addr) {
+  const m = /^\/dns[46]?\/([a-z0-9.-]+)\/tcp\/(\d+)\/(?:https|tls\/http)$/i.exec(String(addr));
+  if (!m) return null;
+  return m[2] === "443" ? `https://${m[1]}` : `https://${m[1]}:${m[2]}`;
+}
+
+/**
+ * A source over the IPFS DHT, read through a Delegated Routing V1 HTTP router (GET <router>/routing/v1/providers/<cid>),
+ * which a browser can reach where it cannot reach the DHT itself. Of the holders the router names, those that serve a
+ * trustless gateway over HTTPS are asked for the block. A holder that answered once is asked first for the next block,
+ * so one lookup serves a whole object; the router is asked again only when none of them holds it. Which holder answers
+ * is never trusted: openSources checks every block against its κ.
+ */
+export const routingSource = (name, router, fetcher = fetch, { limit = 8 } = {}) => {
+  const known = [];
+  const ask = async (base, cid, signal) => {
+    const r = await fetcher(`${base}/ipfs/${cid}?format=raw`, { headers: { accept: "application/vnd.ipld.raw" }, signal });
+    return r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null;
+  };
+  const first = async (bases, cid, signal) => {
+    for (const base of bases) {
+      try { const bytes = await ask(base, cid, signal); if (bytes) return { base, bytes }; } catch { if (signal?.aborted) throw signal.reason; }
+    }
+    return null;
+  };
+  return {
+    name, kind: "ipfs-dht",
+    async get(cid, signal) {
+      const hit = await first(known, cid, signal);
+      if (hit) return hit.bytes;
+      const r = await fetcher(`${router}/routing/v1/providers/${cid}`, { headers: { accept: "application/json" }, signal });
+      if (r.status !== 200) return null;
+      const { Providers = [] } = await r.json();
+      const bases = [...new Set(Providers.flatMap((p) => (p.Addrs ?? []).map(httpsBaseOf)).filter(Boolean))]
+        .filter((b) => !known.includes(b)).slice(0, limit);
+      const found = await first(bases, cid, signal);
+      if (!found) return null;
+      known.unshift(found.base);
+      return found.bytes;
+    },
+  };
+};
 
 /** A source over a Map or any { get(cid) } of blocks held in memory or on disk. */
 export const heldSource = (name, held) => ({ name, kind: "held", get: async (cid) => (await held.get(cid)) ?? null });
