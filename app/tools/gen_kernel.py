@@ -755,8 +755,9 @@ def kernel_module():
                   "(encodeRoute (route (byteNat value 1) (byteNat value 2) (byteNat value 3))) "
                   "else (if (((Foundation.Bytes::byteLength value) =? 149) && ((byteNat value 0) =? 9)) then "
                   "(encodeIdentity (identityDecision (observePull value))) "
-                  "else (if (((Foundation.Bytes::byteLength value) =? 5) && ((byteNat value 0) =? 10) && "
-                  "((byteNat value 1) <? 2) && ((byteNat value 2) <? 2) && ((byteNat value 3) <? 3) && ((byteNat value 4) <? 3)) then "
+                  # `&&` takes two operands, so the claim's six conditions are nested in pairs.
+                  "else (if (((Foundation.Bytes::byteLength value) =? 5) && (((byteNat value 0) =? 10) && "
+                  "(((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3)))))) then "
                   "(encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest "
                   "{signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)}))) "
                   "else 0x000400))))))))))"
