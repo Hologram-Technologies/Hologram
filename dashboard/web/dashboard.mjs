@@ -104,6 +104,7 @@ async function records(open) {
   const walletLines = wallet ? [json({ balance: Number(wallet.available ?? wallet.balance) || 0, held: Number(wallet.held) || 0, today: Number(wallet.spentToday) || 0 }),
     ...(receipts?.receipts ?? []).filter((r) => !r.kind || r.kind === "call" || r.kind === "fee").map((r) => json({ at: seconds(r.at), amount: Number(r.amount) || 0, kind: r.kind === "fee" ? "fee" : r.paidBy, note: r.provider ?? "", by: r.by ?? "", ref: r.ref ?? "", verified: r.verified === true ? 1 : 0 }))] : null;
   // Limits have one home, the wallet, which enforces them on every payment; the Dashboard keeps no copy.
+  if (usage) deliver(usage);
   const l = wallet?.limits;
   const limits = l ? `0\n${json({ per_payment: Number(l.per_payment) || 0, per_day: Number(l.per_day) || 0, ask_above: Number(l.ask_above) || 0 })}\n` : "-";
   const me = account.saved();
@@ -248,7 +249,7 @@ async function draw() {
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
   const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS];
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS, access === "1" ? keptPart("destinations") : "-", access === "1" ? keptPart("trace-status") : "-"];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
   mountTerms();
@@ -278,12 +279,13 @@ function reasonOf(error) {
 }
 const formText = (form) => [...new FormData(form)].map(([k, v]) => `${k}=${String(v).replace(/[\n\r\x1e]/g, " ")}`).join("\n");
 
-async function act(form) {
+async function act(form, submitter) {
   const access = await accessNow();
-  const answer = await ask(`A${[form.dataset.act, access, formText(form), "-", keptPart("routing"), keptPart("presets")].join(RS)}`);
+  const answer = await ask(`A${[submitter?.dataset.act ?? form.dataset.act, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
   let steps = answer.split(RS);
   if (steps[0].startsWith("refuse:")) { notice = steps[0].slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
   if (steps[0] === "passkey") { await account.unlock(); steps = steps.slice(1); }
+  if (steps[0].startsWith("refuse:")) { notice = steps[0].slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
   const [kind, ...rest] = steps;
   const field = (name) => String(new FormData(form).get(name) ?? "").trim();
   if (kind === "unlock") await account.unlock();
@@ -362,7 +364,17 @@ async function act(form) {
     notice = out?.error ? out.message ?? "That didn't go through." : say;
   }
   else if (kind === "forget") account.lock();
-  else if (kind === "keep") { const [which, body, say] = rest; keep(which, body); notice = say; }
+  else if (kind === "keep") {
+    const [which, body, say] = rest;
+    keep(which, body);
+    notice = say;
+    if (which === "destinations" && route().startsWith("observability/")) location.hash = "#/observability";
+  }
+  else if (kind === "trace") {
+    const [what, name] = rest;
+    if (what === "export") await exportTraces();
+    else notice = await testDestination(name, form);
+  }
   else if (kind === "open") {
     const [service, sheet] = rest;
     if (service !== "wallet" || !openSheet(sheet)) notice = "Your wallet isn't reachable from this page yet.";
@@ -389,7 +401,7 @@ root.addEventListener("submit", async (event) => {
   const form = event.target.closest("form[data-act]");
   if (!form) return;
   event.preventDefault();
-  try { await act(form); } catch (error) { notice = reasonOf(error); }
+  try { await act(form, event.submitter); } catch (error) { notice = reasonOf(error); }
   await draw();
 });
 addEventListener("hashchange", () => { if (flow.startsWith("newkey") && route() !== "keys") flow = ""; draw(); });
@@ -551,6 +563,66 @@ addEventListener("keydown", (event) => {
     pal.querySelector("#k-q").focus();
   }
 });
+
+// Observability: traces of the person's requests, sent from this device to the destinations they chose. The app
+// decides what may be saved and turned on (App.lex.tex, destOk); here each trace is shaped for its destination and sent.
+// A trace carries the request's numbers and names, never a prompt or a reply: the Dashboard has none to send.
+const destinations = () => (kept("destinations") ?? "").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+const traceOf = (u) => ({ at: new Date(seconds(u.at) * 1000).toISOString(), model: u.model ?? "", provider: u.provider ?? "", app: u.app ?? "", key: u.key ?? "", tokens_in: Number(u.in) || 0, tokens_out: Number(u.out) || 0, tokens_cached: Number(u.cached) || 0, cost_usd: (Number(u.cost) || 0) / 1e6, first_token_ms: Number(u.ttft) || 0, tokens_per_second: Number(u.tps) || 0, finish: u.finish ?? "", paid_with: u.paid ?? "", checked: u.checked ?? "" });
+const listOf = (text) => String(text ?? "").split(",").map((w) => w.trim().toLowerCase()).filter(Boolean);
+const headersOf = (text) => Object.fromEntries(String(text ?? "").split(";").map((h) => h.split(":")).filter(([k, ...v]) => k.trim() && v.length).map(([k, ...v]) => [k.trim(), v.join(":").trim()]));
+const spanId = (n) => n.toString(16).padStart(16, "0").slice(-16);
+function bodyFor(dest, traces) {
+  if (dest.type === "posthog") return { url: new URL("/batch/", dest.url).href, headers: {}, body: { api_key: dest.token, batch: traces.map((t) => ({ event: "$ai_generation", timestamp: t.at, distinct_id: t.key || "holohub", properties: { $ai_model: t.model, $ai_provider: t.provider, $ai_input_tokens: t.tokens_in, $ai_output_tokens: t.tokens_out, $ai_total_cost_usd: t.cost_usd, $ai_latency: t.first_token_ms / 1000, app: t.app } })) } };
+  if (dest.type === "otel") return { url: dest.url, headers: headersOf(dest.headers), body: { resourceSpans: [{ resource: { attributes: [{ key: "service.name", value: { stringValue: "holohub" } }] }, scopeSpans: [{ scope: { name: "holohub.dashboard" }, spans: traces.map((t, i) => { const start = BigInt(Date.parse(t.at)) * 1000000n; const ns = String(start); return { traceId: (spanId(Date.parse(t.at)) + spanId(i + 1)).slice(0, 32), spanId: spanId(Date.parse(t.at) + i), name: `chat ${t.model}`, kind: 3, startTimeUnixNano: ns, endTimeUnixNano: String(start + BigInt(Math.round(t.first_token_ms || 1)) * 1000000n), attributes: [["gen_ai.request.model", t.model], ["gen_ai.system", t.provider], ["gen_ai.usage.input_tokens", t.tokens_in], ["gen_ai.usage.output_tokens", t.tokens_out], ["holohub.cost_usd", t.cost_usd], ["holohub.app", t.app], ["holohub.api_key", t.key]].map(([key, v]) => ({ key, value: typeof v === "number" ? (Number.isInteger(v) ? { intValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) } })) }; }) }] }] } };
+  return { url: dest.url, headers: headersOf(dest.headers), body: { source: "holohub", traces } };
+}
+async function send(dest, traces) {
+  const { url, headers, body } = bodyFor(dest, traces);
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), credentials: "omit" }).catch(() => null);
+  return r?.ok ? "" : r ? `The destination answered ${r.status}.` : "The destination could not be reached.";
+}
+const statuses = () => Object.fromEntries((kept("trace-status") ?? "").split("\n").filter(Boolean).map((l) => { try { const s = JSON.parse(l); return [s.name, s]; } catch { return [null, null]; } }).filter(([n]) => n));
+const keepStatuses = (all) => keep("trace-status", Object.values(all).map((s) => JSON.stringify(s)).join("\n") + "\n");
+let delivering = false;
+async function deliver(usage) {
+  if (delivering) return;
+  delivering = true;
+  try {
+    const all = statuses();
+    for (const dest of destinations().filter((d) => d.on === 1)) {
+      const s = all[dest.name] ?? { name: dest.name, sent: 0, at: 0, cursor: Math.floor(Date.now() / 1000), error: "" };
+      const keys = listOf(dest.keys), models = listOf(dest.models);
+      const fresh = usage.filter((u) => seconds(u.at) > s.cursor)
+        .filter((u) => !keys.length || keys.includes(String(u.key ?? "").toLowerCase()))
+        .filter((u) => !models.length || models.some((m) => String(u.model ?? "").toLowerCase().includes(m)))
+        .filter((u) => (dest.sample ?? 100) >= 100 || Math.random() * 100 < dest.sample);
+      const newest = Math.max(s.cursor, ...usage.map((u) => seconds(u.at)));
+      if (fresh.length) {
+        s.error = await send(dest, fresh.map(traceOf));
+        if (!s.error) { s.sent += fresh.length; s.at = Math.floor(Date.now() / 1000); s.cursor = newest; }
+      } else s.cursor = newest;
+      all[dest.name] = s;
+    }
+    keepStatuses(all);
+  } finally { delivering = false; }
+}
+async function testDestination(name, form) {
+  // A test from the form uses what is typed there; from the list, the saved destination.
+  const typed = form?.querySelector("[name=url]") ? Object.fromEntries(new FormData(form)) : null;
+  const dest = typed?.url ? { ...typed, type: typed.type } : destinations().find((d) => d.name === name);
+  if (!dest?.url) return "Fill in the address first.";
+  const error = await send(dest, [traceOf({ at: Math.floor(Date.now() / 1000), model: "holohub/test", provider: "holohub", app: "Dashboard test", key: "", in: 1, out: 1, cost: 0, ttft: 1, tps: 1, finish: "stop", paid: "free" })]);
+  return error ? `Test failed. ${error}` : "Test trace sent.";
+}
+async function exportTraces() {
+  const usage = (await get(sources.usage)) ?? [];
+  const file = new Blob([usage.map((u) => JSON.stringify(traceOf(u))).join("\n") + "\n"], { type: "application/x-ndjson" });
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "holohub-traces.jsonl" });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  notice = `${usage.length} traces downloaded.`;
+}
 
 try {
   sources = await (await fetch("./sources.json", { cache: "no-store" })).json();

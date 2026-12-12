@@ -66,6 +66,7 @@ document.getElementById("ok").onclick = () => {
   up({ type: "hologram.frame/1", height: 0 });
 };
 </script>`;
+const traces = [];
 const chats = [{ path: "2026-12-12/trip-plan.json", size: 4_210 }, { path: "2026-12-11/code-review.json", size: 18_400 }, { path: "2026-12-09/recipe.json", size: 2_050 }];
 const catalogue = [
   { id: "qwen/qwen3-8b", name: "Qwen3 8B", context_length: 32768, pricing: { prompt: "0", completion: "0" } },
@@ -125,6 +126,10 @@ createServer(async (req, res) => {
   if (p === "/router/api/buckets/you/chats/tree") return send(res, 200, types[".json"], JSON.stringify(chats.map((c) => ({ type: "file", path: c.path, size: c.size, xetHash: "" }))));
   if (p.startsWith("/router/buckets/you/chats/resolve/main/")) { const f = chats.find((c) => c.path === p.slice("/router/buckets/you/chats/resolve/main/".length)); return f ? send(res, 200, "application/json", JSON.stringify({ chat: f.path })) : send(res, 404, "text/plain", "not found"); }
   if (req.method === "POST" && p === "/router/__test/forget") { chats.length = 0; return send(res, 200, types[".json"], `{"forgotten":true}`); }
+  // A destination for traces, and one more request on demand, so Observability can be walked end to end.
+  if (req.method === "POST" && p === "/__test/traces") { traces.push(await body(req)); return send(res, 200, types[".json"], `{"ok":true}`); }
+  if (p === "/__test/traces") return send(res, 200, types[".json"], JSON.stringify(traces));
+  if (req.method === "POST" && p === "/__test/request") { usage.push({ ...usage[usage.length - 1], at: Math.floor(Date.now() / 1000), model: "qwen/qwen3-8b" }); return send(res, 200, types[".json"], `{"ok":true}`); }
   if (p === "/router/api/v1/models") return send(res, 200, types[".json"], JSON.stringify({ data: catalogue, total_count: catalogue.length, links: { next: null } }));
   if (p.startsWith("/pay/")) return send(res, 200, types[".html"], `<!doctype html><title>Add funds</title><p style="font:16px system-ui;margin:40px">Test stand-in for the payments page (${url.searchParams.get("with") === "crypto" ? "crypto" : "card, Stripe sandbox"}). Nothing is charged here.</p>`);
   if (req.method === "POST" && p === "/router/__test/sites/revoke") { const v = await body(req); sites.granted = sites.granted.filter((s) => s.origin !== v.origin); return send(res, 200, types[".json"], `{"revoked":true}`); }
