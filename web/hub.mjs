@@ -469,6 +469,19 @@ function onClick(event) {
     go(a.getAttribute("href"));
     return;
   }
+  const agents = event.target.closest("[data-agents]");
+  if (agents) {
+    const box = agents.closest(".bucket-hero").querySelector(".agent-box");
+    box.hidden = !box.hidden;
+    agents.setAttribute("aria-expanded", String(!box.hidden));
+    return;
+  }
+  if (event.target.closest("#find")) {
+    const q = document.getElementById("q");
+    q?.closest(".results")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    q?.focus({ preventScroll: true });
+    return;
+  }
   const opens = event.target.closest("[data-sheet]");
   if (opens) { document.getElementById(opens.dataset.sheet)?.showModal(); return; }
   if (event.target.closest("[data-close]") || event.target.matches?.("dialog.sheet")) { event.target.closest("dialog")?.close(); return; }
@@ -1076,6 +1089,16 @@ function meta(m) {
 const card = (m) => `<a class="card" data-in href="${href(`models/${m.id}/`)}" title="${esc(m.id)}">${art(m.manifest || m.id)}
   <span class="tags">${tags(m)}</span><span class="title">${esc(m.name)}</span><span class="meta">${meta(m)}</span>${avatar(m)}</a>`;
 
+// A section's opening, the same on every page that has one: a heading, one line, a button for people and, beside it,
+// the commands an agent already knows, then the places the section reaches. Models and Storage open with it.
+const hero = ({ heading, lead, action, agents, hint, commands, copy, strip = "" }) => `<section class="bucket-hero">
+      <h1>${esc(heading)}</h1>
+      <p class="hero-lead">${esc(lead)}</p>
+      <div class="hero-pair">${action}<button type="button" class="button hero-ghost" aria-expanded="false" data-agents>${ICON.terminal}${esc(agents)}</button></div>
+      <div class="agent-box" hidden><pre><span class="dim">${esc(hint)}</span>\n${commands.map(esc).join("\n")}</pre><button type="button" class="control square" data-copy="${esc(commands.join("\n"))}" title="${esc(copy)}" aria-label="${esc(copy)}">${ICON.copy}</button></div>
+      ${strip}
+    </section>`;
+
 // The filter panel, the search, the sort listbox and the pager: one page of the
 // catalog, its state in the URL.
 async function drawModels(main) {
@@ -1083,7 +1106,10 @@ async function drawModels(main) {
   const turn = routing;
   const st = readState();
   const order = {};
+  const sourcesParam = s.facets.find(([key]) => key === "sources")[1];
+  const strip = `<ul class="works" aria-label="${esc(s.facets.find(([key]) => key === "sources")[2])}">${s.heroSources.map(([v, logo]) => `<li><a data-in href="${href("models/")}?${sourcesParam}=${encodeURIComponent(v)}">${logo ? LOGO[logo] : `<span class="mono" aria-hidden="true">${esc(sourceName(v).slice(0, 1))}</span>`}${esc(sourceName(v))}</a></li>`).join("")}</ul>`;
   main.innerHTML = `
+    <div class="bucket-land models-land">${hero({ heading: s.heading, lead: s.lead, action: `<button type="button" class="button primary" id="find">${ICON.search}${esc(s.find)}</button>`, agents: s.agents, hint: s.agentHint, commands: s.agentCommands, copy: s.copy, strip })}</div>
     <div class="browse list">
       <aside class="panel filters" id="filters" aria-label="${esc(s.filters)}">
         <button type="button" class="control square close-filters" id="close-filters" aria-label="${esc(s.close)}">${ICON.close}</button>

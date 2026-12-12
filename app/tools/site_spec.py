@@ -617,6 +617,17 @@ SCREENS = {
     },
     "models": {
         "title": "Models",
+        # The page opens as Storage does (owner, 2026-12-12: "update Models page UX to match Storage so that holohub is
+        # consistent throughout"): a heading, one line, a button for people and the commands for agents, then where
+        # the models come from, each a link to the list filtered by that source.
+        "heading": "Open Models",
+        "lead": "Discover, compare, and run open models from every source, in one content-addressed catalogue that works with the tools you already use.",
+        "find": "Find a model",
+        "agents": "For agents",
+        "agentHint": "# any agent with the hf CLI or huggingface_hub",
+        "agentCommands": [f"export HF_ENDPOINT={API}", "hf download openai-community/gpt2"],
+        "copy": "Copy",
+        "heroSources": [["huggingface.co", "huggingface"], ["modelscope.cn", ""], ["ipfs", "ipfs"], ["pirateface", ""]],
         "command": f"curl {API}/api/models?search=gpt2",
         "search": "Search models",
         "filters": "Filters",

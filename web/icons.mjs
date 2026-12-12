@@ -5,6 +5,7 @@ export const ICON = {
   down: I('<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>'),
   calendar: I('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/>'),
   search: I('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
+  terminal: I('<path d="m5 8 4 4-4 4M11 16h8"/>'),
   chevron: I('<path d="m6 9 6 6 6-6"/>'),
   left: I('<path d="m15 6-6 6 6 6"/>'),
   right: I('<path d="m9 6 6 6-6 6"/>'),
