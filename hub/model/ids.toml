@@ -302,3 +302,44 @@ statement = "Only the session's payer closes a session the seller opened"
 theorems = ["Accounts.Session.only_the_payer_closes_a_known_session"]
 failure = "close: unsigned"
 negative = "SES-06"
+
+[[id]]
+id = "WAL-01"
+level = "build"
+suite = "wallet"
+statement = "Money never moves above the cap the asking page or agent set"
+theorems = ["Accounts.Wallet.money_never_moves_above_the_askers_cap"]
+failure = "wallet: price above the asker's cap"
+negative = "WAL-01"
+
+[[id]]
+id = "WAL-02"
+level = "build"
+suite = "wallet"
+statement = "Money never moves without the funds to pay it"
+theorems = ["Accounts.Wallet.money_never_moves_without_the_funds"]
+failure = "wallet: add funds first"
+negative = "WAL-02"
+
+[[id]]
+id = "WAL-03"
+level = "build"
+suite = "wallet"
+statement = "Money held in open sessions counts against the daily limit"
+theorems = ["Accounts.Wallet.money_held_in_sessions_counts_against_the_daily_limit"]
+failure = "wallet: past the daily limit"
+negative = "WAL-03"
+
+[[id]]
+id = "WAL-04"
+level = "build"
+suite = "wallet"
+statement = "When the asker or its rules want the person's yes, it is never skipped"
+theorems = ["Accounts.Wallet.an_asked_for_yes_is_never_skipped"]
+
+[[id]]
+id = "WAL-05"
+level = "build"
+suite = "wallet"
+statement = "A session used in the last half hour stays open"
+theorems = ["Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open"]

@@ -72,6 +72,16 @@ The three honesty levels (R2):
 | `FEE-04` | `build` | A fee is charged only on a known rail | `Accounts.Fees.a_fee_is_charged_only_on_a_known_rail`, refuses with `fee: unknown rail` |
 | `FEE-05` | `build` | A call that did not complete is never billed | `Accounts.Fees.a_call_that_did_not_complete_is_never_billed` |
 
+## wallet
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `WAL-01` | `build` | Money never moves above the cap the asking page or agent set | `Accounts.Wallet.money_never_moves_above_the_askers_cap`, refuses with `wallet: price above the asker's cap` |
+| `WAL-02` | `build` | Money never moves without the funds to pay it | `Accounts.Wallet.money_never_moves_without_the_funds`, refuses with `wallet: add funds first` |
+| `WAL-03` | `build` | Money held in open sessions counts against the daily limit | `Accounts.Wallet.money_held_in_sessions_counts_against_the_daily_limit`, refuses with `wallet: past the daily limit` |
+| `WAL-04` | `build` | When the asker or its rules want the person's yes, it is never skipped | `Accounts.Wallet.an_asked_for_yes_is_never_skipped` |
+| `WAL-05` | `build` | A session used in the last half hour stays open | `Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

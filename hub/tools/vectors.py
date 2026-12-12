@@ -123,6 +123,12 @@ def funding(rail, used, amount, fee):
 def close(known=1, signed=1, last=30_000, deposit=100_000, refund=70_000):
     return b"x" + bytes([known, signed]) + b"".join(u64(v) for v in (last, deposit, refund))
 
+def walletq(hasCap=0, mustAsk=0, price=10_000, cap=0, balance=1_000_000, cost=10_000, spent=0, held=0, perDay=5_000_000):
+    return b"w" + bytes([hasCap, mustAsk]) + b"".join(u64(v) for v in (price, cap, balance, cost, spent, held, perDay))
+
+def idle(now, used):
+    return b"i" + u64(now) + u64(used)
+
 def billing(completed, price):
     return b"z" + bytes([completed]) + u64(price)
 
@@ -169,6 +175,14 @@ def expected_card(b):
         if signed != 1: return "close: unsigned"
         if dep < last: return "close: spent past the deposit"
         return "close: refund is not the unspent rest"
+    if len(b) == 59 and b[0:1] == b"w":
+        hc, ma = b[1], b[2]; pr, cap, bal, cost, sp, held, pd = (w(3 + 8 * i) for i in range(7))
+        if (hc != 1 or pr <= cap) and cost <= bal and sp + held + cost <= pd: return "wallet: ask the person" if ma == 1 else "wallet: pay"
+        if hc == 1 and cap < pr: return "wallet: price above the asker's cap"
+        if bal < cost: return "wallet: add funds first"
+        return "wallet: past the daily limit"
+    if len(b) == 17 and b[0:1] == b"i":
+        return "session: close" if w(9) + 1800 <= w(1) else "session: keep"
     if len(b) == 10 and b[0:1] == b"z":
         return "bill: the price" if b[1] == 1 and w(2) > 0 else "bill: nothing"
     if len(b) == 65 and b[0:1] == b"v":
@@ -202,6 +216,15 @@ cases += [
     ("refuses a close spent past the deposit", close(last=110_000, refund=0)),
     ("refuses an unsigned close", close(signed=0)),
     ("refuses a close for an unknown session", close(known=0)),
+    ("pays under the asker's cap", walletq(hasCap=1, cap=10_000)),
+    ("refuses above the asker's cap", walletq(hasCap=1, cap=9_999)),
+    ("pays with exactly the funds", walletq(balance=105_000, cost=105_000, price=100_000)),
+    ("refuses without the funds", walletq(balance=104_999, cost=105_000, price=100_000)),
+    ("pays up to the daily limit counting money held", walletq(spent=4_000_000, held=900_000, cost=100_000, price=100_000)),
+    ("refuses past the daily limit counting money held", walletq(spent=4_000_000, held=910_000, cost=100_000, price=100_000)),
+    ("asks the person when the asker wants a yes", walletq(mustAsk=1)),
+    ("keeps a session used 1799 seconds ago", idle(1_800_000 + 1_799, 1_800_000)),
+    ("closes a session idle for half an hour", idle(1_800_000 + 1_800, 1_800_000)),
     ("a call that failed is billed nothing", billing(0, 10_000)),
     ("a call that completed is billed its price", billing(1, 10_000)),
     ("refuses an unsigned voucher", voucher(signed=0)),

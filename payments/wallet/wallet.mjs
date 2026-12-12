@@ -8,7 +8,7 @@ import * as pid from '/shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '/shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
-import { question, voucherQuestion, fundingQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
+import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
 // Pages allowed to ask. A message from any other origin is ignored, so no other site can spend from here.
@@ -54,6 +54,9 @@ const readyMs = Math.round(performance.now() - started);
 
 // --- Limits and spending, kept on this device. Defaults: small payments go through, larger ones ask.
 const LIMITS = { perPayment: 1.00, perDay: 5.00, askAbove: 0.10 };
+// Open sessions, one per seller's session terms: { id, deposit, unit, cumulative }. Kept on this device.
+const sessions = new Map(Object.entries(JSON.parse(localStorage.getItem('sessions') ?? '{}')));
+const keepSessions = () => localStorage.setItem('sessions', JSON.stringify(Object.fromEntries(sessions)));
 const limits = { ...LIMITS, ...JSON.parse(localStorage.getItem('limits') ?? '{}') };
 for (const k of Object.keys(LIMITS)) { $(k).value = limits[k]; $(k).onchange = () => { limits[k] = Number($(k).value); localStorage.setItem('limits', JSON.stringify(limits)); }; }
 const today = () => new Date().toISOString().slice(0, 10);
@@ -62,15 +65,25 @@ const spentToday = () => { const s = JSON.parse(localStorage.getItem('spent') ??
 let balance = 0n;
 const refresh = async () => {
   balance = BigInt((await (await fetch(`/chain/usdc/${wallet.address}`)).json()).balance);
-  $('balance').textContent = $('balance2').textContent = `${usdc(balance)} USDC`;
+  const held = heldInSessions();
+  $('balance').textContent = $('balance2').textContent = `${usdc(balance + BigInt(held))} USDC`;
+  $('held').textContent = held ? `${usdc(held)} of it is held by providers you are using, and comes back when you stop.` : '';
   $('spent').textContent = `${usdc(spentToday().total)} USDC`;
   tell(walletAnswer());
 };
 const showActivity = async () => {
-  const list = (await get('receipts')) ?? [];
-  $('activity').innerHTML = list.slice(-8).reverse().map(r => `<li>${usdc(r.amount)} USDC · ${r.name} · ${r.paidBy} · <code>${r.kappa.slice(0, 19)}…</code></li>`).join('') || '<li>No payments yet.</li>';
+  // What the person paid for, and the fee; deposits and refunds are how sessions work, not what was bought.
+  const list = ((await get('receipts')) ?? []).filter(r => r.kind !== 'deposit' && r.paidBy !== 'refund' && !/session of \d+ calls/.test(r.name ?? ''));
+  $('activity').innerHTML = list.slice(-8).reverse().map(r => `<li>${r.paidBy === 'refund' ? '+' : ''}${usdc(r.amount)} USDC · ${r.name} · ${r.paidBy} · <code>${String(r.kappa ?? r.transaction ?? '').slice(0, 19)}…</code></li>`).join('') || '<li>No payments yet.</li>';
 };
 await refresh(); await showActivity();
+// A session nobody has used for 30 minutes is closed when the wallet next starts, so its unspent rest comes back by itself.
+{
+  const due = new Set();
+  for (const o of sessions.values())
+    if ((await ask(app, idleQuestion({ now: Math.floor(Date.now() / 1000), used: Math.floor((o.used ?? 0) / 1000) }))) === 'session: close') due.add(o);
+  if (due.size) closeSessions(o => due.has(o)).then(showActivity);
+}
 $('state').textContent = '';
 $('add').disabled = false;
 if (view === 'dashboard') {
@@ -122,11 +135,21 @@ const getJson = async (base, path) => (await fetch(base + path)).json();
 const getObject = async (base, k) => { const bytes = new Uint8Array(await (await fetch(`${base}/objects/${k}`)).arrayBuffer()); if (kappaOf(bytes) !== k) throw new Error('object does not match its κ'); return JSON.parse(new TextDecoder().decode(bytes)); };
 // Funds live in the Dashboard; the page that embeds this frame is told to open it there.
 // The Dashboard's envelope: whole micro-USD (USDC base units) as numbers, times in unix seconds.
-function walletAnswer(id) { return { type: 'hologram.wallet/1', id, balance: String(balance), spentToday: String(spentToday().total), wallet: { balance: Number(balance), spentToday: spentToday().total,
+// available is what the person has: the wallet's own USDC plus what open sessions still hold for them, which comes
+// back when the session closes. The plumbing (deposits, refunds) nets out; the person sees one number.
+/** Asks Accounts.Wallet; true to pay, false when the person declined, or the refusal text. */
+async function walletAllows({ cap, mustAsk, price, balance, cost, held = heldInSessions(), name, by, fee }) {
+  const answer = await ask(app, walletQuestion({ cap: cap === undefined ? undefined : Number(cap), mustAsk, price, balance: Number(balance), cost, spent: spentToday().total, held, perDay: Math.round(limits.perDay * 1e6) }));
+  if (answer === 'wallet: pay') return true;
+  if (answer === 'wallet: ask the person') return confirmWith(`Pay <strong>${usdc(price)} USDC</strong>${fee ? ` + ${usdc(fee)} fee` : ''} for ${name}?<div class="muted">Asked for by ${by}.</div>`);
+  return answer;
+}
+function heldInSessions() { return [...sessions.values()].reduce((s, o) => s + Math.max(0, o.deposit - o.cumulative), 0); }
+function walletAnswer(id) { const held = heldInSessions(); return { type: 'hologram.wallet/1', id, balance: String(balance), spentToday: String(spentToday().total), wallet: { balance: Number(balance), held, available: Number(balance) + held, spentToday: spentToday().total,
   limits: { per_payment: Math.round(limits.perPayment * 1e6), per_day: Math.round(limits.perDay * 1e6), ask_above: Math.round(limits.askAbove * 1e6) } } }; }
 // verified: the provider's Prism ID signature over this receipt, naming this request and the κ of the reply, checked in
 // this frame when it arrived. A platform fee has a transaction but no provider receipt, so it is never "verified".
-function receiptOut({ kappa, name, amount, paidBy, transaction, at, valid }) { return { kappa, name, transaction, receipt: paidBy === 'fee' ? null : kappa, provider: name, amount, paidBy,
+function receiptOut({ kappa, name, amount, paidBy, transaction, at, valid, by, kind }) { return { kappa, name, transaction, by: by ?? 'page', kind: kind ?? (paidBy === 'fee' || paidBy === 'refund' ? paidBy : 'call'), receipt: paidBy === 'fee' ? null : kappa, provider: name, amount, paidBy,
   ref: transaction, at: Math.floor(at / 1000), verified: paidBy !== 'fee' && Boolean(valid) }; }
 const openFunds = () => { tell({ type: 'hologram.open/1', sheet: 'funds' }); if (view === 'dashboard') { $('sheet').hidden = false; resize(); } };
 const confirmWith = text => new Promise(done => {
@@ -172,10 +195,10 @@ async function checkReceipt(base, seller, headers, { request, transaction, reply
   return { kappa: kappaOf(bytes), valid };
 }
 
-async function record({ kappa, name, amount, paidBy, transaction, valid, spend }) {
+async function record({ kappa, name, amount, paidBy, transaction, valid, spend, by, kind }) {
   if (spend) { const s = spentToday(); s.total += spend.amount; s.bySeller[spend.seller] = (s.bySeller[spend.seller] ?? 0) + spend.amount; localStorage.setItem('spent', JSON.stringify(s)); }
   const receipts = (await get('receipts')) ?? [];
-  receipts.push({ kappa, name, amount, paidBy, transaction, at: Date.now(), valid }); await put('receipts', receipts);
+  receipts.push({ kappa, name, amount, paidBy, transaction, at: Date.now(), valid, by, kind }); await put('receipts', receipts);
   showActivity(); refresh();
 }
 
@@ -192,7 +215,7 @@ async function payFee(deposit, fee) {
   return r.status === 200 ? { ok: true, transaction: r.value.transaction } : { ok: false, why: r.value?.error };
 }
 
-async function payOnChain({ url, base, bodyBytes, required, offered, mark, name, fee }) {
+async function payOnChain({ url, base, bodyBytes, required, offered, mark, name, fee, by, mustAsk, max }) {
   const { offer, kappa: offerKappa, signed: offerSigned } = await checkOffer(base, offered);
   mark('offer checked');
   const now = Math.floor(Date.now() / 1000), expires = Math.min(now + 300, offer.validUntil);
@@ -201,11 +224,14 @@ async function payOnChain({ url, base, bodyBytes, required, offered, mark, name,
   const spent = spentToday(), unit = x => Math.round(x * 1e6);
   const answer = await ask(app, question({ signed: { offer: offerSigned, request: true },
     policy: { perPayment: unit(limits.perPayment), perDay: unit(limits.perDay), perSeller: unit(limits.perDay), askAbove: unit(limits.askAbove), active: true },
-    spent: { today: spent.total, seller: spent.bySeller[offer.seller] ?? 0 }, now,
+    // Money held in open sessions is committed: it counts against the daily limit until it comes back.
+    spent: { today: spent.total + heldInSessions(), seller: spent.bySeller[offer.seller] ?? 0 }, now,
     offer: { seller: offer.seller, payTo: offer.payTo, price: offer.price, validUntil: offer.validUntil }, offerKappa,
     request: { offer: offerKappa, service: kappaOf(bodyBytes), payer: wallet.address, amount: offer.price, expires }, requestKappa: req.kappa,
     authorization: { to: offer.payTo, value: offer.price, nonce: authorization.nonce, validBefore: expires } }));
   mark('rules');
+  const allowed = await walletAllows({ cap: max, mustAsk: mustAsk && answer === 'pay', price: offer.price, balance, cost: offer.price + (fee ?? 0), name, by, fee });
+  if (allowed !== true) return { ok: false, why: allowed === false ? 'declined' : allowed };
   if (answer === 'ask' && !(await confirmWith(`Pay <strong>${usdc(offer.price)} USDC</strong>${fee ? ` + ${usdc(fee)} fee` : ''} for ${name}?<div class="muted">Above your "pay without asking" limit of ${limits.askAbove.toFixed(2)}.</div>`)))
     return { ok: false, why: 'declined' };
   if (answer !== 'pay' && answer !== 'ask') return { ok: false, why: answer };
@@ -228,21 +254,22 @@ async function payOnChain({ url, base, bodyBytes, required, offered, mark, name,
   const transaction = unb64(paid.headers.get('PAYMENT-RESPONSE')).transaction;
   const r = await checkReceipt(base, offer.seller, paid.headers, { request: req.kappa, transaction, replyBytes });
   mark('receipt checked');
-  await record({ kappa: r.kappa, name, amount: offer.price, paidBy: 'wallet', transaction, valid: r.valid, spend: { amount: offer.price, seller: offer.seller } });
+  await record({ kappa: r.kappa, name, amount: offer.price, paidBy: 'wallet', transaction, valid: r.valid, spend: fee === undefined ? { amount: offer.price, seller: offer.seller } : undefined, by, kind: fee === undefined ? 'call' : 'deposit' });
   return { ok: true, replyBytes, reply: new TextDecoder().decode(replyBytes), receipt: r.kappa, valid: r.valid, transaction, paidBy: 'wallet', asked: answer === 'ask' };
 }
 
-// Open sessions, one per seller's session terms: { id, deposit, unit, cumulative }. Kept on this device.
-const sessions = new Map(Object.entries(JSON.parse(localStorage.getItem('sessions') ?? '{}')));
-const keepSessions = () => localStorage.setItem('sessions', JSON.stringify(Object.fromEntries(sessions)));
 
 /** The fast rail: a voucher, this call's running total, signed on this device. No chain and no Privy. */
-async function payByVoucher({ url, base, bodyBytes, seller, terms, open, mark, name }) {
+async function payByVoucher({ url, base, bodyBytes, seller, terms, open, mark, name, by, mustAsk, max }) {
   const cumulative = open.cumulative + open.unit;
   // The payer asks the same voucher rules the seller will: never past the deposit, never short, never repeated.
   const fits = await ask(app, voucherQuestion({ known: true, signed: true, cumulative, previous: open.cumulative, deposit: open.deposit, unit: open.unit }));
   mark('rules');
   if (fits !== 'voucher: accept') return { ok: false, why: fits, spent: fits === 'voucher: past the deposit' };
+  // The session already holds the money: it is the balance here, and the rest of what sessions hold counts toward today.
+  const rest = open.deposit - open.cumulative;
+  const allowed = await walletAllows({ cap: max, mustAsk, price: open.unit, balance: rest, cost: open.unit, held: heldInSessions() - rest, name, by });
+  if (allowed !== true) return { ok: false, why: allowed === false ? 'declined' : allowed };
   const refusal = r => r.headers.get('PAYMENT-REQUIRED') ? unb64(r.headers.get('PAYMENT-REQUIRED')).error : `HTTP ${r.status}`;
   const call = kappaOf(bodyBytes);
   const made = block({ kind: KIND.voucher, session: open.id, cumulative, call });
@@ -251,26 +278,26 @@ async function payByVoucher({ url, base, bodyBytes, seller, terms, open, mark, n
   const paid = await fetch(url, { method: 'POST', body: bodyBytes, headers: { 'HOLOGRAM-VOUCHER': b64({ session: open.id, cumulative, call, envelope }) } });
   mark('served');
   if (paid.status !== 200) { const why = refusal(paid); return { ok: false, why, spent: why === 'voucher: session unknown' || why === 'voucher: past the deposit' }; }
-  open.cumulative = cumulative; keepSessions();
+  open.cumulative = cumulative; open.used = Date.now(); keepSessions();
   const replyBytes = new Uint8Array(await paid.arrayBuffer());
   const transaction = `session:${open.id}:${cumulative}`;
   const r = await checkReceipt(base, seller, paid.headers, { request: made.kappa, transaction, replyBytes });
   mark('receipt checked');
-  await record({ kappa: r.kappa, name, amount: open.unit, paidBy: 'session', transaction, valid: r.valid });
+  await record({ kappa: r.kappa, name, amount: open.unit, paidBy: 'session', transaction, valid: r.valid, by, spend: { amount: open.unit, seller } });
   return { ok: true, reply: new TextDecoder().decode(replyBytes), receipt: r.kappa, valid: r.valid, transaction, paidBy: 'session', left: open.deposit - cumulative };
 }
 
 /** Close every open session: each provider returns the unspent rest of its deposit, checked by the same close rule. */
-async function closeSessions() {
+async function closeSessions(which = () => true) {
   const out = [];
-  for (const open of [...sessions.values()]) {
+  for (const open of [...sessions.values()].filter(which)) {
     const made = block({ kind: KIND.close, session: open.id, last: open.cumulative });
     const envelope = await sign(pid, session, KIND.close, made.kappa, open.seller, Date.now());
     const r = await fetch(open.url, { method: 'POST', headers: { 'HOLOGRAM-CLOSE': b64({ session: open.id, last: open.cumulative, envelope }) } });
     const verdict = r.headers.get('HOLOGRAM-CLOSE-RESPONSE') ?? `HTTP ${r.status}`;
     if (r.status === 200) {
       const v = await r.json();
-      if (v.refund > 0) await record({ kappa: null, name: open.name, amount: v.refund, paidBy: 'refund', transaction: v.transaction, valid: false, spend: { amount: -v.refund, seller: open.seller } });
+      if (v.refund > 0) await record({ kappa: null, name: open.name, amount: v.refund, paidBy: 'refund', transaction: v.transaction, valid: false });
       out.push({ provider: open.name, refund: v.refund, transaction: v.transaction });
     } else out.push({ provider: open.name, why: verdict });
     // A session its provider no longer knows can pay for nothing; it is forgotten here too.
@@ -280,7 +307,8 @@ async function closeSessions() {
   return out;
 }
 
-async function payask({ url, body = '', max }) {
+async function payask({ url, body = '', max, by = 'page', ask: mustAsk = false }) {
+  by = String(by).slice(0, 32);
   const t0 = performance.now();
   const steps = []; let last = t0; const mark = name => { const t = performance.now(); steps.push([name, Math.round(t - last)]); last = t; };
   const base = url.slice(0, url.indexOf('/blocks/'));
@@ -290,7 +318,7 @@ async function payask({ url, body = '', max }) {
   // A seller whose session is already open is paid by voucher straight away: no 402 round trip.
   const known = [...sessions.values()].find(s => s.url === url);
   if (known) {
-    const a = await payByVoucher({ url, base, bodyBytes, seller: known.seller, open: known, mark, name: known.name });
+    const a = await payByVoucher({ url, base, bodyBytes, seller: known.seller, open: known, mark, name: known.name, by, mustAsk, max });
     if (a.ok || !a.spent) return done(a);
     sessions.delete(known.terms); keepSessions();
   }
@@ -300,9 +328,11 @@ async function payask({ url, body = '', max }) {
   const required = unb64(first.headers.get('PAYMENT-REQUIRED'));
   const name = required.resource?.description ?? 'a service';
   const { offer } = await checkOffer(base, required.extensions[KIND.offer]);
-  if (max !== undefined && offer.price > Number(max)) return done({ ok: false, why: 'refuse: price above the page\'s cap' });
+  // The call's own price is held to the asker's cap, the funds and today's limit before any deposit is made for it.
+  const precheck = await walletAllows({ cap: max, price: offer.price, balance: balance + BigInt(heldInSessions()), cost: offer.price, name, by });
+  if (typeof precheck === 'string') return done({ ok: false, why: precheck });
   const offeredSession = required.extensions[KIND.session];
-  if (!offeredSession) return done(await payOnChain({ url, base, bodyBytes, required, offered: required.extensions[KIND.offer], mark, name }));
+  if (!offeredSession) return done(await payOnChain({ url, base, bodyBytes, required, offered: required.extensions[KIND.offer], mark, name, by, mustAsk, max }));
 
   // Open a session: its deposit is an ordinary on-chain payment, decided by the same rules and limits. The terms are
   // text whose κ is the deposit offer's resource, so the unit price and deposit are the seller's signed words.
@@ -312,7 +342,7 @@ async function payask({ url, body = '', max }) {
   if (kappaOf(new TextEncoder().encode(offeredSession.terms)) !== deposit.offer.resource || Number(unitText) !== offer.price
     || Number(depositText) !== deposit.offer.price || sellerOfTerms !== offer.seller || deposit.offer.seller !== offer.seller || !deposit.signed) {
     mark('session terms do not match the signed offers: paying on chain');
-    return done(await payOnChain({ url, base, bodyBytes, required, offered: required.extensions[KIND.offer], mark, name }));
+    return done(await payOnChain({ url, base, bodyBytes, required, offered: required.extensions[KIND.offer], mark, name, by, mustAsk, max }));
   }
   const depositUrl = base + offeredSession.url;
   const fee = platformFee({ rail: RAIL.usdc, amount: deposit.offer.price });
@@ -322,13 +352,13 @@ async function payask({ url, body = '', max }) {
   // The deposit and the platform fee settle side by side, so the fee adds no waiting.
   const [opened, feePaid] = await Promise.all([
     payOnChain({ url: depositUrl, base, bodyBytes: new TextEncoder().encode(offeredSession.terms), required: depositRequired, offered: offeredSession, mark,
-      name: depositRequired.resource?.description ?? name, fee }),
+      name: depositRequired.resource?.description ?? name, fee, by }),
     payFee(deposit.offer.price, fee)]);
   if (!opened.ok) return done(opened);
   if (feePaid.ok) await record({ kappa: null, name: 'Platform fee (5%)', amount: fee, paidBy: 'fee', transaction: feePaid.transaction, valid: true, spend: { amount: fee, seller: 'holohub' } });
-  const open = { id: new TextDecoder().decode(opened.replyBytes), terms: offeredSession.terms, url, seller: offer.seller, name, deposit: deposit.offer.price, unit: offer.price, cumulative: 0 };
+  const open = { id: new TextDecoder().decode(opened.replyBytes), terms: offeredSession.terms, url, seller: offer.seller, name, deposit: deposit.offer.price, unit: offer.price, cumulative: 0, used: Date.now() };
   sessions.set(open.terms, open); keepSessions();
-  const a = await payByVoucher({ url, base, bodyBytes, seller: offer.seller, open, mark, name });
+  const a = await payByVoucher({ url, base, bodyBytes, seller: offer.seller, open, mark, name, by, mustAsk, max });
   return done({ ...a, opened: true, asked: opened.asked });
 }
 

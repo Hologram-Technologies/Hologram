@@ -92,6 +92,16 @@ export function platformFee({ rail, amount, used = 0 }) {
 }
 
 /** Ask the loaded rules app. Its answer is the decision; no answer is a refusal. */
+/** 59 bytes: what the wallet itself holds before money moves (Accounts.Wallet): the asker's cap, the funds, the daily limit counting money held in sessions, and the asker's wish for the person's yes. */
+export function walletQuestion({ cap, mustAsk = false, price, balance, cost, spent, held, perDay }) {
+  const bytes = join([Uint8Array.of(0x77, cap === undefined ? 0 : 1, mustAsk ? 1 : 0), u64(price), u64(cap ?? 0), u64(balance), u64(cost), u64(spent), u64(held), u64(perDay)]);
+  if (bytes.length !== 59) throw new Error(`wallet question is ${bytes.length} bytes, not 59`);
+  return bytes;
+}
+
+/** 17 bytes: is a session last used at `used` (seconds) due to close at `now` (seconds). */
+export const idleQuestion = ({ now, used }) => join([Uint8Array.of(0x69), u64(now), u64(used)]);
+
 export async function ask(app, bytes) {
   try { return new TextDecoder().decode(await app.dispatch(bytes)); }
   catch { return 'refuse: no answer'; }
