@@ -83,8 +83,13 @@ declared_for = "ai-engine"
 
 [[capability]]
 id = "io-process"
-what = "An effect for running a process (the CPython reference)."
-declared_for = "uopython, anima"
+what = "An effect for running a process and reading its output (the CPython reference, the C lifter)."
+declared_for = "uopython, anima, c-lifter (uorc-ledger.md)"
+
+[[capability]]
+id = "io-entropy"
+what = "An effect for secure random bytes."
+declared_for = "router"
 
 [[capability]]
 id = "io-env"
