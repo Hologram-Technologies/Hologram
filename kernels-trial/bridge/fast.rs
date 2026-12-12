@@ -74,17 +74,25 @@ pub fn FLOATS(v0: Bytes, v1: u64, v2: u64) -> R<List<i64>> {
     Ok(made)
 }
 
+/// Kernel.Rope::rope: one head's two halves turned by the position's angles.
+pub fn ROPE(v0: List<i64>, v1: List<i64>, v2: i64, v3: i64, v4: i64) -> R<List<i64>> {
+    let t = fast::now();
+    let made = fast::rope(&fast::items_of(&v0), &fast::items_of(&v1), v2, v3, v4).map(fast::list_of);
+    fast::count(7, t, made.is_some());
+    match made { Some(l) => Ok(l), None => ROPE_generated(v0, v1, v2, v3, v4) }
+}
+
 mod fast {
     use super::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::time::Instant;
 
-    const NAMES: [&str; 7] = ["addVectors", "multiplyEach", "siluEach", "joined", "attend", "normed", "floatsAt (kept)"];
-    struct Tally { calls: [Cell<u64>; 7], declined: [Cell<u64>; 7], secs: [Cell<f64>; 7] }
+    const NAMES: [&str; 8] = ["addVectors", "multiplyEach", "siluEach", "joined", "attend", "normed", "floatsAt (kept)", "rope"];
+    struct Tally { calls: [Cell<u64>; 8], declined: [Cell<u64>; 8], secs: [Cell<f64>; 8] }
     impl Tally {
         fn line(&self) -> String {
-            (0..7).map(|i| format!("{} {} calls {:.2} s{}", NAMES[i], self.calls[i].get(), self.secs[i].get(), if self.declined[i].get() > 0 { format!(" ({} to the generated code)", self.declined[i].get()) } else { String::new() })).collect::<Vec<_>>().join(", ")
+            (0..8).map(|i| format!("{} {} calls {:.2} s{}", NAMES[i], self.calls[i].get(), self.secs[i].get(), if self.declined[i].get() > 0 { format!(" ({} to the generated code)", self.declined[i].get()) } else { String::new() })).collect::<Vec<_>>().join(", ")
         }
     }
     impl Drop for Tally { fn drop(&mut self) { if self.calls.iter().any(|c| c.get() > 0) { println!("fast kernels: {}", self.line()); } } }
@@ -224,6 +232,44 @@ mod fast {
         let root = square_root(plus(div(squares, count)?, eps)?)?;
         x.iter().zip(gains).map(|(&v, &g)| div(mul(div(mul(v, 4096)?, root)?, g)?, 65536)).collect()
     }
+
+    // Kernel.Rope: sine and cosine of a turn by short series, angles by a fine exponential, all at 2^16 or 2^30.
+    fn squared(t: i64) -> Option<i64> { div(mul(t, t)?, 65536) }
+    fn sine_near(t: i64) -> Option<i64> {
+        let s = squared(t)?;
+        div(mul(t, step(s, step(s, step(s, step(s, 65536, 72)?, 42)?, 20)?, 6)?)?, 65536)
+    }
+    fn cosine_near(t: i64) -> Option<i64> { let s = squared(t)?; step(s, step(s, step(s, step(s, 65536, 56)?, 30)?, 12)?, 2) }
+    fn sine_of_turn(r: i64) -> Option<i64> {
+        if r < 102944 { sine_near(r) } else if r < 308831 { sine_near(minus(205887, r)?) } else { sine_near(minus(r, 411775)?) }
+    }
+    fn cosine_of_turn(r: i64) -> Option<i64> {
+        if r < 102944 { cosine_near(r) } else if r < 308831 { cosine_near(minus(205887, r)?)?.checked_neg() } else { cosine_near(minus(r, 411775)?) }
+    }
+    fn fine_step(r: i64, inner: i64, k: i64) -> Option<i64> { minus(1073741824, div(div(mul(r, inner)?, 1073741824)?, k)?) }
+    fn exp_neg_fine(t: i64) -> Option<i64> {
+        let r = minus(t, mul(div(t, 744261118)?, 744261118)?)?;
+        let mut v = 1073741824;
+        for k in [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] { v = fine_step(r, v, k)?; }
+        halved(v, div(t, 744261118)?)
+    }
+    fn reduced(a: i64) -> Option<i64> { div(minus(a, mul(div(a, 6746518852)?, 6746518852)?)?, 16384) }
+    /// Kernel.Rope::rope lo hi position d spread = joined (rotatedLow ...) (rotatedHigh ...), j counting from 0.
+    pub fn rope(lo: &[i64], hi: &[i64], position: i64, d: i64, spread: i64) -> Option<Vec<i64>> {
+        let n = lo.len().min(hi.len());
+        let mut turns = Vec::with_capacity(n);
+        let mut j = 0i64;
+        for _ in 0..n {
+            let angle = mul(position, exp_neg_fine(div(mul(spread, j)?, d)?)?)?;
+            let r = reduced(angle)?;
+            turns.push((cosine_of_turn(r)?, sine_of_turn(r)?));
+            j = plus(j, 1)?;
+        }
+        let mut out = Vec::with_capacity(2 * n);
+        for i in 0..n { out.push(div(minus(mul(lo[i], turns[i].0)?, mul(hi[i], turns[i].1)?)?, 65536)?); }
+        for i in 0..n { out.push(div(plus(mul(hi[i], turns[i].0)?, mul(lo[i], turns[i].1)?)?, 65536)?); }
+        Some(out)
+    }
 }
 
 #[cfg(test)]
@@ -270,6 +316,11 @@ mod fast_test {
             let (mine, theirs) = (ATTEND(list(&a), lists(&keys), lists(&values), scale), ATTEND_generated(list(&a), lists(&keys), lists(&values), scale));
             assert!(same(&mine, &theirs), "round {round} attend: q {a:?} keys {keys:?} values {values:?} scale {scale}\n mine {:?}\n theirs {:?}", mine.as_ref().map(|l| l.items()).ok(), theirs.as_ref().map(|l| l.items()).ok());
             if theirs.is_ok() { answered[4] += 1; }
+            let position = [0i64, 1, 7, 4095, -2, 1 << 30][round % 6];
+            let (d, spread) = ([64i64, 1, 0, 128][round % 4], [29668583012i64, 1 << 20, 0, 1 << 50][(round / 4) % 4]);
+            let (mine, theirs) = (ROPE(list(&a), list(&b), position, d, spread), ROPE_generated(list(&a), list(&b), position, d, spread));
+            assert!(same(&mine, &theirs), "round {round} rope: lo {a:?} hi {b:?} position {position} d {d} spread {spread}\n mine {:?}\n theirs {:?}", mine.as_ref().map(|l| l.items()).ok(), theirs.as_ref().map(|l| l.items()).ok());
+            if theirs.is_ok() { answered[5] += 1; }
         }
         // The kept gains: the same list as the generated code, the first time and the second.
         // Single-precision bit patterns of gains (exponent fields 100 to 139, either sign), some bytes random.
@@ -289,7 +340,7 @@ mod fast_test {
             }
         }
         assert!(kept >= 6, "floatsAt answered only {kept} of 10");
-        assert!(answered.iter().take(5).all(|&c| c > 500), "too few ordinary answers: {answered:?}");
-        println!("fast bridge: 3000 random rounds equal for toInt, addVectors, multiplyEach, siluEach, normed, joined, attend; floatsAt kept and equal; answers that were not failures {answered:?}");
+        assert!(answered.iter().all(|&c| c > 500), "too few ordinary answers: {answered:?}");
+        println!("fast bridge: 3000 random rounds equal for toInt, addVectors, multiplyEach, siluEach, normed, joined, attend, rope; floatsAt kept and equal; answers that were not failures {answered:?}");
     }
 }

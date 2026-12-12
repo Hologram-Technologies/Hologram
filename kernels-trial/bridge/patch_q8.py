@@ -57,10 +57,11 @@ if not rows_only:
     found["JOINED"] = find(([L, L], L), lambda n, b: re.search(rf"List::cons\(v2, {n}\(v3, v1\)\)", b) is not None)
     found["ATTEND"] = find(([L, LL, LL, "i64"], f"R<{L}>"), lambda n, b: True)
     found["NORMED"] = find(([L, L, "i64"], f"R<{L}>"), lambda n, b: any("4096i64" in body(c) for c in calls(b) if c != n))
+    found["ROPE"] = find(([L, L, "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: "0i64, v3, v4)?" in b and b.count("0i64, v3, v4)?") == 2)
     found["FLOATS"] = find((["Bytes", "u64", "u64"], f"R<{L}>"), lambda n, b: ", 16u64)?" in b and f"{n}(" in b.split("{", 1)[1])
     found = {k: v for k, v in found.items() if v}
     assert len(set(found.values())) == len(found), found
-    if len(found) < 9:
+    if len(found) < 10:
         # fast.rs is all or nothing: without every kernel's function it is not added; only the product is.
         print("fast kernels left out, a function was not found exactly once:", skipped)
         found = {"ROWS": rows}

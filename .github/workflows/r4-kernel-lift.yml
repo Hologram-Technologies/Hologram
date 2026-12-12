@@ -631,6 +631,24 @@ jobs:
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
           exit 0
 
+  generated-source:
+    # For reading only: the generated Rust of the save and resume crates, printed whole so the device's entry points
+    # can be given stable names by fingerprint (bridge/patch_q8.py).
+    needs: dot-i4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+      - name: Print the generated code
+        run: |
+          for c in uor_save_q8 uor_resume_q8; do
+            echo "===== $c"; wc -l "$RUNNER_TEMP/forward/$c/src/lib.rs"
+            grep -n "" "$RUNNER_TEMP/forward/$c/src/lib.rs"
+          done
+
   vtensor:
     # A measurement, not a gate: afflom/vTensor (a GGML backend modelled in LexLean, MIT or Apache-2.0) built as it
     # stands and loaded by the llama.cpp it pins, on Qwen3-0.6B from holohub.io, next to llama.cpp's own CPU
