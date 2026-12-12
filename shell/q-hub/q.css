@@ -20,7 +20,7 @@ html.q-resizing body, html.q-resizing .q-shifted, html.q-resizing .q-panel { tra
 
 /* The panel */
 .q-panel { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: var(--q-w); display: flex; flex-direction: column;
-  background: var(--background, var(--hh-popover)); color: var(--hh-text); border-left: 1px solid var(--hh-line);
+  background: color-mix(in srgb, var(--background, var(--hh-popover)) 88%, #000); color: var(--hh-text); border-left: 1px solid var(--hh-line);
   font-family: var(--font-sans); font-size: 14.5px; line-height: 1.6; -webkit-font-smoothing: antialiased;
   transform: translateX(100%); visibility: hidden;
   transition: transform var(--q-time) var(--q-ease), visibility 0s linear var(--q-time); }
@@ -29,7 +29,7 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-grip:hover, html.q-resizing .q-grip { background: var(--hh-line-focus); opacity: .5; }
 
 .q-head { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 10px 0 18px; flex: none; }
-.q-title { font-family: var(--font-display, var(--font-sans)); font-weight: var(--weight-medium, 500); font-size: 15px; letter-spacing: -.01em; }
+.q-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display, var(--font-sans)); font-weight: var(--weight-medium, 500); font-size: 15px; letter-spacing: -.01em; }
 .q-head-tools { display: flex; gap: 2px; }
 .q-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--hh-text-dim); cursor: pointer;
   transition: background .12s, color .12s; }
@@ -38,29 +38,49 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 
 /* The conversation */
 .q-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hh-line-strong) transparent; }
-.q-log { display: flex; flex-direction: column; gap: 18px; min-height: 100%; padding: 8px 20px 20px; box-sizing: border-box; }
+.q-log { display: flex; flex-direction: column; gap: 22px; min-height: 100%; padding: 8px 20px 20px; box-sizing: border-box; }
 .q-empty { margin: auto 0; padding: 0 4px 24px; }
 .q-empty[hidden] { display: none; }
 .q-mark { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 14px; border-radius: 10px; background: var(--hh-primary); color: var(--hh-primary-text);
   font-family: var(--font-display, var(--font-sans)); font-weight: 600; font-size: 17px; }
 .q-empty h2 { margin: 0 0 4px; font-family: var(--font-display, var(--font-sans)); font-weight: var(--weight-medium, 500); font-size: 22px; letter-spacing: -.02em; }
 .q-empty p { margin: 0; color: var(--hh-text-dim); font-size: 14px; }
-.q-msg { animation: q-in .28s var(--q-ease) both; }
+.q-turn { animation: q-in .28s var(--q-ease) both; }
 @keyframes q-in { from { opacity: 0; transform: translateY(6px); } }
-.q-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.q-you { align-self: flex-end; max-width: 85%; padding: 9px 14px; border-radius: 16px 16px 4px 16px; background: var(--hh-fill); }
-.q-foot { display: flex; align-items: center; gap: 5px; margin-top: 6px; color: var(--hh-text-faint); font-size: 11.5px; }
-.q-actions { display: flex; gap: 8px; margin-top: 10px; }
-.q-primary, .q-quiet { height: 32px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: var(--weight-medium, 500); cursor: pointer; transition: opacity .12s, background .12s; }
+/* What you said: a quiet bubble on the right, with when and edit or copy under it on hover */
+.q-you { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.q-bubble { max-width: 85%; padding: 10px 16px; border-radius: 14px; background: color-mix(in srgb, var(--hh-text) 8%, transparent); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+.q-meta { display: flex; align-items: center; gap: 2px; min-height: 28px; color: var(--hh-text-faint); font-size: 12px; opacity: 0; transition: opacity .15s; }
+.q-turn:hover .q-meta, .q-turn:focus-within .q-meta, .q-turn:last-child .q-meta-q { opacity: 1; }
+.q-when { padding: 0 8px; }
+.q-mini { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--hh-text-faint); cursor: pointer; transition: background .12s, color .12s; }
+.q-mini:hover { background: var(--hh-fill); color: var(--hh-text); }
+/* What Q said: the steps it took, one quiet line that opens; then the answer, set to read */
+.q-steps { margin: 0 0 10px; color: var(--hh-text-dim); font-size: 13px; }
+.q-steps summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; width: fit-content; max-width: 100%; }
+.q-steps summary::-webkit-details-marker { display: none; }
+.q-steps summary:hover { color: var(--hh-text); }
+.q-steps summary svg { transition: transform .15s; flex: none; }
+.q-steps[open] summary svg { transform: rotate(90deg); }
+.q-spark { width: 7px; height: 7px; border-radius: 50%; background: #d97757; flex: none; }
+.q-steps-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-steps-time { color: var(--hh-text-faint); flex: none; }
+.q-steps ul { margin: 8px 0 0 3px; padding: 0 0 0 14px; border-left: 1px solid var(--hh-line); list-style: none; font-size: 12.5px; line-height: 1.7; }
+.q-prose { font-family: ui-serif, "Iowan Old Style", "Charter", "Source Serif Pro", Georgia, Cambria, serif; font-size: 16.5px; line-height: 1.62; letter-spacing: -.003em; overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
+.q-prose p { margin: 0 0 .85em; }
+.q-prose p:last-child, .q-prose ul:last-child { margin-bottom: 0; }
+.q-prose ul { margin: 0 0 .85em; padding-left: 1.25em; list-style: disc; }
+.q-prose li { margin: .3em 0; padding-left: .2em; }
+.q-prose li::marker { color: var(--hh-text-faint); }
+.q-prose strong { font-weight: 650; }
+.q-q .q-meta { margin-top: 8px; margin-left: -6px; }
+.q-actions { display: flex; gap: 8px; margin-top: 14px; }
+.q-primary, .q-quiet { height: 32px; padding: 0 14px; border-radius: 8px; font: inherit; font-family: var(--font-sans); font-size: 13px; font-weight: var(--weight-medium, 500); cursor: pointer; transition: opacity .12s, background .12s; }
 .q-primary { background: var(--hh-primary); color: var(--hh-primary-text); border: 1px solid var(--hh-primary); }
 .q-primary:hover { opacity: .88; }
 .q-quiet { background: none; color: var(--hh-text); border: 1px solid var(--hh-line-strong); }
 .q-quiet:hover { background: var(--hh-fill); }
 .q-primary:disabled, .q-quiet:disabled { opacity: .4; cursor: default; }
-.q-wait { display: flex; gap: 5px; padding: 6px 0; }
-.q-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hh-text-faint); animation: q-pulse 1s infinite ease-in-out; }
-.q-dot:nth-child(2) { animation-delay: .15s; } .q-dot:nth-child(3) { animation-delay: .3s; }
-@keyframes q-pulse { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 
 /* The composer */
 .q-dock { flex: none; padding: 0 14px 14px; }
@@ -70,17 +90,18 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
   font: inherit; font-size: 12.5px; cursor: pointer; transition: color .12s, border-color .12s, background .12s; }
 .q-chips button:hover { color: var(--hh-text); border-color: var(--hh-line-strong); background: var(--hh-fill); }
 .q-composer { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 8px 14px; border: 1px solid var(--hh-line-strong); border-radius: 18px;
-  background: var(--hh-popover, var(--hh-surface)); box-shadow: 0 1px 2px var(--hh-shadow, rgba(0,0,0,.06)), 0 6px 20px -8px var(--hh-shadow, rgba(0,0,0,.12));
+  background: color-mix(in srgb, var(--hh-text) 6%, var(--background, var(--hh-popover))); box-shadow: 0 1px 2px var(--hh-shadow, rgba(0,0,0,.06)), 0 6px 20px -8px var(--hh-shadow, rgba(0,0,0,.12));
   transition: border-color .15s, box-shadow .15s; }
 .q-composer:focus-within { border-color: var(--hh-line-focus); }
 .q-composer textarea { resize: none; min-height: 24px; max-height: 200px; padding: 0; border: 0; outline: 0; background: none; color: var(--hh-text);
   font: inherit; font-size: 15px; line-height: 1.5; }
 .q-composer textarea::placeholder { color: var(--hh-text-faint); }
 .q-composer-row { display: flex; align-items: center; gap: 8px; }
-.q-level { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: 8px; background: none;
+.q-level { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px 0 8px; border: 0; border-radius: 8px; background: none;
   color: var(--hh-text-dim); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .12s, color .12s; }
 .q-level:hover { background: var(--hh-fill); color: var(--hh-text); }
 .q-level-name { color: var(--hh-text); font-weight: var(--weight-medium, 500); }
+.q-level-sub { color: var(--hh-text-faint); }
 .q-private { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--hh-text-faint); font-size: 11.5px; white-space: nowrap; }
 .q-send { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: var(--hh-primary); color: var(--hh-primary-text);
   cursor: pointer; transition: opacity .15s, transform .1s; }
@@ -103,8 +124,34 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-changes li:last-child { border-bottom: 0; }
 .q-changes code { color: var(--hh-text-faint); font-family: var(--font-mono); }
 
+
+/* Voice, in the same panel: an orb that breathes while listening, swells with the voice and turns while Q speaks */
+.q-mic { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: none; color: var(--hh-text-dim); cursor: pointer; transition: background .12s, color .12s; }
+.q-mic:hover { background: var(--hh-fill); color: var(--hh-text); }
+.q-composer[hidden], .q-chips[hidden] { display: none; }
+.q-voice { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; border: 1px solid var(--hh-line-strong); border-radius: 18px;
+  background: color-mix(in srgb, var(--hh-text) 6%, var(--background, var(--hh-popover))); animation: q-in .28s var(--q-ease) both; }
+.q-orb { --q-level: 0; position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 32% 28%, #fff6ea 0%, #ffb27a 22%, #e8673c 52%, #7a2a64 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 24px -6px rgba(232,103,60,.55);
+  transform: scale(calc(1 + var(--q-level) * .22)); transition: transform 90ms linear; }
+.q-orb i { position: absolute; inset: -30%; border-radius: 45%; mix-blend-mode: soft-light; opacity: .75;
+  background: conic-gradient(from 0deg, rgba(255,255,255,.0), rgba(255,255,255,.65), rgba(255,255,255,0) 40%, rgba(120,90,255,.55) 70%, rgba(255,255,255,0));
+  animation: q-swirl 7s linear infinite; }
+.q-orb i + i { animation-duration: 11s; animation-direction: reverse; opacity: .5; }
+.q-voice[data-state="listening"] .q-orb, .q-voice[data-state="heard"] .q-orb { animation: q-breathe 3.2s ease-in-out infinite; }
+.q-voice[data-state="speaking"] .q-orb i { animation-duration: 2.4s; }
+.q-voice[data-state="speaking"] .q-orb i + i { animation-duration: 3.6s; }
+@keyframes q-swirl { to { transform: rotate(360deg); } }
+@keyframes q-breathe { 50% { filter: brightness(1.08) saturate(1.1); } }
+.q-voice-text { flex: 1; min-width: 0; }
+.q-voice-state { font-size: 12px; font-weight: var(--weight-medium, 500); letter-spacing: .02em; color: var(--hh-text-dim); }
+.q-voice-said { margin-top: 2px; font-size: 14.5px; line-height: 1.4; color: var(--hh-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.q-voice-end { flex: none; }
+.q-voice-note { margin: 8px 4px 0; color: var(--hh-text-faint); font-size: 11.5px; text-align: center; }
+
 @media (prefers-reduced-motion: reduce) {
-  .q-panel, body, .q-shifted, .q-msg, .q-settings { transition: none !important; animation: none !important; }
+  .q-panel, body, .q-shifted, .q-turn, .q-settings, .q-orb, .q-orb i, .q-voice { transition: none !important; animation: none !important; }
 }
 
 /* A phone: a sheet over what is visible, sliding up; the page is not narrowed */

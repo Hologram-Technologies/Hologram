@@ -52,10 +52,13 @@ Also proved: nothing acts without a signed Prism ID; words from untrusted text n
 
 ## 4. What is LexLean and what is not
 
-LexLean (`qhub/app/src/`): what was asked, every decision, every sentence Q says, the change record that is signed, request parsing and refusal.
+LexLean (`qhub/app/src/`): what was asked, every decision, every sentence Q says and its formatting, money, the conversation's title, the steps shown under each answer, the change record that is signed, request parsing and refusal, and the panel's own words through the view word (`3 page level signed left started` gives the placeholder, level and what is left today, the suggestions, the empty state, the level descriptions and every voice label).
 
-Outside LexLean, and why:
-- `shell/q-hub/q.mjs`: drawing the panel, reading the page's data object, IndexedDB, calling WebCrypto to sign. LexLean has no DOM, storage or keys.
+Q's answers are written in a small markup the panel draws and nothing else: a blank line between paragraphs, `- ` list lines, `**bold**`. The page's facts fill `{n}` slots after the markup is read, as text nodes, so page data can never add formatting.
+
+Outside LexLean, and why (each is an effect a pure function cannot have):
+- `shell/q-hub/q.mjs`: drawing the panel, reading the page's data object, IndexedDB, calling WebCrypto to sign, one ask at a time across tabs (a Web Lock), and reuse: an answer is kept under the BLAKE3 of its request and given again without running the kernel (hologram-compute's KV-dispatch idea; the kernel is a pure function, so this is exact).
+- `shell/q-hub/q-voice.mjs`: microphone, the browser's speech recognition and speech voices, the orb's level.
 - Prism ID (`shell/frame/source/identity/prism-id.mjs`, reused as is): key creation, signing, verification.
 - BLAKE3 and the holo reader (`shell/vendor/prism-code`, reused as is).
 - `qhub/tools/gen_qhub.py`: writes the three modules, because LexLean takes text only as hex. The modules are the model; the script never decides, and its predicted vector answers are checked by the build.
@@ -67,9 +70,20 @@ Outside LexLean, and why:
 - One ask, kernel only, 50 runs on a vault page: median 3.0 ms, 95th percentile 4.2 ms, worst 17.1 ms. First ask after load: 22 ms.
 - A kept change: record, BLAKE3 name recomputed equal, Prism ID signature verifies, an altered copy is refused, key not extractable.
 
+Later on 2026-12-12, after stress tests: 1,000 asks in a row, median 1.9 ms, 99th percentile 3.0 ms. Thirty parallel spends against a $0.42 limit: exactly 15 approved, $0.42 spent. A forged grant (limit edited in storage) reads as Off. Script and "ignore previous instructions" in page data are shown as text and never act. Build: 8 of 8 proved, 29 of 29 vectors.
+
+## 5a. The panel and voice
+
+Like Claude's browser extension: a full-height panel that slides in from the right while the page narrows beside it. While it is open the page's own width rules (`@media` in holohub's CSS) and fixed bars are judged against the width left beside the panel, so the page lays out exactly as it would in a narrower window, nothing scaled. Esc or Ctrl+I closes it; its left edge resizes it; on a phone it is a sheet.
+
+Voice is in the same panel (the microphone in the message box). Q's answer takes milliseconds, so the waits are only hearing the end of a turn (650 ms of quiet in the live transcript) and the first sound (the first sentence is spoken alone). The person can talk over Q and Q stops at once; Q's own words heard back are ignored.
+- Hearing: the browser's speech recognition in its on-device mode only (`processLocally`, Chrome and Edge 139 and later after the browser's own one-time speech pack, which the person approves). The default mode sends audio to a web service, so it is never used: where on-device hearing is missing (Safari, Firefox today, this app's built-in browser), Q says so and does not listen.
+- Speaking: only voices installed on the device (`localService`).
+- Not done: Hologram's own in-tab engines (Silero voice detection, Smart Turn, Moonshine, Kokoro; about 140 MB once, checked by BLAKE3) would make voice work in every browser and sound better; they are not lifted into holohub yet. Voice was not tried end to end here: the built-in browser has neither on-device hearing nor local voices.
+
 ## 6. What the hub needs to take it
 
-Three files (`q.mjs`, `q.css`, the holo), the two shared modules it imports, and one line in `web/hub.mjs` after a model page is drawn:
+Four files (`q.mjs`, `q-voice.mjs`, `q.css`, the holo), the two shared modules it imports, and one line in `web/hub.mjs` after a model page is drawn:
 
 ```js
 document.dispatchEvent(new CustomEvent("hub:page", { detail: { kind: "model", model: m } }));
@@ -79,10 +93,9 @@ Other pages are read from the path until they send the same event.
 
 ## 7. Stubbed or not done
 
-- Running a model records a signed receipt at a fixed test price of $0.02; no inference request is made. The Inference router and Payments wire the real run and price.
+- Running a model records a signed approval at a fixed test price of $0.02; no inference request is made, and Q says so. The Inference router and Payments wire the real run and price.
 - A new vault is a signed record on the device; it is not published through `publishVault` to any storage provider.
 - Raising a level is a click in Q's settings, signed. Requiring the passkey prompt for raising (as Payments does) is not enforced: no passkey is bound in the test identity.
 - Two liveness facts (a question on any page is answered; a deletion at the write level is refused as above it) are tested by vectors, not proved: the prover's search did not find them.
 - The phrase table is small: it understands questions, new vault, run, delete, and "my vaults". Q learning new phrasings as skills (Hologram's `hologram.skill/1`) is not connected.
-- An agent refused at its level is told "you have let me", worded for the person.
 - On a phone, holohub's own page is wider than the screen (476 px in 375); the sheet is sized to the visible screen to work around it.

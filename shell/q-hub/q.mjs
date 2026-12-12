@@ -1,7 +1,8 @@
 // Q on holohub.io: one "Ask Q" panel on every page, for people and for agents.
 //
 // This file is the thin shell around the Q kernel (qhub/, a LexLean model built to a holo). It decides nothing and
-// writes none of Q's words. It does five things the kernel cannot:
+// writes none of Q's words: what was asked, whether Q may do it, what Q says, the conversation's title, the steps
+// shown, the panel's labels, suggestions and level all come from the kernel's words. It does what a kernel cannot:
 //   1. reads the page's own model (the object holohub drew the page from) and the person's own records on this device;
 //   2. turns them into the kernel's request: a line of numbers, a new line, the person's words;
 //   3. puts the kernel's answer on screen, filling its {n} slots with page values as plain text;
@@ -12,10 +13,10 @@
 import { load } from "../vendor/prism-code/src/browser.mjs";
 import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 import { createPrism, signAction, verifyAction } from "../frame/source/identity/prism-id.mjs";
+import { Voice, voiceSupport, installVoice } from "./q-voice.mjs";
 
 const AUDIENCE = "holohub.io";
-const LEVELS = ["Off", "Read", "Write", "Own"];
-const LEVEL_SAY = ["Q answers nothing about your things.", "Q reads and explains. It changes nothing.", "Q drafts changes. You confirm each one.", "Q acts on its own within your limits. Deleting still asks you."];
+const LEVELS = ["Off", "Read", "Write", "Own"]; // only window.q's answer to an agent; the panel shows the kernel's own names
 const PAGES = { home: 0, models: 1, model: 2, storage: 3, vault: 4, compute: 5, other: 6 };
 const INTENT_ACT = { 2: 0, 3: 1, 4: 2 }; // kernel intent -> change record act (vault.new, model.run, vault.delete)
 const RUN_PRICE = 2; // cents, test money: the price row comes from the Inference router's listing once it is wired
@@ -41,11 +42,37 @@ const kernelReady = load(new URL("../../qhub/holohub-q-kernel.holo", import.meta
   kernel = k;
   return k;
 });
+// The kernel is a pure function of its request, so an answer once worked out is kept under the BLAKE3 of the request
+// and given again without running the kernel: hologram-compute's KV-dispatch, for Q. Kept in this tab only.
+const memo = new Map();
+const MEMO_MOST = 512;
 async function dispatch(text) {
   const k = await kernelReady;
   const t0 = performance.now();
-  const out = dec.decode(await k.dispatch(enc.encode(text)));
-  return { out, ms: performance.now() - t0 };
+  const bytes = enc.encode(text);
+  const key = blake3Hex(bytes);
+  let out = memo.get(key);
+  const reused = out !== undefined;
+  if (reused) { memo.delete(key); } else { out = dec.decode(await k.dispatch(bytes)); }
+  memo.set(key, out);
+  if (memo.size > MEMO_MOST) memo.delete(memo.keys().next().value);
+  return { out, ms: performance.now() - t0, reused };
+}
+// The panel's own words for the state it is in, from the kernel's view word.
+async function view(started = false) {
+  const p = page();
+  const s = await prismId();
+  const g = await grantOf("person");
+  const left = Math.max(0, g.limit - (await spentToday()));
+  const { out } = await dispatch(`3 ${p.kind} ${g.level} ${s && g.signed ? 1 : 0} ${left} ${started ? 1 : 0}\n`);
+  const v = { chips: [] };
+  for (const line of out.split("\n")) {
+    const at = line.indexOf(" ");
+    if (at < 0) continue;
+    const k = line.slice(0, at), t = line.slice(at + 1);
+    if (k === "chip") v.chips.push(t); else v[k] = t;
+  }
+  return v;
 }
 
 // ---------------------------------------------------------------- Prism ID: the one way in
@@ -130,7 +157,6 @@ function page() {
   if (!section) return { kind: PAGES.home, slots: [] };
   return { kind: PAGES.other, slots: [] };
 }
-const money = (c) => `$${(c / 100).toFixed(2)}`;
 
 // ---------------------------------------------------------------- one ask, for a person or an agent
 /**
@@ -158,21 +184,21 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   // The kernel takes at most 1,024 bytes in all: the words are cut at 900 bytes of UTF-8, never inside a character.
   let clean = String(words).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ");
   while (enc.encode(clean).length > 900) clean = clean.slice(0, Math.floor(clean.length * 0.9));
-  const { out, ms } = await dispatch(`${line}\n${clean}`);
-  const [head, name, ...rest] = out.split("\n");
+  const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
+  const [head, name, title, steps, ...rest] = out.split("\n");
   const [answer, intent] = head.split(" ").map(Number);
   let kappa = null;
   const slots = [...p.slots];
-  slots[6] = money(amount);
-  slots[7] = money(left);
   if (answer === 2) {
     const subject = intent === 2 ? name : p.id;
-    kappa = await keepChange(INTENT_ACT[intent], subject, intent === 3 ? amount : 0, intent === 3 ? `ran ${p.slots[0]}` : intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`);
-    slots[7] = money(Math.max(0, g.limit - (await spentToday())));
+    kappa = await keepChange(INTENT_ACT[intent], subject, intent === 3 ? amount : 0, intent === 3 ? `approved a run of ${p.slots[0]}` : intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`);
   }
   if (intent === 5) slots[8] = (await myVaults()).join(", ") || "none yet";
-  const text = rest.join("\n").replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "");
-  return { answer, intent, text, ms, kappa, level: g.level, name };
+  // `markup` is the kernel's text with its {n} slots still in it; the panel fills them as plain text after reading
+  // the markup. `text` is the same filled in plainly, for agents.
+  const markup = rest.join("\n");
+  const text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
+  return { answer, intent, title, steps, markup, slots, text, ms, reused, kappa, level: g.level, name };
 }
 
 // ---------------------------------------------------------------- the panel
@@ -182,73 +208,179 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null) el.append(k);
   return el;
 };
-let panel, log, input, levelChip, sendButton, empty, chips, isOpen = false;
 const svg = (d, size = 18) => { const t = document.createElement("template"); t.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
 const ICON = {
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
-  fresh: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  fresh: '<path d="M21 12a9 9 0 1 1-4.2-7.6"/><path d="M8 12h8"/><path d="M12 8v8"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   up: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
-  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  again: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  act: '<path d="m5 5 7 7-7 7"/><path d="m12 5 7 7-7 7"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
 };
-const iconButton = (name, label, onclick) => h("button", { type: "button", class: "q-icon", "aria-label": label, title: label, on: { click: onclick } }, svg(ICON[name]));
-function say(who, text, extra) {
-  empty.hidden = true;
-  const row = h("div", { class: `q-msg q-${who}` }, h("div", { class: "q-text" }, text), extra);
-  log.append(row);
-  requestAnimationFrame(() => row.scrollIntoView({ block: "end", behavior: "smooth" }));
-  return row;
+const iconButton = (name, label, onclick, cls = "q-icon") => h("button", { type: "button", class: cls, "aria-label": label, title: label, on: { click: onclick } }, svg(ICON[name], cls === "q-icon" ? 18 : 15));
+
+// Q's markup, drawn with text nodes only: a blank line between paragraphs, "- " list lines, **bold**. The page's own
+// values fill the {n} slots after the markup is read, so a page's data can never add formatting or markup.
+function inline(line, slots) {
+  const out = [];
+  line.split("**").forEach((part, i) => {
+    const filled = part.replace(/\{(\d)\}/g, (_, n) => slots[n] ?? "");
+    if (filled) out.push(i % 2 ? h("strong", {}, filled) : document.createTextNode(filled));
+  });
+  return out;
 }
-const SUGGEST = { 0: ["What is HoloHub?"], 1: ["Explain this page"], 2: ["Explain this model", "Run it"], 3: ["Make a new vault called research-notes", "What is in my vaults?"], 4: ["Explain this vault", "Delete this vault"], 5: ["Explain this page"], 6: ["Explain this page"] };
+function drawMarkup(markup, slots) {
+  const box = h("div", { class: "q-prose" });
+  for (const block of markup.split("\n\n")) {
+    const lines = block.split("\n");
+    if (lines.every((l) => l.startsWith("- "))) box.append(h("ul", {}, lines.map((l) => h("li", {}, inline(l.slice(2), slots)))));
+    else box.append(h("p", {}, lines.flatMap((l, i) => [i ? h("br") : null, ...inline(l, slots)])));
+  }
+  return box;
+}
+
+let panel, log, input, levelButton, sendButton, empty, chips, titleEl, isOpen = false, started = false, current = null;
+const when = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 45 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+function stamp(t) { const el = h("span", { class: "q-when" }, when(t)); setInterval(() => { el.textContent = when(t); }, 30000); return el; }
+async function copyText(text, button) {
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  button.replaceChildren(svg(ICON.check, 15));
+  setTimeout(() => button.replaceChildren(svg(ICON.copy, 15)), 1200);
+}
+function scrollEnd() { requestAnimationFrame(() => { log.parentElement.scrollTo({ top: log.parentElement.scrollHeight, behavior: "smooth" }); }); }
+
+function youSaid(words) {
+  const t = Date.now();
+  const row = h("div", { class: "q-turn q-you" }, h("div", { class: "q-bubble" }, words),
+    h("div", { class: "q-meta" }, stamp(t),
+      iconButton("edit", "Edit", () => { input.value = words; grow(); input.focus(); }, "q-mini"),
+      iconButton("copy", "Copy", (e) => copyText(words, e.currentTarget), "q-mini")));
+  log.append(row);
+}
+function qSaid(r, words) {
+  const t = Date.now();
+  const steps = h("details", { class: "q-steps" },
+    h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps),
+      h("span", { class: "q-steps-time" }, r.ms < 1 ? "<1 ms" : `${Math.round(r.ms)} ms`), svg(ICON.right, 14)),
+    h("ul", {}, h("li", {}, "Read what is on this page and what is yours on this device"),
+      h("li", {}, r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"),
+      h("li", {}, "Sent nothing off this device")));
+  const prose = drawMarkup(r.markup, r.slots);
+  const actions = h("div", { class: "q-actions" });
+  const tools = h("div", { class: "q-meta q-meta-q" },
+    iconButton("copy", "Copy", (e) => copyText(prose.innerText, e.currentTarget), "q-mini"),
+    iconButton("again", "Ask again", () => send(words), "q-mini"), stamp(t));
+  const row = h("div", { class: "q-turn q-q" }, steps, prose, actions, tools);
+  if (r.answer === 1 || r.answer === 5) {
+    const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = no.disabled = true; await send(words, true); } } }, "Confirm");
+    const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; note("Cancelled. Nothing changed."); } } }, "Cancel");
+    actions.append(yes, no);
+  }
+  if (r.answer === 3) actions.append(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await refresh(); note("You're signed in with a Prism ID made on this device. Its key can't be copied out of this browser. Q is set to **Read**; change it from the level under the message box."); } } }, "Sign in with Prism ID"));
+  if (r.kappa) actions.append(h("button", { type: "button", class: "q-quiet", on: { click: async (e) => { await undo(r.kappa); e.target.disabled = true; note("Undone. The change and its undo are both kept, signed."); await refresh(); } } }, "Undo"));
+  if (!actions.childElementCount) actions.remove();
+  log.append(row);
+}
+function note(markup) { empty.hidden = true; log.append(h("div", { class: "q-turn q-q" }, drawMarkup(markup, []))); scrollEnd(); }
 
 async function send(words, confirm = false) {
   if (!words.trim()) return;
-  if (!confirm) say("you", words);
-  const thinking = h("div", { class: "q-msg q-q q-wait" }, h("span", { class: "q-dot" }), h("span", { class: "q-dot" }), h("span", { class: "q-dot" }));
-  log.append(thinking);
+  empty.hidden = true;
+  if (!confirm) youSaid(words);
   let r;
-  try { r = await ask(words, { confirm }); } catch (error) { thinking.remove(); say("q", `Something went wrong on this device, and nothing changed: ${error?.message ?? error}`); return; }
-  thinking.remove();
-  const foot = h("div", { class: "q-foot" }, svg(ICON.shield, 12), `On this device · ${r.ms < 1 ? "<1" : Math.round(r.ms)} ms · nothing sent`);
-  const row = say("q", r.text, foot);
-  const actions = (...b) => row.insertBefore(h("div", { class: "q-actions" }, ...b), foot);
-  if (r.answer === 1 || r.answer === 5) {
-    const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = no.disabled = true; await send(words, true); } } }, "Confirm");
-    const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; say("q", "Cancelled. Nothing changed."); } } }, "Cancel");
-    actions(yes, no);
-  }
-  if (r.answer === 3) actions(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await drawLevel(); say("q", "You're signed in with a Prism ID made on this device. Its key can't be copied out of this browser. Q is set to Read; change it from the level below."); } } }, "Sign in with Prism ID"));
-  if (r.kappa) actions(h("button", { type: "button", class: "q-quiet", on: { click: async (e) => { await undo(r.kappa); e.target.disabled = true; say("q", "Undone. The change and its undo are both kept, signed."); } } }, "Undo"));
+  try { r = await ask(words, { confirm }); } catch (error) { note(`Something went wrong on this device, and nothing changed: ${error?.message ?? error}`); return; }
+  if (!started) { started = true; titleEl.textContent = r.title; }
+  qSaid(r, words);
+  scrollEnd();
+  await refresh();
+  return r;
 }
 
-async function drawLevel() {
-  const g = await grantOf("person");
-  const s = await prismId();
-  levelChip.replaceChildren(h("span", { class: "q-level-name" }, s ? LEVELS[g.level] : "Not signed in"), s && g.level === 3 ? h("span", { class: "q-level-sub" }, `${money(g.limit)}/day`) : "", svg('<path d="m6 9 6 6 6-6"/>', 14));
+// ---------------------------------------------------------------- voice, inside the same panel
+let voice = null, voiceBar = null;
+async function startVoice() {
+  const v = current ?? (await view(started));
+  const support = await voiceSupport();
+  if (support === "none") { note(v.novoice); return; }
+  if (support === "downloadable") {
+    const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = true; if (await installVoice()) startVoice(); else note(v.novoice); } } }, v.voiceinstallyes);
+    log.append(h("div", { class: "q-turn q-q" }, drawMarkup(v.voiceinstall, []), h("div", { class: "q-actions" }, yes)));
+    empty.hidden = true;
+    scrollEnd();
+    return;
+  }
+  const orb = h("div", { class: "q-orb" }, h("i"), h("i"));
+  const state = h("div", { class: "q-voice-state" }, v.listening);
+  const said = h("div", { class: "q-voice-said" }, v.voicehint);
+  voiceBar = h("div", { class: "q-voice", "data-state": "listening" }, orb,
+    h("div", { class: "q-voice-text" }, state, said),
+    h("button", { type: "button", class: "q-quiet q-voice-end", on: { click: () => voice?.stop() } }, v.voiceend));
+  panel.querySelector(".q-composer").hidden = true;
+  chips.hidden = true;
+  panel.querySelector(".q-dock").append(voiceBar, h("p", { class: "q-voice-note" }, v.voicelocal));
+  voice = new Voice({
+    onLevel: (l) => orb.style.setProperty("--q-level", l.toFixed(3)),
+    onState: (st, detail) => {
+      if (!voiceBar) return;
+      voiceBar.dataset.state = st;
+      if (st === "listening") { state.textContent = v.listening; said.textContent = v.voicehint; }
+      if (st === "heard") { state.textContent = v.listening; said.textContent = detail; }
+      if (st === "speaking") state.textContent = v.speaking;
+      if (st === "ended") endVoice();
+    },
+    onTurn: async (words) => { state.textContent = v.heard; const r = await send(words); return r ? r.text.replace(/\{(\d)\}/g, "") : null; },
+  });
+  try { await voice.start(); } catch { voice.stop("not-allowed"); note(v.novoice); }
+}
+function endVoice() {
+  voice = null;
+  voiceBar?.nextElementSibling?.remove();
+  voiceBar?.remove();
+  voiceBar = null;
+  panel.querySelector(".q-composer").hidden = false;
+  chips.hidden = false;
+}
+
+// Everything the panel says about itself comes from the kernel's view word.
+async function refresh() {
+  const v = await view(started);
+  current = v;
+  input.placeholder = v.placeholder ?? "";
+  empty.querySelector("h2").textContent = v.empty ?? "";
+  empty.querySelector("p").textContent = v.emptytext ?? "";
+  panel.querySelector(".q-private-text").textContent = v.private ?? "";
+  levelButton.replaceChildren(svg(ICON.act, 15), h("span", { class: "q-level-name" }, v.level ?? ""), v.levelsub ? h("span", { class: "q-level-sub" }, v.levelsub) : "");
+  chips.replaceChildren(...(started ? [] : v.chips.map((t) => h("button", { type: "button", on: { click: () => send(t) } }, t))));
 }
 
 let saving = Promise.resolve();
-function settings(view = "levels") {
+function settings(viewName = "levels") {
   const sheet = h("div", { class: "q-settings" });
   (async () => {
     const s = await prismId();
-    if (view === "changes") {
+    if (viewName === "changes") {
       const list = await changes();
       sheet.append(h("h4", {}, "Your changes"), list.length ? h("ul", { class: "q-changes" }, list.slice(0, 30).map((c) => h("li", {}, h("span", {}, `${c.note}${c.undone ? " · undone" : ""}`), h("code", { title: c.kappa }, c.kappa.slice(7, 15))))) : h("p", { class: "q-dim" }, "Nothing yet. Every change Q makes is listed here, signed, and can be undone."));
       return;
     }
-    if (!s) { sheet.append(h("p", { class: "q-dim" }, "Sign in with your Prism ID to choose what Q may do."), h("button", { type: "button", class: "q-primary", on: { click: async () => { await signIn(); sheet.replaceWith(settings()); await drawLevel(); } } }, "Sign in with Prism ID")); return; }
+    if (!s) { sheet.append(h("p", { class: "q-dim" }, "Sign in with your Prism ID to choose what Q may do."), h("button", { type: "button", class: "q-primary", on: { click: async () => { await signIn(); sheet.replaceWith(settings()); await refresh(); } } }, "Sign in with Prism ID")); return; }
+    const v = current ?? (await view(started));
     for (const who of ["person", "agent"]) {
       const g = await grantOf(who);
       const limit = h("input", { type: "number", min: "0", step: "0.01", value: (g.limit / 100).toFixed(2), "aria-label": "Daily limit in dollars" });
       let level = g.level;
       // One save reads both controls, and saves run one after another, so a later choice is never overwritten.
-      const save = () => (saving = saving.then(async () => { await setGrant(who, level, Math.round(Number(limit.value) * 100) || 0); await drawLevel(); }));
+      const save = () => (saving = saving.then(async () => { await setGrant(who, level, Math.round(Number(limit.value) * 100) || 0); await refresh(); }));
       const pick = h("div", { class: "q-seg", role: "radiogroup", "aria-label": who === "person" ? "What Q may do for you" : "What agents may do through Q" },
         LEVELS.slice(1).map((l, i) => h("button", { type: "button", role: "radio", "aria-checked": String(g.level === i + 1), on: { click: async () => { level = i + 1; await save(); sheet.replaceWith(settings()); } } }, l)));
       limit.addEventListener("change", save);
-      sheet.append(h("h4", {}, who === "person" ? "What Q may do for you" : "What agents may do through Q"), pick, h("p", { class: "q-dim" }, LEVEL_SAY[g.level]),
+      sheet.append(h("h4", {}, who === "person" ? "What Q may do for you" : "What agents may do through Q"), pick, h("p", { class: "q-dim" }, v[`levelsay${g.level}`] ?? ""),
         h("label", { class: "q-limit" }, "Spend without asking, per day", limit));
     }
     sheet.append(h("p", { class: "q-dim" }, "Each choice is signed with your Prism ID on this device. A page cannot change it."),
@@ -256,48 +388,50 @@ function settings(view = "levels") {
   })();
   return sheet;
 }
-function showSheet(view) {
+function showSheet(viewName) {
   const open = panel.querySelector(".q-settings");
-  const same = open?.dataset.view === view;
+  const same = open?.dataset.view === viewName;
   open?.remove();
   if (same) return;
-  const sheet = settings(view);
-  sheet.dataset.view = view;
+  const sheet = settings(viewName);
+  sheet.dataset.view = viewName;
   panel.querySelector(".q-head").after(sheet);
 }
 
 function grow() { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 200)}px`; sendButton.disabled = !input.value.trim(); }
-function submit() { const w = input.value; input.value = ""; grow(); send(w); }
+function submit() { const w = input.value; if (!w.trim()) return; input.value = ""; grow(); send(w); }
+function newChat() { log.replaceChildren(empty); empty.hidden = false; started = false; titleEl.textContent = "Q"; panel.querySelector(".q-settings")?.remove(); refresh(); input.focus(); }
 
 function mount() {
   if (document.getElementById("q-panel")) return;
-  input = h("textarea", { rows: "1", placeholder: "How can I help with this page?", "aria-label": "Ask Q" });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } });
+  input = h("textarea", { rows: "1", placeholder: "", "aria-label": "Ask Q", enterkeyhint: "send" });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
   input.addEventListener("input", grow);
   sendButton = h("button", { type: "submit", class: "q-send", "aria-label": "Send", disabled: "" }, svg(ICON.up, 16));
-  levelChip = h("button", { type: "button", class: "q-level", "aria-label": "What Q may do", on: { click: () => showSheet("levels") } });
+  levelButton = h("button", { type: "button", class: "q-level", title: "What Q may do", "aria-label": "What Q may do", on: { click: () => showSheet("levels") } });
   log = h("div", { class: "q-log", "aria-live": "polite" });
-  empty = h("div", { class: "q-empty" }, h("div", { class: "q-mark" }, "Q"), h("h2", {}, "How can I help?"), h("p", {}, "I know what's on this page and what's yours on this device. Ask, or ask me to do something."));
+  empty = h("div", { class: "q-empty" }, h("div", { class: "q-mark" }, "Q"), h("h2", {}), h("p", {}));
   chips = h("div", { class: "q-chips" });
-  const fillChips = () => { chips.replaceChildren(...(SUGGEST[page().kind] ?? []).map((t) => h("button", { type: "button", on: { click: () => send(t) } }, t))); };
+  titleEl = h("span", { class: "q-title" }, "Q");
   panel = h("aside", { id: "q-panel", class: "q-panel", "aria-label": "Ask Q", "aria-hidden": "true", inert: "" }, grip(),
     h("header", { class: "q-head" },
-      h("span", { class: "q-title" }, "Q"),
+      titleEl,
       h("div", { class: "q-head-tools" },
         iconButton("history", "Your changes", () => showSheet("changes")),
-        iconButton("fresh", "New chat", () => { log.replaceChildren(empty); empty.hidden = false; panel.querySelector(".q-settings")?.remove(); input.focus(); }),
+        iconButton("fresh", "New chat", newChat),
         iconButton("more", "What Q may do", () => showSheet("levels")),
         iconButton("close", "Close", () => toggle(false)))),
     h("div", { class: "q-body" }, log),
     h("div", { class: "q-dock" }, chips,
       h("form", { class: "q-composer", on: { submit: (e) => { e.preventDefault(); submit(); } } }, input,
-        h("div", { class: "q-composer-row" }, levelChip, h("span", { class: "q-private" }, svg(ICON.shield, 12), "Private to this device"), sendButton))));
+        h("div", { class: "q-composer-row" }, levelButton, h("span", { class: "q-private" }, h("span", { class: "q-private-text" })),
+          iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), sendButton))));
   log.append(empty);
   document.body.append(panel);
-  fillChips();
-  addEventListener("popstate", fillChips);
-  document.addEventListener("hub:page", fillChips);
-  document.addEventListener("click", () => setTimeout(fillChips, 50));
+  refresh();
+  addEventListener("popstate", () => refresh());
+  document.addEventListener("hub:page", () => refresh());
+  document.addEventListener("click", (e) => { if (!panel.contains(e.target)) setTimeout(refresh, 50); });
   const button = () => {
     const tools = document.querySelector(".top-end");
     if (!tools || document.getElementById("q-open")) return;
@@ -309,7 +443,6 @@ function mount() {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") { e.preventDefault(); toggle(); }
     if (e.key === "Escape" && isOpen && panel.contains(document.activeElement)) toggle(false);
   });
-  drawLevel();
 }
 // On a phone the sheet covers what is visible, even when the page under it is wider than the screen.
 function fitSheet() {
@@ -386,6 +519,7 @@ function grip() {
 try { const w = localStorage.getItem("q.width"); if (/^\d+px$/.test(w ?? "")) document.documentElement.style.setProperty("--q-w", w); } catch {}
 function toggle(open = !isOpen) {
   isOpen = open;
+  if (!open) voice?.stop();
   fitSheet();
   fitRules(open);
   shiftFixed(open);
