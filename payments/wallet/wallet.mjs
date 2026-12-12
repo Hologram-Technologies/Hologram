@@ -164,7 +164,7 @@ async function walletAllows({ cap, mustAsk, price, balance, cost, held = heldInS
   return answer;
 }
 function heldInSessions() { return [...sessions.values()].reduce((s, o) => s + Math.max(0, o.deposit - o.cumulative), 0); }
-function walletAnswer(id) { const held = heldInSessions(); return { type: 'hologram.wallet/1', id, balance: String(balance), spentToday: String(spentToday().total), wallet: { balance: Number(balance), held, available: Number(balance) + held, spentToday: spentToday().total,
+function walletAnswer(id) { const held = heldInSessions(); return { type: 'hologram.wallet/1', id, balance: String(balance), spentToday: String(spentToday().total), wallet: { currency: 'USD', asset: 'USDC', decimals: 6, balance: Number(balance), held, available: Number(balance) + held, spentToday: spentToday().total,
   limits: { per_payment: Math.round(limits.perPayment * 1e6), per_day: Math.round(limits.perDay * 1e6), ask_above: Math.round(limits.askAbove * 1e6) } } }; }
 // verified: the provider's Prism ID signature over this receipt, naming this request and the κ of the reply, checked in
 // this frame when it arrived. A platform fee has a transaction but no provider receipt, so it is never "verified".
