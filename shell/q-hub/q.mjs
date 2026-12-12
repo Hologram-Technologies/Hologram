@@ -189,7 +189,8 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const line = [1, p.kind, g.level, s && g.signed ? 1 : 0, as === "agent" ? 1 : 0, confirm ? 1 : 0, amount, left, untrusted ? 1 : 0].join(" ");
   // The kernel takes at most 1,024 bytes in all: the words are cut at 900 bytes of UTF-8, never inside a character.
   let clean = "", bytes = 0;
-  for (const ch of String(words).slice(0, 1800)) {
+  // Lower case in every script (the kernel lowers only A to Z), composed the one way, so its words in twelve languages match.
+  for (const ch of String(words).slice(0, 1800).normalize("NFC").toLowerCase()) {
     const c = ch.codePointAt(0), n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
     if (bytes + n > 900) break;
     clean += (c <= 0x1f && c !== 0x0a) || c === 0x7f ? " " : ch; bytes += n;

@@ -31,7 +31,7 @@ What to take: Cloudflare's split (reads free, every write a proposal the person 
 **One kernel, one shell.** `qhub/` is a Prism project. Its LexLean model decides everything Q does; `shell/q-hub/` is the thin panel around it.
 
 1. The person types words. The shell sends the kernel one line of numbers (page kind, signed level, whether the Prism ID signed it, person or agent, the person's yes, price, limit left, untrusted words) and the words.
-2. The kernel reads what they asked from the words (no AI model; a table of phrases in the model), judges it, and answers with a verdict and the exact sentence Q says. Page values (the model's name, licence, downloads) fill `{n}` slots as plain text.
+2. The kernel reads what they asked from the words (no AI model; a table of phrases in the model, in English, Spanish, French, German, Portuguese, Italian, Russian, Chinese, Japanese, Korean, Hindi and Arabic; the panel lowercases the words in every script first, and Q still answers in English), judges it, and answers with a verdict and the exact sentence Q says. Page values (the model's name, licence, downloads) fill `{n}` slots as plain text.
 3. When the verdict is "done", the kernel also writes the change record (`hologram.q-change/1`), the shell names it by the BLAKE3 of its bytes, signs it with the person's Prism ID and lists it under "Your changes". Undo is a new signed record naming the old one; nothing is erased.
 
 **Three levels**, held by a grant the person signs with their Prism ID. An unsigned or altered grant counts as Off; nothing on the page can raise it.

@@ -227,20 +227,67 @@ def byte_table(name, table):
 
 # Intent: the first rule whose words all appear, case ignored. Each rule is a list of alternatives that must each
 # have one hit. Order matters: deleting is checked before making, your own things before running.
+# Words in English, Spanish, French, German, Portuguese, Italian, Russian, Chinese, Japanese, Korean, Hindi and Arabic.
+# The panel lowercases the words (every script, not only ASCII) before they reach the kernel, so these are lower case.
+# Matching is by bytes of UTF-8, so a word is found inside a longer one ("borra" in "bórralo" is not, "elimina" in
+# "eliminar" is); words that are parts of common unrelated words were left out.
+W_DELETE = ["delete", "remove", "destroy", "elimina", "borra", "supprim", "efface", "lösch", "exclu", "apag", "cancella",
+          "удали", "удалить", "删除", "刪除", "削除", "삭제", "हटा", "मिटा", "احذف", "حذف"]
+W_VAULT = ["vault", "bucket", "storage", "bóveda", "boveda", "almacenamiento", "coffre", "stockage", "tresor", "speicher",
+         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن"]
+W_THIS = ["this", "este", "esta", "esto", "cette", "cet ", "ce ", "dies", "questo", "questa", "это", "этот", "эту", "这", "這",
+        "これ", "この", "이것", "이 ", "यह", "इस", "هذا", "هذه"]
+W_NEW = ["new", "create", "make", "draft", "add", "set up", "open a", "nuev", "crea", "nouve", "crée", "neu", "erstell",
+       "novo", "nova", "cria", "nuov", "нов", "созда", "新", "作成", "作って", "새", "만들", "नया", "बना", "جديد", "أنشئ", "انشئ"]
+W_MINE = ["my vault", "my bucket", "my storage", "what do i have", "mi bóveda", "mis bóvedas", "qué tengo", "que tengo",
+        "mon coffre", "mes coffres", "qu'est-ce que j'ai", "mein tresor", "meine tresore", "was habe ich", "meu cofre",
+        "meus cofres", "o que eu tenho", "mio caveau", "cosa ho", "мои хранилищ", "моё хранилищ", "мое хранилищ",
+        "что у меня", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني"]
+W_RUN = ["run", "try it", "try this", "use it", "use this", "start a job", "ejecut", "ejecút", "pruéba", "prueba", "lancer", "lance-le",
+       "exécute", "essaie", "starte", "ausführ", "probier", "executa", "experimenta", "esegui", "prova", "запусти",
+       "попробуй", "运行", "運行", "试", "試", "実行", "실행", "돌려", "चलाओ", "चलाएं", "شغّل", "شغل", "جرّب", "جرب"]
+W_EXPLAIN = ["explain", "what", "tell me", "about", "summar", "describe", "how", "?", "explica", "qué es", "que es",
+           "cuéntame", "describ", "explique", "qu'est-ce", "c'est quoi", "décri", "erklär", "was ist", "beschreib",
+           "o que é", "descrev", "spiega", "cos'è", "cosa è", "descrivi", "объясни", "что это", "что такое", "расскажи",
+           "опиши", "解释", "解釋", "是什么", "是什麼", "介绍", "介紹", "説明", "とは", "何", "설명", "뭐", "무엇", "समझा",
+           "क्या है", "बताओ", "बताइए", "اشرح", "ما هو", "ما هي", "？", "¿", "؟"]
 RULES = [
-    (4, [["delete", "remove", "destroy"], ["vault", "bucket", "this"]]),
-    (2, [["vault", "bucket", "storage"], ["new", "create", "make", "draft", "add", "set up", "open a"]]),
-    (5, [["my vault", "my bucket", "my storage", "what do i have"]]),
-    (3, [["run", "try it", "try this", "use it", "use this", "start a job"]]),
-    (1, [["explain", "what", "tell me", "about", "summar", "describe", "how", "?"]]),
+    (4, [W_DELETE, W_VAULT + W_THIS]),
+    (2, [W_VAULT, W_NEW]),
+    (5, [W_MINE]),
+    (3, [W_RUN]),
+    (1, [W_EXPLAIN]),
 ]
 
 
-def any_of(words):
-    return fold("||", [f"(qHas s start {hx(w)})" for w in words])
+# One pass, not one per word: the groups of words, each with a weight; a hit adds the weight to a tally, and a group
+# was seen when its place in the tally is not zero. At most 900 bytes of words and a few words per first byte keep each
+# place far below 65536.
+GROUPS = []          # list of word lists, in the order first met in RULES
+for _, groups in RULES:
+    for g in groups:
+        if not any(g is x for x in GROUPS):
+            GROUPS.append(g)
+GROUP_OF = lambda g: next(k for k, x in enumerate(GROUPS) if x is g)
+WEIGHT = lambda k: 65536 ** k
+BY_FIRST = {}
+for k, g in enumerate(GROUPS):
+    for w in g:
+        b = w.encode("utf-8")
+        BY_FIRST.setdefault(b[0], []).append((b, k))
+
+
+def seen(k):
+    return f"(0 <? (prim remainder (prim quotient m {WEIGHT(k)} 0 : Nat) 65536 0 : Nat))"
+
+
+def any_of(g):
+    return seen(GROUP_OF(g))
 
 
 INTENT_BODY = chain([(fold("&&", [any_of(g) for g in groups]), str(i)) for i, groups in RULES], "0")
+HITS_BODY = chain([(f"(c =? {first})", fold("+", [f"(if (qMatchAt s i {hx(b)} 0 {len(b)}) then {WEIGHT(k)} else 0)" for b, k in words]))
+                   for first, words in sorted(BY_FIRST.items())], "0")
 
 FOUND = lambda needle: f"(qFindFrom s start {hx(needle)} (Foundation.Bytes::byteLength s))"
 VNAME_BODY = (f"(match {FOUND('called ')} | Option.some i => (qOrDefault (qNameRun s i 0 41)) | Option.none => "
@@ -431,7 +478,23 @@ definition{
 }
 
 """ % hx("new-vault")
-APP += f"definition{{\n  name: qIntentOf,\n  parameters: [s : Bytes, start : Nat],\n  result: Nat,\n  body: {INTENT_BODY}\n}}\n\n"
+APP += f"definition{{\n  name: qHitsAt,\n  parameters: [s : Bytes, i : Nat, c : Nat],\n  result: Nat,\n  body: {HITS_BODY}\n}}\n\n"
+APP += """definition{
+  name: qTally,
+  parameters: [s : Bytes, i : Nat, fuel : Nat, m : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => m
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => m
+      | Option.some c => (qTally s (i + 1) rest (m + (qHitsAt s i (lowerOf c)))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+"""
+APP += f"definition{{\n  name: qIntentOfTally,\n  parameters: [m : Nat],\n  result: Nat,\n  body: {INTENT_BODY}\n}}\n\n"
+APP += "definition{\n  name: qIntentOf,\n  parameters: [s : Bytes, start : Nat],\n  result: Nat,\n  body: (qIntentOfTally (qTally s start (Foundation.Bytes::byteLength s) 0)),\n  axioms: [Quot.sound, propext]\n}\n\n"
 APP += f"definition{{\n  name: qVaultName,\n  parameters: [s : Bytes, start : Nat],\n  result: Bytes,\n  body: {VNAME_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += """definition{
   name: qCents,
@@ -461,10 +524,26 @@ APP += """definition{
 }
 
 definition{
+  name: qAskWith,
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, v : Nat, n : Bytes],
+  result: Bytes,
+  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (digitByte i) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle i) 0x0a : Bytes) (prim append (qSteps v) 0x0a : Bytes) : Bytes) (qSay v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qAskI,
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat],
+  result: Bytes,
+  body: (qAskWith s ns start i (QHub::qJudge (qRequestOf i ns)) (qVaultName s start)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: qAsk,
   parameters: [s : Bytes, ns : (List Nat), start : Nat],
   result: Bytes,
-  body: (prim append (prim append (prim append (prim append (digitByte (QHub::qJudge (qRequestOf (qIntentOf s start) ns))) 0x20 : Bytes) (digitByte (qIntentOf s start)) : Bytes) (prim append 0x0a (prim append (qVaultName s start) 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle (qIntentOf s start)) 0x0a : Bytes) (prim append (qSteps (QHub::qJudge (qRequestOf (qIntentOf s start) ns))) 0x0a : Bytes) : Bytes) (qSay (QHub::qJudge (qRequestOf (qIntentOf s start) ns)) (qIntentOf s start) (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) (qVaultName s start)) : Bytes) : Bytes),
+  body: (qAskI s ns start (qIntentOf s start)),
   axioms: [Quot.sound, propext]
 }
 
@@ -561,6 +640,16 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((3, 1, 1, 0, 0, 0, 0, 0), "what is in my vaults"),
     ((4, 1, 1, 1, 0, 0, 0, 0), "delete this vault"),
     ((2, 3, 1, 0, 0, 2, 7, 0), "run it"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "объясни эту модель"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "这是什么模型？"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "¿qué es este modelo?"),
+    ((2, 3, 1, 0, 0, 2, 500, 0), "ejecútalo"),
+    ((2, 3, 1, 0, 0, 2, 500, 0), "このモデルを実行して"),
+    ((3, 2, 1, 0, 0, 0, 0, 0), "crée un nouveau coffre"),
+    ((4, 3, 1, 0, 1, 0, 0, 0), "lösche diesen tresor"),
+    ((3, 1, 1, 0, 0, 0, 0, 0), "मेरे वॉल्ट दिखाओ"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "اشرح هذا النموذج"),
+    ((2, 3, 1, 0, 0, 2, 500, 0), "이 모델 실행해 줘"),
 ]
 vectors = []
 for nums, words in ASKS:
