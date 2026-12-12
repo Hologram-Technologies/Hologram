@@ -285,7 +285,7 @@ definition{
   name: breaks_nothing_acts_on_terms_the_person_did_not_sign,
   parameters: [r : Terms::Check],
   result: Bool,
-  body: (((Terms::tInRange r) && ((project r termsSigned) =? 0)) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+  body: ((((Terms::tInRange r) && ((project r saved) =? 1)) && ((project r termsSigned) =? 0)) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
 }
 
 theorem{
@@ -322,6 +322,52 @@ theorem{
       Terms::tKindQRead,
       Terms::tKindStore,
       breaks_nothing_acts_on_terms_the_person_did_not_sign
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((((Terms::tInRange r) && (0 <? (project r basis))) && ((((((project r allowKeep) =? 0) && ((project r allowLog) =? 0)) && ((project r allowTrain) =? 0)) && ((project r allowShare) =? 0)) && ((project r allowTrack) =? 0))) && ((((((project r trains) =? 1) || ((project r keeps) =? 1)) || ((project r logs) =? 1)) || ((project r shares) =? 1)) || ((project r tracks) =? 1))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked
     ]
   },
   axioms: [Quot.sound, propext]
@@ -423,7 +469,7 @@ definition{
   name: breaks_a_check_that_cannot_be_read_never_goes,
   parameters: [r : Terms::Check],
   result: Bool,
-  body: ((((((((((((((((((((5 <=? (project r kind)) || (3 <=? (project r basis))) || (2 <=? (project r withdrawn))) || (2 <=? (project r termsSigned))) || (2 <=? (project r valid))) || (2 <=? (project r keeps))) || (2 <=? (project r logs))) || (2 <=? (project r trains))) || (2 <=? (project r shares))) || (2 <=? (project r tracks))) || (2 <=? (project r copy))) || (2 <=? (project r allowKeep))) || (2 <=? (project r allowLog))) || (2 <=? (project r allowTrain))) || (2 <=? (project r allowShare))) || (2 <=? (project r allowTrack))) || (2 <=? (project r wantCopy))) || (2 <=? (project r acceptPublished))) || (2 <=? (project r allowUnstated))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+  body: (((((((((((((((((((((5 <=? (project r kind)) || (3 <=? (project r basis))) || (2 <=? (project r withdrawn))) || (2 <=? (project r termsSigned))) || (2 <=? (project r valid))) || (2 <=? (project r keeps))) || (2 <=? (project r logs))) || (2 <=? (project r trains))) || (2 <=? (project r shares))) || (2 <=? (project r tracks))) || (2 <=? (project r copy))) || (2 <=? (project r allowKeep))) || (2 <=? (project r allowLog))) || (2 <=? (project r allowTrain))) || (2 <=? (project r allowShare))) || (2 <=? (project r allowTrack))) || (2 <=? (project r wantCopy))) || (2 <=? (project r acceptPublished))) || (2 <=? (project r allowUnstated))) || (2 <=? (project r saved))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
 }
 
 theorem{
@@ -469,7 +515,7 @@ definition{
   name: breaks_a_party_that_agreed_to_exactly_these_terms_is_never_refused,
   parameters: [r : Terms::Check],
   result: Bool,
-  body: (((Terms::tInRange r) && (((((((((((((((project r withdrawn) =? 0) && ((project r termsSigned) =? 1)) && (0 <? (project r basis))) && ((project r valid) =? 1)) && ((project r agreed) <=? (project r current))) && ((project r current) <=? (project r agreed))) && ((project r version) <=? (project r agreedVersion))) && (((project r basis) =? 2) || ((project r acceptPublished) =? 1))) && (((project r trains) =? 0) || ((project r allowTrain) =? 1))) && (((project r keeps) =? 0) || ((project r allowKeep) =? 1))) && (((project r logs) =? 0) || ((project r allowLog) =? 1))) && (((project r shares) =? 0) || ((project r allowShare) =? 1))) && (((project r tracks) =? 0) || ((project r allowTrack) =? 1))) && (((project r wantCopy) =? 0) || ((project r copy) =? 1)))) && (0 <? (Terms::tJudge r)))
+  body: (((Terms::tInRange r) && ((((((((((((((((project r saved) =? 1) && ((project r withdrawn) =? 0)) && ((project r termsSigned) =? 1)) && (0 <? (project r basis))) && ((project r valid) =? 1)) && ((project r agreed) <=? (project r current))) && ((project r current) <=? (project r agreed))) && ((project r version) <=? (project r agreedVersion))) && (((project r basis) =? 2) || ((project r acceptPublished) =? 1))) && (((project r trains) =? 0) || ((project r allowTrain) =? 1))) && (((project r keeps) =? 0) || ((project r allowKeep) =? 1))) && (((project r logs) =? 0) || ((project r allowLog) =? 1))) && (((project r shares) =? 0) || ((project r allowShare) =? 1))) && (((project r tracks) =? 0) || ((project r allowTrack) =? 1))) && (((project r wantCopy) =? 0) || ((project r copy) =? 1)))) && (0 <? (Terms::tJudge r)))
 }
 
 theorem{

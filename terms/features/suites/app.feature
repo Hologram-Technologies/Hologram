@@ -18,7 +18,7 @@ Feature: app
   @TERMS-03 @build
   Scenario: Withdrawn or unsigned terms stop every action
     Given the model in app/src/Terms.lex.tex
-    When prism-code check has Lean's kernel prove TermsProofs.withdrawn_terms_stop_every_action, TermsProofs.nothing_acts_on_terms_the_person_did_not_sign
+    When prism-code check has Lean's kernel prove TermsProofs.withdrawn_terms_stop_every_action, TermsProofs.nothing_acts_on_terms_the_person_did_not_sign, TermsProofs.under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked
     Then withdrawn or unsigned terms stop every action
 
   @TERMS-04 @build

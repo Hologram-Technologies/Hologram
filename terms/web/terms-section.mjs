@@ -1,10 +1,12 @@
 // "Your terms" in the holohub Dashboard: the person's choices, who agreed, and change or withdraw.
 // Every word on it is the terms app's (mode 5); every "can act for you" is the same check every request runs.
 // The host gives the parties it knows (provider rows, storage providers, sellers, Q), each { name, kind, terms, reagree? }.
-import { ask, current, setTerms, withdraw, check, agreements, CHOICES, DEFAULTS } from "./terms.mjs";
+import { english, setWords, fill, current, setTerms, withdraw, check, agreements, signed, CHOICES, DEFAULTS } from "./terms.mjs";
+export { signed };
+export { useIdentity, accountsIdentity, useVault } from "./terms.mjs";
 
-let words = null;
-const say = async () => (words ??= Object.fromEntries((await ask("5")).split("\n").filter(Boolean).map((l) => { const i = l.indexOf(" "); return [l.slice(0, i), l.slice(i + 1)]; })));
+// The screen's words: the English record, through the host's translator when it gives one.
+const say = async (tr) => Object.fromEntries(Object.entries(await english()).map(([k, t]) => [k, tr ? String(tr.say(t) ?? t) : t]));
 
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -73,25 +75,28 @@ const date = (s) => (s ? new Date(s * 1000).toLocaleDateString(undefined, { day:
 // is safe to call again: the unsaved choices and the last note live here, not in the element.
 let draft = null;
 let note = "";
-export async function mount(el, { parties, partiesUrl, heading = !el.classList?.contains("d-terms") } = {}) {
-  const w = await say();
+export async function mount(el, { parties, partiesUrl, words: tr, heading = !el.classList?.contains("d-terms") } = {}) {
+  if (tr) setWords(tr);
+  const w = await say(tr);
   if (!parties) parties = partiesUrl ? await fetch(partiesUrl).then((r) => (r.ok ? r.json() : []), () => []) : [];
   async function draw() {
     const t = await current();
     if (!draft) draft = { ...(t.set ? t.choices : DEFAULTS) };
     const changed = !t.set || CHOICES.some((c) => draft[c] !== t.choices[c]);
-    const status = t.withdrawn ? w.withdrawn : changed ? (t.set ? w.unsaved : w.defaults) : w.saved.replace("{0}", String(t.version));
+    const status = t.withdrawn ? w.withdrawn : changed ? (t.set ? w.unsaved : w.defaults) : fill(w.saved, { version: t.version });
     const rows = CHOICES.map((c) => h("div", { class: "d-row" },
       h("div", { class: "d-name t-name" }, more(w[`choice.${c}`], w[`hint.${c}`], w.more)),
       h("span"),
       h("label", { class: "t-sw" }, h("b", {}, draft[c] ? w.yes : w.no),
         h("input", { type: "checkbox", role: "switch", "aria-label": w[`choice.${c}`], checked: Boolean(draft[c]), disabled: t.withdrawn, on: { change: (e) => { draft[c] = e.target.checked ? 1 : 0; draw(); } } }))));
-    const busy = (fn) => async (e) => { e.target.disabled = true; try { await fn(); } catch (err) { note = String(err?.message ?? err); } await draw(); };
+    // After a save or withdraw, the host hears the new signed body (event "hologram:terms") and can pass it on.
+    const told = async () => el.dispatchEvent(new CustomEvent("hologram:terms", { bubbles: true, detail: await signed() }));
+    const busy = (fn, tell = false) => async (e) => { e.target.disabled = true; try { await fn(); if (tell) await told(); } catch (err) { note = String(err?.message ?? err); } await draw(); };
     const acts = h("div", { class: "t-acts" },
       t.withdrawn
-        ? h("button", { class: "d-btn primary", type: "button", on: { click: busy(async () => { await setTerms(draft); note = ""; }) } }, w.restore)
-        : h("button", { class: "d-btn primary", type: "button", disabled: !changed, on: { click: busy(async () => { await setTerms(draft); note = ""; }) } }, w.save),
-      t.set && !t.withdrawn ? h("button", { class: "d-btn", type: "button", on: { click: busy(async () => { await withdraw(); }) } }, w.withdraw) : null,
+        ? h("button", { class: "d-btn primary", type: "button", on: { click: busy(async () => { await setTerms(draft); note = ""; }, true) } }, w.restore)
+        : h("button", { class: "d-btn primary", type: "button", disabled: !changed, on: { click: busy(async () => { await setTerms(draft); note = ""; }, true) } }, w.save),
+      t.set && !t.withdrawn ? h("button", { class: "d-btn", type: "button", on: { click: busy(async () => { await withdraw(); }, true) } }, w.withdraw) : null,
       h("span", { class: "d-note", role: "status", style: "margin:0" }, note || status));
 
     const lines = [];
@@ -108,14 +113,14 @@ export async function mount(el, { parties, partiesUrl, heading = !el.classList?.
         h("td", { class: "t-wrap" }, h("span", { class: "t-status" }, h("span", { class: `d-dot ${r.unstated ? "" : r.go ? "ok" : "warn"}` }), more(r.unstated ? w["now.unstated"] : r.go ? w["now.ok"] : w["now.no"], r.reason.replace(/\s+[^.]+\.$/, ""), w.more)),
           older ? h("div", { style: "margin-top:10px" }, h("button", { class: "d-btn small", type: "button", on: { click: busy(async () => { await p.reagree(); }) } }, w.ask)) : null)));
     }
-    el.replaceChildren(
+    el.replaceChildren(...[
       h("style", {}, STYLE),
       heading ? h("div", { class: "d-head" }, h("div", {}, h("h1", {}, w.title), h("p", { class: "d-sub" }, w.sub)), h("div", { class: "d-tools" })) : null,
       h("section", { class: "d-panel t-panel" }, h("div", { class: "t-head" }, more(h("h2", {}, w.group), w.intro, w.more)), ...rows, acts),
       h("section", { class: "d-panel t-panel" }, h("div", { class: "t-head" }, more(h("h2", {}, w.agreed), w["agreed.sub"], w.more)),
         parties.length ? h("table", { class: "d-table" }, h("thead", {}, h("tr", {}, h("th", {}, w["col.party"]), h("th", {}, w["col.how"]), h("th", { class: "r" }, w["col.when"]), h("th", {}, w["col.now"]))), h("tbody", {}, lines))
           : h("p", { class: "d-note" }, w.empty)),
-      h("p", { class: "d-source" }, h("span", { class: "d-dot ok" }), " ", w.source));
+      h("p", { class: "d-source" }, h("span", { class: "d-dot ok" }), " ", w.source)].filter(Boolean));
   }
   await draw();
   return { refresh: async () => { draft = null; await draw(); } };

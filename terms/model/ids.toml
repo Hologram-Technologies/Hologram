@@ -51,7 +51,7 @@ id = "TERMS-03"
 level = "build"
 suite = "app"
 statement = "Withdrawn or unsigned terms stop every action"
-theorems = ["TermsProofs.withdrawn_terms_stop_every_action", "TermsProofs.nothing_acts_on_terms_the_person_did_not_sign"]
+theorems = ["TermsProofs.withdrawn_terms_stop_every_action", "TermsProofs.nothing_acts_on_terms_the_person_did_not_sign", "TermsProofs.under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked"]
 
 [[id]]
 id = "TERMS-04"
