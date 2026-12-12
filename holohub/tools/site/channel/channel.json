@@ -1,0 +1,13 @@
+{
+  "keys": [
+    "6f89b35233e741d6dfcc8b2c6bc27e8946f786002511a0df19bdd368453bf67e",
+    "e623c35c3f903d012e3a4ac89432a1f97ceab01ab1f11afd760c742759105c7b",
+    "c95ffdb289c5888969c3ef347e16e7b5c89c4747d876398fb0e3e494d2c2ebb3"
+  ],
+  "need": 1,
+  "mirrors": [
+    "https://hologram-technologies.github.io/hub/"
+  ],
+  "gateways": [],
+  "channel": "bafyr4iecmcivzsk6knbjrkwohzbw42asxlxetlkmwt5r76fxnwrtpsezpu"
+}
