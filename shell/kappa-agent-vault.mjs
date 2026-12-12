@@ -122,14 +122,14 @@ export async function checkVault(Prism, tips, read, { logs = [] } = {}) {
  * found ({ announce(vault, cid), tips(vault) }): any channel, trusted for nothing. publish creates a vault on its first
  * call and adds a version on every later one; nothing waits on a person, and one vault's publishes run one at a time.
  */
-export function agentVaults({ Prism, session, targets, read, board, need = targets?.length ?? 1, now = () => Date.now() }) {
+export function agentVaults({ Prism, session, targets, read, board, need = targets?.length ?? 1, now = () => Date.now(), terms = null }) {
   if (!session?.prism || !session?.device) refuse("agent.session", "an agent signs with a Prism ID session");
   if (typeof read !== "function" || typeof board?.announce !== "function" || typeof board?.tips !== "function") refuse("agent.board", "an agent needs to read blocks and to tell where its heads are");
   const mine = new Map(), queue = new Map();
   const one = (id, fn) => { const p = (queue.get(id) ?? Promise.resolve()).then(fn, fn); queue.set(id, p.catch(() => {})); return p; };
   return {
     prism: session.prism,
-    publish(name, files, { isPrivate = false } = {}) {
+    publish(name, files, { isPrivate = false, receipts = null } = {}) {
       const id = `${namespaceOf(session.prism)}/${name}`;
       return one(id, async () => {
         const seen = await checkVault(Prism, [...(await board.tips(id)), ...(mine.has(id) ? [mine.get(id)] : [])], read, { logs: [session.log] });
@@ -138,14 +138,14 @@ export function agentVaults({ Prism, session, targets, read, board, need = targe
         let made = null;
         const submit = async ({ head, envelope }) => {
           const rec = headRecord({ head, envelope, records: [...session.log.values()], prev: prior?.cid ?? null });
-          const rows = await place(rec.blocks, targets, {});
+          const rows = await place(rec.blocks, targets, { terms, request: head.version, receipts });
           if (rows.every((r) => r.failed.length)) return null;
           const check = await checkVault(Prism, [rec.cid], read, { logs: [session.log] });
           if (check.current?.cid !== rec.cid) { submit.reason = check.refused[0]?.reason ?? "the head is not current"; return null; }
           made = rec; return true;
         };
         try {
-          const r = await publishVault({ name, files, prism: session.prism, targets, submit, isPrivate, need, log,
+          const r = await publishVault({ name, files, prism: session.prism, targets, submit, isPrivate, need, log, terms, receipts,
             sign: (action, payload) => Prism.signAction(session, action, payload, { now: now(), audience: VAULT_AUDIENCE }),
             seal: isPrivate ? (v) => Prism.sealPrivate(session, v) : null,
             after: prior ? { version: prior.head.version, seq: prior.head.seq } : null });
