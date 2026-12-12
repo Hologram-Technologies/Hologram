@@ -1,0 +1,167 @@
+\begin{lexlean}{Text}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: empty, parameters: [], result: Bytes, body: (prim utf8_encode "" : Bytes)}
+
+definition{name: cat, parameters: [a : Bytes, b : Bytes], result: Bytes, body: (prim append a b : Bytes)}
+
+definition{name: cat3, parameters: [a : Bytes, b : Bytes, c : Bytes], result: Bytes, body: (prim append a (prim append b c : Bytes) : Bytes)}
+
+definition{name: len, parameters: [s : Bytes], result: Nat, body: (prim length s : Nat)}
+
+definition{name: at, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: cut, parameters: [s : Bytes, start : Nat, count : Nat], result: Bytes, body: (match (prim slice s start (if ((start + count) <=? (len s)) then count else (prim subtract (len s) start : Nat)) : (Option Bytes)) | Option.none => (empty) | Option.some b => b)}
+
+definition{name: from, parameters: [s : Bytes, start : Nat], result: Bytes, body: (cut s start (prim subtract (len s) start : Nat))}
+
+definition{name: same, parameters: [a : Bytes, b : Bytes], result: Bool, body: (prim equal a b : Bool)}
+
+definition{name: isEmpty, parameters: [s : Bytes], result: Bool, body: ((len s) =? 0)}
+
+definition{
+  name: findByte,
+  parameters: [s : Bytes, b : Nat, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => (len s)
+    | Nat.succ more => (if ((len s) <=? i) then (len s) else (if ((at s i) =? b) then i else (findByte s b (i + 1) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: indexOfByte, parameters: [s : Bytes, b : Nat, i : Nat], result: Nat, body: (findByte s b i ((len s) + 1))}
+
+definition{
+  name: findText,
+  parameters: [s : Bytes, p : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => (len s)
+    | Nat.succ more => (if ((len s) <? (i + (len p))) then (len s) else (if (same (cut s i (len p)) p) then i else (findText s p (indexOfByte s (at p 0) (i + 1)) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: indexOfText, parameters: [s : Bytes, p : Bytes, i : Nat], result: Nat, body: (findText s p (indexOfByte s (at p 0) i) ((len s) + 1))}
+
+definition{name: contains, parameters: [s : Bytes, p : Bytes], result: Bool, body: ((indexOfText s p 0) <? (len s))}
+
+definition{name: upTo, parameters: [s : Bytes, b : Nat, i : Nat], result: Bytes, body: (cut s i (prim subtract (indexOfByte s b i) i : Nat))}
+
+definition{name: afterByte, parameters: [s : Bytes, b : Nat, i : Nat], result: Nat, body: ((indexOfByte s b i) + 1)}
+
+definition{
+  name: skipFields,
+  parameters: [s : Bytes, b : Nat, i : Nat, k : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => (len s)
+    | Nat.succ more => (if (k =? 0) then i else (skipFields s b (afterByte s b i) (prim subtract k 1 : Nat) more))),
+  recursive_argument: fuel
+}
+
+definition{name: field, parameters: [s : Bytes, b : Nat, k : Nat], result: Bytes, body: (upTo s b (skipFields s b 0 k (k + 1)))}
+
+definition{name: digitText, parameters: [d : Nat], result: Bytes, body: (cut (prim utf8_encode "0123456789" : Bytes) (prim remainder d 10 0 : Nat) 1)}
+
+definition{
+  name: digitsOf,
+  parameters: [n : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (empty)
+    | Nat.succ more => (if (n <? 10) then (digitText n) else (cat (digitsOf (prim quotient n 10 0 : Nat) more) (digitText n)))),
+  recursive_argument: fuel
+}
+
+definition{name: number, parameters: [n : Nat], result: Bytes, body: (digitsOf n 40)}
+
+definition{name: pad2, parameters: [n : Nat], result: Bytes, body: (if (n <? 10) then (cat (prim utf8_encode "0" : Bytes) (number n)) else (number n))}
+
+definition{name: pad3, parameters: [n : Nat], result: Bytes, body: (if (n <? 100) then (cat (prim utf8_encode "0" : Bytes) (pad2 n)) else (number n))}
+
+definition{
+  name: grouped,
+  parameters: [n : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (empty)
+    | Nat.succ more => (if (n <? 1000) then (number n) else (cat3 (grouped (prim quotient n 1000 0 : Nat) more) (prim utf8_encode "," : Bytes) (pad3 (prim remainder n 1000 0 : Nat))))),
+  recursive_argument: fuel
+}
+
+definition{name: withCommas, parameters: [n : Nat], result: Bytes, body: (grouped n 14)}
+
+definition{name: isDigit, parameters: [c : Nat], result: Bool, body: ((47 <? c) && (c <? 58))}
+
+definition{
+  name: readDigits,
+  parameters: [s : Bytes, i : Nat, acc : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => acc
+    | Nat.succ more => (if (isDigit (at s i)) then (readDigits s (i + 1) ((prim multiply acc 10 : Nat) + (prim subtract (at s i) 48 : Nat)) more) else acc)),
+  recursive_argument: fuel
+}
+
+definition{name: natOf, parameters: [s : Bytes], result: Nat, body: (readDigits s 0 0 ((len s) + 1))}
+
+definition{
+  name: countDigits,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ more => (if (isDigit (at s i)) then ((countDigits s (i + 1) more) + 1) else 0)),
+  recursive_argument: fuel
+}
+
+definition{name: scale6, parameters: [d : Nat], result: Nat, body: (if (d =? 0) then 1000000 else (if (d =? 1) then 100000 else (if (d =? 2) then 10000 else (if (d =? 3) then 1000 else (if (d =? 4) then 100 else (if (d =? 5) then 10 else 1))))))}
+
+definition{name: microOf, parameters: [s : Bytes], result: Nat, body: ((prim multiply (natOf s) 1000000 : Nat) + (if ((at s (indexOfByte s 46 0)) =? 46) then (prim multiply (readDigits (cut (from s ((indexOfByte s 46 0) + 1)) 0 6) 0 0 7) (scale6 (countDigits (cut (from s ((indexOfByte s 46 0) + 1)) 0 6) 0 7)) : Nat) else 0))}
+
+definition{name: entity, parameters: [c : Nat], result: Bytes, body: (if (c =? 60) then (prim utf8_encode "&lt;" : Bytes) else (if (c =? 62) then (prim utf8_encode "&gt;" : Bytes) else (if (c =? 38) then (prim utf8_encode "&amp;" : Bytes) else (if (c =? 34) then (prim utf8_encode "&quot;" : Bytes) else (prim utf8_encode "&#39;" : Bytes)))))}
+
+definition{name: special, parameters: [c : Nat], result: Bool, body: ((c =? 60) || ((c =? 62) || ((c =? 38) || ((c =? 34) || (c =? 39)))))}
+
+definition{
+  name: escapeFrom,
+  parameters: [s : Bytes, i : Nat, start : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (empty)
+    | Nat.succ more => (if ((len s) <=? i) then (cut s start (prim subtract i start : Nat)) else (if (special (at s i)) then (cat3 (cut s start (prim subtract i start : Nat)) (entity (at s i)) (escapeFrom s (i + 1) (i + 1) more)) else (if ((at s i) <? 32) then (cat (cut s start (prim subtract i start : Nat)) (escapeFrom s (i + 1) (i + 1) more)) else (escapeFrom s (i + 1) start more))))),
+  recursive_argument: fuel
+}
+
+definition{name: esc, parameters: [s : Bytes], result: Bytes, body: (escapeFrom s 0 0 ((len s) + 1))}
+
+definition{
+  name: jsonSafeFrom,
+  parameters: [s : Bytes, i : Nat, start : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (empty)
+    | Nat.succ more => (if ((len s) <=? i) then (cut s start (prim subtract i start : Nat)) else (if (((at s i) =? 34) || ((at s i) =? 92)) then (cat3 (cut s start (prim subtract i start : Nat)) (cat 0x5c (cut s i 1)) (jsonSafeFrom s (i + 1) (i + 1) more)) else (if ((at s i) <? 32) then (cat (cut s start (prim subtract i start : Nat)) (jsonSafeFrom s (i + 1) (i + 1) more)) else (jsonSafeFrom s (i + 1) start more))))),
+  recursive_argument: fuel
+}
+
+definition{name: jsonSafe, parameters: [s : Bytes], result: Bytes, body: (jsonSafeFrom s 0 0 (prim multiply ((len s) + 1) 2 : Nat))}
+
+definition{name: keyPattern, parameters: [key : Bytes], result: Bytes, body: (cat3 0x22 key 0x223a)}
+
+definition{name: valueStart, parameters: [line : Bytes, key : Bytes], result: Nat, body: ((indexOfText line (keyPattern key) 0) + (len (keyPattern key)))}
+
+definition{name: hasKey, parameters: [line : Bytes, key : Bytes], result: Bool, body: ((indexOfText line (keyPattern key) 0) <? (len line))}
+
+definition{name: jstr, parameters: [line : Bytes, key : Bytes], result: Bytes, body: (if (not (hasKey line key)) then (empty) else (if ((at line (valueStart line key)) =? 34) then (upTo line 34 ((valueStart line key) + 1)) else (cut line (valueStart line key) (prim subtract (if ((indexOfByte line 44 (valueStart line key)) <? (indexOfByte line 125 (valueStart line key))) then (indexOfByte line 44 (valueStart line key)) else (indexOfByte line 125 (valueStart line key))) (valueStart line key) : Nat))))}
+
+definition{name: jnum, parameters: [line : Bytes, key : Bytes], result: Nat, body: (natOf (jstr line key))}
+
+definition{name: formAt, parameters: [form : Bytes, name : Bytes], result: Nat, body: (indexOfText (cat 0x0a form) (cat3 0x0a name 0x3d) 0)}
+
+definition{name: formValue, parameters: [form : Bytes, name : Bytes], result: Bytes, body: (if ((formAt form name) <? ((len form) + 1)) then (upTo (cat form 0x0a) 10 ((formAt form name) + ((len name) + 1))) else (empty))}
+\end{semanticmodule}
+\end{lexlean}
