@@ -36,7 +36,11 @@ let notice = "";
 const say = (key, n) => `\x01${key}${n === undefined ? "" : `\x1f${n}`}\x02`;
 const whyOf = (answer) => { const why = answer.slice(8); return why.startsWith("\x01") ? why : `${why.replace(/^./, (c) => c.toUpperCase())}.`; };
 // The reader's language: their own choice when they made one, else the browser's.
-const lang = () => (localStorage.getItem("holohub-lang") || navigator.language || "en").slice(0, 2).toLowerCase();
+// The reader's language: the site's shared choice ("holohub.lang"), then this page's own, then the browser's. Codes are
+// two letters except tlh and haw, so only the part before a region ("pt-BR" gives "pt") is kept.
+const lang = () => (localStorage.getItem("holohub.lang") || localStorage.getItem("holohub-lang") || navigator.language || "en").split("-")[0].toLowerCase();
+const showLang = (dir) => { document.documentElement.lang = lang(); document.documentElement.dir = dir ?? (["ar", "he", "fa", "ur"].includes(lang()) ? "rtl" : "ltr"); };
+showLang();
 // A Prism ID step in progress (the app draws it): its kind, then its values, separated by 0x1f.
 let flow = "";
 let offer = null;
@@ -502,6 +506,10 @@ root.addEventListener("submit", async (event) => {
   await draw();
 });
 addEventListener("hashchange", () => { if (flow.startsWith("newkey") && route() !== "keys") flow = ""; draw(); });
+// A language chosen anywhere on the site takes effect here at once, with no reload: in this tab by the site's event,
+// in other tabs by the shared setting changing.
+document.addEventListener("words:lang", (event) => { showLang(event.detail?.dir); draw(); });
+addEventListener("storage", (event) => { if (event.key === "holohub.lang" || event.key === "holohub-lang") { showLang(); draw(); } });
 
 
 
