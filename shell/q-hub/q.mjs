@@ -378,41 +378,61 @@ async function refresh() {
   chips.replaceChildren(...(started ? [] : v.chips.map((t) => h("button", { type: "button", on: { click: () => send(t) } }, t))));
 }
 
+// ---------------------------------------------------------------- settings, as Q's own message in the chat
+// What Q may do and the daily budget are a card Q posts in the conversation, with options to click, the way a
+// question is answered in a chat: no sheet over the page. A choice saves at once (signed with Prism ID) and the card
+// redraws in place; opening it again moves the one card to the end.
 let saving = Promise.resolve();
-function settings(viewName = "levels") {
-  const sheet = h("div", { class: "q-settings" });
-  (async () => {
+const BUDGETS = [0, 100, 500, 2000]; // cents
+const dollars = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
+function card(viewName) {
+  const body = h("div", { class: "q-card" });
+  const draw = async (saved = false) => {
     const s = await prismId();
     if (viewName === "changes") {
       const list = await changes();
-      sheet.append(h("h4", {}, "Your changes"), list.length ? h("ul", { class: "q-changes" }, list.slice(0, 30).map((c) => h("li", {}, h("span", {}, `${c.note}${c.undone ? " · undone" : ""}`), h("code", { title: c.kappa }, c.kappa.slice(7, 15))))) : h("p", { class: "q-dim" }, "Nothing yet. Every change Q makes is listed here, signed, and can be undone."));
+      body.replaceChildren(h("div", { class: "q-card-title" }, "Your changes"),
+        list.length ? h("ul", { class: "q-changes" }, list.slice(0, 30).map((c) => h("li", {}, h("span", {}, `${c.note}${c.undone ? " · undone" : ""}`), h("code", { title: c.kappa }, c.kappa.slice(7, 15)))))
+          : h("p", { class: "q-card-note" }, "Nothing yet. Every change Q makes is listed here, signed, and can be undone."));
       return;
     }
-    if (!s) { sheet.append(h("p", { class: "q-dim" }, "Sign in with your Prism ID to choose what Q may do."), h("button", { type: "button", class: "q-primary", on: { click: async () => { await signIn(); sheet.replaceWith(settings()); await refresh(); } } }, "Sign in with Prism ID")); return; }
+    if (!s) {
+      body.replaceChildren(h("div", { class: "q-card-title" }, "What Q may do"), h("p", { class: "q-card-text" }, "Sign in with your Prism ID to choose what Q may do for you."),
+        h("button", { type: "button", class: "q-primary", on: { click: async () => { await signIn(); await refresh(); draw(); } } }, "Sign in with Prism ID"));
+      return;
+    }
     const v = current ?? (await view(started));
     const g = await grantOf();
-    const limit = h("input", { type: "number", min: "0", step: "0.01", value: (g.limit / 100).toFixed(2), "aria-label": "Budget per day, in dollars" });
-    let level = g.level;
-    // One save reads both controls, and saves run one after another, so a later choice is never overwritten.
-    const save = () => (saving = saving.then(async () => { await setGrant(level, Math.round(Number(limit.value) * 100) || 0); await refresh(); }));
-    const pick = h("div", { class: "q-seg", role: "radiogroup", "aria-label": "What Q may do" },
-      LEVELS.slice(1).map((l, i) => h("button", { type: "button", role: "radio", "aria-checked": String(g.level === i + 1), on: { click: async () => { level = i + 1; await save(); sheet.replaceWith(settings()); } } }, l)));
-    limit.addEventListener("change", save);
-    sheet.append(h("h4", {}, "What Q may do"), pick, h("p", { class: "q-dim" }, v[`levelsay${g.level}`] ?? ""),
-      h("label", { class: "q-limit" }, "Daily budget", h("span", { class: "q-money" }, h("span", { "aria-hidden": "true" }, "$"), limit)),
-      h("p", { class: "q-note" }, "Q spends up to this without asking. Agents working through Q follow the same setting and budget."));
-    sheet.append(h("p", { class: "q-note" }, "AI model: off. Q answers from this page and your own records, on this device."));
-  })();
-  return sheet;
+    const save = (level, limit) => (saving = saving.then(async () => { await setGrant(level, limit); await refresh(); await draw(true); }));
+    const options = h("div", { class: "q-options", role: "radiogroup", "aria-label": "What Q may do" },
+      LEVELS.slice(1).map((name, i) => {
+        const on = g.level === i + 1;
+        return h("button", { type: "button", role: "radio", class: "q-option", "aria-checked": String(on), on: { click: () => { if (!on) save(i + 1, g.limit); } } },
+          h("span", { class: "q-option-mark" }, on ? svg(ICON.check, 13) : ""),
+          h("span", { class: "q-option-text" }, h("b", {}, name), h("span", {}, v[`levelsay${i + 1}`] ?? "")));
+      }));
+    const custom = !BUDGETS.includes(g.limit);
+    const other = h("input", { type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "Other", value: custom ? (g.limit / 100).toFixed(2) : "", "aria-label": "Another daily budget, in dollars" });
+    other.addEventListener("change", () => { const c = Math.max(0, Math.round(Number(other.value) * 100) || 0); if (c !== g.limit) save(g.level, c); });
+    const budget = h("div", { class: "q-budget", role: "radiogroup", "aria-label": "Daily budget" },
+      BUDGETS.map((c) => h("button", { type: "button", role: "radio", "aria-checked": String(g.limit === c), on: { click: () => { if (g.limit !== c) save(g.level, c); } } }, c ? `$${dollars(c)}` : "None")),
+      h("label", { class: `q-other${custom ? " q-on" : ""}` }, h("span", { "aria-hidden": "true" }, "$"), other));
+    body.replaceChildren(
+      h("div", { class: "q-card-title" }, "What Q may do", h("span", { class: `q-saved${saved ? " q-show" : ""}` }, svg(ICON.check, 12), "Saved")),
+      options,
+      h("div", { class: "q-card-title q-sub" }, "Daily budget", h("span", { class: "q-card-hint" }, "spent without asking")),
+      budget,
+      h("p", { class: "q-card-note" }, "Agents working through Q follow the same. Signed with your Prism ID; a page can't change it."));
+  };
+  draw();
+  return body;
 }
-function showSheet(viewName) {
-  const open = panel.querySelector(".q-settings");
-  const same = open?.dataset.view === viewName;
-  open?.remove();
-  if (same) return;
-  const sheet = settings(viewName);
-  sheet.dataset.view = viewName;
-  panel.querySelector(".q-head").after(sheet);
+function showCard(viewName) {
+  const old = log.querySelector(`.q-card-turn[data-view="${viewName}"]`);
+  if (old) old.replaceWith();
+  empty.hidden = true;
+  log.append(h("div", { class: "q-turn q-q q-card-turn", "data-view": viewName }, card(viewName)));
+  scrollEnd();
 }
 
 function grow() { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 200)}px`; sendButton.disabled = !input.value.trim(); }
@@ -425,7 +445,7 @@ function mount() {
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
   input.addEventListener("input", grow);
   sendButton = h("button", { type: "submit", class: "q-send", "aria-label": "Send", disabled: "" }, svg(ICON.up, 16));
-  levelButton = h("button", { type: "button", class: "q-level", title: "What Q may do", "aria-label": "What Q may do", on: { click: () => showSheet("levels") } });
+  levelButton = h("button", { type: "button", class: "q-level", title: "What Q may do", "aria-label": "What Q may do", on: { click: () => showCard("levels") } });
   log = h("div", { class: "q-log", "aria-live": "polite" });
   empty = h("div", { class: "q-empty" }, h("div", { class: "q-mark" }, "Q"), h("h2", {}), h("p", {}));
   chips = h("div", { class: "q-chips" });
@@ -434,9 +454,9 @@ function mount() {
     h("header", { class: "q-head" },
       titleEl,
       h("div", { class: "q-head-tools" },
-        iconButton("history", "Your changes", () => showSheet("changes")),
+        iconButton("history", "Your changes", () => showCard("changes")),
         iconButton("fresh", "New chat", newChat),
-        iconButton("more", "What Q may do", () => showSheet("levels")),
+        iconButton("more", "What Q may do", () => showCard("levels")),
         iconButton("close", "Close", () => toggle(false)))),
     h("div", { class: "q-body" }, log),
     h("div", { class: "q-dock" }, chips,
