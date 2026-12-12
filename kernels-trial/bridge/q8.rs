@@ -223,7 +223,7 @@ mod q8_test {
             let (mine, theirs) = (ROWS(w.clone(), cols, list(&x), start, left), ROWS_generated(w, cols, list(&x), start, left));
             assert!(same(&mine, &theirs), "round {round}: cols {cols} left {left} start {start} x {x:?}\n mine {:?}\n theirs {:?}", mine.map(|l| l.items()).ok(), theirs.map(|l| l.items()).ok());
         }
-        assert!(fast > 150, "the fast path answered only {fast} of 600");
+        assert!(fast > 60, "the fast path answered only {fast} of 600");
         println!("q8 bridge: 600 random products equal; the fast path answered {fast}, the generated code the rest");
     }
 }

@@ -4,6 +4,9 @@
 // ---- first new token and the time per token after it, both from the same engine the native job measures.
 pub fn bench_main() {
     use std::time::Instant;
+    use std::io::Write;
+    println!("wasm: started");
+    let _ = std::io::stdout().flush();
     let args: Vec<String> = std::env::args().collect();
     let numbers = |l: &str| -> Vec<u64> { l.split_whitespace().map(|n| n.parse().unwrap()).collect() };
     let nats = |v: &[u64]| -> List<u64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) };
@@ -12,6 +15,8 @@ pub fn bench_main() {
     let t = Instant::now();
     let start = numbers(&layout[0])[0] as usize;
     let file = std::fs::read(&args[1]).unwrap();
+    println!("wasm: {} bytes read", file.len());
+    let _ = std::io::stdout().flush();
     let w = Bytes(std::rc::Rc::from(&file[start..]));
     drop(file);
     println!("wasm: weights read into memory in {:.2} s", t.elapsed().as_secs_f64());
