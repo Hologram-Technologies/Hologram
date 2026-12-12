@@ -10,6 +10,9 @@ import { STRIPE_API } from './onramp.mjs';
 /** Card amounts are whole US cents; offer prices are USDC base units (6 decimals), counted 1 USDC = 1 USD. */
 export const centsOf = price => (Number.isSafeInteger(price) && price % 10_000 === 0 ? price / 10_000 : null);
 export const MINIMUM_CENTS = 50; // Stripe's smallest US card charge
+// Stripe refuses POST /v1/accounts for new Connect platforms: sellers are made and onboarded through Accounts v2,
+// while reading an account and charging on it stay on v1, which accepts v2 accounts.
+export const STRIPE_VERSION = '2026-11-18.endive';
 
 const refuse = (status, refused) => ({ status, value: { refused } });
 
@@ -26,6 +29,18 @@ export function createConnect({ secretKey, store, verifySeller, fetch: send = fe
     const r = await send(`${stripe}${path}`, { method, headers, body: form?.toString() });
     return { status: r.status, value: await r.json().catch(() => ({})) };
   };
+  const v2 = async (path, body) => {
+    const r = await send(`${stripe}${path}`, { method: 'POST', body: JSON.stringify(body),
+      headers: { authorization: `Bearer ${secretKey}`, 'stripe-version': STRIPE_VERSION, 'content-type': 'application/json' } });
+    return { status: r.status, value: await r.json().catch(() => ({})) };
+  };
+  // v2 needs the seller's country before it can take cards; a new seller starts in the platform's own country,
+  // and Stripe's onboarding is where they confirm their business details.
+  let platformCountry;
+  const country = async () => {
+    if (!platformCountry) { const p = await call('GET', '/v1/account'); if (p.status === 200 && p.value.country) platformCountry = p.value.country.toLowerCase(); }
+    return platformCountry;
+  };
   const stripeRefusal = r => refuse(r.status === 200 ? 502 : r.status, `stripe: ${r.value?.error?.code ?? r.value?.error?.type ?? r.status}`);
   const ready = () => Boolean(secretKey);
 
@@ -39,12 +54,18 @@ export function createConnect({ secretKey, store, verifySeller, fetch: send = fe
       if (!prism) return refuse(401, 'seller unverified');
       let account = await store.get(prism);
       if (!account) {
-        const made = await call('POST', '/v1/accounts', { form: new URLSearchParams({ type: 'standard', 'metadata[prism]': prism }) });
+        const at = await country();
+        if (!at) return refuse(502, 'stripe: platform country unknown');
+        const made = await v2('/v2/core/accounts', {
+          dashboard: 'full', identity: { country: at }, metadata: { prism },
+          configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
+          defaults: { responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' } },
+        });
         if (made.status !== 200 || !made.value.id) return stripeRefusal(made);
         account = made.value.id;
         await store.set(prism, account);
       }
-      const link = await call('POST', '/v1/account_links', { form: new URLSearchParams({ account, type: 'account_onboarding', return_url: returnUrl, refresh_url: refreshUrl }) });
+      const link = await v2('/v2/core/account_links', { account, use_case: { type: 'account_onboarding', account_onboarding: { return_url: returnUrl, refresh_url: refreshUrl } } });
       if (link.status !== 200 || !link.value.url) return stripeRefusal(link);
       return { status: 200, value: { url: link.value.url } };
     },

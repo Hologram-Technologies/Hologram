@@ -17,7 +17,9 @@ const page = (res, title, action, label) => res.writeHead(200, { 'content-type':
 createServer(async (req, res) => {
   const url = new URL(req.url, BASE);
   const chunks = []; for await (const c of req) chunks.push(c);
-  const form = new URLSearchParams(Buffer.concat(chunks).toString());
+  const raw = Buffer.concat(chunks).toString();
+  const form = new URLSearchParams(raw);
+  const body = path => (path.startsWith('/v2/') ? JSON.parse(raw || '{}') : {});
   const path = url.pathname;
   // Pages the person sees.
   if (path.startsWith('/onboard/')) {
@@ -33,9 +35,12 @@ createServer(async (req, res) => {
     return page(res, `Pay ${(s.amount_total / 100).toFixed(2)} ${s.currency.toUpperCase()} to ${s.account}`, path, 'Pay (test)');
   }
   // The API.
-  if (req.headers.authorization !== KEY) return json(res, 401, { error: { type: 'invalid_request_error', code: 'api_key_invalid' } });
-  if (path === '/v1/accounts' && req.method === 'POST') { const id = 'acct_standin_' + (++n); accounts.set(id, { id, charges_enabled: false, details_submitted: false, metadata: { prism: form.get('metadata[prism]') } }); return json(res, 200, accounts.get(id)); }
-  if (path === '/v1/account_links') { const a = accounts.get(form.get('account')); if (!a) return json(res, 404, { error: { code: 'resource_missing' } }); a.return_url = form.get('return_url'); return json(res, 200, { url: `${BASE}/onboard/${a.id}` }); }
+  const v2key = path.startsWith('/v2/') && req.headers.authorization === 'Bearer sk_test_standin';
+  if (req.headers.authorization !== KEY && !v2key) return json(res, 401, { error: { type: 'invalid_request_error', code: 'api_key_invalid' } });
+  if (path === '/v1/account') return json(res, 200, { id: 'acct_standin_platform', country: 'US' });
+  if (path === '/v1/accounts' && req.method === 'POST') return json(res, 400, { error: { type: 'invalid_request_error', message: 'use /v2/core/accounts' } });
+  if (path === '/v2/core/accounts' && req.method === 'POST') { const b = body(path); if (!b.identity?.country) return json(res, 400, { error: { code: 'identity_country_required' } }); const id = 'acct_standin_' + (++n); accounts.set(id, { id, charges_enabled: false, details_submitted: false, metadata: b.metadata }); return json(res, 200, accounts.get(id)); }
+  if (path === '/v2/core/account_links') { const b = body(path); const a = accounts.get(b.account); if (!a) return json(res, 404, { error: { code: 'resource_missing' } }); a.return_url = b.use_case?.account_onboarding?.return_url; return json(res, 200, { url: `${BASE}/onboard/${a.id}` }); }
   if (path.startsWith('/v1/accounts/')) { const a = accounts.get(path.split('/')[3]); return a ? json(res, 200, a) : json(res, 404, { error: { code: 'resource_missing' } }); }
   const account = req.headers['stripe-account'];
   if (path === '/v1/checkout/sessions' && req.method === 'POST') {

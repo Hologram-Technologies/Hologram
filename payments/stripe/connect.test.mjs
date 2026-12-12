@@ -9,12 +9,15 @@ const REQ = 'blake3:' + 'bb'.repeat(32);
 function standIn({ chargesEnabled = true, sessionStatus = 'paid' } = {}) {
   const calls = [], accounts = new Map();
   const fetch = async (url, init = {}) => {
-    const path = url.replace('https://api.stripe.com', ''), form = new URLSearchParams(init.body ?? '');
-    calls.push({ method: init.method, path, form, account: init.headers['stripe-account'] });
-    if (init.headers.authorization !== 'Basic ' + btoa('sk_test_platform:')) return new Response('{"error":{"code":"api_key_invalid"}}', { status: 401 });
+    const path = url.replace('https://api.stripe.com', ''), v2 = path.startsWith('/v2/');
+    const form = v2 ? null : new URLSearchParams(init.body ?? ''), body = v2 ? JSON.parse(init.body) : null;
+    calls.push({ method: init.method, path, form, body, account: init.headers['stripe-account'] });
+    const key = v2 ? 'Bearer sk_test_platform' : 'Basic ' + btoa('sk_test_platform:');
+    if (init.headers.authorization !== key || (v2 && !init.headers['stripe-version'])) return new Response('{"error":{"code":"api_key_invalid"}}', { status: 401 });
     const json = v => new Response(JSON.stringify(v), { status: 200 });
-    if (path === '/v1/accounts' && init.method === 'POST') { const id = 'acct_' + (accounts.size + 1); accounts.set(id, form.get('metadata[prism]')); return json({ id }); }
-    if (path === '/v1/account_links') return json({ url: `https://connect.stripe.com/setup/s/${form.get('account')}` });
+    if (path === '/v1/account') return json({ id: 'acct_platform', country: 'GB' });
+    if (path === '/v2/core/accounts' && init.method === 'POST') { const id = 'acct_' + (accounts.size + 1); accounts.set(id, body.metadata.prism); return json({ id }); }
+    if (path === '/v2/core/account_links') return json({ url: `https://connect.stripe.com/setup/s/${body.account}` });
     if (path.startsWith('/v1/accounts/')) return json({ id: path.split('/').pop(), charges_enabled: chargesEnabled, details_submitted: chargesEnabled });
     if (path === '/v1/checkout/sessions') return json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
     if (path.startsWith('/v1/checkout/sessions/')) return json({ id: 'cs_test_1', payment_status: sessionStatus, client_reference_id: REQ, amount_total: 50, currency: 'usd', payment_intent: 'pi_1' });
@@ -34,8 +37,11 @@ test('a seller proven by Prism ID gets one Stripe account, made once and kept', 
   const first = await c.onboard({ proof: 'good', ...urls });
   assert.deepEqual(first, { status: 200, value: { url: 'https://connect.stripe.com/setup/s/acct_1' } });
   await c.onboard({ proof: 'good', ...urls });
-  assert.equal(s.calls.filter(x => x.path === '/v1/accounts' && x.method === 'POST').length, 1);
-  assert.equal(s.calls[0].form.get('metadata[prism]'), SELLER);
+  const made = s.calls.filter(x => x.path === '/v2/core/accounts');
+  assert.equal(made.length, 1);
+  assert.equal(made[0].body.metadata.prism, SELLER);
+  assert.equal(made[0].body.identity.country, 'gb');
+  assert.equal(made[0].body.configuration.merchant.capabilities.card_payments.requested, true);
   assert.deepEqual((await c.status(SELLER)).value, { connected: true, chargesEnabled: true, detailsSubmitted: true, ready: true });
 });
 
