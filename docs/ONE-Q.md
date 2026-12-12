@@ -108,11 +108,4 @@ Moved into the agent kernel this step: the project (HK-75), steer (HK-76), compa
 
 shell/q-hub/q.mjs and q-wallet.mjs draw and carry; they decide nothing Q's kernel does not. Line counts are whole files, not only deciding lines; Payments' ledger format in hub-kernel.md is not there yet, so this table will move to it when it is.
 
-Owner, 2026-12-12: all code is generated from the LexLean model, never hand-written. What is hand-written in Q's hosts is debt, each with the LexLean capability that would let it be generated:
-
-| Hand-written | Lines | LexLean capability it waits for |
-| --- | --- | --- |
-| shell/q-hub/q.mjs (panel drawing, events, focus) | ~650 | a view projection that writes DOM and its event wiring from a model |
-| shell/q-hub/q-wallet.mjs (frame messages) | ~110 | typed host bindings for postMessage contracts (hologram.id/1, hologram.wallet/1) |
-| shell/q.mjs (desktop panel) | see file | the same view projection, for the desktop frame |
-| the eight agent-*.mjs files above | ~1,500 | rule tables move as the four did; session and graph need recursion over a run's steps |
+Owner, 2026-12-12: all code is generated from LexLean, never hand-written. The full debt ledger, with `needs` in hosts.toml's capability names, is q-ledger.md in the shared notes folder; the plan it follows is generated-only-plan.md there.
