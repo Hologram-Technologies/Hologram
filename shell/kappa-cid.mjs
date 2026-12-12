@@ -62,3 +62,6 @@ export function labelOfCid(cid) {
 
 /** Either spelling, as a κ label. */
 export const asLabel = (any) => (LABEL.test(String(any)) ? String(any) : labelOfCid(any).label);
+
+/** The binary form of a CIDv1 given as base32 text, after the same checks labelOfCid makes. */
+export function bytesOfCid(cid) { labelOfCid(cid); return unbase32(String(cid).slice(1)); }

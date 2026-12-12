@@ -8,13 +8,13 @@
 //
 // arrange(sources, { order, only, ignore }) puts sources in the order they are asked. A person's own `order` (names or
 // kinds) comes first. The rest follow KIND_ORDER: what the device already holds, then holders nobody owns and nobody
-// charges for (iroh, the Mainline DHT, IPFS), then a kappa-registry, then stores that bill by the byte (S3). The order
+// charges for (iroh, the Mainline DHT, IPFS, networks with their own ids), then a kappa-registry, then stores that bill by the byte (S3). The order
 // is fixed by kind. Nothing here measures a source or remembers how it did; the hedge delay is what makes a slow
 // source cost little.
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 
-export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "kappa-registry", "s3"]);
+export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "mapped", "kappa-registry", "s3"]);
 const kindOf = (s) => s.kind ?? "other";
 
 /** Sources in asking order. `only` and `ignore` are lists of names or kinds; `order` puts the named ones first. */
