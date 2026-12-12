@@ -33,6 +33,9 @@ const sites = { granted: [{ name: "Notes", origin: "https://notes.example", kind
 const apiKeys = [{ label: "hh_sk_...9f2c", name: "Notes app", hash: "Notes", created_at: new Date(Date.now() - 20 * 86400000).toISOString(), limit: 10, limit_remaining: 9.96, usage: 0.04, disabled: false }];
 const walletArg = process.argv.indexOf("--wallet");
 const realWallet = walletArg > 0 ? process.argv[walletArg + 1] : null;
+// --terms <checkout>: the Terms session's checkout, whose terms/web module draws "Your terms" (its own LexLean holo).
+const termsArg = process.argv.indexOf("--terms");
+const termsRepo = termsArg > 0 ? process.argv[termsArg + 1] : null;
 const walletPage = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui;color:#f6f5f4}.s{background:#1e1c1b;border:1px solid #ffffff22;border-radius:14px;padding:18px}button{margin-top:12px;padding:8px 14px;border-radius:10px;border:0;background:#e93b01;color:#fff}input{width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #ffffff33;background:#0003;color:#fff;box-sizing:border-box}</style>
 <div class="s" id="s" hidden><b id="t"></b><p id="p"></p><label id="l" hidden>Most per day ($)<input id="d"></label><button id="ok">Done</button></div>
 <script>
@@ -93,6 +96,10 @@ createServer(async (req, res) => {
     const page = await readFile(join(dashboard, "web", "index.html"), "utf8");
     return send(res, 200, types[".html"], page.replace("<script", `<script type="module" src="/dashboard/machines-standin.mjs"></script><script`));
   }
+  if (termsRepo && p === "/terms/terms.holo") return file(res, join(termsRepo, "terms", "app", ".prism", "build", "holohub-terms.holo"));
+  if (termsRepo && p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(repo, "shell", "vendor", "prism-code", "src", p.slice("/terms/vendor/prism-code/src/".length))));
+  if (termsRepo && p === "/terms/vendor/prism-id.mjs") return file(res, join(termsRepo, "shell", "frame", "source", "identity", "prism-id.mjs"));
+  if (termsRepo && p.startsWith("/terms/")) return file(res, normalize(join(termsRepo, "terms", "web", p.slice("/terms/".length))));
   if (p === "/dashboard/machines-standin.mjs") return file(res, join(here, "machines-standin.mjs"));
   if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
   if (p === "/dashboard/account.mjs") return file(res, join(here, "account-standin.mjs"));
@@ -100,7 +107,7 @@ createServer(async (req, res) => {
   if (p === "/dashboard/dashboard.holo") return file(res, join(dashboard, "app", ".prism", "build", "dashboard.holo"));
   if (p === "/dashboard/sources.json") {
     const o = `http://127.0.0.1:${port}`;
-    return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/router/api/buckets/you` }));
+    return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/router/api/buckets/you`, terms: termsRepo ? `${o}/terms/terms-section.mjs` : null }));
   }
   if (p.startsWith("/dashboard/vendor/")) return file(res, normalize(join(repo, "shell", "vendor", p.slice("/dashboard/vendor/".length))));
   if (p.startsWith("/shell/")) return file(res, normalize(join(repo, p)));

@@ -255,12 +255,31 @@ async function draw() {
   mountTerms();
 }
 
+let termsSent = false;
+async function sendTerms(body) {
+  const f = walletFrame();
+  if (!f || !body) return;
+  await f.ready;
+  f.contentWindow?.postMessage({ type: "hologram.terms/1", id: ++walletAsked, ...body }, walletOrigin());
+  termsSent = true;
+}
+
 // "Your terms" is its own LexLean app (the terms session's): this page only gives it a place to draw.
 async function mountTerms() {
   const place = document.getElementById("terms");
   if (!place) return;
   if (!sources.terms) { place.innerHTML = "<section class='d-panel d-empty' style='margin-top:20px'><h3>Your terms are not set up on this device yet</h3></section>"; return; }
-  try { (await import(sources.terms)).mount(place); }
+  try {
+    const terms = await import(sources.terms);
+    terms.mount(place);
+    // The wallet checks the person's signed terms before every payment (Payments, hologram.terms/1): it gets them once
+    // here and again whenever the section saves or withdraws them.
+    if (!place.dataset.wired) {
+      place.dataset.wired = "1";
+      place.addEventListener("hologram:terms", (event) => sendTerms(event.detail));
+    }
+    if (!termsSent && typeof terms.signed === "function") sendTerms(await terms.signed().catch(() => null));
+  }
   catch { place.innerHTML = "<section class='d-panel d-empty' style='margin-top:20px'><h3>Your terms could not be opened</h3><p>Reload the page to try again.</p></section>"; }
 }
 
