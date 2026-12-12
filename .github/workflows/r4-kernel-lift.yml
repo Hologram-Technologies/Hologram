@@ -631,6 +631,27 @@ jobs:
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
           exit 0
 
+  generated-source:
+    # For reading only: the generated Rust of the 8-bit model from an earlier run's artifact (same LexLean source),
+    # printed whole so each hot generated function can be matched to its LexLean definition.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+          run-id: 48976293440
+          github-token: ${{ github.token }}
+      - name: Print the generated code
+        run: |
+          cd "$RUNNER_TEMP/forward/uor_generate_q8"
+          wc -l src/lib.rs; ls
+          grep -n "" src/lib.rs | cut -c1-600
+
   vtensor:
     # A measurement, not a gate: afflom/vTensor (a GGML backend modelled in LexLean, MIT or Apache-2.0) built as it
     # stands and loaded by the llama.cpp it pins, on Qwen3-0.6B from holohub.io, next to llama.cpp's own CPU
