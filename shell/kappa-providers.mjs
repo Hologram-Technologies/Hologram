@@ -14,6 +14,7 @@
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 import { checkPointer } from "./kappa-pointer.mjs";
+import { encode as encodeBlock, cidOfBlock as cidOfProof } from "./kappa-blocks.mjs";
 
 const enc = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -54,6 +55,10 @@ export function s3Source(name, { endpoint, bucket, prefix = "", region = "us-eas
   if (accessKeyId) source.put = async (cid, bytes, signal) => {
     const url = urlOf(String(cid)), r = await f(url, { method: "PUT", headers: { ...(await sign("PUT", url, bytes)), "content-type": "application/vnd.ipld.dag-cbor" }, body: bytes, signal });
     if (!r.ok) refuse("providers.s3", `${name}: PUT answered ${r.status}`, { status: r.status });
+  };
+  if (accessKeyId) source.remove = async (cid, signal) => {
+    const url = urlOf(String(cid)), r = await f(url, { method: "DELETE", headers: await sign("DELETE", url), signal });
+    if (!r.ok && r.status !== 404) refuse("providers.s3", `${name}: DELETE answered ${r.status}`, { status: r.status });
   };
   return source;
 }
@@ -183,4 +188,27 @@ export async function place(blocks, targets, { parallel = 8, verify = true } = {
     await Promise.all(Array.from({ length: Math.max(1, Math.min(parallel, todo.length)) }, worker));
     return row;
   }));
+}
+
+/**
+ * Proves one store for this person, now: a fresh random block is put, read back and checked, a block that was never
+ * put must be absent, and the test block is removed when the store can remove. Gives
+ * { name, kind, wrote, readBack, missingIsAbsent, removed, proved, why }. A store is shown as working only after this
+ * passes for the person's own keys; the provider table alone proves nothing.
+ */
+export async function prove(source, { random = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)) } = {}) {
+  const out = { name: source.name, kind: source.kind ?? "other", wrote: false, readBack: false, missingIsAbsent: false, removed: null, proved: false, why: null };
+  const a = encodeBlock({ data: random(2048) }), b = encodeBlock({ data: random(2048) }), ca = cidOfProof(a), cb = cidOfProof(b);
+  try {
+    if (typeof source.put !== "function") { out.why = "this store takes no writes with what was given"; return out; }
+    await source.put(ca, a); out.wrote = true;
+    const back = await source.get(ca);
+    out.readBack = Boolean(back) && back.length === a.length && toHex(blake3(back)) === toHex(blake3(a));
+    if (!out.readBack) { out.why = "what was put did not come back as the same bytes"; }
+    out.missingIsAbsent = (await source.get(cb)) == null;
+    if (out.readBack && !out.missingIsAbsent) out.why = "the store answered for a block it was never given";
+  } catch (e) { out.why = String(e.message ?? e).slice(0, 200); }
+  if (out.wrote && typeof source.remove === "function") { try { await source.remove(ca); out.removed = true; } catch { out.removed = false; } }
+  out.proved = out.wrote && out.readBack && out.missingIsAbsent;
+  return out;
 }

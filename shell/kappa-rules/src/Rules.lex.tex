@@ -11,6 +11,13 @@ definition{name: holds, parameters: [takesWrites : Bool, failed : Nat, placed : 
 
 definition{name: mayShow, parameters: [smallPrintShown : Bool, dateShown : Bool, confirmed : Bool, markedUnconfirmed : Bool], result: Bool, body: (if smallPrintShown then (if dateShown then (if confirmed then true else markedUnconfirmed) else false) else false), executable: true}
 
+definition{name: maySign, parameters: [holders : Nat, need : Nat], result: Bool, body: ((1 <=? need) && (need <=? holders)), executable: true}
+definition{name: mayAdmit, parameters: [namespaceIsSigner : Bool, isHeadAction : Bool, payloadIsHead : Bool, prismAllows : Bool, follows : Bool, readable : Bool, countsTrue : Bool], result: Bool, body: (if namespaceIsSigner then (if isHeadAction then (if payloadIsHead then (if prismAllows then (if follows then (if readable then countsTrue else false) else false) else false) else false) else false) else false), executable: true}
+definition{name: proved, parameters: [wrote : Bool, readBack : Bool, missingIsAbsent : Bool], result: Bool, body: (if wrote then (if readBack then missingIsAbsent else false) else false), executable: true}
+
+theorem{name: a_head_is_never_signed_when_no_store_holds_every_block, parameters: [], statement: ((((maySign 0 1) || (maySign 0 2)) || (maySign 0 0)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_is_never_signed_with_fewer_holders_than_needed, parameters: [], statement: (((maySign 1 2) || (maySign 2 3)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_may_be_signed_once_enough_stores_hold_every_block, parameters: [], statement: (((maySign 1 1) && (maySign 3 2)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: an_ignored_source_is_never_asked, parameters: [o : Bool, i : Bool], statement: ((asked true o i) = false), proof: reflexivity{}, axioms: []}
 theorem{name: with_an_only_list_a_source_outside_it_is_never_asked, parameters: [], statement: ((asked false true false) = false), proof: reflexivity{}, axioms: []}
 theorem{name: with_no_lists_every_source_is_asked, parameters: [i : Bool], statement: ((asked false false i) = true), proof: reflexivity{}, axioms: []}
@@ -22,5 +29,17 @@ theorem{name: every_block_placed_and_none_failed_means_it_holds_the_object, para
 theorem{name: a_price_is_never_shown_without_its_small_print, parameters: [d : Bool, c : Bool, m : Bool], statement: ((mayShow false d c m) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_price_is_never_shown_without_its_date, parameters: [c : Bool, m : Bool], statement: ((mayShow true false c m) = false), proof: reflexivity{}, axioms: []}
 theorem{name: an_unconfirmed_price_is_shown_only_when_marked, parameters: [], statement: ((mayShow true true false false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_signed_by_another_person_is_never_admitted, parameters: [a : Bool, p : Bool, v : Bool, f : Bool, r : Bool, c : Bool], statement: ((mayAdmit false a p v f r c) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_of_another_action_is_never_admitted, parameters: [], statement: ((mayAdmit true false true true true true true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_payload_that_is_not_the_head_is_never_admitted, parameters: [], statement: ((mayAdmit true true false true true true true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_prism_id_refuses_is_never_admitted, parameters: [], statement: ((mayAdmit true true true false true true true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_that_does_not_follow_is_never_admitted, parameters: [], statement: ((mayAdmit true true true true false true true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_for_a_version_nobody_holds_is_never_admitted, parameters: [], statement: ((mayAdmit true true true true true false true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_with_untrue_counts_is_never_admitted, parameters: [], statement: ((mayAdmit true true true true true true false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_true_following_head_by_its_owner_is_admitted, parameters: [], statement: ((mayAdmit true true true true true true true) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_store_is_not_shown_as_working_before_it_wrote, parameters: [r : Bool, m : Bool], statement: ((proved false r m) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_store_that_returns_other_bytes_is_not_proved, parameters: [], statement: ((proved true false true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_store_that_answers_for_what_it_never_got_is_not_proved, parameters: [], statement: ((proved true true false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_store_that_wrote_read_back_and_knew_what_it_lacks_is_proved, parameters: [], statement: ((proved true true true) = true), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
