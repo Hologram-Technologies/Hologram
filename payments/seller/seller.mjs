@@ -143,6 +143,9 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
    * seller the offer's price for this request. The file goes out only when Stripe reports the session paid, in US
    * dollars, for exactly that amount and exactly this request κ.
    */
+  // Each paid Checkout Session delivers once, as a USDC authorization does once its nonce is spent on chain:
+  // otherwise one charge would serve the file again to anyone holding the header until the request expires.
+  const usedSessions = new Set();
   async function payByCard(url, header) {
     let sent;
     try { sent = unb64(header); } catch { return { status: 400, headers: {}, body: 'malformed payment' }; }
@@ -155,6 +158,8 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
     if (!charged.paid) return paymentRequired(url, 'card: not paid');
     if (charged.request !== r.requestKappa) return paymentRequired(url, 'card: paid for another request');
     if (charged.currency !== 'usd' || charged.cents !== centsOf(offerFields.price)) return paymentRequired(url, 'card: amount does not match the offer');
+    if (usedSessions.has(String(sent.session))) return paymentRequired(url, 'card: session already used');
+    usedSessions.add(String(sent.session));
     return deliver(r, `stripe:${charged.payment}`, { name: 'HOLOGRAM-CARD-RESPONSE', value: { success: true, payment: charged.payment } });
   }
   return { handle, resource, offer: offered, requirements };

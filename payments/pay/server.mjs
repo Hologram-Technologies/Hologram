@@ -103,7 +103,7 @@ createServer(async (req, res) => {
     if (url.pathname === '/card/checkout' && req.method === 'POST') {
       const { requestKappa } = JSON.parse(new TextDecoder().decode(body));
       const r = await connect.checkout({ seller: sellerSession.prism, requestKappa, resource: seller.resource, price: PRICE,
-        successUrl: `http://localhost:${PORT}/?card_session={CHECKOUT_SESSION_ID}`, cancelUrl: `http://localhost:${PORT}/` });
+        successUrl: `http://localhost:${PORT}/?card_session={CHECKOUT_SESSION_ID}`, cancelUrl: `http://localhost:${PORT}/?card_cancelled=1` });
       return json(res, r.status, r.value);
     }
     if (url.pathname === '/stripe/config') return json(res, 200, onramp.config());

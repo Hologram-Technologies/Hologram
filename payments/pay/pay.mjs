@@ -193,3 +193,8 @@ const cards = async () => {
 cards();
 const cardSession = new URLSearchParams(location.search).get('card_session');
 if (cardSession) finishCard(cardSession).catch(e => say(String(e?.message ?? e), false));
+else if (new URLSearchParams(location.search).has('card_cancelled')) {
+  localStorage.removeItem('cardPending');
+  history.replaceState(null, '', '/');
+  say('Card payment cancelled. Nothing was charged.', false);
+}

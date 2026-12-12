@@ -155,8 +155,10 @@ async function cardPayment(change = {}) {
   await seller.handle({ method: 'PUT', url: `/objects/${o.kappa}`, headers: {}, body: o.bytes });
   session = { paid: true, request: req.kappa, cents: 1, currency: 'usd', payment: 'pi_test_1', ...change.session };
   now = T + (change.later ?? 0); // the buyer comes back from Stripe's page this much later
-  const r = await seller.handle({ url: `/blocks/${seller.resource}`, headers: { 'hologram-card': b64({ session: change.id ?? 'cs_test_1', request: { block: Buffer.from(req.bytes).toString('base64'), signature: o.kappa } }) } });
-  return { r, req, facilitated, error: r.headers['PAYMENT-REQUIRED'] ? unb64(r.headers['PAYMENT-REQUIRED']).error : null };
+  const pay = () => seller.handle({ url: `/blocks/${seller.resource}`, headers: { 'hologram-card': b64({ session: change.id ?? 'cs_test_1', request: { block: Buffer.from(req.bytes).toString('base64'), signature: o.kappa } }) } });
+  const errorOf = r => (r.headers['PAYMENT-REQUIRED'] ? unb64(r.headers['PAYMENT-REQUIRED']).error : null);
+  const r = await pay();
+  return { r, req, facilitated, error: errorOf(r), again: async () => errorOf(await pay()) };
 }
 
 test('a card session paid for this request is answered with the file and a receipt naming the Stripe payment', async () => {
@@ -174,6 +176,12 @@ test('a card paid minutes after the request was signed is still served, until th
   assert.equal((await cardPayment({ life: 540, later: 240_000 })).r.status, 200);
   const late = await cardPayment({ life: 540, later: 560_000 });
   assert.equal(late.r.status, 402);
+});
+
+test('wrong on purpose: one paid card session delivers once', async () => {
+  const { r, again } = await cardPayment();
+  assert.equal(r.status, 200);
+  assert.equal(await again(), 'card: session already used');
 });
 
 test('wrong on purpose: card sessions that do not pay for exactly this request are refused', async () => {
