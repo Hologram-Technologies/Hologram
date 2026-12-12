@@ -91,3 +91,14 @@ test("block lists: an index node in the earlier bare form reads the same, alone,
   // and nothing writes it: toTree still gives wrapped nodes only
   const t = toTree(data); for (const c of t.nodes) assert.deepEqual(Object.keys(decode(t.blocks.get(c))), ["data"]);
 });
+
+test("block lists: blocks a hub holds, written before index nodes were wrapped, read to the bytes of the file", async () => {
+  await ready;
+  const { readFileSync } = await import("node:fs"), { createHash } = await import("node:crypto");
+  const held = JSON.parse(readFileSync(new URL("./kappa-held.json", import.meta.url), "utf8"));
+  const get = async (c) => (held.blocks[c] ? new Uint8Array(Buffer.from(held.blocks[c], "base64")) : null);
+  assert.deepEqual(Object.keys(decode(await get(held.list))).sort(), ["blocks", "chain", "size"], "the list is the bare form, not packed by this code");
+  const bytes = await fromTree(held.list, get);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), held.sha256);
+  assert.equal(JSON.parse(new TextDecoder().decode(bytes)).model_type, "bert");
+});
