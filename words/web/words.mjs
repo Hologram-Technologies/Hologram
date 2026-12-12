@@ -159,9 +159,22 @@ export function project(words, { doc = document, pickerHost = ".top-tools" } = {
       item.type = "button";
       item.setAttribute("role", "menuitemradio");
       item.setAttribute("aria-checked", String(code === words.lang));
-      item.lang = code;
-      item.dir = "auto";
-      item.textContent = words.endonym(code);
+      // Each language in its own name and script (isolated, so Arabic stays in line), with its name in the page's language beside it.
+      const own = doc.createElement("span");
+      own.className = "words-own";
+      own.lang = code;
+      own.dir = "auto";
+      const name = words.endonym(code);
+      own.textContent = code === "tlh" ? name : name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+      item.append(own);
+      let gloss = "";
+      try { gloss = new Intl.DisplayNames([words.lang], { type: "language" }).of(code) || ""; } catch {}
+      if (gloss && gloss !== code && gloss.toLocaleLowerCase() !== name.toLocaleLowerCase()) {
+        const g = doc.createElement("span");
+        g.className = "words-gloss";
+        g.textContent = gloss;
+        item.append(g);
+      }
       item.addEventListener("click", () => words.choose(code));
       menu.append(item);
     }
