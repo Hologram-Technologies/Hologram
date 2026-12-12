@@ -93,3 +93,15 @@ Feature: words
     Given a reader who switched from Japanese to Hindi
     When prism-code check has Lean's kernel prove WordsProofs.one_language_at_a_time
     Then no Japanese sentence is left on the page
+
+  @WORDS-16 @build
+  Scenario: The model picks the page's language: a stored choice wins, else the first preferred language that ships, else English
+    Given a browser that prefers Korean, then German, and no stored choice
+    When prism-code check has Lean's kernel prove the choice theorems
+    Then the page is German; with Haitian stored it is Haitian
+
+  @WORDS-17 @build
+  Scenario: A reader of Traditional Chinese is never given the Simplified table
+    Given a browser that prefers zh-HK
+    When prism-code check has Lean's kernel prove WordsProofs.traditional_chinese_is_not_given_simplified
+    Then the page is English

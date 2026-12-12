@@ -89,3 +89,9 @@ The locale's region (from `navigator.languages`) is used only to write numbers a
 - **Haitian Creole (ht)** added: 184 site rows.
 - **Dashboard:** 473 English rows from `dashboard/app/src/Words.lex.tex`, drafted in 13 languages, admitted by the kernel, written as one LexLean module each (`words/dashboard/lexlean/Words<Lang>.lex.tex`): `say_<key>`, `from_<key>` (BLAKE3 of the English it came from), and lookups `said0`, `madeFrom0`. All 13 compile. Refused rows are names and code fragments (Prism ID, UTC, `height: 100%`), which stay English by design.
 - **Q's panel** follows only once Q redraws on `words:lang` from its own table: Q's session owns that.
+
+## The language choice is the model's (2026-12-13)
+
+Owner, relayed by Master: "make sure the entire implention is 100% written in lexlean". The page's language is now decided by the words kernel (request "N"): the host reports the stored choice, the browser's preferred languages (language index, and whether its script is Traditional Chinese) and which tables ship; the kernel answers the index. Proved: a stored choice wins, an English preference gives English, an unshipped language is passed over, a shipped preference is taken, Traditional Chinese is never given Simplified (WORDS-16, WORDS-17). A switch asks the kernel too, so an unknown choice changes nothing. The page loads the kernel by URL and checks its identity before asking. 19 theorems, 52 vectors.
+
+Still host code (branches counted the way hub/model/hosts.toml counts them): `words/web/words.mjs` 98 (DOM marking and picker, table lookup by BLAKE3, plural pick, Intl formatting, fetch and verify), `words/tools/serve.mjs` 10 (local test server only), `words/tools/admit.mjs` 19 and `admit-dashboard.mjs` 17 (build tools). What removes them: tables as LexLean modules in hub/app answering a screen in a language (agreed end state), and the browser-dom and io-storage capabilities on the ledger's list.

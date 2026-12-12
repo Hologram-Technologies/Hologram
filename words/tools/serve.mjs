@@ -21,6 +21,8 @@ const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "te
 function local(p) {
   const inside = (root, rel) => { const f = path.resolve(root, decodeURIComponent(rel)); return f.startsWith(root + path.sep) ? f : null; };
   if (p.startsWith("/words/")) return inside(web, p.slice("/words/".length));
+  // Hologram's own prism-code, the version the words kernel is built with (the hub's vendored copy is older).
+  if (p.startsWith("/words-vendor/")) return inside(path.join(web, "..", "..", "shell", "vendor"), p.slice("/words-vendor/".length));
   if (p === "/q/qhub/holohub-q-kernel.holo") return path.join(qRepo, "qhub/app/.prism/build/holohub-q-kernel.holo");
   if (p.startsWith("/q/shell/")) return inside(path.join(qRepo, "shell"), p.slice("/q/shell/".length));
   return null;
@@ -64,7 +66,8 @@ const INJECT = `<link rel="stylesheet" href="/words/words.css" /><link rel="styl
 <script type="module">
 import { start, project } from "/words/words.mjs";
 import { blake3Hex } from "/q/shell/vendor/prism-code/src/blake3.mjs";
-globalThis.holohubWords = start({ base: new URL("/words/", location.href), blake3Hex }).then((w) => { globalThis.holohubWordsNow = w; project(w); return w; });
+import { load } from "/words-vendor/prism-code/src/browser.mjs";
+globalThis.holohubWords = start({ base: new URL("/words/", location.href), blake3Hex, load }).then((w) => { globalThis.holohubWordsNow = w; project(w); return w; });
 dispatchEvent(new Event("holohub-words"));
 </script>
 <script type="module" src="/q/shell/q-hub/q.mjs"></script></head>`;

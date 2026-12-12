@@ -35,6 +35,8 @@ The three honesty levels (R2):
 | `WORDS-13` | `build` | Choosing a shipped language changes the page's language at once | `WordsProofs.a_choice_takes_effect_at_once` |
 | `WORDS-14` | `build` | Choosing a language the hub does not ship leaves the page as it was | `WordsProofs.an_unknown_choice_changes_nothing` |
 | `WORDS-15` | `build` | Every sentence on the page is in the chosen language or in English, marked; never a third language | `WordsProofs.one_language_at_a_time` |
+| `WORDS-16` | `build` | The model picks the page's language: a stored choice wins, else the first preferred language that ships, else English | `WordsProofs.a_stored_choice_wins`, `WordsProofs.an_english_preference_gives_english`, `WordsProofs.an_unshipped_language_is_passed_over`, `WordsProofs.a_shipped_preference_is_taken` |
+| `WORDS-17` | `build` | A reader of Traditional Chinese is never given the Simplified table | `WordsProofs.traditional_chinese_is_not_given_simplified` |
 
 ## Cited authorities
 

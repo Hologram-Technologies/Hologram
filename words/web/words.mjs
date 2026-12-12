@@ -11,20 +11,23 @@ const KEY = "holohub.lang";
 // U+2063, invisible: rides with an untranslated sentence through the page's own drawing, so the sentence can be
 // marked where it lands, in text or in an attribute, whatever values were filled into it.
 const MARK = "⁣";
-export const SHIPPED_ORDER = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar"];
 
-/** The language to show: the reader's stored choice, else the first of the browser's languages the hub ships. */
-export function negotiate(preferred, shipped, stored) {
-  if (stored && (stored === "en" || shipped.includes(stored))) return stored;
+// The order the words kernel and Q count languages in.
+const ORDER = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"];
+
+/** The language to show. The words kernel decides (chosenLanguage, proved: a stored choice wins, the first preferred
+ *  language that ships is taken, Traditional Chinese is not given Simplified, else English); this only reports to it
+ *  what the browser says and what is stored, and reads its answer. */
+export async function negotiate(kernel, preferred, shipped, stored) {
+  const at = (code) => { const i = ORDER.indexOf(code); return i < 0 ? 255 : i; };
+  const tags = [];
   for (const tag of preferred ?? []) {
-    let loc;
-    try { loc = new Intl.Locale(tag).maximize(); } catch { continue; }
-    if (loc.language === "en") return "en";
-    // Chinese tables are Simplified: a reader who reads Traditional is not given them.
-    if (loc.language === "zh" && loc.script !== "Hans") continue;
-    if (shipped.includes(loc.language)) return loc.language;
+    try { const l = new Intl.Locale(tag).maximize(); tags.push(at(l.language), l.language === "zh" && l.script !== "Hans" ? 1 : 0); } catch {}
   }
-  return "en";
+  const ship = shipped.map(at).filter((i) => i < 255);
+  const req = new Uint8Array([78, stored ? at(stored) : 255, ship.length, ...ship, tags.length / 2, ...tags]);
+  const answer = Number(new TextDecoder().decode(await kernel.dispatch(req)).trim());
+  return ORDER[answer] ?? "en";
 }
 
 /** The region the browser's own locale names, if any. A hint only; never used to decide what a person may do. */
@@ -47,12 +50,16 @@ function shortEnglish(n = 0) {
   return `${Math.floor(tenths / 10)}${tenths % 10 ? `.${tenths % 10}` : ""}${letter}`;
 }
 
-export async function start({ base, blake3Hex, languages = globalThis.navigator?.languages, storage = globalThis.localStorage }) {
+export async function start({ base, blake3Hex, load, languages = globalThis.navigator?.languages, storage = globalThis.localStorage }) {
   const enc = new TextEncoder();
   const index = await (await fetch(new URL("packs/index.json", base))).json();
   const shipped = Object.keys(index.languages);
   let stored = null;
   try { stored = storage?.getItem(KEY) ?? null; } catch {}
+  // The words kernel, checked against the address the index names before it is asked anything.
+  const holo = new URL("holohub-words.holo", base).href;
+  const kernel = await load(holo);
+  if (!kernel.identities?.verified) throw new Error("the words kernel failed its identity check");
   const names = new Set(index.names);
   const kappaOf = new Map();
   const kappa = (s) => { let k = kappaOf.get(s); if (!k) { k = `blake3:${blake3Hex(enc.encode(s))}`; kappaOf.set(s, k); } return k; };
@@ -81,7 +88,7 @@ export async function start({ base, blake3Hex, languages = globalThis.navigator?
     }
     Object.assign(now, { lang, locale, region, dir, state, entries, plurals, refusedPack, here: endonym(lang) });
   }
-  await open(negotiate(languages, shipped, stored));
+  await open(await negotiate(kernel, languages, shipped, stored));
   let missing = 0;
   const listeners = new Set();
   // Plural forms: a translated sentence may carry one form per plural category of its language (Russian: one, few,
@@ -156,7 +163,8 @@ export async function start({ base, blake3Hex, languages = globalThis.navigator?
     money(units, currency, decimals = 2) { return new Intl.NumberFormat(now.locale, { style: "currency", currency }).format(Number(units) / 10 ** decimals); },
     /** Choose a language: kept on this device, and the whole page, Q's panel with it, drawn again in it at once. */
     async choose(code) {
-      if (code !== "en" && !shipped.includes(code)) return; // an unknown choice changes nothing
+      // The kernel decides here too: an unknown choice changes nothing (an_unknown_choice_changes_nothing).
+      if ((await negotiate(kernel, [], shipped, code)) !== code) return;
       await open(code);
       try { storage?.setItem(KEY, code); } catch {}
       missing = 0;

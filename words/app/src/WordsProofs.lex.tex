@@ -399,5 +399,109 @@ theorem{
   },
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: breaksStored,
+  parameters: [stored : Nat, next : Nat],
+  result: Bool,
+  body: (not ((App::chooseFrom stored 1 next) =? stored))
+}
+
+theorem{
+  name: a_stored_choice_wins,
+  parameters: [stored : Nat, next : Nat],
+  statement: ((breaksStored stored next) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::chooseFrom,
+      breaksStored
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEnglishPref,
+  parameters: [shipped : Nat, traditional : Nat, rest : Nat],
+  result: Bool,
+  body: (not ((App::tagStep (App::langEnglish) shipped traditional rest) =? (App::langEnglish)))
+}
+
+theorem{
+  name: an_english_preference_gives_english,
+  parameters: [shipped : Nat, traditional : Nat, rest : Nat],
+  statement: ((breaksEnglishPref shipped traditional rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::tagStep,
+      breaksEnglishPref
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHant,
+  parameters: [shipped : Nat, rest : Nat],
+  result: Bool,
+  body: (not ((App::tagStep 7 shipped 1 rest) =? rest))
+}
+
+theorem{
+  name: traditional_chinese_is_not_given_simplified,
+  parameters: [shipped : Nat, rest : Nat],
+  statement: ((breaksHant shipped rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::tagStep,
+      breaksHant
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnshipped,
+  parameters: [lang : Nat, traditional : Nat, rest : Nat],
+  result: Bool,
+  body: ((not (lang =? (App::langEnglish))) && (not ((App::tagStep lang 0 traditional rest) =? rest)))
+}
+
+theorem{
+  name: an_unshipped_language_is_passed_over,
+  parameters: [lang : Nat, traditional : Nat, rest : Nat],
+  statement: ((breaksUnshipped lang traditional rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::tagStep,
+      breaksUnshipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksShipped,
+  parameters: [lang : Nat, traditional : Nat, rest : Nat],
+  result: Bool,
+  body: ((not (lang =? (App::langEnglish))) && ((not ((lang =? 7) && (traditional =? 1))) && (not ((App::tagStep lang 1 traditional rest) =? lang))))
+}
+
+theorem{
+  name: a_shipped_preference_is_taken,
+  parameters: [lang : Nat, traditional : Nat, rest : Nat],
+  statement: ((breaksShipped lang traditional rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::tagStep,
+      breaksShipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

@@ -138,3 +138,17 @@ level = "build"
 suite = "words"
 statement = "Every sentence on the page is in the chosen language or in English, marked; never a third language"
 theorems = ["WordsProofs.one_language_at_a_time"]
+
+[[id]]
+id = "WORDS-16"
+level = "build"
+suite = "words"
+statement = "The model picks the page's language: a stored choice wins, else the first preferred language that ships, else English"
+theorems = ["WordsProofs.a_stored_choice_wins", "WordsProofs.an_english_preference_gives_english", "WordsProofs.an_unshipped_language_is_passed_over", "WordsProofs.a_shipped_preference_is_taken"]
+
+[[id]]
+id = "WORDS-17"
+level = "build"
+suite = "words"
+statement = "A reader of Traditional Chinese is never given the Simplified table"
+theorems = ["WordsProofs.traditional_chinese_is_not_given_simplified"]
