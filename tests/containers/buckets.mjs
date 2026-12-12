@@ -121,6 +121,9 @@ try {
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify([{ type: "file", path: "notes.txt", size: ELSEWHERE.length, xetHash: "e1", mtime: "2026-11-26T14:36:35.717Z", uploadedAt: "2026-11-26T14:36:45.518Z" }]));
     } else if (u.pathname === "/buckets/elsewhere/public/resolve/notes.txt") {
       res.writeHead(302, { location: `${at}/cdn/notes.txt`, "x-linked-size": String(ELSEWHERE.length), "x-linked-etag": '"e1"', "set-cookie": "s=1" }).end();
+    } else if (u.pathname === "/api/buckets/elsewhere/public/xet-read-token") {
+      res.writeHead(200, { "content-type": "application/json", "x-xet-cas-url": "https://cas.example", "x-xet-access-token": "t0", "x-xet-token-expiration": "1797096048" })
+        .end(JSON.stringify({ casUrl: "https://cas.example", accessToken: "t0", exp: 1797096048 }));
     } else if (u.pathname === "/cdn/notes.txt") {
       res.writeHead(200, { "content-type": "text/plain", "content-length": ELSEWHERE.length }).end(ELSEWHERE);
     } else {
@@ -211,6 +214,10 @@ print(json.dumps(out))
   const head = await fetch(`${base}/buckets/elsewhere/public/resolve/notes.txt`, { redirect: "manual" });
   assert.equal(head.headers.get("x-hub-source"), "huggingface", "a passed-through answer says it was not checked here");
   assert.equal(head.headers.get("set-cookie"), null, "Hugging Face's cookies are not passed on");
+  const token = await fetch(`${base}/api/buckets/elsewhere/public/xet-read-token`);
+  await token.arrayBuffer();
+  assert.deepEqual(["x-xet-cas-url", "x-xet-access-token", "x-xet-token-expiration"].map((h) => token.headers.get(h)), ["https://cas.example", "t0", "1797096048"],
+    "a read token's Xet headers reach the client, which reads them rather than the body");
   hfSide.close();
   ok("a bucket the hub does not keep is Hugging Face's own answer, marked as such, paged through the hub, never written");
 
