@@ -646,13 +646,24 @@ jobs:
             timeout 900 "$n24" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | grep -v Warning | cut -c1-400 | head -10; echo "exit ${PIPESTATUS[0]}"
           }
           echo "--- a real browser tab: headless Chromium (Playwright) at 1280x800, the program in a worker, its files fetched by the page"
-          mkdir -p "$RUNNER_TEMP/tab" "$RUNNER_TEMP/pw" && for f in page.html worker.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" "$RUNNER_TEMP/tab/"; done
+          mkdir -p "$RUNNER_TEMP/tab" "$RUNNER_TEMP/pw" && for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" "$RUNNER_TEMP/tab/"; done
           ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"; ln -sf "$RUNNER_TEMP/q8/layout.txt" "$RUNNER_TEMP/tab/layout.txt"
+          # The weights also as κ-addressed blocks (UOR Containers chain and a block list), one file per block.
+          ln -sf "$GITHUB_WORKSPACE/shell" "$RUNNER_TEMP/tab/shell"
+          root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
+          python3 "$GITHUB_WORKSPACE/kernels-trial/tools/browser/serve.py" 8765 "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
           sleep 2
+          echo "-- the weights fetched whole"
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24" 30 2>&1 | cut -c1-600 | head -20)
+          echo "-- the weights streamed as κ-addressed blocks, each checked, at most 128 held"
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root" 30 2>&1 | cut -c1-600 | head -24)
+          # A block whose bytes are not its κ must stop the program before it reads them.
+          bad=$(ls "$RUNNER_TEMP/tab/blocks" | sed -n 100p); cp "$RUNNER_TEMP/tab/blocks/$bad" "$RUNNER_TEMP/bad-block"; printf 'X' | dd of="$RUNNER_TEMP/tab/blocks/$bad" bs=1 seek=5000 conv=notrunc 2>/dev/null
+          echo "-- one block altered"
+          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root" 5 2>&1 | grep -E "stopped|tokens|done" | cut -c1-300 | head -4)
+          cp "$RUNNER_TEMP/bad-block" "$RUNNER_TEMP/tab/blocks/$bad"
           kill $srv || true
           echo "--- V8 with a large stack"
           (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14)
