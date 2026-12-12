@@ -14,7 +14,7 @@ const start = (weights) => {
   const worker = new Worker("worker.js");
   worker.onmessage = (e) => say(e.data);
   worker.onerror = (e) => say("wasm: stopped: " + e.message);
-  worker.postMessage({ program: "bench.wasm", files: { "qwen.gguf": weights, "layout.txt": "layout.txt" }, args });
+  worker.postMessage({ program: q.get("program") || "bench.wasm", files: { "qwen.gguf": weights, "layout.txt": "layout.txt" }, args });
 };
 if (!root) start("qwen.gguf");
 else if (!crossOriginIsolated) say("wasm: stopped: the page is not cross-origin isolated, so it cannot share memory");

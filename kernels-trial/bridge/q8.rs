@@ -25,7 +25,7 @@ pub fn MAPLINEAR(v0: Bytes, v1: u64, v2: u64, v3: u64, v4: List<List<i64>>) -> R
 
 mod q8 {
     use super::*;
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
     use rayon::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
@@ -315,9 +315,9 @@ mod q8 {
         // by_row[r * m + j]: row r for input j. A weight row stays in the processor's nearest cache across the inputs.
         let mut by_row = vec![0i64; left as usize * m];
         let one = |(o, r): (&mut [i64], &[u8])| row_all(r, &limbs, o, avx2, wide_ok);
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "atomics")))]
         by_row.chunks_exact_mut(m).zip(bytes.chunks_exact(row_bytes)).for_each(one);
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
         by_row.par_chunks_exact_mut(m).zip(bytes.par_chunks_exact(row_bytes)).with_min_len(8).for_each(one);
         let out = (0..m).map(|j| (0..left as usize).map(|r| by_row[r * m + j]).collect()).collect();
         spent(|s| { s.product.set(s.product.get() + t0.elapsed().as_secs_f64()); s.calls.set(s.calls.get() + m as u64); s.terms.set(s.terms.get() + left * cols * m as u64); s.batched.set(s.batched.get() + 1); });
@@ -328,9 +328,9 @@ mod q8 {
     fn largest_scale_of(w: &Bytes, bytes: &[u8], start: u64, left: u64, cols: u64, row_bytes: usize) -> i64 {
         let key = (Rc::as_ptr(&w.0) as *const u8 as usize, start, left, cols);
         if let Some(v) = LARGEST.with(|m| m.borrow().get(&key).map(|e| e.1)) { return v; }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "atomics")))]
         let chunks = bytes.chunks(row_bytes.max(34));
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
         let chunks = bytes.par_chunks(row_bytes.max(34));
         let v = chunks.map(|r| r.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0)).max().unwrap_or(0);
         LARGEST.with(|m| m.borrow_mut().insert(key, (w.0.clone(), v)));
@@ -365,9 +365,9 @@ mod q8 {
         let avx2 = false;
         let mut out = vec![0i64; left as usize];
         let one = |(o, r): (&mut i64, &[u8])| { *o = row(r, &x0, &x1, avx2, wide) / (1i64 << 24); };
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "atomics")))]
         out.iter_mut().zip(bytes.chunks_exact(row_bytes)).for_each(one);
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
         if bytes.len() < 1 << 18 { out.iter_mut().zip(bytes.chunks_exact(row_bytes)).for_each(one); }
         else { out.par_iter_mut().zip(bytes.par_chunks_exact(row_bytes)).with_min_len(16).for_each(one); }
         let t3 = Instant::now();

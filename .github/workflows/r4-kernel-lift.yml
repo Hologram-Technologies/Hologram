@@ -617,6 +617,10 @@ jobs:
           cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-256mb.wasm"
           RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> " | head -4
           cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-1mb.wasm"
+          # The same engine with threads (wasm32-wasip1-threads): rayon on, as in the native build, over one shared memory.
+          rustup target add wasm32-wasip1-threads > /dev/null 2>&1
+          RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456 -C link-arg=--max-memory=4294967296" cargo build --release --target wasm32-wasip1-threads --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
+          cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || true
           for v in 1mb 256mb; do
             echo "--- V8, program stack $v, V8's default stack"
             timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" "$RUNNER_TEMP/bench-$v.wasm" "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
@@ -631,6 +635,8 @@ jobs:
           echo "--- the same program in wasmtime (not a browser engine), to tell the engine from the host"
           curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v27.0.0/wasmtime-v27.0.0-x86_64-linux.tar.xz | tar -xJ -C "$RUNNER_TEMP"
           timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run --dir "$RUNNER_TEMP/q8::/data" target/wasm32-wasip1/release/bench.wasm /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+          echo "--- wasmtime, the threaded build, $(nproc) threads"
+          timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run -W threads=y -S threads=y --env RAYON_NUM_THREADS=$(nproc) --dir "$RUNNER_TEMP/q8::/data" "$RUNNER_TEMP/bench-threads.wasm" /data/qwen.gguf /data/layout.txt 24 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -8
           echo "--- V8 diagnosis: which stage crashes, and under which compiler tier and Node version"
           for flags in "--liftoff-only" "--no-liftoff" "--no-wasm-tier-up" "--no-experimental-wasm-revectorize --no-wasm-opt"; do
             echo "-- node $flags"
@@ -650,6 +656,7 @@ jobs:
           ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"; ln -sf "$RUNNER_TEMP/q8/layout.txt" "$RUNNER_TEMP/tab/layout.txt"
           # The weights also as κ-addressed blocks (UOR Containers chain and a block list), one file per block.
           ln -sf "$GITHUB_WORKSPACE/shell" "$RUNNER_TEMP/tab/shell"
+          ln -sf "$RUNNER_TEMP/bench-threads.wasm" "$RUNNER_TEMP/tab/bench-threads.wasm"
           root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
@@ -664,6 +671,8 @@ jobs:
           echo "-- the weights as byte ranges through holohub.io, each block checked against the list"
           src=$(python3 -c 'import urllib.parse; print(urllib.parse.quote("https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf", safe=""))')
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&bytes=$src" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
+          echo "-- the threaded build in the tab: one worker per processor over one shared memory, weights streamed as blocks"
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
           # A block whose bytes are not its κ must stop the program before it reads them.
           bad=$(ls "$RUNNER_TEMP/tab/blocks" | sed -n 100p); cp "$RUNNER_TEMP/tab/blocks/$bad" "$RUNNER_TEMP/bad-block"; printf 'X' | dd of="$RUNNER_TEMP/tab/blocks/$bad" bs=1 seek=5000 conv=notrunc 2>/dev/null
           echo "-- one block altered"

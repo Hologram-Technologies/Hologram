@@ -171,7 +171,7 @@ mod heads_test {
 
 mod fast {
     use super::*;
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
     use rayon::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
@@ -369,9 +369,9 @@ mod fast {
             let g = (h / group) as usize;
             (0..n).map(|i| attend(slice(&qs[i], h * head), &gk[g][n - 1 - i..], &gv[g][n - 1 - i..], scale)).collect()
         };
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "atomics")))]
         let by_head: Option<Vec<Vec<Vec<i64>>>> = (0..left).map(one).collect();
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
         let by_head: Option<Vec<Vec<Vec<i64>>>> = (0..left).into_par_iter().map(one).collect();
         let by_head = by_head?;
         Some((0..n).map(|i| by_head.iter().flat_map(|a| a[i].iter().copied()).collect()).collect())

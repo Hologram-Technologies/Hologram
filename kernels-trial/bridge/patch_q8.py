@@ -117,6 +117,6 @@ c = crate / "Cargo.toml"
 c.write_text(c.read_text().replace('warnings = "deny"', 'warnings = "allow"').replace('all = { level = "deny", priority = -1 }', 'all = { level = "allow", priority = -1 }').replace('unsafe_code = "forbid"', 'unsafe_code = "allow"'), newline="\n")
 ct = c.read_text()
 if "rayon" not in ct:
-    ct += '\n[target.\'cfg(not(target_arch = "wasm32"))\'.dependencies]\nrayon = "1"\n'
+    ct += '\n[target.\'cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))\'.dependencies]\nrayon = "1"\n'
     c.write_text(ct, newline="\n")
 print(f"patched {crate.name}: " + ", ".join(f"{k.lower()} {v}" for k, v in found.items()) + ("; device names: " + ", ".join(named) if named else ""))
