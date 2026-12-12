@@ -27,6 +27,8 @@ The three honesty levels (R2):
 | `PLAY-05` | `build` | A provider that does not answer or does not have the model is never used | `App.absent_never_used` |
 | `PLAY-06` | `build` | A private request is answered only by the person's own devices | `App.private_stays_with_the_person` |
 | `PLAY-07` | `build` | A request leaves this device only to a provider the person allowed, and to a third party only with the device's key | `App.leaving_needs_the_persons_word` |
+| `PLAY-08` | `build` | A web site gets an answer from this device only if it is a whole origin and is asking to pair, or the person allowed it | `App.a_site_needs_the_persons_grant` |
+| `PLAY-09` | `build` | A provider's refusal is passed on only when no other provider is left to try | `App.a_refusal_is_passed_on_only_when_none_is_left` |
 
 ## Cited authorities
 
