@@ -336,7 +336,15 @@ const termsGate = createTermsGate({ pid, kappaOf, askTerms: async line => new Te
 let termsApp = null;
 function termsHolo() { return (termsApp ??= load(`/terms/${TERMS_KAPPA.slice(7)}.holo`).catch(e => { termsApp = null; throw e; })); }
 const takeTerms = body => termsGate.take(body);
-const termsAllow = (base, seller) => termsGate.allow(base, seller);
+// A refusal by the person's terms is told to every wallet frame of this browser; the one in the Dashboard tells its page,
+// which shows it beside Your terms. Only the reason travels, never what was being bought.
+const notices = new BroadcastChannel('hologram-wallet-notice');
+if (view === 'dashboard') notices.onmessage = e => tell({ type: 'hologram.notice/1', why: String(e.data?.why ?? '').slice(0, 300) });
+const termsAllow = async (base, seller) => {
+  const answer = await termsGate.allow(base, seller);
+  if (answer !== true) { notices.postMessage({ why: answer }); if (view === 'dashboard') tell({ type: 'hologram.notice/1', why: answer }); }
+  return answer;
+};
 
 const lanes = new Map();
 function payask(args) {
