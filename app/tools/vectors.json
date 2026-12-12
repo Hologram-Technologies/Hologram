@@ -360,23 +360,7 @@
   "response": "00"
  },
  {
-  "request": "0a00000001",
-  "response": "00"
- },
- {
-  "request": "0a00000002",
-  "response": "00"
- },
- {
   "request": "0a00000100",
-  "response": "03"
- },
- {
-  "request": "0a00000101",
-  "response": "03"
- },
- {
-  "request": "0a00000102",
   "response": "03"
  },
  {
@@ -396,107 +380,7 @@
   "response": "03"
  },
  {
-  "request": "0a00010001",
-  "response": "03"
- },
- {
-  "request": "0a00010002",
-  "response": "03"
- },
- {
-  "request": "0a00010100",
-  "response": "03"
- },
- {
-  "request": "0a00010101",
-  "response": "03"
- },
- {
-  "request": "0a00010102",
-  "response": "03"
- },
- {
-  "request": "0a00010200",
-  "response": "03"
- },
- {
-  "request": "0a00010201",
-  "response": "03"
- },
- {
-  "request": "0a00010202",
-  "response": "03"
- },
- {
   "request": "0a01000000",
-  "response": "03"
- },
- {
-  "request": "0a01000001",
-  "response": "03"
- },
- {
-  "request": "0a01000002",
-  "response": "03"
- },
- {
-  "request": "0a01000100",
-  "response": "03"
- },
- {
-  "request": "0a01000101",
-  "response": "03"
- },
- {
-  "request": "0a01000102",
-  "response": "03"
- },
- {
-  "request": "0a01000200",
-  "response": "03"
- },
- {
-  "request": "0a01000201",
-  "response": "03"
- },
- {
-  "request": "0a01000202",
-  "response": "03"
- },
- {
-  "request": "0a01010000",
-  "response": "03"
- },
- {
-  "request": "0a01010001",
-  "response": "03"
- },
- {
-  "request": "0a01010002",
-  "response": "03"
- },
- {
-  "request": "0a01010100",
-  "response": "03"
- },
- {
-  "request": "0a01010101",
-  "response": "03"
- },
- {
-  "request": "0a01010102",
-  "response": "03"
- },
- {
-  "request": "0a01010200",
-  "response": "03"
- },
- {
-  "request": "0a01010201",
-  "response": "03"
- },
- {
-  "request": "0a01010202",
   "response": "03"
  },
  {

@@ -10,6 +10,7 @@ compiled guest is caught by `prismpm verify`.
 Usage: python app/tools/gen_kernel.py
 """
 
+import itertools
 import json
 import pathlib
 import os
@@ -311,6 +312,24 @@ def ref_claim(values):
     return CLAIM["outcomes"].index(CLAIM["otherwise"])
 
 
+def claim_rule(values):
+    """The index of the first rule of the hubClaim table that holds, or len(rules) for its otherwise."""
+    named = {f["name"]: f["values"][v] for f, v in zip(CLAIM["fields"], values)}
+    for i, rule in enumerate(CLAIM["rules"]):
+        if all(named[w["field"]] == w["value"] for w in rule["when"]):
+            return i
+    return len(CLAIM["rules"])
+
+
+# One request for each rule of the table and its otherwise: the acceptance vectors are one nested list in the
+# kernel, and its nesting is bounded by what the linker reads. Every request the word can be asked is put to the
+# built kernel by tests/sources/claim.mjs.
+CLAIM_VECTORS = []
+for combo in itertools.product(*(range(len(f["values"])) for f in CLAIM["fields"])):
+    if claim_rule(list(combo)) not in [claim_rule(list(v[1:])) for v in CLAIM_VECTORS]:
+        CLAIM_VECTORS.append(bytes([10, *combo]))
+
+
 def ref_complete(fields, passthrough):
     if all(f == 1 for f in fields):
         return 1
@@ -464,7 +483,7 @@ VECTORS = [
     bytes([8, 1, 0, 43]),  # whoami: refused
     bytes([8, 1, 0, 200]),  # an operation no row names: refused
     bytes([8, 1, 1]),
-] + [bytes([10, a, b, c, d]) for a in range(2) for b in range(2) for c in range(3) for d in range(3)] + [
+] + CLAIM_VECTORS + [
     bytes([10, 2, 0, 0, 0]),  # a value the claim word does not name: refused as malformed
     bytes([10, 0, 0, 0]),
 ]
@@ -746,6 +765,14 @@ def kernel_module():
                   "(if (delivers facts) then (prim append (encodeAnswer (answer facts)) "
                   "(prim append (encodeSlot (select facts)) (encodeEtag (etagKind facts)) : Bytes) : Bytes) "
                   "else (prim append (encodeAnswer (answer facts)) 0x0400 : Bytes))"))
+    # The later opcodes are their own definition: one chain of every opcode nests deeper than the linker reads.
+    k.append(defn("dispatchLate", "value : Bytes", "Bytes",
+                  "(if (((Foundation.Bytes::byteLength value) =? 4) && ((byteNat value 0) =? 8)) then "
+                  "(encodeRoute (route (byteNat value 1) (byteNat value 2) (byteNat value 3))) "
+                  "else (if (((Foundation.Bytes::byteLength value) =? 149) && ((byteNat value 0) =? 9)) then "
+                  "(encodeIdentity (identityDecision (observePull value))) "
+                  "else (if (claimShaped value) then (claimAnswer value) "
+                  "else 0x000400)))", AX))
     k.append(defn("dispatch", "value : Bytes", "Bytes",
                   "(if (((Foundation.Bytes::byteLength value) =? 105) && ((byteNat value 0) =? 1)) then "
                   "(plan (observeFacts value)) else (if (((Foundation.Bytes::byteLength value) =? 81) && "
@@ -759,12 +786,7 @@ def kernel_module():
                   "(encodeVerdict (complete %s)) else "
                   "(if (((Foundation.Bytes::byteLength value) =? 4) && ((byteNat value 0) =? 7)) then "
                   "(encodeVerdict (concur (byteNat value 1) (byteNat value 2) (byteNat value 3))) "
-                  "else (if (((Foundation.Bytes::byteLength value) =? 4) && ((byteNat value 0) =? 8)) then "
-                  "(encodeRoute (route (byteNat value 1) (byteNat value 2) (byteNat value 3))) "
-                  "else (if (((Foundation.Bytes::byteLength value) =? 149) && ((byteNat value 0) =? 9)) then "
-                  "(encodeIdentity (identityDecision (observePull value))) "
-                  "else (if (claimShaped value) then (claimAnswer value) "
-                  "else 0x000400))))))))))"
+                  "else (dispatchLate value))))))))"
                   % (" ".join("(byteNat value %d)" % i for i in range(1, 11)),
                      " ".join("(byteNat value %d)" % i for i in range(1, 12))), AX))
     vec = "(nil %sAcceptanceVector)" % T
