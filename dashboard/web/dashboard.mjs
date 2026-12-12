@@ -229,6 +229,8 @@ addEventListener("message", (event) => {
   if (type === "hologram.wallet/1" && event.data.id === undefined) { answers.clear(); draw(); }
   // "Add funds first" from the wallet: open Add funds here.
   if (type === "hologram.open/1") { location.hash = "#/credits"; openSheet("card"); }
+  // A payment the person's terms stopped, in any tab: only the reason arrives, shown with a way to Your terms.
+  if (type === "hologram.notice/1" && typeof event.data.why === "string") { notice = `terms:${event.data.why.slice(0, 300)}`; draw(); }
 });
 addEventListener("keydown", (event) => { if (event.key === "Escape") closeSheet(); });
 addEventListener("pointerdown", (event) => { if (frame && !frame.hidden && event.target !== frame) closeSheet(); });
@@ -302,7 +304,6 @@ async function act(form, submitter) {
   const access = await accessNow();
   const answer = await ask(`A${[submitter?.dataset.act ?? form.dataset.act, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
   let steps = answer.split(RS);
-  if (steps[0].startsWith("refuse:")) { notice = steps[0].slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
   if (steps[0] === "passkey") { await account.unlock(); steps = steps.slice(1); }
   if (steps[0].startsWith("refuse:")) { notice = steps[0].slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
   const [kind, ...rest] = steps;
