@@ -11,5 +11,8 @@ page.on("console", (m) => { const t = m.text(); console.log(t); if (/^wasm: (don
 page.on("pageerror", (e) => { console.log("page error: " + e.message); finished(); });
 page.on("crash", () => { console.log("wasm: stopped: the tab crashed"); finished(); });
 await page.goto(url);
-await Promise.race([done, new Promise((r) => setTimeout(() => { console.log("wasm: stopped: timed out"); r(); }, Number(minutes) * 60000))]);
+const timer = setTimeout(() => { console.log("wasm: stopped: timed out"); finished(); }, Number(minutes) * 60000);
+await done;
+clearTimeout(timer);
 await browser.close();
+process.exit(0);
