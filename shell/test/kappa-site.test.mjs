@@ -60,3 +60,18 @@ test("paths map to files as a static host maps them", () => {
   assert.deepEqual(keysFor("/hub.css"), ["hub.css"]);
   assert.equal(MIRROR_FILE, ".kappa/mirror.json");
 });
+
+test("a mirror carries the loader, the blocks and, when asked, each page's own HTML with the loader added", async () => {
+  const { mirrorBuild, closureOf } = await import("../kappa-site-build.mjs");
+  const r0 = await release(0);
+  const pages = new Map([["index.html", enc.encode("<!doctype html><html><head><title>t</title></head><body>hello</body></html>")], ["hub.css", enc.encode("x")]]);
+  const m = await mirrorBuild({ channel: r0.cid, tip: r0.cid, blocks: r0.blocks, mirrors: ["https://a.example/"], pages });
+  const closure = await closureOf("kappa-site-sw.mjs");
+  for (const rel of closure.keys()) assert.ok(m.has(".kappa/loader/" + rel), rel);
+  assert.ok(closure.has("kappa-channel.mjs") && closure.has("kappa-sources.mjs") && closure.has("hash.mjs"));
+  const home = dec.decode(m.get("index.html"));
+  assert.match(home, /<head><script type="module">/); assert.match(home, /hello/, "the page's own text, for readers without JavaScript");
+  assert.equal(m.has("hub.css"), false, "assets stay blocks only");
+  assert.match(dec.decode(m.get("404.html")), /Opening holohub/);
+  assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/blocks/")).length, r0.blocks.size);
+});
