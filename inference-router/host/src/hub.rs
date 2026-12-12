@@ -36,7 +36,7 @@ static GATEWAYS: Mutex<Vec<Gateway>> = Mutex::new(Vec::new());
 
 /// Bytes from the system's secure random source, as the TLS library's provider gives them.
 #[allow(deprecated)] // ring's provider: no post-quantum key exchange; enough for this test stage.
-fn random_hex(bytes: usize) -> String {
+pub fn random_hex(bytes: usize) -> String {
     let mut b = vec![0u8; bytes];
     rustls::crypto::ring::default_provider().secure_random.fill(&mut b).expect("the system's random source");
     b.iter().map(|x| format!("{x:02x}")).collect()

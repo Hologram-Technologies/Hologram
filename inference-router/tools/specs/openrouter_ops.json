@@ -1,5 +1,5 @@
 {
-"about": "Method and path of every operation in the OpenAPI document served at openrouter.ai/openapi.json (OpenAPI 3.1.0, info.version 1.0.0), read 2026-12-11. Facts only: no text of the document is copied. Paths are relative to its server address, which ends in /api/v1.",
+"about": "Method and path of every operation in the OpenAPI document served at openrouter.ai/openapi.json (OpenAPI 3.1.0, info.version 1.0.0), read 2026-12-12. Facts only: no text of the document is copied. Paths are relative to its server address, which ends in /api/v1.",
 "operations": [
 [
 "DELETE",
@@ -604,10 +604,6 @@
 [
 "POST",
 "/credits/purchases"
-],
-[
-"POST",
-"/decisions"
 ],
 [
 "POST",

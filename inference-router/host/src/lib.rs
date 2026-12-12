@@ -15,6 +15,7 @@ word!(hub_provider, uor_hub_provider);
 word!(hub_reply, uor_hub_reply);
 word!(hub_stream, uor_hub_stream);
 word!(hub_local, uor_hub_local);
+word!(hub_key, uor_hub_key);
 
 /// A reply in flight, as the Router model has it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +56,8 @@ pub mod hub;
 pub mod serve;
 pub mod onebutton;
 pub mod chats;
+pub mod compute;
+pub mod keys;
 
 /// The stand-in engine step, as LexLean exported it from the StandIn model.
 pub fn stand_in_state(state: u64) -> u64 { uor_standin_state::run(state).expect("no overflow below 251 * 109 + 89") }

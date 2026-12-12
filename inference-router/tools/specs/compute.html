@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en" class="dark" data-theme="immersive" data-page="page" data-section="compute" style="--hh-wallpaper:url(&quot;https://holohub.io/wallpapers/Q1p7bh3SHj8.jpg&quot;);--look-title:1.5rem;--look-panel-radius:0.75rem;--look-panel-pad:1rem;--look-row-radius:0.5rem;--look-row-pad:0.75rem 1rem;--look-row-gap:0.625rem;--look-row-title:0.9375rem;--look-row-meta:0.75rem;--look-field:2.5rem;--look-tag:0.625rem;--look-count:0.75rem;--look-label:0.875rem;--look-tab:0.75rem;--look-section:1.25rem">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compute · HoloHub (loopback test)</title>
+<link rel="icon" href="https://holohub.io/app/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://holohub.io/app/brand/hologram-warm.css">
+<link rel="stylesheet" href="https://holohub.io/tokens.css">
+<link rel="stylesheet" href="https://holohub.io/hub.css">
+<style>
+ul.works{margin-bottom:12px}ul.works li{position:relative}ul.works li img.logo{width:18px;height:18px;object-fit:contain}ul.works li.hs-break{display:none}@media (min-width:900px){ul.works li.hs-break{display:block;flex-basis:100%;height:0;padding:0;border:0;margin:-4px 0}}
+.hs-dot{width:6px;height:6px;border-radius:50%;background:var(--hh-text-faint);display:inline-block;margin-left:2px}
+.hs-dot.ok{background:#3ecf8e;box-shadow:0 0 0 3px color-mix(in srgb,#3ecf8e 18%,transparent)}
+ul.works li.hs-more button{all:unset;cursor:pointer;color:var(--hh-text-dim);font-size:14px}ul.works li.hs-more button:hover{color:var(--hh-text)}
+.hs-mono{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--hh-fill);color:var(--hh-text-dim);font:600 11px/1 Geist,system-ui}
+.bucket-hero{text-align:center}.hs-opt{display:grid;justify-items:center;gap:14px;margin:6px 0}
+.hs-pair{display:flex;gap:10px;justify-content:center;align-items:stretch}.hs-pair>*{box-sizing:border-box;height:48px;padding:0 20px!important;margin:0!important;display:inline-flex;align-items:center;gap:8px;font-size:15px;line-height:1}
+.hs-ghost{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hh-line);border-radius:var(--radius-lg);font-size:15px;color:var(--hh-text)}.hs-ghost:hover{border-color:var(--hh-text-faint)}.hs-ghost[aria-expanded=true]{background:var(--hh-fill)}
+.hs-agent{position:relative;text-align:left;border:1px solid var(--hh-line);border-radius:var(--radius-lg);padding:12px 44px 12px 16px;background:var(--hh-fill);max-width:760px}.hs-agent pre{margin:0;font:13px/1.65 Geist Mono,ui-monospace,monospace;color:var(--hh-text);white-space:pre-wrap;word-break:break-all}.hs-agent i{color:var(--hh-text-faint);font-style:normal}
+.hs-copy{all:unset;cursor:pointer;position:absolute;top:10px;right:12px;color:var(--hh-text-faint)}.hs-copy:hover{color:var(--hh-text)}.hs-copy svg{width:16px;height:16px}
+.hs-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--hh-fill)}.hs-seg button{all:unset;cursor:pointer;padding:5px 14px;border-radius:999px;font-size:13px;color:var(--hh-text-dim)}.hs-seg button[aria-pressed=true]{background:var(--hh-surface);color:var(--hh-text)}
+.filters,.toc{top:calc(var(--space-16) + var(--space-6))}
+.hs-storage .lead{display:flex;align-items:center;gap:12px}.hs-storage .facet[data-key=runs]{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--hh-line,rgba(255,255,255,.08))}
+.hs-why{font-size:13px;color:var(--hh-text-dim);margin:4px 2px 8px;line-height:1.45}.hs-empty{color:var(--hh-text-dim);text-align:center;padding:40px 0}
+dialog.hs{border:1px solid var(--hh-line);border-radius:var(--radius-xl);background:var(--hh-surface);color:var(--hh-text);width:min(720px,94vw);max-height:84vh;padding:0;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog.hs::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+.hs-head{padding:24px 28px 14px;border-bottom:1px solid var(--hh-line);position:relative}.hs-head h2{margin:0;font:600 20px Geist Mono,ui-monospace,monospace;letter-spacing:-.01em;word-break:break-all}.hs-head p{margin:6px 0 0;color:var(--hh-text-dim);font-size:14px}
+.hs-x{all:unset;cursor:pointer;position:absolute;right:20px;top:20px;color:var(--hh-text-dim);font-size:20px;line-height:1}
+.hs-body{overflow:auto;max-height:calc(84vh - 120px);padding:6px 16px 20px}.hs-group{margin:18px 12px 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--hh-text-faint)}
+.hs-row{display:grid;grid-template-columns:28px 1fr auto;gap:14px;align-items:center;padding:12px;border-radius:var(--radius-lg)}.hs-row:hover{background:var(--hh-fill)}
+.hs-name{font-weight:600;font-size:15px}.hs-what{color:var(--hh-text-dim);font:12.5px Geist Mono,ui-monospace,monospace;margin-top:2px;word-break:break-all}
+.hs-state{font-size:13px;color:var(--hh-text-dim);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.hs-code{font:12.5px Geist Mono,ui-monospace,monospace;background:var(--hh-fill);padding:10px 12px;border-radius:var(--radius-md);white-space:pre-wrap;word-break:break-all;margin:6px 12px}
+.hs-line{display:flex;align-items:center;gap:10px;margin:10px 12px}.hs-line input{flex:1;font:inherit;font-size:14px;padding:9px 12px;border-radius:var(--radius-md);border:1px solid var(--hh-line);background:transparent;color:var(--hh-text)}
+.hs-btn{all:unset;cursor:pointer;font-size:13px;font-weight:500;padding:8px 14px;border-radius:999px;border:1px solid var(--hh-line-strong,var(--hh-line));color:var(--hh-text)}.hs-btn:hover{background:var(--hh-fill)}
+.hs-out{margin:6px 12px;white-space:pre-wrap;min-height:20px}.hs-fine{font:12px Geist Mono,ui-monospace,monospace;color:var(--hh-text-faint);margin:2px 12px}
+.card .avatar{text-transform:uppercase}
+.hs-right{min-width:0}.compute-table .compare-wrap{margin-top:var(--space-4,16px)}
+#psort>button{min-width:14rem}
+@media (max-width:1439px){table.compare :is(th,td):nth-child(4),table.compare :is(th,td):nth-child(8){display:none}}@media (max-width:1279px){table.compare :is(th,td):nth-child(2){display:none}}@media (max-width:1100px){table.compare :is(th,td):nth-child(6){display:none}}@media (max-width:560px){table.compare :is(th,td):nth-child(7){display:none}}
+th.hs-sortable{cursor:pointer;user-select:none}th.hs-sortable:hover{color:var(--hh-text)}th.hs-on{color:var(--hh-text)}th.hs-on::after{content:' \2193';color:var(--hh-accent,#e8603c)}th.hs-on[aria-sort=descending]::after{content:' \2193'}
+tr.hs-here{cursor:pointer}.hs-try{all:unset;cursor:pointer;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--hh-line-strong);color:var(--hh-text)}.hs-try:hover{background:var(--hh-fill)}
+.chip img.logo{width:16px;height:16px;object-fit:contain;border-radius:3px}.chip .hs-dot{margin-left:2px}
+.chips.clamped{max-height:calc(var(--hh-chip) * 3 + var(--space-2) * 2)}.facet .more{font-variant-numeric:tabular-nums}
+.facet-tools{display:flex;gap:8px;margin-bottom:10px}.facet-tools .field{flex:1}
+.hs-why{margin-top:14px}#pempty button{all:unset;cursor:pointer;color:var(--hh-text);text-decoration:underline;text-underline-offset:3px}.hs-right>[hidden]{display:none}.tabs{margin-bottom:var(--space-4,16px)}
+.hs-at{font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.compute-table table.compare{width:100%}.compute-table table.compare :is(th,td){padding:10px 8px;font-size:13px}.compute-table table.compare td:nth-child(4){white-space:normal;min-width:96px;max-width:120px}.compute-table table.compare th[scope=row] a{white-space:nowrap}.hs-at.no{color:var(--hh-text-faint)}
+table.compare tr[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="veil" aria-hidden="true"></div>
+<div class="shell">
+<header class="top" id="chrome"><a class="brand" href="https://holohub.io/" aria-label="HoloHub"><img class="mark on-dark" src="https://holohub.io/logos/Hologram_Logomark_White.svg" alt="" width="32" height="32"><img class="word on-dark" src="https://holohub.io/logos/HoloHub_Wordmark_White.svg" alt="HoloHub" width="171" height="16"><img class="mark on-light" src="https://holohub.io/logos/Hologram_Logomark_Black.svg" alt="" width="32" height="32"><img class="word on-light" src="https://holohub.io/logos/HoloHub_Wordmark_Black.svg" alt="HoloHub" width="171" height="16"></a>
+<div class="search-slot"><button type="button" class="search-open" aria-label="Search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span class="say">Search models, storage and skills</span><kbd>Ctrl K</kbd></button></div>
+<div class="top-end"><div class="top-menu" id="top-menu"><nav class="top-nav" aria-label="Sections"><a href="https://holohub.io/models/">Models<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg></a><a href="#" aria-current="page">Compute<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M10 10h4v4h-4zM9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"></path></svg></a><a href="https://holohub.io/buckets/">Storage<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h15l-1.4 11.2a1.5 1.5 0 0 1-1.5 1.3H7.4a1.5 1.5 0 0 1-1.5-1.3Z"></path><path d="M4.5 7.5c0-1.7 3.4-3 7.5-3s7.5 1.3 7.5 3"></path></svg></a><a href="https://holohub.io/docs/">Docs<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg></a></nav>
+<div class="top-tools"><div class="appearance"><button type="button" aria-label="Theme" title="Theme"><svg class="i" data-for="immersive" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="m3 17 5.5-5.5 4 4L15 13l6 6"></path><circle cx="15.5" cy="8.5" r="1.5"></circle></svg></button></div></div></div>
+<button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="top-menu" aria-label="Menu" title="Menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div></header>
+<main id="main" tabindex="-1">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="art" class="facets"><path d="M10.6 2.9L42.4 7.8L23.8 41.5Z" opacity="0.09"/><path d="M51.2 17.9L75.8 0.6L44.1 40Z" opacity="0.08"/><path d="M121.3 2.3L136.5 1.5L114.2 42.8Z" opacity="0.04"/><path d="M136.4 15.4L175.1 6.5L161.4 48.4Z" opacity="0.06"/><path d="M205.5 10.7L245.6 8.9L224.5 46.8Z" opacity="0.07"/><path d="M85 52.8L103.5 54.3L90.7 81.8Z" opacity="0.07"/><path d="M108.6 47.5L137 54.2L130.7 83.4Z" opacity="0.06"/><path d="M208.5 40.5L238.3 40.1L230.7 80.9Z" opacity="0.07"/><path d="M251.8 81.4L278.5 87.4L251.3 129.5Z" opacity="0.07"/><path d="M206.2 94.9L244.3 90L221.3 123Z" opacity="0.07"/><path d="M114.1 97.5L139.6 88.7L118 123.4Z" opacity="0.06"/><path d="M81.4 121.4L108 123.7L87.2 161.4Z" opacity="0.06"/><path d="M102.4 139.6L136.4 122.3L129.6 169.3Z" opacity="0.07"/><path d="M251 135.7L272.7 124.9L255.3 167.2Z" opacity="0.06"/><path d="M53.5 170L69.6 173.7L55.1 201.9Z" opacity="0.07"/><path d="M107.4 163L143 175.6L119.5 207.4Z" opacity="0.09"/><path d="M220.4 167.7L238.5 168L224.5 201.3Z" opacity="0.07"/></g></defs></svg>
+<div class="bucket-land"><section class="bucket-hero">
+<h1>Decentralized Compute</h1>
+<p class="hero-lead">Run open models on any compute, from one address. Works with OpenAI and OpenRouter clients, unchanged.</p>
+<div class="hs-opt"><div class="hs-pair"><button class="button primary" id="use"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span>Get API key</span></button><button class="hs-ghost" id="forAgents" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M11 16h8"></path></svg>For agents</button></div>
+<div class="hs-ag" id="agents" hidden><div class="hs-seg" id="tabs"><button data-k="curl" aria-pressed="true">curl</button><button data-k="py" aria-pressed="false">Python</button><button data-k="js" aria-pressed="false">JavaScript</button><button data-k="agent" aria-pressed="false">Coding agent</button></div>
+<div class="hs-agent" style="margin-top:10px"><button class="hs-copy" id="copyCode" title="Copy" aria-label="Copy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg></button><pre id="code"></pre></div></div></div>
+<ul class="works" id="chips" aria-label="Compute providers"><li><img class="logo" src="https://holohub.io/logos/Hologram_Logomark_White.svg" alt="" width="22" height="22">This device<span class="hs-dot ok" title="Answers now"></span></li><li><img class="logo" src="https://holohub.io/providers/logos/akash.svg" alt="" width="22" height="22">Akash</li><li><img class="logo" src="https://holohub.io/providers/logos/chutes.svg" alt="" width="22" height="22">Chutes</li><li><img class="logo" src="https://holohub.io/providers/logos/engy.svg" alt="" width="22" height="22">Engy</li><li><img class="logo" src="https://holohub.io/providers/logos/flock.svg" alt="" width="22" height="22">FLock.io</li><li class="hs-break" aria-hidden="true"></li><li><img class="logo" src="https://holohub.io/providers/logos/near-ai.svg" alt="" width="22" height="22">NEAR AI Cloud</li><li><img class="logo" src="https://holohub.io/providers/logos/nosana.svg" alt="" width="22" height="22">Nosana</li><li><img class="logo" src="https://holohub.io/providers/logos/phala.svg" alt="" width="22" height="22">Phala</li><li><img class="logo" src="https://holohub.io/providers/logos/venice.svg" alt="" width="22" height="22">Venice</li><li class="hs-more"><button type="button" id="allp">All providers</button></li></ul>
+</section></div>
+<div class="browse list hs-storage">
+<aside class="panel filters" id="filters" aria-label="Filters"><button type="button" class="control square close-filters" id="close-filters" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button><div id="nav" aria-busy="true"></div></aside>
+<div class="hs-right">
+<section class="panel results compute-table" id="compare" aria-busy="true"><div class="lead"><h1 id="compare-title">Compute</h1><span class="pill" id="pn"></span></div>
+<div class="results-head"><div class="bar"><label class="field search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><input id="pq" type="search" placeholder="Search compute providers" autocomplete="off" aria-label="Search compute providers"></label><button type="button" class="open-filters" id="open-filters"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>Filters</button><div class="sort" id="psort"></div></div></div>
+<div class="compare-wrap"><table class="compare" aria-labelledby="compare-title"><thead><tr><th scope="col">Provider</th><th scope="col">Runs on</th><th scope="col">Evidence</th><th scope="col">Priced</th><th scope="col" class="money" title="$ per million tokens, in / out">Qwen 3.8 27B</th><th scope="col" class="money" title="$ per million tokens, in / out">GLM 5.3</th><th scope="col" class="money">Context</th><th scope="col" class="money">Models</th><th scope="col" title="Reached through this page's one address">Here</th></tr></thead><tbody id="crows"></tbody></table></div>
+<p class="hs-empty" id="pempty" hidden>No provider matches these filters. <button type="button" class="link" id="preset">Clear all filters</button></p>
+<p class="fine" id="cfine">$ per million tokens, in / out.</p></section>
+<div class="sheet-footer" id="sheet-footer" hidden><button type="button" class="button primary" id="show">Show providers</button></div>
+<div id="models" hidden><span id="n"><!--COUNT--></span><div class="grid" id="grid"><!--CARDS--></div><p id="empty"></p></div>
+</div></div>
+<dialog class="hs" id="keySheet" aria-labelledby="keyTitle"><div class="hs-head"><h2 id="keyTitle">Your HoloHub key</h2><p id="keyNote"></p><button class="hs-x" id="keyClose" aria-label="Close">&times;</button></div><div class="hs-body"><div class="hs-code" id="keyValue"></div><div class="hs-line"><button class="hs-btn" id="keyCopy" hidden>Copy key</button></div></div></dialog>
+<dialog class="hs" id="sheet"><div class="hs-head"><button class="hs-x" id="close" aria-label="Close">×</button><h2 id="sid"></h2><p id="sfacts"></p></div><div class="hs-body" id="sbody"></div></dialog>
+</main>
+<footer class="foot"><span class="status">Routes, replies and this page: LexLean models</span></footer>
+</div>
+<script>
+const base = location.origin + '/api/v1', DEVICE = 'hologram/qwen3-0.6b', $ = s => document.querySelector(s);
+let chosen = DEVICE, tab = 'curl', providers = [], KEY = 'hh_sk_...';
+const code = {
+  curl: () => `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${KEY}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${chosen}","messages":[{"role":"user","content":"Hello"}],"stream":true}'`,
+  py: () => `from openai import OpenAI\n\nclient = OpenAI(base_url="${base}", api_key="${KEY}")\nreply = client.chat.completions.create(model="${chosen}", messages=[{"role": "user", "content": "Hello"}])\nprint(reply.choices[0].message.content)`,
+  js: () => `const reply = await fetch("${base}/chat/completions", {\n  method: "POST", headers: { Authorization: "Bearer ${KEY}", "Content-Type": "application/json" },\n  body: JSON.stringify({ model: "${chosen}", messages: [{ role: "user", content: "Hello" }] }),\n}).then(r => r.json());`,
+  agent: () => `# any agent written for OpenRouter's API or OpenAI's\nexport OPENAI_BASE_URL=${base}\nexport OPENROUTER_BASE_URL=${base}\nexport OPENAI_API_KEY=${KEY}\n# then run it as usual, with model ${chosen}`,
+};
+const showCode = () => { $('#code').textContent = code[tab](); };
+$('#tabs').onclick = e => { const k = e.target.dataset.k; if (!k) return; tab = k; [...$('#tabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); showCode(); };
+$('#forAgents').onclick = () => { const a = $('#agents'), open = a.hidden; a.hidden = !open; $('#forAgents').setAttribute('aria-expanded', open); showCode(); };
+$('#copyCode').onclick = () => navigator.clipboard?.writeText($('#code').textContent);
+$('#use').onclick = async () => {
+  const d = $('#keySheet'), say = (h, p) => { $('#keyTitle').textContent = h; $('#keyNote').textContent = p; };
+  $('#keyValue').textContent = ''; $('#keyCopy').hidden = true; say('Getting your key', 'One moment.'); d.showModal();
+  try {
+    const r = await fetch(base + '/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Key ' + new Date().toISOString().slice(0, 10) }) });
+    const j = await r.json();
+    if (!r.ok || !j.key) throw new Error(j.error?.message || 'No key was made.');
+    KEY = j.key; $('#keyValue').textContent = KEY; $('#keyCopy').hidden = false;
+    say('Your HoloHub key', 'Copy it now: it is shown only once. One key for every provider. This device is free; your own provider keys are used first, then your wallet.');
+    $('#agents').hidden = false; $('#forAgents').setAttribute('aria-expanded', true); showCode();
+  } catch (e) { say('No key yet', e.message); }
+};
+$('#keyCopy').onclick = () => { navigator.clipboard?.writeText(KEY); $('#keyCopy').textContent = 'Copied'; };
+$('#keyClose').onclick = () => $('#keySheet').close();
+function view() {}
+function chips() { const n = Math.max(providers.length, hubRows.length); if (n) $('#allp').textContent = `All ${n} providers`; }
+$('#allp').onclick = () => $('.browse').scrollIntoView({ behavior: 'smooth' });
+function draw() {
+  // The cards and their labels are written by the Page model; the page only shows, hides and orders them.
+  const q = ''; let n = 0;
+  const cards = [...document.querySelectorAll('#grid .card')].sort((a, b) => mOrder === 'here' ? (a.dataset.k === '2') - (b.dataset.k === '2') || a.dataset.o - b.dataset.o : (a.dataset.o - b.dataset.o) * (mOrder === 'za' ? -1 : 1));
+  cards.forEach(c => $('#grid').appendChild(c));
+  for (const c of cards) {
+    const k = c.dataset.k, ok = c.dataset.id.toLowerCase().includes(q)
+      && cardFits(k);
+    c.hidden = !ok; n += ok;
+  }
+  $('#n').textContent = n; $('#empty').hidden = n > 0;
+}
+document.querySelectorAll('#grid .card').forEach((c, i) => { c.dataset.o = i; c.onclick = e => { e.preventDefault(); open(c.dataset.id); }; });
+
+// The sort control, in the hub's own markup: a button, and a list of options under it.
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+const CHECK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>';
+function sortControl(box, options, current, pick) {
+  const draw = cur => {
+    const label = options.find(([k]) => k === cur)?.[1] ?? WANT[cur]?.[1] ?? options[0][1];
+    box.innerHTML = `<button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Sort: ${esc(label)}"><span>${esc(label)}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div role="listbox" hidden>${options.map(([k, l, h]) => `<div role="option" data-sort="${esc(k)}" aria-selected="${k === cur}">${esc(l)}${CHECK}</div>`).join('')}</div>`;
+  };
+  draw(current);
+  box.onclick = e => {
+    const list = box.querySelector('[role=listbox]'), o = e.target.closest('[role=option]');
+    if (o) { draw(o.dataset.sort); pick(o.dataset.sort); return; }
+    const open = list.hidden; list.hidden = !open; box.querySelector('button').setAttribute('aria-expanded', open);
+  };
+  document.addEventListener('click', e => { if (!box.contains(e.target)) { const l = box.querySelector('[role=listbox]'); if (l) { l.hidden = true; box.querySelector('button').setAttribute('aria-expanded', false); } } });
+}
+let mOrder = 'az';
+$('#close').onclick = () => $('#sheet').close();
+async function open(id) {
+  chosen = id; showCode(); $('#sid').textContent = id; $('#sfacts').textContent = ''; $('#sbody').innerHTML = ''; $('#sheet').showModal();
+  const r = await fetch(`${base}/models/${id}/endpoints`);
+  if (!r.ok) { $('#sbody').innerHTML = '<p class="hs-why" style="margin:16px 12px">Asked as author/slug, this model has no endpoint list. It is still served at the one address.</p>'; return; }
+  const e = (await r.json()).data;
+  $('#sfacts').textContent = `${e.endpoints.length} provider${e.endpoints.length > 1 ? 's' : ''} · GET /api/v1/models/${id}/endpoints`;
+  $('#sbody').insertAdjacentHTML('beforeend', '<div class="hs-group">Providers</div>');
+  for (const p of e.endpoints) {
+    const f = p.pricing.prompt === '0', v = f && p.provider_name === 'This device', row = document.createElement('div'); row.className = 'hs-row';
+    row.innerHTML = `<span class="hs-mono"></span><div><div class="hs-name"></div><div class="hs-what"></div></div><div class="hs-state"><span class="tag state ${v ? 'verified' : 'skipped'}">${v ? 'Recomputed' : 'Unchecked'}</span><span class="tag">${f ? 'Free' : 'Your key'}</span></div>`;
+    row.querySelector('.hs-mono').textContent = p.provider_name[0]; row.querySelector('.hs-name').textContent = p.provider_name; row.querySelector('.hs-what').textContent = p.model_id;
+    $('#sbody').appendChild(row);
+  }
+  const local = e.endpoints.some(p => p.pricing.prompt === '0');
+  $('#sbody').insertAdjacentHTML('beforeend', `<div class="hs-group">Use it</div><div class="hs-code"></div><div class="hs-group">Try it</div><div class="hs-line"><input id="ask" value="Name a famous bridge and its city, in one sentence."><button class="hs-btn" id="go">${local ? 'Run on this device' : 'Run with your key'}</button></div><div class="hs-out" id="out"></div><div class="hs-fine" id="facts"></div>`);
+  $('#sbody .hs-code').textContent = code.py();
+  $('#go').onclick = () => ask($('#ask').value);
+}
+async function ask(text) {
+  $('#out').textContent = ''; $('#facts').textContent = 'waiting for the first word…';
+  const t0 = performance.now(); let first = 0, n = 0, last = null;
+  const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: chosen, messages: [{ role: 'user', content: text }], stream: true, max_tokens: 40 }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); $('#facts').textContent = `${r.status}: ${j.error?.message || 'refused'}`; return; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true }); let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (!ev.startsWith('data: ') || ev === 'data: [DONE]') continue;
+      const j = JSON.parse(ev.slice(6)); if (j.error) { $('#facts').textContent = j.error.message; return; }
+      const c = j.choices?.[0]?.delta?.content; if (c) { if (!first) first = performance.now() - t0; n++; $('#out').textContent += c; }
+      if (j.usage) last = j;
+    }
+  }
+  const s = (performance.now() - t0) / 1000, h = last?.hologram || {};
+  $('#facts').textContent = `first word ${(first / 1000).toFixed(1)} s · ${(n / s).toFixed(1)} tok/s` + (h.reused_positions ? ` · ${h.reused_positions} positions reused` : '') + (h.chat ? ' · saved to you/chats' : '');
+}
+
+// Compare: holohub.io's own provider rows and its own ordering rules (compute.mjs), read, never copied.
+const HUB = 'https://holohub.io/', KINDS = { device: 'Your machine', network: 'Network' },
+  PRICED = { free: 'Free', 'per-token': 'Per token', 'token-or-stake': 'Own token or stake', 'not-published': 'Not published', 'per-gpu-hour': 'Per GPU hour' },
+  EVID = { recomputed: ['Recomputed', 'You can run it again yourself and compare.'], attested: ['Attested', 'The hardware signs what it ran, and you can check that signature.'], unchecked: ['Unchecked', 'You trust the provider that the named model ran.'] },
+  MARKS = { '0g-compute': 'dark', aethir: 'own', akash: 'own', antseed: 'dark', chutes: 'ink', darkbloom: 'own', engy: 'own', exo: 'own', flock: 'light', flop: 'own', gensyn: 'light', gonka: 'own', 'io-net': 'own', 'near-ai': 'own', nosana: 'own', pearl: 'light', phala: 'own', 'prime-intellect': 'light', saladcloud: 'own', terza: 'own', 'theta-edgecloud': 'own', venice: 'ink' },
+  RANKS = { evidence: ['recomputed', 'attested', 'unchecked'], kind: ['device', 'network'] },
+  WANT = { '': [null, 'Name'], 'price:qwen-3.8-27b': ['low', 'Lowest price'], context: ['high', 'Longest context'], models: ['high', 'Most models'], evidence: ['low', 'Strongest evidence'], 'price:glm-5.3': ['low', 'Lowest price, GLM 5.3'], kind: ['low', 'Your machine first'] };
+const MENU = ['', 'price:qwen-3.8-27b', 'context', 'models', 'evidence'];
+let hubRows = [], C = null, sortKey = '', byId = new Map();
+const ctx = n => n >= 1048576 ? `${+(n / 1048576).toFixed(1)}M` : `${Math.round(n / 1024)}K`;
+const NONE = '<span class="unstated">Not stated</span>';
+function reach(r) {
+  if (r.id === 'this-device') return providers.some(p => p.name === 'This device') ? '<button type="button" class="hs-try" data-try="1"><span class="hs-dot ok"></span> Try it free</button>' : '<span class="hs-at no">—</span>';
+  const p = providers.find(p => p.name.toLowerCase().startsWith(r.name.toLowerCase()));
+  return p ? '<span class="hs-at" title="Reached through this address with your own key">Your key</span>' : '<span class="hs-at no" title="Not reached through this address yet">—</span>';
+}
+function compare() {
+  if (!C) return;
+  const [want, line] = WANT[sortKey];
+  const list = C.sorted(hubRows, sortKey || undefined, want, RANKS);
+  $('#crows').innerHTML = list.map(r => {
+    const m = MARKS[r.id] ? `<img class="provider-mark ${MARKS[r.id]}" src="${HUB}providers/logos/${r.id}.${r.id === 'exo' ? 'png' : 'svg'}" alt="" loading="lazy" decoding="async">` : `<span class="provider-mark text" aria-hidden="true">${esc(r.name[0])}</span>`;
+    const price = q => q ? `<span class="num">${esc(C.dollars(q.input))} / ${esc(C.dollars(q.output))}</span>` : NONE;
+    const [el, eh] = EVID[r.evidence] || [r.evidence, ''];
+    return `<tr data-id="${esc(r.id)}" data-kind="${esc(r.kind)}" data-ev="${esc(r.evidence)}" data-free="${r.pricing === 'free'}"><th scope="row"><a href="${HUB}compute/?provider=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${m}<span>${esc(r.name)}</span></a></th><td>${esc(KINDS[r.kind] || r.kind)}</td><td><span class="evidence ${esc(r.evidence)}" title="${esc(eh)}">${esc(el)}</span></td><td>${esc(PRICED[r.pricing] || r.pricing)}</td>${['qwen-3.8-27b', 'glm-5.3'].map(k => `<td class="money">${price(r.same_model?.[k])}</td>`).join('')}<td class="money">${Number.isInteger(r.context) ? `<span class="num">${ctx(r.context)}</span>` : NONE}</td><td class="money">${Number.isInteger(r.models) ? `<span class="num">${r.models}</span>` : NONE}</td><td>${reach(r)}</td></tr>`;
+  }).join('');
+  document.querySelectorAll('table.compare thead th').forEach((th, i) => { const on = HEAD_KEYS[i] === sortKey && HEAD_KEYS[i] !== null; th.setAttribute('aria-sort', on ? (sortKey && WANT[sortKey][0] === 'high' ? 'descending' : 'ascending') : 'none'); th.classList.toggle('hs-on', on); });
+  filterRows();
+}
+const HEAD_KEYS = ['', 'kind', 'evidence', null, 'price:qwen-3.8-27b', 'price:glm-5.3', 'context', 'models', null];
+function filterRows() {
+  let n = 0;
+  for (const tr of document.querySelectorAll('#crows tr')) { const r = byId.get(tr.dataset.id), q = fold($('#pq').value.trim()), ok = !!r && rowFits(r) && (!q || fold(r.name).includes(q) || r.id.includes(q)); tr.hidden = !ok; n += ok; }
+  $('#pn').textContent = n; $('#pempty').hidden = n > 0 || !hubRows.length;
+  $('#show').textContent = n === 1 ? 'Show 1 provider' : `Show ${n} providers`;
+}
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function sheet(open) { document.body.classList.toggle('sheet', open); $('#sheet-footer').hidden = !open; if (open) requestAnimationFrame(clampChips); }
+$('#open-filters').onclick = () => sheet(true); $('#close-filters').onclick = () => sheet(false); $('#show').onclick = () => sheet(false);
+$('#preset').onclick = () => { st.f = {}; st.range = {}; save(); $('#pq').value = ''; nav(); };
+
+// The left panel: the same tabs, chips, "+ N" and two-handle bars as the Models panel, over the providers' own rows.
+// What the reader chooses is kept on this machine (localStorage), so the panel opens the way it was left.
+const I = {
+  main: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>',
+  net: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><circle cx="12" cy="18" r="2.5"></circle><path d="M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6"></path></svg>',
+  chip: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect><path d="M10 10h4v4h-4zM9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"></path></svg>',
+  shield: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+  coin: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8m0 8v1.5"></path></svg>',
+  ctx: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"></path></svg>',
+  reset: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"></path></svg>',
+  search: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>',
+  az: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 7 7l3 10M5 14h4M14 7h5l-5 10h5"></path></svg>',
+};
+const TABS = [['main', 'Main', 'main'], ['providers', 'Providers', 'net'], ['kind', 'Runs on', 'chip'], ['evidence', 'Evidence', 'shield'], ['pricing', 'Pricing', 'coin'], ['context', 'Context', 'ctx']];
+const FACETS = [
+  { key: 'provider', label: 'Providers', icon: 'net', tabs: ['main', 'providers'], search: true },
+  { key: 'kind', label: 'Runs on', icon: 'chip', tabs: ['main', 'kind'], fixed: ['device', 'network'], say: KINDS },
+  { key: 'evidence', label: 'Evidence', icon: 'shield', tabs: ['main', 'evidence'], fixed: ['recomputed', 'attested', 'unchecked'], say: Object.fromEntries(Object.entries(EVID).map(([k, v]) => [k, v[0]])) },
+  { key: 'pricing', label: 'Priced', icon: 'coin', tabs: ['main', 'pricing'], fixed: ['free', 'per-token', 'per-gpu-hour', 'token-or-stake', 'not-published'], say: PRICED },
+  { key: 'price:qwen-3.8-27b', label: 'Qwen 3.8 27B, in + out per million', range: true, tabs: ['pricing'], stops: [[0, '$0'], [500000, '$0.5'], [1000000, '$1'], [2500000, '$2.5'], [5000000, '$5'], [Infinity, '> $5']] },
+  { key: 'price:glm-5.3', label: 'GLM 5.3, in + out per million', range: true, tabs: ['pricing'], stops: [[0, '$0'], [1000000, '$1'], [2500000, '$2.5'], [5000000, '$5'], [7500000, '$7.5'], [Infinity, '> $7.5']] },
+  { key: 'context', label: 'Context', range: true, tabs: ['main', 'context'], stops: [[0, 'Any'], [131072, '128K'], [524288, '512K'], [1000000, '1M'], [Infinity, '> 1M']] },
+];
+const st = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('hologram-hub.compute') || '{}'); } catch {}
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, out = { tab: 'main', view: 'models', f: {}, range: {}, order: {}, open: {} };
+  if (!s || typeof s !== 'object') return out;
+  if (TABS.some(t => t[0] === s.tab)) out.tab = s.tab;
+  for (const [k, v] of Object.entries(obj(s.f))) if (Array.isArray(v)) out.f[k] = v.filter(x => typeof x === 'string');
+  for (const [k, v] of Object.entries(obj(s.range))) { const f = FACETS.find(f => f.key === k && f.stops); if (f && Array.isArray(v) && v.length === 2 && v.every(Number.isInteger) && v[0] >= 0 && v[0] < v[1] && v[1] < f.stops.length) out.range[k] = v; }
+  for (const [k, v] of Object.entries(obj(s.order))) if (typeof v === 'string') out.order[k] = v;
+  for (const [k, v] of Object.entries(obj(s.open))) out.open[k] = !!v;
+  return out; })();
+function save() { try { localStorage.setItem('hologram-hub.compute', JSON.stringify(st)); } catch {} }
+const valueOf = (r, k) => k === 'provider' ? r.id : r[k];
+const factOf = (r, k) => k.startsWith('price:') ? (p => p ? p.input + p.output : null)(r.same_model?.[k.slice(6)]) : Number.isInteger(r[k]) ? r[k] : null;
+function inRange(f, r) {
+  const [a, b] = st.range[f.key] ?? [0, f.stops.length - 1];
+  if (a === 0 && b === f.stops.length - 1) return true;
+  const x = factOf(r, f.key);
+  return x !== null && x >= f.stops[a][0] && x <= f.stops[b][0];
+}
+function rowFits(r, skip) {
+  return FACETS.every(f => f.key === skip || (f.range ? inRange(f, r) : !(st.f[f.key]?.length) || st.f[f.key].includes(valueOf(r, f.key))));
+}
+// A model card answers Runs on, Evidence and Priced; Providers and the bars are the providers' own facts.
+function cardFits(k) {
+  const own = { kind: k === '2' ? 'network' : 'device', evidence: k === '0' ? 'recomputed' : 'unchecked', pricing: k === '2' ? 'per-token' : 'free' };
+  return ['kind', 'evidence', 'pricing'].every(key => !(st.f[key]?.length) || st.f[key].includes(own[key]));
+}
+const mark = r => MARKS[r.id] ? `<img class="logo" width="16" height="16" src="${HUB}providers/logos/${r.id}.${r.id === 'exo' ? 'png' : 'svg'}" alt="">` : r.id === 'this-device' ? `<img class="logo" width="16" height="16" src="${HUB}logos/Hologram_Logomark_White.svg" alt="">` : null;
+function chipFacet(f) {
+  const active = st.f[f.key] ?? [];
+  let vals = f.fixed ?? hubRows.map(r => r.id);
+  const count = v => hubRows.filter(r => valueOf(r, f.key) === v && rowFits(r, f.key)).length;
+  if (!f.fixed) vals = st.order[f.key] === 'count'
+    ? [...vals].sort((a, b) => (byId.get(b).models ?? -1) - (byId.get(a).models ?? -1) || byId.get(a).name.localeCompare(byId.get(b).name))
+    : [...vals].sort((a, b) => (a === 'this-device' ? -1 : b === 'this-device' ? 1 : byId.get(a).name.localeCompare(byId.get(b).name)));
+  const chips = vals.filter(v => f.fixed || count(v) > 0 || active.includes(v)).map(v => {
+    const r = byId.get(v), label = f.key === 'provider' ? r.name : f.say[v] ?? v, live = f.key === 'provider' && v === 'this-device';
+    return `<button type="button" class="chip" data-facet="${esc(f.key)}" data-value="${esc(v)}" aria-pressed="${active.includes(v)}" title="${esc(f.key === 'provider' ? r.summary : f.key === 'evidence' ? EVID[v][1] : '')}">${(f.key === 'provider' && mark(r)) || I[f.icon]}<span class="label">${esc(label)}</span>${live ? '<span class="hs-dot ok"></span>' : ''}</button>`;
+  }).join('');
+  const tools = f.search && st.tab === 'providers' ? `<div class="facet-tools"><label class="field compact">${I.search}<input type="search" placeholder="Filter providers" data-facet-search="${esc(f.key)}" autocomplete="off" aria-label="Filter providers"></label><button type="button" class="control square" data-order="${esc(f.key)}" aria-label="${st.order[f.key] === 'count' ? 'Sort A to Z' : 'Most models first'}" title="${st.order[f.key] === 'count' ? 'Sort A to Z' : 'Most models first'}">${I.az}</button></div>` : '';
+  const clamp = !(st.open[f.key] || st.tab !== 'main');
+  return `<section class="facet" data-key="${esc(f.key)}"><header><h2>${esc(f.label)}</h2><button type="button" class="control reset" data-reset="${esc(f.key)}"${active.length ? '' : ' disabled'}>${I.reset}Reset</button></header>${tools}<div class="chips${clamp ? ' clamped' : ''}">${chips}<button type="button" class="control more" data-more="${esc(f.key)}" hidden></button></div></section>`;
+}
+function rangeFacet(f) {
+  const last = f.stops.length - 1, [a, b] = st.range[f.key] ?? [0, last];
+  const marks = f.stops.map(([, l], i) => `<span class="stop${i === a || i === b ? ' on' : ''}" style="--at:${(i / last) * 100}%">${esc(l)}</span>`).join('');
+  const handle = (w, v) => `<input type="range" class="handle ${w}" data-range="${w}" data-key="${esc(f.key)}" min="0" max="${last}" step="1" value="${v}" aria-label="${esc(f.label)}" aria-valuetext="${esc(f.stops[v][1])}">`;
+  return `<section class="facet range" data-key="${esc(f.key)}"><header><h2>${esc(f.label)}</h2><button type="button" class="control reset" data-reset="${esc(f.key)}"${a === 0 && b === last ? ' disabled' : ''}>${I.reset}Reset</button></header><div class="marks">${marks}</div><div class="bar-track" style="--from:${(a / last) * 100}%;--to:${(b / last) * 100}%"><span class="rail"></span><span class="span"></span>${handle('from', a)}${handle('to', b)}</div></section>`;
+}
+function clampChips() {
+  for (const box of document.querySelectorAll('#nav .chips.clamped')) {
+    if (!box.clientHeight) continue;
+    const more = box.querySelector('.more'), bottom = () => box.getBoundingClientRect().bottom;
+    const out = el => el.getBoundingClientRect().top >= bottom() - 1;
+    const past = () => [...box.querySelectorAll('.chip')].filter(c => !c.hidden && out(c));
+    more.hidden = true;
+    if (!past().length) continue;
+    more.hidden = false; box.append(more); box.insertBefore(more, past()[0]);
+    // Taking a seat in the last row can push the count itself out: give it the seat before it instead.
+    for (let i = 0; i < 8 && out(more) && more.previousElementSibling; i++) box.insertBefore(more, more.previousElementSibling);
+    more.textContent = `+ ${past().length}`;
+  }
+}
+addEventListener('resize', clampChips);
+document.fonts?.ready.then(clampChips); addEventListener('load', clampChips);
+function nav() {
+  const tabs = TABS.map(([k, l, ic]) => `<button type="button" class="tab" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${I[ic]}<span>${esc(l)}</span></button>`).join('');
+  const sections = FACETS.filter(f => f.tabs.includes(st.tab)).map(f => f.range ? rangeFacet(f) : chipFacet(f)).join('');
+  $('#nav').innerHTML = `<div class="tabs" role="tablist">${tabs}</div><div class="sections">${sections}</div><p class="hs-why">Alphabetical unless you choose an order. Nothing here is ranked by speed or cost for you.</p>`;
+  $('#nav').removeAttribute('aria-busy');
+  // "+ N": what did not fit in three rows, as one more chip.
+  clampChips(); requestAnimationFrame(clampChips);
+  document.querySelectorAll('#nav img').forEach(i => i.complete || i.addEventListener('load', clampChips, { once: true }));
+  filterRows(); draw();
+}
+$('#nav').addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-facet],[data-reset],[data-more],[data-order]'); if (!t) return;
+  if (t.dataset.tab) { st.tab = t.dataset.tab; if (t.dataset.tab !== 'main' && !['context'].includes(t.dataset.tab)) view(t.dataset.tab === 'providers' || t.dataset.tab === 'pricing' ? 'providers' : st.view); }
+  else if (t.dataset.facet) { const f = t.dataset.facet, v = t.dataset.value, a = st.f[f] ?? []; st.f[f] = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; if (f === 'provider') view('providers'); }
+  else if (t.dataset.reset) { delete st.f[t.dataset.reset]; delete st.range[t.dataset.reset]; }
+  else if (t.dataset.more) st.open[t.dataset.more] = true;
+  else if (t.dataset.order) st.order[t.dataset.order] = st.order[t.dataset.order] === 'count' ? 'az' : 'count';
+  save(); nav();
+});
+$('#nav').addEventListener('input', e => {
+  const w = e.target.dataset.range;
+  if (w) {
+    const f = FACETS.find(f => f.key === e.target.dataset.key), last = f.stops.length - 1, v = +e.target.value, [a, b] = st.range[f.key] ?? [0, last];
+    st.range[f.key] = w === 'from' ? [Math.min(v, last - 1), Math.max(b, Math.min(v, last - 1) + 1)] : [Math.min(a, Math.max(v, 1) - 1), Math.max(v, 1)];
+    if (f.key.startsWith('price:') || f.key === 'context') view('providers');
+    save(); nav(); document.querySelector(`#nav .facet[data-key="${f.key}"] .handle.${w}`)?.focus(); return;
+  }
+  if (e.target.dataset.facetSearch) {
+    const q = e.target.value.trim().toLowerCase(), box = e.target.closest('.facet');
+    box.querySelectorAll('.chip').forEach(c => { c.hidden = !!q && !c.textContent.toLowerCase().includes(q) && !c.dataset.value.includes(q); });
+  }
+});
+sortControl($('#psort'), MENU.map(k => [k, WANT[k][1]]), sortKey, k => { sortKey = k; compare(); });
+const HEAD = ['', 'kind', 'evidence', null, 'price:qwen-3.8-27b', 'price:glm-5.3', 'context', 'models', null];
+document.querySelectorAll('table.compare thead th').forEach((th, i) => { const k = HEAD[i]; if (k === null) return; th.classList.add('hs-sortable'); th.tabIndex = 0; th.title = 'Sort by ' + WANT[k][1].toLowerCase();
+  const go = () => { sortKey = k; compare(); sortControl($('#psort'), MENU.map(k => [k, WANT[k][1]]), sortKey, k2 => { sortKey = k2; compare(); }); };
+  th.onclick = go; th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+$('#pq').oninput = filterRows;
+$('#crows').addEventListener('click', e => { if (e.target.closest('[data-try]')) { e.preventDefault(); open(DEVICE); } });
+Promise.all([fetch(HUB + 'providers/rows.json').then(r => r.json()), import(HUB + 'compute.mjs')]).then(([l, c]) => {
+  hubRows = l.rows; C = c; byId = new Map(hubRows.map(r => [r.id, r])); $('#compare').removeAttribute('aria-busy'); nav(); chips();
+  $('#cfine').textContent = `$ per million tokens, in / out. Each provider's own list prices, read on ${l.read} by holohub.io. A provider that does not state the fact you sort by comes last. They change: check the source before relying on one.`;
+  compare();
+}).catch(() => { $('#cfine').textContent = 'The provider list at holohub.io could not be read.'; });
+fetch(base + '/providers').then(r => r.json()).then(p => { providers = p.data; chips(); compare(); }).catch(() => compare());
+showCode();
+</script>
+</body></html>

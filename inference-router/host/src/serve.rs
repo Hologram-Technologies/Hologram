@@ -185,6 +185,12 @@ const WATCH: &str = include_str!("watch.html");
 const PLAY: &str = include_str!("play.html");
 const HUB: &str = include_str!("hub.html");
 const STATUS: [&str; 8] = ["400 Bad Request", "400 Bad Request", "404 Not Found", "404 Not Found", "501 Not Implemented", "502 Bad Gateway", "503 Service Unavailable", "405 Method Not Allowed"];
+/// A JSON answer with a status the Keys model or the key routes give as a number.
+fn coded(stream: &mut TcpStream, code: u16, body: &[u8]) -> std::io::Result<()> {
+    let status = match code { 200 => "200 OK", 201 => "201 Created", 400 => "400 Bad Request", 401 => "401 Unauthorized", 402 => "402 Payment Required", 403 => "403 Forbidden", 404 => "404 Not Found", _ => "500 Internal Server Error" };
+    whole(stream, status, body)
+}
+
 fn refuse(stream: &mut TcpStream, code: u8) -> std::io::Result<()> { whole(stream, STATUS[code as usize % 8], &say(&[3, code])) }
 
 fn answer(stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
@@ -196,6 +202,34 @@ fn answer(stream: TcpStream, setup: &Setup) -> std::io::Result<()> {
     s.in_flight.fetch_sub(1, Ordering::Relaxed);
     let status = LAST.with(|l| l.get());
     if status != 0 { count(kind, status); }
+    out
+}
+
+/// The models this address answers for: this device's own and every model a program on this machine has, each once
+/// (alphabetical), then every model a provider lists that is not among them.
+fn model_ids(setup: &Setup) -> (Vec<String>, Vec<String>) {
+    probe_all(&named_tools(setup));
+    let mut ids: Vec<String> = tools_of(setup).into_iter().filter_map(models_of).flatten()
+        .filter(|id| id != "stand-in" && !id.is_empty() && id.len() < 200 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:/-@".contains(&b))).collect();
+    if std::env::var("HUB_CHAT").is_ok() { ids.push(crate::chats::MODEL.to_string()); }
+    ids.sort();
+    ids.dedup();
+    let listed = crate::compute::listed().into_iter().filter(|id| !ids.iter().any(|o| o.eq_ignore_ascii_case(id))).collect();
+    (ids, listed)
+}
+
+/// The Compute page, every byte from the Page model: its frame, the count, and one card for each model.
+fn compute_page(setup: &Setup) -> Vec<u8> {
+    let view = |b: &[u8]| uor_page_view::run(uor_page_view::Bytes::lit(b)).map(|o| o.octets().to_vec()).unwrap_or_default();
+    let (ids, listed) = model_ids(setup);
+    let mut cards: Vec<(u8, &String)> = ids.iter().map(|id| (if id == crate::chats::MODEL { 0 } else { 1 }, id)).collect();
+    cards.sort_by_key(|(k, _)| *k);
+    cards.extend(listed.iter().map(|id| (2u8, id)));
+    let count = cards.len().min(65535);
+    let mut out = view(&[0]);
+    out.extend(view(&[1, (count >> 8) as u8, count as u8]));
+    for (k, id) in &cards { out.extend(view(&[&[2, *k][..], id.as_bytes()].concat())); }
+    out.extend(view(&[3]));
     out
 }
 
@@ -305,10 +339,15 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     if method == 2 && (path == "/v1/chat/completions" || path == "/api/v1/chat/completions") && site.is_none()
         && serde_json::from_slice::<serde_json::Value>(&body).ok().is_some_and(|v| v["model"] == crate::chats::MODEL) {
         *kind = "chat on this device";
+        // A HoloHub key is held to the hubKey word here too: this device is free, but only for a live key.
+        if crate::keys::names_key(bearer.as_deref()) {
+            if let Some((code, b)) = crate::keys::refusal(&crate::keys::decide(bearer.as_deref(), "device", false, "none")) { return coded(&mut stream, code, &b); }
+        }
         LAST.with(|l| l.set(200));
         return crate::chats::complete(&mut stream, &body);
     }
     if method == 1 && site.is_none() && (path.starts_with("/api/buckets/you") || path.starts_with("/buckets/you/chats/")) && crate::chats::bucket(&mut stream, first.split_whitespace().nth(1).unwrap_or(path))? { return Ok(()); }
+    if method == 1 && path == "/__test/compute" { let p = compute_page(setup); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(p.len()))?; return stream.write_all(&p); }
     if method == 1 && path == "/__test/buckets" { let p = crate::chats::page(); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(p.len()))?; return stream.write_all(p.as_bytes()); }
     if method == 2 && path == "/__test/forget" && site.is_none() { let b = crate::chats::forget(); head(&mut stream, "200 OK", "application/json", Some(b.len()))?; return stream.write_all(b.as_bytes()); }
     if method == 1 && path == "/__test/hub" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(HUB.len()))?; return stream.write_all(HUB.as_bytes()); }
@@ -370,7 +409,15 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let private = field("provider").and_then(|p| p.get("data_collection")).and_then(|d| d.as_str()) == Some("deny");
     // The person's own filter, in the field OpenRouter's API uses for it: only these providers, by name.
     let only: Vec<String> = field("provider").and_then(|p| p.get("only")).and_then(|o| o.as_array()).map(|a| a.iter().filter_map(|n| n.as_str().map(str::to_string)).collect()).unwrap_or_default();
-    *kind = match operation { Some(1) => "chat", Some(2) => "models", Some(3) => "not offered", Some(5) => "messages", Some(6) => "responses", Some(7) => "embeddings", _ => "other" };
+    *kind = match operation { Some(1) => "chat", Some(2) => "models", Some(3) => "not offered", Some(5) => "messages", Some(6) => "responses", Some(7) => "embeddings", Some(8..=11) => "catalogue", Some(12..=13) => "keys", _ => "other" };
+    // A HoloHub key: one key for every provider. Who pays, or why not, is the hubKey word's answer.
+    let holo = crate::keys::names_key(bearer.as_deref());
+    if holo && matches!(operation, Some(1) | Some(5..=7) | Some(10) | Some(11)) {
+        if let Some((code, b)) = crate::keys::refusal(&crate::keys::decide(bearer.as_deref(), "device", false, "none")) { return coded(&mut stream, code, &b); }
+    }
+    // Keys are made and changed only from this machine: an app here or this endpoint's own pages, never another site.
+    if matches!(operation, Some(12) | Some(13)) && site.is_some() { return coded(&mut stream, 403, b"{\"error\":{\"code\":403,\"message\":\"Keys are made only on this device.\"}}"); }
+    let keyed = keyed || (holo && crate::keys::decide(bearer.as_deref(), "provider", true, "none") == "own");
     match operation {
         Some(1) => {}
         // Messages, responses and embeddings are served only by a program on this machine that has the model.
@@ -380,15 +427,44 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
             return refuse(&mut stream, 2);
         }
         Some(2) => {
-            // The list is this endpoint's own model and every model a program on this machine has, each named once.
-            probe_all(&named_tools(setup));
-            let mut ids: Vec<String> = tools_of(setup).into_iter().filter_map(models_of).flatten()
-                .filter(|id| id != "stand-in" && !id.is_empty() && id.len() < 200 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:/-@".contains(&b))).collect();
-            ids.sort();
-            ids.dedup();
-            ids.truncate(98);
-            let entries: Vec<u8> = ids.iter().flat_map(|id| say(&[&[8][..], id.as_bytes()].concat())).collect();
-            return whole(&mut stream, "200 OK", &say(&[&[9, ids.len() as u8][..], &entries].concat()));
+            let (ids, listed) = model_ids(setup);
+            let total = (ids.len() + listed.len()).min(9998);
+            let entries: Vec<u8> = ids.iter().map(|id| (8u8, id)).chain(listed.iter().map(|id| (16u8, id))).take(total)
+                .flat_map(|(k, id)| say(&[&[k][..], id.as_bytes()].concat())).collect();
+            return whole(&mut stream, "200 OK", &say(&[&[9, (total >> 8) as u8, total as u8][..], &entries].concat()));
+        }
+        Some(8) => {
+            let inner = path.trim_start_matches("/api").trim_start_matches("/v1/models/");
+            let model = inner.strip_suffix("/endpoints").unwrap_or(inner);
+            return match crate::compute::endpoints(model, say) { Some(b) => whole(&mut stream, "200 OK", &b), None => refuse(&mut stream, 2) };
+        }
+        Some(9) => return whole(&mut stream, "200 OK", &crate::compute::providers(say)),
+        Some(10) if holo => return match crate::keys::current(bearer.as_deref()) { Some(b) => coded(&mut stream, 200, &b), None => refuse(&mut stream, 3) },
+        Some(11) if holo => return coded(&mut stream, 200, &crate::keys::credits()),
+        Some(10) => return whole(&mut stream, "200 OK", &say(&[14])),
+        Some(11) => return whole(&mut stream, "200 OK", &say(&[15])),
+        Some(12) if method == 1 => return coded(&mut stream, 200, &crate::keys::list()),
+        Some(12) => {
+            let bad = |m: &str| format!("{{\"error\":{{\"code\":400,\"message\":\"{m}\"}}}}").into_bytes();
+            let Some(v) = json.as_ref() else { return coded(&mut stream, 400, &bad("the body is not a JSON object")) };
+            return match crate::keys::create(v) {
+                Ok((text, object)) => coded(&mut stream, 201, &[b"{\"data\":".to_vec(), object, format!(",\"key\":\"{text}\"}}").into_bytes()].concat()),
+                Err(m) => coded(&mut stream, 400, &bad(m)),
+            };
+        }
+        Some(13) => {
+            let hash = path.rsplit('/').next().unwrap_or("");
+            let missing = b"{\"error\":{\"code\":404,\"message\":\"no such key\"}}";
+            return match method {
+                1 => match crate::keys::one(hash) { Some(b) => coded(&mut stream, 200, &b), None => coded(&mut stream, 404, missing) },
+                5 => if crate::keys::delete(hash) { coded(&mut stream, 200, b"{\"deleted\":true,\"propagation_seconds\":0}") } else { coded(&mut stream, 404, missing) },
+                _ => match json.as_ref().map(|v| crate::keys::update(hash, v)) {
+                    None => coded(&mut stream, 400, b"{\"error\":{\"code\":400,\"message\":\"the body is not a JSON object\"}}"),
+                    Some(Err(m)) => coded(&mut stream, 400, format!("{{\"error\":{{\"code\":400,\"message\":\"{m}\"}}}}").as_bytes()),
+                    Some(Ok(None)) => coded(&mut stream, 404, missing),
+                    Some(Ok(Some(b))) => coded(&mut stream, 200, &b),
+                },
+            };
         }
         Some(3) => return refuse(&mut stream, 4),
         Some(4) => return refuse(&mut stream, 7),

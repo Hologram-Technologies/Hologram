@@ -1,0 +1,106 @@
+\begin{lexlean}{Keys}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{TokenRecord}
+\importmodule{Wire}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hexAt,
+  parameters: [s : Bytes, i : Nat],
+  result: Bool,
+  body: (((47 <? (TokenRecord::natAt s i)) && ((TokenRecord::natAt s i) <? 58)) || ((96 <? (TokenRecord::natAt s i)) && ((TokenRecord::natAt s i) <? 103))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hexFrom,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ more => (if (i =? (Foundation.Bytes::byteLength s)) then true else ((hexAt s i) && (hexFrom s (i + 1) more)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  recursive_argument: fuel
+}
+
+definition{
+  name: shaped,
+  parameters: [s : Bytes],
+  result: Bool,
+  body: (((Foundation.Bytes::byteLength s) =? 70) && ((prim equal (TokenRecord::sliceOr s 0 6) 0x68685f736b5f : Bool) && (hexFrom s 6 71))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: padded,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 1000000000000000 0 : Nat) 10 0 : Nat))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 100000000000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 10000000000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 1000000000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 100000000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 10000000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 1000000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 100000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 10000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 1000000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 100000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 10000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 1000 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 100 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 10 0 : Nat) 10 0 : Nat)))) (TokenRecord::byteOf (48 + (prim remainder (prim quotient n 1 0 : Nat) 10 0 : Nat)))),
+  executable: true
+}
+
+definition{
+  name: lead,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (if (n <? 10) then 15 else (if (n <? 100) then 14 else (if (n <? 1000) then 13 else (if (n <? 10000) then 12 else (if (n <? 100000) then 11 else (if (n <? 1000000) then 10 else (if (n <? 10000000) then 9 else (if (n <? 100000000) then 8 else (if (n <? 1000000000) then 7 else (if (n <? 10000000000) then 6 else (if (n <? 100000000000) then 5 else (if (n <? 1000000000000) then 4 else (if (n <? 10000000000000) then 3 else (if (n <? 100000000000000) then 2 else (if (n <? 1000000000000000) then 1 else 0))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: whole,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (TokenRecord::sliceOr (padded n) (lead n) (prim subtract 16 (lead n) : Nat)),
+  executable: true
+}
+
+definition{
+  name: dollars,
+  parameters: [m : Nat],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (whole (prim quotient m 1000000 0 : Nat)) 0x2e) (TokenRecord::sliceOr (whole ((prim remainder m 1000000 0 : Nat) + 1000000)) 1 6)),
+  executable: true
+}
+
+definition{
+  name: cost,
+  parameters: [i : Nat, o : Nat, pi : Nat, po : Nat],
+  result: Nat,
+  body: (prim quotient (((prim multiply i pi : Nat) + (prim multiply o po : Nat)) + 999999) 1000000 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: refused,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? 3) then 0x3430317b226572726f72223a7b22636f6465223a3430312c226d657373616765223a224e6f206b65792e2053656e6420796f757220486f6c6f487562206b65792061733a20417574686f72697a6174696f6e3a204265617265722068685f736b5f2e2e2e227d7d else (if (answer =? 4) then 0x3430317b226572726f72223a7b22636f6465223a3430312c226d657373616765223a2254686973206973206e6f74206120486f6c6f487562206b65792e204120486f6c6f487562206b65792073746172747320776974682068685f736b5f2e227d7d else (if (answer =? 5) then 0x3430317b226572726f72223a7b22636f6465223a3430312c226d657373616765223a2254686973206b6579206973206e6f74206b6e6f776e20686572652e204974206d61792068617665206265656e2064656c657465643a206d616b652061206e6577206f6e652e227d7d else (if (answer =? 6) then 0x3430337b226572726f72223a7b22636f6465223a3430332c226d657373616765223a2254686973206b6579206973207377697463686564206f66662e20497473206f776e65722063616e20737769746368206974206f6e20616761696e2e227d7d else (if (answer =? 7) then 0x3430317b226572726f72223a7b22636f6465223a3430312c226d657373616765223a2254686973206b65792068617320657870697265642e204d616b652061206e6577206f6e652e227d7d else (if (answer =? 8) then 0x3430327b226572726f72223a7b22636f6465223a3430322c226d657373616765223a2254686973206b657920686173207265616368656420697473207370656e64696e67206c696d69742e20526169736520746865206c696d69742c206f722061646420796f7572206f776e206b657920666f7220746869732070726f76696465722e227d7d else (if (answer =? 9) then 0x3430327b226572726f72223a7b22636f6465223a3430322c226d657373616765223a22546869732070726f76696465722074616b6573206e6f207061796d656e74207468726f75676820486f6c6f4875622c20616e6420796f7520686f6c64206e6f206b657920666f722069742e2041646420796f7572206f776e206b657920666f722069742c206f722063686f6f736520616e6f746865722070726f76696465722e227d7d else (if (answer =? 10) then 0x3430327b226572726f72223a7b22636f6465223a3430322c226d657373616765223a22596f75722077616c6c657420686173206e6f2066756e647320666f7220746869732070726f76696465722e204164642066756e64732c2061646420796f7572206f776e206b657920666f722069742c206f722072756e206f6e2074686973206465766963652c20776869636820697320667265652e227d7d else 0xff)))))))),
+  executable: true
+}
+
+definition{
+  name: piece,
+  parameters: [k : Nat],
+  result: Bytes,
+  body: (if (k =? 0) then 0x7b226c6162656c223a22 else (if (k =? 1) then 0x222c226c696d6974223a else (if (k =? 2) then 0x2c227573616765223a else (if (k =? 3) then 0x2c2275736167655f6461696c79223a else (if (k =? 4) then 0x2c2275736167655f7765656b6c79223a else (if (k =? 5) then 0x2c2275736167655f6d6f6e74686c79223a else (if (k =? 6) then 0x2c2262796f6b5f7573616765223a else (if (k =? 7) then 0x2c2262796f6b5f75736167655f6461696c79223a else (if (k =? 8) then 0x2c2262796f6b5f75736167655f7765656b6c79223a else (if (k =? 9) then 0x2c2262796f6b5f75736167655f6d6f6e74686c79223a else (if (k =? 10) then 0x2c2269735f667265655f74696572223a66616c73652c2269735f6d616e6167656d656e745f6b6579223a66616c73652c2269735f70726f766973696f6e696e675f6b6579223a66616c73652c226c696d69745f72656d61696e696e67223a else (if (k =? 11) then 0x2c226c696d69745f7265736574223a6e756c6c2c22696e636c7564655f62796f6b5f696e5f6c696d6974223a66616c73652c2262756467657473223a5b5d2c226566666563746976655f627564676574223a6e756c6c2c2263726561746f725f757365725f6964223a6e756c6c2c226f7267616e697a6174696f6e5f6964223a6e756c6c2c22776f726b73706163655f6964223a6e756c6c2c22616c6c6f7765645f646174615f726567696f6e73223a5b22676c6f62616c225d2c22667265655f6d6f64656c5f6461696c795f7265717565737473223a7b2275736564223a302c226c696d6974223a302c2272656d61696e696e67223a307d2c22726174655f6c696d6974223a7b227265717565737473223a2d312c22696e74657276616c223a226e6f6e65222c226e6f7465223a224f6e6520486f6c6f487562206b657920666f722065766572792070726f76696465723a20746869732064657669636520697320667265652c20796f7572206f776e2070726f7669646572206b6579732061726520757365642066697273742c207468656e20796f75722077616c6c65742e227d2c2264697361626c6564223a else (if (k =? 12) then 0x7d else (if (k =? 13) then 0x7b2264617461223a7b22746f74616c5f63726564697473223a else (if (k =? 14) then 0x2c22746f74616c5f7573616765223a else (if (k =? 15) then 0x7d7d else 0xff)))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: keys,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if (((TokenRecord::natAt input 0) =? 0) && (0 <? (Foundation.Bytes::byteLength input))) then (if (shaped (Wire::rest input 1)) then 0x31 else 0x30) else (if (((TokenRecord::natAt input 0) =? 1) && ((Foundation.Bytes::byteLength input) =? 17)) then (whole (cost (TokenRecord::readFour input 1) (TokenRecord::readFour input 5) (TokenRecord::readFour input 9) (TokenRecord::readFour input 13))) else (if (((TokenRecord::natAt input 0) =? 2) && ((Foundation.Bytes::byteLength input) =? 2)) then (refused (TokenRecord::natAt input 1)) else (if (((TokenRecord::natAt input 0) =? 3) && ((Foundation.Bytes::byteLength input) =? 10)) then (if ((TokenRecord::natAt input 1) =? 1) then (dollars ((prim multiply (TokenRecord::readFour input 2) 4294967296 : Nat) + (TokenRecord::readFour input 6))) else 0x6e756c6c) else (if (((TokenRecord::natAt input 0) =? 4) && ((Foundation.Bytes::byteLength input) =? 2)) then (piece (TokenRecord::natAt input 1)) else (if (((TokenRecord::natAt input 0) =? 5) && ((Foundation.Bytes::byteLength input) =? 2)) then (if ((TokenRecord::natAt input 1) =? 1) then 0x74727565 else 0x66616c7365) else 0xff)))))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

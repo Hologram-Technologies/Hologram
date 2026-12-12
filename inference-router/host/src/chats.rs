@@ -142,7 +142,7 @@ pub fn complete(out: &mut TcpStream, body: &[u8]) -> std::io::Result<()> {
     let id = format!("chatcmpl-{}", &hex(&name(format!("{chat}{}", now()).as_bytes()))[..24]);
     let created = now();
     if stream {
-        let head = serde_json::json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": MODEL, "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": null}]});
+        let head = serde_json::json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": MODEL, "system_fingerprint": null, "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": null}]});
         write!(out, "data: {head}\n\n")?; out.flush()?;
     }
     let (mut text, mut pending, mut tokens, mut finish) = (String::new(), Vec::<u8>::new(), Vec::<u64>::new(), "length");
@@ -158,7 +158,7 @@ pub fn complete(out: &mut TcpStream, body: &[u8]) -> std::io::Result<()> {
         if !piece.is_empty() {
             text.push_str(&piece);
             if stream {
-                let c = serde_json::json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": MODEL, "choices": [{"index": 0, "delta": {"content": piece}, "finish_reason": null}]});
+                let c = serde_json::json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": MODEL, "system_fingerprint": null, "choices": [{"index": 0, "delta": {"content": piece}, "finish_reason": null}]});
                 if write!(out, "data: {c}\n\n").and_then(|_| out.flush()).is_err() { break; }
             }
         }
@@ -183,12 +183,12 @@ pub fn complete(out: &mut TcpStream, body: &[u8]) -> std::io::Result<()> {
         "refused": refused, "tokenize_ms": tok_ms, "queue_ms": queue_ms, "load_ms": load_ms, "first_token_ms": first_ms, "generate_ms": gen_ms, "state_key": k});
     let usage = serde_json::json!({"prompt_tokens": ids.len(), "completion_tokens": tokens.len(), "total_tokens": ids.len() + tokens.len()});
     if stream {
-        let c = serde_json::json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": MODEL, "choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage, "hologram": facts});
+        let c = serde_json::json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": MODEL, "system_fingerprint": null, "choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage, "hologram": facts});
         write!(out, "data: {c}\n\ndata: [DONE]\n\n")?;
         out.flush()?;
         return close(out);
     }
-    let b = serde_json::json!({"id": id, "object": "chat.completion", "created": created, "model": MODEL,
+    let b = serde_json::json!({"id": id, "object": "chat.completion", "created": created, "model": MODEL, "system_fingerprint": null,
         "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": finish}], "usage": usage, "hologram": facts}).to_string();
     write!(out, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len())
 }

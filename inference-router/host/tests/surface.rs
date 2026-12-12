@@ -21,28 +21,39 @@ fn route(method: u8, path: &str) -> u8 {
 fn every_operation_of_the_published_api_is_served_or_plainly_not_offered() {
     let file: serde_json::Value = serde_json::from_str(include_str!("openrouter_ops.json")).unwrap();
     let ops = file["operations"].as_array().unwrap();
-    assert_eq!(ops.len(), 203);
+    assert_eq!(ops.len(), 202);
     let mut served = 0;
     for op in ops {
         let (method, path) = (op[0].as_str().unwrap(), op[1].as_str().unwrap());
         let code = ["", "GET", "POST", "PUT", "PATCH", "DELETE"].iter().position(|m| *m == method).unwrap() as u8;
         // a path with a named part is asked with something in its place
-        let asked: String = path.split('/').map(|p| if p.starts_with('{') { "x" } else { p }).collect::<Vec<_>>().join("/");
-        let expected = match (method, path) { ("POST", "/chat/completions") => 1, ("GET", "/models") => 2, ("POST", "/messages") => 5, ("POST", "/responses") => 6, ("POST", "/embeddings") => 7, _ => 3 };
+        let asked: String = path.split('/').map(|p| if p.starts_with('{') { "x-1.b" } else { p }).collect::<Vec<_>>().join("/");
+        let expected = match (method, path) {
+            ("POST", "/chat/completions") => 1, ("GET", "/models") => 2, ("POST", "/messages") => 5, ("POST", "/responses") => 6, ("POST", "/embeddings") => 7,
+            ("GET", "/models/{author}/{slug}/endpoints") => 8, ("GET", "/providers") => 9, ("GET", "/key") => 10, ("GET", "/credits") => 11,
+            ("GET", "/keys") | ("POST", "/keys") => 12, ("GET", "/keys/{hash}") | ("PATCH", "/keys/{hash}") | ("DELETE", "/keys/{hash}") => 13, _ => 3 };
         served += (expected != 3) as usize;
         for prefix in ["/api/v1", "/v1"] { assert_eq!(route(code, &format!("{prefix}{asked}")), expected, "{method} {prefix}{asked}"); }
     }
-    assert_eq!(served, 5);
-    assert_eq!(route(1, "/api/v1/chat/completions"), 4, "a served path asked with another method");
+    assert_eq!(served, 14);
+    // a path of the API asked with a method it does not take
+    assert_eq!(route(1, "/api/v1/chat/completions"), 4);
     assert_eq!(route(5, "/v1/models"), 4);
-    for unknown in ["/api/v1/nothing", "/api/v1/modelsx", "/models", "/api/v2/models", "/", "", "/api/v1"] { assert_eq!(route(1, unknown), 0, "{unknown}"); }
+    assert_eq!(route(2, "/api/v1/models/qwen/qwen3-32b/endpoints"), 4);
+    assert_eq!(route(1, "/api/v1/models/qwen/qwen3-32b/endpoints"), 8);
+    // a named part is never empty and never holds a slash; a fixed path is never taken for a named one
+    for unknown in ["/api/v1/models//x/endpoints", "/api/v1/models/a/b/c/endpoints", "/api/v1/models/a/endpoints", "/api/v1/nothing", "/api/v1/modelsx", "/api/v1/models/", "/models", "/api/v2/models", "/", "", "/api/v1"] {
+        assert_eq!(route(1, unknown), 0, "{unknown}");
+    }
+    assert_eq!(route(1, "/api/v1/models/count"), 3);
+    assert_eq!(route(1, "/api/v1/credits/purchases/setup"), 3);
 }
 
 #[test]
 fn the_endpoint_answers_each_kind_in_the_api_s_error_shape() {
     let address = serve(vec![spawn(81, Conduct::Honest)]);
     let code = |body: &str| serde_json::from_str::<serde_json::Value>(body).unwrap()["error"]["code"].as_u64().unwrap();
-    for (method, path, status) in [("POST", "/api/v1/rerank", 501), ("POST", "/api/v1/embeddings", 400), ("GET", "/api/v1/credits", 501), ("GET", "/api/v1/key", 501),
+    for (method, path, status) in [("POST", "/api/v1/rerank", 501), ("POST", "/api/v1/embeddings", 400), ("GET", "/api/v1/credits", 200), ("GET", "/api/v1/key", 200), ("GET", "/api/v1/providers", 200), ("GET", "/api/v1/models/no/such/endpoints", 404), ("DELETE", "/api/v1/key", 405), ("GET", "/api/v1/models/count", 501),
                                    ("GET", "/api/v1/chat/completions", 405), ("GET", "/api/v1/nothing", 404), ("GET", "/api/v1/models?limit=5", 200)] {
         let (got, body) = call(address, method, path, "");
         assert_eq!(got, status, "{method} {path}");

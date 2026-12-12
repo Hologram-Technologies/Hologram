@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:3ff032620d5bbae33e58a2eb34cc7ad1ef5d043cbff3414cadb75ca58161ca17",
-    "semantic_id": "blake3:c75888a5437c1054a22f60ac06bb55a98e7aecb532b5a964c990d3aafcd9a84a",
-    "source_id": "blake3:3509e1215961a54a30e207f5046a4e01f42dcbe89e2be70847b8fdea980f6739"
+    "lock_kappa": "blake3:7e48f730c110ceeab09720a236c7f4d536c571df58e527772e573813fbd58e3f",
+    "semantic_id": "blake3:99cb70c4d22e4328a4909abbea854ac7709dee6464eefdd7b978fdaf8e705c48",
+    "source_id": "blake3:194ab0a0de1d43c27489f5b4b40b1f6dcd447d3f9ce8529972042cf52263b132"
   },
   "roots": [
     {
@@ -11,6 +11,19 @@
         "version": "0.1.0"
       },
       "root": "HologramHubKernel.HolospaceHubCompute.hubComputeDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_key",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.HolospaceHubKey.hubKeyDispatch",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -85,10 +98,36 @@
     },
     {
       "package": {
+        "name": "uor_keys",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.Keys.keys",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
         "name": "uor_local_tool",
         "version": "0.1.0"
       },
       "root": "HologramHubKernel.LocalTools.tool",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_page_view",
+        "version": "0.1.0"
+      },
+      "root": "HologramHubKernel.Page.view",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
