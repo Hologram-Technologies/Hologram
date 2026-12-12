@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
-import { PAYLOAD, encode, cidOfBlock, Link } from "../kappa-blocks.mjs";
+import { PAYLOAD, wrap, cidOfBlock, Link } from "../kappa-blocks.mjs";
 import { blocksOf } from "../kappa-tree.mjs";
 import { toCustody, recoverCustody, readCustody, challenge, CUSTODY_KIND } from "../kappa-custody.mjs";
 
@@ -27,7 +27,7 @@ test("custody: any two of three holders give the object back, for odd, even, emp
 
 test("custody: a record that lies about its object or its parts is refused", async () => {
   const bytes = bytesOf(PAYLOAD + 3), c = toCustody(bytes), r = await readCustody(c.record, holding(c.blocks));
-  const put = (v) => { const b = encode(v), cid = cidOfBlock(b); c.blocks.set(cid, b); return cid; };
+  const put = (v) => { const b = wrap(v), cid = cidOfBlock(b); c.blocks.set(cid, b); return cid; };
   const other = toCustody(bytesOf(PAYLOAD + 5)); for (const [k, v] of other.blocks) c.blocks.set(k, v);
   const rec = (object, parts, part = r.part) => put({ kind: CUSTODY_KIND, object: new Link(object), size: r.size, part, parts: parts.map((p) => new Link(p)) });
   await assert.rejects(recoverCustody(rec(other.parts[0], r.parts), holding(c.blocks)), { code: "custody.object" });
