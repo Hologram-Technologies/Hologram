@@ -426,6 +426,7 @@ function describe(action, payload) {
   return escapeHtml(action);
 }
 let lastTerms = JSON.parse(localStorage.getItem('signedTerms') ?? 'null');
+let lastWithdrawn = JSON.parse(localStorage.getItem('signedWithdrawn') ?? 'null');
 const ownBody = (terms, withdrawn = null) => ({ prism: session.prism, log: [...session.log.values()], terms, withdrawn });
 async function signFor(origin, action, payload) {
   const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action] ?? 0, yes }));
@@ -438,7 +439,8 @@ async function signFor(origin, action, payload) {
   const envelope = await pid.signAction(session, action, payload, { now: Date.now(), audience: 'holohub.io' });
   // Terms this key signs are kept here, where the wallet's check reads them: no page can withhold or replace them.
   if (action === 'terms.set') { lastTerms = { record: payload.record, kappa: payload.kappa, envelope }; localStorage.setItem('signedTerms', JSON.stringify(lastTerms)); await takeTerms(ownBody(lastTerms)); }
-  if (action === 'terms.withdraw' && lastTerms) await takeTerms(ownBody(lastTerms, { record: payload.record, envelope }));
+  if (action === 'terms.set') { lastWithdrawn = null; localStorage.removeItem('signedWithdrawn'); }
+  if (action === 'terms.withdraw' && lastTerms) { lastWithdrawn = { record: payload.record, envelope }; localStorage.setItem('signedWithdrawn', JSON.stringify(lastWithdrawn)); await takeTerms(ownBody(lastTerms, lastWithdrawn)); }
   return { envelope };
 }
 
@@ -451,6 +453,8 @@ addEventListener('message', async e => {
   } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
   else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
+  // Without a body, a read: the terms this key signed, as verifiers take them, or null when none were saved.
+  else if (m.type === 'hologram.terms/1' && !m.terms) tell({ type: 'hologram.terms/1', id: m.id, body: lastTerms ? ownBody(lastTerms, lastWithdrawn) : null });
   else if (m.type === 'hologram.terms/1') tell({ type: 'hologram.terms/1', id: m.id, answer: await takeTerms(m) });
   else if (m.type === 'hologram.id/1') {
     // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
