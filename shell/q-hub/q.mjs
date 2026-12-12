@@ -10,7 +10,7 @@
 //      it as a record named by the BLAKE3 of its bytes, so every change is listed and can be undone;
 //   5. offers the same ask to an agent in the tab (window.q).
 // Nothing here talks to a server. The kernel runs in this tab; the words never leave it.
-import { load } from "../vendor/prism-code/src/browser.mjs";
+import { loadArchive, parseArchiveAsync } from "../vendor/prism-code/src/index.mjs";
 import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 import { createPrism, signAction, verifyAction } from "../frame/source/identity/prism-id.mjs";
 import { Voice } from "./q-voice.mjs";
@@ -40,12 +40,21 @@ const get = (k) => kv("readonly", (s) => s.get(k));
 const put = (k, v) => kv("readwrite", (s) => s.put(v, k));
 
 // ---------------------------------------------------------------- the kernel
+// One Q: the same kernel the Hologram app opens. Hologram's pin file (shell/kernels/kernel.json) names it by its
+// BLAKE3 κ, as the kernel that answers the word "q"; its bytes are opened only when they are exactly that κ.
 let kernel = null;
-const kernelReady = load(new URL("../../qhub/holohub-q-kernel.holo", import.meta.url).href).then((k) => {
+const kernelReady = (async () => {
+  const pins = new URL("../kernels/kernel.json", import.meta.url);
+  const pinned = await (await fetch(pins)).json();
+  const entry = [pinned, ...(pinned.onDemand ?? [])].find((k) => k.words?.includes("q"));
+  if (!entry) throw new Error("no pinned kernel answers Q's word");
+  const bytes = new Uint8Array(await (await fetch(new URL(`../${entry.holo}`, pins))).arrayBuffer());
+  if (`blake3:${blake3Hex(bytes)}` !== entry.blake3) throw new Error("Q's kernel is not the one its pin names");
+  const k = await loadArchive(await parseArchiveAsync(bytes), { capabilities: null, capabilitySet: undefined, allowUnverified: false });
   if (!k.identities.verified) throw new Error("Q's kernel failed its identity check");
   kernel = k;
   return k;
-});
+})();
 // The kernel is a pure function of its request, so an answer once worked out is kept under the BLAKE3 of the request
 // and given again without running the kernel: hologram-compute's KV-dispatch, for Q. Kept in this tab only.
 const memo = new Map();
@@ -53,7 +62,7 @@ const MEMO_MOST = 512;
 async function dispatch(text) {
   const k = await kernelReady;
   const t0 = performance.now();
-  const bytes = enc.encode(text);
+  const bytes = enc.encode(`q ${text}`); // the word "q", then Q's own request
   const key = blake3Hex(bytes);
   let out = memo.get(key);
   const reused = out !== undefined;

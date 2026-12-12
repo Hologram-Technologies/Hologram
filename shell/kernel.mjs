@@ -38,7 +38,9 @@ peer: "peer", carry: "carry", serve: "serve", flow: "flow", reach: "reach", mach
 profile: "profile", outbound: "outbound", quota: "quota", pull: "pull", workload: "workload", share: "share", join: "join", scale: "scale", sleep: "sleep", size: "size", attach: "attach", cores: "cores", container: "container",
 bind: "bind", kind: "kind", name: "name", ready: "ready", same: "same", say: "say",
 voice: "voice", turn: "turn", relay: "relay", place: "place", hear: "hear", speak: "speak", end: "end", manner: "manner",
-appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi" });
+appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi",
+// Q, Hologram's agent, the same on holohub.io: its answer is text (lines), not one word.
+q: "q" });
 
 /** The κ-label of bytes: BLAKE3, as everywhere in the store. */
 export const kappa = (bytes) => `blake3:${blake3Hex(bytes)}`;

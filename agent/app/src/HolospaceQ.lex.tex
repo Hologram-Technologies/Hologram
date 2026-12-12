@@ -1,0 +1,104 @@
+\begin{lexlean}{HolospaceQ}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: qIntentHelp, parameters: [], result: Nat, body: 0}
+
+definition{name: qIntentExplain, parameters: [], result: Nat, body: 1}
+
+definition{name: qIntentVaultNew, parameters: [], result: Nat, body: 2}
+
+definition{name: qIntentRun, parameters: [], result: Nat, body: 3}
+
+definition{name: qIntentVaultDelete, parameters: [], result: Nat, body: 4}
+
+definition{name: qIntentMine, parameters: [], result: Nat, body: 5}
+
+definition{name: qPageHome, parameters: [], result: Nat, body: 0}
+
+definition{name: qPageModels, parameters: [], result: Nat, body: 1}
+
+definition{name: qPageModel, parameters: [], result: Nat, body: 2}
+
+definition{name: qPageStorage, parameters: [], result: Nat, body: 3}
+
+definition{name: qPageVault, parameters: [], result: Nat, body: 4}
+
+definition{name: qPageCompute, parameters: [], result: Nat, body: 5}
+
+definition{name: qPageOther, parameters: [], result: Nat, body: 6}
+
+definition{name: qPageApp, parameters: [], result: Nat, body: 7}
+
+definition{name: qLevelNone, parameters: [], result: Nat, body: 0}
+
+definition{name: qLevelRead, parameters: [], result: Nat, body: 1}
+
+definition{name: qLevelWrite, parameters: [], result: Nat, body: 2}
+
+definition{name: qLevelOwn, parameters: [], result: Nat, body: 3}
+
+definition{name: qAnswerSaid, parameters: [], result: Nat, body: 0}
+
+definition{name: qAnswerDraft, parameters: [], result: Nat, body: 1}
+
+definition{name: qAnswerDone, parameters: [], result: Nat, body: 2}
+
+definition{name: qAnswerSignIn, parameters: [], result: Nat, body: 3}
+
+definition{name: qAnswerAboveLevel, parameters: [], result: Nat, body: 4}
+
+definition{name: qAnswerOverLimit, parameters: [], result: Nat, body: 5}
+
+definition{name: qAnswerWrongPage, parameters: [], result: Nat, body: 6}
+
+definition{name: qAnswerInvalid, parameters: [], result: Nat, body: 7}
+
+structure{
+  name: QRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: intent, type: Nat},
+    {name: page, type: Nat},
+    {name: level, type: Nat},
+    {name: signed, type: Nat},
+    {name: principal, type: Nat},
+    {name: consent, type: Nat},
+    {name: amount, type: Nat},
+    {name: limit, type: Nat},
+    {name: tainted, type: Nat}
+  ]
+}
+
+definition{
+  name: qInRange,
+  parameters: [r : QRequest],
+  result: Bool,
+  body: (((((((((project r intent) <? 6) && ((project r page) <? 8)) && ((project r level) <? 4)) && ((project r signed) <? 2)) && ((project r principal) <? 2)) && ((project r consent) <? 2)) && ((project r tainted) <? 2)) && true)
+}
+
+definition{
+  name: qWrongPage,
+  parameters: [r : QRequest],
+  result: Bool,
+  body: ((((project r intent) =? (qIntentRun)) && ((((project r page) <? (qPageModel)) || (((project r page) =? (qPageStorage)) || ((project r page) =? (qPageVault)))) || ((qPageCompute) <? (project r page)))) || (((project r intent) =? (qIntentVaultDelete)) && (((project r page) <? (qPageVault)) || ((qPageVault) <? (project r page)))))
+}
+
+definition{
+  name: qJudgeIn,
+  parameters: [r : QRequest],
+  result: Nat,
+  body: (if (qWrongPage r) then (qAnswerWrongPage) else (if ((project r intent) <? 2) then (qAnswerSaid) else (if ((project r signed) =? 0) then (qAnswerSignIn) else (if ((project r intent) =? (qIntentMine)) then (if ((qLevelRead) <=? (project r level)) then (qAnswerSaid) else (qAnswerAboveLevel)) else (if ((project r level) <? (qLevelWrite)) then (qAnswerAboveLevel) else (if ((project r intent) =? (qIntentVaultNew)) then (if (((project r consent) =? 1) && ((project r principal) =? 0)) then (qAnswerDone) else (qAnswerDraft)) else (if ((project r intent) =? (qIntentRun)) then (if (((project r consent) =? 1) && ((project r principal) =? 0)) then (qAnswerDone) else (if ((project r level) =? (qLevelOwn)) then (if ((project r amount) <=? (project r limit)) then (if ((project r tainted) =? 0) then (qAnswerDone) else (qAnswerDraft)) else (qAnswerOverLimit)) else (qAnswerDraft))) else (if ((project r level) <? (qLevelOwn)) then (qAnswerAboveLevel) else (if (((project r consent) =? 1) && ((project r principal) =? 0)) then (qAnswerDone) else (qAnswerDraft))))))))))
+}
+
+definition{
+  name: qJudge,
+  parameters: [r : QRequest],
+  result: Nat,
+  body: (if (qInRange r) then (qJudgeIn r) else (qAnswerInvalid))
+}
+\end{semanticmodule}
+\end{lexlean}

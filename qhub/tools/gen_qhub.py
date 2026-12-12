@@ -48,7 +48,7 @@ def fold(op, items):
 
 # ------------------------------------------------------------------ the rules: QHub
 INTENTS = ["Help", "Explain", "VaultNew", "Run", "VaultDelete", "Mine"]
-PAGES = ["Home", "Models", "Model", "Storage", "Vault", "Compute", "Other"]
+PAGES = ["Home", "Models", "Model", "Storage", "Vault", "Compute", "Other", "App"]
 LEVELS = ["None", "Read", "Write", "Own"]
 ANSWERS = ["Said", "Draft", "Done", "SignIn", "AboveLevel", "OverLimit", "WrongPage", "Invalid"]
 FIELDS = ["intent", "page", "level", "signed", "principal", "consent", "amount", "limit", "tainted"]
@@ -66,7 +66,7 @@ f = lambda name: f"(project r {name})"
 STRUCT = "structure{\n  name: QRequest,\n  type_parameters: [],\n  parameters: [],\n  fields: [\n" + ",\n".join(
     f"    {{name: {n}, type: Nat}}" for n in FIELDS) + "\n  ]\n}\n\n"
 
-IN_RANGE = (f"(((((((({f('intent')} <? 6) && ({f('page')} <? 7)) && ({f('level')} <? 4)) && ({f('signed')} <? 2)) && "
+IN_RANGE = (f"(((((((({f('intent')} <? 6) && ({f('page')} <? 8)) && ({f('level')} <? 4)) && ({f('signed')} <? 2)) && "
             f"({f('principal')} <? 2)) && ({f('consent')} <? 2)) && ({f('tainted')} <? 2)) && true)")
 WRONG_PAGE = (f"((({f('intent')} =? (qIntentRun)) && ((({f('page')} <? (qPageModel)) || (({f('page')} =? (qPageStorage)) || ({f('page')} =? (qPageVault)))) || ((qPageCompute) <? {f('page')}))) || "
               f"(({f('intent')} =? (qIntentVaultDelete)) && (({f('page')} <? (qPageVault)) || ((qPageVault) <? {f('page')}))))")
@@ -174,7 +174,7 @@ STEPS_BODY = by_lang(lambda t: chain([(f"(answer =? {a})", hx(x)) for a, x in t[
 LEVEL_NAME = ["Off", "Read", "Write", "Own"]
 LEVEL_SAY = ["Q answers nothing about your things.", "Q reads and explains. It changes nothing.", "Q drafts changes. You confirm each one.", "Q acts on its own within your limits. Deleting still asks you."]
 CHIPS = {0: ["What is HoloHub?"], 1: ["Explain this page"], 2: ["Explain this model", "Run it"], 3: ["Make a new vault called research-notes", "What is in my vaults?"],
-         4: ["Explain this vault", "Delete this vault"], 5: ["Explain this page"], 6: ["Explain this page"]}
+         4: ["Explain this vault", "Delete this vault"], 5: ["Explain this page"], 6: ["Explain this page"], 7: ["Explain this page"]}
 VIEW_FIXED = ("empty How can I help?\nemptytext I know what's on this page and what's yours on this device. Ask, or ask me to do something.\n"
               "private Private to this device\n"
               "voice Talk to Q\nlistening Listening\nheard Thinking\nspeaking Speaking\nvoiceend End\nvoicehint Speak naturally. Interrupt me any time.\n"
@@ -691,6 +691,8 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((2, 1, 1, 0, 0, 0, 0, 0), "o que é este modelo?"),
     ((2, 1, 1, 0, 0, 0, 0, 0), "spiega questo modello"),
     ((2, 1, 1, 1, 0, 2, 500, 0), "запусти эту модель"),
+    ((7, 1, 1, 0, 0, 0, 0, 0), "explain this"),
+    ((7, 1, 1, 0, 0, 0, 0, 0), "¿qué es esto?"),
 ]
 vectors = []
 for nums, words in ASKS:

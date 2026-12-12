@@ -30,6 +30,8 @@ definition{name: qPageCompute, parameters: [], result: Nat, body: 5}
 
 definition{name: qPageOther, parameters: [], result: Nat, body: 6}
 
+definition{name: qPageApp, parameters: [], result: Nat, body: 7}
+
 definition{name: qLevelNone, parameters: [], result: Nat, body: 0}
 
 definition{name: qLevelRead, parameters: [], result: Nat, body: 1}
@@ -75,7 +77,7 @@ definition{
   name: qInRange,
   parameters: [r : QRequest],
   result: Bool,
-  body: (((((((((project r intent) <? 6) && ((project r page) <? 7)) && ((project r level) <? 4)) && ((project r signed) <? 2)) && ((project r principal) <? 2)) && ((project r consent) <? 2)) && ((project r tainted) <? 2)) && true)
+  body: (((((((((project r intent) <? 6) && ((project r page) <? 8)) && ((project r level) <? 4)) && ((project r signed) <? 2)) && ((project r principal) <? 2)) && ((project r consent) <? 2)) && ((project r tainted) <? 2)) && true)
 }
 
 definition{

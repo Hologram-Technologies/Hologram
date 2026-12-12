@@ -97,6 +97,17 @@ The three honesty levels (R2):
 | `CP-C27` | `open` | Voice: out of scope |  |
 | `CP-P11` | `open` | A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub |  |
 
+## q
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `Q-01` | `build` | A question never changes anything | `HolospaceQProofs.a_question_never_changes_anything` |
+| `Q-02` | `build` | Q acts only for a signed Prism ID, at the level that Prism ID set: nothing below write, and no deletion below own | `HolospaceQProofs.nothing_acts_without_a_signed_prism_id`, `HolospaceQProofs.nothing_acts_below_the_write_level`, `HolospaceQProofs.deleting_needs_the_own_level` |
+| `Q-03` | `build` | Q spends without asking only within the person's limit, never on words from untrusted text, and a draft or a deletion waits for the person's own yes | `HolospaceQProofs.nothing_spends_past_the_limit_without_a_yes`, `HolospaceQProofs.words_from_untrusted_text_never_act_unasked`, `HolospaceQProofs.a_draft_or_a_deletion_waits_for_the_person` |
+| `Q-04` | `build` | An agent gets the same levels as a person, and on its own acts only to spend within its limit at the own level | `HolospaceQProofs.an_agent_acts_alone_only_to_spend_within_its_limit` |
+| `Q-05` | `open` | What the person asked is read from their words by the model, with no AI model; the words Q answers with and the change record a Prism ID signs are the model's bytes; a question on any page is answered and a deletion at the write level is refused as above it; tested by acceptance vectors, not proved |  |
+| `Q-06` | `build` | A request to Q that is not a line of numbers, a new line, then the words is refused | `HolospaceQProofs.a_question_never_changes_anything`, refuses with `refused: a request to Q is a line of numbers, a new line, then the words` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

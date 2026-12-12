@@ -26,6 +26,7 @@ T["en"] = dict(
         4: "**{0}** is a vault owned by {1}.\n\nIt holds {4}. Every file in it is checked on this device as it is read.",
         5: "This is **Compute**: run a model on a machine you choose and pay per use, within the limit you set.\n\nOpen a model and ask me to run it.",
         6: "**HoloHub** is where you find, use and share open AI models, storage and compute. Ask me about any page.",
+        7: "You're on **Hologram**, your own computer in this browser. I'm Q, the same Q as on holohub.io: ask me what something is, or what you can do here.",
     },
     say={
         (0, 0): "I'm **Q**. I know what's on this page and what's yours on this device.\n\n- **Explain:** ask what anything here is\n- **Make:** ask me to set up a new vault\n- **Run:** ask me to run a model, within the limit you set\n\nAsk in your own words.",
@@ -62,6 +63,7 @@ T["es"] = dict(
         4: "**{0}** es una bóveda de {1}.\n\nContiene {4}. Cada archivo se verifica en este dispositivo al leerlo.",
         5: "Esto es **Cómputo**: ejecuta un modelo en la máquina que elijas y paga por uso, dentro del límite que fijes.\n\nAbre un modelo y pídeme que lo ejecute.",
         6: "**HoloHub** es donde encuentras, usas y compartes modelos de IA abiertos, almacenamiento y cómputo. Pregúntame por cualquier página.",
+        7: "Estás en **Hologram**, tu propio ordenador en este navegador. Soy Q, el mismo Q que en holohub.io: pregúntame qué es algo o qué puedes hacer aquí.",
     },
     say={
         (0, 0): "Soy **Q**. Sé lo que hay en esta página y lo que es tuyo en este dispositivo.\n\n- **Explicar:** pregunta qué es cualquier cosa de aquí\n- **Crear:** pídeme una bóveda nueva\n- **Ejecutar:** pídeme que ejecute un modelo, dentro del límite que fijes\n\nPregunta con tus propias palabras.",
@@ -98,6 +100,7 @@ T["fr"] = dict(
         4: "**{0}** est un coffre appartenant à {1}.\n\nIl contient {4}. Chaque fichier est vérifié sur cet appareil à la lecture.",
         5: "Voici le **Calcul** : lancez un modèle sur la machine de votre choix et payez à l'usage, dans la limite que vous fixez.\n\nOuvrez un modèle et demandez-moi de le lancer.",
         6: "**HoloHub** est l'endroit où trouver, utiliser et partager des modèles d'IA ouverts, du stockage et du calcul. Posez-moi une question sur n'importe quelle page.",
+        7: "Vous êtes sur **Hologram**, votre propre ordinateur dans ce navigateur. Je suis Q, le même Q que sur holohub.io : demandez-moi ce qu'est quelque chose, ou ce que vous pouvez faire ici.",
     },
     say={
         (0, 0): "Je suis **Q**. Je sais ce qu'il y a sur cette page et ce qui est à vous sur cet appareil.\n\n- **Expliquer :** demandez ce qu'est n'importe quoi ici\n- **Créer :** demandez-moi un nouveau coffre\n- **Lancer :** demandez-moi de lancer un modèle, dans la limite que vous fixez\n\nDemandez avec vos propres mots.",
@@ -134,6 +137,7 @@ T["de"] = dict(
         4: "**{0}** ist ein Tresor von {1}.\n\nEr enthält {4}. Jede Datei darin wird beim Lesen auf diesem Gerät geprüft.",
         5: "Das ist **Rechenleistung**: ein Modell auf einer Maschine deiner Wahl ausführen und pro Nutzung zahlen, innerhalb deines Limits.\n\nÖffne ein Modell und bitte mich, es auszuführen.",
         6: "**HoloHub** ist der Ort, an dem du offene KI-Modelle, Speicher und Rechenleistung findest, nutzt und teilst. Frag mich zu jeder Seite.",
+        7: "Du bist in **Hologram**, deinem eigenen Computer in diesem Browser. Ich bin Q, derselbe Q wie auf holohub.io: Frag mich, was etwas ist oder was du hier tun kannst.",
     },
     say={
         (0, 0): "Ich bin **Q**. Ich weiß, was auf dieser Seite steht und was dir auf diesem Gerät gehört.\n\n- **Erklären:** frag, was hier etwas ist\n- **Anlegen:** bitte mich um einen neuen Tresor\n- **Ausführen:** bitte mich, ein Modell auszuführen, innerhalb deines Limits\n\nFrag in deinen eigenen Worten.",
@@ -170,6 +174,7 @@ T["pt"] = dict(
         4: "**{0}** é um cofre de {1}.\n\nEle guarda {4}. Cada arquivo é verificado neste dispositivo ao ser lido.",
         5: "Isto é **Computação**: execute um modelo numa máquina que você escolher e pague por uso, dentro do limite que você definir.\n\nAbra um modelo e peça que eu o execute.",
         6: "**HoloHub** é onde você encontra, usa e compartilha modelos de IA abertos, armazenamento e computação. Pergunte-me sobre qualquer página.",
+        7: "Você está no **Hologram**, o seu próprio computador neste navegador. Sou o Q, o mesmo Q do holohub.io: pergunte-me o que é algo ou o que pode fazer aqui.",
     },
     say={
         (0, 0): "Eu sou o **Q**. Sei o que há nesta página e o que é seu neste dispositivo.\n\n- **Explicar:** pergunte o que é qualquer coisa aqui\n- **Criar:** peça um cofre novo\n- **Executar:** peça que eu execute um modelo, dentro do limite que você definir\n\nPergunte com as suas palavras.",
@@ -206,6 +211,7 @@ T["it"] = dict(
         4: "**{0}** è un caveau di {1}.\n\nContiene {4}. Ogni file viene verificato su questo dispositivo quando viene letto.",
         5: "Questo è il **Calcolo**: esegui un modello su una macchina che scegli e paghi a consumo, entro il limite che imposti.\n\nApri un modello e chiedimi di eseguirlo.",
         6: "**HoloHub** è dove trovi, usi e condividi modelli di IA aperti, spazio di archiviazione e calcolo. Chiedimi di qualsiasi pagina.",
+        7: "Sei su **Hologram**, il tuo computer in questo browser. Sono Q, lo stesso Q di holohub.io: chiedimi cos'è qualcosa o cosa puoi fare qui.",
     },
     say={
         (0, 0): "Sono **Q**. So cosa c'è in questa pagina e cosa è tuo su questo dispositivo.\n\n- **Spiegare:** chiedi cos'è qualsiasi cosa qui\n- **Creare:** chiedimi un nuovo caveau\n- **Eseguire:** chiedimi di eseguire un modello, entro il limite che imposti\n\nChiedi con parole tue.",
@@ -242,6 +248,7 @@ T["ru"] = dict(
         4: "**{0}** — хранилище, принадлежащее {1}.\n\nВ нём {4}. Каждый файл проверяется на этом устройстве при чтении.",
         5: "Это **Вычисления**: запускайте модель на выбранной машине и платите за использование в пределах вашего лимита.\n\nОткройте модель и попросите меня запустить её.",
         6: "**HoloHub** — место, где можно найти, использовать и делиться открытыми моделями ИИ, хранилищем и вычислениями. Спросите меня о любой странице.",
+        7: "Вы в **Hologram**, своём компьютере в этом браузере. Я Q, тот же Q, что и на holohub.io: спросите, что это такое или что здесь можно сделать.",
     },
     say={
         (0, 0): "Я **Q**. Я знаю, что на этой странице и что принадлежит вам на этом устройстве.\n\n- **Объяснить:** спросите, что здесь что\n- **Создать:** попросите новое хранилище\n- **Запустить:** попросите запустить модель в пределах вашего лимита\n\nСпрашивайте своими словами.",
@@ -278,6 +285,7 @@ T["zh"] = dict(
         4: "**{0}** 是 {1} 的保险库。\n\n其中有 {4}。每个文件读取时都会在本设备上校验。",
         5: "这里是**算力**：在你选择的机器上运行模型，按用量付费，不超过你设定的限额。\n\n打开一个模型，然后让我运行它。",
         6: "**HoloHub** 是查找、使用和分享开放 AI 模型、存储和算力的地方。任何页面都可以问我。",
+        7: "你在 **Hologram**，这个浏览器里属于你自己的电脑。我是 Q，和 holohub.io 上的是同一个 Q：问我某样东西是什么，或你在这里能做什么。",
     },
     say={
         (0, 0): "我是 **Q**。我知道这个页面上有什么，以及本设备上哪些是你的。\n\n- **解释：** 问我这里的任何东西是什么\n- **新建：** 让我新建一个保险库\n- **运行：** 让我运行一个模型，不超过你设定的限额\n\n用你自己的话问就好。",
@@ -314,6 +322,7 @@ T["ja"] = dict(
         4: "**{0}** は {1} の保管庫です。\n\n{4} が入っています。ファイルは読み込むたびにこのデバイスで検証されます。",
         5: "ここは**計算**です。好きなマシンでモデルを実行し、設定した上限内で使った分だけ支払います。\n\nモデルを開いて、実行を頼んでください。",
         6: "**HoloHub** は、オープンな AI モデル、ストレージ、計算資源を見つけて、使い、共有する場所です。どのページについても聞いてください。",
+        7: "ここは **Hologram**、このブラウザの中のあなた自身のコンピューターです。私は Q、holohub.io と同じ Q です。何かが何なのか、ここで何ができるのか聞いてください。",
     },
     say={
         (0, 0): "私は **Q** です。このページの内容と、このデバイス上のあなたのものを知っています。\n\n- **説明：** ここにあるものが何か聞いてください\n- **作成：** 新しい保管庫を頼んでください\n- **実行：** 設定した上限内でモデルの実行を頼んでください\n\nご自分の言葉でどうぞ。",
@@ -350,6 +359,7 @@ T["ko"] = dict(
         4: "**{0}**은(는) {1}의 보관함입니다.\n\n{4}이(가) 들어 있습니다. 모든 파일은 읽을 때 이 기기에서 검증됩니다.",
         5: "**컴퓨팅**입니다. 원하는 머신에서 모델을 실행하고, 정한 한도 안에서 쓴 만큼 냅니다.\n\n모델을 열고 실행을 요청하세요.",
         6: "**HoloHub**는 공개 AI 모델, 저장소, 컴퓨팅을 찾고, 쓰고, 공유하는 곳입니다. 어느 페이지든 물어보세요.",
+        7: "여기는 **Hologram**, 이 브라우저 안의 당신만의 컴퓨터입니다. 저는 Q, holohub.io와 같은 Q입니다. 무엇이 무엇인지, 여기서 무엇을 할 수 있는지 물어보세요.",
     },
     say={
         (0, 0): "저는 **Q**입니다. 이 페이지에 무엇이 있는지, 이 기기에서 무엇이 당신 것인지 압니다.\n\n- **설명:** 여기 있는 것이 무엇인지 물어보세요\n- **만들기:** 새 보관함을 요청하세요\n- **실행:** 정한 한도 안에서 모델 실행을 요청하세요\n\n편하게 물어보세요.",
@@ -386,6 +396,7 @@ T["hi"] = dict(
         4: "**{0}** {1} का वॉल्ट है।\n\nइसमें {4} है। हर फ़ाइल पढ़ते समय इसी डिवाइस पर जाँची जाती है।",
         5: "यह **कंप्यूट** है: अपनी चुनी मशीन पर मॉडल चलाएँ और तय सीमा में जितना इस्तेमाल, उतना भुगतान करें।\n\nकोई मॉडल खोलें और मुझसे चलाने को कहें।",
         6: "**HoloHub** वह जगह है जहाँ आप खुले AI मॉडल, स्टोरेज और कंप्यूट ढूँढते, इस्तेमाल करते और साझा करते हैं। किसी भी पेज के बारे में पूछें।",
+        7: "आप **Hologram** पर हैं, इस ब्राउज़र में आपका अपना कंप्यूटर। मैं Q हूँ, वही Q जो holohub.io पर है: मुझसे पूछें कि कोई चीज़ क्या है, या आप यहाँ क्या कर सकते हैं।",
     },
     say={
         (0, 0): "मैं **Q** हूँ। मुझे पता है कि इस पेज पर क्या है और इस डिवाइस पर आपका क्या है।\n\n- **समझाना:** यहाँ कुछ भी क्या है, पूछें\n- **बनाना:** नया वॉल्ट बनाने को कहें\n- **चलाना:** तय सीमा में मॉडल चलाने को कहें\n\nअपने शब्दों में पूछें।",
@@ -422,6 +433,7 @@ T["ar"] = dict(
         4: "**{0}** خزنة يملكها {1}.\n\nتحتوي على {4}. يُتحقَّق من كل ملف فيها على هذا الجهاز عند قراءته.",
         5: "هذه **الحوسبة**: شغّل نموذجًا على جهاز تختاره وادفع حسب الاستخدام، ضمن الحد الذي تضعه.\n\nافتح نموذجًا واطلب مني تشغيله.",
         6: "**HoloHub** هو المكان الذي تجد فيه نماذج الذكاء الاصطناعي المفتوحة والتخزين والحوسبة، وتستخدمها وتشاركها. اسألني عن أي صفحة.",
+        7: "أنت في **Hologram**، حاسوبك الخاص داخل هذا المتصفح. أنا Q، نفسه الموجود في holohub.io: اسألني ما هذا الشيء أو ما الذي يمكنك فعله هنا.",
     },
     say={
         (0, 0): "أنا **Q**. أعرف ما في هذه الصفحة وما يخصك على هذا الجهاز.\n\n- **الشرح:** اسأل عن أي شيء هنا\n- **الإنشاء:** اطلب مني خزنة جديدة\n- **التشغيل:** اطلب مني تشغيل نموذج، ضمن الحد الذي تضعه\n\nاسأل بكلماتك.",

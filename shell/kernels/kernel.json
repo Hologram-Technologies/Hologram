@@ -90,11 +90,12 @@
     "hold",
     "budget",
     "account",
-    "arrive"
+    "arrive",
+    "q"
    ],
-   "blake3": "blake3:06e8a7844827d6236bf93cf6644b562c70ec58429ed64b90332f911eeeeed2a9",
-   "sha256": "sha256:9857d75918888f8e34cceffca1eef12cbdd47bb7ad471c32c26a9b6bf374d10a",
-   "vectors": 605,
+   "blake3": "blake3:a82366292462f6a5a55e2bf78255476d71da3d4b68358993af3d956b7da0c756",
+   "sha256": "sha256:198a9e32c444567edb6daa01d1581575c982beadf085ec7847f7aa11fa98b153",
+   "vectors": 649,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

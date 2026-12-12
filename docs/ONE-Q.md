@@ -1,0 +1,95 @@
+# One Q
+
+The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / written 100% in lexlean".
+
+**Where it stands:**
+- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 649 acceptance vectors pass.
+- **Both hosts open it the same way.** holohub.io's panel and the Hologram desktop open it by its BLAKE3 κ, from the shell's one pin file, `shell/kernels/kernel.json`.
+- **Not finished.** Most of Q's decisions in the Hologram app are still made in JavaScript beside the kernel. The plan below says which ones, and in what order they move.
+
+## 1. The two Qs, side by side
+
+| | Hologram's Q (`agent/`, `shell/agent-*.mjs`, `shell/q.mjs`) | holohub's Q (`qhub/`, `shell/q-hub/`) |
+|---|---|---|
+| Kernel | 37 judge words (egress, secret, model, context, tool, bridge, apply, taint, budget, account, roster, improve, repair...), 328 theorems, 605 vectors | 1 conversational word: intent, language, verdict and the answer text; 8 theorems, 44 vectors |
+| What Q says | English sentences in JavaScript: the guide and greeting (`agent-q.mjs`), the desktop replies (`q/commands.mjs`), about 40 panel status lines (`agent-panel.mjs`) | Every answer, title, step line and refusal in the kernel, in 12 languages |
+| Understanding words | Regular expressions in JavaScript (`agent-q.mjs` topicOf, `q/commands.mjs` understand); a model when one is granted | Word tables in the kernel, 12 languages, one pass |
+| What Q may do | Effect classes 0 to 3, run modes (ask, agent, everything), roster grants per agent | One signed setting, Off, Read, Write or Own, plus a daily budget, shared by the person and agents |
+| Reasoning | A granted model runs an agent loop with tools, skills, memory, review and delegation | None: Q answers from its own tables |
+| Skills | `.holospace/skills/<label>` records; adopt, trial, improve and repair words | None |
+| Agents | MCP pairing (bridge, arrive), Q as every agent's point of contact | `window.q` in the tab |
+| Money | A budget word on model tokens | Runs paid through the Payments wallet (PR 324) |
+| Voice | Hologram's engines and the voice kernel | The same engines, through `q-voice.mjs` |
+
+**Decided twice today, and settled once in the plan:**
+- **Permission:** holohub's Off/Read/Write/Own and Hologram's effect classes with run modes. One ladder belongs in the kernel; the mapping is the owner's decision (section 4).
+- **Spending:** three budgets. holohub's per-day cents, Hologram's budget word on model tokens, and the wallet's own per-day and ask-above limits.
+- **Untrusted input:** holohub's `tainted` flag and Hologram's taint word (HK-31). The taint word should be the one.
+- **Understanding words:** three parsers. holohub's kernel tables, `agent-q.mjs` topicOf and `q/commands.mjs` understand.
+- **What Q says:** four places. holohub's kernel, `agent-q.mjs`, `q/commands.mjs` and `agent-panel.mjs`.
+- **Agent entry:** `window.q.ask` and the MCP `q` tool. Both should ask the one word.
+- **Record and undo:** holohub's signed change records and Hologram's branch and hunk accept or undo (HK-29, HK-60).
+- **Identity:** on one device there are up to three Prism IDs: holohub's panel, the wallet frame's on the accounts origin, and Hologram's account. This conflicts with the owner's "one Prism ID everywhere".
+
+## 2. One Q
+
+- **One LexLean project:** `agent/` in the Hologram repository. Q's modules are `HolospaceQ` (rules), `HolospaceQProofs` (guarantees) and `HolospaceQText` (words, answers, 12 languages). They sit beside the 37 judge words, and `HolospaceAgent.route` sends the word `q` to them.
+- **One κ:** the built holo is pinned in `shell/kernels/kernel.json` as the kernel answering `q` and the judge words. Every host opens it only when its bytes are that κ.
+- **Differences are data, not code paths.** A request carries:
+  - the page kind: holohub's seven, plus 7 for the Hologram app;
+  - the level and budget the person signed;
+  - whether the asker is the person or an agent;
+  - whether the words are untrusted.
+
+  The kernel has no "holohub" or "app" branch beyond the page kind's own texts.
+- **Skills as addressed objects.** A skill would be a LexLean module or holo named by its κ. The kernel admits it by the `extend` word, as Hologram already does for skills, and both hosts load the same κ. holohub's intent word tables would be the first such skill, moved out of `HolospaceQText`. This is not built yet.
+
+## 3. What stays outside the kernel
+
+Only thin hosts stay outside: whatever touches a screen, a network, a key, a microphone or a model's weights, and never chooses.
+
+**Stays, about 2,200 lines of Hologram's 8,941:**
+- **I/O hosts:** `agent-kernel` (request lines), `agent-branch`, `agent-providers` (provider HTTP), `agent-local`, `agent-host`, `agent-bridge` (loopback socket), `agent-context` (reads files), `agent-embed`, `agent-hold`, `agent-mcp-client`, `agent-memo`, `agent-memories`, `agent-page`, `agent-parallel`, `agent-pieces`, `agent-prefix`, `agent-rerank`, `agent-review`, `agent-secrets`, `agent-sync`, `agent-vault`.
+- **holohub's side:** `shell/q-hub/q.mjs` (panel, signing, storage), `q-voice.mjs` (engines) and `q-wallet.mjs` (the frame).
+- **The desktop shell:** `shell/q.mjs`, with its orb and window management.
+
+**Moves into the kernel, about 2,100 lines that mostly decide:**
+- `agent-q.mjs`: the guide, greeting, next-step advice and topicOf regular expressions. These become text rows and the `q` word's intents.
+- `q/commands.mjs`: the desktop intent parser and its replies. These become intents of the `q` word; the host keeps only the act it performs.
+- `agent-session.mjs`: the modes table, compaction at 0.8, turn caps (12 turns, 16 calls), skill fit and order, and the "not done" self-push rule.
+- `agent-always.mjs`: the whole "Always allow" rule.
+- `agent-compact.mjs` (HK-77), `agent-drive.mjs` (HK-80), `agent-project.mjs` (HK-75) and `agent-steer.mjs` (HK-76). Each is a rule table written in JavaScript with no kernel word yet.
+- `agent-policy.mjs`: the narrowing algebra.
+- `agent-scoreboard.mjs`: the better, worse or same verdict.
+- `agent-register.mjs` and `agent-catalogue.mjs`: their validation and ranking rules.
+- `agent-link.mjs`: the link rule table.
+- `agent-graph.mjs`: retrieval weights. This is the one exception to weigh: it is an algorithm, not a permission, and moving it is a speed question.
+
+**Mixed files, about 4,650 lines.** The host part stays and the deciding lines move:
+- `agent-tools.mjs`: effect classes, repair tries, output caps.
+- `agent-panel.mjs`: provider order, status text.
+- `agent-machines.mjs`, `agent-tab.mjs`, `agent-index.mjs`, `agent-account.mjs`. The account file holds ACCOUNT and ARRIVE tables duplicated in JavaScript, used when the kernel answers invalid; those should go.
+- `agent-local-chat.mjs`, `agent-roster.mjs`, `agent-capsule.mjs`, `agent-plugins.mjs`, `agent-grants.mjs`.
+- `agent-apps.mjs`, `agent-extend.mjs`: the server state is decided without asking the kernel.
+- `agent-helpers.mjs`: the merge-conflict check.
+- `agent-search.mjs`: the refusal for a local holospace.
+- `agent-web-tools.mjs`: "navigate needs network".
+- `agent-mcp.mjs`, `agent-model.mjs`, `agent-models.mjs`, `agent-move.mjs`, `agent-net.mjs`, `agent-prism.mjs`, `agent-rules.mjs`, `agent-reviewer.mjs`, `agent-speculate.mjs`, `agent-surface.mjs`, `agent-tab-page.mjs`, `agent-web.mjs`, `agent-mentions.mjs`, `agent-library.mjs`, `agent-inbox.mjs`, `agent-headless.mjs`, `agent-lexlean.mjs`.
+
+**Order of moving:**
+1. Everything Q says, and the two parsers: `agent-q`, `q/commands`, the panel's status text.
+2. The four JavaScript-only rule tables: HK-75, 76, 77 and 80.
+3. The decisions that skip the kernel today: extend server state, local-holospace search, merge conflicts, navigate class, unclassed tool effects, and the duplicated account tables.
+4. The session loop's own rules.
+5. Terms (MyTerms, PR 327) and the wallet's limits as kernel words, once those land. Q's own wallet link is wired already (PR 325).
+
+## 4. Only the owner can decide
+
+1. **The one permission ladder.** How Off/Read/Write/Own map onto effect classes 0 to 2 and the run modes. One proposal:
+   - Read: class 0.
+   - Write: classes 1 and 2, each on the person's yes.
+   - Own: classes 0 to 2 within the budget, with ask mode for class 2 after untrusted content.
+2. **One budget.** Whether Q's daily budget is the wallet's own limits (one number, kept on the accounts origin) or a separate cap Q holds.
+3. **One Prism ID on a device.** Today the panel's, the wallet frame's and the app account's can differ. Where the one key lives (the accounts origin is the likely place) decides how the panel signs.
+4. **Where the merged Q ships.** Whether `qhub/` is retired once holohub.io loads the agent kernel by κ, and whether holohub.io serves `shell/kernels/` itself or fetches the pinned holo from gethologram.ai.
+5. **Translations.** The 12-language texts were written by an agent, not native speakers.
