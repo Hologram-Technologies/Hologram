@@ -117,3 +117,24 @@ level = "build"
 suite = "words"
 statement = "A translation is shown only when it is written in its language's script and its length is in bounds"
 theorems = ["WordsProofs.translation_in_the_language_script_and_length"]
+
+[[id]]
+id = "WORDS-13"
+level = "build"
+suite = "words"
+statement = "Choosing a shipped language changes the page's language at once"
+theorems = ["WordsProofs.a_choice_takes_effect_at_once"]
+
+[[id]]
+id = "WORDS-14"
+level = "build"
+suite = "words"
+statement = "Choosing a language the hub does not ship leaves the page as it was"
+theorems = ["WordsProofs.an_unknown_choice_changes_nothing"]
+
+[[id]]
+id = "WORDS-15"
+level = "build"
+suite = "words"
+statement = "Every sentence on the page is in the chosen language or in English, marked; never a third language"
+theorems = ["WordsProofs.one_language_at_a_time"]

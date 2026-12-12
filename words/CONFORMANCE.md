@@ -32,6 +32,9 @@ The three honesty levels (R2):
 | `WORDS-10` | `build` | A translation is shown only when it keeps every figure of the English and asks only when the English asks | `WordsProofs.translation_keeps_figures_and_sentence_kind` |
 | `WORDS-11` | `build` | A translation of a sentence that says not, no, never or without is shown only when it says so too | `WordsProofs.translation_keeps_negation` |
 | `WORDS-12` | `build` | A translation is shown only when it is written in its language's script and its length is in bounds | `WordsProofs.translation_in_the_language_script_and_length` |
+| `WORDS-13` | `build` | Choosing a shipped language changes the page's language at once | `WordsProofs.a_choice_takes_effect_at_once` |
+| `WORDS-14` | `build` | Choosing a language the hub does not ship leaves the page as it was | `WordsProofs.an_unknown_choice_changes_nothing` |
+| `WORDS-15` | `build` | Every sentence on the page is in the chosen language or in English, marked; never a third language | `WordsProofs.one_language_at_a_time` |
 
 ## Cited authorities
 

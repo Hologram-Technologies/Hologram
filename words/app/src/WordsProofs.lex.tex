@@ -334,5 +334,70 @@ theorem{
   },
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: breaksChoice,
+  parameters: [current : Nat, chosen : Nat],
+  result: Bool,
+  body: ((chosen <? (App::langCount)) && (not ((App::afterChoose current chosen) =? chosen)))
+}
+
+theorem{
+  name: a_choice_takes_effect_at_once,
+  parameters: [current : Nat, chosen : Nat],
+  statement: ((breaksChoice current chosen) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::afterChoose,
+      App::langCount,
+      breaksChoice
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksKeep,
+  parameters: [current : Nat, chosen : Nat],
+  result: Bool,
+  body: (((App::langCount) <=? chosen) && (not ((App::afterChoose current chosen) =? current)))
+}
+
+theorem{
+  name: an_unknown_choice_changes_nothing,
+  parameters: [current : Nat, chosen : Nat],
+  statement: ((breaksKeep current chosen) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::afterChoose,
+      App::langCount,
+      breaksKeep
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOne,
+  parameters: [chosen : Nat, answer : Nat],
+  result: Bool,
+  body: ((not ((App::shownIn chosen answer) =? chosen)) && (not ((App::shownIn chosen answer) =? (App::langEnglish))))
+}
+
+theorem{
+  name: one_language_at_a_time,
+  parameters: [chosen : Nat, answer : Nat],
+  statement: ((breaksOne chosen answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerTranslated,
+      App::langEnglish,
+      App::shownIn,
+      App::showsTranslation,
+      breaksOne
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

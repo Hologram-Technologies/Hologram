@@ -38,6 +38,18 @@ const HOOKS = [
   // 3. Dates in the reader's locale.
   ["toLocaleDateString(\"en\", { month: \"short\", year: \"numeric\", timeZone: \"UTC\" })",
    "toLocaleDateString(globalThis.holohubWordsNow?.locale ?? \"en\", { month: \"short\", year: \"numeric\", timeZone: \"UTC\" })"],
+  // 4. A change of language draws the whole page again in place: the header, the page shown, the footer's proof line.
+  ["  drawChrome();\n  addEventListener(\"popstate\", route);",
+   "  drawChrome();\n  globalThis.holohubRedraw = () => { drawChrome(); route(); const run = globalThis.holohubProofRun; if (run) { $(\"#proof\").classList.remove(\"wait\"); $(\"#proof\").classList.toggle(\"bad\", run.passed !== run.total); $(\"#proof-text\").textContent = `${chrome.proof} · ${fill(chrome.proofDetail, run)}`; } };\n  addEventListener(\"popstate\", route);"],
+  ["  const run = await kernel.acceptance();", "  const run = await kernel.acceptance(); globalThis.holohubProofRun = run;"],
+  // 5. Figures in the reader's own way of writing them: counts (never rounded up), decimals, dates, language names.
+  ["const count = shortCount;", "const count = (n) => (globalThis.holohubWordsNow ? globalThis.holohubWordsNow.count(n) : shortCount(n));"],
+  ["const trim = (n) => (n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace(/\\.0$/, \"\"));",
+   "const trim = (n) => (globalThis.holohubWordsNow ? globalThis.holohubWordsNow.figure(n >= 100 ? Math.round(n) : Math.round(n * 10) / 10) : n >= 100 ? Math.round(n).toString() : n.toFixed(1).replace(/\\.0$/, \"\"));"],
+  ["const LANGUAGE = new Intl.DisplayNames([\"en\"], { type: \"language\" });",
+   "const LANGUAGE = { of: (code) => (globalThis.holohubWordsNow ? globalThis.holohubWordsNow.languageName(code) : new Intl.DisplayNames([\"en\"], { type: \"language\" }).of(code)) };"],
+  ["toLocaleDateString(undefined, { year: \"numeric\", month: \"short\", day: \"numeric\" })",
+   "toLocaleDateString(globalThis.holohubWordsNow?.locale, { year: \"numeric\", month: \"short\", day: \"numeric\" })"],
   // Q's own contract with the hub (Q's serve.mjs adds the same line).
   ["document.title = `${m.name} · ${chrome.brand}`;",
    "document.title = `${m.name} · ${chrome.brand}`; document.dispatchEvent(new CustomEvent(\"hub:page\", { detail: { kind: \"model\", model: m } }));"],
@@ -46,7 +58,7 @@ const HOOKS = [
 // sent to Q as the question, so it goes in the reader's language, and Q, which reads twelve, answers in it.
 const Q_HOOKS = [
   ["if (k === \"chip\") v.chips.push(t); else v[k] = t;",
-   "{ const W = globalThis.holohubWordsNow; if (k === \"chip\") v.chips.push(W ? W.plain(t) : t); else v[k] = W ? W.say(t) : t; }"],
+   "{ const W = globalThis.holohubWordsNow; if (!W) { if (k === \"chip\") v.chips.push(t); else v[k] = t; } else if (k === \"chip\") Object.defineProperty(v.chips, v.chips.length, { get: () => W.plain(t), enumerable: true, configurable: true }); else Object.defineProperty(v, k, { get: () => W.say(t), enumerable: true, configurable: true }); }"],
 ];
 const INJECT = `<link rel="stylesheet" href="/words/words.css" /><link rel="stylesheet" href="/q/shell/q-hub/q.css" />
 <script type="module">

@@ -1,6 +1,6 @@
 {
  "spec": "holohub.words.index/1",
- "kernel": "blake3:77e4d1cff0ce27e7fe115924ab6cb77b43fc9125dc931224db660155b2dd1080",
+ "kernel": "blake3:7ce005c4e4a7bb1133aeb432e294750a9ffa5f44c5017b9e1fd213ffaca26225",
  "catalogue": 539,
  "sentences": [
   "blake3:001759accf2df0339e38bc6fb54a7a21089286ad494914f27d98f06288c73344",
@@ -578,73 +578,79 @@
  ],
  "languages": {
   "es": {
-   "kappa": "blake3:7f8ea7285a88fb61e4bbb26cf84c646f5e9d6eb3633a8e2460370ef7efca6546",
+   "kappa": "blake3:809504eec26196a8852f4c246f70bf561423144bd9f3eb471c15a392a0398a4d",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "fr": {
-   "kappa": "blake3:82824c7fe3f892ca19b64b7df98d0313d63d097c02226d243f468178b387bb77",
+   "kappa": "blake3:721427eb6b8c027c2f955ae94eba962243dec4f734798638a19bf2c30752d923",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "de": {
-   "kappa": "blake3:b1616f499f4480561751cf29ec97a722d8dd204d12437b4ee7ed0cd626d928a7",
+   "kappa": "blake3:b4905eaffd64c7ef33bcf7990236abbdf2fc4cf04fffd881ca45dfea9ad51088",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "pt": {
-   "kappa": "blake3:9f132bf1fd3f4a576d3e3b9e48403696e3f584272fbd20bfc3bb8509792863a9",
+   "kappa": "blake3:1e40fbbfba6a275f434a1f2c34dcea57872d5cfbec59363adda1d0ad361ed63d",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "ru": {
-   "kappa": "blake3:6c60caae823fb88eb4cb695c3e7cee93adf002a28deb5f70748f1697880c7e7d",
+   "kappa": "blake3:0341eace04a94fbd3688bd47fd6f0a87f6ccd66ff77da2ee4365848bb4fcfc86",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "zh": {
-   "kappa": "blake3:a1574a16cf2d618dbfea70f38b06ccacbe69db774b44bf948760ae7f4a311494",
+   "kappa": "blake3:59d3fd6e407ac7209e894ef687c1239f2fbe0304b43a474fc284026285eb943e",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "ja": {
-   "kappa": "blake3:40c89b10cd3f0083a84d35d7ebcb3f348a0ffc4ba65f93bfa02c842ba20976ad",
+   "kappa": "blake3:2e782b20b9aaaa37f45f8a903486f469cf1e1f715d4067c6553e95ecb949bddb",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "hi": {
-   "kappa": "blake3:71856f195d1f570331446ce72cb9680c0c7b80427d9904fbf489eb083fe08a9f",
+   "kappa": "blake3:b680d3e5681fce4ab472f8e6c7811ed256527e7dbe157eb1e4578152edc7e94a",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "ar": {
-   "kappa": "blake3:eb062a6db960cb8fdd97bcaf83e26d29d14341e5b164dbeed228772dd82a1045",
+   "kappa": "blake3:feb92f0ee61651f9449f7ec2f2847d4fe691408ba3b6c4ec465740bd7ead3b6d",
    "dir": "rtl",
    "translated": 184,
    "refused": 0
   },
   "uk": {
-   "kappa": "blake3:b928c78ac0c31d0ab879f4093353031ba450e85d6bfbaa3e67e8638c58ddf965",
+   "kappa": "blake3:6308162292b58b3a770cb3fe68adb203af2cef182bdd9dc9c999d15cece983b0",
+   "dir": "ltr",
+   "translated": 184,
+   "refused": 0
+  },
+  "ht": {
+   "kappa": "blake3:1b14d77de5babfac70987c0ee6e2060c3a0e6eb8b586e505d322b74070ba8078",
    "dir": "ltr",
    "translated": 184,
    "refused": 0
   },
   "tlh": {
-   "kappa": "blake3:42cedf8ab1951b460d8b135cf1c68f578f56ed4b9905a1ff1eae517d5cd073f5",
+   "kappa": "blake3:d0e212b7847caa08fe7e4997c757aa5022a0ecd8416ee48f8bf443e99f135b97",
    "dir": "ltr",
    "translated": 44,
    "refused": 0
   },
   "haw": {
-   "kappa": "blake3:23c00d7e2d000e521c680661ade5a620e497dcdbe8a6ace94f918f7193b07f48",
+   "kappa": "blake3:cde78917396c5ed8bf1596eb68088979c0a0fab7b31cd2fa2e7a73593c1fb640",
    "dir": "ltr",
    "translated": 127,
    "refused": 0

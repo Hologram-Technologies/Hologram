@@ -11,7 +11,7 @@ import { blake3Hex } from "../../shell/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);
-const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk"];
+const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"];
 const ANSWERS = ["admitted", "no translation", "a placeholder or mark changed", "a fixed name changed", "the glossary word is missing", "language not shipped", "invalid request", "a figure changed", "question or statement changed", "the negation is lost", "not in the language's script", "length out of bounds"];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const holo = new Uint8Array(await readFile(at("app/.prism/build/holohub-words.holo")));
@@ -32,20 +32,26 @@ const cat = JSON.parse(await readFile(at("catalogue/en.json"), "utf8"));
 const names = new Set(JSON.parse(await readFile(at("catalogue/names.json"), "utf8")).names);
 const english = [...new Set(Object.values(cat.sources).flat().map((r) => r.en))];
 const index = { spec: "holohub.words.index/1", kernel: kernelKappa, catalogue: english.length, sentences: english.map(kappa).sort(), names: [...names].map(kappa).sort(), languages: {} };
-for (const code of ["es", "fr", "de", "pt", "ru", "zh", "ja", "hi", "ar", "uk", "tlh", "haw"].filter((c) => existsSync(at("drafts", `${c}.json`)))) {
+for (const code of ["es", "fr", "de", "pt", "ru", "zh", "ja", "hi", "ar", "uk", "ht", "tlh", "haw"].filter((c) => existsSync(at("drafts", `${c}.json`)))) {
   const lang = LANGS.indexOf(code);
   const draft = JSON.parse(await readFile(at("drafts", `${code}.json`), "utf8"));
-  const entries = {}, refused = [];
+  const entries = {}, plurals = {}, refused = [];
   let dir = 0;
   for (const en of english) {
     if (names.has(en)) continue;
-    const tgt = draft[en] ?? "";
-    const j = await judge(lang, en, tgt);
-    dir = j.dir;
-    if (j.answer === 0) entries[kappa(en)] = tgt;
-    else if (j.answer !== 1) refused.push({ en, draft: tgt, why: ANSWERS[j.answer] });
+    // A row is one sentence, or one form per plural category of the language ({one, few, many, other}); every form
+    // is judged on its own and the row ships only if all are admitted.
+    const row = draft[en] ?? "";
+    const forms = typeof row === "object" && row ? row : { other: row };
+    let ok = true;
+    for (const tgt of Object.values(forms)) {
+      const j = await judge(lang, en, String(tgt));
+      dir = j.dir;
+      if (j.answer !== 0) { ok = false; if (j.answer !== 1) refused.push({ en, draft: tgt, why: ANSWERS[j.answer] }); break; }
+    }
+    if (ok && forms.other !== undefined) { entries[kappa(en)] = forms.other; if (Object.keys(forms).length > 1) plurals[kappa(en)] = forms; }
   }
-  const pack = { spec: "holohub.words/1", lang: code, dir: dir ? "rtl" : "ltr", kernel: kernelKappa, state: "machine draft, not reviewed", entries };
+  const pack = { spec: "holohub.words/1", lang: code, dir: dir ? "rtl" : "ltr", kernel: kernelKappa, state: "machine draft, not reviewed", entries, ...(Object.keys(plurals).length ? { plurals } : {}) };
   const bytes = enc.encode(canonical(pack));
   await writeFile(at("web/packs", `${code}.json`), bytes);
   await writeFile(at("report", `${code}.json`), JSON.stringify({ lang: code, shown: Object.keys(entries).length, refused, untranslated: english.length - names.size - Object.keys(entries).length - refused.length }, null, 1) + "\n");

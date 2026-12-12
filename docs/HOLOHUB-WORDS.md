@@ -63,7 +63,7 @@ The locale's region (from `navigator.languages`) is used only to write numbers a
 
 ## End state, agreed with Holohub (2026-12-12)
 
-- holohub's code moves into Hologram under holohub/; its words live in holohub/app/src/Site.lex.tex, the only source, pinned by κ.
+- holohub's code moves into Hologram under hub/; its words live in hub/app/src/Site.lex.tex, the only source, pinned by κ.
 - Each language is a LexLean module in holohub/app/src, keyed like the English screens, each row carrying the BLAKE3 of its English; the site model names each table by κ and the tables ship as blocks of the κ site object. The JSON tables here are a holding pattern until the keyed English table exists.
 - The model answers a screen in a language; words.screen in the host is a stopgap.
 - Host code, by design: number, date and money formatting through the browser's Intl, language detection from navigator.languages, and the stored choice.
@@ -80,3 +80,12 @@ The locale's region (from `navigator.languages`) is used only to write numbers a
 - The catalogue is extracted by a heuristic from the site spec at hub 8c5286e; live holohub.io has sentences it does not list yet ("self-verifying", "Model families"), which stay English and unmarked.
 - The "not translated yet" note is itself English.
 - Q's `<NAME>` and `<AMOUNT>` slots are not checked by the kernel yet; `{n}` slots are.
+
+## Instant switch, formatting, the Dashboard (2026-12-13)
+
+- **One language at a time, switched in place.** Choosing a language redraws the whole page at once, with no reload: header, page, footer proof line, picker. The words kernel states the rule: `a_choice_takes_effect_at_once`, `an_unknown_choice_changes_nothing`, `one_language_at_a_time` (WORDS-13..15). Measured: English to French, Japanese, Arabic and Haitian in place, nothing left marked from the last language.
+- **Formatting is the reader's own.** Counts in their own short form, never rounded up (3.2M, 3,2 M, 325万), decimals, dates, relative times, language names, money. A row may carry one form per plural category, each judged by the kernel on its own; the figure filled in picks the form.
+- **HTML-safe rows.** A translation must keep `<`, `>` as often as the English and write every `&` as a well-formed entity (Dashboard text is escaped HTML).
+- **Haitian Creole (ht)** added: 184 site rows.
+- **Dashboard:** 473 English rows from `dashboard/app/src/Words.lex.tex`, drafted in 13 languages, admitted by the kernel, written as one LexLean module each (`words/dashboard/lexlean/Words<Lang>.lex.tex`): `say_<key>`, `from_<key>` (BLAKE3 of the English it came from), and lookups `said0`, `madeFrom0`. All 13 compile. Refused rows are names and code fragments (Prism ID, UTC, `height: 100%`), which stay English by design.
+- **Q's panel** follows only once Q redraws on `words:lang` from its own table: Q's session owns that.

@@ -38,72 +38,131 @@ export function regionOf(preferred, lang) {
   return null;
 }
 
+// The hub's English short count (web/count.mjs shortCount): 3,248,961 is 3.2M, never rounded up.
+function shortEnglish(n = 0) {
+  if (!Number.isInteger(n) || n < 1000) return String(n);
+  const [unit, letter] = n >= 1e6 ? [1e6, "M"] : [1e3, "k"];
+  const tenths = Math.floor((n * 10) / unit);
+  if (tenths >= 1000) return `${Math.floor(tenths / 10)}${letter}`;
+  return `${Math.floor(tenths / 10)}${tenths % 10 ? `.${tenths % 10}` : ""}${letter}`;
+}
+
 export async function start({ base, blake3Hex, languages = globalThis.navigator?.languages, storage = globalThis.localStorage }) {
   const enc = new TextEncoder();
   const index = await (await fetch(new URL("packs/index.json", base))).json();
   const shipped = Object.keys(index.languages);
   let stored = null;
   try { stored = storage?.getItem(KEY) ?? null; } catch {}
-  const lang = negotiate(languages, shipped, stored);
-  const region = regionOf(languages, lang);
-  // The locale numbers and dates are written in: the language shown, with the reader's own region.
-  let locale = lang;
-  try { locale = new Intl.Locale(lang, region ? { region } : {}).toString(); } catch {}
   const names = new Set(index.names);
   const kappaOf = new Map();
   const kappa = (s) => { let k = kappaOf.get(s); if (!k) { k = `blake3:${blake3Hex(enc.encode(s))}`; kappaOf.set(s, k); } return k; };
-  let entries = {}, dir = "ltr", state = "", refusedPack = null;
-  if (lang !== "en") {
-    const bytes = new Uint8Array(await (await fetch(new URL(`packs/${lang}.json`, base))).arrayBuffer());
-    const want = index.languages[lang].kappa;
-    if (`blake3:${blake3Hex(bytes)}` === want) {
-      const pack = JSON.parse(new TextDecoder().decode(bytes));
-      entries = pack.entries; dir = pack.dir; state = pack.state;
-    } else {
-      refusedPack = want; // bytes do not match their address: shown in English, all of it marked
-    }
-  }
-  const OWN = { tlh: "tlhIngan Hol", haw: "ʻŌlelo Hawaiʻi" };
+  const OWN = { tlh: "tlhIngan Hol", haw: "ʻŌlelo Hawaiʻi", ht: "Kreyòl ayisyen" };
   const endonym = (code) => { if (OWN[code]) return OWN[code]; try { return new Intl.DisplayNames([code], { type: "language" }).of(code); } catch { return code; } };
-  const here = endonym(lang);
+
+  // The one language the page is in. Every sentence, figure and date below reads it when it is drawn, so a change
+  // of language redraws everything at once (words kernel: a_choice_takes_effect_at_once, one_language_at_a_time).
+  const now = { lang: "en", locale: "en", region: null, dir: "ltr", state: "", entries: {}, plurals: {}, refusedPack: null, here: "English" };
+  const packs = new Map();
+  async function open(lang) {
+    const region = regionOf(languages, lang);
+    let locale = lang;
+    try { locale = new Intl.Locale(lang, region ? { region } : {}).toString(); } catch {}
+    let entries = {}, plurals = {}, dir = "ltr", state = "", refusedPack = null;
+    if (lang !== "en") {
+      let pack = packs.get(lang);
+      if (!pack) {
+        const bytes = new Uint8Array(await (await fetch(new URL(`packs/${lang}.json`, base))).arrayBuffer());
+        const want = index.languages[lang].kappa;
+        pack = `blake3:${blake3Hex(bytes)}` === want ? JSON.parse(new TextDecoder().decode(bytes)) : { refused: want };
+        packs.set(lang, pack);
+      }
+      if (pack.refused) refusedPack = pack.refused; // bytes do not match their address: shown in English, all marked
+      else { entries = pack.entries; plurals = pack.plurals ?? {}; dir = pack.dir; state = pack.state; }
+    }
+    Object.assign(now, { lang, locale, region, dir, state, entries, plurals, refusedPack, here: endonym(lang) });
+  }
+  await open(negotiate(languages, shipped, stored));
   let missing = 0;
+  const listeners = new Set();
+  // Plural forms: a translated sentence may carry one form per plural category of its language (Russian: one, few,
+  // many, other), each admitted by the kernel on its own; the figure filled in picks the form.
+  const formsOf = new Map();
 
   const words = {
-    lang, locale, region, dir, state, shipped: ["en", ...shipped], refusedPack, here,
+    get lang() { return now.lang; }, get locale() { return now.locale; }, get region() { return now.region; },
+    get dir() { return now.dir; }, get state() { return now.state; }, get here() { return now.here; },
+    get refusedPack() { return now.refusedPack; },
+    shipped: ["en", ...shipped],
     get missing() { return missing; },
     /** The sentence in the reader's language; untranslated English carries MARK so the page marks it. */
     say(en) {
-      if (lang === "en" || typeof en !== "string" || !en) return en;
+      if (now.lang === "en" || typeof en !== "string" || !en) return en;
       const k = kappa(en);
-      const t = entries[k];
-      if (t !== undefined) return t;
+      const t = now.entries[k];
+      if (t !== undefined) { const forms = now.plurals[k]; if (forms) formsOf.set(t, forms); return t; }
       if (names.has(k)) return en;
       missing += 1;
       return MARK + en;
     },
     /** The same without the mark: for words that are sent on, such as a question Q is asked. */
     plain(en) { const s = words.say(en); return typeof s === "string" ? s.replaceAll(MARK, "") : s; },
-    /** A screen record from the site kernel, with each sentence the catalogue lists in the reader's language. */
+    /** A screen record from the site kernel whose sentences read the current language each time they are drawn. */
     screen(tree) {
-      if (lang === "en") return tree;
-      const walk = (v) => {
-        if (typeof v === "string") return isSentence(v) ? words.say(v) : v;
-        if (Array.isArray(v)) return v.map(walk);
-        if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = walk(x); return o; }
+      const live = (v) => {
+        if (Array.isArray(v)) { const a = []; v.forEach((x, i) => put(a, i, x)); return a; }
+        if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) put(o, k, x); return o; }
         return v;
       };
-      return walk(tree);
+      const put = (o, k, x) => {
+        if (typeof x === "string" && isSentence(x)) Object.defineProperty(o, k, { get: () => words.say(x), enumerable: true, configurable: true });
+        else o[k] = live(x);
+      };
+      return live(tree);
     },
-    /** `{name}` slots filled, numbers written for the reader's locale. */
+    /** `{name}` slots filled; numbers written for the reader's locale; the plural form the first figure asks for. */
     fill(t, vars) {
-      const nf = new Intl.NumberFormat(locale);
-      return String(t).replace(/\{(\w+)\}/g, (_, k) => { const v = vars?.[k]; return typeof v === "number" ? nf.format(v) : v ?? ""; });
+      const nf = new Intl.NumberFormat(now.locale);
+      let text = String(t);
+      const forms = formsOf.get(text);
+      if (forms) {
+        const n = Object.values(vars ?? {}).find((v) => typeof v === "number");
+        if (n !== undefined) text = forms[new Intl.PluralRules(now.locale).select(n)] ?? forms.other ?? text;
+      }
+      return text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars?.[k]; return typeof v === "number" ? nf.format(v) : v ?? ""; });
     },
-    date(d, options) { return d ? new Date(d).toLocaleDateString(locale, options) : ""; },
+    /** A count in short, never more than the count itself (HK-105), in the reader's own way of writing it: 3.2M,
+     *  3,2 млн, 320万, 3.2 मि॰. Rounded down, so a short figure never claims more than there is. */
+    count(n = 0) {
+      if (now.lang === "en") return shortEnglish(n); // the hub's own English rule, as before
+      if (!Number.isInteger(n) || n < 1000) return new Intl.NumberFormat(now.locale).format(n);
+      try { return new Intl.NumberFormat(now.locale, { notation: "compact", maximumFractionDigits: 1, roundingMode: "floor" }).format(n); }
+      catch { return String(n); }
+    },
+    /** A decimal figure with its unit (GB, MB): the unit as written, the figure in the reader's locale. */
+    figure(x, digits = 1) { return new Intl.NumberFormat(now.locale, { maximumFractionDigits: digits }).format(x); },
+    date(d, options) { return d ? new Date(d).toLocaleDateString(now.locale, options) : ""; },
+    /** How long ago, in the reader's words: "3 minutes ago", "il y a 3 minutes", "3 分钟前". */
+    ago(d) {
+      const s = (new Date(d).getTime() - Date.now()) / 1000;
+      const rtf = new Intl.RelativeTimeFormat(now.locale, { numeric: "auto" });
+      for (const [unit, size] of [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]]) {
+        if (Math.abs(s) >= size) return rtf.format(Math.round(s / size), unit);
+      }
+      return rtf.format(0, "second");
+    },
+    /** A language's name in the reader's language: for a model's languages, a facet. */
+    languageName(code) { try { return new Intl.DisplayNames([now.locale], { type: "language" }).of(code); } catch { return code; } },
     /** Money given as a whole number of base units (hologram.wallet/1: decimals 6 for USDC, shown as USD). */
-    money(units, currency, decimals = 2) { return new Intl.NumberFormat(locale, { style: "currency", currency }).format(Number(units) / 10 ** decimals); },
-    /** Choose a language: kept on this device, then the page is drawn again in it. */
-    choose(code) { try { storage?.setItem(KEY, code); } catch {} globalThis.location?.reload(); },
+    money(units, currency, decimals = 2) { return new Intl.NumberFormat(now.locale, { style: "currency", currency }).format(Number(units) / 10 ** decimals); },
+    /** Choose a language: kept on this device, and the whole page, Q's panel with it, drawn again in it at once. */
+    async choose(code) {
+      if (code !== "en" && !shipped.includes(code)) return; // an unknown choice changes nothing
+      await open(code);
+      try { storage?.setItem(KEY, code); } catch {}
+      missing = 0;
+      for (const f of listeners) f(words);
+    },
+    onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     endonym,
   };
   // Which strings of a screen are sentences: those the catalogue lists (by address), so a value that is data, a
@@ -116,15 +175,14 @@ export async function start({ base, blake3Hex, languages = globalThis.navigator?
 /** Marks what is still English, sets the page's language and direction, and puts the picker in the header. */
 export function project(words, { doc = document, pickerHost = ".top-tools" } = {}) {
   const html = doc.documentElement;
-  html.lang = words.lang;
-  html.dir = words.dir;
-  html.dataset.words = words.lang;
-  const note = `${words.here}: not translated yet`;
+  const settle = () => { html.lang = words.lang; html.dir = words.dir; html.dataset.words = words.lang; };
+  settle();
+  const note = () => `${words.here}: not translated yet`;
   const markText = (node) => {
     if (!node.nodeValue.includes(MARK)) return;
     node.nodeValue = node.nodeValue.replaceAll(MARK, "");
     const el = node.parentElement;
-    if (el && !el.closest("[data-words-english]")) { el.lang = "en"; el.dir = "ltr"; el.dataset.wordsEnglish = ""; el.title ||= note; }
+    if (el && !el.closest("[data-words-english]")) { el.lang = "en"; el.dir = "ltr"; el.dataset.wordsEnglish = ""; if (!el.title) { el.title = note(); el.dataset.wordsNote = ""; } }
   };
   const markAttrs = (el) => {
     for (const a of ["placeholder", "aria-label", "title", "alt"]) {
@@ -197,9 +255,25 @@ export function project(words, { doc = document, pickerHost = ".top-tools" } = {
       else { menu.style.right = `${doc.documentElement.clientWidth - r.right}px`; menu.style.left = "auto"; }
     });
     doc.addEventListener("click", () => { menu.hidden = true; });
+    menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { menu.hidden = true; button.focus(); } });
     wrap.append(button, menu);
     host.prepend(wrap);
   };
+  // A new language: everything drawn again in it, in place, with no reload. Marks left from the last language go;
+  // the hub and Q's panel draw themselves again from records whose sentences read the new language.
+  const redraw = () => {
+    settle();
+    for (const el of doc.querySelectorAll("[data-words-english]")) {
+      el.removeAttribute("data-words-english"); el.removeAttribute("lang"); el.removeAttribute("dir");
+      if (el.hasAttribute("data-words-note")) { el.removeAttribute("title"); el.removeAttribute("data-words-note"); }
+    }
+    for (const p of doc.querySelectorAll(".words-picker")) p.remove();
+    globalThis.holohubRedraw?.();
+    sweep(doc.body);
+    picker();
+    doc.dispatchEvent(new CustomEvent("words:lang", { detail: { lang: words.lang, dir: words.dir, locale: words.locale } }));
+  };
+  words.onChange(redraw);
   sweep(doc.body);
   picker();
   new MutationObserver((records) => {

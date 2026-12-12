@@ -75,3 +75,21 @@ Feature: words
     Given a Chinese or Russian row left in English, and a Spanish row cut to two characters
     When prism-code check has Lean's kernel prove WordsProofs.translation_in_the_language_script_and_length
     Then the English is shown, answered 10 and 11
+
+  @WORDS-13 @build
+  Scenario: Choosing a shipped language changes the page's language at once
+    Given a page in English and a reader who picks Arabic
+    When prism-code check has Lean's kernel prove WordsProofs.a_choice_takes_effect_at_once
+    Then the page is Arabic with no reload, header, page, footer and Q's panel alike
+
+  @WORDS-14 @build
+  Scenario: Choosing a language the hub does not ship leaves the page as it was
+    Given a page in French and a choice of a language with no table
+    When prism-code check has Lean's kernel prove WordsProofs.an_unknown_choice_changes_nothing
+    Then the page stays French
+
+  @WORDS-15 @build
+  Scenario: Every sentence on the page is in the chosen language or in English, marked; never a third language
+    Given a reader who switched from Japanese to Hindi
+    When prism-code check has Lean's kernel prove WordsProofs.one_language_at_a_time
+    Then no Japanese sentence is left on the page
