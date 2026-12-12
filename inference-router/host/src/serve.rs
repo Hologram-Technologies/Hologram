@@ -151,7 +151,7 @@ pub fn cors_lines() -> String {
     CORS.with(|c| { let o = c.borrow(); if o.is_empty() { String::new() } else { format!("Access-Control-Allow-Origin: {o}\r\nVary: Origin\r\n") } })
 }
 
-fn decode(s: &str) -> String {
+pub fn decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -301,6 +301,16 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
         return crate::onebutton::run(&mut stream, plant, plant_state);
     }
     if method == 1 && path.starts_with("/__test/pc/") && crate::onebutton::module(&mut stream, &path["/__test/pc/".len()..])? { return Ok(()); }
+    // Chats are buckets (chats.rs): this device's model in the chat-completions shape, and the person's chats bucket.
+    if method == 2 && (path == "/v1/chat/completions" || path == "/api/v1/chat/completions") && site.is_none()
+        && serde_json::from_slice::<serde_json::Value>(&body).ok().is_some_and(|v| v["model"] == crate::chats::MODEL) {
+        *kind = "chat on this device";
+        LAST.with(|l| l.set(200));
+        return crate::chats::complete(&mut stream, &body);
+    }
+    if method == 1 && site.is_none() && (path.starts_with("/api/buckets/you") || path.starts_with("/buckets/you/chats/")) && crate::chats::bucket(&mut stream, first.split_whitespace().nth(1).unwrap_or(path))? { return Ok(()); }
+    if method == 1 && path == "/__test/buckets" { let p = crate::chats::page(); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(p.len()))?; return stream.write_all(p.as_bytes()); }
+    if method == 2 && path == "/__test/forget" && site.is_none() { let b = crate::chats::forget(); head(&mut stream, "200 OK", "application/json", Some(b.len()))?; return stream.write_all(b.as_bytes()); }
     if method == 1 && path == "/__test/hub" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(HUB.len()))?; return stream.write_all(HUB.as_bytes()); }
     if method == 1 && path == "/__test/device" {
         if site.is_some() { return refuse(&mut stream, 7); }

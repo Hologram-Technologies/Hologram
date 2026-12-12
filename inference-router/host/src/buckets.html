@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buckets · chat (loopback test)</title>
+<style>
+:root{--bg:#0b0b0f;--panel:#121218;--line:#24242e;--text:#ecebf2;--mute:#9a99a8;--accent:#fff;--good:#7ee2a8;--bad:#ff8a8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 10% 110%,#10204a 0,transparent 60%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--line)}
+.mark{font-weight:700;letter-spacing:.32em}main{max-width:1180px;margin:0 auto;padding:28px}
+h1{font-size:44px;font-weight:500;margin:22px 0 6px;text-align:center}.sub{color:var(--mute);text-align:center;margin:0 0 22px}
+.field{display:flex;gap:8px;max-width:640px;margin:0 auto}.field input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px 14px;font-size:15px}
+button{background:var(--accent);color:#000;border:0;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer}button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}.row{display:flex;gap:10px;justify-content:center;margin:16px 0 30px}
+h2{font-size:18px;font-weight:600;margin:28px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}.card:hover{border-color:#3a3a48}
+.card b{display:block;font-weight:600}.card small{color:var(--mute)}.tag{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-right:6px;color:var(--mute)}
+.tag.good{color:var(--good);border-color:#2b5a40}
+#chat{display:none;grid-template-columns:240px 1fr;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:560px}
+#side{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px}#side .c{padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .c.on,#side .c:hover{background:#1c1c25;color:var(--text)}#pane{display:flex;flex-direction:column}
+#top{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}select{background:#0f0f14;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+#log{flex:1;overflow:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px;max-height:520px}.m{max-width:80%;white-space:pre-wrap}.m.user{align-self:flex-end;background:#1d1d27;border-radius:14px;padding:10px 14px}
+.facts{font:12px ui-monospace,monospace;color:var(--mute);margin-top:6px}.facts .bad{color:var(--bad)}
+#send{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}#send textarea{flex:1;background:#0f0f14;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:none;height:46px}
+pre{background:#0f0f14;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:12px;color:#cfd}
+</style></head>
+<body>
+<header><span class="mark">HOLOHUB</span><span class="tag">loopback test · buckets</span></header>
+<main>
+<h1>Sovereign Storage</h1>
+<p class="sub">Storage for AI files. Works with the hf CLI and huggingface_hub, unchanged. Now with chat.</p>
+<div class="field"><input id="q" placeholder="Search buckets, or open namespace/name"><button id="chatBtn">Chat</button></div>
+<div class="row"><button class="ghost" id="apiBtn">Use the API</button></div>
+<pre id="api" style="display:none"></pre>
+
+<section id="chat"><aside id="side"><button id="new">New chat</button></aside>
+<div id="pane"><div id="top"><select id="model">
+<option value="hologram/qwen3-0.6b">Qwen3 0.6B · on this device · free</option>
+<optgroup label="Providers (add a key in the device window)"><option disabled>OpenRouter · Featherless · DeepInfra · Venice · NEAR AI …</option></optgroup>
+</select><span class="tag good">verified</span><span class="tag">saved to you/chats</span><span style="flex:1"></span><button class="ghost" id="close">Close</button></div>
+<div id="log"></div>
+<div id="send"><textarea id="text" placeholder="Message Qwen3 0.6B"></textarea><button id="go">Send</button></div></div></section>
+
+<h2>Your buckets</h2><div class="grid" id="mine"></div>
+<h2>Public buckets</h2><div class="grid" id="public"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const size = n => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : (n / 1e3).toFixed(0) + " kB";
+let chat = null, messages = [];
+$("api").textContent = `curl ${location.origin}/v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "hologram/qwen3-0.6b", "stream": true,
+       "messages": [{"role": "user", "content": "Why is the sky blue?"}]}'
+
+# Your chats are a bucket: list and copy them like any other.
+curl ${location.origin}/api/buckets/you/chats/tree/main`;
+$("apiBtn").onclick = () => { $("api").style.display = $("api").style.display ? "" : "none"; };
+
+async function buckets() {
+  const mine = await fetch("/api/buckets/you").then(r => r.json()).catch(() => []);
+  $("mine").innerHTML = "";
+  for (const b of mine) {
+    const d = document.createElement("div"); d.className = "card";
+    d.innerHTML = `<b>${b.id}</b><small><span class="tag">private</span><span class="tag">${b.kept}</span>${b.totalFiles} files · ${size(b.size)}</small>`;
+    d.onclick = () => openChat(); $("mine").appendChild(d);
+  }
+  const lists = await Promise.all(["hologram", "huggingface"].map(o => fetch("https://holohub.io/api/buckets/" + o).then(r => r.json()).catch(() => [])));
+  $("public").innerHTML = "";
+  for (const b of lists.flat()) {
+    const d = document.createElement("div"); d.className = "card";
+    d.innerHTML = `<b>${b.id}</b><small>${b.totalFiles} files · ${size(b.size)}</small>`;
+    d.onclick = () => window.open("https://holohub.io/buckets/" + b.id); $("public").appendChild(d);
+  }
+}
+async function chats() {
+  const tree = await fetch("/api/buckets/you/chats/tree/main/chats").then(r => r.json()).catch(() => []);
+  [...$("side").querySelectorAll(".c")].forEach(e => e.remove());
+  for (const f of tree.filter(f => f.path.endsWith("/messages.jsonl"))) {
+    const id = f.path.split("/")[1];
+    const kept = await fetch("/buckets/you/chats/resolve/main/" + f.path).then(r => r.text());
+    const first = kept.split("\n").filter(Boolean).map(l => JSON.parse(l)).find(m => m.role === "user");
+    const c = document.createElement("div"); c.className = "c" + (id === chat ? " on" : ""); c.textContent = first ? first.content : id;
+    c.onclick = () => load(id, kept); $("side").appendChild(c);
+  }
+}
+function bubble(role, text) { const m = document.createElement("div"); m.className = "m " + role; m.textContent = text; $("log").appendChild(m); $("log").scrollTop = 1e9; return m; }
+function load(id, kept) {
+  chat = id; messages = kept.split("\n").filter(Boolean).map(l => JSON.parse(l)); $("log").innerHTML = "";
+  for (const m of messages) bubble(m.role, m.content);
+  chats();
+}
+function openChat() { $("chat").style.display = "grid"; chats(); $("text").focus(); }
+$("chatBtn").onclick = openChat; $("close").onclick = () => { $("chat").style.display = "none"; };
+$("new").onclick = () => { chat = null; messages = []; $("log").innerHTML = ""; chats(); };
+
+// One turn, streamed. Returns what was measured, for the page and for the stress test.
+async function send(text, opts = {}) {
+  const press = performance.now();
+  const msgs = opts.messages || messages;
+  msgs.push({ role: "user", content: text });
+  const show = !opts.quiet; if (show) bubble("user", text);
+  const out = show ? bubble("assistant", "") : { textContent: "" };
+  const facts = document.createElement("div"); facts.className = "facts";
+  const r = await fetch("/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: $("model").value, stream: true, max_tokens: opts.max || 96, messages: msgs, hologram: { chat: opts.chat || chat || undefined, plant_state: !!opts.plant, no_state: !!opts.fresh } }) });
+  if (!r.ok) { out.textContent = "Error: " + (await r.text()); return { error: r.status }; }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "", first = null, h = null, reply = "", n = 0;
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf("\n\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+      const c = JSON.parse(line.slice(6)); const piece = c.choices[0].delta.content;
+      if (piece) { if (first === null) first = performance.now() - press; reply += piece; n++; out.textContent = reply; if (show) $("log").scrollTop = 1e9; }
+      if (c.hologram) h = c.hologram;
+    }
+  }
+  const total = performance.now() - press;
+  msgs.push({ role: "assistant", content: reply });
+  if (!opts.chat && h) chat = h.chat;
+  const res = { chat: h.chat, first_ms: Math.round(first), total_ms: Math.round(total), pieces: n, tps: n > 1 ? +((n - 1) / ((total - first) / 1000)).toFixed(1) : null, ...h, reply };
+  if (show) {
+    const from = h.reused.startsWith("bucket:") ? `from saved state ${h.reused.slice(7, 19)}… in you/chats` : h.reused === "device" ? "continued on this device" : "read from the start";
+    facts.innerHTML = `first token ${res.first_ms} ms · ${res.tps ?? "–"} tok/s · ${from} · ${h.reused_positions} positions reused, ${h.computed_positions} computed${h.refused ? ` · <span class="bad">${h.refused}</span>` : ""}`;
+    out.appendChild(facts); chats();
+  }
+  return res;
+}
+$("go").onclick = () => { const t = $("text").value.trim(); if (t) { $("text").value = ""; send(t); } };
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("go").click(); } };
+window.chatTest = { send, forget: () => fetch("/__test/forget", { method: "POST" }).then(r => r.json()), state: () => ({ chat, messages }), reset: () => { chat = null; messages = []; $("log").innerHTML = ""; } };
+buckets();
+</script></body></html>

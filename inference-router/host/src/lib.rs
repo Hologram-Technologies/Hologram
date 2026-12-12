@@ -54,6 +54,7 @@ pub mod fill;
 pub mod hub;
 pub mod serve;
 pub mod onebutton;
+pub mod chats;
 
 /// The stand-in engine step, as LexLean exported it from the StandIn model.
 pub fn stand_in_state(state: u64) -> u64 { uor_standin_state::run(state).expect("no overflow below 251 * 109 + 89") }
