@@ -14,7 +14,15 @@ pub fn bench_main() {
     let count: u64 = args[3].parse().unwrap();
     let t = Instant::now();
     let start = numbers(&layout[0])[0] as usize;
-    let file = std::fs::read(&args[1]).unwrap();
+    // Read in 8 MB pieces: one 640 MB read is not what a page does, and some hosts handle it badly.
+    let file = {
+        use std::io::Read;
+        let mut f = std::fs::File::open(&args[1]).unwrap();
+        let mut out = Vec::with_capacity(f.metadata().map(|m| m.len() as usize).unwrap_or(0));
+        let mut piece = vec![0u8; 8 << 20];
+        loop { let n = f.read(&mut piece).unwrap(); if n == 0 { break; } out.extend_from_slice(&piece[..n]); }
+        out
+    };
     println!("wasm: {} bytes read", file.len());
     let _ = std::io::stdout().flush();
     let w = Bytes(std::rc::Rc::from(&file[start..]));
