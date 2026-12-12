@@ -222,7 +222,7 @@ def byte_table(name, table):
 W_DELETE = ["delete", "remove", "destroy", "elimina", "borra", "supprim", "efface", "lösch", "exclu", "apag", "cancella",
           "удали", "удалить", "删除", "刪除", "削除", "삭제", "हटा", "मिटा", "احذف", "حذف"]
 W_VAULT = ["vault", "bucket", "storage", "bóveda", "boveda", "almacenamiento", "coffre", "stockage", "tresor", "speicher",
-         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن"]
+         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن", "خزنات"]
 W_THIS = ["this", "este", "esta", "esto", "cette", "cet ", "ce ", "dies", "questo", "questa", "это", "этот", "эту", "这", "這",
         "これ", "この", "이것", "이 ", "यह", "इस", "هذا", "هذه"]
 W_NEW = ["new", "create", "make", "draft", "add", "set up", "open a", "nuev", "crea", "nouve", "crée", "neu", "erstell",
@@ -230,7 +230,7 @@ W_NEW = ["new", "create", "make", "draft", "add", "set up", "open a", "nuev", "c
 W_MINE = ["my vault", "my bucket", "my storage", "what do i have", "mi bóveda", "mis bóvedas", "qué tengo", "que tengo",
         "mon coffre", "mes coffres", "qu'est-ce que j'ai", "mein tresor", "meine tresore", "was habe ich", "meu cofre",
         "meus cofres", "o que eu tenho", "mio caveau", "cosa ho", "мои хранилищ", "моё хранилищ", "мое хранилищ",
-        "что у меня", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني"]
+        "что у меня", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني", "خزناتي"]
 W_RUN = ["run", "try it", "try this", "use it", "use this", "start a job", "ejecut", "ejecút", "pruéba", "prueba", "lancer", "lance-le",
        "exécute", "essaie", "starte", "ausführ", "probier", "executa", "experimenta", "esegui", "prova", "запусти",
        "попробуй", "运行", "運行", "试", "試", "実行", "실행", "돌려", "चलाओ", "चलाएं", "شغّل", "شغل", "جرّب", "جرب"]
@@ -693,6 +693,7 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((2, 1, 1, 1, 0, 2, 500, 0), "запусти эту модель"),
     ((7, 1, 1, 0, 0, 0, 0, 0), "explain this"),
     ((7, 1, 1, 0, 0, 0, 0, 0), "¿qué es esto?"),
+    ((3, 1, 1, 0, 0, 0, 0, 0), "ماذا يوجد في خزناتي؟"),
 ]
 vectors = []
 for nums, words in ASKS:

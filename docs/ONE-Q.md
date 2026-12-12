@@ -3,7 +3,7 @@
 The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / written 100% in lexlean".
 
 **Where it stands:**
-- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 649 acceptance vectors pass.
+- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 650 acceptance vectors pass.
 - **Both hosts open it the same way.** holohub.io's panel and the Hologram desktop open it by its BLAKE3 κ, from the shell's one pin file, `shell/kernels/kernel.json`.
 - **Not finished.** Most of Q's decisions in the Hologram app are still made in JavaScript beside the kernel. The plan below says which ones, and in what order they move.
 
@@ -11,7 +11,7 @@ The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / 
 
 | | Hologram's Q (`agent/`, `shell/agent-*.mjs`, `shell/q.mjs`) | holohub's Q (`qhub/`, `shell/q-hub/`) |
 |---|---|---|
-| Kernel | 37 judge words (egress, secret, model, context, tool, bridge, apply, taint, budget, account, roster, improve, repair...), 328 theorems, 605 vectors | 1 conversational word: intent, language, verdict and the answer text; 8 theorems, 44 vectors |
+| Kernel | 37 judge words (egress, secret, model, context, tool, bridge, apply, taint, budget, account, roster, improve, repair...), 328 theorems, 605 vectors | 1 conversational word: intent, language, verdict and the answer text; 8 theorems, 45 vectors |
 | What Q says | English sentences in JavaScript: the guide and greeting (`agent-q.mjs`), the desktop replies (`q/commands.mjs`), about 40 panel status lines (`agent-panel.mjs`) | Every answer, title, step line and refusal in the kernel, in 12 languages |
 | Understanding words | Regular expressions in JavaScript (`agent-q.mjs` topicOf, `q/commands.mjs` understand); a model when one is granted | Word tables in the kernel, 12 languages, one pass |
 | What Q may do | Effect classes 0 to 3, run modes (ask, agent, everything), roster grants per agent | One signed setting, Off, Read, Write or Own, plus a daily budget, shared by the person and agents |
