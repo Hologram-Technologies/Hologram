@@ -83,7 +83,7 @@ definition{
   result: Bool,
   body: (match s
     | List.nil => false
-    | List.cons x xs => (if (startsWith s t) then true else (occursIn xs t))),
+    | List.cons x xs => (if (startsWith (cons x xs) t) then true else (occursIn xs t))),
   recursive_argument: s,
   axioms: [propext],
   executable: true
@@ -159,7 +159,7 @@ definition{
     | List.nil => (nil (List Nat))
     | List.cons a rest => (match i
       | Nat.zero => (match rest
-        | List.nil => parts
+        | List.nil => (cons a (nil (List Nat)))
         | List.cons b more => (cons (joined a b) more))
       | Nat.succ j => (cons a (mergedAt rest j)))),
   recursive_argument: parts,

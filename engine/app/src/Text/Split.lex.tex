@@ -202,7 +202,7 @@ definition{
     | Nat.zero => (nil (List Nat))
     | Nat.succ f => (match cs
       | List.nil => (nil (List Nat))
-      | List.cons c rest => (cons (takeN cs (matchLength ranges cs)) (piecesWith ranges (dropN cs (matchLength ranges cs)) f)))),
+      | List.cons c rest => (cons (takeN (cons c rest) (matchLength ranges (cons c rest))) (piecesWith ranges (dropN (cons c rest) (matchLength ranges (cons c rest))) f)))),
   recursive_argument: fuel,
   axioms: [propext],
   executable: true
