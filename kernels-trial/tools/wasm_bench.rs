@@ -44,4 +44,5 @@ pub fn bench_main() {
     println!("wasm: {} tokens in {secs:.2} s; after the first, {:.3} s a token ({:.2} tokens a second)", all.len(), each, 1.0 / each.max(1e-9));
     println!("wasm: tokens {}", all.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(" "));
     q8::summary();
+    fast::summary();
 }

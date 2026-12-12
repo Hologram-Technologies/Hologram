@@ -1,29 +1,83 @@
-"""Puts the exact fast 8-bit product into a copy of LexLean's generated code for Quant.Cached.
+"""Puts the exact fast 8-bit product and the checked fast kernels into a copy of LexLean's generated code for
+Quant.Cached (and the crates that share its definitions: save, resume).
 
-Usage: python patch_q8.py <generated crate dir>
-Only one function changes: the one generated from Kernel.BlockDot::rows. It is renamed <name>_generated and
-kept; a new function of the old name asks the fast product first and falls back to it.
+Usage: python patch_q8.py <generated crate dir> [--rows-only]
+Each replaced function is renamed <name>_generated and kept; a new function of the old name asks the fast kernel
+first and falls back to it. Functions are found by their signature and a fingerprint of their generated body, and
+each must be found exactly once, so a change in the LexLean source stops the patch instead of patching the wrong code.
 """
 import re, sys, pathlib
 crate = pathlib.Path(sys.argv[1])
+rows_only = "--rows-only" in sys.argv[2:]
+here = pathlib.Path(__file__).parent
 lib = crate / "src" / "lib.rs"
 t = lib.read_text(encoding="utf-8")
 assert "_generated" not in t, "already patched"
-found = []
-for name in re.findall(r"pub fn (f\d+)\(v0: Bytes, v1: u64, v2: List<i64>, v3: u64, v4: u64\) -> R<List<i64>> \{", t):
-    body = t[t.index(f"pub fn {name}("):]; body = body[:body.index("\n}\n") + 3]
-    if "16777216i64" in body: found.append((name, body))
-assert len(found) == 1, [n for n, _ in found]
-rows, body = found[0]
-t = t.replace(body, body.replace(f"{rows}(", f"{rows}_generated("), 1)
-add = (pathlib.Path(__file__).parent / "q8.rs").read_text(encoding="utf-8").replace("ROWS", rows)
+
+
+def body(name):
+    at = t.index(f"pub fn {name}(")
+    return t[at:t.index("\n}\n", at) + 3]
+
+
+skipped = []
+
+
+def find(signature, test, required=False):
+    """The one generated function with this signature (types only) whose body passes test(name, body). A kernel
+    whose function is not found exactly once is left out (the generated code keeps answering), except the product."""
+    pattern = r"pub fn (f\d+)\(" + ", ".join(r"\w+: " + re.escape(p) for p in signature[0]) + r"\) -> " + re.escape(signature[1]) + r" \{"
+    hits = [n for n in re.findall(pattern, t) if test(n, body(n))]
+    assert len(hits) == 1 or not required, (signature, hits)
+    if len(hits) != 1:
+        skipped.append(f"{signature}: {hits}")
+        return None
+    return hits[0]
+
+
+def calls(b):
+    return re.findall(r"\b(f\d+)\(", b)
+
+
+def rename(name):
+    global t
+    b = body(name)
+    t = t.replace(b, re.sub(rf"\b{name}\(", f"{name}_generated(", b), 1)
+
+
+L, LL = "List<i64>", "List<List<i64>>"
+rows = find(((["Bytes", "u64", L, "u64", "u64"]), f"R<{L}>"), lambda n, b: "16777216i64" in b, required=True)
+found = {"ROWS": rows}
+if not rows_only:
+    found["TOINT"] = find((["u64", "u64"], "R<i64>"), lambda n, b: "nat_rem(" in b and "2i64" in b and f"{n}(" in b.split("{", 1)[1])
+    found["ADDV"] = find(([L, L], f"R<{L}>"), lambda n, b: "Ok(v1)" in b and "Ok(List::cons(v2, v3))" in b)
+    found["MULV"] = find(([L, L], f"R<{L}>"), lambda n, b: "int_mul(" in b and re.search(rf"65536i64\)\?, {n}\(v3, v5\)\?", b) is not None)
+    found["SILUV"] = find(([L], f"R<{L}>"), lambda n, b: (m := re.search(rf"Ok\(List::cons\((f\d+)\(v1\)\?, {n}\(v2\)\?\)\)", b)) is not None
+                          and "65536i64" in body(m.group(1)) and any("4294967296i64" in body(c) for c in calls(body(m.group(1))) if c != m.group(1)))
+    found["JOINED"] = find(([L, L], L), lambda n, b: re.search(rf"List::cons\(v2, {n}\(v3, v1\)\)", b) is not None)
+    found["ATTEND"] = find(([L, LL, LL, "i64"], f"R<{L}>"), lambda n, b: True)
+    found["NORMED"] = find(([L, L, "i64"], f"R<{L}>"), lambda n, b: any("4096i64" in body(c) for c in calls(b) if c != n))
+    found["FLOATS"] = find((["Bytes", "u64", "u64"], f"R<{L}>"), lambda n, b: ", 16u64)?" in b and f"{n}(" in b.split("{", 1)[1])
+    found = {k: v for k, v in found.items() if v}
+    assert len(set(found.values())) == len(found), found
+    if len(found) < 9:
+        # fast.rs is all or nothing: without every kernel's function it is not added; only the product is.
+        print("fast kernels left out, a function was not found exactly once:", skipped)
+        found = {"ROWS": rows}
+        rows_only = True
+for name in found.values():
+    rename(name)
+add = (here / "q8.rs").read_text(encoding="utf-8") + ("" if rows_only else (here / "fast.rs").read_text(encoding="utf-8"))
+# Longest placeholder first, so ROWS is not taken out of a longer word.
+for key in sorted(found, key=len, reverse=True):
+    add = re.sub(rf"\b{key}(_generated)?\b", lambda m: found[key] + (m.group(1) or ""), add)
 # The fast product uses processor intrinsics, so the crate-wide ban on unsafe code is lifted for this copy only.
 t = t.replace("#![forbid(unsafe_code)]\n", "", 1)
 lib.write_text(t + add, encoding="utf-8", newline="\n")
 c = crate / "Cargo.toml"
 c.write_text(c.read_text().replace('warnings = "deny"', 'warnings = "allow"').replace('all = { level = "deny", priority = -1 }', 'all = { level = "allow", priority = -1 }').replace('unsafe_code = "forbid"', 'unsafe_code = "allow"'), newline="\n")
-t = c.read_text()
-if "rayon" not in t:
-    t += '\n[target.\'cfg(not(target_arch = "wasm32"))\'.dependencies]\nrayon = "1"\n'
-    c.write_text(t, newline="\n")
-print(f"patched {crate.name}: 8-bit product {rows}")
+ct = c.read_text()
+if "rayon" not in ct:
+    ct += '\n[target.\'cfg(not(target_arch = "wasm32"))\'.dependencies]\nrayon = "1"\n'
+    c.write_text(ct, newline="\n")
+print(f"patched {crate.name}: " + ", ".join(f"{k.lower()} {v}" for k, v in found.items()))
