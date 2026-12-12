@@ -27,3 +27,14 @@ export async function ask(bytes) { return new TextDecoder().decode(await (await 
 export const refusal = ({ held, need, asking, unmet }) => ask(join(Uint8Array.of(0x72), u64(held), u64(need), u64(asking), u64(unmet)));
 /** Whether a store holds an object after a placement. Rules.holds. */
 export const holds = async ({ takesWrites, failed, placed, total }) => (await ask(join(Uint8Array.of(0x68, takesWrites ? 1 : 0), u64(failed), u64(placed), u64(total)))) === "holds";
+
+/**
+ * The facts of one signed head, in the model's order (Rules.linkFails). Each is true when it holds; a fact the host could
+ * not reach because an earlier one failed is false. Gives "ok" or the reason for the first that fails.
+ */
+export const LINK_FACTS = ["wellFormed", "namesLog", "signerIsPrism", "namespaceIsSigner", "sameSigner", "logResolves", "logIsNamed", "logKeepsPrior", "isHeadAction", "payloadIsHead", "prismAllows", "follows", "readable", "countsTrue"];
+export const link = (facts) => ask(join(Uint8Array.of(0x61), Uint8Array.from(LINK_FACTS.map((k) => (facts[k] === true ? 1 : 0)))));
+/** Which head of a vault counts (Rules.chosen): "none", "current" or "fork", from the live chains and their distinct newest ends. */
+export const chosen = ({ live, ends }) => ask(join(Uint8Array.of(0x63), u64(live), u64(ends)));
+/** Whether a head at seqB is later than one at seqA (Rules.laterWins). */
+export const later = async (seqA, seqB) => (await ask(join(Uint8Array.of(0x6c), u64(seqA), u64(seqB)))) === "later";

@@ -28,3 +28,17 @@ test("the app loads only as its own build: one changed byte is refused", async (
   const bent = bytes.slice(); bent[bent.length >> 1] ^= 1;
   await assert.rejects(loadArchive(bent, {}));
 });
+
+test("which link refuses, and which head counts, are the app's answers", async () => {
+  const { link, chosen, later, LINK_FACTS } = await import("../kappa-decide.mjs");
+  const all = Object.fromEntries(LINK_FACTS.map((k) => [k, true]));
+  assert.equal(await link(all), "ok");
+  assert.equal(await link({}), "the head is not well formed");
+  assert.equal(await link({ ...all, namespaceIsSigner: false, prismAllows: false }), "the bucket is not the signer's own", "another's bucket is named before the signature");
+  assert.equal(await link({ ...all, logKeepsPrior: false }), "a later head's log drops records of an earlier one");
+  assert.equal(await link({ ...all, prismAllows: false }), "Prism ID");
+  assert.equal(await chosen({ live: 0, ends: 0 }), "none");
+  assert.equal(await chosen({ live: 3, ends: 1 }), "current");
+  assert.equal(await chosen({ live: 2, ends: 2 }), "fork");
+  assert.equal(await later(1, 2), true); assert.equal(await later(2, 2), false);
+});

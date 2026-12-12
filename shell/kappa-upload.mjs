@@ -62,20 +62,33 @@ const SAME = ["bucket", "version", "prev", "seq", "count", "size", "log"];
  * { admitted, reason }. Nothing here ranks or prefers: each test is true or false.
  */
 export async function admit({ head, envelope }, { verify, prior = null, measure }) {
-  const no = (reason) => ({ admitted: false, reason });
-  let h; try { h = headOf(head ?? {}); } catch (e) { return no(e.code ?? "upload.head"); }
+  // The host gathers the facts; the storage rules app decides which, if any, refuses the head (Rules.linkFails).
+  const f = await headFacts({ head, envelope }, { verify, prior, measure });
+  const reason = await decide.link(f);
+  return reason === "ok" ? { admitted: true, reason: "ok" } : { admitted: false, reason: reason === "Prism ID" ? `Prism ID: ${f.checkedReason ?? "refused"}` : reason };
+}
+
+/**
+ * The facts of one signed head that every host can establish (Rules.linkFails, the hub's part): its shape, the action,
+ * the payload, the signer's namespace, Prism ID's verdict, whether it follows `prior`, and the version's own count and
+ * size. Facts about the signer's log are the reader's (kappa-agent-vault) and are true here. Gives the facts and h.
+ */
+export async function headFacts({ head, envelope }, { verify, prior = null, measure }) {
+  const f = { namesLog: true, sameSigner: true, logResolves: true, logIsNamed: true, logKeepsPrior: true };
+  let h = null; try { h = headOf(head ?? {}); f.wellFormed = true; } catch { f.wellFormed = false; }
   const body = envelope?.body;
-  if (!body || body.action !== HEAD_ACTION) return no("not a bucket head action");
-  if (!body.payload || SAME.some((k) => body.payload[k] !== h[k]) || Object.keys(body.payload).some((k) => !SAME.includes(k))) return no("the signed payload is not this head");
-  let space; try { space = namespaceOf(body.prism); } catch { return no("the signer is not a Prism ID"); }
-  if (h.bucket.split("/")[0] !== space) return no("the bucket is not the signer's own");
-  const checked = await verify(envelope);
-  if (!checked || checked.allowed !== true) return no(`Prism ID: ${checked?.reason ?? "refused"}`);
-  if (prior === null ? !(h.seq === 0 && h.prev === null) : !(h.seq === prior.seq + 1 && h.prev === prior.version)) return no("the head does not follow the bucket's current head");
-  const m = await measure(h.version);
-  if (!m) return no("the version cannot be read from any holder");
-  if (m.count !== h.count || m.size !== h.size) return no("count or size is not the version's own");
-  return { admitted: true, reason: "ok" };
+  f.isHeadAction = body?.action === HEAD_ACTION;
+  f.payloadIsHead = Boolean(h && body?.payload && SAME.every((k) => body.payload[k] === h[k]) && Object.keys(body.payload).every((k) => SAME.includes(k)));
+  let space = null; try { space = namespaceOf(body?.prism); f.signerIsPrism = true; } catch { f.signerIsPrism = false; }
+  f.namespaceIsSigner = Boolean(h && space && h.bucket.split("/")[0] === space);
+  // verify records an envelope as seen (replay), so it is asked only of a head whose earlier facts hold.
+  const ready = f.wellFormed && f.isHeadAction && f.payloadIsHead && f.signerIsPrism && f.namespaceIsSigner;
+  const checked = ready ? await Promise.resolve(verify(envelope)).catch(() => null) : null;
+  f.prismAllows = checked?.allowed === true; f.checkedReason = checked?.reason;
+  f.follows = Boolean(h) && (prior === null ? h.seq === 0 && h.prev === null : h.seq === prior.seq + 1 && h.prev === prior.version);
+  const m = h ? await measure(h.version) : null;
+  f.readable = Boolean(m); f.countsTrue = Boolean(m && m.count === h.count && m.size === h.size);
+  return Object.assign(f, { head: h });
 }
 
 /** The stores that hold every block after a placement, as the storage rules app judges each row (Rules.holds). */

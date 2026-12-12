@@ -12,7 +12,8 @@
 // before, each log holding the one before, each version readable with its own count and size. Where the newest head
 // is found (a signed DHT pointer, a link, a list anyone serves) is only a hint: a lying or stale hint can hide a newer
 // head but never make a false one pass. The rules are the hub admission's (kappa-upload admit), run by the reader.
-import { admit, headOf, namespaceOf, HEAD_ACTION } from "./kappa-upload.mjs";
+import { headFacts, namespaceOf, HEAD_ACTION } from "./kappa-upload.mjs";
+import * as decide from "./kappa-decide.mjs";
 import { publishVault } from "./kappa-vault.mjs";
 import { openBucket, putObject, readObject } from "./kappa-bucket.mjs";
 import { place } from "./kappa-providers.mjs";
@@ -45,24 +46,24 @@ async function readRecord(cid, read) {
  * readable with the head's own count and size. Gives { log, prism, signer, role } or throws { code: "vault.refused" }.
  */
 async function checkLink(Prism, record, read, prior) {
-  const no = (reason) => refuse("vault.refused", reason);
-  let h; try { h = headOf(record.head ?? {}); } catch (e) { no(e.code ?? "head"); }
-  if (h.log === undefined) no("a vault head names the signer's log");
+  // The reader gathers the facts of this link; the storage rules app says whether it is taken (Rules.linkFails).
   const prism = record.envelope?.body?.prism;
-  try { if (namespaceOf(prism) !== h.bucket.split("/")[0]) no("the bucket is not the signer's own"); } catch (e) { if (e.code === "vault.refused") throw e; no("the signer is not a Prism ID"); }
-  if (prior && prism !== prior.prism) no("the chain changes signer");
-  let log; try { log = await Prism.logFromRecords(record.records ?? []); } catch { no("the signer's log does not resolve"); }
-  if (await Prism.logRoot(log) !== h.log) no("the log sent is not the log the head names");
-  if (prior && [...prior.log.keys()].some((k) => !log.has(k))) no("a later head's log drops records of an earlier one");
+  let log = null; try { log = await Prism.logFromRecords(record.records ?? []); } catch { log = null; }
   const at = record.envelope?.body?.at;
-  const r = await admit({ head: h, envelope: record.envelope }, {
+  const f = await headFacts({ head: record.head, envelope: record.envelope }, {
     prior: prior ? prior.head : null,
-    verify: (e) => Prism.verifyAction(prism, log, e, { audience: VAULT_AUDIENCE, now: at, window: 1, seen: new Set() }),
+    verify: (e) => (log ? Prism.verifyAction(prism, log, e, { audience: VAULT_AUDIENCE, now: at, window: 1, seen: new Set() }) : null),
     measure: async (v) => { try { const b = await openBucket(v, read); return { count: b.count, size: b.size }; } catch { return null; } },
   });
-  if (!r.admitted) no(r.reason);
+  f.namesLog = Boolean(f.head && f.head.log !== undefined && f.head.log !== null);
+  f.sameSigner = !prior || prism === prior.prism;
+  f.logResolves = log !== null;
+  f.logIsNamed = Boolean(log && f.head && (await Prism.logRoot(log)) === f.head.log);
+  f.logKeepsPrior = Boolean(log) && (!prior || [...prior.log.keys()].every((k) => log.has(k)));
+  const reason = await decide.link(f);
+  if (reason !== "ok") refuse("vault.refused", reason === "Prism ID" ? `Prism ID: ${f.checkedReason ?? "refused"}` : reason);
   const state = await Prism.resolvePrism(prism, log);
-  return { head: h, log, prism, at, signer: record.envelope.signer, role: state.roles[record.envelope.signer] ?? null, agent: !state.devices[record.envelope.signer]?.presence };
+  return { head: f.head, log, prism, at, signer: record.envelope.signer, role: state.roles[record.envelope.signer] ?? null, agent: !state.devices[record.envelope.signer]?.presence };
 }
 
 /** A whole chain from its newest record back to seq 0, oldest first, every link checked. */
@@ -105,15 +106,16 @@ export async function checkVault(Prism, tips, read, { logs = [] } = {}) {
   for (const l of logs) merged = Prism.mergeLogs(merged, l);
   const state = await Prism.resolvePrism(prism, merged);
   const live = ok.map((c) => { let n = c.length; while (n > 0 && state.revoked.includes(c[n - 1].signer)) n--; return c.slice(0, n); }).filter((c) => c.length);
-  if (!live.length) return { vault, current: null, refused, fork: false };
-  const top = Math.max(...live.map((c) => c.length));
+  let top = 0; for (const c of live) if (await decide.later(top, c.length)) top = c.length;
   const ends = new Set(live.filter((c) => c.length === top).map((c) => c[top - 1].cid));
-  if (ends.size === 1) return { vault, current: live.find((c) => c.length === top)[top - 1], refused, fork: false };
+  const which = await decide.chosen({ live: live.length, ends: ends.size });
+  if (which === "none") return { vault, current: null, refused, fork: false };
+  if (which === "current") return { vault, current: live.find((c) => c.length === top)[top - 1], refused, fork: false };
   const tied = live.filter((c) => c.length === top);
   let n = 0; while (n < top && tied.every((c) => c[n].cid === tied[0][n].cid)) n++;
   const lower = live.filter((c) => c.length < top).map((c) => c[c.length - 1]).filter((l) => tied.every((c) => c.some((x) => x.cid === l.cid)));
   const shared = n > 0 ? tied[0][n - 1] : null;
-  const current = [shared, ...lower].filter(Boolean).sort((a, b) => b.head.seq - a.head.seq)[0] ?? null;
+  let current = null; for (const l of [shared, ...lower]) if (l && (current === null || (await decide.later(current.head.seq, l.head.seq)))) current = l;
   return { vault, current, refused, fork: true };
 }
 

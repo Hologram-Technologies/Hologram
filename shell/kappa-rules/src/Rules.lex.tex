@@ -15,6 +15,9 @@ definition{name: pinKept, parameters: [namedAsOurs : Bool, uploaded : Bool], res
 definition{name: given, parameters: [bytesAreTheName : Bool, inTable : Bool, lengthAsTabled : Bool], result: Bool, body: (if bytesAreTheName then (if inTable then lengthAsTabled else false) else false), executable: true}
 
 definition{name: refusal, parameters: [held : Nat, need : Nat, asking : Nat, unmet : Nat], result: Nat, body: (if ((1 <=? need) && (need <=? held)) then 0 else (if (1 <=? asking) then 1 else (if ((1 <=? unmet) && (need <=? (held + unmet))) then 2 else 3))), executable: true}
+definition{name: linkFails, parameters: [c1 : Bool, c2 : Bool, c3 : Bool, c4 : Bool, c5 : Bool, c6 : Bool, c7 : Bool, c8 : Bool, c9 : Bool, c10 : Bool, c11 : Bool, c12 : Bool, c13 : Bool, c14 : Bool], result: Nat, body: (if c1 then (if c2 then (if c3 then (if c4 then (if c5 then (if c6 then (if c7 then (if c8 then (if c9 then (if c10 then (if c11 then (if c12 then (if c13 then (if c14 then 0 else 14) else 13) else 12) else 11) else 10) else 9) else 8) else 7) else 6) else 5) else 4) else 3) else 2) else 1), executable: true}
+definition{name: chosen, parameters: [live : Nat, ends : Nat], result: Nat, body: (if (live =? 0) then 0 else (if (ends =? 1) then 1 else 2)), executable: true}
+definition{name: laterWins, parameters: [seqA : Nat, seqB : Nat], result: Bool, body: (seqA <? seqB), executable: true}
 definition{name: maySign, parameters: [holders : Nat, need : Nat], result: Bool, body: ((1 <=? need) && (need <=? holders)), executable: true}
 definition{name: mayAdmit, parameters: [namespaceIsSigner : Bool, isHeadAction : Bool, payloadIsHead : Bool, prismAllows : Bool, follows : Bool, readable : Bool, countsTrue : Bool], result: Bool, body: (if namespaceIsSigner then (if isHeadAction then (if payloadIsHead then (if prismAllows then (if follows then (if readable then countsTrue else false) else false) else false) else false) else false) else false), executable: true}
 definition{name: proved, parameters: [wrote : Bool, readBack : Bool, missingIsAbsent : Bool], result: Bool, body: (if wrote then (if readBack then missingIsAbsent else false) else false), executable: true}
@@ -90,5 +93,15 @@ theorem{name: a_store_asking_to_be_paid_is_reported_first, parameters: [], state
 theorem{name: terms_are_reported_when_agreement_would_have_been_enough, parameters: [], statement: ((refusal 1 2 0 1) = 2), proof: reflexivity{}, axioms: []}
 theorem{name: otherwise_too_few_stores_held_it, parameters: [], statement: ((((refusal 0 2 0 1) =? 3) && ((refusal 0 1 0 0) =? 3)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: no_need_of_zero_ever_signs, parameters: [h : Nat, a : Nat, u : Nat], statement: (((refusal h 0 a u) =? 0) = false), proof: simplify{definitions: [refusal]}, axioms: [Quot.sound, propext]}
+theorem{name: a_link_with_every_fact_true_is_taken, parameters: [], statement: ((linkFails true true true true true true true true true true true true true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: a_malformed_head_is_named_before_anything_else, parameters: [], statement: ((linkFails false false false false false false false false false false false false false false) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: another_persons_bucket_is_named_before_the_log_or_signature, parameters: [], statement: ((linkFails true true true false false false false false false false false false false false) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: a_log_that_drops_records_is_refused_even_with_a_good_signature, parameters: [], statement: ((linkFails true true true true true true true false true true true true true true) = 8), proof: reflexivity{}, axioms: []}
+theorem{name: a_head_that_does_not_follow_is_refused, parameters: [], statement: ((linkFails true true true true true true true true true true true false true true) = 12), proof: reflexivity{}, axioms: []}
+theorem{name: untrue_counts_are_the_last_refusal, parameters: [], statement: ((linkFails true true true true true true true true true true true true true false) = 14), proof: reflexivity{}, axioms: []}
+theorem{name: no_live_chain_means_no_current_head, parameters: [e : Nat], statement: ((chosen 0 e) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: one_newest_end_is_current, parameters: [], statement: ((((chosen 1 1) =? 1) && ((chosen 3 1) =? 1)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: two_ends_at_the_newest_seq_are_a_fork, parameters: [], statement: ((((chosen 2 2) =? 2) && ((chosen 5 3) =? 2)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: the_later_head_wins_and_never_its_equal, parameters: [], statement: ((((laterWins 1 2) && (not (laterWins 2 2))) && (not (laterWins 3 1))) = true), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
