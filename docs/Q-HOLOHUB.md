@@ -76,14 +76,17 @@ Later on 2026-12-12, after stress tests: 1,000 asks in a row, median 1.9 ms, 99t
 
 Like Claude's browser extension: a full-height panel that slides in from the right while the page narrows beside it. While it is open the page's own width rules (`@media` in holohub's CSS) and fixed bars are judged against the width left beside the panel, so the page lays out exactly as it would in a narrower window, nothing scaled. Esc or Ctrl+I closes it; its left edge resizes it; on a phone it is a sheet.
 
-Voice is in the same panel (the microphone in the message box). Q's answer takes milliseconds, so the waits are only hearing the end of a turn (650 ms of quiet in the live transcript) and the first sound (the first sentence is spoken alone). The person can talk over Q and Q stops at once; Q's own words heard back are ignored.
-- Hearing: the browser's speech recognition in its on-device mode only (`processLocally`, Chrome and Edge 139 and later after the browser's own one-time speech pack, which the person approves). The default mode sends audio to a web service, so it is never used: where on-device hearing is missing (Safari, Firefox today, this app's built-in browser), Q says so and does not listen.
-- Speaking: only voices installed on the device (`localService`).
-- Not done: Hologram's own in-tab engines (Silero voice detection, Smart Turn, Moonshine, Kokoro; about 140 MB once, checked by BLAKE3) would make voice work in every browser and sound better; they are not lifted into holohub yet. Voice was not tried end to end here: the built-in browser has neither on-device hearing nor local voices.
+Voice is in the same panel (the microphone in the message box), and it is Hologram's own voice, used whole: `shell/ide-voice.mjs` and the modules it opens. Silero hears that someone speaks, Smart Turn hears that they finished, Moonshine or Parakeet writes it down, Kokoro or Pocket TTS speaks, on onnxruntime-web, each on the best hardware the device has, every step decided by Hologram's voice kernel. Its files are pinned by the BLAKE3 label of their piece tables (`shell/models/`), fetched once on the person's yes (the size is shown first), every 1 MiB piece checked, and kept on the device, so voice opens again offline. Nothing is rebuilt: `shell/q-hub/q-voice.mjs` only opens Hologram's kernels and store, starts and stops the voice, gives each thing heard to Q's kernel and Q's answer back to be spoken. Audio and words never leave the device; the only network use is the one-time download of the voice's own files from their pinned sources.
+
+What it feels like, after ElevenLabs' agent widget (studied in the built-in browser, 2026-12-12, no call started): the conversation moves up and fades, and Hologram's orb (`shell/q/orb.mjs`, WebGPU on a worker, WebGL2, then its still image) takes the middle of the panel, listening, thinking or speaking, swelling with the real voice level. Under it: the state in small capitals, what you say as you say it, then Q's reply in the reading serif while it is spoken. A round End button and "Type instead" at the bottom. You can talk over Q; it stops at once and ignores its own voice heard back. Every turn stays in the conversation as text.
+
+Speed: Q's answer takes milliseconds, so the waits are the voice's own: Hologram measured 50 to 100 ms from the end of speech to the words, and 2.0 to 2.2 s to first sound in Chrome on a GPU (5.6 s or more in WebKit, 7 s or more in Firefox); ElevenLabs aims for under 0.7 s. holohub's pages are not cross-origin isolated, so the voice runs on one thread there, slower than in Hologram; isolating holohub (COOP and COEP) would give it threads.
+
+Not tried end to end here: it needs the one-time download (about 140 MB at first, more for the better voice) and a microphone, and neither was done in this test.
 
 ## 6. What the hub needs to take it
 
-Four files (`q.mjs`, `q-voice.mjs`, `q.css`, the holo), the two shared modules it imports, and one line in `web/hub.mjs` after a model page is drawn:
+Four files (`q.mjs`, `q-voice.mjs`, `q.css`, the holo), Hologram's voice and orb modules, kernels and piece tables (`shell/` as it is, or loaded from gethologram.ai), the two shared modules it imports, and one line in `web/hub.mjs` after a model page is drawn:
 
 ```js
 document.dispatchEvent(new CustomEvent("hub:page", { detail: { kind: "model", model: m } }));

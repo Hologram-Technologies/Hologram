@@ -190,9 +190,10 @@ CHIPS = {0: ["What is HoloHub?"], 1: ["Explain this page"], 2: ["Explain this mo
 VIEW_FIXED = ("empty How can I help?\nemptytext I know what's on this page and what's yours on this device. Ask, or ask me to do something.\n"
               "private Private to this device\n"
               "voice Talk to Q\nlistening Listening\nheard Thinking\nspeaking Speaking\nvoiceend End\nvoicehint Speak naturally. Interrupt me any time.\n"
-              "voicelocal Q hears and speaks on this device. Nothing you say leaves it.\n"
-              "voiceinstall This browser can hear you on this device after a one-time download of its own speech pack.\nvoiceinstallyes Get it\n"
-              "novoice This browser can't hear you on this device, and Q never sends your voice anywhere. Type instead, or use Chrome or Edge.\n")
+              "voiceloading Getting my voice ready\n"
+              "voicelocal I hear and speak on this device. Nothing you say leaves it.\n"
+              "voiceinstall My voice runs on this device. It needs a one-time download of **{0} MB**, checked piece by piece, and then works offline.\nvoiceinstallyes Get voice\nvoicenotnow Not now\nvoicetype Type instead\n"
+              "novoice My voice didn't open on this device, and I never send your voice anywhere. Type instead.\n")
 
 
 def view_lines(page, level, signed, left, started):

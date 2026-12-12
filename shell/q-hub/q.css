@@ -125,33 +125,43 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-changes code { color: var(--hh-text-faint); font-family: var(--font-mono); }
 
 
-/* Voice, in the same panel: an orb that breathes while listening, swells with the voice and turns while Q speaks */
+/* Voice, in the same panel: the conversation moves up and fades, Hologram's orb takes the middle */
 .q-mic { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: none; color: var(--hh-text-dim); cursor: pointer; transition: background .12s, color .12s; }
 .q-mic:hover { background: var(--hh-fill); color: var(--hh-text); }
 .q-composer[hidden], .q-chips[hidden] { display: none; }
-.q-voice { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; border: 1px solid var(--hh-line-strong); border-radius: 18px;
-  background: color-mix(in srgb, var(--hh-text) 6%, var(--background, var(--hh-popover))); animation: q-in .28s var(--q-ease) both; }
-.q-orb { --q-level: 0; position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 32% 28%, #fff6ea 0%, #ffb27a 22%, #e8673c 52%, #7a2a64 100%);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 24px -6px rgba(232,103,60,.55);
-  transform: scale(calc(1 + var(--q-level) * .22)); transition: transform 90ms linear; }
-.q-orb i { position: absolute; inset: -30%; border-radius: 45%; mix-blend-mode: soft-light; opacity: .75;
-  background: conic-gradient(from 0deg, rgba(255,255,255,.0), rgba(255,255,255,.65), rgba(255,255,255,0) 40%, rgba(120,90,255,.55) 70%, rgba(255,255,255,0));
-  animation: q-swirl 7s linear infinite; }
-.q-orb i + i { animation-duration: 11s; animation-direction: reverse; opacity: .5; }
-.q-voice[data-state="listening"] .q-orb, .q-voice[data-state="heard"] .q-orb { animation: q-breathe 3.2s ease-in-out infinite; }
-.q-voice[data-state="speaking"] .q-orb i { animation-duration: 2.4s; }
-.q-voice[data-state="speaking"] .q-orb i + i { animation-duration: 3.6s; }
+.q-voicing .q-body { flex: 0 0 26%; -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); transition: flex-basis .5s var(--q-ease); }
+.q-voicing .q-dock { display: none; }
+.q-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 4px 24px 18px; text-align: center; animation: q-rise .6s var(--q-ease) both; }
+@keyframes q-rise { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+.q-stage-orb { position: relative; width: min(230px, 58%); aspect-ratio: 1; margin: auto 0 18px; border-radius: 50%; }
+.q-stage-orb canvas, .q-stage-still { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.q-stage-still { object-fit: cover; transition: opacity .6s ease; }
+.q-stage-orb.q-drawn .q-stage-still { opacity: 0; }
+.q-stage-orb::after { content: ""; position: absolute; inset: -18%; z-index: -1; border-radius: 50%; filter: blur(28px); opacity: .5;
+  background: conic-gradient(from 0deg, #e8673c, #9b5cff, #3bb3ff, #5be3a8, #ffcf5a, #e8673c); animation: q-swirl 26s linear infinite; }
+.q-stage[data-state="speaking"] .q-stage-orb::after { opacity: .75; }
+.q-stage-state { font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--hh-text-faint); min-height: 16px; }
+.q-stage[data-state="listening"] .q-stage-state::before, .q-stage[data-state="hearing"] .q-stage-state::before, .q-stage[data-state="heard"] .q-stage-state::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: #5be3a8; vertical-align: 1px; animation: q-pulse 1.6s infinite ease-in-out; }
+@keyframes q-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @keyframes q-swirl { to { transform: rotate(360deg); } }
-@keyframes q-breathe { 50% { filter: brightness(1.08) saturate(1.1); } }
-.q-voice-text { flex: 1; min-width: 0; }
-.q-voice-state { font-size: 12px; font-weight: var(--weight-medium, 500); letter-spacing: .02em; color: var(--hh-text-dim); }
-.q-voice-said { margin-top: 2px; font-size: 14.5px; line-height: 1.4; color: var(--hh-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.q-voice-end { flex: none; }
-.q-voice-note { margin: 8px 4px 0; color: var(--hh-text-faint); font-size: 11.5px; text-align: center; }
+.q-stage-you { margin-top: 10px; max-width: 34ch; font-size: 15px; line-height: 1.5; color: var(--hh-text-dim); text-wrap: balance; }
+.q-stage-you .q-prose { font-family: var(--font-sans); font-size: 14.5px; color: var(--hh-text); }
+.q-stage-ask { justify-content: center; }
+.q-stage-q { margin-top: 12px; max-width: 36ch; max-height: 9.5em; overflow: hidden; text-align: left; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.q-stage-q:empty { display: none; }
+.q-stage-q .q-prose { font-size: 17px; animation: q-in .5s var(--q-ease) both; }
+.q-stage-dock { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: auto; padding-top: 18px; }
+.q-end { display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--hh-text); color: var(--background, #111); cursor: pointer;
+  box-shadow: 0 8px 24px -8px rgba(0,0,0,.6); transition: transform .15s var(--q-ease), opacity .15s; }
+.q-end:hover { transform: scale(1.05); }
+.q-end:active { transform: scale(.95); }
+.q-type-instead { border: 0; background: none; color: var(--hh-text-dim); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--hh-line-strong); text-underline-offset: 3px; }
+.q-type-instead:hover { color: var(--hh-text); }
+.q-voice-note { margin: 0; max-width: 32ch; color: var(--hh-text-faint); font-size: 11.5px; line-height: 1.45; text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
-  .q-panel, body, .q-shifted, .q-turn, .q-settings, .q-orb, .q-orb i, .q-voice { transition: none !important; animation: none !important; }
+  .q-panel, body, .q-shifted, .q-turn, .q-settings, .q-stage, .q-stage-orb::after, .q-body { transition: none !important; animation: none !important; }
 }
 
 /* A phone: a sheet over what is visible, sliding up; the page is not narrowed */

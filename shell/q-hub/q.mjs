@@ -13,7 +13,8 @@
 import { load } from "../vendor/prism-code/src/browser.mjs";
 import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 import { createPrism, signAction, verifyAction } from "../frame/source/identity/prism-id.mjs";
-import { Voice, voiceSupport, installVoice } from "./q-voice.mjs";
+import { Voice } from "./q-voice.mjs";
+import { mountOrb } from "../q/orb.mjs";
 
 const AUDIENCE = "holohub.io";
 const LEVELS = ["Off", "Read", "Write", "Own"]; // only window.q's answer to an agent; the panel shows the kernel's own names
@@ -303,48 +304,61 @@ async function send(words, confirm = false) {
 }
 
 // ---------------------------------------------------------------- voice, inside the same panel
-let voice = null, voiceBar = null;
+let voice = null, stage = null;
+// Voice is a stage in the same panel: the conversation moves up, Hologram's orb takes the middle, what you say and
+// what Q says are shown as they are said, and the conversation keeps every turn as text.
 async function startVoice() {
+  if (voice) return;
   const v = current ?? (await view(started));
-  const support = await voiceSupport();
-  if (support === "none") { note(v.novoice); return; }
-  if (support === "downloadable") {
-    const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = true; if (await installVoice()) startVoice(); else note(v.novoice); } } }, v.voiceinstallyes);
-    log.append(h("div", { class: "q-turn q-q" }, drawMarkup(v.voiceinstall, []), h("div", { class: "q-actions" }, yes)));
-    empty.hidden = true;
-    scrollEnd();
-    return;
-  }
-  const orb = h("div", { class: "q-orb" }, h("i"), h("i"));
-  const state = h("div", { class: "q-voice-state" }, v.listening);
-  const said = h("div", { class: "q-voice-said" }, v.voicehint);
-  voiceBar = h("div", { class: "q-voice", "data-state": "listening" }, orb,
-    h("div", { class: "q-voice-text" }, state, said),
-    h("button", { type: "button", class: "q-quiet q-voice-end", on: { click: () => voice?.stop() } }, v.voiceend));
-  panel.querySelector(".q-composer").hidden = true;
-  chips.hidden = true;
-  panel.querySelector(".q-dock").append(voiceBar, h("p", { class: "q-voice-note" }, v.voicelocal));
+  const canvas = h("canvas", { width: "480", height: "480", "aria-hidden": "true" });
+  const orbBox = h("div", { class: "q-stage-orb" }, h("img", { class: "q-stage-still", src: new URL("../q/orb-512.webp", import.meta.url).href, alt: "" }), canvas);
+  const state = h("div", { class: "q-stage-state" }, v.voiceloading);
+  const you = h("div", { class: "q-stage-you" }, v.voicehint);
+  const qline = h("div", { class: "q-stage-q" });
+  const end = h("button", { type: "button", class: "q-end", "aria-label": v.voiceend, title: v.voiceend, on: { click: () => voice?.stop("ended") } }, svg(ICON.close, 22));
+  const typeInstead = h("button", { type: "button", class: "q-type-instead", on: { click: () => voice?.stop("typed") } }, v.voicetype);
+  stage = h("div", { class: "q-stage", "data-state": "loading" }, orbBox, state, you, qline,
+    h("div", { class: "q-stage-dock" }, end, typeInstead, h("p", { class: "q-voice-note" }, v.voicelocal)));
+  panel.classList.add("q-voicing");
+  panel.querySelector(".q-body").after(stage);
+  scrollEnd();
+  let orb = null, mode = "idle", level = 0;
+  try { orb = mountOrb(canvas, { debug: true }); orb.onLevel = () => orbBox.classList.add("q-drawn"); if (orb.mode === "webgl") setTimeout(() => orbBox.classList.add("q-drawn"), 400); } catch {}
+  const signal = () => orb?.signal?.({ mode, ...(mode === "listening" || mode === "speaking" ? { level } : {}) });
+  const label = { listening: v.listening, hearing: v.listening, heard: v.listening, thinking: v.heard, speaking: v.speaking, loading: v.voiceloading };
   voice = new Voice({
-    onLevel: (l) => orb.style.setProperty("--q-level", l.toFixed(3)),
+    onLevel: (l) => { level = Number(l) || 0; signal(); },
+    // The one-time download, on the person's yes: the size is the voice's own, the words the kernel's.
+    onAsk: (mb) => new Promise((resolve) => {
+      const yes = h("button", { type: "button", class: "q-primary", on: { click: () => { yes.disabled = no.disabled = true; resolve(true); } } }, v.voiceinstallyes);
+      const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; resolve(false); } } }, v.voicenotnow);
+      you.replaceChildren(drawMarkup(v.voiceinstall, [String(mb)]), h("div", { class: "q-actions q-stage-ask" }, yes, no));
+    }),
     onState: (st, detail) => {
-      if (!voiceBar) return;
-      voiceBar.dataset.state = st;
-      if (st === "listening") { state.textContent = v.listening; said.textContent = v.voicehint; }
-      if (st === "heard") { state.textContent = v.listening; said.textContent = detail; }
-      if (st === "speaking") state.textContent = v.speaking;
-      if (st === "ended") endVoice();
+      if (!stage) return;
+      if (st === "ended") return endVoice();
+      if (st === "error") { qline.textContent = detail ?? ""; return; }
+      stage.dataset.state = st;
+      state.textContent = label[st] ?? "";
+      mode = st === "hearing" || st === "heard" ? "listening" : st === "loading" ? "thinking" : st;
+      signal();
+      if (st === "loading" && detail) you.textContent = detail;
+      if (st === "listening" && !you.dataset.said) you.textContent = v.voicehint;
+      if (st === "heard" && detail) { you.textContent = detail; you.dataset.said = "1"; qline.textContent = ""; }
     },
-    onTurn: async (words) => { state.textContent = v.heard; const r = await send(words); return r ? r.text.replace(/\{(\d)\}/g, "") : null; },
+    onTurn: async (words) => { const r = await send(words); if (r) qline.replaceChildren(drawMarkup(r.markup, r.slots)); return r ? r.text : null; },
   });
-  try { await voice.start(); } catch { voice.stop("not-allowed"); note(v.novoice); }
+  stage.stopOrb = () => orb?.stop?.();
+  try { await voice.start(); } catch (error) { const vv = voice; await vv?.stop("failed"); note(`${v.novoice} (${String(error?.message ?? error).slice(0, 120)})`); }
 }
 function endVoice() {
   voice = null;
-  voiceBar?.nextElementSibling?.remove();
-  voiceBar?.remove();
-  voiceBar = null;
-  panel.querySelector(".q-composer").hidden = false;
-  chips.hidden = false;
+  if (!stage) return;
+  stage.stopOrb?.();
+  stage.remove();
+  stage = null;
+  panel.classList.remove("q-voicing");
+  input.focus({ preventScroll: true });
 }
 
 // Everything the panel says about itself comes from the kernel's view word.
