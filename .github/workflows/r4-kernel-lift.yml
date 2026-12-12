@@ -556,7 +556,10 @@ jobs:
         env:
           QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
           QWEN_LAYOUT: ${{ runner.temp }}/q8/layout.txt
-          QWEN_EXPECT: ${{ runner.temp }}/q8/expect.txt
+          # The reference is fixed: llama.cpp's 64 tokens on an AMD EPYC 9V74 runner (tools/q8_expect.txt). llama.cpp's
+          # float result changes with the processor (on an EPYC 7763 it says "Rome" at the 11th token); this run's
+          # own llama.cpp tokens are compared with it below, for reading.
+          QWEN_EXPECT: ${{ github.workspace }}/kernels-trial/tools/q8_expect.txt
         run: |
           set +e
           t="$GITHUB_WORKSPACE/kernels-trial/tools"; b="$GITHUB_WORKSPACE/kernels-trial/bridge"
@@ -572,7 +575,9 @@ jobs:
           import os
           from tokenizers import Tokenizer
           t = Tokenizer.from_file(os.path.join(os.environ["RUNNER_TEMP"], "q8", "tokenizer.json"))
-          print("for reading: llama.cpp's tokens as text:", repr(t.decode([int(x) for x in open(os.environ["QWEN_EXPECT"]).read().split()])))
+          print("for reading: the reference tokens as text:", repr(t.decode([int(x) for x in open(os.environ["QWEN_EXPECT"]).read().split()])))
+          fresh = open(os.path.join(os.environ["RUNNER_TEMP"], "q8", "expect.txt")).read().split(); fixed = open(os.environ["QWEN_EXPECT"]).read().split()
+          print(f"for reading: this run's llama.cpp agrees with the reference on {next((i for i, (a, b) in enumerate(zip(fresh, fixed)) if a != b), min(len(fresh), len(fixed)))} leading tokens of {len(fixed)}")
           PY
           # Where the native 8-bit run spends its time, by generated function (perf), with each function's
           # signature so it can be matched to its LexLean definition.

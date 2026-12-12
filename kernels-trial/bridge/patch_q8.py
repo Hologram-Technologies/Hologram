@@ -72,6 +72,29 @@ add = (here / "q8.rs").read_text(encoding="utf-8") + ("" if rows_only else (here
 # Longest placeholder first, so ROWS is not taken out of a longer word.
 for key in sorted(found, key=len, reverse=True):
     add = re.sub(rf"\b{key}(_generated)?\b", lambda m: found[key] + (m.group(1) or ""), add)
+# Stable names for the device (the Inference router's edges): each is the generated function of one LexLean
+# definition, found by its signature alone, which must occur exactly once in this crate; a name whose function is
+# not in the crate is left out. The device calls these instead of the generated numbers, which change per build.
+LLL, ST = "List<List<List<i64>>>", "(List<i64>, List<List<List<i64>>>)"
+MODEL = ["Bytes", "u64", "u64", "List<List<u64>>", "List<u64>", "i64", "i64", "i64"]
+device = [
+    ("state_accepted", "State.Saved::accepted", ["Bytes", "List<u64>", "u64", "u64", "u64"], "R<bool>"),
+    ("state_decode", "State.Saved::decode", ["Bytes"], f"R<{LLL}>"),
+    ("state_start", "Quant.Resume::startedFrom", [LLL], ST),
+    ("state_bytes", "Quant.Resume::stateBytes", ["List<u64>", "u64", "List<u64>", ST], "R<List<u64>>"),
+    ("feed", "Quant.Cached::fed", MODEL + ["List<u64>", "i64", ST], f"R<{ST}>"),
+    ("pick", "Quant.Cached::picked", ["Bytes", "u64", "u64", "List<u64>", "i64", ST], f"R<(u64, {LLL})>"),
+    ("step", "Quant.Cached::tokenStep", MODEL + ["u64", "i64", LLL], f"R<(u64, {LLL})>"),
+]
+named = []
+for alias, what, params, result in device:
+    pattern = r"pub fn (f\d+)\(" + ", ".join(r"\w+: " + re.escape(q) for q in params) + r"\) -> " + re.escape(result) + r" \{"
+    hits = re.findall(pattern, t)
+    if len(hits) != 1:
+        continue
+    args = ", ".join(f"a{i}: {q}" for i, q in enumerate(params))
+    add += f"\n/// {what}, under a name that does not change between builds.\npub fn {alias}({args}) -> {result} {{ {hits[0]}({', '.join(f'a{i}' for i in range(len(params)))}) }}\n"
+    named.append(f"{alias} {hits[0]}")
 # The fast product uses processor intrinsics, so the crate-wide ban on unsafe code is lifted for this copy only.
 t = t.replace("#![forbid(unsafe_code)]\n", "", 1)
 lib.write_text(t + add, encoding="utf-8", newline="\n")
@@ -81,4 +104,4 @@ ct = c.read_text()
 if "rayon" not in ct:
     ct += '\n[target.\'cfg(not(target_arch = "wasm32"))\'.dependencies]\nrayon = "1"\n'
     c.write_text(ct, newline="\n")
-print(f"patched {crate.name}: " + ", ".join(f"{k.lower()} {v}" for k, v in found.items()))
+print(f"patched {crate.name}: " + ", ".join(f"{k.lower()} {v}" for k, v in found.items()) + ("; device names: " + ", ".join(named) if named else ""))
