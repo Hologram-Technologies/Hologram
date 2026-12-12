@@ -59,6 +59,9 @@ export function cardQuestion({ known, paid, used, sessionRequest, requestKappa, 
 export const checkoutQuestion = ({ enabled, price }) =>
   join([Uint8Array.of(0x6f, enabled ? 1 : 0), u64(Math.floor(price / 10_000)), u64(price)]);
 
+/** 65 bytes: does this payment's request name this call. `service` is the request's service κ; `called` the κ of the body sent. (CRD-07) */
+export const callQuestion = ({ service, called }) => join([Uint8Array.of(0x76), word32(service), word32(called)]);
+
 /** Ask the loaded rules app. Its answer is the decision; no answer is a refusal. */
 export async function ask(app, bytes) {
   try { return new TextDecoder().decode(await app.dispatch(bytes)); }

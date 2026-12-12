@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: transparent; font: 14px/1.45 system-ui, sans-serif; color: #eee; }
+  .chip { display: flex; align-items: center; gap: .6rem; justify-content: flex-end; height: 40px; }
+  .chip .bal { font-variant-numeric: tabular-nums; font-weight: 600; }
+  button { font: inherit; padding: .4rem .8rem; border-radius: 8px; border: 0; background: #ff6a2b; color: #111; font-weight: 600; cursor: pointer; }
+  button.quiet { background: rgba(255,255,255,.1); color: #eee; font-weight: 500; }
+  button:disabled { opacity: .45; cursor: default; }
+  .sheet { margin-top: .4rem; background: rgba(20,20,24,.96); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: .9rem; }
+  .row { display: flex; justify-content: space-between; gap: .8rem; margin: .25rem 0; }
+  .muted { color: #9a9aa2; font-size: .8rem; }
+  code { font: 12px ui-monospace, monospace; word-break: break-all; }
+  label { display: flex; justify-content: space-between; align-items: center; margin: .25rem 0; }
+  input { width: 5.5rem; padding: .2rem .4rem; font: inherit; text-align: right; background: #111; color: #eee; border: 1px solid #333; border-radius: 6px; }
+  h3 { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #9a9aa2; margin: .9rem 0 .3rem; }
+  .ask { border-color: #ff6a2b; }
+  ol { padding-left: 1.1rem; margin: .2rem 0; }
+</style>
+<div class="chip">
+  <span class="muted" id="state">Starting…</span>
+  <span class="bal" id="balance"></span>
+  <button id="add" disabled>Add funds</button>
+</div>
+<div class="sheet ask" id="askSheet" hidden>
+  <div id="askText"></div>
+  <p><button id="askYes">Pay</button> <button class="quiet" id="askNo">Not now</button></p>
+  <div class="muted">Drawn by the accounts origin; the page cannot change what it says.</div>
+</div>
+<div class="sheet" id="sheet" hidden>
+  <div class="row"><span>Balance</span><strong id="balance2"></strong></div>
+  <div class="row"><span>Spent today</span><span id="spent"></span></div>
+  <h3>Add funds</h3>
+  <p><button id="card">By card</button> <button class="quiet" id="crypto">By sending USDC</button> <button class="quiet" id="testFund">Add 1 test USDC</button></p>
+  <div id="cardStatus" class="muted"></div>
+  <div id="onramp"></div>
+  <div id="cryptoBox" hidden><div class="muted">Send USDC on Base Sepolia to your own address:</div><code id="address"></code> <button class="quiet" id="copy">Copy</button></div>
+  <h3>Your limits <span class="muted">(USDC; the rules app enforces them)</span></h3>
+  <label>Most per payment <input id="perPayment" type="number" step="0.01" min="0"></label>
+  <label>Most per day <input id="perDay" type="number" step="0.01" min="0"></label>
+  <label>Pay without asking up to <input id="askAbove" type="number" step="0.01" min="0"></label>
+  <h3>Activity</h3>
+  <ol id="activity" class="muted"></ol>
+  <p><button class="quiet" id="close">Close</button></p>
+</div>
+<script type="module" src="/payments/wallet/wallet.mjs"></script>

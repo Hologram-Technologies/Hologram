@@ -110,6 +110,10 @@ def card(known=1, paid=1, used=0, session_request=None, request=None, currency=b
 def checkout(enabled=1, cents=50, price=500_000):
     return b"o" + bytes([enabled]) + u64(cents) + u64(price)
 
+def call(named=None, called=None):
+    named = named or k("call")
+    return b"v" + named + (called or named)
+
 def expected_card(b):
     w = lambda i: struct.unpack(">Q", b[i:i+8])[0]
     if len(b) == 87 and b[0:1] == b"c":
@@ -126,9 +130,13 @@ def expected_card(b):
         if cents * 10_000 != price: return "card: amount not whole cents"
         if cents < 50: return "card: below minimum"
         return "card: open"
+    if len(b) == 65 and b[0:1] == b"v":
+        return "call: serve" if b[1:33] == b[33:65] else "refuse: request names another call"
     return None
 
 cases += [
+    ("serves the call the request names", call()),
+    ("refuses a call the request does not name", call(called=k("another call"))),
     ("delivers a paid card session for this request at the offer price", card()),
     ("refuses an unknown card session", card(known=0)),
     ("refuses a card session not yet paid", card(paid=0)),

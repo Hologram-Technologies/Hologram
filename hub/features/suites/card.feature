@@ -43,3 +43,10 @@ Feature: card
     When prism-code check has Lean's kernel prove Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum
     Then prism-code build replays a checkout of 49 cents, answered card: below minimum
     And a price that is not whole cents is answered card: amount not whole cents
+
+  @CRD-07 @build @rejects
+  Scenario: A payment serves only the call its request names
+    Given the model in app/src/Accounts/
+    When prism-code check has Lean's kernel prove Accounts.Card.a_payment_serves_only_the_call_it_names
+    Then prism-code build replays a call whose κ is the one the request names, answered call: serve
+    And a different call under the same request is answered refuse: request names another call

@@ -5,7 +5,7 @@
 import { unwrap } from '../../shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { offer as makeOffer, receipt as makeReceipt, block, sign, envelopeObject, nonceOf, KIND, BASE_SEPOLIA, USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { question, cardQuestion, ask } from '../host/question.mjs';
+import { question, cardQuestion, callQuestion, ask } from '../host/question.mjs';
 
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'));
@@ -23,9 +23,13 @@ const AUDIENCE = 'holohub.payments';
  * @param card      optional async (sessionId) => { paid, request, cents, currency, payment } or null: the seller's
  *                  Stripe Checkout Session as Stripe reports it (stripe/connect.mjs paid). Without it, no cards.
  * @param clock     () => milliseconds
+ * @param serve     optional async (body bytes) => reply bytes: sells one call per payment instead of one file. The
+ *                  request must name the body it pays for (request.service = κ of the body), so a payment for one
+ *                  call never pays for another; the receipt's result is the κ of the reply.
+ * @param name      what the offer is for, in words
  */
-export async function createSeller({ pid, session, app, file, payTo, price, facilitator, card, clock = Date.now, ttl = 600 }) {
-  const resource = kappaOf(file);
+export async function createSeller({ pid, session, app, file, payTo, price, facilitator, card, serve, name = 'A κ-named file', clock = Date.now, ttl = 600 }) {
+  const resource = kappaOf(serve ? new TextEncoder().encode(`service:${name}:${session.prism}`) : file);
   const now0 = Math.floor(clock() / 1000);
   const offered = makeOffer({ seller: session.prism, payTo, price, validUntil: now0 + ttl, resource });
   const offerEnvelope = await sign(pid, session, KIND.offer, offered.kappa, AUDIENCE, clock());
@@ -41,7 +45,7 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
   const offerSignature = keep(offerEnvelope);
 
   const paymentRequired = (url, error) => ({ status: 402, headers: { 'PAYMENT-REQUIRED': b64({
-    x402Version: 2, error, resource: { url, description: 'A κ-named file', mimeType: 'application/octet-stream' }, accepts: [requirements],
+    x402Version: 2, error, resource: { url, description: name, mimeType: 'application/octet-stream' }, accepts: [requirements],
     extensions: { [KIND.offer]: { block: Buffer.from(offered.bytes).toString('base64'), signature: offerSignature, log: offerEnvelope.body.payload.log } },
   }) }, body: '' });
 
@@ -65,14 +69,16 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
       return { status: 201, headers: {}, body: '' };
     }
     if (url !== `/blocks/${resource}`) return { status: 404, headers: {}, body: '' };
+    if (serve && method !== 'POST') return { status: 405, headers: {}, body: 'POST the call' };
+    const called = serve ? (sentBody ?? new Uint8Array()) : null;
     const cardHeader = headers['hologram-card'];
-    if (cardHeader && card) return payByCard(url, cardHeader);
+    if (cardHeader && card) return payByCard(url, cardHeader, called);
     const signature = headers['payment-signature'];
     if (!signature) return paymentRequired(url, 'PAYMENT-SIGNATURE header is required');
     let payload, sent;
     try { payload = unb64(signature); sent = payload.extensions?.[KIND.request]; } catch { return { status: 400, headers: {}, body: 'malformed payment' }; }
     if (!sent || JSON.stringify(payload.accepted) !== JSON.stringify(requirements)) return paymentRequired(url, 'payment does not accept this offer');
-    const r = await checkRequest(sent);
+    const r = await checkRequest(sent, called);
     if (r.refused) return paymentRequired(url, r.refused);
     const auth = payload.payload?.authorization ?? {};
     const answer = await decide(r, { to: auth.to, value: Number(auth.value), nonce: auth.nonce, validBefore: Number(auth.validBefore) });
@@ -83,15 +89,20 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
     if (!verified?.isValid) return paymentRequired(url, `refused by facilitator: ${verified?.invalidReason ?? 'no answer'}`);
     const settled = await facilitator('/settle', body);
     if (!settled?.success) return { status: 402, headers: { 'PAYMENT-RESPONSE': b64(settled ?? { success: false }) }, body: '' };
-    return deliver(r, settled.transaction, { name: 'PAYMENT-RESPONSE', value: settled });
+    return deliver(r, settled.transaction, { name: 'PAYMENT-RESPONSE', value: settled }, called);
   }
 
   /** The payer's request block and its signed envelope, checked the same way for USDC and for cards. */
-  async function checkRequest(sent) {
+  async function checkRequest(sent, called) {
     const requestBytes = new Uint8Array(Buffer.from(String(sent.block ?? ''), 'base64'));
     const requestKappa = kappaOf(requestBytes);
     let fields;
     try { fields = unwrap(requestBytes); } catch { return { refused: 'request block does not decode' }; }
+    if (called) {
+      let verdict;
+      try { verdict = await ask(app, callQuestion({ service: fields.service, called: kappaOf(called) })); } catch { verdict = 'refuse: malformed'; }
+      if (verdict !== 'call: serve') return { refused: verdict };
+    }
     const envelopeBytes = objects.get(sent.signature);
     if (!envelopeBytes) return { refused: 'refuse: signature unknown' };
     let envelope;
@@ -126,11 +137,12 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
   }
 
   /** The file, with a receipt signed to the payer that names the request and how it was paid. */
-  async function deliver({ requestKappa, fields, envelope }, transaction, response) {
-    const made = makeReceipt({ request: requestKappa, offer: offered.kappa, service: fields.service, result: resource,
+  async function deliver({ requestKappa, fields, envelope }, transaction, response, called) {
+    const reply = called ? await serve(called) : file;
+    const made = makeReceipt({ request: requestKappa, offer: offered.kappa, service: fields.service, result: kappaOf(reply),
       seller: session.prism, amount: fields.amount, transaction });
     const receiptEnvelope = await sign(pid, session, KIND.receipt, made.kappa, envelope.body.prism, clock());
-    return { status: 200, body: file, headers: {
+    return { status: 200, body: reply, headers: {
       [response.name]: b64(response.value),
       'HOLOGRAM-RECEIPT': b64({ block: Buffer.from(made.bytes).toString('base64'), signature: keep(receiptEnvelope), log: receiptEnvelope.body.payload.log }),
     } };
@@ -145,10 +157,10 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
   // Each paid Checkout Session delivers once, as a USDC authorization does once its nonce is spent on chain:
   // otherwise one charge would serve the file again to anyone holding the header until the request expires.
   const usedSessions = new Set();
-  async function payByCard(url, header) {
+  async function payByCard(url, header, called) {
     let sent;
     try { sent = unb64(header); } catch { return { status: 400, headers: {}, body: 'malformed payment' }; }
-    const r = await checkRequest(sent?.request ?? {});
+    const r = await checkRequest(sent?.request ?? {}, called);
     if (r.refused) return paymentRequired(url, r.refused);
     const answer = await decide(r, { to: offerFields.payTo, value: offerFields.price, nonce: nonceOf(r.requestKappa), validBefore: r.fields.expires });
     if (answer !== 'pay') return paymentRequired(url, answer);
@@ -159,7 +171,7 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
       sessionRequest: charged?.request, requestKappa: r.requestKappa, currency: charged?.currency, cents: charged?.cents, price: offerFields.price }));
     if (verdict !== 'card: deliver') return paymentRequired(url, verdict);
     usedSessions.add(sessionId);
-    return deliver(r, `stripe:${charged.payment}`, { name: 'HOLOGRAM-CARD-RESPONSE', value: { success: true, payment: charged.payment } });
+    return deliver(r, `stripe:${charged.payment}`, { name: 'HOLOGRAM-CARD-RESPONSE', value: { success: true, payment: charged.payment } }, called);
   }
   return { handle, resource, offer: offered, requirements };
 }

@@ -131,5 +131,25 @@ theorem{
   proof: linear_arithmetic{definitions: [breaks_a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum, centsInPrice, checkoutAnswer, checkoutOpen, checkoutRefuseAmount, checkoutRefuseMinimum, checkoutRefuseNotAccepting, minimumCents]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
+definition{name: callRefuseOther, parameters: [], result: Nat, body: 0}
+
+definition{name: callServe, parameters: [], result: Nat, body: 1}
+
+definition{name: callAnswer, parameters: [same : Nat], result: Nat, body: (if (same =? 1) then (callServe) else (callRefuseOther))}
+
+definition{
+  name: breaks_a_payment_serves_only_the_call_it_names,
+  parameters: [same : Nat],
+  result: Bool,
+  body: (((callAnswer same) =? (callServe)) && (not (same =? 1)))
+}
+
+theorem{
+  name: a_payment_serves_only_the_call_it_names,
+  parameters: [same : Nat],
+  statement: ((breaks_a_payment_serves_only_the_call_it_names same) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_payment_serves_only_the_call_it_names, callAnswer, callRefuseOther, callServe]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

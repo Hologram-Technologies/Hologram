@@ -1,0 +1,69 @@
+// A local copy of holohub.io's paid surface: node payments/site/server.mjs <prism-code package dir>
+//   http://localhost:8805  the hub page (embeds the wallet frame from the accounts origin, 127.0.0.1:8793)
+//   http://localhost:8806  providers: stand-in compute, model and storage sellers, each its own origin path
+// Each provider joins as a seller the way a real one would: its own Prism ID, a Privy wallet owned by that Prism ID's
+// key, and a signed offer. Settlement is on Base Sepolia through privy/settle.mjs (test USDC, Privy pays gas).
+// Test-only: a provider's Prism ID keys cannot leave this process, so providers are new on every start.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
+import { createSeller } from '../seller/seller.mjs';
+import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
+import { createRelay } from '../privy/relay.mjs';
+import { createSettler } from '../privy/settle.mjs';
+import { createWalletRequest } from '../privy/authorize.mjs';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const VENDOR = process.argv[2];
+const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
+const live = JSON.parse(readFileSync(new URL('../.live/state.json', import.meta.url), 'utf8'));
+const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href);
+const app = await load(join(ROOT, 'hub/app/.prism/build/accounts.holo'));
+const relay = createRelay({ appId: env.PRIVY_APP_ID, appSecret: env.PRIVY_APP_SECRET });
+const settle = createSettler({ appId: env.PRIVY_APP_ID, appSecret: env.PRIVY_APP_SECRET, wallet: live.seller, asset: USDC_BASE_SEPOLIA, sponsor: true });
+const text = s => new TextEncoder().encode(s);
+
+/** How a provider joins: a Prism ID, a wallet only that Prism ID can move, and a priced offer. Nothing else. */
+async function joinAsSeller({ name, price, serve }) {
+  const session = await pid.createPrism({});
+  const made = await relay.handle({ method: 'POST', url: '/privy/wallets', body: text(JSON.stringify(await createWalletRequest(session.device.signingKey, { appId: env.PRIVY_APP_ID, jwk: session.device.record.sign }))) });
+  if (made.status !== 200) throw new Error(`${name}: no wallet: ${made.body}`);
+  const wallet = JSON.parse(made.body);
+  const seller = await createSeller({ pid, session, app, serve, name, payTo: wallet.address, price, ttl: 24 * 3600,
+    facilitator: async (path, body) => { const v = await settle(path, body); console.log(new Date().toISOString().slice(11, 19), name, path, JSON.stringify(v).slice(0, 160)); return v; } });
+  return { name, price, prism: session.prism, payTo: wallet.address, seller };
+}
+
+const providers = {
+  compute: await joinAsSeller({ name: 'Stand-in compute · small model', price: 10_000, serve: async b => text(`(stand-in compute) You asked: “${new TextDecoder().decode(b)}”. A real provider would answer here.`) }),
+  model: await joinAsSeller({ name: 'Stand-in compute · large model', price: 250_000, serve: async b => text(`(stand-in large model) A longer, pricier answer to: “${new TextDecoder().decode(b)}”.`) }),
+  storage: await joinAsSeller({ name: 'Stand-in storage · hold one bucket version', price: 20_000, serve: async b => text(`(stand-in holder) Holding bucket version ${new TextDecoder().decode(b)} for 30 days.`) }),
+};
+for (const [k, p] of Object.entries(providers)) console.log(k, p.payTo, p.prism.slice(0, 24));
+
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'PAYMENT-SIGNATURE, content-type',
+  'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT' };
+createServer(async (req, res) => {
+  const chunks = []; for await (const c of req) chunks.push(c);
+  const body = new Uint8Array(Buffer.concat(chunks));
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors).end(); return; }
+  const m = /^\/([a-z]+)(\/.*)$/.exec(new URL(req.url, 'http://x').pathname);
+  const p = m && providers[m[1]];
+  if (!p) { res.writeHead(404, cors).end(); return; }
+  if (m[2] === '/info') { res.writeHead(200, { ...cors, 'content-type': 'application/json' }).end(JSON.stringify({ name: p.name, price: p.price, prism: p.prism, payTo: p.payTo, url: `http://localhost:8806/${m[1]}/blocks/${p.seller.resource}` })); return; }
+  try {
+    const r = await p.seller.handle({ method: req.method, url: m[2], headers: req.headers, body });
+    res.writeHead(r.status, { ...cors, ...r.headers }).end(r.body ? Buffer.from(r.body) : '');
+  } catch (e) { res.writeHead(500, cors).end(String(e?.message ?? e)); }
+}).listen(8806, '127.0.0.1', () => console.log('providers on http://localhost:8806'));
+
+createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://x').pathname;
+  const file = { '/': 'index.html', '/hub.mjs': 'hub.mjs' }[path];
+  if (!file) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'content-type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript', 'cache-control': 'no-store' })
+    .end(await readFile(new URL(file, import.meta.url)));
+}).listen(8805, '127.0.0.1', () => console.log('hub page on http://localhost:8805'));

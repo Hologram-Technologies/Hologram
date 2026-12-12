@@ -49,6 +49,7 @@ The three honesty levels (R2):
 | `CRD-04` | `build` | A paid card session delivers once | `Accounts.Card.a_card_session_delivers_once`, refuses with `card: session already used` |
 | `CRD-05` | `build` | A card checkout opens only for a seller whose Stripe account accepts cards | `Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards`, refuses with `card: seller does not accept cards` |
 | `CRD-06` | `build` | A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum | `Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum`, refuses with `card: below minimum` |
+| `CRD-07` | `build` | A payment serves only the call its request names | `Accounts.Card.a_payment_serves_only_the_call_it_names`, refuses with `refuse: request names another call` |
 
 ## Cited authorities
 

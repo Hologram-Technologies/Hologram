@@ -199,3 +199,35 @@ test('wrong on purpose: card sessions that do not pay for exactly this request a
     assert.equal(got, error);
   }
 });
+
+test('a seller of calls serves the paid call, and a payment for one call never pays for another', async () => {
+  const sellerSession = await pid.createPrism({}), payerSession = await pid.createPrism({});
+  const facilitator = async path => (path === '/verify' ? { isValid: true, payer: PAYER } : { success: true, transaction: '0x' + 'cd'.repeat(32) });
+  const serve = async body => new TextEncoder().encode('echo:' + new TextDecoder().decode(body));
+  const seller = await createSeller({ pid, session: sellerSession, app, serve, name: 'A call', payTo: PAY_TO, price: 10_000, facilitator, clock: () => T });
+  const url = `/blocks/${seller.resource}`;
+  assert.equal((await seller.handle({ url, headers: {} })).status, 405, 'a call is POSTed');
+  const asked = new TextEncoder().encode('hello'), other = new TextEncoder().encode('goodbye');
+  const first = await seller.handle({ method: 'POST', url, headers: {}, body: asked });
+  const required = unb64(first.headers['PAYMENT-REQUIRED']);
+  const send = async body => {
+    const req = makeRequest({ offer: seller.offer.kappa, service: kappaOf(asked), payer: PAYER, amount: 10_000, expires: T / 1000 + 300 });
+    const envelope = await sign(pid, payerSession, KIND.request, req.kappa, sellerSession.prism, T);
+    await seller.handle({ method: 'PUT', url: `/records/${envelope.body.payload.log}`, headers: {}, body: new TextEncoder().encode(JSON.stringify([...payerSession.log.values()])) });
+    const o = envelopeObject(envelope);
+    await seller.handle({ method: 'PUT', url: `/objects/${o.kappa}`, headers: {}, body: o.bytes });
+    const authorization = { from: PAYER, to: PAY_TO, value: '10000', validAfter: '0', validBefore: String(T / 1000 + 300), nonce: nonceOf(req.kappa) };
+    const sent = { x402Version: 2, resource: required.resource, accepted: required.accepts[0], payload: { signature: '0x' + '00'.repeat(65), authorization },
+      extensions: { [KIND.request]: { block: Buffer.from(req.bytes).toString('base64'), signature: o.kappa } } };
+    return seller.handle({ method: 'POST', url, headers: { 'payment-signature': b64(sent) }, body });
+  };
+  const paid = await send(asked);
+  assert.equal(paid.status, 200);
+  assert.equal(new TextDecoder().decode(paid.body), 'echo:hello');
+  const receipt = unwrap(new Uint8Array(Buffer.from(unb64(paid.headers['HOLOGRAM-RECEIPT']).block, 'base64')));
+  assert.equal(receipt.service, kappaOf(asked));
+  assert.equal(receipt.result, kappaOf(paid.body));
+  const swapped = await send(other);
+  assert.equal(swapped.status, 402);
+  assert.equal(unb64(swapped.headers['PAYMENT-REQUIRED']).error, 'refuse: request names another call');
+});

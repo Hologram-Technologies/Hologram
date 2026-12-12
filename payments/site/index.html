@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>holohub (local copy)</title>
+<style>
+  :root { color-scheme: dark; --accent: #ff6a2b; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #eee; background: radial-gradient(ellipse at 30% 0%, #1d2a3f 0%, #0b0d12 60%); min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 1.4rem; padding: .7rem 1.4rem; border-bottom: 1px solid rgba(255,255,255,.08); position: relative; }
+  header .brand { font-weight: 700; letter-spacing: .02em; }
+  header nav a { color: #bbb; text-decoration: none; margin-right: 1rem; font-size: .92rem; }
+  header nav a.on { color: #fff; }
+  #walletFrame { position: absolute; right: 1rem; top: .35rem; width: 380px; height: 44px; border: 0; z-index: 10; }
+  main { max-width: 860px; margin: 1.6rem auto; padding: 0 1.2rem; }
+  h1 { font-size: 1.5rem; margin: .2rem 0; }
+  .label { font: 11px ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: #9a9aa2; margin: 1.6rem 0 .5rem; }
+  .panel { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 1rem 1.1rem; margin: .6rem 0; }
+  .row { display: flex; align-items: center; gap: 1rem; }
+  .row .grow { flex: 1; }
+  .pill { font: 11px ui-monospace, monospace; padding: .1rem .45rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); color: #bbb; }
+  .price { font-variant-numeric: tabular-nums; color: #fff; }
+  button { font: inherit; padding: .45rem .9rem; border-radius: 8px; border: 0; background: var(--accent); color: #111; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .45; }
+  input[type=text] { width: 100%; box-sizing: border-box; padding: .5rem .6rem; font: inherit; background: #0e1016; color: #eee; border: 1px solid #2a2d36; border-radius: 8px; margin-top: .6rem; }
+  .out { margin-top: .6rem; font-size: .9rem; }
+  .muted { color: #9a9aa2; font-size: .82rem; }
+  code { font: 12px ui-monospace, monospace; word-break: break-all; }
+  #metrics { position: fixed; bottom: .6rem; left: .8rem; font: 11px ui-monospace, monospace; color: #777; }
+</style>
+<header>
+  <span class="brand">holohub</span>
+  <nav><a href="#">Models</a><a href="#" class="on">Compute</a><a href="#">Buckets</a><a href="#">Spaces</a><a href="#">Docs</a></nav>
+  <iframe id="walletFrame" title="Your wallet" src="http://127.0.0.1:8793/payments/wallet/wallet.html" allow="clipboard-write; payment"></iframe>
+</header>
+<main>
+  <div class="muted">Local copy of holohub.io · Base Sepolia test USDC · stand-in providers on loopback</div>
+  <h1>Run anything. Pay from one balance.</h1>
+  <p class="muted">Every provider below is paid from your own wallet, owned by this device's Prism ID. Your limits decide; small calls need no tap.</p>
+
+  <div class="label">Compute</div>
+  <div id="compute"></div>
+
+  <div class="label">Storage</div>
+  <div id="storage"></div>
+
+  <div class="label">Providers</div>
+  <div class="panel muted">To sell here, a provider needs a Prism ID, a wallet that Prism ID owns, and one signed offer with its price. Payments arrive in that wallet, settled on chain; with "Accept cards" they can also take cards into their own Stripe account.</div>
+</main>
+<div id="metrics"></div>
+<script type="module" src="/hub.mjs"></script>

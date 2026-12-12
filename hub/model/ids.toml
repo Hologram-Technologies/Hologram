@@ -196,3 +196,12 @@ statement = "A card checkout charges exactly the offer's price, in whole cents, 
 theorems = ["Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum"]
 failure = "card: below minimum"
 negative = "CRD-06"
+
+[[id]]
+id = "CRD-07"
+level = "build"
+suite = "card"
+statement = "A payment serves only the call its request names"
+theorems = ["Accounts.Card.a_payment_serves_only_the_call_it_names"]
+failure = "refuse: request names another call"
+negative = "CRD-07"
