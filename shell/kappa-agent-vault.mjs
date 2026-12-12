@@ -16,6 +16,7 @@ import { admit, headOf, namespaceOf, HEAD_ACTION } from "./kappa-upload.mjs";
 import { publishVault } from "./kappa-vault.mjs";
 import { openBucket, putObject, readObject } from "./kappa-bucket.mjs";
 import { place } from "./kappa-providers.mjs";
+import { openPrivate, openKey, KEY } from "./kappa-private.mjs";
 
 export const RECORD_KIND = "hologram.vault-head/1";
 /** What every vault head is signed for: vaults, not one host. */
@@ -154,6 +155,30 @@ export function agentVaults({ Prism, session, targets, read, board, need = targe
           return { ...r, record: made.cid };
         } catch (e) { if (e.code === "upload.refused") e.reason = submit.reason; throw e; }
       });
+    },
+  };
+}
+/**
+ * One small private record that follows a person to every device: their terms, receipts, settings. save(body) seals
+ * body as canonical JSON (keys sorted) into the private vault `name` and publishes a new version; load() takes the
+ * newest version every reader can check (checkVault over the board's tips), opens the bucket key with the person's own
+ * Prism ID (open = Prism ID's openPrivate for their session) and gives the body back, or null when there is none yet.
+ * `vaults` is agentVaults(...) for the same session. The caller re-checks whatever the body itself claims.
+ */
+export function recordVault({ Prism, session, vaults, read, board, name, file = "record.json" }) {
+  const id = `${namespaceOf(session.prism)}/${name}`, enc = new TextEncoder(), dec = new TextDecoder();
+  const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v));
+  return {
+    vault: id,
+    save: (body) => vaults.publish(name, new Map([[file, enc.encode(canon(body))]]), { isPrivate: true }),
+    async load() {
+      const seen = await checkVault(Prism, await board.tips(id), read, { logs: [session.log] });
+      if (!seen.current) return null;
+      const b = await openBucket(seen.current.head.version, read);
+      const whole = async (key) => { const e = await b.lookup(key); return e ? readObject(e, read) : null; };
+      const key = await openKey(await whole(KEY), (sealed) => Prism.openPrivate(session, sealed));
+      const p = await openPrivate(key, async (k, { start, end } = {}) => { const all = await whole(k); return all && (start === undefined ? all : all.subarray(start, end)); });
+      return JSON.parse(dec.decode(await p.get(file)));
     },
   };
 }
