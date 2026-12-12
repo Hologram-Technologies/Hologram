@@ -554,20 +554,51 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
-      - name: Sign the holo's build provenance
+      # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
+      # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
+      - name: Name the holos to sign
+        id: holos
         if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo 'paths<<EOF'
+            echo 'site/app.holo'
+            echo 'site/work/app.holo'
+            echo 'site/runtime/app.holo'
+            echo 'site/agent/app.holo'
+            echo 'site/voice/app.holo'
+            echo 'site/net/app.holo'
+            echo 'site/fleet/app.holo'
+            echo 'site/names/app.holo'
+            echo 'site/home/app.holo'
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Sign the holo's build provenance
+        id: sign1
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            site/app.holo
-            site/work/app.holo
-            site/runtime/app.holo
-            site/agent/app.holo
-            site/voice/app.holo
-            site/net/app.holo
-            site/fleet/app.holo
-            site/names/app.holo
-            site/home/app.holo
+          subject-path: ${{ steps.holos.outputs.paths }}
+      - name: Wait 30 s before signing again
+        if: github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        run: sleep 30
+      - name: Sign the holo's build provenance, second attempt
+        id: sign2
+        if: github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.holos.outputs.paths }}
+      - name: Wait 90 s before signing again
+        if: github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        run: sleep 90
+      - name: Sign the holo's build provenance, third attempt
+        id: sign3
+        if: github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.holos.outputs.paths }}
       # The site serves only its latest build, so a site that pins this library by label could not
       # fetch it again after the next publish. Each build is also a release named by its commit, whose
       # addresses do not change. Asset names are flat; library.json gives each file's path.

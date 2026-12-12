@@ -1,0 +1,170 @@
+\begin{lexlean}{Accounts.Policy}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: answerRefusePolicy, parameters: [], result: Nat, body: 0}
+
+definition{name: answerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: answerPay, parameters: [], result: Nat, body: 2}
+
+definition{name: answerRefuseUnsigned, parameters: [], result: Nat, body: 3}
+
+definition{name: answerRefuseOffer, parameters: [], result: Nat, body: 4}
+
+definition{name: answerRefuseAuthorization, parameters: [], result: Nat, body: 5}
+
+definition{name: within, parameters: [a : Nat, b : Nat], result: Bool, body: (a <? (b + 1))}
+
+definition{
+  name: policyAnswer,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Nat,
+  body: (if ((active =? 1) && (sellerAllowed =? 1)) then (if (((within amount perPayment) && (within (spentToday + amount) perDay)) && (within (spentSeller + amount) perSeller)) then (if (within amount askAbove) then (answerPay) else (answerAsk)) else (answerRefusePolicy)) else (answerRefusePolicy))
+}
+
+definition{
+  name: payAnswer,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Nat,
+  body: (if (not (signed =? 1)) then (answerRefuseUnsigned) else (if (not (fits =? 1)) then (answerRefuseOffer) else (if (not (authorizationFits =? 1)) then (answerRefuseAuthorization) else policy)))
+}
+
+definition{
+  name: breaksPerPayment,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))) && (perPayment <? amount))
+}
+
+theorem{
+  name: no_payment_passes_the_per_payment_limit,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksPerPayment active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerPayment, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPerDay,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))) && (perDay <? (spentToday + amount)))
+}
+
+theorem{
+  name: no_payment_passes_the_daily_limit,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksPerDay active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerDay, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPerSeller,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))) && (perSeller <? (spentSeller + amount)))
+}
+
+theorem{
+  name: no_payment_passes_the_per_seller_limit,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksPerSeller active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerSeller, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksAsk,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: (((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerPay)) && (askAbove <? amount))
+}
+
+theorem{
+  name: a_payment_above_the_ask_threshold_is_never_silent,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksAsk active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksAsk, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_disallowed_seller_is_never_paid,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not (sellerAllowed =? 1)) && (not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))))
+}
+
+theorem{
+  name: a_disallowed_seller_is_never_paid,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaks_a_disallowed_seller_is_never_paid active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaks_a_disallowed_seller_is_never_paid, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_policy_that_is_off_never_pays,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not (active =? 1)) && (not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))))
+}
+
+theorem{
+  name: a_policy_that_is_off_never_pays,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaks_a_policy_that_is_off_never_pays active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaks_a_policy_that_is_off_never_pays, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_unsigned_offer_or_request_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Bool,
+  body: ((not (signed =? 1)) && (not ((payAnswer signed fits authorizationFits policy) =? (answerRefuseUnsigned))))
+}
+
+theorem{
+  name: an_unsigned_offer_or_request_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  statement: ((breaks_an_unsigned_offer_or_request_never_pays signed fits authorizationFits policy) = false),
+  proof: linear_arithmetic{definitions: [answerRefuseAuthorization, answerRefuseOffer, answerRefuseUnsigned, breaks_an_unsigned_offer_or_request_never_pays, payAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_request_that_does_not_fit_its_offer_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Bool,
+  body: (((signed =? 1) && (not (fits =? 1))) && (not ((payAnswer signed fits authorizationFits policy) =? (answerRefuseOffer))))
+}
+
+theorem{
+  name: a_request_that_does_not_fit_its_offer_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  statement: ((breaks_a_request_that_does_not_fit_its_offer_never_pays signed fits authorizationFits policy) = false),
+  proof: linear_arithmetic{definitions: [answerRefuseAuthorization, answerRefuseOffer, answerRefuseUnsigned, breaks_a_request_that_does_not_fit_its_offer_never_pays, payAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_authorization_that_does_not_fit_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Bool,
+  body: ((((signed =? 1) && (fits =? 1)) && (not (authorizationFits =? 1))) && (not ((payAnswer signed fits authorizationFits policy) =? (answerRefuseAuthorization))))
+}
+
+theorem{
+  name: an_authorization_that_does_not_fit_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  statement: ((breaks_an_authorization_that_does_not_fit_never_pays signed fits authorizationFits policy) = false),
+  proof: linear_arithmetic{definitions: [answerRefuseAuthorization, answerRefuseOffer, answerRefuseUnsigned, breaks_an_authorization_that_does_not_fit_never_pays, payAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -32,7 +32,7 @@ test("info, list and head read a bucket by name", async () => {
 });
 
 test("get gives every object's exact bytes with a liar listed first, and the liar is struck", async () => {
-  const s = openStorage({ sources: [names, liar, heldSource("held", blocks)], policy: { hedge: 5 } });
+  const s = openStorage({ sources: [names, liar, heldSource("held", blocks)], policy: { hedge: 5, order: ["liar"] } });
   for (const [key, bytes] of files) {
     const r = await s.get("ns/skills", key);
     assert.equal(r.end, bytes.length); assert.equal(r.entry.sha256, sha256HexSync(bytes));

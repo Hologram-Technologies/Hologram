@@ -41,7 +41,14 @@ test("Hub bucket API: info, namespace list, tree by level and in pages, paths-in
     const nob = await fetch(at("/api/buckets/u/none")); assert.equal(nob.status, 404); assert.equal(nob.headers.get("x-error-code"), "RepoNotFound");
     const noe = await fetch(at("/buckets/u/b/resolve/none")); assert.equal(noe.status, 404); assert.equal(noe.headers.get("x-error-code"), "EntryNotFound");
     assert.equal((await fetch(at("/api/buckets/u/b/tree/nowhere"))).headers.get("x-error-code"), "EntryNotFound");
-    assert.equal((await fetch(at("/api/buckets/u/new"), { method: "POST", body: "{}" })).status, 501);
+    for (const [method, path] of [["POST", "/api/buckets/u/new"], ["PUT", "/api/buckets/u/b"], ["DELETE", "/api/buckets/u/b"], ["POST", "/api/buckets/u/b/batch"], ["PUT", "/api/buckets/u/b/settings"], ["POST", "/api/buckets/u/b/resource-group"], ["POST", "/api/buckets/u/b/lfs-files/duplicate"], ["GET", "/api/buckets/u/b/batch"], ["DELETE", "/buckets/u/b/resolve/config.json"]]) {
+      const w = await fetch(at(path), { method, ...(method === "GET" || method === "DELETE" ? {} : { body: "{}" }) });
+      assert.equal(w.status, 405, `${method} ${path}`); assert.equal(w.headers.get("x-error-code"), "MethodNotAllowed");
+    }
+    for (const path of ["events", "resource-group", "xet-read-token", "xet-write-token", "xet-read-token/main"]) {
+      const u = await fetch(at(`/api/buckets/u/b/${path}`));
+      assert.equal(u.status, 501, path); assert.equal(u.headers.get("x-error-code"), "NotImplemented");
+    }
     // S3 paths are untouched.
     assert.equal((await fetch(at("/u?list-type=2"))).status, 404);
   } finally { await g.close(); }
