@@ -366,7 +366,7 @@ jobs:
           node tests/browse/quick.mjs "$RUNNER_TEMP/browse"
           node tests/browse/kept.mjs
           node tests/stream/routes.mjs
-          node tools/stream-routes.mjs web/providers/stream-rows.json "$RUNNER_TEMP/browse" "$RUNNER_TEMP/stream-routes.json"
+          node tools/stream-routes.mjs web/providers/stream-rows.json "$RUNNER_TEMP/roll" "$RUNNER_TEMP/stream-routes.json"
 
       - name: Take the swarm address snapshot the nightly run left
         # Written by `.github/workflows/swarm.yml`, not here: a full catalog
