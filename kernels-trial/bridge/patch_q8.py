@@ -48,6 +48,8 @@ def rename(name):
 L, LL = "List<i64>", "List<List<i64>>"
 rows = find(((["Bytes", "u64", L, "u64", "u64"]), f"R<{L}>"), lambda n, b: "16777216i64" in b, required=True)
 found = {"ROWS": rows}
+# Quant.Forward::mapLinear, in the crates that read several positions at once (Quant.Batch): optional.
+maplinear = find((["Bytes", "u64", "u64", "u64", f"List<{L}>"], f"R<List<{L}>>"), lambda n, b: "List::cons(" in b and f"{n}(" in b.split("{", 1)[1])
 if not rows_only:
     found["TOINT"] = find((["u64", "u64"], "R<i64>"), lambda n, b: "nat_rem(" in b and "2i64" in b and f"{n}(" in b.split("{", 1)[1])
     found["ADDV"] = find(([L, L], f"R<{L}>"), lambda n, b: "Ok(v1)" in b and "Ok(List::cons(v2, v3))" in b)
@@ -66,9 +68,14 @@ if not rows_only:
         print("fast kernels left out, a function was not found exactly once:", skipped)
         found = {"ROWS": rows}
         rows_only = True
+if maplinear:
+    found["MAPLINEAR"] = maplinear
 for name in found.values():
     rename(name)
-add = (here / "q8.rs").read_text(encoding="utf-8") + ("" if rows_only else (here / "fast.rs").read_text(encoding="utf-8"))
+q8 = (here / "q8.rs").read_text(encoding="utf-8")
+if not maplinear:
+    q8 = q8[:q8.index("/// Quant.Forward::mapLinear")] + q8[q8.index("mod q8 {"):]
+add = q8 + ("" if rows_only else (here / "fast.rs").read_text(encoding="utf-8"))
 # Longest placeholder first, so ROWS is not taken out of a longer word.
 for key in sorted(found, key=len, reverse=True):
     add = re.sub(rf"\b{key}(_generated)?\b", lambda m: found[key] + (m.group(1) or ""), add)

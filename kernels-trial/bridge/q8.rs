@@ -12,6 +12,17 @@ pub fn ROWS(v0: Bytes, v1: u64, v2: List<i64>, v3: u64, v4: u64) -> R<List<i64>>
     }
 }
 
+/// Quant.Forward::mapLinear: the same rows for each of several inputs (a run of prompt positions). Each weight
+/// row is read once for all of them; every answer is the one q8::rows gives for that input alone.
+#[allow(dead_code)]
+pub fn MAPLINEAR(v0: Bytes, v1: u64, v2: u64, v3: u64, v4: List<List<i64>>) -> R<List<List<i64>>> {
+    let xs = v4.items();
+    match q8::rows_many(&v0, v3, &xs, v1, v2) {
+        Some(out) => Ok(List::onto(out.into_iter().map(|v| List::onto(v, List::nil())).collect(), List::nil())),
+        None => MAPLINEAR_generated(v0, v1, v2, v3, v4),
+    }
+}
+
 mod q8 {
     use super::*;
     #[cfg(not(target_arch = "wasm32"))]
@@ -20,15 +31,15 @@ mod q8 {
     use std::collections::HashMap;
     use std::time::Instant;
 
-    struct Spent { scan: Cell<f64>, product: Cell<f64>, convert: Cell<f64>, calls: Cell<u64>, terms: Cell<u64>, declined: Cell<u64>, began: Instant }
+    struct Spent { scan: Cell<f64>, product: Cell<f64>, convert: Cell<f64>, calls: Cell<u64>, terms: Cell<u64>, declined: Cell<u64>, batched: Cell<u64>, began: Instant }
     impl Drop for Spent {
         fn drop(&mut self) {
-            println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, of {:.2} s on this thread",
-                self.scan.get(), self.product.get(), self.calls.get(), self.terms.get() as f64 / 1e9, self.terms.get() as f64 / 1e9 / self.product.get().max(1e-9), self.convert.get(), self.declined.get(), self.began.elapsed().as_secs_f64());
+            println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, {} batched passes, of {:.2} s on this thread",
+                self.scan.get(), self.product.get(), self.calls.get(), self.terms.get() as f64 / 1e9, self.terms.get() as f64 / 1e9 / self.product.get().max(1e-9), self.convert.get(), self.declined.get(), self.batched.get(), self.began.elapsed().as_secs_f64());
         }
     }
     thread_local! {
-        static SPENT: Spent = Spent { scan: Cell::new(0.0), product: Cell::new(0.0), convert: Cell::new(0.0), calls: Cell::new(0), terms: Cell::new(0), declined: Cell::new(0), began: Instant::now() };
+        static SPENT: Spent = Spent { scan: Cell::new(0.0), product: Cell::new(0.0), convert: Cell::new(0.0), calls: Cell::new(0), terms: Cell::new(0), declined: Cell::new(0), batched: Cell::new(0), began: Instant::now() };
         // The largest scale in a run of rows, kept with the bytes it was read from so the address stays theirs.
         static LARGEST: RefCell<HashMap<(usize, u64, u64, u64), (Rc<[u8]>, i64)>> = RefCell::new(HashMap::new());
     }
@@ -36,8 +47,8 @@ mod q8 {
 
     /// The same line the thread prints when it ends, on demand (a WebAssembly program may end without it).
     pub fn summary() {
-        spent(|s| println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, of {:.2} s",
-            s.scan.get(), s.product.get(), s.calls.get(), s.terms.get() as f64 / 1e9, s.terms.get() as f64 / 1e9 / s.product.get().max(1e-9), s.convert.get(), s.declined.get(), s.began.elapsed().as_secs_f64()));
+        spent(|s| println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, {} batched passes, of {:.2} s",
+            s.scan.get(), s.product.get(), s.calls.get(), s.terms.get() as f64 / 1e9, s.terms.get() as f64 / 1e9 / s.product.get().max(1e-9), s.convert.get(), s.declined.get(), s.batched.get(), s.began.elapsed().as_secs_f64()));
     }
 
     /// A half-precision scale as the model reads it (Number.F16::fixedOf at 24): the value times 2^24, exactly.
@@ -137,6 +148,39 @@ mod q8 {
         made
     }
 
+    /// Every input's rows in one pass over the weight rows; None (the generated code answers) unless every input
+    /// passes the same checks q8::rows makes for it alone.
+    pub fn rows_many(w: &Bytes, cols: u64, xs: &[List<i64>], start: u64, left: u64) -> Option<Vec<Vec<i64>>> {
+        if xs.is_empty() || cols == 0 || cols % 32 != 0 || left == 0 { return None; }
+        let wide: Vec<Vec<i64>> = xs.iter().map(|x| x.items()).collect();
+        if wide.iter().any(|v| v.len() as u64 != cols) { return None; }
+        let largest_input = wide.iter().flat_map(|v| v.iter().map(|x| x.unsigned_abs())).max()?;
+        if largest_input >= 1 << 26 { return None; }
+        let limbs: Vec<(Vec<i16>, Vec<i16>)> = wide.iter().map(|v| (v.iter().map(|x| (*x & 2047) as i16).collect(), v.iter().map(|x| (*x >> 11) as i16).collect())).collect();
+        let row_bytes = usize::try_from(cols / 32 * 34).ok()?;
+        let from = usize::try_from(start).ok()?;
+        let to = from.checked_add(row_bytes.checked_mul(usize::try_from(left).ok()?)?)?;
+        let bytes = w.octets().get(from..to)?;
+        let largest_scale = bytes.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0);
+        if (largest_scale as i128) * 128 * (largest_input as i128) * (cols as i128) > i64::MAX as i128 { return None; }
+        let t0 = Instant::now();
+        #[cfg(target_arch = "x86_64")]
+        let avx2 = std::is_x86_feature_detected!("avx2");
+        #[cfg(not(target_arch = "x86_64"))]
+        let avx2 = false;
+        let m = limbs.len();
+        // by_row[r * m + j]: row r for input j. A weight row stays in the processor's nearest cache across the inputs.
+        let mut by_row = vec![0i64; left as usize * m];
+        let one = |(o, r): (&mut [i64], &[u8])| { for (j, (x0, x1)) in limbs.iter().enumerate() { o[j] = row(r, x0, x1, avx2) / (1i64 << 24); } };
+        #[cfg(target_arch = "wasm32")]
+        by_row.chunks_exact_mut(m).zip(bytes.chunks_exact(row_bytes)).for_each(one);
+        #[cfg(not(target_arch = "wasm32"))]
+        by_row.par_chunks_exact_mut(m).zip(bytes.par_chunks_exact(row_bytes)).with_min_len(8).for_each(one);
+        let out = (0..m).map(|j| (0..left as usize).map(|r| by_row[r * m + j]).collect()).collect();
+        spent(|s| { s.product.set(s.product.get() + t0.elapsed().as_secs_f64()); s.calls.set(s.calls.get() + m as u64); s.terms.set(s.terms.get() + left * cols * m as u64); s.batched.set(s.batched.get() + 1); });
+        Some(out)
+    }
+
     fn rows_checked(w: &Bytes, cols: u64, x: &List<i64>, start: u64, left: u64) -> Option<List<i64>> {
         let t0 = Instant::now();
         let wide = x.items();
@@ -224,6 +268,20 @@ mod q8_test {
             assert!(same(&mine, &theirs), "round {round}: cols {cols} left {left} start {start} x {x:?}\n mine {:?}\n theirs {:?}", mine.map(|l| l.items()).ok(), theirs.map(|l| l.items()).ok());
         }
         assert!(fast > 60, "the fast path answered only {fast} of 600");
+        // Several inputs at once: each answer equals q8::rows for that input alone, whenever the batch answers.
+        let mut many = 0;
+        for round in 0..200 {
+            let (cols, left) = ([32u64, 64, 96][round % 3], 1 + rng(&mut seed) % 6);
+            let bytes: Vec<u8> = (0..left * (cols / 32 * 34) + 3).map(|i| if i % 34 == 1 { (2 + rng(&mut seed) % 9) as u8 } else { rng(&mut seed) as u8 }).collect();
+            let w = Bytes::lit(&bytes);
+            let shift = [43, 40, 38][round % 3];
+            let xs: Vec<List<i64>> = (0..1 + round % 5).map(|_| list(&(0..cols).map(|_| (rng(&mut seed) as i64) >> shift).collect::<Vec<i64>>())).collect();
+            if let Some(out) = q8::rows_many(&w, cols, &xs, 0, left) {
+                many += 1;
+                for (x, got) in xs.iter().zip(&out) { assert_eq!(Some(got.clone()), q8::rows(&w, cols, x, 0, left).map(|l| l.items()), "round {round}"); }
+            }
+        }
+        assert!(many > 100, "the batch answered only {many} of 200");
         println!("q8 bridge: 600 random products equal; the fast path answered {fast}, the generated code the rest");
     }
 }

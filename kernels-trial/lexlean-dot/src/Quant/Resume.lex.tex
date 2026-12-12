@@ -5,6 +5,7 @@
 \importmodule{State.Saved}
 \importmodule{Quant.Cached}
 \importmodule{Quant.Forward}
+\importmodule{Quant.Batch}
 \title{addition}
 \begin{semanticmodule}
 definition{
@@ -69,9 +70,9 @@ definition{
   name: extended,
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, name : (List Nat), saved : Bytes, tokens : (List Nat)],
   result: (List Nat),
-  body: (if ((prim length saved : Nat) =? 0) then (savedAfter w embed finalNorm layers dims scale spread eps name tokens)
+  body: (if ((prim length saved : Nat) =? 0) then (stateBytes name (layerCount layers) dims (startedFrom (Quant.Batch::fed w embed layers dims scale spread eps tokens (0 : Int) (nil (List (List Int))))))
     else (if (State.Saved::accepted saved name (layerCount layers) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))
-      then (stateBytes name (layerCount layers) dims (Quant.Cached::fed w embed finalNorm layers dims scale spread eps tokens (Number.Scaled::toInt (State.Saved::positionsOf saved) 64) (startedFrom (State.Saved::decode saved))))
+      then (stateBytes name (layerCount layers) dims (startedFrom (Quant.Batch::fed w embed layers dims scale spread eps tokens (Number.Scaled::toInt (State.Saved::positionsOf saved) 64) (State.Saved::decode saved))))
       else (nil Nat))),
   axioms: [Quot.sound, propext],
   executable: true,
