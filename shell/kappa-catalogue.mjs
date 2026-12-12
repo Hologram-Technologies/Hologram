@@ -42,10 +42,14 @@ const ACCOUNT = Object.entries(PROVIDER_FACTS).map(([id, f]) => own(id, f.label,
   id === "filebase" ? "S3, and IPFS pinning" : f.via === "custom" ? (S3_HOST[id] ? "S3" : "S3, endpoint from you") : "S3",
   ["bucket", "keys", ...(f.via === "custom" && !S3_HOST[id] ? ["endpoint"] : []), ...(f.via === "cloudflare-r2" ? ["account"] : [])]));
 
+// Rows that need no account, in the order they are offered: this device, then the hub, then open networks.
+const OPEN_ORDER = ["device", "holohub-ipfs", "kappa-registry", "ipfs-gateway", "mainline-dht", "hugging-face"];
+
 /** Whether row a is offered before row b (kappa-rules offeredBefore). */
 export const offeredBefore = (a, b) => {
   const fa = FREE.indexOf(a.free), fb = FREE.indexOf(b.free), na = NETWORK.indexOf(a.network), nb = NETWORK.indexOf(b.network);
-  return fa < fb || (fa === fb && (na < nb || (na === nb && a.label.localeCompare(b.label, "en") < 0)));
+  const oa = OPEN_ORDER.indexOf(a.id), ob = OPEN_ORDER.indexOf(b.id);
+  return fa < fb || (fa === fb && (na < nb || (na === nb && (oa !== ob ? (oa < 0 ? 1e9 : oa) < (ob < 0 ? 1e9 : ob) : a.label.localeCompare(b.label, "en") < 0))));
 };
 
 /** Every provider, in offered order. */
