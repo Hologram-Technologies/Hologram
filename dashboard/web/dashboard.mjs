@@ -248,7 +248,7 @@ async function draw() {
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
   const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"])];
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
   mountTerms();
@@ -393,6 +393,164 @@ root.addEventListener("submit", async (event) => {
   await draw();
 });
 addEventListener("hashchange", () => { if (flow.startsWith("newkey") && route() !== "keys") flow = ""; draw(); });
+
+
+
+// Search: one box for every model, Space and bucket holohub indexes, and every page here (Search.lex.tex draws it).
+// The shell only gathers the index, keeps the text the person types, and moves the highlight with the arrow keys.
+const OS = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") ? "mac" : /linux/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") && !/android/i.test(navigator.userAgent) ? "linux" : "win";
+const HUB = "https://holohub.io/";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthOf = (date) => { const [y, m] = String(date ?? "").split("-"); return y && m ? `${MONTHS[Number(m) - 1]} ${y}` : "Earlier"; };
+const clean = (t) => String(t ?? "").replace(/[\x1e\x1f]/g, " ");
+const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const sizeOf = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${(n / 1e3).toFixed(1)} KB` : `${n | 0} B`);
+let searchIndex = "";
+let indexing = null;
+
+// holohub's model index: a root naming its shards by SHA-256, each shard refused unless its bytes match (as the
+// site itself reads it). Spaces and featured buckets are its other indexed objects; the router adds this device's models.
+async function buildIndex() {
+  const at = (path) => new URL(path, HUB).href;
+  const [root, spaces, router, ...bucketLists] = await Promise.all([
+    fetch(at("data/index/root.json")).then((r) => r.json()),
+    fetch(at("data/spaces.json")).then((r) => r.json()).catch(() => ({ spaces: [] })),
+    get(sources.router && new URL("api/v1/models", sources.router).href),
+    ...["hologram", "huggingface"].map((ns) => fetch(at(`api/buckets/${ns}`)).then((r) => (r.ok ? r.json() : [])).catch(() => [])),
+    get(sources.buckets),
+  ]);
+  const shards = await Promise.all((root.browse ?? []).map(async (shard) => {
+    const bytes = await (await fetch(at(`data/index/${shard.path}`))).arrayBuffer();
+    if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== shard.sha256) return [];
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }));
+  const models = shards.flat().sort((a, b) => String(b.created ?? "").localeCompare(String(a.created ?? "")) || (a.rank ?? 1e9) - (b.rank ?? 1e9));
+  const lines = models.map((m) => ({ k: "model", t: clean(m.name ?? m.id), o: clean(m.org ?? ""), h: at(`models/${m.id}/`), c: clean(m.id), m: monthOf(m.created), r: m.rank ?? 0, d: m.observed?.downloads ?? 0, s: clean(m.modality ?? ""), f: `${m.id} ${m.name ?? ""} ${m.task ?? ""} ${m.family ?? ""} ${m.modality ?? ""}`.toLowerCase() }));
+  const known = new Set(models.map((m) => m.id));
+  for (const m of router?.data ?? []) {
+    if (known.has(m.id)) continue;
+    const free = Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0;
+    const [o, ...rest] = String(m.id).split("/");
+    lines.unshift({ k: "model", t: clean(m.name || rest.join("/") || m.id), o: rest.length ? clean(o) : "", h: `#/models?q=${encodeURIComponent(String(m.id).toLowerCase())}`, c: clean(m.id), m: "On this device", r: 0, d: 0, free: free ? 1 : 0, s: free ? "This device" : "", f: `${m.id} ${m.name ?? ""}`.toLowerCase() });
+  }
+  for (const a of spaces.spaces ?? []) lines.push({ k: "space", t: clean(a.name), o: "", h: at(`spaces/${a.id}/`), c: clean(a.id), s: clean(a.task ?? ""), f: `${a.name} ${a.id} ${a.task ?? ""} ${a.tagline ?? ""}`.toLowerCase() });
+  for (const b of bucketLists.flat().filter(Boolean)) {
+    const [o, ...rest] = String(b.id).split("/");
+    lines.push({ k: "bucket", t: clean(rest.join("/")), o: clean(o), h: o === "you" ? `#/storage/${b.id}` : at(`buckets/${b.id}/`), c: clean(b.id), s: sizeOf(Number(b.size) || 0), f: String(b.id).toLowerCase() });
+  }
+  // Each line: a kind letter, a tab, the lowercase words it is found by, a tab, then what the row shows.
+  const letter = { model: "m", space: "s", bucket: "b" };
+  // Each line is a fixed header the app reads without scanning: the line's length (5 digits), the length of its search
+  // words (3), its trending rank (4) and downloads (10); then a kind letter, the lowercase search words, and what the
+  // row shows. Lengths are in UTF-8 bytes, as the app counts. Spaces and buckets come first, models after.
+  const enc8 = new TextEncoder();
+  const order = { space: 0, bucket: 1, model: 2 };
+  return lines.sort((a, b) => order[a.k] - order[b.k]).map(({ k, f, ...shown }) => {
+    const words = f.replace(/\s+/g, " ").trim().slice(0, 200);
+    const content = `${letter[k]}${words}${JSON.stringify(shown)}`;
+    const pad = (n, w) => String(Math.max(0, Math.min(n, 10 ** w - 1))).padStart(w, "0");
+    return `${pad(enc8.encode(content).length, 5)}${pad(enc8.encode(words).length, 3)}${pad(shown.r ?? 0, 4)}${pad(shown.d ?? 0, 10)}${content}`;
+  }).join("");
+}
+
+const pal = document.createElement("div");
+pal.id = "k-root";
+document.body.append(pal);
+let palette = { open: false, q: "", tab: "t", back: null, asking: false, again: false };
+
+async function paintResults() {
+  if (!palette.open) return;
+  if (palette.asking) { palette.again = true; return; }
+  palette.asking = true;
+  const q = palette.q.trim().toLowerCase().replace(/\s+/g, " ");
+  const html = await ask(`S${[q, palette.tab, searchIndex].join(RS)}`);
+  palette.asking = false;
+  const body = pal.querySelector("#k-body");
+  if (body && palette.open) {
+    body.innerHTML = html;
+    body.scrollTop = 0;
+    select(body.querySelector(".k-line"));
+  }
+  if (palette.again) { palette.again = false; paintResults(); }
+}
+function select(line) {
+  pal.querySelector(".k-line.sel")?.classList.remove("sel");
+  if (!line) return;
+  line.classList.add("sel");
+  line.scrollIntoView({ block: "nearest" });
+  pal.querySelector("#k-q")?.setAttribute("aria-activedescendant", "");
+}
+async function openSearch() {
+  if (palette.open) { pal.querySelector("#k-q")?.focus(); return; }
+  palette = { ...palette, open: true, q: "", back: document.activeElement };
+  pal.innerHTML = await ask(`P${[OS, ""].join(RS)}`);
+  document.documentElement.style.overflow = "hidden";
+  pal.querySelector("#k-q").focus();
+  paintResults();
+  if (!searchIndex) {
+    indexing ??= buildIndex().catch(() => "").finally(() => { indexing = null; });
+    searchIndex = await indexing;
+    paintResults();
+  }
+}
+function closeSearch() {
+  if (!palette.open) return;
+  palette.open = false;
+  pal.innerHTML = "";
+  document.documentElement.style.overflow = "";
+  palette.back?.focus?.();
+}
+function go(line, newTab) {
+  const link = line?.querySelector("a");
+  if (!link) return;
+  if (newTab) { window.open(link.href, "_blank", "noopener"); return; }
+  closeSearch();
+  location.href = link.href;
+}
+
+pal.addEventListener("input", (event) => { if (event.target.id === "k-q") { palette.q = event.target.value; paintResults(); } });
+pal.addEventListener("click", async (event) => {
+  if (event.target.closest("[data-close]")) { closeSearch(); return; }
+  const tab = event.target.closest("[data-tab]");
+  if (tab) { palette.tab = tab.dataset.tab; paintResults(); pal.querySelector("#k-q").focus(); return; }
+  const copy = event.target.closest("[data-copy]");
+  if (copy) {
+    await navigator.clipboard.writeText(copy.dataset.copy).catch(() => {});
+    copy.classList.add("done");
+    copy.title = "Copied";
+    setTimeout(() => { copy.classList.remove("done"); copy.title = "Copy"; }, 1200);
+    return;
+  }
+  const link = event.target.closest("a");
+  if (link && !(event.metaKey || event.ctrlKey)) { event.preventDefault(); go(link.closest(".k-line"), false); }
+});
+pal.addEventListener("mousemove", (event) => { const line = event.target.closest(".k-line"); if (line && !line.classList.contains("sel")) { pal.querySelector(".k-line.sel")?.classList.remove("sel"); line.classList.add("sel"); } });
+root.addEventListener("click", (event) => { if (event.target.closest("[data-search]")) openSearch(); });
+
+// Shortcuts as each system has them: Command-K on a Mac, Control-K on Windows and Linux; "/" anywhere outside a text
+// field; Escape closes; arrows move; Enter opens, with Command or Control in a new tab.
+addEventListener("keydown", (event) => {
+  const mod = OS === "mac" ? event.metaKey : event.ctrlKey;
+  if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") { event.preventDefault(); palette.open ? closeSearch() : openSearch(); return; }
+  if (!palette.open) {
+    const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+    if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) { event.preventDefault(); openSearch(); }
+    return;
+  }
+  if (event.key === "Escape") { event.preventDefault(); closeSearch(); return; }
+  const lines = [...pal.querySelectorAll(".k-line")];
+  const at = lines.indexOf(pal.querySelector(".k-line.sel"));
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    if (lines.length) select(lines[(at + (event.key === "ArrowDown" ? 1 : lines.length - 1)) % lines.length]);
+  } else if (event.key === "Enter" && event.target.id === "k-q") {
+    event.preventDefault();
+    go(lines[at], event.metaKey || event.ctrlKey);
+  } else if (event.key === "Tab") {
+    event.preventDefault();
+    pal.querySelector("#k-q").focus();
+  }
+});
 
 try {
   sources = await (await fetch("./sources.json", { cache: "no-store" })).json();

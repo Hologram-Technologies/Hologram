@@ -5,6 +5,7 @@
 \importmodule{Figures}
 \importmodule{Foundation.View.Text.V1.Model}
 \importmodule{Gate}
+\importmodule{Search}
 \importmodule{Page}
 \importmodule{Text}
 \title{Text application model}
@@ -78,7 +79,7 @@ definition{name: limitArg, parameters: [req : Bytes, k : Nat], result: Nat, body
 definition{name: limitsGate, parameters: [req : Bytes], result: Bytes, body: (if ((Gate::actionAnswer (if (is1 (Text::field req 30 0)) then 1 else 0) (limitArg req 1) (Gate::looserLimits (limitArg req 2) (limitArg req 3) (limitArg req 4) (limitArg req 5) (limitArg req 6) (limitArg req 7))) =? (Gate::answerDo)) then (prim utf8_encode "gate: do" : Bytes) else (if ((Gate::actionAnswer (if (is1 (Text::field req 30 0)) then 1 else 0) (limitArg req 1) (Gate::looserLimits (limitArg req 2) (limitArg req 3) (limitArg req 4) (limitArg req 5) (limitArg req 6) (limitArg req 7))) =? (Gate::answerPasskey)) then (prim utf8_encode "gate: passkey" : Bytes) else (if ((Gate::actionAnswer (if (is1 (Text::field req 30 0)) then 1 else 0) (limitArg req 1) (Gate::looserLimits (limitArg req 2) (limitArg req 3) (limitArg req 4) (limitArg req 5) (limitArg req 6) (limitArg req 7))) =? (Gate::answerRefuse)) then (prim utf8_encode "gate: refuse" : Bytes) else (prim utf8_encode "gate: sign-in" : Bytes))))}
 
 
-definition{name: dispatch, parameters: [request : Bytes], result: Bytes, body: (if ((Text::at request 0) =? 86) then (Page::view (Text::from request 1)) else (if ((Text::at request 0) =? 65) then (answerFor (Text::from request 1)) else (if ((Text::at request 0) =? 71) then (gateText (Text::from request 1)) else (if ((Text::at request 0) =? 69) then (Text::esc (Text::from request 1)) else (if ((Text::at request 0) =? 77) then (Figures::money (Text::natOf (Text::from request 1))) else (if ((Text::at request 0) =? 75) then (Figures::count (Text::natOf (Text::from request 1))) else (if ((Text::at request 0) =? 68) then (Figures::when (Text::natOf (Text::from request 1))) else (if ((Text::at request 0) =? 76) then (limitsGate (Text::from request 1)) else (prim utf8_encode "refuse: malformed" : Bytes)))))))))}
+definition{name: dispatch, parameters: [request : Bytes], result: Bytes, body: (if ((Text::at request 0) =? 86) then (Page::view (Text::from request 1)) else (if ((Text::at request 0) =? 65) then (answerFor (Text::from request 1)) else (if ((Text::at request 0) =? 71) then (gateText (Text::from request 1)) else (if ((Text::at request 0) =? 69) then (Text::esc (Text::from request 1)) else (if ((Text::at request 0) =? 77) then (Figures::money (Text::natOf (Text::from request 1))) else (if ((Text::at request 0) =? 75) then (Figures::count (Text::natOf (Text::from request 1))) else (if ((Text::at request 0) =? 68) then (Figures::when (Text::natOf (Text::from request 1))) else (if (((Text::at request 0) =? 80) || ((Text::at request 0) =? 83)) then (Search::answer request) else (if ((Text::at request 0) =? 76) then (limitsGate (Text::from request 1)) else (prim utf8_encode "refuse: malformed" : Bytes))))))))))}
 
 definition{
   name: application,
