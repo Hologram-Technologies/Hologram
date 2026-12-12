@@ -171,6 +171,8 @@ mod heads_test {
 
 mod fast {
     use super::*;
+    #[cfg(not(target_arch = "wasm32"))]
+    use rayon::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::time::Instant;
@@ -289,14 +291,21 @@ mod fast {
     }
 
     /// Kernel.Attention::attend = mix (softmax (scoresOf q keys scale)) values.
-    pub fn attend(q: &[i64], keys: &[Vec<i64>], values: &[Vec<i64>], scale: i64) -> Option<Vec<i64>> {
-        let scores = keys.iter().map(|k| div(mul(div(dot(q, k)?, 65536)?, scale)?, 65536)).collect::<Option<Vec<i64>>>()?;
+    pub fn attend<K: AsRef<[i64]>, V: AsRef<[i64]>>(q: &[i64], keys: &[K], values: &[V], scale: i64) -> Option<Vec<i64>> {
+        let scores = keys.iter().map(|k| div(mul(div(dot(q, k.as_ref())?, 65536)?, scale)?, 65536)).collect::<Option<Vec<i64>>>()?;
         let w = softmax(&scores)?;
-        // mix: each value scaled by its share, then added from the last pair back (a right fold of addVectors).
+        // mix: each value scaled by its share, then added from the last pair back (a right fold of addVectors):
+        // item j of the sum is s[0][j] + (s[1][j] + (... + s[m-1][j])), formed in that order, and a longer value
+        // passes its rest on unchanged.
         let m = w.len().min(values.len());
-        let scaled = (0..m).map(|i| values[i].iter().map(|&x| div(mul(x, w[i])?, 65536)).collect::<Option<Vec<i64>>>()).collect::<Option<Vec<Vec<i64>>>>()?;
         let mut acc: Vec<i64> = Vec::new();
-        for i in (0..m).rev() { acc = add_vectors(&scaled[i], acc)?; }
+        for i in (0..m).rev() {
+            let v = values[i].as_ref();
+            for j in 0..v.len() {
+                let s = div(mul(v[j], w[i])?, 65536)?;
+                if j < acc.len() { acc[j] = plus(s, acc[j])?; } else { acc.push(s); }
+            }
+        }
         Some(acc)
     }
 
@@ -340,30 +349,32 @@ mod fast {
     /// Quant.Batch::headsOutC qs ks vs left group headDim scale keys values: for each position i and head h (group
     /// g = h / group), attend with the query's slice h, the keys' slices g of positions i down to 0, then the cache's
     /// keys of head g; the heads' answers joined in order for each position.
-    pub fn heads_out(qs: &[Vec<i64>], ks: &[Vec<i64>], vs: &[Vec<i64>], left: u64, group: u64, head: u64, scale: i64, keys: &[Vec<Vec<i64>>], values: &[Vec<Vec<i64>>]) -> Option<Vec<Vec<i64>>> {
+    pub fn heads_out<'a>(qs: &'a [Vec<i64>], ks: &'a [Vec<i64>], vs: &'a [Vec<i64>], left: u64, group: u64, head: u64, scale: i64, keys: &'a [Vec<Vec<i64>>], values: &'a [Vec<Vec<i64>>]) -> Option<Vec<Vec<i64>>> {
         if group == 0 || left > 4096 || head > 1 << 20 { return None; }
         if left == 0 { return Some(Vec::new()); }
         let n = qs.len().min(ks.len()).min(vs.len());
-        let slice = |x: &[i64], skip: u64| -> Vec<i64> { take(head, drop(skip, x)).to_vec() };
-        let mut out: Vec<Vec<i64>> = vec![Vec::new(); n];
+        let slice = |x: &'a [i64], skip: u64| -> &'a [i64] { take(head, drop(skip, x)) };
         let groups = ((left - 1) / group + 1) as usize;
-        // For each group: its slices of the run, newest first, then the cache's entries; position i sees the tail.
-        let seen = |all: &[Vec<i64>], cache: &[Vec<Vec<i64>>], g: usize| -> Vec<Vec<i64>> {
-            let mut v: Vec<Vec<i64>> = (0..n).rev().map(|i| slice(&all[i], g as u64 * head)).collect();
-            if let Some(c) = cache.get(g) { v.extend(c.iter().cloned()); }
+        // For each group: its slices of the run, newest first, then the cache's entries, all borrowed in place;
+        // position i sees the tail from n - 1 - i.
+        let seen = |all: &'a [Vec<i64>], cache: &'a [Vec<Vec<i64>>], g: usize| -> Vec<&'a [i64]> {
+            let mut v: Vec<&[i64]> = (0..n).rev().map(|i| slice(&all[i], g as u64 * head)).collect();
+            if let Some(c) = cache.get(g) { v.extend(c.iter().map(|e| &e[..])); }
             v
         };
-        let gk: Vec<Vec<Vec<i64>>> = (0..groups).map(|g| seen(ks, keys, g)).collect();
-        let gv: Vec<Vec<Vec<i64>>> = (0..groups).map(|g| seen(vs, values, g)).collect();
-        for h in 0..left {
+        let gk: Vec<Vec<&[i64]>> = (0..groups).map(|g| seen(ks, keys, g)).collect();
+        let gv: Vec<Vec<&[i64]>> = (0..groups).map(|g| seen(vs, values, g)).collect();
+        // One head's answers for every position; heads run side by side where there are threads.
+        let one = |h: u64| -> Option<Vec<Vec<i64>>> {
             let g = (h / group) as usize;
-            for i in 0..n {
-                let q = slice(&qs[i], h * head);
-                let a = attend(&q, &gk[g][n - 1 - i..], &gv[g][n - 1 - i..], scale)?;
-                out[i].extend(a);
-            }
-        }
-        Some(out)
+            (0..n).map(|i| attend(slice(&qs[i], h * head), &gk[g][n - 1 - i..], &gv[g][n - 1 - i..], scale)).collect()
+        };
+        #[cfg(target_arch = "wasm32")]
+        let by_head: Option<Vec<Vec<Vec<i64>>>> = (0..left).map(one).collect();
+        #[cfg(not(target_arch = "wasm32"))]
+        let by_head: Option<Vec<Vec<Vec<i64>>>> = (0..left).into_par_iter().map(one).collect();
+        let by_head = by_head?;
+        Some((0..n).map(|i| by_head.iter().flat_map(|a| a[i].iter().copied()).collect()).collect())
     }
 
     // Kernel.Rope: sine and cosine of a turn by short series, angles by a fine exponential, all at 2^16 or 2^30.
