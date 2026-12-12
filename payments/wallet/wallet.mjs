@@ -63,14 +63,20 @@ const today = () => new Date().toISOString().slice(0, 10);
 const spentToday = () => { const s = JSON.parse(localStorage.getItem('spent') ?? '{}'); return s.day === today() ? s : { day: today(), total: 0, bySeller: {} }; };
 
 let balance = 0n;
+// Money this wallet just moved is shown at once; a chain read that has not caught up yet (a few seconds) does not undo it.
+let expected = null, expectUntil = 0;
 const refresh = async () => {
-  balance = BigInt((await (await fetch(`/chain/usdc/${wallet.address}`)).json()).balance);
+  const onChain = BigInt((await (await fetch(`/chain/usdc/${wallet.address}`)).json()).balance);
+  if (!(Date.now() < expectUntil && onChain !== expected)) { balance = onChain; expected = null; }
+  paint();
+};
+function paint() {
   const held = heldInSessions();
   $('balance').textContent = $('balance2').textContent = `${usdc(balance + BigInt(held))} USDC`;
   $('held').textContent = held ? `${usdc(held)} of it is held by providers you are using, and comes back when you stop.` : '';
   $('spent').textContent = `${usdc(spentToday().total)} USDC`;
   tell(walletAnswer());
-};
+}
 const showActivity = async () => {
   // What the person paid for, and the fee; deposits and refunds are how sessions work, not what was bought.
   const list = ((await get('receipts')) ?? []).filter(r => r.kind !== 'deposit' && r.paidBy !== 'refund' && !/session of \d+ calls/.test(r.name ?? ''));
@@ -101,9 +107,21 @@ $('closeAll').onclick = async () => {
   $('closeStatus').textContent = done.length ? done.map(d => d.why ? `${d.provider}: ${d.why}` : `${d.provider}: ${usdc(d.refund)} back`).join(' · ') : 'No open sessions.';
   $('closeAll').disabled = false; resize();
 };
-$('close').onclick = () => { $('sheet').hidden = true; resize(); };
+$('close').onclick = () => { $('sheet').hidden = true; watchIncoming(false); resize(); };
 $('address').textContent = wallet.address;
-$('crypto').onclick = () => { $('cryptoBox').hidden = !$('cryptoBox').hidden; };
+// USDC sent from anywhere else is seen without a reload: watched every 3 s while the address is on screen, and
+// checked again whenever the page comes back into view.
+let watching = null;
+const watchIncoming = on => {
+  clearInterval(watching); watching = null; if (!on) return;
+  let last = balance;
+  watching = setInterval(async () => {
+    await refresh().catch(() => {});
+    if (balance > last) { $('cardStatus').textContent = `Received ${usdc(balance - last)} USDC.`; resize(); last = balance; }
+  }, 3000);
+};
+$('crypto').onclick = () => { $('cryptoBox').hidden = !$('cryptoBox').hidden; watchIncoming(!$('cryptoBox').hidden); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh().catch(() => {}); });
 $('copy').onclick = () => navigator.clipboard.writeText(wallet.address).catch(() => {});
 $('testFund').onclick = async () => {
   $('testFund').disabled = true; $('cardStatus').textContent = 'Sending 1 test USDC…';
@@ -196,6 +214,7 @@ async function checkReceipt(base, seller, headers, { request, transaction, reply
 }
 
 async function record({ kappa, name, amount, paidBy, transaction, valid, spend, by, kind }) {
+  if (paidBy !== 'session') { balance += paidBy === 'refund' ? BigInt(amount) : -BigInt(amount); expected = balance; expectUntil = Date.now() + 15_000; paint(); }
   if (spend) { const s = spentToday(); s.total += spend.amount; s.bySeller[spend.seller] = (s.bySeller[spend.seller] ?? 0) + spend.amount; localStorage.setItem('spent', JSON.stringify(s)); }
   const receipts = (await get('receipts')) ?? [];
   receipts.push({ kappa, name, amount, paidBy, transaction, at: Date.now(), valid, by, kind }); await put('receipts', receipts);
@@ -307,7 +326,17 @@ async function closeSessions(which = () => true) {
   return out;
 }
 
-async function payask({ url, body = '', max, by = 'page', ask: mustAsk = false }) {
+// Calls to one provider go one at a time: each voucher must be above the last, and only one session may open. Calls to
+// different providers still run side by side.
+const lanes = new Map();
+function payask(args) {
+  const key = String(args.url);
+  const run = (lanes.get(key) ?? Promise.resolve()).then(() => payaskNow(args));
+  const tail = run.catch(() => {}); lanes.set(key, tail);
+  tail.then(() => { if (lanes.get(key) === tail) lanes.delete(key); });
+  return run;
+}
+async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = false }) {
   by = String(by).slice(0, 32);
   const t0 = performance.now();
   const steps = []; let last = t0; const mark = name => { const t = performance.now(); steps.push([name, Math.round(t - last)]); last = t; };
