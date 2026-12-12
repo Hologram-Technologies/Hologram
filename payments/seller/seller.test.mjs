@@ -8,7 +8,7 @@ import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '../../shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { createSeller } from './seller.mjs';
-import { request as makeRequest, sign, nonceOf, KIND } from '../host/objects.mjs';
+import { request as makeRequest, sign, nonceOf, envelopeObject, KIND } from '../host/objects.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
 const app = await load(fileURLToPath(new URL('../app/.prism/build/payments.holo', import.meta.url)));
@@ -34,13 +34,17 @@ async function payment({ seller, sellerSession, payerSession }, change = {}) {
   const required = unb64(first.headers['PAYMENT-REQUIRED']);
   const accepted = required.accepts[0];
   const req = makeRequest({ offer: change.offer ?? seller.offer.kappa, service: seller.resource, payer: PAYER, amount: change.amount ?? 10_000, expires: T / 1000 + 300 });
-  const envelope = await sign(pid, change.signer ?? payerSession, KIND.request, req.kappa, sellerSession.prism, T);
+  const signer = change.signer ?? payerSession;
+  const envelope = await sign(pid, signer, KIND.request, req.kappa, sellerSession.prism, T);
+  if (!change.withholdRecords) await seller.handle({ method: 'PUT', url: `/records/${envelope.body.payload.log}`, headers: {}, body: new TextEncoder().encode(JSON.stringify([...signer.log.values()])) });
   if (change.forge) envelope.body.payload.kappa = 'blake3:' + 'ee'.repeat(32);
   const authorization = { from: PAYER, to: change.to ?? PAY_TO, value: String(change.value ?? 10_000), validAfter: '0',
     validBefore: String(T / 1000 + 300), nonce: change.nonce ?? nonceOf(req.kappa) };
   const sent = { x402Version: 2, resource: required.resource, accepted, payload: { signature: '0x' + '00'.repeat(65), authorization },
-    extensions: { [KIND.request]: { block: Buffer.from(req.bytes).toString('base64'), envelope, records: [...(change.signer ?? payerSession).log.values()] } } };
-  return seller.handle({ url: `/blocks/${seller.resource}`, headers: { 'payment-signature': b64(sent) } });
+    extensions: { [KIND.request]: { block: Buffer.from(req.bytes).toString('base64'), signature: await putEnvelope(seller, envelope, change) } } };
+  const header = b64(sent);
+  assert.ok(header.length < 8192, `the payment header stays under common gateway limits (${header.length})`);
+  return seller.handle({ url: `/blocks/${seller.resource}`, headers: { 'payment-signature': header } });
 }
 
 test('without payment, the seller answers 402 with its signed offer', async () => {
@@ -50,6 +54,10 @@ test('without payment, the seller answers 402 with its signed offer', async () =
   const required = unb64(r.headers['PAYMENT-REQUIRED']);
   assert.equal(required.accepts[0].amount, '10000');
   const sent = required.extensions[KIND.offer];
+  assert.ok(r.headers['PAYMENT-REQUIRED'].length < 8192, 'the header stays under common gateway limits');
+  sent.envelope = JSON.parse(new TextDecoder().decode((await seller.handle({ url: `/objects/${sent.signature}`, headers: {} })).body));
+  assert.equal(sent.envelope.body.payload.log, sent.log);
+  sent.records = JSON.parse((await seller.handle({ url: `/records/${sent.log}`, headers: {} })).body);
   const bytes = new Uint8Array(Buffer.from(sent.block, 'base64'));
   assert.equal(kappaOf(bytes), seller.offer.kappa);
   assert.equal(unwrap(bytes).resource, seller.resource);
@@ -65,6 +73,8 @@ test('a fitting payment is verified, settled and answered with the file and a si
   assert.deepEqual(r.body, file);
   assert.deepEqual(s.calls.map(c => c.path), ['/verify', '/settle']);
   const sent = unb64(r.headers['HOLOGRAM-RECEIPT']);
+  sent.envelope = JSON.parse(new TextDecoder().decode((await s.seller.handle({ url: `/objects/${sent.signature}`, headers: {} })).body));
+  sent.records = JSON.parse((await s.seller.handle({ url: `/records/${sent.log}`, headers: {} })).body);
   const receipt = unwrap(new Uint8Array(Buffer.from(sent.block, 'base64')));
   assert.equal(receipt.offer, s.seller.offer.kappa);
   assert.equal(receipt.result, s.seller.resource);
@@ -81,6 +91,8 @@ for (const [name, change, answer] of [
   ['an authorisation for more money', { value: 10_001 }, 'refuse: authorization'],
   ['a nonce that is not the request κ', { nonce: '0x' + 'ff'.repeat(32) }, 'refuse: authorization'],
   ['a request signature over another κ', { forge: true }, 'refuse: unsigned'],
+  ['a request whose signer never sent its records', { withholdRecords: true }, 'refuse: records unknown'],
+  ['a request whose signature was never sent', { withholdSignature: true }, 'refuse: signature unknown'],
 ]) {
   test(`wrong on purpose: ${name} is refused before the facilitator is asked`, async () => {
     const s = await setup();
@@ -97,4 +109,32 @@ test('a payment the facilitator refuses is not served', async () => {
   assert.equal(r.status, 402);
   assert.match(unb64(r.headers['PAYMENT-REQUIRED']).error, /insufficient_funds/);
   assert.deepEqual(s.calls.map(c => c.path), ['/verify']);
+});
+
+async function putEnvelope(seller, envelope, change) {
+  const o = envelopeObject(envelope);
+  if (!change.withholdSignature) await seller.handle({ method: 'PUT', url: `/objects/${o.kappa}`, headers: {}, body: o.bytes });
+  return o.kappa;
+}
+
+test('two payments for the same thing at the same moment are two objects with two one-time numbers', async () => {
+  const s = await setup();
+  const a = await payment(s), b = await payment(s);
+  assert.equal(a.status, 200); assert.equal(b.status, 200);
+  assert.notEqual(s.calls[0].body.paymentPayload.payload.authorization.nonce, s.calls[2].body.paymentPayload.payload.authorization.nonce);
+});
+
+test('an object is kept only under its own κ', async () => {
+  const s = await setup();
+  const r = await s.seller.handle({ method: 'PUT', url: `/objects/blake3:${'00'.repeat(32)}`, headers: {}, body: new TextEncoder().encode('{}') });
+  assert.equal(r.status, 409);
+});
+
+test('a record set is kept only under its own root', async () => {
+  const s = await setup();
+  const list = [...s.payerSession.log.values()];
+  const wrong = await s.seller.handle({ method: 'PUT', url: `/records/sha256:${'00'.repeat(32)}`, headers: {}, body: new TextEncoder().encode(JSON.stringify(list)) });
+  assert.equal(wrong.status, 409);
+  const root = await pid.logRoot(s.payerSession.log);
+  assert.equal((await s.seller.handle({ method: 'PUT', url: `/records/${root}`, headers: {}, body: new TextEncoder().encode(JSON.stringify(list)) })).status, 201);
 });

@@ -24,10 +24,19 @@ export const offer = ({ seller, payTo, price, validUntil, resource }) => block({
   price: whole(price, 'price'), validUntil: whole(validUntil, 'validUntil'), resource: digest(resource, 'resource'),
 });
 
-export const request = ({ offer: offerKappa, service, payer, amount, expires }) => block({
+// A request's κ is its on-chain one-time number, so two payments must never share one: a random salt makes each
+// request its own object even when the same payer buys the same thing at the same price in the same second.
+const salt = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+export const request = ({ offer: offerKappa, service, payer, amount, expires, salt: given = salt() }) => block({
   kind: KIND.request, offer: digest(offerKappa, 'offer'), service: digest(service, 'service'), payer: address(payer),
-  amount: whole(amount, 'amount'), expires: whole(expires, 'expires'),
+  amount: whole(amount, 'amount'), expires: whole(expires, 'expires'), salt: String(given),
 });
+
+/** A signature envelope as an object of its own: its bytes and their κ, so a header names it instead of carrying it. */
+export function envelopeObject(envelope) {
+  const bytes = new TextEncoder().encode(JSON.stringify(envelope));
+  return { bytes, kappa: `blake3:${toHex(blake3(bytes))}` };
+}
 
 export const receipt = ({ request: requestKappa, offer: offerKappa, service, result, seller, amount, transaction }) => block({
   kind: KIND.receipt, request: digest(requestKappa, 'request'), offer: digest(offerKappa, 'offer'), service: digest(service, 'service'),
