@@ -148,6 +148,7 @@ lines = 2
 class = "browser page"
 why = "Re-exports Hologram's passkey account module."
 removed_by = "Stays: one line, no decision."
+needs = ["js-projection"]
 
 [[host]]
 file = "dashboard/web/dashboard.mjs"
@@ -156,6 +157,7 @@ lines = 739
 class = "browser page"
 why = "Carries out what a button means, reads service answers into the model's lines, builds the search index and handles keys, and carries events between the model, the wallet frame and the page."
 removed_by = "Effect plans (the model returns a typed list of effects and one generated runner carries out any list) and a JSON reader in LexLean remove about 275; key events into the model and a host generated from a LexLean host contract remove the rest."
+needs = ["js-projection", "browser-dom", "browser-messaging", "io-http-client", "io-storage", "io-clock", "text-parsing"]
 
 [[host]]
 file = "dashboard/web/index.html"
@@ -164,6 +166,7 @@ lines = 14
 class = "browser page"
 why = "Loads the page."
 removed_by = "Stays: no decision."
+needs = ["browser-dom"]
 
 [[host]]
 file = "dashboard/web/qr.mjs"
@@ -172,6 +175,7 @@ lines = 2
 class = "browser page"
 why = "Re-exports Hologram's QR encoder."
 removed_by = "Stays: one line, no decision."
+needs = ["js-projection"]
 
 [[host]]
 file = "dashboard/web/wallet-sign-in.mjs"
@@ -180,6 +184,7 @@ lines = 113
 class = "browser page"
 why = "Finds the browser's wallets, asks one to sign, and recovers the signing address (secp256k1, keccak-256); whether that admits anyone is Dashboard.Entry."
 removed_by = "secp256k1 and keccak as LexLean primitives, the same signature-check primitive Payments' terms.mjs needs (afflom/stitch)."
+needs = ["crypto-signatures", "browser-messaging", "io-storage", "js-projection"]
 
 [[host]]
 file = "dashboard/web/worker.mjs"
@@ -188,6 +193,7 @@ lines = 16
 class = "browser page"
 why = "Runs the hub holo off the page's main thread."
 removed_by = "A host generated from a LexLean host contract."
+needs = ["js-projection", "browser-messaging"]
 
 [[host]]
 file = "hub/tools/vectors.py"
