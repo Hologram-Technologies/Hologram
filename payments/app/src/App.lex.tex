@@ -1,0 +1,238 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: answerRefusePolicy, parameters: [], result: Nat, body: 0}
+
+definition{name: answerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: answerPay, parameters: [], result: Nat, body: 2}
+
+definition{name: answerRefuseUnsigned, parameters: [], result: Nat, body: 3}
+
+definition{name: answerRefuseOffer, parameters: [], result: Nat, body: 4}
+
+definition{name: answerRefuseAuthorization, parameters: [], result: Nat, body: 5}
+
+definition{name: within, parameters: [a : Nat, b : Nat], result: Bool, body: (a <? (b + 1))}
+
+definition{
+  name: policyAnswer,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Nat,
+  body: (if ((active =? 1) && (sellerAllowed =? 1)) then (if (((within amount perPayment) && (within (spentToday + amount) perDay)) && (within (spentSeller + amount) perSeller)) then (if (within amount askAbove) then (answerPay) else (answerAsk)) else (answerRefusePolicy)) else (answerRefusePolicy))
+}
+
+definition{
+  name: payAnswer,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Nat,
+  body: (if (not (signed =? 1)) then (answerRefuseUnsigned) else (if (not (fits =? 1)) then (answerRefuseOffer) else (if (not (authorizationFits =? 1)) then (answerRefuseAuthorization) else policy)))
+}
+
+definition{
+  name: breaksPerPayment,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))) && (perPayment <? amount))
+}
+
+theorem{
+  name: no_payment_passes_the_per_payment_limit,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksPerPayment active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerPayment, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPerDay,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))) && (perDay <? (spentToday + amount)))
+}
+
+theorem{
+  name: no_payment_passes_the_daily_limit,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksPerDay active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerDay, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPerSeller,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))) && (perSeller <? (spentSeller + amount)))
+}
+
+theorem{
+  name: no_payment_passes_the_per_seller_limit,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksPerSeller active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerSeller, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksAsk,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: (((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerPay)) && (askAbove <? amount))
+}
+
+theorem{
+  name: a_payment_above_the_ask_threshold_is_never_silent,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaksAsk active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksAsk, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_disallowed_seller_is_never_paid,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not (sellerAllowed =? 1)) && (not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))))
+}
+
+theorem{
+  name: a_disallowed_seller_is_never_paid,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaks_a_disallowed_seller_is_never_paid active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaks_a_disallowed_seller_is_never_paid, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_policy_that_is_off_never_pays,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  result: Bool,
+  body: ((not (active =? 1)) && (not ((policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (answerRefusePolicy))))
+}
+
+theorem{
+  name: a_policy_that_is_off_never_pays,
+  parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
+  statement: ((breaks_a_policy_that_is_off_never_pays active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaks_a_policy_that_is_off_never_pays, policyAnswer, within]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_unsigned_offer_or_request_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Bool,
+  body: ((not (signed =? 1)) && (not ((payAnswer signed fits authorizationFits policy) =? (answerRefuseUnsigned))))
+}
+
+theorem{
+  name: an_unsigned_offer_or_request_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  statement: ((breaks_an_unsigned_offer_or_request_never_pays signed fits authorizationFits policy) = false),
+  proof: linear_arithmetic{definitions: [answerRefuseAuthorization, answerRefuseOffer, answerRefuseUnsigned, breaks_an_unsigned_offer_or_request_never_pays, payAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_request_that_does_not_fit_its_offer_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Bool,
+  body: (((signed =? 1) && (not (fits =? 1))) && (not ((payAnswer signed fits authorizationFits policy) =? (answerRefuseOffer))))
+}
+
+theorem{
+  name: a_request_that_does_not_fit_its_offer_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  statement: ((breaks_a_request_that_does_not_fit_its_offer_never_pays signed fits authorizationFits policy) = false),
+  proof: linear_arithmetic{definitions: [answerRefuseAuthorization, answerRefuseOffer, answerRefuseUnsigned, breaks_a_request_that_does_not_fit_its_offer_never_pays, payAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_authorization_that_does_not_fit_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  result: Bool,
+  body: ((((signed =? 1) && (fits =? 1)) && (not (authorizationFits =? 1))) && (not ((payAnswer signed fits authorizationFits policy) =? (answerRefuseAuthorization))))
+}
+
+theorem{
+  name: an_authorization_that_does_not_fit_never_pays,
+  parameters: [signed : Nat, fits : Nat, authorizationFits : Nat, policy : Nat],
+  statement: ((breaks_an_authorization_that_does_not_fit_never_pays signed fits authorizationFits policy) = false),
+  proof: linear_arithmetic{definitions: [answerRefuseAuthorization, answerRefuseOffer, answerRefuseUnsigned, breaks_an_authorization_that_does_not_fit_never_pays, payAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: field, parameters: [s : Bytes, at : Nat, n : Nat], result: Bytes, body: (match (prim slice s at n : (Option Bytes)) | Option.none => 0x | Option.some b => b)}
+
+definition{name: sameAt, parameters: [a : Bytes, i : Nat, b : Bytes, j : Nat], result: Bool, body: (if ((prim length (field a i 32) : Nat) =? 32) then (prim equal (field a i 32) (field b j 32) : Bool) else false)}
+
+definition{name: byteNat, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 0 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: wordAt, parameters: [s : Bytes, i : Nat], result: Nat, body: ((prim multiply ((prim multiply ((prim multiply ((prim multiply ((prim multiply ((prim multiply ((prim multiply (byteNat s i) 256 : Nat) + (byteNat s (i + 1))) 256 : Nat) + (byteNat s (i + 2))) 256 : Nat) + (byteNat s (i + 3))) 256 : Nat) + (byteNat s (i + 4))) 256 : Nat) + (byteNat s (i + 5))) 256 : Nat) + (byteNat s (i + 6))) 256 : Nat) + (byteNat s (i + 7)))}
+
+definition{name: sized, parameters: [s : Bytes, n : Nat], result: Bool, body: ((prim length s : Nat) =? n)}
+
+definition{name: requestFitsOffer, parameters: [request : Bytes, offer : Bytes, offerKappa : Bytes, now : Nat], result: Bool, body: (if ((sized request 112) && (sized offer 80)) then ((((prim equal (field request 0 32) offerKappa : Bool) && ((prim length offerKappa : Nat) =? 32)) && ((wordAt request 96) =? (wordAt offer 64))) && ((now <? ((wordAt request 104) + 1)) && (now <? ((wordAt offer 72) + 1)))) else false)}
+
+definition{name: authorizationFitsRequest, parameters: [auth : Bytes, request : Bytes, offer : Bytes, requestKappa : Bytes], result: Bool, body: (if (((sized auth 80) && (sized request 112)) && ((sized offer 80) && (sized requestKappa 32))) then ((((sameAt auth 0 offer 32) && ((wordAt auth 32) =? (wordAt request 96))) && (prim equal (field auth 40 32) requestKappa : Bool)) && ((wordAt auth 72) <? ((wordAt request 104) + 1))) else false)}
+
+definition{name: sellerAllowedBy, parameters: [allowed : Bytes, offer : Bytes], result: Bool, body: ((prim equal allowed 0x0000000000000000000000000000000000000000000000000000000000000000 : Bool) || (prim equal allowed (field offer 0 32) : Bool))}
+
+definition{name: flag, parameters: [b : Bool], result: Nat, body: (if b then 1 else 0)}
+
+definition{
+  name: answerFor,
+  parameters: [r : Bytes],
+  result: Nat,
+  body: (payAnswer (flag ((byteNat r 1) =? 3)) (flag (requestFitsOffer (field r 203 112) (field r 91 80) (field r 171 32) (wordAt r 83))) (flag (authorizationFitsRequest (field r 347 80) (field r 203 112) (field r 91 80) (field r 315 32))) (policyAnswer (byteNat r 34) (flag (sellerAllowedBy (field r 35 32) (field r 91 80))) (wordAt (field r 203 112) 96) (wordAt r 2) (wordAt r 67) (wordAt r 10) (wordAt r 75) (wordAt r 18) (wordAt r 26)))
+}
+
+definition{
+  name: answerText,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? (answerPay)) then (prim utf8_encode "pay" : Bytes) else (if (answer =? (answerAsk)) then (prim utf8_encode "ask" : Bytes) else (if (answer =? (answerRefuseUnsigned)) then (prim utf8_encode "refuse: unsigned" : Bytes) else (if (answer =? (answerRefuseOffer)) then (prim utf8_encode "refuse: offer" : Bytes) else (if (answer =? (answerRefuseAuthorization)) then (prim utf8_encode "refuse: authorization" : Bytes) else (prim utf8_encode "refuse: policy" : Bytes))))))
+}
+
+definition{name: shapeMalformed, parameters: [], result: Nat, body: 0}
+
+definition{name: shapePayment, parameters: [], result: Nat, body: 1}
+
+definition{name: shape, parameters: [size : Nat, kind : Nat], result: Nat, body: (if ((size =? 427) && (kind =? 112)) then (shapePayment) else (shapeMalformed))}
+
+definition{
+  name: breaks_malformed,
+  parameters: [size : Nat, kind : Nat],
+  result: Bool,
+  body: ((not ((size =? 427) && (kind =? 112))) && (not ((shape size kind) =? (shapeMalformed))))
+}
+
+theorem{
+  name: a_request_of_the_wrong_size_or_kind_is_refused_as_malformed,
+  parameters: [size : Nat, kind : Nat],
+  statement: ((breaks_malformed size kind) = false),
+  proof: linear_arithmetic{definitions: [breaks_malformed, shape, shapeMalformed, shapePayment]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if ((shape (prim length request : Nat) (byteNat request 0)) =? (shapePayment)) then (answerText (answerFor request)) else (prim utf8_encode "refuse: malformed" : Bytes))
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "payments", cargoName := "prism-payments", cargoVersion := "0.1.0", cargoDescription := "Decides whether a payment may be made: pay, ask or refuse.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismPayments.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x706179}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000007530000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000007530000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000007530e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x61736b}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc67000000000000ea60000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f553335000000000000ea60000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc67000000000000ea60e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20706f6c696379}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000173180000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20706f6c696379}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017318000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20706f6c696379}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e200118dd87ce4f91dcb1ff0432c38d71ac561c861fc5a0fe76ef173bf3ffaeaa011f00000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20706f6c696379}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e20019b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f152436200000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x706179}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20706f6c696379}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7002000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20756e7369676e6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7001000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20756e7369676e6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314a01ab2a0c781363f8e5e21e40739b76f864f7870f28e1a23cf12d26ff3e5f158b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a206f66666572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f553335000000000000270f000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc67000000000000270fe8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a206f66666572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d32d9b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a206f66666572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d1fff0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a206f66666572}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e50618dd87ce4f91dcb1ff0432c38d71ac561c861fc5a0fe76ef173bf3ffaeaa011f0000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20617574686f72697a6174696f6e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002711e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a20617574686f72697a6174696f6e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc6700000000000027109653d6520e8fbbe7846a57cf9629caaa3f03e2df94ae5fca0b9f9468e07c49a7000000006b49d32c, response := 0x7265667573653a20617574686f72697a6174696f6e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32d, response := 0x7265667573653a20617574686f72697a6174696f6e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d3, response := 0x7265667573653a206d616c666f726d6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7803000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := 0x7265667573653a206d616c666f726d6564}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))), entryRoot := "PrismPayments.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (512 : UInt32), responseMaximum := (64 : UInt32), guestAllocationMaximum := (4096 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "payments", heading := "payments", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

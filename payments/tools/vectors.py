@@ -1,0 +1,88 @@
+"""Write the acceptance vectors of app/src/App.lex.tex.
+
+Each vector is a request in the layout the model reads, and the answer an
+independent reading of the rules in this file expects. The model, not this
+file, decides; a vector whose expected answer differs from the model's makes
+`prism-code build` fail, which is the point of having two readings.
+
+python -I tools/vectors.py > app/src/Vectors.part
+"""
+import struct, sys, hashlib
+
+def u64(n): return struct.pack(">Q", n)
+def k(label): return hashlib.blake2s(label.encode()).digest()  # 32 stand-in bytes; the rules only compare them
+ZERO = bytes(32)
+
+SELLER, PAYTO, OTHER = k("seller"), k("payto"), k("other")
+NOW = 1_800_000_000
+
+def offer(seller=SELLER, payto=PAYTO, price=10_000, until=NOW + 600):
+    return seller + payto + u64(price) + u64(until)
+
+def request(offer_kappa, service=k("service"), payer=k("payer"), amount=10_000, expires=NOW + 300):
+    return offer_kappa + service + payer + u64(amount) + u64(expires)
+
+def auth(to=PAYTO, value=10_000, nonce=None, before=NOW + 300):
+    return to + u64(value) + nonce + u64(before)
+
+def policy(per_payment=50_000, per_day=100_000, per_seller=100_000, ask_above=20_000, active=1, allowed=ZERO):
+    return u64(per_payment) + u64(per_day) + u64(per_seller) + u64(ask_above) + bytes([active]) + allowed
+
+def pay(flags=3, pol=None, spent_today=0, spent_seller=0, now=NOW, off=None, off_k=None, req=None, req_k=None, au=None):
+    off = off if off is not None else offer()
+    off_k = off_k if off_k is not None else k("offer")
+    req = req if req is not None else request(off_k)
+    req_k = req_k if req_k is not None else k("request")
+    au = au if au is not None else auth(nonce=req_k)
+    pol = pol if pol is not None else policy()
+    return b"p" + bytes([flags]) + pol + u64(spent_today) + u64(spent_seller) + u64(now) + off + off_k + req + req_k + au
+
+def expected(b):
+    """The rules, read independently of the model."""
+    if len(b) != 427 or b[0:1] != b"p": return "refuse: malformed"
+    w = lambda i: struct.unpack(">Q", b[i:i+8])[0]
+    pol, st = 2, 67
+    off, offk, req, reqk, au = b[91:171], b[171:203], b[203:315], b[315:347], b[347:427]
+    now = w(st + 16)
+    if b[1] != 3: return "refuse: unsigned"
+    ow = lambda s, i: struct.unpack(">Q", s[i:i+8])[0]
+    fits = req[0:32] == offk and ow(req, 96) == ow(off, 64) and now <= ow(req, 104) and now <= ow(off, 72)
+    if not fits: return "refuse: offer"
+    afits = au[0:32] == off[32:64] and ow(au, 32) == ow(req, 96) and au[40:72] == reqk and ow(au, 72) <= ow(req, 104)
+    if not afits: return "refuse: authorization"
+    amount = ow(req, 96)
+    allowed = b[pol+33:pol+65]
+    active = b[pol+32] == 1
+    seller_ok = allowed == ZERO or allowed == off[0:32]
+    if not (active and seller_ok): return "refuse: policy"
+    if not (amount <= w(pol) and w(st) + amount <= w(pol+8) and w(st+8) + amount <= w(pol+16)): return "refuse: policy"
+    return "pay" if amount <= w(pol+24) else "ask"
+
+cases = [
+    ("pays within every limit", pay()),
+    ("asks above the ask threshold", pay(off=offer(price=30_000), req=request(k("offer"), amount=30_000), au=auth(value=30_000, nonce=k("request")))),
+    ("refuses over the per-payment limit", pay(off=offer(price=60_000), req=request(k("offer"), amount=60_000), au=auth(value=60_000, nonce=k("request")))),
+    ("refuses over the daily limit", pay(spent_today=95_000)),
+    ("refuses over the per-seller limit", pay(spent_seller=95_000)),
+    ("refuses a seller the policy does not allow", pay(pol=policy(allowed=OTHER))),
+    ("pays the one seller the policy allows", pay(pol=policy(allowed=SELLER))),
+    ("refuses when the policy is off", pay(pol=policy(active=0))),
+    ("refuses an unsigned offer", pay(flags=2)),
+    ("refuses an unsigned request", pay(flags=1)),
+    ("refuses a request for another offer", pay(req=request(k("another offer")))),
+    ("refuses a request for another price", pay(req=request(k("offer"), amount=9_999), au=auth(value=9_999, nonce=k("request")))),
+    ("refuses an expired request", pay(now=NOW + 301)),
+    ("refuses an expired offer", pay(off=offer(until=NOW - 1))),
+    ("refuses an authorisation to another address", pay(au=auth(to=OTHER, nonce=k("request")))),
+    ("refuses an authorisation for more money", pay(au=auth(value=10_001, nonce=k("request")))),
+    ("refuses a one-time number that is not the request's kappa", pay(au=auth(nonce=k("replay")))),
+    ("refuses an authorisation outliving its request", pay(au=auth(nonce=k("request"), before=NOW + 301))),
+    ("refuses a truncated request", pay()[:-1]),
+    ("refuses another kind of request", b"x" + pay()[1:]),
+]
+
+for name, b in cases:
+    answer = expected(b)
+    print(f"% {name}: {answer}", file=sys.stderr)
+    print(f'(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := 0x{b.hex()}, response := 0x{answer.encode().hex()}}})', end=" ")
+print("(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(cases))

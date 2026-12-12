@@ -1,0 +1,6 @@
+name = "PrismPayments"
+version = "0.1.0"
+defaultTargets = ["PrismPayments"]
+
+[[lean_lib]]
+name = "PrismPayments"
