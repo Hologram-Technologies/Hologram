@@ -142,3 +142,320 @@ level = "build"
 suite = "sponsor"
 statement = "A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer"
 theorems = ["Accounts.Route.a_sponsored_reply_never_reaches_the_wallet"]
+
+[[id]]
+id = "CRD-01"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only when Stripe knows the session and reports it paid"
+theorems = ["Accounts.Card.a_card_session_delivers_only_when_paid"]
+failure = "card: not paid"
+negative = "CRD-01"
+
+[[id]]
+id = "CRD-02"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only the request it was paid for"
+theorems = ["Accounts.Card.a_card_session_delivers_only_the_request_it_paid_for"]
+failure = "card: paid for another request"
+negative = "CRD-02"
+
+[[id]]
+id = "CRD-03"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only when it paid the offer's price exactly, in US dollars"
+theorems = ["Accounts.Card.a_card_session_delivers_only_the_offer_price_in_dollars"]
+failure = "card: amount does not match the offer"
+negative = "CRD-03"
+
+[[id]]
+id = "CRD-04"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers once"
+theorems = ["Accounts.Card.a_card_session_delivers_once"]
+failure = "card: session already used"
+negative = "CRD-04"
+
+[[id]]
+id = "CRD-05"
+level = "build"
+suite = "card"
+statement = "A card checkout opens only for a seller whose Stripe account accepts cards"
+theorems = ["Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards"]
+failure = "card: seller does not accept cards"
+negative = "CRD-05"
+
+[[id]]
+id = "CRD-06"
+level = "build"
+suite = "card"
+statement = "A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum"
+theorems = ["Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum"]
+failure = "card: below minimum"
+negative = "CRD-06"
+
+[[id]]
+id = "CRD-07"
+level = "build"
+suite = "card"
+statement = "A payment serves only the call its request names"
+theorems = ["Accounts.Card.a_payment_serves_only_the_call_it_names"]
+failure = "refuse: request names another call"
+negative = "CRD-07"
+
+[[id]]
+id = "SES-01"
+level = "build"
+suite = "session"
+statement = "A payment session never spends past its deposit"
+theorems = ["Accounts.Session.a_session_never_spends_past_its_deposit"]
+failure = "voucher: past the deposit"
+negative = "SES-01"
+
+[[id]]
+id = "SES-02"
+level = "build"
+suite = "session"
+statement = "A voucher is never accepted twice"
+theorems = ["Accounts.Session.a_voucher_is_never_accepted_twice"]
+failure = "voucher: not above the last"
+negative = "SES-02"
+
+[[id]]
+id = "SES-03"
+level = "build"
+suite = "session"
+statement = "Every accepted voucher pays exactly the call's price, with no markup"
+theorems = ["Accounts.Session.every_accepted_voucher_pays_exactly_the_calls_price"]
+failure = "voucher: short of the price"
+negative = "SES-03"
+
+[[id]]
+id = "SES-04"
+level = "build"
+suite = "session"
+statement = "Only a voucher signed by the session's payer, for a session the seller opened, is accepted"
+theorems = ["Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted"]
+failure = "voucher: unsigned"
+negative = "SES-04"
+
+[[id]]
+id = "FEE-01"
+level = "build"
+suite = "fees"
+statement = "A card top-up's platform fee is 5.5% rounded up, never below 0.80"
+theorems = ["Accounts.Fees.a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents"]
+failure = "fee: not the platform fee"
+negative = "FEE-01"
+
+[[id]]
+id = "FEE-02"
+level = "build"
+suite = "fees"
+statement = "A USDC top-up's platform fee is 5% rounded up, with no minimum"
+theorems = ["Accounts.Fees.a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum"]
+failure = "fee: not the platform fee"
+negative = "FEE-02"
+
+[[id]]
+id = "FEE-03"
+level = "build"
+suite = "fees"
+statement = "Calls on the person's own provider keys are free within the monthly allowance of 25,000"
+theorems = ["Accounts.Fees.own_keys_are_free_within_the_monthly_allowance"]
+failure = "fee: not the platform fee"
+negative = "FEE-03"
+
+[[id]]
+id = "FEE-04"
+level = "build"
+suite = "fees"
+statement = "A fee is charged only on a known rail"
+theorems = ["Accounts.Fees.a_fee_is_charged_only_on_a_known_rail"]
+failure = "fee: unknown rail"
+negative = "FEE-04"
+
+[[id]]
+id = "FEE-05"
+level = "build"
+suite = "fees"
+statement = "A call that did not complete is never billed"
+theorems = ["Accounts.Fees.a_call_that_did_not_complete_is_never_billed"]
+
+[[id]]
+id = "SES-05"
+level = "build"
+suite = "session"
+statement = "A closed session returns exactly what was not spent: refund and spent add up to the deposit"
+theorems = ["Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent"]
+failure = "close: refund is not the unspent rest"
+negative = "SES-05"
+
+[[id]]
+id = "SES-06"
+level = "build"
+suite = "session"
+statement = "Only the session's payer closes a session the seller opened"
+theorems = ["Accounts.Session.only_the_payer_closes_a_known_session"]
+failure = "close: unsigned"
+negative = "SES-06"
+
+[[id]]
+id = "WAL-01"
+level = "build"
+suite = "wallet"
+statement = "Money never moves above the cap the asking page or agent set"
+theorems = ["Accounts.Wallet.money_never_moves_above_the_askers_cap"]
+failure = "wallet: price above the asker's cap"
+negative = "WAL-01"
+
+[[id]]
+id = "WAL-02"
+level = "build"
+suite = "wallet"
+statement = "Money never moves without the funds to pay it"
+theorems = ["Accounts.Wallet.money_never_moves_without_the_funds"]
+failure = "wallet: add funds first"
+negative = "WAL-02"
+
+[[id]]
+id = "WAL-03"
+level = "build"
+suite = "wallet"
+statement = "Money held in open sessions counts against the daily limit"
+theorems = ["Accounts.Wallet.money_held_in_sessions_counts_against_the_daily_limit"]
+failure = "wallet: past the daily limit"
+negative = "WAL-03"
+
+[[id]]
+id = "WAL-04"
+level = "build"
+suite = "wallet"
+statement = "When the asker or its rules want the person's yes, it is never skipped"
+theorems = ["Accounts.Wallet.an_asked_for_yes_is_never_skipped"]
+
+[[id]]
+id = "WAL-05"
+level = "build"
+suite = "wallet"
+statement = "A session used in the last half hour stays open"
+theorems = ["Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open"]
+
+[[id]]
+id = "MET-01"
+level = "build"
+suite = "meter"
+statement = "A priced request costs exactly its size times the rate"
+theorems = ["Accounts.Meter.a_priced_request_costs_exactly_its_size_times_the_rate"]
+failure = "meter: not the rate"
+negative = "MET-01"
+
+[[id]]
+id = "MET-02"
+level = "build"
+suite = "meter"
+statement = "Nothing is priced past the seller's largest size"
+theorems = ["Accounts.Meter.nothing_is_priced_past_the_largest_size"]
+failure = "meter: past the largest size"
+negative = "MET-02"
+
+[[id]]
+id = "MET-03"
+level = "build"
+suite = "meter"
+statement = "An empty request is never priced"
+theorems = ["Accounts.Meter.an_empty_request_is_never_priced"]
+failure = "meter: nothing to price"
+negative = "MET-03"
+
+[[id]]
+id = "SIG-01"
+level = "build"
+suite = "sign"
+statement = "Nothing is signed with the device key without the person's yes"
+theorems = ["Accounts.Sign.nothing_is_signed_without_the_persons_yes"]
+
+[[id]]
+id = "SIG-02"
+level = "build"
+suite = "sign"
+statement = "Nothing is signed for a page that is not holohub"
+theorems = ["Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub"]
+failure = "sign: not a holohub page"
+negative = "SIG-02"
+
+[[id]]
+id = "SIG-03"
+level = "build"
+suite = "sign"
+statement = "An action not on the list is never signed"
+theorems = ["Accounts.Sign.an_action_not_listed_is_never_signed"]
+failure = "sign: not an action this key signs"
+negative = "SIG-03"
+
+[[id]]
+id = "STO-01"
+level = "build"
+suite = "storage"
+statement = "A receipt never keeps more bytes than it paid for"
+theorems = ["Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
+failure = "store: past what was paid"
+negative = "STO-01"
+
+[[id]]
+id = "STO-02"
+level = "build"
+suite = "storage"
+statement = "A block already counted costs nothing again"
+theorems = ["Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again"]
+
+[[id]]
+id = "STO-03"
+level = "build"
+suite = "storage"
+statement = "Nothing is kept without payment"
+theorems = ["Storage.Holder.STO_03_nothing_is_kept_without_payment"]
+
+[[id]]
+id = "STO-04"
+level = "build"
+suite = "storage"
+statement = "No byte goes to a store the terms do not pass"
+theorems = ["Storage.Holder.STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass"]
+
+[[id]]
+id = "STO-05"
+level = "build"
+suite = "storage"
+statement = "Enough holders sign, whatever else refused"
+theorems = ["Storage.Holder.STO_05_enough_holders_sign_whatever_else_refused"]
+
+[[id]]
+id = "STO-06"
+level = "build"
+suite = "storage"
+statement = "A store asking to be paid is reported first"
+theorems = ["Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first"]
+failure = "store: a store asks to be paid"
+negative = "STO-06"
+
+[[id]]
+id = "STO-07"
+level = "build"
+suite = "storage"
+statement = "Terms are reported when agreement would have been enough"
+theorems = ["Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough"]
+failure = "store: your terms stop it"
+negative = "STO-07"
+
+[[id]]
+id = "STO-08"
+level = "build"
+suite = "storage"
+statement = "Otherwise, too few stores held it"
+theorems = ["Storage.Holder.STO_08_otherwise_too_few_stores_held_it"]
+failure = "store: too few stores hold it"
+negative = "STO-08"

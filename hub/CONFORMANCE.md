@@ -39,6 +39,78 @@ The three honesty levels (R2):
 | `SPN-05` | `build` | A child key cut from the sponsor key holds no more than the visitor has left, no more than the largest key, and lives no longer than the longest life; a spent allowance issues none | `Accounts.Sponsor.a_child_key_never_holds_more_than_the_visitor_has_left`, `Accounts.Sponsor.a_child_key_never_passes_the_largest_key`, `Accounts.Sponsor.a_child_key_never_outlives_the_longest_life`, `Accounts.Sponsor.a_spent_allowance_issues_no_key`, refuses with `key: refuse` |
 | `SPN-06` | `build` | A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer | `Accounts.Route.a_sponsored_reply_never_reaches_the_wallet` |
 
+## card
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `CRD-01` | `build` | A paid card session delivers only when Stripe knows the session and reports it paid | `Accounts.Card.a_card_session_delivers_only_when_paid`, refuses with `card: not paid` |
+| `CRD-02` | `build` | A paid card session delivers only the request it was paid for | `Accounts.Card.a_card_session_delivers_only_the_request_it_paid_for`, refuses with `card: paid for another request` |
+| `CRD-03` | `build` | A paid card session delivers only when it paid the offer's price exactly, in US dollars | `Accounts.Card.a_card_session_delivers_only_the_offer_price_in_dollars`, refuses with `card: amount does not match the offer` |
+| `CRD-04` | `build` | A paid card session delivers once | `Accounts.Card.a_card_session_delivers_once`, refuses with `card: session already used` |
+| `CRD-05` | `build` | A card checkout opens only for a seller whose Stripe account accepts cards | `Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards`, refuses with `card: seller does not accept cards` |
+| `CRD-06` | `build` | A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum | `Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum`, refuses with `card: below minimum` |
+| `CRD-07` | `build` | A payment serves only the call its request names | `Accounts.Card.a_payment_serves_only_the_call_it_names`, refuses with `refuse: request names another call` |
+
+## session
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `SES-01` | `build` | A payment session never spends past its deposit | `Accounts.Session.a_session_never_spends_past_its_deposit`, refuses with `voucher: past the deposit` |
+| `SES-02` | `build` | A voucher is never accepted twice | `Accounts.Session.a_voucher_is_never_accepted_twice`, refuses with `voucher: not above the last` |
+| `SES-03` | `build` | Every accepted voucher pays exactly the call's price, with no markup | `Accounts.Session.every_accepted_voucher_pays_exactly_the_calls_price`, refuses with `voucher: short of the price` |
+| `SES-04` | `build` | Only a voucher signed by the session's payer, for a session the seller opened, is accepted | `Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted`, refuses with `voucher: unsigned` |
+| `SES-05` | `build` | A closed session returns exactly what was not spent: refund and spent add up to the deposit | `Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent`, refuses with `close: refund is not the unspent rest` |
+| `SES-06` | `build` | Only the session's payer closes a session the seller opened | `Accounts.Session.only_the_payer_closes_a_known_session`, refuses with `close: unsigned` |
+
+## fees
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `FEE-01` | `build` | A card top-up's platform fee is 5.5% rounded up, never below 0.80 | `Accounts.Fees.a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents`, refuses with `fee: not the platform fee` |
+| `FEE-02` | `build` | A USDC top-up's platform fee is 5% rounded up, with no minimum | `Accounts.Fees.a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum`, refuses with `fee: not the platform fee` |
+| `FEE-03` | `build` | Calls on the person's own provider keys are free within the monthly allowance of 25,000 | `Accounts.Fees.own_keys_are_free_within_the_monthly_allowance`, refuses with `fee: not the platform fee` |
+| `FEE-04` | `build` | A fee is charged only on a known rail | `Accounts.Fees.a_fee_is_charged_only_on_a_known_rail`, refuses with `fee: unknown rail` |
+| `FEE-05` | `build` | A call that did not complete is never billed | `Accounts.Fees.a_call_that_did_not_complete_is_never_billed` |
+
+## wallet
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `WAL-01` | `build` | Money never moves above the cap the asking page or agent set | `Accounts.Wallet.money_never_moves_above_the_askers_cap`, refuses with `wallet: price above the asker's cap` |
+| `WAL-02` | `build` | Money never moves without the funds to pay it | `Accounts.Wallet.money_never_moves_without_the_funds`, refuses with `wallet: add funds first` |
+| `WAL-03` | `build` | Money held in open sessions counts against the daily limit | `Accounts.Wallet.money_held_in_sessions_counts_against_the_daily_limit`, refuses with `wallet: past the daily limit` |
+| `WAL-04` | `build` | When the asker or its rules want the person's yes, it is never skipped | `Accounts.Wallet.an_asked_for_yes_is_never_skipped` |
+| `WAL-05` | `build` | A session used in the last half hour stays open | `Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open` |
+
+## meter
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `MET-01` | `build` | A priced request costs exactly its size times the rate | `Accounts.Meter.a_priced_request_costs_exactly_its_size_times_the_rate`, refuses with `meter: not the rate` |
+| `MET-02` | `build` | Nothing is priced past the seller's largest size | `Accounts.Meter.nothing_is_priced_past_the_largest_size`, refuses with `meter: past the largest size` |
+| `MET-03` | `build` | An empty request is never priced | `Accounts.Meter.an_empty_request_is_never_priced`, refuses with `meter: nothing to price` |
+
+## sign
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
+| `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
+| `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
+
+## storage
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `STO-01` | `build` | A receipt never keeps more bytes than it paid for | `Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for`, `Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for`, refuses with `store: past what was paid` |
+| `STO-02` | `build` | A block already counted costs nothing again | `Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again` |
+| `STO-03` | `build` | Nothing is kept without payment | `Storage.Holder.STO_03_nothing_is_kept_without_payment` |
+| `STO-04` | `build` | No byte goes to a store the terms do not pass | `Storage.Holder.STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass` |
+| `STO-05` | `build` | Enough holders sign, whatever else refused | `Storage.Holder.STO_05_enough_holders_sign_whatever_else_refused` |
+| `STO-06` | `build` | A store asking to be paid is reported first | `Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first`, refuses with `store: a store asks to be paid` |
+| `STO-07` | `build` | Terms are reported when agreement would have been enough | `Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough`, refuses with `store: your terms stop it` |
+| `STO-08` | `build` | Otherwise, too few stores held it | `Storage.Holder.STO_08_otherwise_too_few_stores_held_it`, refuses with `store: too few stores hold it` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
