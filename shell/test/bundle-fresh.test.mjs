@@ -72,6 +72,13 @@ test("a bundle that cannot be fetched at all (offline) is not judged: it is run 
   assert.deepEqual(await bundleIsFresh("./page.bundle.mjs", "http://127.0.0.1:1/", { fetch: offline }), { fresh: true, why: "it could not be fetched, so it was not judged" });
 });
 
+test("a page the service worker controls is not judged, and asks it for nothing", async () => {
+  const asked = [];
+  const fetch = async (url) => { asked.push(String(url)); throw new TypeError("Failed to fetch"); };
+  assert.deepEqual(await bundleIsFresh("./page.bundle.mjs", "http://127.0.0.1:1/", { fetch, controlled: true }), { fresh: true, why: "the service worker serves its kept release, so it was not judged" });
+  assert.deepEqual(asked, [], "no bundle or source is fetched");
+});
+
 test("a bundle's inputs are taken only when they are the text its κ names", () => {
   const sources = { "page.mjs": "export {};\n" };
   const [first, second] = bundleOf(sources).split("\n");

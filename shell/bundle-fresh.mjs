@@ -68,9 +68,13 @@ export function inputsOf([first = "", second = ""]) {
  * { fresh: true } or { fresh: false, why }. A bundle the server says is not there is not fresh; one that could not be
  * fetched at all is not judged, and is taken as fresh with why.
  */
-export async function bundleIsFresh(bundle, base, { fetch = globalThis.fetch } = {}) {
+export async function bundleIsFresh(bundle, base, { fetch = globalThis.fetch, controlled = Boolean(globalThis.navigator?.serviceWorker?.controller) } = {}) {
   const at = new URL(bundle, base);
   const notJudged = { fresh: true, why: "it could not be fetched, so it was not judged" };
+  // A page the service worker controls is served the release it kept (sw.js), not the checkout's files, so a stale
+  // gitignored bundle cannot reach it. Asking that worker for every source would also keep files the release never
+  // listed and, with the server down, give a network error for each, which WebKit reports as the page's own error.
+  if (controlled) return { fresh: true, why: "the service worker serves its kept release, so it was not judged" };
   // Offline, the service worker answers from what it kept: the bundle is, the sources are not, so nothing can be judged
   // and the bundle is run as before. Running the modules instead would fail, since they were never kept.
   if (globalThis.navigator?.onLine === false) return notJudged;
