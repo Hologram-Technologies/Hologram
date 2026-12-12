@@ -4,6 +4,103 @@
 # Rust is a projection: a generated file has generated = true, kappa (BLAKE3 of its bytes), from (the LexLean module)
 # and checked_by (the workflow that holds it equal to a fresh projection); its branches are the model's. Hand-written
 # Rust is counted like any host file, and only I/O shells (sockets, TLS, files, clock) may stay hand-written.
+# Owner: all code is generated from LexLean, never hand-written. Each hand-written row names in needs the LexLean
+# capabilities that would let it be generated; [[capability]] is the closed list, and the requests to afflom.
+# declared_for names the session ledgers (in the shared notes) that use a capability no file here needs yet.
+
+[[capability]]
+id = "js-projection"
+what = "LexLean projects a model to JavaScript/WebAssembly glue for browser and Node hosts, as it does to Rust."
+
+[[capability]]
+id = "io-http-server"
+what = "An effect for serving HTTP: routes, headers, bodies, as a model the server only executes."
+
+[[capability]]
+id = "io-http-client"
+what = "An effect for calling outside HTTP services (Privy, Stripe, sellers) and reading their answers."
+
+[[capability]]
+id = "io-files"
+what = "An effect for reading and writing files."
+
+[[capability]]
+id = "io-clock"
+what = "An effect for reading the time."
+
+[[capability]]
+id = "io-storage"
+what = "An effect for durable browser storage (IndexedDB, localStorage)."
+
+[[capability]]
+id = "browser-dom"
+what = "A view model rendered to the DOM, with events fed back as requests."
+
+[[capability]]
+id = "browser-messaging"
+what = "An effect for postMessage and BroadcastChannel between frames and tabs."
+
+[[capability]]
+id = "crypto-signatures"
+what = "A primitive to sign and verify (Ed25519 Prism ID envelopes, secp256k1/EIP-712, EIP-4361)."
+
+[[capability]]
+id = "crypto-hash"
+what = "A BLAKE3 primitive inside a model (SHA-256 and SHA-512 already exist)."
+
+[[capability]]
+id = "text-parsing"
+what = "A way to parse text formats (HTTP headers, JSON, TOML, source code) inside a model."
+
+[[capability]]
+id = "examples-in-model"
+what = "Acceptance vectors written as LexLean expressions in the model (append, quotient, remainder and a byte table already suffice), so no tool restates a rule."
+
+[[capability]]
+id = "array-codegen"
+what = "Arrays in a model with array code generation in each projection."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "parallel-map"
+what = "A parallel map over arrays, projected to threads or lanes."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "simd"
+what = "SIMD operations in a model, projected to each target's vector instructions."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "wasm-exports"
+what = "A WebAssembly projection with named exports."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "nat-to-int"
+what = "A conversion from Nat to Int inside a model."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "io-process"
+what = "An effect for running a process and reading its output (the CPython reference, the C lifter)."
+declared_for = "uopython, anima, c-lifter (uorc-ledger.md)"
+
+[[capability]]
+id = "io-entropy"
+what = "An effect for secure random bytes."
+declared_for = "router"
+
+[[capability]]
+id = "io-env"
+what = "An effect for reading environment variables."
+declared_for = "uopython, anima"
+
+[[capability]]
+id = "io-log"
+what = "An effect for writing logs."
+declared_for = "uopython, anima"
+
 [[host]]
 file = "dashboard/test/account-standin.mjs"
 branches = 0
@@ -97,6 +194,7 @@ file = "hub/tools/vectors.py"
 branches = 133
 lines = 324
 class = "ci"
+needs = ["examples-in-model"]
 why = "Writes the acceptance vectors and their expected answers, restating the rules in Python."
 removed_by = "Vectors stated as examples in the LexLean model, so no second statement of a rule exists."
 
@@ -113,6 +211,7 @@ file = "payments/host/objects.mjs"
 branches = 4
 lines = 53
 class = "all hosts"
+needs = ["js-projection"]
 why = "Reads model answers into objects."
 removed_by = "Bindings generated from the holo."
 
@@ -121,6 +220,7 @@ file = "payments/host/question.mjs"
 branches = 40
 lines = 115
 class = "all hosts"
+needs = ["js-projection"]
 why = "Encodes requests to the model's byte layouts."
 removed_by = "Bindings generated from the holo (prism-code generate)."
 
@@ -137,6 +237,7 @@ file = "payments/host/sponsor.mjs"
 branches = 3
 lines = 24
 class = "all hosts"
+needs = ["js-projection"]
 why = "Encodes sponsor questions."
 removed_by = "Bindings generated from the holo."
 
@@ -161,6 +262,7 @@ file = "payments/pay/index.html"
 branches = 0
 lines = 49
 class = "browser page"
+needs = ["browser-dom"]
 why = "Static page."
 removed_by = "A LexLean view."
 
@@ -169,6 +271,7 @@ file = "payments/pay/pay.mjs"
 branches = 54
 lines = 200
 class = "browser page"
+needs = ["js-projection", "browser-dom", "io-http-client"]
 why = "Drives the pay page."
 removed_by = "A LexLean view and plan for the pay page."
 
@@ -177,6 +280,7 @@ file = "payments/pay/server.mjs"
 branches = 67
 lines = 144
 class = "node runner"
+needs = ["io-http-server", "io-files"]
 why = "Routes HTTP paths and serves files."
 removed_by = "A LexLean route table the runner only executes."
 
@@ -185,6 +289,7 @@ file = "payments/privy/authorize.mjs"
 branches = 13
 lines = 81
 class = "outside service"
+needs = ["io-http-client", "crypto-signatures"]
 why = "Calls Privy and checks its signature."
 removed_by = "Allowed class: a call to an outside service; the signature check moves to a LexLean primitive."
 
@@ -193,6 +298,7 @@ file = "payments/privy/live-check.mjs"
 branches = 10
 lines = 45
 class = "outside service"
+needs = ["io-http-client"]
 why = "Checks the live Privy app."
 removed_by = "Allowed class: outside service."
 
@@ -201,6 +307,7 @@ file = "payments/privy/live-pay.mjs"
 branches = 19
 lines = 97
 class = "outside service"
+needs = ["io-http-client", "crypto-signatures"]
 why = "Pays once against the live Privy app."
 removed_by = "Allowed class: outside service."
 
@@ -217,6 +324,7 @@ file = "payments/privy/relay.mjs"
 branches = 25
 lines = 68
 class = "outside service"
+needs = ["io-http-client"]
 why = "Relays signed transfers to Privy."
 removed_by = "Allowed class: outside service."
 
@@ -225,6 +333,7 @@ file = "payments/privy/serve.mjs"
 branches = 9
 lines = 23
 class = "outside service"
+needs = ["io-http-server"]
 why = "Serves the Privy bridge."
 removed_by = "Allowed class: outside service."
 
@@ -233,6 +342,7 @@ file = "payments/privy/settle.mjs"
 branches = 28
 lines = 81
 class = "outside service"
+needs = ["io-http-client", "crypto-signatures"]
 why = "Settles on chain through Privy."
 removed_by = "Allowed class: outside service; the settle decision moves into Accounts."
 
@@ -249,6 +359,7 @@ file = "payments/privy/stand-in.mjs"
 branches = 12
 lines = 31
 class = "test double"
+needs = ["io-http-server", "crypto-signatures"]
 why = "Stands in for Privy in tests."
 removed_by = "Replaced by recorded Privy answers replayed as vectors."
 
@@ -257,6 +368,7 @@ file = "payments/seller/metered.mjs"
 branches = 12
 lines = 40
 class = "node runner"
+needs = ["js-projection", "text-parsing"]
 why = "Reads the size of a request and picks the price."
 removed_by = "Accounts.Meter reading the size from the request bytes."
 
@@ -273,6 +385,7 @@ file = "payments/seller/seller.mjs"
 branches = 114
 lines = 263
 class = "node runner"
+needs = ["js-projection", "io-http-server", "text-parsing", "crypto-signatures"]
 why = "Parses x402 headers and keeps voucher and session state."
 removed_by = "Accounts.Session answering the whole voucher step, state in and state out."
 
@@ -289,6 +402,7 @@ file = "payments/site/dashboard.html"
 branches = 3
 lines = 25
 class = "browser page"
+needs = ["browser-dom"]
 why = "Embeds the wallet frame."
 removed_by = "A LexLean view."
 
@@ -297,6 +411,7 @@ file = "payments/site/hub.mjs"
 branches = 15
 lines = 50
 class = "browser page"
+needs = ["js-projection", "browser-dom", "browser-messaging"]
 why = "Drives the local hub page."
 removed_by = "A LexLean view and plan."
 
@@ -305,6 +420,7 @@ file = "payments/site/index.html"
 branches = 0
 lines = 49
 class = "browser page"
+needs = ["browser-dom"]
 why = "Static page."
 removed_by = "A LexLean view."
 
@@ -313,6 +429,7 @@ file = "payments/site/server.mjs"
 branches = 16
 lines = 83
 class = "node runner"
+needs = ["io-http-server", "io-files"]
 why = "Serves the local hub copy."
 removed_by = "A LexLean route table the runner only executes."
 
@@ -321,6 +438,7 @@ file = "payments/stress/index.html"
 branches = 0
 lines = 7
 class = "tool"
+needs = ["browser-dom"]
 why = "Static page."
 removed_by = "Stays a tool."
 
@@ -329,6 +447,7 @@ file = "payments/stress/server.mjs"
 branches = 28
 lines = 66
 class = "tool"
+needs = ["io-http-server", "io-files"]
 why = "Serves the stress page."
 removed_by = "Stays a tool."
 
@@ -337,6 +456,7 @@ file = "payments/stress/stress.mjs"
 branches = 33
 lines = 126
 class = "tool"
+needs = ["js-projection", "io-http-client", "io-clock"]
 why = "Drives load against the wallet."
 removed_by = "Stays a tool; its pass rule moves into a LexLean check."
 
@@ -345,6 +465,7 @@ file = "payments/stripe/connect.mjs"
 branches = 38
 lines = 116
 class = "outside service"
+needs = ["io-http-client"]
 why = "Calls Stripe Connect."
 removed_by = "Allowed class: outside service; the payout decision moves into Accounts.Card."
 
@@ -361,6 +482,7 @@ file = "payments/stripe/onramp.mjs"
 branches = 23
 lines = 50
 class = "outside service"
+needs = ["io-http-client"]
 why = "Calls Stripe's onramp."
 removed_by = "Allowed class: outside service."
 
@@ -377,6 +499,7 @@ file = "payments/stripe/stand-in.mjs"
 branches = 29
 lines = 55
 class = "test double"
+needs = ["io-http-server"]
 why = "Stands in for Stripe in tests."
 removed_by = "Replaced by recorded Stripe answers replayed as vectors."
 
@@ -385,6 +508,7 @@ file = "payments/wallet/terms.mjs"
 branches = 68
 lines = 84
 class = "accounts frame"
+needs = ["js-projection", "crypto-signatures", "io-storage"]
 why = "Builds the terms check line and verifies terms signatures."
 removed_by = "The Terms concern in hub/app and a LexLean signature-check primitive (afflom/stitch)."
 
@@ -401,6 +525,7 @@ file = "payments/wallet/wallet.html"
 branches = 7
 lines = 61
 class = "accounts frame"
+needs = ["browser-dom"]
 why = "Wires the frame's buttons."
 removed_by = "A LexLean view rendering the frame."
 
@@ -409,13 +534,15 @@ file = "payments/wallet/wallet.mjs"
 branches = 217
 lines = 481
 class = "accounts frame"
+needs = ["js-projection", "browser-dom", "browser-messaging", "io-storage", "io-http-client", "crypto-signatures"]
 why = "Routes messages, checks offers, keeps lanes and the local balance, words the sheets."
 removed_by = "Accounts answering each frame message with a plan the frame only executes; sheet text from a LexLean view."
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 30
-lines = 98
+branches = 36
+lines = 110
 class = "ci"
+needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
-removed_by = "Stays: a gate reads host code, so it is host code."
+removed_by = "The gate's rules (what counts as a branch, the totals, the κ check) stated as a LexLean model the checker is generated from."
