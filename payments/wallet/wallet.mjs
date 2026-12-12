@@ -12,7 +12,7 @@ import { question, voucherQuestion, fundingQuestion, platformFee, RAIL, ask } fr
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
 // Pages allowed to ask. A message from any other origin is ignored, so no other site can spend from here.
-const PARENTS = ['http://localhost:8805', 'https://holohub.io'];
+const PARENTS = ['http://localhost:8805', 'http://127.0.0.1:8790', 'https://holohub.io'];
 const parentOrigin = PARENTS.find(o => document.referrer.startsWith(o)) ?? null;
 const started = performance.now();
 // Two views of one wallet. 'dashboard': everything (balance, add funds, limits, activity), embedded by the Dashboard.
@@ -62,7 +62,7 @@ const refresh = async () => {
   balance = BigInt((await (await fetch(`/chain/usdc/${wallet.address}`)).json()).balance);
   $('balance').textContent = $('balance2').textContent = `${usdc(balance)} USDC`;
   $('spent').textContent = `${usdc(spentToday().total)} USDC`;
-  tell({ type: 'hologram.wallet/1', balance: String(balance), spentToday: String(spentToday().total) });
+  tell(walletAnswer());
 };
 const showActivity = async () => {
   const list = (await get('receipts')) ?? [];
@@ -77,6 +77,7 @@ if (view === 'dashboard') {
   const rail = new URLSearchParams(location.search).get('with');
   if (rail === 'crypto') $('cryptoBox').hidden = false;
   if (rail === 'card') $('card').click();
+  if (new URLSearchParams(location.search).get('edit') === 'limits') { $('perPayment').scrollIntoView(); $('perPayment').focus(); }
 }
 $('add').onclick = () => { $('sheet').hidden = !$('sheet').hidden; resize(); };
 $('close').onclick = () => { $('sheet').hidden = true; resize(); };
@@ -112,6 +113,13 @@ $('card').onclick = async () => {
 const getJson = async (base, path) => (await fetch(base + path)).json();
 const getObject = async (base, k) => { const bytes = new Uint8Array(await (await fetch(`${base}/objects/${k}`)).arrayBuffer()); if (kappaOf(bytes) !== k) throw new Error('object does not match its κ'); return JSON.parse(new TextDecoder().decode(bytes)); };
 // Funds live in the Dashboard; the page that embeds this frame is told to open it there.
+// The Dashboard's envelope: whole micro-USD (USDC base units) as numbers, times in unix seconds.
+function walletAnswer(id) { return { type: 'hologram.wallet/1', id, wallet: { balance: Number(balance), spentToday: spentToday().total,
+  limits: { per_payment: Math.round(limits.perPayment * 1e6), per_day: Math.round(limits.perDay * 1e6), ask_above: Math.round(limits.askAbove * 1e6) } } }; }
+// verified: the provider's Prism ID signature over this receipt, naming this request and the κ of the reply, checked in
+// this frame when it arrived. A platform fee has a transaction but no provider receipt, so it is never "verified".
+function receiptOut({ kappa, name, amount, paidBy, transaction, at, valid }) { return { receipt: paidBy === 'fee' ? null : kappa, provider: name, amount, paidBy,
+  ref: transaction, at: Math.floor(at / 1000), verified: paidBy !== 'fee' && Boolean(valid) }; }
 const openFunds = () => { tell({ type: 'hologram.open/1', sheet: 'funds' }); if (view === 'dashboard') { $('sheet').hidden = false; resize(); } };
 const confirmWith = text => new Promise(done => {
   $('askText').innerHTML = text; $('askSheet').hidden = false; resize();
@@ -289,7 +297,7 @@ async function payask({ url, body = '', max }) {
       name: depositRequired.resource?.description ?? name, fee }),
     payFee(deposit.offer.price, fee)]);
   if (!opened.ok) return done(opened);
-  if (feePaid.ok) await record({ kappa: feePaid.transaction, name: 'Platform fee (5%)', amount: fee, paidBy: 'fee', transaction: feePaid.transaction, valid: true, spend: { amount: fee, seller: 'holohub' } });
+  if (feePaid.ok) await record({ kappa: null, name: 'Platform fee (5%)', amount: fee, paidBy: 'fee', transaction: feePaid.transaction, valid: true, spend: { amount: fee, seller: 'holohub' } });
   const open = { id: new TextDecoder().decode(opened.replyBytes), terms: offeredSession.terms, url, seller: offer.seller, name, deposit: deposit.offer.price, unit: offer.price, cumulative: 0 };
   sessions.set(open.terms, open); keepSessions();
   const a = await payByVoucher({ url, base, bodyBytes, seller: offer.seller, open, mark, name });
@@ -302,11 +310,10 @@ addEventListener('message', async e => {
   if (m.type === 'hologram.payask/1') {
     let answer; try { answer = await payask(m); } catch (err) { answer = { ok: false, why: String(err?.message ?? err) }; }
     tell({ type: 'hologram.payanswer/1', id: m.id, ...answer });
-  } else if (m.type === 'hologram.wallet/1') refresh();
-  else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
+  } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
+  else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
   else if (m.type === 'hologram.open/1') { $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize(); }
-  else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', receipts: ((await get('receipts')) ?? []).map(({ kappa, name, amount, paidBy, transaction, at }) => ({ kappa, name, amount, paidBy, transaction, at })) });
 });
 tell({ type: 'hologram.ready/1', readyMs, firstVisit, address: wallet.address });
 resize();
