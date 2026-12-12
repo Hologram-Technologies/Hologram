@@ -35,7 +35,7 @@ theorem{
   parameters: [sponsor : Nat, wallet : Nat],
   statement: ((breaks_a_sponsored_reply_never_reaches_the_wallet sponsor wallet) = false),
   proof: linear_arithmetic{definitions: [Accounts.Sponsor::sponsorGrant, breaks_a_sponsored_reply_never_reaches_the_wallet, route, routeSponsored]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{name: field, parameters: [s : Bytes, at : Nat, n : Nat], result: Bytes, body: (match (prim slice s at n : (Option Bytes)) | Option.none => 0x | Option.some b => b)}

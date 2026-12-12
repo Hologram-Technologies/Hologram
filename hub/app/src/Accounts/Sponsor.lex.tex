@@ -105,7 +105,7 @@ theorem{
   parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
   statement: ((breaks_a_child_key_never_holds_more_than_the_visitor_has_left cap life visitorSpent perVisitor maxCap maxLife) = false),
   proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_child_key_never_holds_more_than_the_visitor_has_left, keyAnswer, keyIssue, keyRefuse]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -120,7 +120,7 @@ theorem{
   parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
   statement: ((breaks_a_child_key_never_passes_the_largest_key cap life visitorSpent perVisitor maxCap maxLife) = false),
   proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_child_key_never_passes_the_largest_key, keyAnswer, keyIssue, keyRefuse]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -135,7 +135,7 @@ theorem{
   parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
   statement: ((breaks_a_child_key_never_outlives_the_longest_life cap life visitorSpent perVisitor maxCap maxLife) = false),
   proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_child_key_never_outlives_the_longest_life, keyAnswer, keyIssue, keyRefuse]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -150,7 +150,7 @@ theorem{
   parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
   statement: ((breaks_a_spent_allowance_issues_no_key cap life visitorSpent perVisitor maxCap maxLife) = false),
   proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_spent_allowance_issues_no_key, keyAnswer, keyIssue, keyRefuse]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}
 \end{lexlean}
