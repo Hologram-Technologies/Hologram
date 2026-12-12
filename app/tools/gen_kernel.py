@@ -730,6 +730,14 @@ def kernel_module():
         [("(code =? %d)" % i, hx(bytes([i]))) for i in range(1, len(site_spec.DISPOSITIONS))], "0x00")))
     k.append(defn("encodeClaim", "code : Nat", "Bytes", chain(
         [("(code =? %d)" % i, hx(bytes([i]))) for i in (1, 2, 3)], "0x00")))
+    # The claim's request: opcode 10 and four small fields, judged by the claim module. Its own definition keeps the
+    # dispatch's nesting within what the linker reads.
+    k.append(defn("claimShaped", "value : Bytes", "Bool",
+                  "(((Foundation.Bytes::byteLength value) =? 5) && (((byteNat value 0) =? 10) && "
+                  "(((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3))))))"))
+    k.append(defn("claimAnswer", "value : Bytes", "Bytes",
+                  "(encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest "
+                  "{signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)})))"))
     k.append(defn("encodeVerdict", "code : Nat", "Bytes", chain(
         [("(code =? %d)" % i, hx(bytes([i]))) for i in (1, 2, 3)], "0x00")))
     # A source and an ETag are named only when the file is delivered, so every
@@ -755,11 +763,7 @@ def kernel_module():
                   "(encodeRoute (route (byteNat value 1) (byteNat value 2) (byteNat value 3))) "
                   "else (if (((Foundation.Bytes::byteLength value) =? 149) && ((byteNat value 0) =? 9)) then "
                   "(encodeIdentity (identityDecision (observePull value))) "
-                  # `&&` takes two operands, so the claim's six conditions are nested in pairs.
-                  "else (if (((Foundation.Bytes::byteLength value) =? 5) && (((byteNat value 0) =? 10) && "
-                  "(((byteNat value 1) <? 2) && (((byteNat value 2) <? 2) && (((byteNat value 3) <? 3) && ((byteNat value 4) <? 3)))))) then "
-                  "(encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest "
-                  "{signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)}))) "
+                  "else (if (claimShaped value) then (claimAnswer value) "
                   "else 0x000400))))))))))"
                   % (" ".join("(byteNat value %d)" % i for i in range(1, 11)),
                      " ".join("(byteNat value %d)" % i for i in range(1, 12))), AX))
