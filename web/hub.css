@@ -575,7 +575,7 @@ kbd {
    Spaces pages keep; the margin above is for the panels that open with no row (404, signing in). */
 .lead ~ .browse { margin-top: 0; }
 
-.filters { padding: var(--space-4) var(--space-4) var(--space-12); position: sticky; top: calc(var(--space-16) + var(--space-12)); max-height: calc(100vh - var(--space-16) - var(--space-16)); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--hh-fill) transparent; }
+.filters { padding: var(--space-4) var(--space-4) var(--space-12); position: sticky; top: calc(var(--space-16) + var(--space-6)); max-height: calc(100vh - var(--space-16) - var(--space-16)); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--hh-fill) transparent; }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-bottom: var(--space-4); border-bottom: 1px solid var(--hh-line); }
 .tab {
   display: flex; align-items: center; justify-content: center; gap: var(--space-1);
@@ -978,7 +978,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 /* ---- docs and buckets: a reading column, with its contents beside it on a wide screen */
 .doc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
 @media (min-width: 1024px) { .doc-grid:has(.toc) { grid-template-columns: 15rem minmax(0, 1fr); } }
-.toc { position: sticky; top: calc(var(--space-16) + var(--space-12)); display: grid; gap: var(--space-1); padding: var(--space-3); }
+.toc { position: sticky; top: calc(var(--space-16) + var(--space-6)); display: grid; gap: var(--space-1); padding: var(--space-3); }
 .toc a { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--hh-text-dim); transition: color var(--hh-ease), background var(--hh-ease); }
 .toc a:hover { color: var(--hh-text); background: var(--hh-fill); }
 @media (max-width: 1023px) { .toc { position: static; display: flex; flex-wrap: wrap; } }
