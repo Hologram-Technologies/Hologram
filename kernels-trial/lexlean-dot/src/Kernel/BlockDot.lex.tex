@@ -1,0 +1,130 @@
+\begin{lexlean}{Kernel.BlockDot}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.F16}
+\importmodule{Number.F32}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: signedByte,
+  parameters: [b : Nat],
+  result: Int,
+  body: (if (b <? 128) then (Number.Scaled::signed false b) else (Number.Scaled::signed true (prim subtract 256 b : Nat))),
+  executable: true
+}
+
+definition{
+  name: weightAt,
+  parameters: [w : Bytes, at : Nat],
+  result: Int,
+  body: (signedByte (Number.Scaled::byteAt w at)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: scaleAt,
+  parameters: [w : Bytes, at : Nat],
+  result: Int,
+  body: (Number.F16::fixedOf (Number.F16::bitsOf (Number.Scaled::byteAt w at) (Number.Scaled::byteAt w (at + 1))) 24),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: blockSum,
+  parameters: [w : Bytes, at : Nat, x : (List Int), left : Nat],
+  result: Int,
+  body: (match left
+    | Nat.zero => (0 : Int)
+    | Nat.succ k => (match x
+      | List.nil => (0 : Int)
+      | List.cons v rest => (Number.Scaled::plus (prim multiply (weightAt w at) v : Int) (blockSum w (at + 1) rest k)))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: dropped,
+  parameters: [n : Nat, x : (List Int)],
+  result: (List Int),
+  body: (match n
+    | Nat.zero => x
+    | Nat.succ k => (match x
+      | List.nil => (nil Int)
+      | List.cons v rest => (dropped k rest))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
+  name: rowDot,
+  parameters: [w : Bytes, at : Nat, x : (List Int), blocks : Nat],
+  result: Int,
+  body: (match blocks
+    | Nat.zero => (0 : Int)
+    | Nat.succ k => (Number.Scaled::plus (prim multiply (scaleAt w at) (blockSum w (at + 2) x 32) : Int) (rowDot w (at + 34) (dropped 32 x) k))),
+  recursive_argument: blocks,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowBytes,
+  parameters: [cols : Nat],
+  result: Nat,
+  body: (prim multiply (prim quotient cols 32 0 : Nat) 34 : Nat),
+  executable: true
+}
+
+definition{
+  name: rows,
+  parameters: [w : Bytes, cols : Nat, x : (List Int), start : Nat, left : Nat],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (cons (prim quotient (rowDot w start x (prim quotient cols 32 0 : Nat)) (16777216 : Int) (0 : Int) : Int) (rows w cols x (start + (rowBytes cols)) k))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: blockValues,
+  parameters: [w : Bytes, scale : Int, at : Nat, left : Nat, after : (List Int)],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => after
+    | Nat.succ k => (cons (prim quotient (prim multiply scale (weightAt w at) : Int) (256 : Int) (0 : Int) : Int) (blockValues w scale (at + 1) k after))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowValues,
+  parameters: [w : Bytes, at : Nat, blocks : Nat],
+  result: (List Int),
+  body: (match blocks
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (blockValues w (scaleAt w at) (at + 2) 32 (rowValues w (at + 34) k))),
+  recursive_argument: blocks,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: floatsAt,
+  parameters: [w : Bytes, at : Nat, n : Nat],
+  result: (List Int),
+  body: (match n
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (cons (Number.F32::fixedAt w at 16) (floatsAt w (at + 1) k))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -75,6 +75,15 @@ jobs:
           # The bench is appended to the crate itself (Bytes::lit would also build the input from outside).
           cat "$GITHUB_WORKSPACE/kernels-trial/tools/dot_bytes_bench.rs" >> src/lib.rs
           cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |dot_bytes|panicked|test result" | head -30
+      - name: LexLean's int8 dot against hologram-compute's integer-only kernel (agreement, then speed)
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          out=$(find .lexlean -type d -name uor_dot_bytes | head -1); cp -r "$out" "$RUNNER_TEMP/uor_dot_compute"; cd "$RUNNER_TEMP/uor_dot_compute"
+          # hologram-compute at the commit that merged its integer-only entry (PR 245).
+          cargo +1.97.1 add hologram-compute --git https://github.com/Hologram-Technologies/hologram-compute --rev f6470306c0b00c135a251489877db65bc2243072 --no-default-features --features std,cpu 2>&1 | tail -4
+          cat "$GITHUB_WORKSPACE/kernels-trial/tools/dot_compute_test.rs" >> src/lib.rs
+          cargo +1.97.1 test --release -- --nocapture 2>&1 | grep -E "^error|^ *--> |dot compute|panicked|left|right|test result" | head -30
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -83,7 +92,11 @@ jobs:
       - name: LexLean's generated weight decoders, matrix-vector product, containers block header and RMSNorm against plain Rust
         working-directory: kernels-trial/lexlean-dot
         run: |
-          for pair in uor_bf16:bf16_test uor_f16:f16_test uor_f32:f32_test uor_f8e4m3:f8e4m3_test uor_matvec_bf16:matvec_test uor_block_head:block_head_test uor_rms_norm:rms_norm_test; do
+          # One vector file for the block format: the LexLean model's theorems, its generated Rust and the JavaScript.
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/block_vectors.mjs" > "$RUNNER_TEMP/block-vectors.txt"
+          export BLOCK_VECTORS="$RUNNER_TEMP/block-vectors.txt"
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/block_vectors_js.mjs"
+          for pair in uor_bf16:bf16_test uor_f16:f16_test uor_f32:f32_test uor_f8e4m3:f8e4m3_test uor_matvec_bf16:matvec_test uor_block_head:block_head_test uor_rms_norm:rms_norm_test uor_block:block_test uor_block_chain:block_chain_test uor_silu:silu_test uor_softmax:softmax_test uor_attend:attend_test uor_layer:layer_test uor_rope:rope_test; do
             crate=${pair%%:*}; t=${pair##*:}
             out=$(find .lexlean -type d -name "$crate" | head -1); echo "== $crate ($out)"
             cp -r "$out" "$RUNNER_TEMP/$crate"
@@ -96,9 +109,19 @@ jobs:
               cd "$RUNNER_TEMP/$crate"
               grep -n "pub fn run" -A2 src/lib.rs | head -4
               cat "$GITHUB_WORKSPACE/kernels-trial/tools/$t.rs" >> src/lib.rs
-              cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|block head|rms norm|panicked|left|right|test result" | head -30
+              cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|block head|block:|block chain|rms norm|silu:|softmax:|attend:|layer:|rope:|panicked|left|right|test result" | head -30
             )
           done
+      - name: Set the forward-pass crates aside for the real-model job
+        working-directory: kernels-trial/lexlean-dot
+        run: |
+          mkdir -p "$RUNNER_TEMP/forward"
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
       - uses: actions/upload-artifact@v4
         with:
           name: uor-dot-i8-rust
@@ -186,7 +209,7 @@ jobs:
           start=$(date +%s)
           uorust mir . --out "$RUNNER_TEMP/mir" 2>&1 | tail -5
           uorust prove . --out "$RUNNER_TEMP/lift-mir" --name r4-kernels --last-modified 2026-12-11T00:00:00Z \
-            --mir "$RUNNER_TEMP/mir" --verdicts "$RUNNER_TEMP/verdicts.toml" --scratch "$RUNNER_TEMP/scratch" --json 2>&1 | tee "$RUNNER_TEMP/prove.log" | tail -60
+            --mir "$RUNNER_TEMP/mir" --verdicts "$RUNNER_TEMP/verdicts.toml" --scratch "$RUNNER_TEMP/scratch" 2>&1 | tee "$RUNNER_TEMP/prove.log" | tail -60
           echo "prove seconds: $(( $(date +%s) - start ))"
           echo "== verdicts"; cat "$RUNNER_TEMP/verdicts.toml" 2>/dev/null | head -80
           f=$(find "$RUNNER_TEMP/lift-mir" -name frontier.toml | head -1)
@@ -205,6 +228,83 @@ jobs:
             ${{ runner.temp }}/lift-mir
             ${{ runner.temp }}/verdicts.toml
             ${{ runner.temp }}/prove.log
+
+  lift-engine:
+    # A measurement, not a gate: how much of the engine's hand-written Rust does UORust lift into LexLean today?
+    # UORust's main (882 commits past v0.4.0, which lifted neither dot kernel) is built from source at a pinned
+    # commit and pointed at the two kernels, R4's runtime, the tokenizer and our wrapper. Read the [lift] counts.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      R4_COMMIT: fee82f8a21c344ca4a2acf71e99a4ab606e4aa04
+      UORUST_COMMIT: ce49d41ff6e738f0e25a67dd01415999b121a1a3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust 1.97.1
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.1
+      - name: UORust from source at the pinned commit
+        run: |
+          cargo install --locked --git https://github.com/UOR-Foundation/UORust --rev "$UORUST_COMMIT" uorust 2>&1 | tail -3
+          uorust --version
+          uorust --help | head -40
+          for c in project prove embed; do echo "== uorust $c --help"; uorust $c --help 2>&1 | grep -E "^ +--|^Usage|^ +<" || true; done
+      - name: R4's runtime at the pinned commit (only crates/wasm)
+        run: |
+          git init -q kernels-trial/.r4 && cd kernels-trial/.r4
+          git remote add origin https://github.com/Casey-allard/lexlean-r4.git
+          git sparse-checkout set crates/wasm
+          git fetch -q --depth 1 --filter=blob:none origin "$R4_COMMIT"
+          git checkout -q FETCH_HEAD
+          wc -l crates/wasm/src/*.rs | tail -30
+          # The runtime is read inside R4's whole workspace: its manifest inherits fields a copy on its own lacks.
+          git clone -q --depth 1 https://github.com/Casey-allard/lexlean-r4.git "$GITHUB_WORKSPACE/kernels-trial/r4-runtime"
+          cd "$GITHUB_WORKSPACE/kernels-trial/r4-runtime" && git fetch -q --depth 1 origin "$R4_COMMIT" && git checkout -q FETCH_HEAD && ls
+      - name: Lift each crate and report what lifted
+        working-directory: kernels-trial
+        run: |
+          set +e
+          for ws in r4-kernels r4-runtime r4-tokenizer r4-engine; do
+            name=$(basename "$ws")
+            echo "=================== $name ($ws)"
+            ( cd "$ws" && { [ -f Cargo.lock ] || cargo generate-lockfile; } && cargo fetch ) 2>&1 | tail -2
+            start=$(date +%s)
+            uorust project "$ws" --out "$RUNNER_TEMP/lift-$name" --name "$name" --last-modified 2026-12-11T00:00:00Z 2>&1 | tail -8
+            echo "project exit $? in $(( $(date +%s) - start )) s"
+            f=$(find "$RUNNER_TEMP/lift-$name" -name frontier.toml | head -1)
+            if [ -n "$f" ]; then
+              echo "== [lift] counts and the constructs that stop the most functions"
+              sed -n '/^\[lift\]/,/^\[\[refusal\]\]/p' "$f" | head -90
+              echo "== lifted rows: $(grep -c '^\[\[lifted\]\]' "$f")  residue rows: $(grep -c '^\[\[residue\]\]' "$f")  effect rows: $(grep -c '^\[\[effect\]\]' "$f")  foreign rows: $(grep -c '^\[\[foreign\]\]' "$f")"
+              echo "== first lifted functions"; grep -A3 '^\[\[lifted\]\]' "$f" | grep '^function' | head -40
+              echo "== rows naming the runtime file: lifted $(grep -B6 'holo_geometric_runtime' "$f" | grep -c '^\[\[lifted\]\]')  residue $(grep -B6 'holo_geometric_runtime' "$f" | grep -c '^\[\[residue\]\]')"
+            else
+              echo "no frontier.toml was written"
+            fi
+            echo "== LexLean files written: $(find "$RUNNER_TEMP/lift-$name" -name '*.lex.tex' | wc -l)"
+          done
+          exit 0
+      - name: The MIR path, which is where UORust handles wrapping arithmetic (kernels and runtime)
+        working-directory: kernels-trial
+        run: |
+          set +e
+          for ws in r4-kernels r4-runtime; do
+            echo "=================== MIR path: $ws"
+            uorust mir "$ws" --out "$RUNNER_TEMP/mir-$ws" 2>&1 | tail -3
+            echo "mir exit $?; dump files: $(find "$RUNNER_TEMP/mir-$ws" -type f | wc -l)"
+            uorust project "$ws" --out "$RUNNER_TEMP/liftmir-$ws" --name "$ws" --last-modified 2026-12-11T00:00:00Z --mir "$RUNNER_TEMP/mir-$ws" 2>&1 | tail -6
+            echo "project --mir exit $?"
+            f=$(find "$RUNNER_TEMP/liftmir-$ws" -name frontier.toml | head -1)
+            [ -n "$f" ] && sed -n '/^\[lift\]/,/^\[\[refusal\]\]/p' "$f" | head -70
+          done
+          exit 0
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-lift
+          path: ${{ runner.temp }}/lift-*
 
   engine:
     # R4's integer runtime behind our C ABI, built for wasm32 with SIMD128, cut down to our exports,
@@ -332,6 +432,270 @@ jobs:
         run: |
           w="$RUNNER_TEMP/wasm"; find "$w" -name '*.wasm' -exec ls -l {} \;
           node tiny-e2e.mjs "$w"
+      - name: The tokenizer and chat template against the original JavaScript's answers (a measurement)
+        working-directory: kernels-trial/drop-in
+        run: node tokenizer-vectors.mjs "$RUNNER_TEMP/wasm"
+
+  native-e2e:
+    # A measurement, not a gate: the forward pass written wholly in LexLean (Model.Forward), as the Rust LexLean
+    # generates from it, on Qwen3-0.6B's real weight bytes fetched through holohub.io, next to the float model in
+    # PyTorch: the hidden state after the embedding, after one layer, and the next token after all layers.
+    needs: dot-i4
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+      - name: The model's two files through holohub.io
+        run: |
+          mkdir -p "$RUNNER_TEMP/qwen" && cd "$RUNNER_TEMP/qwen"
+          for f in config.json tokenizer.json tokenizer_config.json model.safetensors; do curl -fsSL --retry 5 -C - -o "$f" "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/$f"; done
+          ls -l
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Where each tensor starts, and the float model's answers
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers
+          python kernels-trial/tools/qwen_layout.py "$RUNNER_TEMP/qwen" "$RUNNER_TEMP/qwen" 785,6722,315,9625,374 2>&1 | grep -E "^layout|^float model|Error|error" | head -12
+          cat "$RUNNER_TEMP/qwen/layout.txt" | head -5
+      - name: LexLean's generated forward pass on the real weights
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/qwen/model.safetensors
+          QWEN_LAYOUT: ${{ runner.temp }}/qwen/layout.txt
+          QWEN_EXPECT: ${{ runner.temp }}/qwen/expect.txt
+        run: |
+          set +e
+          t="$GITHUB_WORKSPACE/kernels-trial/tools"
+          cd "$RUNNER_TEMP/forward/uor_last_hidden" && cat "$t/forward_test.rs" "$t/forward_hidden.rs" >> src/lib.rs
+          cd "$RUNNER_TEMP/forward/uor_next_token" && cat "$t/forward_test.rs" "$t/forward_next.rs" >> src/lib.rs
+          cd "$RUNNER_TEMP/forward/uor_last_hidden"
+          cd "$RUNNER_TEMP/forward/uor_generate" && cat "$t/forward_test.rs" "$t/forward_generate.rs" >> src/lib.rs
+          cd "$RUNNER_TEMP/forward/uor_last_hidden"
+          for n in 0 1; do QWEN_LAYERS=$n cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | head -12; done
+          # The unpatched generate ran once on 39aed763 (6 of 6 tokens equal, 628 s); it is not repeated on every push.
+          # The same generated crates with their one product function answered by the exact fast product
+          # (kernels-trial/bridge, written by the inference-router session): same integers expected, and the time.
+          b="$GITHUB_WORKSPACE/kernels-trial/bridge"
+          for crate in uor_last_hidden uor_generate; do
+            cp -r "$RUNNER_TEMP/forward/$crate" "$RUNNER_TEMP/forward/${crate}_fast"
+            python3 "$b/patch.py" "$RUNNER_TEMP/forward/${crate}_fast" "$b/exact.rs" 2>&1 | tail -3
+          done
+          cd "$RUNNER_TEMP/forward/uor_last_hidden_fast"
+          QWEN_LAYERS=1 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -14
+          cd "$RUNNER_TEMP/forward/uor_generate_fast"
+          QWEN_COUNT=6 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -14
+          cd "$RUNNER_TEMP/forward/uor_choose" && cat "$t/forward_test.rs" "$t/forward_choice.rs" >> src/lib.rs
+          cp -r "$RUNNER_TEMP/forward/uor_choose" "$RUNNER_TEMP/forward/uor_choose_fast"
+          python3 "$b/patch.py" "$RUNNER_TEMP/forward/uor_choose_fast" "$b/exact.rs" 2>&1 | tail -3
+          cd "$RUNNER_TEMP/forward/uor_choose_fast"
+          QWEN_CHOICE="$RUNNER_TEMP/qwen/choice.txt" cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -16
+          # The same patched crate with the product taken from hologram-compute's exact wide kernel (its PR 246, merged as ce754f7a).
+          cp -r "$RUNNER_TEMP/forward/uor_generate_fast" "$RUNNER_TEMP/forward/uor_generate_compute"
+          cd "$RUNNER_TEMP/forward/uor_generate_compute" && rm -rf target
+          sed -i 's/exact::product(/wide::product(/' src/lib.rs && cat "$b/compute.rs" >> src/lib.rs
+          rustup toolchain install 1.97.1 --profile minimal > /dev/null 2>&1
+          cargo +1.97.1 add hologram-compute --git https://github.com/Hologram-Technologies/hologram-compute --rev ce754f7af3eff13e2e7a6f6636fe88d272aa3048 --no-default-features --features std,cpu 2>&1 | tail -2
+          QWEN_COUNT=24 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 24 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
+          QWEN_COUNT=64 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 64 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
+          cd "$RUNNER_TEMP/forward/uor_generate_fast"
+          QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|forward|bridge time|panicked|overflow" | sed 's/^forward/patched forward, 24 tokens/' | head -6
+          exit 0
+
+  q8-e2e:
+    # A measurement, not a gate: the 8-bit model (Quant.Cached, the arithmetic of llama.cpp's Q8_0 blocks written
+    # in LexLean and exact in integers) on Qwen3-0.6B's 8-bit file fetched through holohub.io, next to llama.cpp's
+    # float engine on the same file and the same machine: the same tokens, and tokens a second.
+    needs: dot-i4
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+      - name: The 8-bit file and the tokenizer through holohub.io
+        run: |
+          mkdir -p "$RUNNER_TEMP/q8" && cd "$RUNNER_TEMP/q8"
+          curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          curl -fsSL --retry 5 -o tokenizer.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/tokenizer.json"
+          ls -l; nproc; grep -m1 "model name" /proc/cpuinfo
+          python3 "$GITHUB_WORKSPACE/kernels-trial/tools/gguf_layout.py" qwen.gguf layout.txt 785,6722,315,9625,374
+      - name: llama.cpp's float engine on the same file
+        run: |
+          set +e
+          git clone --quiet https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          cd "$RUNNER_TEMP/llama" && git checkout --quiet 9a080f44b503c64f66c84a6274b9d9ee5d5b09d5
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=ON -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_CURL=OFF > /dev/null 2>&1
+          cmake --build build --config Release --target llama-simple --parallel 2>&1 | tail -1
+          cd "$RUNNER_TEMP/q8"
+          for n in 24 64; do
+            "$RUNNER_TEMP/llama/build/bin/llama-simple" -m qwen.gguf -n $n -ngl 0 "The capital of France is" > "float$n.out" 2> "float$n.err"
+            echo "llama.cpp, $n tokens: $(tr '\n' ' ' < float$n.out | cut -c1-400)"
+            grep -E "eval time|decoded|speed|t/s|n_threads" "float$n.err" | head -6
+          done
+          pip install --quiet tokenizers
+          python3 - <<'PY'
+          from tokenizers import Tokenizer
+          t = Tokenizer.from_file("tokenizer.json")
+          text = open("float64.out", encoding="utf-8", errors="replace").read().strip("\n")
+          at = text.find("The capital of France is")
+          ids = t.encode(text[at:], add_special_tokens=False).ids
+          print("llama.cpp's text as token ids:", ids[:5], "then", ids[5:])
+          open("expect.txt", "w").write(" ".join(map(str, ids[5:])) + "\n")
+          PY
+      - name: The 8-bit model in LexLean on the same file
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+          QWEN_LAYOUT: ${{ runner.temp }}/q8/layout.txt
+          QWEN_EXPECT: ${{ runner.temp }}/q8/expect.txt
+        run: |
+          set +e
+          t="$GITHUB_WORKSPACE/kernels-trial/tools"; b="$GITHUB_WORKSPACE/kernels-trial/bridge"
+          cd "$RUNNER_TEMP/forward/uor_generate_q8" && cat "$t/forward_test.rs" "$t/forward_generate.rs" >> src/lib.rs
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          python3 "$b/patch_q8.py" "$RUNNER_TEMP/forward/uor_generate_q8_fast" 2>&1 | tail -3
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          cargo test --release q8_test -- --nocapture 2>&1 | grep -E "^error|^ +--> |q8 bridge:|panicked|mine|theirs|test result" | cut -c1-400 | head -12
+          for n in 24 64; do
+            QWEN_COUNT=$n cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|q8 bridge time|panicked|overflow" | sed "s/^forward/8-bit forward, $n tokens/" | cut -c1-900 | head -8
+          done
+          python3 - <<'PY'
+          import os
+          from tokenizers import Tokenizer
+          t = Tokenizer.from_file(os.path.join(os.environ["RUNNER_TEMP"], "q8", "tokenizer.json"))
+          print("for reading: llama.cpp's tokens as text:", repr(t.decode([int(x) for x in open(os.environ["QWEN_EXPECT"]).read().split()])))
+          PY
+          # Where the native 8-bit run spends its time, by generated function (perf), with each function's
+          # signature so it can be matched to its LexLean definition.
+          sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1
+          sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          test_bin=$(ls -t target/release/deps/uor_generate_q8-* | grep -v '\.d$' | head -1)
+          QWEN_COUNT=24 perf record -q -F 499 -o "$RUNNER_TEMP/perf.data" -- "$test_bin" forward --nocapture > /dev/null 2>&1
+          perf report -q -i "$RUNNER_TEMP/perf.data" --no-children --sort symbol --percent-limit 1 2>/dev/null | head -30 | while read -r pct _ sym rest; do
+            f=$(echo "$sym $rest" | grep -oE '\bf[0-9]+\b' | head -1)
+            sig=""; [ -n "$f" ] && sig=$(grep -m1 -E "fn $f\(" src/lib.rs | cut -c1-200)
+            echo "profile: $pct $sym $rest | $sig"
+          done
+          # A saved state: the prompt but its last token is fed and written as bytes (State.Saved), then read back
+          # to continue; the tokens must equal generating from the whole prompt. Both crates take the fast product.
+          for c in uor_save_q8 uor_resume_q8; do
+            cd "$RUNNER_TEMP/forward/$c"
+            cat "$t/forward_test.rs" "$t/$( [ $c = uor_save_q8 ] && echo forward_save.rs || echo forward_resume.rs )" >> src/lib.rs
+            python3 "$b/patch_q8.py" . 2>&1 | tail -1
+            done
+          export QWEN_SAVE="$RUNNER_TEMP/q8/state.bin"
+          cd "$RUNNER_TEMP/forward/uor_save_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |save:|panicked|overflow" | cut -c1-400 | head -8
+          ls -l "$QWEN_SAVE"
+          cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge time|panicked|overflow" | cut -c1-600 | head -10
+          # The same patched engine built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
+          # time to the first token and per token after it, as a browser tab would see them on this processor.
+          rustup target add wasm32-wasip1 > /dev/null 2>&1
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_wasm"
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_wasm" && rm -rf target
+          python3 "$b/patch_q8.py" . 2>&1 | tail -1
+          cat "$t/wasm_bench.rs" >> src/lib.rs
+          mkdir -p src/bin && echo 'fn main() { uor_generate_q8::bench_main() }' > src/bin/bench.rs
+          RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=1073741824" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
+          ls -l target/wasm32-wasip1/release/bench.wasm
+          node --version
+          echo "--- V8 with its default stack, as a browser tab has"
+          timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+          echo "exit $?"
+          echo "--- V8 with a large stack"
+          (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14)
+          # The generated code alone, two tokens, to see the same two tokens without the fast product (slow).
+          cd "$RUNNER_TEMP/forward/uor_generate_q8"
+          QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
+          exit 0
+
+  vtensor:
+    # A measurement, not a gate: afflom/vTensor (a GGML backend modelled in LexLean, MIT or Apache-2.0) built as it
+    # stands and loaded by the llama.cpp it pins, on Qwen3-0.6B from holohub.io, next to llama.cpp's own CPU
+    # backend: does it load, does it give the same text, and how long does each take.
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Build vTensor's backend
+        run: |
+          set +e
+          git clone --quiet --depth 1 https://github.com/afflom/vTensor "$RUNNER_TEMP/vtensor"
+          cd "$RUNNER_TEMP/vtensor" && git rev-parse HEAD
+          start=$(date +%s)
+          cargo build --locked --release -p vtensor-backend 2>&1 | tail -4
+          echo "vtensor build: exit ${PIPESTATUS[0]}, $(( $(date +%s) - start )) s"
+          ls -l target/release/libvtensor_backend.so
+      - name: Build the llama.cpp it pins
+        run: |
+          set +e
+          git clone --quiet https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          cd "$RUNNER_TEMP/llama" && git checkout --quiet 9a080f44b503c64f66c84a6274b9d9ee5d5b09d5
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_BACKEND_DL=ON -DGGML_NATIVE=OFF -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_CURL=OFF > /dev/null 2>&1
+          cmake --build build --config Release --target llama-simple ggml-cpu --parallel 2>&1 | tail -2
+          ls build/bin | head -20
+      - name: Models through holohub.io
+        run: |
+          mkdir -p "$RUNNER_TEMP/gguf" && cd "$RUNNER_TEMP/gguf"
+          curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf" || echo "qwen gguf: not fetched"
+          curl -fsSL --retry 5 -C - -o stories.gguf "https://holohub.io/tensorblock/stories15M_MOE-GGUF/resolve/main/stories15M_MOE-Q8_0.gguf" || echo "stories gguf: not fetched"
+          ls -l
+      - name: The same prompt on vTensor and on llama.cpp's CPU backend
+        run: |
+          set +e
+          host="$RUNNER_TEMP/llama/build"
+          mkdir -p "$RUNNER_TEMP/only/bin" && cp "$host/bin/llama-simple" "$RUNNER_TEMP/only/bin/"
+          for m in "$RUNNER_TEMP"/gguf/*.gguf; do
+            [ -s "$m" ] || continue
+            echo "===== $(basename "$m") on llama.cpp's CPU backend"
+            cd "$host/bin"; start=$(date +%s.%N)
+            LD_LIBRARY_PATH="$host/bin" timeout 1200 ./llama-simple -m "$m" -n 8 -ngl 0 "The capital of France is" > "$RUNNER_TEMP/cpu.out" 2> "$RUNNER_TEMP/cpu.err"
+            echo "exit $?, $(echo "$(date +%s.%N) - $start" | bc) s"; cat "$RUNNER_TEMP/cpu.out"; echo; grep -i -E "load_backend|eval time|decoded|speed" "$RUNNER_TEMP/cpu.err" | head -8
+            echo "===== $(basename "$m") on vTensor alone"
+            cd "$RUNNER_TEMP/only/bin"; start=$(date +%s.%N)
+            LD_LIBRARY_PATH="$host/bin" GGML_BACKEND_PATH="$RUNNER_TEMP/vtensor/target/release/libvtensor_backend.so" timeout 2400 ./llama-simple -m "$m" -n 8 -ngl 0 "The capital of France is" > "$RUNNER_TEMP/vt.out" 2> "$RUNNER_TEMP/vt.err"
+            echo "exit $?, $(echo "$(date +%s.%N) - $start" | bc) s"; cat "$RUNNER_TEMP/vt.out"; echo; grep -i -E "load_backend|eval time|decoded|speed|error|unsupported|failed" "$RUNNER_TEMP/vt.err" | head -12
+            cmp -s "$RUNNER_TEMP/cpu.out" "$RUNNER_TEMP/vt.out" && echo "vtensor: same text as the CPU backend, byte for byte" || echo "vtensor: text differs from the CPU backend"
+          done
+          exit 0
+
+  real-e2e:
+    # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style
+    # endpoints into the integer engine, then the same prompt through the float model in PyTorch. Each step records
+    # what happened and exits 0; read the two result lines.
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/wasm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Qwen3-0.6B through holohub.io in the integer engine
+        working-directory: kernels-trial/drop-in
+        run: |
+          free -m | head -2
+          node --max-old-space-size=12000 real-e2e.mjs "$RUNNER_TEMP/wasm" "$RUNNER_TEMP/real.json" Qwen/Qwen3-0.6B 4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The same prompt through the float model
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers
+          python kernels-trial/tools/float_reference.py "$RUNNER_TEMP/real.json" 2>&1 | grep -E "float reference|Error|error" | head -20
 
   iroh:
     # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified

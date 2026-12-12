@@ -1,0 +1,87 @@
+\begin{lexlean}{Kernel.ActivationProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Activation}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: silu_example_1,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (0 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_2,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (65536 : Int)) = (47910 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_3,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (prim negate (65536 : Int) : Int)) = (prim negate (17625 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_4,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (131072 : Int)) = (115448 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_5,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (prim negate (262144 : Int) : Int)) = (prim negate (4712 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_6,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (32768 : Int)) = (20396 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_7,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (655360 : Int)) = (655340 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_example_8,
+  parameters: [],
+  statement: ((Kernel.Activation::silu (prim negate (655360 : Int) : Int)) = (prim negate (10 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sigmoid_of_zero_is_one_half,
+  parameters: [],
+  statement: ((Kernel.Activation::sigmoid (0 : Int)) = (32768 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: silu_of_a_list,
+  parameters: [],
+  statement: ((Kernel.Activation::siluEach (cons (65536 : Int) (cons (prim negate (65536 : Int) : Int) (cons (0 : Int) (nil Int))))) = (cons (47910 : Int) (cons (prim negate (17625 : Int) : Int) (cons (0 : Int) (nil Int))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -67,5 +67,181 @@ theorem{
   proof: linear_arithmetic{definitions: [Block.Wire::firstPayloadLength]},
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: the_abc_block,
+  parameters: [],
+  statement: ((Block.Wire::block (cons 97 (cons 98 (cons 99 (nil Nat)))) (nil Nat)) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 67 (cons 97 (cons 98 (cons 99 (nil Nat)))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_empty_block,
+  parameters: [],
+  statement: ((Block.Wire::block (nil Nat) (nil Nat)) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 64 (nil Nat))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_block_with_a_next_link,
+  parameters: [],
+  statement: ((Block.Wire::block (cons 120 (nil Nat)) (cons 113 (cons 133 (cons 100 (cons 137 (cons 86 (cons 161 (cons 169 (cons 140 (cons 166 (cons 226 (cons 11 (cons 175 (cons 225 (cons 62 (cons 246 (cons 115 (cons 56 (cons 128 (cons 52 (cons 124 (cons 178 (cons 43 (cons 227 (cons 31 (cons 16 (cons 126 (cons 198 (cons 98 (cons 186 (cons 26 (cons 245 (cons 83 (nil Nat)))))))))))))))))))))))))))))))))) = (cons 162 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 65 (cons 120 (cons 100 (cons 110 (cons 101 (cons 120 (cons 116 (cons 216 (cons 42 (cons 88 (cons 37 (cons 0 (cons 1 (cons 113 (cons 30 (cons 32 (cons 113 (cons 133 (cons 100 (cons 137 (cons 86 (cons 161 (cons 169 (cons 140 (cons 166 (cons 226 (cons 11 (cons 175 (cons 225 (cons 62 (cons 246 (cons 115 (cons 56 (cons 128 (cons 52 (cons 124 (cons 178 (cons 43 (cons 227 (cons 31 (cons 16 (cons 126 (cons 198 (cons 98 (cons 186 (cons 26 (cons 245 (cons 83 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_wrapped_record,
+  parameters: [],
+  statement: ((Block.Wire::wrap (cons 162 (cons 97 (cons 110 (cons 1 (cons 100 (cons 107 (cons 105 (cons 110 (cons 100 (cons 105 (cons 101 (cons 120 (cons 97 (cons 109 (cons 112 (cons 108 (cons 101 (cons 47 (cons 49 (nil Nat))))))))))))))))))))) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 83 (cons 162 (cons 97 (cons 110 (cons 1 (cons 100 (cons 107 (cons 105 (cons 110 (cons 100 (cons 105 (cons 101 (cons 120 (cons 97 (cons 109 (cons 112 (cons 108 (cons 101 (cons 47 (cons 49 (nil Nat)))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_wrapped_record_is_its_head_then_its_bytes,
+  parameters: [],
+  statement: ((Block.Wire::wrap (cons 162 (cons 97 (cons 110 (cons 1 (cons 100 (cons 107 (cons 105 (cons 110 (cons 100 (cons 105 (cons 101 (cons 120 (cons 97 (cons 109 (cons 112 (cons 108 (cons 101 (cons 47 (cons 49 (nil Nat))))))))))))))))))))) = (Block.Wire::joined (Block.Wire::blockHead 19 false) (cons 162 (cons 97 (cons 110 (cons 1 (cons 100 (cons 107 (cons 105 (cons 110 (cons 100 (cons 105 (cons 101 (cons 120 (cons 97 (cons 109 (cons 112 (cons 108 (cons 101 (cons 47 (cons 49 (nil Nat)))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_cid_bytes,
+  parameters: [],
+  statement: ((Block.Wire::cidBytes (cons 113 (cons 133 (cons 100 (cons 137 (cons 86 (cons 161 (cons 169 (cons 140 (cons 166 (cons 226 (cons 11 (cons 175 (cons 225 (cons 62 (cons 246 (cons 115 (cons 56 (cons 128 (cons 52 (cons 124 (cons 178 (cons 43 (cons 227 (cons 31 (cons 16 (cons 126 (cons 198 (cons 98 (cons 186 (cons 26 (cons 245 (cons 83 (nil Nat)))))))))))))))))))))))))))))))))) = (cons 1 (cons 113 (cons 30 (cons 32 (cons 113 (cons 133 (cons 100 (cons 137 (cons 86 (cons 161 (cons 169 (cons 140 (cons 166 (cons 226 (cons 11 (cons 175 (cons 225 (cons 62 (cons 246 (cons 115 (cons 56 (cons 128 (cons 52 (cons 124 (cons 178 (cons 43 (cons 227 (cons 31 (cons 16 (cons 126 (cons 198 (cons 98 (cons 186 (cons 26 (cons 245 (cons 83 (nil Nat)))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_head_at_length_0,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 0 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 64 (nil Nat))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_head_at_length_23,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 23 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 87 (nil Nat))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_head_at_length_24,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 24 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 88 (cons 24 (nil Nat)))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_head_at_length_256,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 256 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 89 (cons 1 (cons 0 (nil Nat))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_head_at_length_262144,
+  parameters: [],
+  statement: ((Block.Wire::blockHead 262144 false) = (cons 161 (cons 100 (cons 100 (cons 97 (cons 116 (cons 97 (cons 90 (cons 0 (cons 4 (cons 0 (cons 0 (nil Nat))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: chain_accepted_1,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 8 (cons 262144 (cons 262144 (nil Nat))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: chain_accepted_2,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 262144 (nil Nat))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: chain_accepted_3,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 0 (nil Nat))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: chain_accepted_4,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 1 (nil Nat))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_short_block_after_the_first_is_refused,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 262144 (cons 8 (nil Nat)))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_block_after_a_block_is_refused,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 8 (cons 0 (nil Nat)))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_short_second_block_is_refused,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 8 (cons 8 (cons 262144 (nil Nat))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_block_over_the_cap_is_refused,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (cons 262145 (nil Nat))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_payload_before_a_next_is_refused,
+  parameters: [],
+  statement: ((Block.Wire::blockAllowed 0 true) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_full_payload_before_a_next_is_allowed,
+  parameters: [],
+  statement: ((Block.Wire::blockAllowed 262144 true) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_chain_is_not_an_object,
+  parameters: [],
+  statement: ((Block.Wire::chainAccepted (nil Nat)) = false),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}

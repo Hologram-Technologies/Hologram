@@ -1,0 +1,73 @@
+\begin{lexlean}{State.SavedProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{State.Saved}
+\importmodule{Model.Resume}
+\importmodule{Quant.Resume}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_state_is_name_then_sizes_then_numbers_oldest_first,
+  parameters: [],
+  statement: ((State.Saved::encode (cons 0 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (cons 10 (cons 11 (cons 12 (cons 13 (cons 14 (cons 15 (cons 16 (cons 17 (cons 18 (cons 19 (cons 20 (cons 21 (cons 22 (cons 23 (cons 24 (cons 25 (cons 26 (cons 27 (cons 28 (cons 29 (cons 30 (cons 31 (nil Nat))))))))))))))))))))))))))))))))) 1 1 2 (cons (cons (cons (3 : Int) (cons (prim negate (4 : Int) : Int) (nil Int))) (cons (cons (1 : Int) (cons (2 : Int) (nil Int))) (nil (List Int)))) (cons (cons (cons (7 : Int) (cons (prim negate (8 : Int) : Int) (nil Int))) (cons (cons (5 : Int) (cons (6 : Int) (nil Int))) (nil (List Int)))) (nil (List (List Int)))))) = (cons 0 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (cons 10 (cons 11 (cons 12 (cons 13 (cons 14 (cons 15 (cons 16 (cons 17 (cons 18 (cons 19 (cons 20 (cons 21 (cons 22 (cons 23 (cons 24 (cons 25 (cons 26 (cons 27 (cons 28 (cons 29 (cons 30 (cons 31 (cons 1 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 252 (cons 255 (cons 255 (cons 255 (cons 5 (cons 0 (cons 0 (cons 0 (cons 6 (cons 0 (cons 0 (cons 0 (cons 7 (cons 0 (cons 0 (cons 0 (cons 248 (cons 255 (cons 255 (cons 255 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: minus_one_is_four_bytes_of_255,
+  parameters: [],
+  statement: ((State.Saved::intOnto (prim negate (1 : Int) : Int) (nil Nat)) = (cons 255 (cons 255 (cons 255 (cons 255 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_lowest_number_fits,
+  parameters: [],
+  statement: ((State.Saved::fits (prim negate (2147483648 : Int) : Int)) = true),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: one_past_the_highest_does_not,
+  parameters: [],
+  statement: ((State.Saved::fits (2147483648 : Int)) = false),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_number_too_large_writes_nothing,
+  parameters: [],
+  statement: ((State.Saved::encode (cons 0 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (cons 10 (cons 11 (cons 12 (cons 13 (cons 14 (cons 15 (cons 16 (cons 17 (cons 18 (cons 19 (cons 20 (cons 21 (cons 22 (cons 23 (cons 24 (cons 25 (cons 26 (cons 27 (cons 28 (cons 29 (cons 30 (cons 31 (nil Nat))))))))))))))))))))))))))))))))) 1 1 1 (cons (cons (cons (2147483648 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (0 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))) = (nil Nat)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_name_of_the_wrong_length_writes_nothing,
+  parameters: [],
+  statement: ((State.Saved::encode (cons 1 (cons 2 (cons 3 (nil Nat)))) 1 1 2 (cons (cons (cons (3 : Int) (cons (prim negate (4 : Int) : Int) (nil Int))) (cons (cons (1 : Int) (cons (2 : Int) (nil Int))) (nil (List Int)))) (cons (cons (cons (7 : Int) (cons (prim negate (8 : Int) : Int) (nil Int))) (cons (cons (5 : Int) (cons (6 : Int) (nil Int))) (nil (List Int)))) (nil (List (List Int)))))) = (nil Nat)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: four_bytes_read_back_as_minus_one,
+  parameters: [],
+  statement: ((State.Saved::i32Of 4294967295) = (prim negate (1 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_highest_number_reads_back,
+  parameters: [],
+  statement: ((State.Saved::i32Of 2147483647) = (2147483647 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

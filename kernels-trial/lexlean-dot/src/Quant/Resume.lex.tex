@@ -1,0 +1,69 @@
+\begin{lexlean}{Quant.Resume}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Scaled}
+\importmodule{State.Saved}
+\importmodule{Quant.Cached}
+\importmodule{Quant.Forward}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: layerCount,
+  parameters: [l : (List (List Nat))],
+  result: Nat,
+  body: (match l
+    | List.nil => 0
+    | List.cons x rest => ((layerCount rest) + 1)),
+  recursive_argument: l,
+  executable: true
+}
+
+definition{
+  name: stateBytes,
+  parameters: [name : (List Nat), count : Nat, dims : (List Nat), state : ((List Int) * (List (List (List Int))))],
+  result: (List Nat),
+  body: (State.Saved::encode name count (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) (second state)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: startedFrom,
+  parameters: [cache : (List (List (List Int)))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: ((nil Int), cache),
+  executable: true
+}
+
+definition{
+  name: savedAfter,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, name : (List Nat), tokens : (List Nat)],
+  result: (List Nat),
+  body: (stateBytes name (layerCount layers) dims (Quant.Cached::fed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (Quant.Cached::empty 0))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: resumedAt,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, saved : Bytes, tokens : (List Nat), count : Nat, position : Int],
+  result: (List Nat),
+  body: (Quant.Cached::produce w embed finalNorm layers dims scale spread eps count (Quant.Cached::picked w embed finalNorm dims eps (Quant.Cached::fed w embed finalNorm layers dims scale spread eps tokens position (startedFrom (State.Saved::decode saved)))) (Number.Scaled::plus position (Quant.Cached::lengthOf tokens))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: continued,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, name : (List Nat), saved : Bytes, tokens : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (if (State.Saved::accepted saved name (layerCount layers) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) then (match tokens
+    | List.nil => (nil Nat)
+    | List.cons t rest => (resumedAt w embed finalNorm layers dims scale spread eps saved tokens count (Number.Scaled::toInt (State.Saved::positionsOf saved) 64))) else (nil Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

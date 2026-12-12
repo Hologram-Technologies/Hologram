@@ -1,0 +1,170 @@
+{
+  "about": "Block vectors for the UOR Containers block format as Hologram uses it (afflom/containers, rule RES-06): a block is canonical DAG-CBOR { data, next? }, at most 262144 payload bytes, named by BLAKE3 of its bytes. Hex in, hex out, plus refusals. First made by the Storage session's JavaScript (shell/kappa-blocks.mjs, kappa-cid.mjs); the LexLean model kernels-trial/lexlean-dot/src/Block/Wire.lex.tex, its generated Rust and the JavaScript are all run against this one file.",
+  "payloadCap": 262144,
+  "objects": [
+    {
+      "name": "abc",
+      "payload": "616263",
+      "blocks": 1,
+      "first": {
+        "cid": "bafyr4idrqvsisvvbvggknyqlv7qt55tthcadi7fsfprr6ed6yzrlugxvkm",
+        "kappa": "blake3:7185648956a1a98ca6e20bafe13ef6733880347cb22be31f107ec662ba1af553",
+        "block": "a1646461746143616263"
+      }
+    },
+    {
+      "name": "empty",
+      "payload": "",
+      "blocks": 1,
+      "first": {
+        "cid": "bafyr4ig432ypgxxl6lcikywcp7a27so3pv6vvtcv2ixza665sc6tz6ey7a",
+        "kappa": "blake3:dcdeb0f35eebf2c48562c27fc1afc9db7d7d5acc55d22f907bdd90bd3cf898f8",
+        "block": "a1646461746140"
+      }
+    },
+    {
+      "name": "cap plus 3 (payload byte i is i mod 256)",
+      "payloadLength": 262147,
+      "blocks": 2,
+      "payloadLengths": [
+        3,
+        262144
+      ],
+      "firstCid": "bafyr4iaqz7xmfbksmazwdf6uyrlkgq3knrdhr52ey3ask2ouk35jasnugy",
+      "firstKappa": "blake3:10cfeec2855260336197d4c456a3436a6c4678f744c6c12569d456fa9049b436",
+      "firstBlockHead": "a2646461746143000102646e",
+      "lastCid": "bafyr4ic5lcsmmhhxeoqb6pix5k7ovdcjdb27sbuzskfjwtroxzrouqkiei"
+    }
+  ],
+  "headers": [
+    {
+      "payloadLength": 0,
+      "hasNext": false,
+      "head": "a1646461746140"
+    },
+    {
+      "payloadLength": 23,
+      "hasNext": false,
+      "head": "a1646461746157"
+    },
+    {
+      "payloadLength": 24,
+      "hasNext": false,
+      "head": "a164646174615818"
+    },
+    {
+      "payloadLength": 256,
+      "hasNext": false,
+      "head": "a16464617461590100"
+    },
+    {
+      "payloadLength": 262144,
+      "hasNext": false,
+      "head": "a164646174615a00040000"
+    }
+  ],
+  "next": {
+    "linkedCid": "bafyr4idrqvsisvvbvggknyqlv7qt55tthcadi7fsfprr6ed6yzrlugxvkm",
+    "blockWithNext": "a264646174614178646e657874d82a58250001711e207185648956a1a98ca6e20bafe13ef6733880347cb22be31f107ec662ba1af553",
+    "note": "keys sorted by length then bytes: data before next; tag 42, byte string of 37: 00 then the CID bytes 01 71 1e 20 and the digest"
+  },
+  "wrap": {
+    "value": "{ kind: \"example/1\", n: 1 }",
+    "valueCbor": "a2616e01646b696e64696578616d706c652f31",
+    "block": "a1646461746153a2616e01646b696e64696578616d706c652f31",
+    "kappa": "blake3:40867caadc21eb2b7822165fd36d45c9b0ede7db26e27f9904dba96ccc1718f5",
+    "cid": "bafyr4icaqz6kvxbb5mvxqiqwl7jw2rojwdw6pwzg4j7zsbg3vfwmyfyy6u"
+  },
+  "cid": {
+    "digest": "7185648956a1a98ca6e20bafe13ef6733880347cb22be31f107ec662ba1af553",
+    "bytes": "01711e207185648956a1a98ca6e20bafe13ef6733880347cb22be31f107ec662ba1af553",
+    "text": "bafyr4idrqvsisvvbvggknyqlv7qt55tthcadi7fsfprr6ed6yzrlugxvkm",
+    "refusedText": "the same bytes with the version written 8100 (not shortest form) are refused: cid.varint"
+  },
+  "chainsAccepted": [
+    {
+      "payloadLengths": [
+        8,
+        262144,
+        262144
+      ]
+    },
+    {
+      "payloadLengths": [
+        262144
+      ]
+    },
+    {
+      "payloadLengths": [
+        0
+      ]
+    },
+    {
+      "payloadLengths": [
+        1
+      ]
+    }
+  ],
+  "chainsRefused": [
+    {
+      "payloadLengths": [
+        262144,
+        8
+      ],
+      "why": "a short block after the first"
+    },
+    {
+      "payloadLengths": [
+        8,
+        0
+      ],
+      "why": "an empty last block after a block"
+    },
+    {
+      "payloadLengths": [
+        8,
+        8,
+        262144
+      ],
+      "why": "a short block after the first"
+    },
+    {
+      "payloadLengths": [
+        262145
+      ],
+      "why": "over the cap"
+    }
+  ],
+  "blocksRefused": [
+    {
+      "block": "a26464617461417865657874726101",
+      "why": "a key other than data and next"
+    },
+    {
+      "block": "a2616e01646b696e64696578616d706c652f31",
+      "why": "no data: a bare DAG-CBOR map is not a block"
+    },
+    {
+      "block": "a164646174610a",
+      "why": "data is an integer (10), not a byte string"
+    },
+    {
+      "block": "a164646174615803616263",
+      "why": "length 3 written in two bytes (58 03), not the shortest form"
+    },
+    {
+      "block": "a2646461746140646e657874d82a58250001711e207185648956a1a98ca6e20bafe13ef6733880347cb22be31f107ec662ba1af553",
+      "why": "an empty payload before a next"
+    }
+  ],
+  "wrapRefused": [
+    {
+      "block": "a2646461746153a2616e01646b696e64696578616d706c652f31646e657874d82a58250001711e207185648956a1a98ca6e20bafe13ef6733880347cb22be31f107ec662ba1af553",
+      "why": "a wrapped record has no next"
+    },
+    {
+      "block": "a16464617461421805",
+      "why": "the payload is not canonical DAG-CBOR (5 written long)"
+    }
+  ]
+}

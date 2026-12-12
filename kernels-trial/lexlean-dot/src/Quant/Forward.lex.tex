@@ -1,0 +1,371 @@
+\begin{lexlean}{Quant.Forward}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Activation}
+\importmodule{Kernel.Attention}
+\importmodule{Kernel.Layer}
+\importmodule{Kernel.MatVec}
+\importmodule{Kernel.Norm}
+\importmodule{Kernel.Rope}
+\importmodule{Kernel.Softmax}
+\importmodule{Number.Bf16}
+\importmodule{Number.Scaled}
+\importmodule{Kernel.BlockDot}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: nth,
+  parameters: [xs : (List Nat), i : Nat],
+  result: Nat,
+  body: (match xs
+    | List.nil => 0
+    | List.cons x rest => (match i
+      | Nat.zero => x
+      | Nat.succ j => (nth rest j))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: take,
+  parameters: [n : Nat, xs : (List Int)],
+  result: (List Int),
+  body: (match n
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (match xs
+      | List.nil => (nil Int)
+      | List.cons x rest => (cons x (take k rest)))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
+  name: drop,
+  parameters: [n : Nat, xs : (List Int)],
+  result: (List Int),
+  body: (match n
+    | Nat.zero => xs
+    | Nat.succ k => (match xs
+      | List.nil => (nil Int)
+      | List.cons x rest => (drop k rest))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
+  name: vectorAt,
+  parameters: [w : Bytes, at : Nat, n : Nat],
+  result: (List Int),
+  body: (Kernel.BlockDot::floatsAt w at n),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowsAt,
+  parameters: [w : Bytes, cols : Nat, x : (List Int), start : Nat, left : Nat],
+  result: (List Int),
+  body: (Kernel.BlockDot::rows w cols x start left),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: mapLinear,
+  parameters: [w : Bytes, at : Nat, rows : Nat, cols : Nat, xs : (List (List Int))],
+  result: (List (List Int)),
+  body: (match xs
+    | List.nil => (nil (List Int))
+    | List.cons x rest => (cons (rowsAt w cols x at rows) (mapLinear w at rows cols rest))),
+  recursive_argument: xs,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: smallSquares,
+  parameters: [x : (List Int)],
+  result: Int,
+  body: (prim list_fold (fun [] (acc : Int) (v : Int) => (Number.Scaled::plus acc (Kernel.Norm::square (Kernel.Norm::divide v (16 : Int))))) (0 : Int) x : Int),
+  executable: true
+}
+
+definition{
+  name: rootOf,
+  parameters: [x : (List Int), eps : Int],
+  result: Int,
+  body: (Kernel.Norm::squareRoot (Number.Scaled::plus (Kernel.Norm::divide (smallSquares x) (Kernel.Norm::count x)) eps)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: scaledBy,
+  parameters: [x : (List Int), root : Int, gains : (List Int)],
+  result: (List Int),
+  body: (match x
+    | List.nil => (nil Int)
+    | List.cons v rest => (match gains
+      | List.nil => (nil Int)
+      | List.cons g more => (cons (Kernel.Norm::divide (prim multiply (Kernel.Norm::divide (prim multiply v (4096 : Int) : Int) root) g : Int) (65536 : Int)) (scaledBy rest root more)))),
+  recursive_argument: x,
+  executable: true
+}
+
+definition{
+  name: normed,
+  parameters: [x : (List Int), gains : (List Int), eps : Int],
+  result: (List Int),
+  body: (scaledBy x (rootOf x eps) gains),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: mapNormed,
+  parameters: [xs : (List (List Int)), gains : (List Int), eps : Int],
+  result: (List (List Int)),
+  body: (match xs
+    | List.nil => (nil (List Int))
+    | List.cons x rest => (cons (normed x gains eps) (mapNormed rest gains eps))),
+  recursive_argument: xs,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: rotated,
+  parameters: [h : (List Int), half : Nat, position : Int, width : Int, spread : Int],
+  result: (List Int),
+  body: (Kernel.Rope::rope (take half h) (drop half h) position width spread),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: prepHeads,
+  parameters: [v : (List Int), left : Nat, headDim : Nat, gains : (List Int), eps : Int, position : Int, width : Int, spread : Int],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (Kernel.Rope::joined (rotated (normed (take headDim v) gains eps) (prim quotient headDim 2 0 : Nat) position width spread) (prepHeads (drop headDim v) k headDim gains eps position width spread))),
+  recursive_argument: left,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: mapPrep,
+  parameters: [vs : (List (List Int)), heads : Nat, headDim : Nat, gains : (List Int), eps : Int, position : Int, width : Int, spread : Int],
+  result: (List (List Int)),
+  body: (match vs
+    | List.nil => (nil (List Int))
+    | List.cons v rest => (cons (prepHeads v heads headDim gains eps position width spread) (mapPrep rest heads headDim gains eps (Number.Scaled::plus position (1 : Int)) width spread))),
+  recursive_argument: vs,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: mapSlice,
+  parameters: [xs : (List (List Int)), skip : Nat, n : Nat],
+  result: (List (List Int)),
+  body: (match xs
+    | List.nil => (nil (List Int))
+    | List.cons x rest => (cons (take n (drop skip x)) (mapSlice rest skip n))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: attendAll,
+  parameters: [qs : (List (List Int)), ks : (List (List Int)), vs : (List (List Int)), seenKeys : (List (List Int)), seenValues : (List (List Int)), scale : Int],
+  result: (List (List Int)),
+  body: (match qs
+    | List.nil => (nil (List Int))
+    | List.cons q rq => (match ks
+      | List.nil => (nil (List Int))
+      | List.cons k rk => (match vs
+        | List.nil => (nil (List Int))
+        | List.cons v rv => (cons (Kernel.Attention::attend q (cons k seenKeys) (cons v seenValues) scale) (attendAll rq rk rv (cons k seenKeys) (cons v seenValues) scale))))),
+  recursive_argument: qs,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: zipJoin,
+  parameters: [a : (List (List Int)), b : (List (List Int))],
+  result: (List (List Int)),
+  body: (match a
+    | List.nil => b
+    | List.cons x ra => (match b
+      | List.nil => (cons x (zipJoin ra (nil (List Int))))
+      | List.cons y rb => (cons (Kernel.Rope::joined x y) (zipJoin ra rb)))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: zipAdd,
+  parameters: [a : (List (List Int)), b : (List (List Int))],
+  result: (List (List Int)),
+  body: (match a
+    | List.nil => (nil (List Int))
+    | List.cons x ra => (match b
+      | List.nil => (nil (List Int))
+      | List.cons y rb => (cons (Kernel.Attention::addVectors x y) (zipAdd ra rb)))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: headsOut,
+  parameters: [qs : (List (List Int)), ks : (List (List Int)), vs : (List (List Int)), left : Nat, group : Nat, headDim : Nat, scale : Int],
+  result: (List (List Int)),
+  body: (match left
+    | Nat.zero => (nil (List Int))
+    | Nat.succ h => (zipJoin (headsOut qs ks vs h group headDim scale) (attendAll (mapSlice qs (prim multiply h headDim : Nat) headDim) (mapSlice ks (prim multiply (prim quotient h group 0 : Nat) headDim : Nat) headDim) (mapSlice vs (prim multiply (prim quotient h group 0 : Nat) headDim : Nat) headDim) (nil (List Int)) (nil (List Int)) scale))),
+  recursive_argument: left,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: attention,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, h : (List (List Int))],
+  result: (List (List Int)),
+  body: (mapLinear w (nth layer 4) (nth dims 0) (prim multiply (nth dims 1) (nth dims 3) : Nat) (headsOut (mapPrep (mapLinear w (nth layer 1) (prim multiply (nth dims 1) (nth dims 3) : Nat) (nth dims 0) h) (nth dims 1) (nth dims 3) (vectorAt w (nth layer 5) (nth dims 3)) eps (0 : Int) (Number.Scaled::toInt (nth dims 3) 64) spread) (mapPrep (mapLinear w (nth layer 2) (prim multiply (nth dims 2) (nth dims 3) : Nat) (nth dims 0) h) (nth dims 2) (nth dims 3) (vectorAt w (nth layer 6) (nth dims 3)) eps (0 : Int) (Number.Scaled::toInt (nth dims 3) 64) spread) (mapLinear w (nth layer 3) (prim multiply (nth dims 2) (nth dims 3) : Nat) (nth dims 0) h) (nth dims 1) (prim quotient (nth dims 1) (nth dims 2) 0 : Nat) (nth dims 3) scale)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: gated,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), h : (List Int)],
+  result: (List Int),
+  body: (rowsAt w (nth dims 4) (Kernel.Layer::multiplyEach (Kernel.Activation::siluEach (rowsAt w (nth dims 0) h (nth layer 8) (nth dims 4))) (rowsAt w (nth dims 0) h (nth layer 9) (nth dims 4))) (nth layer 10) (nth dims 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: mapGated,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), hs : (List (List Int))],
+  result: (List (List Int)),
+  body: (match hs
+    | List.nil => (nil (List Int))
+    | List.cons h rest => (cons (gated w layer dims h) (mapGated w layer dims rest))),
+  recursive_argument: hs,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterMlp,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), eps : Int, x : (List (List Int))],
+  result: (List (List Int)),
+  body: (zipAdd x (mapGated w layer dims (mapNormed x (vectorAt w (nth layer 7) (nth dims 0)) eps))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layerOf,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, x : (List (List Int))],
+  result: (List (List Int)),
+  body: (afterMlp w layer dims eps (zipAdd x (attention w layer dims scale spread eps (mapNormed x (vectorAt w (nth layer 0) (nth dims 0)) eps)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layersOf,
+  parameters: [w : Bytes, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, x : (List (List Int))],
+  result: (List (List Int)),
+  body: (match layers
+    | List.nil => x
+    | List.cons layer rest => (layersOf w rest dims scale spread eps (layerOf w layer dims scale spread eps x))),
+  recursive_argument: layers,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: embedded,
+  parameters: [w : Bytes, at : Nat, width : Nat, tokens : (List Nat)],
+  result: (List (List Int)),
+  body: (match tokens
+    | List.nil => (nil (List Int))
+    | List.cons t rest => (cons (Kernel.BlockDot::rowValues w (at + (prim multiply t (Kernel.BlockDot::rowBytes width) : Nat)) (prim quotient width 32 0 : Nat)) (embedded w at width rest))),
+  recursive_argument: tokens,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: lastOf,
+  parameters: [xs : (List (List Int))],
+  result: (List Int),
+  body: (match xs
+    | List.nil => (nil Int)
+    | List.cons x rest => (match rest
+      | List.nil => x
+      | List.cons y more => (lastOf rest))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: largestOf,
+  parameters: [scores : (List Int)],
+  result: Int,
+  body: (match scores
+    | List.nil => (0 : Int)
+    | List.cons s rest => (Kernel.Softmax::largest rest s)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: firstAt,
+  parameters: [scores : (List Int), top : Int, at : Nat],
+  result: Nat,
+  body: (match scores
+    | List.nil => at
+    | List.cons s rest => (if (prim less_than s top : Bool) then (firstAt rest top (at + 1)) else at)),
+  recursive_argument: scores,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: pickOf,
+  parameters: [scores : (List Int)],
+  result: Nat,
+  body: (firstAt scores (largestOf scores) 0),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: lastHidden,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), tokens : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int],
+  result: (List Int),
+  body: (lastOf (layersOf w layers dims scale spread eps (embedded w embed (nth dims 0) tokens))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: nextToken,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), tokens : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int],
+  result: Nat,
+  body: (pickOf (rowsAt w (nth dims 0) (normed (lastHidden w embed finalNorm layers tokens dims scale spread eps) (vectorAt w finalNorm (nth dims 0)) eps) embed (nth dims 5))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -42,5 +42,94 @@ definition{
   body: (if (total =? 0) then 0 else (if ((prim remainder total 262144 0 : Nat) =? 0) then 262144 else (prim remainder total 262144 0 : Nat))),
   executable: true
 }
+
+definition{
+  name: joined,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: (List Nat),
+  body: (match a
+    | List.nil => b
+    | List.cons x rest => (cons x (joined rest b))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: count,
+  parameters: [a : (List Nat)],
+  result: Nat,
+  body: (match a
+    | List.nil => 0
+    | List.cons x rest => ((count rest) + 1)),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: linkOrNothing,
+  parameters: [digest : (List Nat)],
+  result: (List Nat),
+  body: (match digest
+    | List.nil => (nil Nat)
+    | List.cons x rest => (nextLink digest)),
+  executable: true
+}
+
+definition{
+  name: hasLink,
+  parameters: [digest : (List Nat)],
+  result: Bool,
+  body: (match digest
+    | List.nil => false
+    | List.cons x rest => true),
+  executable: true
+}
+
+definition{
+  name: block,
+  parameters: [payload : (List Nat), digest : (List Nat)],
+  result: (List Nat),
+  body: (joined (blockHead (count payload) (hasLink digest)) (joined payload (linkOrNothing digest))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{name: wrap, parameters: [value : (List Nat)], result: (List Nat), body: (block value (nil Nat)), executable: true}
+
+definition{name: cidBytes, parameters: [digest : (List Nat)], result: (List Nat), body: (cons 1 (cons 113 (cons 30 (cons 32 digest)))), executable: true}
+
+definition{name: fits, parameters: [n : Nat], result: Bool, body: (n <? 262145), executable: true}
+
+definition{
+  name: blockAllowed,
+  parameters: [payloadLength : Nat, hasNext : Bool],
+  result: Bool,
+  body: (if hasNext then ((0 <? payloadLength) && (fits payloadLength)) else (fits payloadLength)),
+  executable: true
+}
+
+definition{
+  name: allFull,
+  parameters: [lengths : (List Nat)],
+  result: Bool,
+  body: (match lengths
+    | List.nil => true
+    | List.cons n rest => ((n =? 262144) && (allFull rest))),
+  recursive_argument: lengths,
+  executable: true
+}
+
+definition{
+  name: chainAccepted,
+  parameters: [lengths : (List Nat)],
+  result: Bool,
+  body: (match lengths
+    | List.nil => false
+    | List.cons head rest => (match rest
+      | List.nil => (fits head)
+      | List.cons n more => (((0 <? head) && (fits head)) && (allFull rest)))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
 \end{semanticmodule}
 \end{lexlean}

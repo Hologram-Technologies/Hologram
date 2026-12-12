@@ -1,0 +1,23 @@
+\begin{lexlean}{Kernel.LayerProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Layer}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_layer_worked_by_hand,
+  parameters: [],
+  statement: ((Kernel.Layer::layer (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (cons (32768 : Int) (cons (16384 : Int) (nil Int))) (cons (cons (prim negate (16384 : Int) : Int) (cons (32768 : Int) (nil Int))) (nil (List Int)))) (cons (cons (65536 : Int) (cons (0 : Int) (nil Int))) (cons (cons (16384 : Int) (cons (49152 : Int) (nil Int))) (nil (List Int)))) (cons (cons (49152 : Int) (cons (prim negate (16384 : Int) : Int) (nil Int))) (cons (cons (0 : Int) (cons (65536 : Int) (nil Int))) (nil (List Int)))) (cons (cons (32768 : Int) (cons (0 : Int) (nil Int))) (cons (cons (8192 : Int) (cons (32768 : Int) (nil Int))) (nil (List Int)))) (cons (cons (65536 : Int) (cons (32768 : Int) (nil Int))) (cons (cons (prim negate (32768 : Int) : Int) (cons (65536 : Int) (nil Int))) (cons (cons (16384 : Int) (cons (16384 : Int) (nil Int))) (nil (List Int))))) (cons (cons (32768 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (cons (65536 : Int) (cons (0 : Int) (nil Int))) (cons (cons (0 : Int) (cons (65536 : Int) (nil Int))) (nil (List Int))))) (cons (cons (32768 : Int) (cons (16384 : Int) (cons (prim negate (16384 : Int) : Int) (nil Int)))) (cons (cons (0 : Int) (cons (32768 : Int) (cons (32768 : Int) (nil Int)))) (nil (List Int)))) (cons (cons (65536 : Int) (cons (65536 : Int) (nil Int))) (nil (List Int))) (cons (cons (prim negate (65536 : Int) : Int) (cons (131072 : Int) (nil Int))) (nil (List Int))) (46341 : Int)) = (cons (97997 : Int) (cons (prim negate (33922 : Int) : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_linear_map,
+  parameters: [],
+  statement: ((Kernel.Layer::linear (cons (cons (32768 : Int) (cons (16384 : Int) (nil Int))) (cons (cons (prim negate (16384 : Int) : Int) (cons (32768 : Int) (nil Int))) (nil (List Int)))) (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int)))) = (cons (24576 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

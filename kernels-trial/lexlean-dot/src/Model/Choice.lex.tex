@@ -1,0 +1,52 @@
+\begin{lexlean}{Model.Choice}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.MatVec}
+\importmodule{Kernel.Norm}
+\importmodule{Kernel.Softmax}
+\importmodule{Model.Cached}
+\importmodule{Model.Forward}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: scoresFor,
+  parameters: [w : Bytes, embed : Nat, width : Nat, x : (List Int), allowed : (List Nat)],
+  result: (List Int),
+  body: (match allowed
+    | List.nil => (nil Int)
+    | List.cons a rest => (cons (Kernel.Norm::divide (Kernel.MatVec::rowDotBf16 w (embed + (prim multiply a width : Nat)) 20 x) (1048576 : Int)) (scoresFor w embed width x rest))),
+  recursive_argument: allowed,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: answered,
+  parameters: [shares : (List Int)],
+  result: (List Int),
+  body: (cons (Number.Scaled::toInt (Model.Forward::pickOf shares) 64) shares),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: chosen,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, dims : (List Nat), eps : Int, state : ((List Int) * (List (List (List Int)))), allowed : (List Nat)],
+  result: (List Int),
+  body: (answered (Kernel.Softmax::softmax (scoresFor w embed (Model.Forward::nth dims 0) (Model.Forward::normed (first state) (Model.Forward::vectorAt w finalNorm (Model.Forward::nth dims 0)) eps) allowed))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: choose,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), allowed : (List Nat)],
+  result: (List Int),
+  body: (chosen w embed finalNorm dims eps (Model.Cached::fed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (Model.Cached::empty 0)) allowed),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
