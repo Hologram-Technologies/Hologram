@@ -16,7 +16,7 @@ REVIEWED = ["en"]
 # The label both hosts show on an answer in an unreviewed language, worded as the words kernel words it.
 MACHINE_LABEL = "Machine translation, not yet reviewed."
 
-LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk"]
+LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"]
 # Klingon and Hawaiian have no texts of Q's own: a row is only written in a language from its published words, and
 # none of Q's could be (the words session's drafts kept 44 and 127 of 183 rows, none of them Q's). Q reads both and
 # answers them in English, which is reviewed, so those answers are not marked. A language with texts of its own here
@@ -506,6 +506,43 @@ T["uk"] = dict(
     you=("Поки я не можу цього зробити. Ви дозволяєте мені: **", "**. Для цього потрібно: **", "**.\n\nЦе можна змінити в рівні під полем повідомлення, підписавши вашим Prism ID."),
 )
 
+T["ht"] = dict(
+    lp=["anyen nan non ou pou kounye a", "li epi eksplike sèlman", "prepare chanjman ou konfime", "aji poukont yo nan limit ou mete"],
+    lpy=["anyen nan non ou pou kounye a", "li epi eksplike sèlman", "prepare chanjman ou konfime", "aji poukont mwen nan limit ou mete"],
+    need={2: "prepare chanjman", 3: "prepare chanjman", 4: "aji poukont li", 5: "li bagay pa ou", "more": "plis"},
+    explain={
+        0: "**HoloHub** se kote ou jwenn, itilize epi pataje modèl IA ouvè, depo ak kalkil.\n\n- **Modèl:** modèl ouvè, chak verifye sou aparèy sa a lè ou telechaje l\n- **Depo:** kòf ki kenbe fichye ou yo ak nenpòt founisè ou chwazi\n- **Kalkil:** fè yon modèl mache epi peye pou chak itilizasyon, nan limit ou mete\n\nLouvri nenpòt ladan yo epi mande m sou li.",
+        1: "Sa a se lis **modèl ouvè** yo. Chak liy se yon modèl: non li, ki moun ki fè l, sa li fè ak konbyen fwa yo telechaje l.\n\nEkri nan chan rechèch la pou redui lis la, oswa louvri yon modèl epi mande m eksplike l.",
+        2: "**{0}** se yon modèl {1} pou {2}.\n\n- **Gwosè:** {4}\n- **Lisans:** {3}\n- **Telechajman:** {5}\n\nChak fichye ou telechaje verifye sou aparèy sa a ak anprent li anvan yo sèvi avè l. Mande m lanse l, epi m ap fè l, nan limit ou mete.",
+        3: "Sa a se **Depo**: kòf ki kenbe fichye ou yo ak nenpòt founisè ou chwazi.\n\nChak fichye verifye sou aparèy sa a lè yo li l ankò. Mande m kreye yon nouvo kòf pou ou.",
+        4: "**{0}** se yon kòf {1} posede.\n\nLi kenbe {4}. Chak fichye ladan l verifye sou aparèy sa a lè yo li l.",
+        5: "Sa a se **Kalkil**: fè yon modèl mache sou yon machin ou chwazi epi peye pou chak itilizasyon, nan limit ou mete.\n\nLouvri yon modèl epi mande m lanse l.",
+        6: "**HoloHub** se kote ou jwenn, itilize epi pataje modèl IA ouvè, depo ak kalkil. Mande m sou nenpòt paj.",
+        7: "Ou sou **Hologram**, pwòp òdinatè ou nan navigatè sa a. Mwen se Q, menm Q ki sou holohub.io: mande m kisa yon bagay ye, oswa sa ou ka fè isit la.",
+    },
+    say={
+        (0, 0): "Mwen se **Q**. Mwen konnen sa ki sou paj sa a ak sa ki pou ou sou aparèy sa a.\n\n- **Eksplike:** mande kisa nenpòt bagay isit la ye\n- **Kreye:** mande m prepare yon nouvo kòf\n- **Lanse:** mande m fè yon modèl mache, nan limit ou mete\n\nMande nan pwòp mo pa ou.",
+        (2, 1): "Men yon bouyon yon nouvo kòf ki rele **<NAME>**.\n\nLi prive pou ou epi li pa gen fichye ankò. Anyen pa kreye toutotan ou pa konfime.",
+        (2, 2): "Fini. Kòf ou **<NAME>** kreye epi siyen ak Prism ID ou sou aparèy sa a.\n\nOu ka defèt li anba a, oswa pita nan chanjman ou yo.",
+        (3, 1): "Lanse **{0}** yon fwa koute **<AMOUNT>**. Konfime epi m ap apwouve l.",
+        (3, 2): "Apwouve: yon lansman **{0}** pou **<AMOUNT>**. Ou gen **<AFTER>** ki rete jodi a pou depanse san yo pa mande w.\n\nPòtfèy ou peye vandè a kounye a, anba pwòp limit li tou, epi li mande w anvan si peman an pi wo pase sa ou kite pase san mande.",
+        (3, 5): "Lanse **{0}** koute **<AMOUNT>**, plis pase **<LEFT>** ki rete jodi a pou depanse san yo pa mande w.\n\nKonfime pou apwouve l yon fwa, oswa ogmante limit ou.",
+        (4, 1): "Efase kòf **{0}** la?\n\nMwen kenbe vèsyon anvan li, kidonk ou ka defèt sa. Anyen pa efase toutotan ou pa konfime.",
+        (4, 2): "Efase **{0}**. Vèsyon anvan li kenbe, kidonk ou ka defèt sa nan chanjman ou yo.",
+        (5, 0): "**Kòf ou yo:** {8}.",
+    },
+    wrong={3: "Louvri yon modèl oswa Kalkil anvan, epi mande m lanse l.", 4: "Louvri kòf ou vle efase a anvan, epi mande m ankò."},
+    sign_in="Sa bezwen **Prism ID** ou. Konekte sou aparèy sa a anvan: kle ou pa janm kite l.",
+    invalid="Q pa t ka li demann sa a.",
+    draft="Men yon bouyon. Anyen pa chanje toutotan ou pa konfime.",
+    done="Fini. Li siyen ak Prism ID ou epi li nan lis chanjman ou yo.",
+    title={0: "Kòmanse", 1: "Kesyon sou paj la", 2: "Nouvo kòf", 3: "Lanse yon modèl", 4: "Efase yon kòf", 5: "Kòf ou yo"},
+    steps={0: "Li paj sa a", 1: "Li paj sa a, prepare yon chanjman", 2: "Tcheke nivo ou, siyen ak Prism ID ou", 3: "Chèche Prism ID ou",
+           4: "Tcheke sa ou kite m fè", 5: "Tcheke limit ou", 6: "Li paj sa a", 7: "Pa t ka li demann lan"},
+    agent=("Mwen pa ka fè sa pou yon ajan. Yo kite ajan yo: **", "**. Sa bezwen: **", "**.\n\nSe sèlman moun nan ki ka chanje sa ajan yo ka fè, siyen ak Prism ID li."),
+    you=("Mwen pa ka fè sa pou kounye a. Ou kite m: **", "**. Sa bezwen: **", "**.\n\nOu ka chanje sa nan nivo ki anba bwat mesaj la, siyen ak Prism ID ou."),
+)
+
 # Words that tell the languages apart, after the script: each hit counts for its language, the most hits wins, English
 # on a tie or none. Lower case, as the panel sends them. Kana says Japanese before anything else is counted.
 LANG_WORDS = {
@@ -524,6 +561,8 @@ LANG_WORDS = {
     "haw": ["ʻ", "ā", "ē", "ī", "ō", "ū", "he aha", "kēia", "wehewehe", "ʻo ", " ka ", "mahalo"],
     # Ukrainian only: its own letters and words Russian does not use. Any of them says Ukrainian, as kana says Japanese.
     "uk": ["і", "ї", "є", "ґ", "що", "це ", "цей", "цю ", "сховищ", "перевір"],
+    # Haitian Creole, from the words session's glossary (kòf, verifye) and common words French does not write so.
+    "ht": ["kòf", "verifye", "kisa", "sa a", "eksplike", "mwen", "nouvo", "kreye", "efase", "lanse", "egzekite", "ki ", "yon ", "mache"],
 }
 # Scripts, by the first bytes of their letters in UTF-8.
 SCRIPT_BYTES = {

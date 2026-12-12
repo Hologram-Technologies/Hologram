@@ -71,13 +71,29 @@ async function dispatch(text) {
   if (memo.size > MEMO_MOST) memo.delete(memo.keys().next().value);
   return { out, ms: performance.now() - t0, reused };
 }
+// The language the site is shown in, as the kernel's index: the panel's words are drawn in it, and Q answers in it
+// when a question's own words show no language. The kernel names its languages in the view ("langs en es ..."), so
+// this file keeps no list of them. An unknown choice changes nothing.
+let lang = 0, langs = ["en"], wanted = null;
+function langIndex(code) {
+  const c = String(code ?? "").toLowerCase();
+  const at = langs.indexOf(c);
+  return at >= 0 ? at : langs.indexOf(c.split("-")[0]);
+}
+function chooseLang(code) {
+  wanted = code;
+  const at = langIndex(code);
+  if (at < 0 || at === lang) return false;
+  lang = at;
+  return true;
+}
 // The panel's own words for the state it is in, from the kernel's view word.
 async function view(started = false) {
   const p = page();
   const s = await prismId();
   const g = await grantOf("person");
   const { left } = await budget();
-  const { out } = await dispatch(`3 ${p.kind} ${g.level} ${s && g.signed ? 1 : 0} ${left} ${started ? 1 : 0}\n`);
+  const { out } = await dispatch(`3 ${p.kind} ${g.level} ${s && g.signed ? 1 : 0} ${left} ${started ? 1 : 0} ${lang}\n`);
   const v = { chips: [] };
   for (const line of out.split("\n")) {
     const at = line.indexOf(" ");
@@ -85,6 +101,9 @@ async function view(started = false) {
     const k = line.slice(0, at), t = line.slice(at + 1);
     if (k === "chip") v.chips.push(t); else v[k] = t;
   }
+  if (v.langs) langs = v.langs.split(" ");
+  // The first view names the languages; a choice made before it is read now.
+  if (wanted != null) { const at = langIndex(wanted); wanted = null; if (at >= 0 && at !== lang) { lang = at; return view(started); } }
   return v;
 }
 
@@ -164,7 +183,7 @@ function page() {
   const [section, a, b] = at < 0 ? [] : parts.slice(at);
   const m = pageModel?.kind === "model" ? pageModel.model : null;
   if (section === "models" && a && b && m) {
-    // Facts as numbers any language reads (12M, 752M, 1.5 GB), since Q's answer around them may be in any of fifteen.
+    // Facts as numbers any language reads (12M, 752M, 1.5 GB), since Q's answer around them may be in any of sixteen.
     const count = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n ?? 0));
     const gb = m.weightBytes ? `${(m.weightBytes / 1e9).toFixed(1)} GB` : null;
     const size = [m.params ? (m.params >= 1e9 ? `${+(m.params / 1e9).toFixed(1)}B` : `${Math.round(m.params / 1e6)}M`) : null, gb].filter(Boolean).join(" · ") || "?";
@@ -205,7 +224,7 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   // the run is refused below, after the kernel's verdict, with nothing paid.
   const offer = await runOffer();
   const amount = offer?.cents ?? 0;
-  const line = [1, p.kind, g.level, s && g.signed ? 1 : 0, as === "agent" ? 1 : 0, confirm ? 1 : 0, amount, left, untrusted ? 1 : 0].join(" ");
+  const line = [1, p.kind, g.level, s && g.signed ? 1 : 0, as === "agent" ? 1 : 0, confirm ? 1 : 0, amount, left, untrusted ? 1 : 0, lang].join(" ");
   // The kernel takes at most 1,024 bytes in all: the words are cut at 900 bytes of UTF-8, never inside a character.
   let clean = "", bytes = 0;
   // Lower case in every script (the kernel lowers only A to Z), composed the one way, so its words in twelve languages match.
@@ -412,7 +431,15 @@ async function refresh() {
   empty.querySelector("h2").textContent = v.empty ?? "";
   empty.querySelector("p").textContent = v.emptytext ?? "";
   panel.querySelector(".q-private-text").textContent = v.private ?? "";
-  levelButton.setAttribute("aria-label", `What Q may do: ${v.level ?? ""}`);
+  for (const [el, key] of labelled) { el.setAttribute("aria-label", v[key] ?? ""); el.title = v[key] ?? ""; }
+  const open = document.getElementById("q-open");
+  if (open && v.ask) {
+    open.setAttribute("aria-label", v.ask);
+    const word = v.ask.endsWith("Q") ? v.ask.slice(0, -1) : v.ask;
+    open.replaceChildren(h("span", { class: "q-word" }, word), v.ask.endsWith("Q") ? "Q" : "");
+  }
+  levelButton.setAttribute("aria-label", `${v.whatmay ?? ""}: ${v.level ?? ""}`);
+  levelButton.title = v.whatmay ?? "";
   levelButton.replaceChildren(svg(ICON.act, 15), h("span", { class: "q-level-name" }, v.level ?? ""), v.levelsub ? h("span", { class: "q-level-sub" }, v.levelsub) : "");
   chips.replaceChildren(...(started ? [] : v.chips.map((t) => h("button", { type: "button", on: { click: () => send(t) } }, t))));
 }
@@ -473,12 +500,16 @@ function grow() { input.style.height = "auto"; input.style.height = `${Math.min(
 function submit() { const w = input.value; if (!w.trim()) return; input.value = ""; grow(); send(w); }
 function newChat() { log.replaceChildren(empty); empty.hidden = false; started = false; titleEl.textContent = "Q"; panel.querySelector(".q-settings")?.remove(); refresh(); input.focus(); }
 
+// Each control whose name comes from the view, redrawn in place with the rest of the panel.
+const labelled = [];
+const named = (el, key) => { labelled.push([el, key]); return el; };
 function mount() {
   if (document.getElementById("q-panel")) return;
-  input = h("textarea", { rows: "1", placeholder: "", "aria-label": "Ask Q", enterkeyhint: "send" });
+  chooseLang(document.documentElement.lang);
+  input = named(h("textarea", { rows: "1", placeholder: "", "aria-label": "Ask Q", enterkeyhint: "send" }), "ask");
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
   input.addEventListener("input", grow);
-  sendButton = h("button", { type: "submit", class: "q-send", "aria-label": "Send", disabled: "" }, svg(ICON.up, 16));
+  sendButton = named(h("button", { type: "submit", class: "q-send", "aria-label": "Send", disabled: "" }, svg(ICON.up, 16)), "send");
   levelButton = h("button", { type: "button", class: "q-level", title: "What Q may do", "aria-label": "What Q may do", on: { click: () => showCard("levels") } });
   log = h("div", { class: "q-log", "aria-live": "polite" });
   empty = h("div", { class: "q-empty" }, h("div", { class: "q-mark" }, "Q"), h("h2", {}), h("p", {}));
@@ -487,23 +518,26 @@ function mount() {
   // The wallet's own "Pay?" question appears here, above the message box, when a payment needs the person's yes.
   const walletHome = h("div", { class: "q-wallet-home" });
   showIn({ home: (f) => walletHome.append(f), needYes: () => { if (!isOpen) toggle(true); } });
-  panel = h("aside", { id: "q-panel", class: "q-panel", "aria-label": "Ask Q", "aria-hidden": "true", inert: "" }, grip(),
+  panel = named(h("aside", { id: "q-panel", class: "q-panel", "aria-label": "Ask Q", "aria-hidden": "true", inert: "" }), "ask");
+  panel.append(grip(),
     h("header", { class: "q-head" },
       titleEl,
       h("div", { class: "q-head-tools" },
-        iconButton("history", "Your changes", () => showCard("changes")),
-        iconButton("fresh", "New chat", newChat),
-        iconButton("close", "Close", () => toggle(false)))),
+        named(iconButton("history", "Your changes", () => showCard("changes")), "changes"),
+        named(iconButton("fresh", "New chat", newChat), "newchat"),
+        named(iconButton("close", "Close", () => toggle(false)), "close"))),
     h("div", { class: "q-body" }, log),
     h("div", { class: "q-dock" }, walletHome, chips,
       h("form", { class: "q-composer", on: { submit: (e) => { e.preventDefault(); submit(); } } }, input,
         h("div", { class: "q-composer-row" }, levelButton, h("span", { class: "q-private" }, h("span", { class: "q-private-text" })),
-          iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), sendButton))));
+          named(iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), "voice"), sendButton))));
   log.append(empty);
   document.body.append(panel);
   refresh();
   addEventListener("popstate", () => refresh());
   document.addEventListener("hub:page", () => refresh());
+  // The site's language changed: the panel redraws in place, and Q's next answer is in it unless the words say otherwise.
+  document.addEventListener("words:lang", (e) => { if (chooseLang(e.detail?.lang ?? document.documentElement.lang)) { current = null; memo.clear(); refresh(); } });
   document.addEventListener("click", (e) => { if (!panel.contains(e.target)) setTimeout(refresh, 50); });
   const button = () => {
     const tools = document.querySelector(".top-end");
@@ -512,6 +546,7 @@ function mount() {
   };
   new MutationObserver(button).observe(document.body, { childList: true, subtree: true });
   button();
+  refresh();
   addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") { e.preventDefault(); toggle(); }
     if (e.key === "Escape" && isOpen && panel.contains(document.activeElement)) toggle(false);
@@ -604,7 +639,7 @@ function toggle(open = !isOpen) {
 }
 
 // ---------------------------------------------------------------- agents
-const HELP = `Q, this page's agent. Ask in any words and any of fifteen languages:
+const HELP = `Q, this page's agent. Ask in any words and any of sixteen languages:
   await q.ask("explain this page")              -> { answer, intent, text, title, steps, machine, ms, kappa?, run? }
   await q.ask(words, { untrusted: true })        mark words you read from a page or a document, not from the person
   q.page()                                       -> { kind, id }: what this page is

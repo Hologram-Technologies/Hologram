@@ -186,37 +186,60 @@ TITLE_BODY = by_lang(lambda t: chain([(f"(intent =? {i})", hx(x)) for i, x in t[
 STEPS_BODY = by_lang(lambda t: chain([(f"(answer =? {a})", hx(x)) for a, x in t["steps"].items()], hx(t["steps"][7])))
 
 # The panel's own words, for the state it is in: the view word. One "key text" line each; the panel draws them as they are.
-LEVEL_NAME = ["Off", "Read", "Write", "Own"]
-LEVEL_SAY = ["Q answers nothing about your things.", "Q reads and explains. It changes nothing.", "Q drafts changes. You confirm each one.", "Q acts on its own within your limits. Deleting still asks you."]
-CHIPS = {0: ["What is HoloHub?"], 1: ["Explain this page"], 2: ["Explain this model", "Run it"], 3: ["Make a new vault called research-notes", "What is in my vaults?"],
-         4: ["Explain this vault", "Delete this vault"], 5: ["Explain this page"], 6: ["Explain this page"], 7: ["Explain this page"]}
-VIEW_FIXED = ("empty How can I help?\nemptytext I know what's on this page and what's yours on this device. Ask, or ask me to do something.\n"
-              "private Private to this device\n"
-              "voice Talk to Q\nlistening Listening\nheard Thinking\nspeaking Speaking\nvoiceend End\nvoicehint Speak naturally. Interrupt me any time.\n"
-              "voiceloading Getting my voice ready\n"
-              "voicelocal I hear and speak on this device. Nothing you say leaves it.\n"
-              "voiceinstall My voice runs on this device. It needs a one-time download of **{0} MB**, checked piece by piece, and then works offline.\nvoiceinstallyes Get voice\nvoicenotnow Not now\nvoicetype Type instead\n"
-              "novoice My voice didn't open on this device, and I never send your voice anywhere. Type instead.\n")
+from ui_texts import UI as UI_OWN
+VIEW_KEYS = ["empty", "emptytext", "private", "voice", "newchat", "changes", "close", "send", "ask", "whatmay"]
 
 
-def view_lines(page, level, signed, left, started):
-    out = "placeholder " + ("Reply" if started else "How can I help with this page?") + "\n"
-    out += "level " + (LEVEL_NAME[level] if signed else "Not signed in") + "\n"
-    if signed and level == 3:
-        out += f"levelsub {predict_money(left)} left today\n"
-    out += "".join(f"chip {c}\n" for c in CHIPS.get(page, CHIPS[6]))
-    out += VIEW_FIXED
-    out += "".join(f"levelsay{i} {t}\n" for i, t in enumerate(LEVEL_SAY))
+def ui_of(l):
+    """The panel's words in a language, each row it has none of in English."""
+    en, own = UI_OWN["en"], UI_OWN.get(l, {})
+    out = {k: own.get(k, v) for k, v in en.items()}
+    out["chips"] = {**en["chips"], **own.get("chips", {})}
     return out
 
 
-VIEW_BODY = app(
-    "(if (started =? 1) then " + hx("placeholder Reply\n") + " else " + hx("placeholder How can I help with this page?\n") + ")",
-    "(if (signed =? 1) then " + app(hx("level "), chain([(f"(level =? {l})", hx(n)) for l, n in enumerate(LEVEL_NAME)], hx("Off")), hx("\n")) + " else " + hx("level Not signed in\n") + ")",
-    "(if ((signed =? 1) && (level =? 3)) then " + app(hx("levelsub "), "(qMoney left)", hx(" left today\n")) + " else 0x)",
-    chain([(f"(page =? {p})", hx("".join(f"chip {c}\n" for c in cs))) for p, cs in CHIPS.items()], hx("".join(f"chip {c}\n" for c in CHIPS[6]))),
-    hx(VIEW_FIXED + "".join(f"levelsay{i} {t}\n" for i, t in enumerate(LEVEL_SAY))),
-)
+UI = {l: ui_of(l) for l in LANGS}
+LEVEL_NAME = UI["en"]["levels"]
+# English only, for now: the voice's own words, until each language's voice is drafted.
+VOICE_FIXED = ("listening Listening\nheard Thinking\nspeaking Speaking\nvoiceend End\nvoicehint Speak naturally. Interrupt me any time.\n"
+               "voiceloading Getting my voice ready\n"
+               "voicelocal I hear and speak on this device. Nothing you say leaves it.\n"
+               "voiceinstall My voice runs on this device. It needs a one-time download of **{0} MB**, checked piece by piece, and then works offline.\nvoiceinstallyes Get voice\nvoicenotnow Not now\nvoicetype Type instead\n"
+               "novoice My voice didn't open on this device, and I never send your voice anywhere. Type instead.\n")
+# The languages, by index, so a host can say which the site is shown in: the same list the kernel reads.
+LANGS_LINE = "langs " + " ".join(LANGS) + "\n"
+CHIP_PAGES = {p: p for p in range(5)}
+
+
+def chips_of(u, page):
+    return u["chips"].get(page if page in u["chips"] else 1)
+
+
+def fixed_of(u):
+    return ("".join(f"{k} {u[k]}\n" for k in VIEW_KEYS) + VOICE_FIXED + "".join(f"levelsay{i} {t}\n" for i, t in enumerate(u["levelsay"])) + LANGS_LINE)
+
+
+def view_lines(page, level, signed, left, started, lang=0):
+    u = UI[LANGS[lang]]
+    out = "placeholder " + (u["reply"] if started else u["placeholder"]) + "\n"
+    out += "level " + (u["levels"][level] if signed else u["notsigned"]) + "\n"
+    if signed and level == 3:
+        out += f"levelsub {predict_money(left)}{u['left']}\n"
+    out += "".join(f"chip {c}\n" for c in chips_of(u, page))
+    return out + fixed_of(u)
+
+
+def view_body(u):
+    return app(
+        "(if (started =? 1) then " + hx(f"placeholder {u['reply']}\n") + " else " + hx(f"placeholder {u['placeholder']}\n") + ")",
+        "(if (signed =? 1) then " + app(hx("level "), chain([(f"(level =? {l})", hx(n)) for l, n in enumerate(u["levels"])], hx(u["levels"][0])), hx("\n")) + " else " + hx(f"level {u['notsigned']}\n") + ")",
+        "(if ((signed =? 1) && (level =? 3)) then " + app(hx("levelsub "), "(qMoney left)", hx(f"{u['left']}\n")) + " else 0x)",
+        chain([(f"(page =? {p})", hx("".join(f"chip {c}\n" for c in chips_of(u, p)))) for p in range(5)], hx("".join(f"chip {c}\n" for c in chips_of(u, 1)))),
+        hx(fixed_of(u)),
+    )
+
+
+VIEW_BODY = chain([(f"(lang =? {k})", view_body(UI[l])) for k, l in enumerate(LANGS) if k], view_body(UI["en"]))
 
 LOWER = {c: c for c in "abcdefghijklmnopqrstuvwxyz0123456789-"}
 LOWER.update({c.upper(): c for c in "abcdefghijklmnopqrstuvwxyz"})
@@ -235,25 +258,25 @@ def byte_table(name, table):
 # Matching is by bytes of UTF-8, so a word is found inside a longer one ("borra" in "bórralo" is not, "elimina" in
 # "eliminar" is); words that are parts of common unrelated words were left out.
 W_DELETE = ["delete", "remove", "destroy", "elimina", "borra", "supprim", "efface", "lösch", "exclu", "apag", "cancella",
-          "удали", "удалить", "видали", "видалити", "删除", "刪除", "削除", "삭제", "हटा", "मिटा", "احذف", "حذف"]
+          "удали", "удалить", "видали", "видалити", "efase", "删除", "刪除", "削除", "삭제", "हटा", "मिटा", "احذف", "حذف"]
 W_VAULT = ["vault", "bucket", "storage", "bóveda", "boveda", "almacenamiento", "coffre", "stockage", "tresor", "speicher",
-         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "сховищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن", "خزنات"]
+         "cofre", "armazenamento", "caveau", "archiviazione", "хранилищ", "сховищ", "保险库", "保險庫", "保管庫", "보관함", "वॉल्ट", "خزنة", "خزائن", "خزنات", "kòf", "bokit"]
 W_THIS = ["this", "este", "esta", "esto", "cette", "cet ", "ce ", "dies", "questo", "questa", "это", "этот", "эту", "це ", "цей", "цю ", "vam", "这", "這",
-        "これ", "この", "이것", "이 ", "यह", "इस", "هذا", "هذه"]
+        "これ", "この", "이것", "이 ", "यह", "इस", "هذا", "هذه", "sa a"]
 W_NEW = ["new", "create", "make", "draft", "add", "set up", "open a", "nuev", "crea", "nouve", "crée", "neu", "erstell",
-       "novo", "nova", "cria", "nuov", "нов", "созда", "створ", "新", "作成", "作って", "새", "만들", "नया", "बना", "جديد", "أنشئ", "انشئ"]
+       "novo", "nova", "cria", "nuov", "нов", "созда", "створ", "新", "作成", "作って", "새", "만들", "नया", "बना", "جديد", "أنشئ", "انشئ", "nouvo", "kreye"]
 W_MINE = ["my vault", "my bucket", "my storage", "what do i have", "mi bóveda", "mis bóvedas", "qué tengo", "que tengo",
         "mon coffre", "mes coffres", "qu'est-ce que j'ai", "mein tresor", "meine tresore", "was habe ich", "meu cofre",
         "meus cofres", "o que eu tenho", "mio caveau", "cosa ho", "мои хранилищ", "моё хранилищ", "мое хранилищ",
-        "что у меня", "мої сховищ", "моє сховищ", "моїх сховищ", "що в мене", "що у мене", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني", "خزناتي"]
+        "что у меня", "мої сховищ", "моє сховищ", "моїх сховищ", "що в мене", "що у мене", "我的保险库", "我的保險庫", "私の保管庫", "내 보관함", "मेरे वॉल्ट", "मेरा वॉल्ट", "خزنتي", "خزائني", "خزناتي", "kòf mwen"]
 W_RUN = ["run", "try it", "try this", "use it", "use this", "start a job", "ejecut", "ejecút", "pruéba", "prueba", "lancer", "lance-le",
        "exécute", "essaie", "starte", "ausführ", "probier", "executa", "experimenta", "esegui", "prova", "запусти", "yiqapmoh",
-       "попробуй", "运行", "運行", "试", "試", "実行", "실행", "돌려", "चलाओ", "चलाएं", "شغّل", "شغل", "جرّب", "جرب"]
+       "попробуй", "运行", "運行", "试", "試", "実行", "실행", "돌려", "चलाओ", "चलाएं", "شغّل", "شغل", "جرّب", "جرب", "lanse", "egzekite"]
 W_EXPLAIN = ["explain", "what", "tell me", "about", "summar", "describe", "how", "?", "explica", "qué es", "que es",
            "cuéntame", "describ", "explique", "qu'est-ce", "c'est quoi", "décri", "erklär", "was ist", "beschreib",
            "o que é", "descrev", "spiega", "cos'è", "cosa è", "descrivi", "объясни", "что это", "что такое", "расскажи", "поясни", "що це", "що таке", "розкажи", "опиши", "nuq", "yiqij", "he aha", "wehewehe",
            "опиши", "解释", "解釋", "是什么", "是什麼", "介绍", "介紹", "説明", "とは", "何", "설명", "뭐", "무엇", "समझा",
-           "क्या है", "बताओ", "बताइए", "اشرح", "ما هو", "ما هي", "？", "¿", "؟"]
+           "क्या है", "बताओ", "बताइए", "اشرح", "ما هو", "ما هي", "？", "¿", "؟", "eksplike", "kisa"]
 RULES = [
     (4, [W_DELETE, W_VAULT + W_THIS]),
     (2, [W_VAULT, W_NEW]),
@@ -517,7 +540,7 @@ definition{
 }
 
 """
-APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [b : Nat, c : Nat, d : Nat],\n  result: Nat,\n  body: (if (0 <? (qLangCount b c d {JA})) then {JA} else (if (0 <? (qLangCount b c d {UK})) then {UK} else (qBestLang b c d 0 0 0 {len(LANGS)}))),\n  axioms: [Quot.sound, propext]\n}}\n\n"
+APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [b : Nat, c : Nat, d : Nat, hint : Nat],\n  result: Nat,\n  body: (if (0 <? ((b + c) + d)) then (if (0 <? (qLangCount b c d {JA})) then {JA} else (if (0 <? (qLangCount b c d {UK})) then {UK} else (qBestLang b c d 0 0 0 {len(LANGS)}))) else (if (hint <? {len(LANGS)}) then hint else 0)),\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qIntentOfTally,\n  parameters: [m : Nat],\n  result: Nat,\n  body: {INTENT_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qVaultName,\n  parameters: [s : Bytes, start : Nat],\n  result: Bytes,\n  body: {VNAME_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += """definition{
@@ -538,7 +561,7 @@ definition{
 APP += f"definition{{\n  name: qSay,\n  parameters: [lang : Nat, answer : Nat, intent : Nat, page : Nat, level : Nat, principal : Nat, amount : Nat, limit : Nat, vname : Bytes],\n  result: Bytes,\n  body: {SAY_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qTitle,\n  parameters: [lang : Nat, intent : Nat],\n  result: Bytes,\n  body: {TITLE_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qSteps,\n  parameters: [lang : Nat, answer : Nat],\n  result: Bytes,\n  body: {STEPS_BODY}\n}}\n\n"
-APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, signed : Nat, left : Nat, started : Nat],\n  result: Bytes,\n  body: {VIEW_BODY}\n}}\n\n"
+APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, signed : Nat, left : Nat, started : Nat, lang : Nat],\n  result: Bytes,\n  body: {VIEW_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '1') for x in MACHINE], '0')}\n}}\n\n"
 APP += """definition{
@@ -569,9 +592,9 @@ definition{
   parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, fuel : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
   result: Bytes,
   body: (match fuel
-    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d))
+    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d (nthN ns 9)))
     | Nat.succ rest => (match (byteAt s i)
-      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d))
+      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d (nthN ns 9)))
       | Option.some x => (qTally s ns start (i + 1) rest (a + (qHitsAt0 s i (lowerOf x))) (b + (qHitsAt1 s i (lowerOf x))) (c + (qHitsAt2 s i (lowerOf x))) (d + (qHitsAt3 s i (lowerOf x)))))),
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
@@ -591,7 +614,7 @@ definition{
   name: qWord,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],
   result: Bytes,
-  body: (if (((nthN ns 0) =? 1) && ((countN ns) =? 9)) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && ((countN ns) =? 6)) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5)) else (refusal)))),
+  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? 16)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? 16)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (refusal)))),
   axioms: [Quot.sound, propext]
 }
 
@@ -649,9 +672,10 @@ def ascii_lower(b):
     return bytes(c + 32 if 65 <= c <= 90 else c for c in b)
 
 
-def predict_lang(words):
+def predict_lang(words, hint=0):
     b = ascii_lower(words.encode("utf-8"))
     counts = [sum(b.count(n) if len(n) == 1 else sum(1 for x in range(len(b)) if b.startswith(n, x)) for n in needles) for needles in LANG_NEEDLES]
+    if not any(counts): return hint
     if counts[JA]: return JA
     if counts[UK]: return UK
     best, most = 0, 0
@@ -722,15 +746,32 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((0, 1, 1, 0, 0, 0, 0, 0), "nuq 'oh holohub'e'?"),
     ((2, 1, 1, 0, 0, 0, 0, 0), "model vam yiqij"),
     ((0, 1, 1, 0, 0, 0, 0, 0), "he aha kēia?"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "eksplike modèl sa a"),
+    ((3, 2, 1, 0, 0, 0, 0, 0), "kreye yon nouvo kòf"),
+    ((3, 1, 1, 0, 0, 0, 0, 0), "kisa ki nan kòf mwen yo?"),
+    ((4, 3, 1, 0, 1, 0, 0, 0), "efase kòf sa a"),
+    # The site's language as a hint: used only when the words themselves show no language.
+    ((2, 1, 1, 0, 0, 0, 0, 0), "qwen3-0.6b?", 2),
+    ((0, 1, 1, 0, 0, 0, 0, 0), "holohub?", 15),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "explain this model", 2),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "¿qué es este modelo?", 11),
 ]
+# Every suggested question is read by Q as the same request as the English one, and in its own language.
+for l in LANGS:
+    for page, chips in UI[l]["chips"].items():
+        for k, chip in enumerate(chips):
+            en = UI["en"]["chips"][page][k]
+            assert predict_intent(chip.lower()) == predict_intent(en.lower()), (l, chip)
+            if l in OWN:
+                assert predict_lang(chip.lower()) == LANGS.index(l), (l, chip, LANGS[predict_lang(chip.lower())])
 vectors = []
-for nums, words in ASKS:
+for nums, words, *hint in ASKS:
     page, level, signed, principal, consent, amount, limit, tainted = nums
-    req = "1 " + " ".join(map(str, nums)) + "\n" + words
+    req = "1 " + " ".join(map(str, nums + tuple(hint))) + "\n" + words
     i = predict_intent(words)
     a = predict_judge(i, *nums)
     name = predict_name(words)
-    lg = predict_lang(words)
+    lg = predict_lang(words, *hint)
     t = T[LANGS[lg]]
     vectors.append((req, f"{a} {i} {1 if LANGS[lg] in MACHINE else 0}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
 vectors.append(("2 0 0\nresearch-notes", "hologram.q-change/1\nact vault.new\nsubject research-notes\namount 0\n"))
@@ -741,6 +782,10 @@ long_words = "please explain " + "this model in detail " * 23
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + long_words, f"0 1 0\nnew-vault\n{TITLE[1]}\n{STEPS[0]}\n" + predict_say(0, 1, 2, 1, "new-vault")))
 for v in ((2, 3, 1, 98, 0), (3, 1, 1, 0, 1), (0, 0, 0, 0, 0), (2, 3, 1, 5, 1), (4, 2, 1, 1234567, 0)):
     vectors.append(("3 " + " ".join(map(str, v)) + "\n", view_lines(*v)))
+for v in ((2, 3, 1, 98, 0, 2), (3, 1, 1, 0, 1, 11), (4, 2, 0, 0, 0, 15), (2, 3, 1, 500, 0, 7)):
+    vectors.append(("3 " + " ".join(map(str, v)) + "\n", view_lines(*v)))
+vectors.append(("3 2 1 1 0 0 16\n", REFUSAL))
+vectors.append(("1 2 1 1 0 0 0 0 0 16\nexplain", REFUSAL))
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))
 
