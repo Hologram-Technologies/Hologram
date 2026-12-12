@@ -1,0 +1,104 @@
+\begin{lexlean}{Terms}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: tKindPay, parameters: [], result: Nat, body: 0}
+
+definition{name: tKindStore, parameters: [], result: Nat, body: 1}
+
+definition{name: tKindInfer, parameters: [], result: Nat, body: 2}
+
+definition{name: tKindQRead, parameters: [], result: Nat, body: 3}
+
+definition{name: tKindQAct, parameters: [], result: Nat, body: 4}
+
+definition{name: tBasisNone, parameters: [], result: Nat, body: 0}
+
+definition{name: tBasisPublished, parameters: [], result: Nat, body: 1}
+
+definition{name: tBasisSigned, parameters: [], result: Nat, body: 2}
+
+definition{name: tAnswerGo, parameters: [], result: Nat, body: 0}
+
+definition{name: tAnswerWithdrawn, parameters: [], result: Nat, body: 1}
+
+definition{name: tAnswerUnsigned, parameters: [], result: Nat, body: 2}
+
+definition{name: tAnswerNoAgreement, parameters: [], result: Nat, body: 3}
+
+definition{name: tAnswerUnchecked, parameters: [], result: Nat, body: 4}
+
+definition{name: tAnswerOlder, parameters: [], result: Nat, body: 5}
+
+definition{name: tAnswerOther, parameters: [], result: Nat, body: 6}
+
+definition{name: tAnswerNotAccepted, parameters: [], result: Nat, body: 7}
+
+definition{name: tAnswerTrains, parameters: [], result: Nat, body: 8}
+
+definition{name: tAnswerKeeps, parameters: [], result: Nat, body: 9}
+
+definition{name: tAnswerLogs, parameters: [], result: Nat, body: 10}
+
+definition{name: tAnswerShares, parameters: [], result: Nat, body: 11}
+
+definition{name: tAnswerTracks, parameters: [], result: Nat, body: 12}
+
+definition{name: tAnswerNoCopy, parameters: [], result: Nat, body: 13}
+
+definition{name: tAnswerInvalid, parameters: [], result: Nat, body: 14}
+
+structure{
+  name: Check,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: withdrawn, type: Nat},
+    {name: termsSigned, type: Nat},
+    {name: version, type: Nat},
+    {name: current, type: Nat},
+    {name: basis, type: Nat},
+    {name: valid, type: Nat},
+    {name: agreedVersion, type: Nat},
+    {name: agreed, type: Nat},
+    {name: keeps, type: Nat},
+    {name: logs, type: Nat},
+    {name: trains, type: Nat},
+    {name: shares, type: Nat},
+    {name: tracks, type: Nat},
+    {name: copy, type: Nat},
+    {name: allowKeep, type: Nat},
+    {name: allowLog, type: Nat},
+    {name: allowTrain, type: Nat},
+    {name: allowShare, type: Nat},
+    {name: allowTrack, type: Nat},
+    {name: wantCopy, type: Nat},
+    {name: acceptPublished, type: Nat}
+  ]
+}
+
+definition{
+  name: tInRange,
+  parameters: [r : Check],
+  result: Bool,
+  body: (((((((((((((((((((project r kind) <? 5) && ((project r basis) <? 3)) && ((project r withdrawn) <? 2)) && ((project r termsSigned) <? 2)) && ((project r valid) <? 2)) && ((project r keeps) <? 2)) && ((project r logs) <? 2)) && ((project r trains) <? 2)) && ((project r shares) <? 2)) && ((project r tracks) <? 2)) && ((project r copy) <? 2)) && ((project r allowKeep) <? 2)) && ((project r allowLog) <? 2)) && ((project r allowTrain) <? 2)) && ((project r allowShare) <? 2)) && ((project r allowTrack) <? 2)) && ((project r wantCopy) <? 2)) && ((project r acceptPublished) <? 2))
+}
+
+definition{
+  name: tJudgeIn,
+  parameters: [r : Check],
+  result: Nat,
+  body: (if ((project r withdrawn) =? 1) then (tAnswerWithdrawn) else (if ((project r termsSigned) =? 0) then (tAnswerUnsigned) else (if ((project r basis) =? (tBasisNone)) then (tAnswerNoAgreement) else (if ((project r valid) =? 0) then (tAnswerUnchecked) else (if ((project r agreedVersion) <? (project r version)) then (tAnswerOlder) else (if (((project r agreed) <? (project r current)) || ((project r current) <? (project r agreed))) then (tAnswerOther) else (if (((project r basis) =? (tBasisPublished)) && ((project r acceptPublished) =? 0)) then (tAnswerNotAccepted) else (if (((project r trains) =? 1) && ((project r allowTrain) =? 0)) then (tAnswerTrains) else (if (((project r keeps) =? 1) && ((project r allowKeep) =? 0)) then (tAnswerKeeps) else (if (((project r logs) =? 1) && ((project r allowLog) =? 0)) then (tAnswerLogs) else (if (((project r shares) =? 1) && ((project r allowShare) =? 0)) then (tAnswerShares) else (if (((project r tracks) =? 1) && ((project r allowTrack) =? 0)) then (tAnswerTracks) else (if (((project r wantCopy) =? 1) && ((project r copy) =? 0)) then (tAnswerNoCopy) else (tAnswerGo))))))))))))))
+}
+
+definition{
+  name: tJudge,
+  parameters: [r : Check],
+  result: Nat,
+  body: (if (tInRange r) then (tJudgeIn r) else (tAnswerInvalid))
+}
+\end{semanticmodule}
+\end{lexlean}

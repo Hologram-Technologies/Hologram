@@ -1,0 +1,6 @@
+name = "PrismHolohubTerms"
+version = "0.1.0"
+defaultTargets = ["PrismHolohubTerms"]
+
+[[lean_lib]]
+name = "PrismHolohubTerms"
