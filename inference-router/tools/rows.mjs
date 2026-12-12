@@ -18,7 +18,8 @@ const list = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], "utf8"))
 const read = new Date().toISOString().slice(0, 10);
 const rows = await Promise.all(list.map(async ([provider, address]) => {
   try {
-    const r = await fetch(address + "/models", { signal: AbortSignal.timeout(15000) });
+    // A plain client name: one provider answers 404 to the default one Node sends.
+    const r = await fetch(address + "/models", { headers: { "User-Agent": "hologram-rows" }, signal: AbortSignal.timeout(15000) });
     if (!r.ok) return { provider, address, models: null, status: r.status, read };
     // hf: the Hugging Face id the provider itself states for the model (OpenRouter's hugging_face_id), else null.
     const seen = new Map();
