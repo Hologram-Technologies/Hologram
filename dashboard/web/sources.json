@@ -3,6 +3,6 @@
   "sites": "http://127.0.0.1:8484/__test/sites",
   "usage": "http://127.0.0.1:8484/api/buckets/you/usage",
   "pay": "https://holohub.io/",
-  "wallet": null,
+  "walletFrame": null,
   "buckets": "https://holohub.io/api/buckets/you"
 }
