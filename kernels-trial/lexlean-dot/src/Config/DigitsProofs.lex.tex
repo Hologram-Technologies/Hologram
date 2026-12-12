@@ -1,0 +1,31 @@
+\begin{lexlean}{Config.DigitsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Config.Digits}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: rms_epsilon_in_q48,
+  parameters: [],
+  statement: ((Config.Digits::fixedPoint 1 6 48) = 281474977),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: digits_read_in_order,
+  parameters: [],
+  statement: ((Config.Digits::digitsValue (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))) 0) = 1000000),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_whole_number_scales_exactly,
+  parameters: [],
+  statement: ((Config.Digits::fixedPoint 1000000 0 0) = 1000000),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

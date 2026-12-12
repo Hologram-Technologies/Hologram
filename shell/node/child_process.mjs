@@ -31,6 +31,10 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
     // A child keeps its parent alive until it ends, unless unref'd (and again once ref'd), as in Node.
     let held = keepAlive(), ended = false;
     const release = () => { ended = true; held?.(); held = null; };
+    // The callbacks of messages sent and not yet called. A message is written before the child can read it, so its
+    // callback comes before anything the child does on reading it: the child's exit calls those still waiting first.
+    const written = new Set();
+    const flushWritten = () => { for (const call of [...written]) call(); };
     const closeChannel = () => { if (!child.connected) return; child.connected = false; queueMicrotask(() => child.emit("disconnect")); };
     const handle = spawnChild({ command: String(command), args: args.map(String), cwd: options.cwd ? String(options.cwd) : cwd(), env: { ...(options.env ?? env) }, ...(ipc ? { ipc: true } : {}) }, {
       // What the child sent (JSON, as Node's default serialisation), and its end of the channel closing.
@@ -45,9 +49,10 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
         const closed = () => { ends += 1; if (ends === 2) { child.emit("close", code, null); release(); } };
         child.stdout.once("end", closed); child.stderr.once("end", closed);
         child.stdout.resume?.(); child.stderr.resume?.();
+        flushWritten();
         child.emit("exit", code, null);
       },
-      error: (error) => { child.emit("error", error); release(); },
+      error: (error) => { flushWritten(); child.emit("error", error); release(); },
     });
     // Bytes go to the child as they are (a binary protocol over stdio, as esbuild's, stays whole).
     child.stdin = new stream.Writable({ write: (chunk, encoding, cb) => { handle.input(typeof chunk === "string" ? new TextEncoder().encode(chunk) : Uint8Array.from(chunk)); cb(); }, final: (cb) => { handle.end(); cb(); } });
@@ -61,7 +66,7 @@ export function childProcessModule({ EventEmitter, stream, spawnChild, cwd, env,
         if (message === undefined) throw Object.assign(new TypeError('The "message" argument must be specified'), { code: "ERR_MISSING_ARGS" });
         handle.send(JSON.parse(JSON.stringify(message)));
         // The callback comes once the message is written, after a 'disconnect' asked for in the same turn, as in Node.
-        if (cb) setTimeout(() => cb(null), 0);
+        if (cb) { const call = () => { if (written.delete(call)) cb(null); }; written.add(call); setTimeout(call, 0); }
         return true;
       };
       child.disconnect = () => { if (!child.connected) return; handle.disconnect(); closeChannel(); };

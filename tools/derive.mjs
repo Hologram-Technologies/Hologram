@@ -1,6 +1,6 @@
 // Everything in this repository that is derived from sources, derived again by one command, so a merge never has a
 // derived file resolved by hand. A kernel's holo, its pin in shell/kernels/kernel.json, its CONFORMANCE.md, the agent,
-// voice and net kernels' rendered routers, shell/kernel-modules.json and the shell's committed bundles are each a pure
+// voice and net kernels' rendered routers, shell/kernel-modules.json and the shell's bundles (built, never committed) are each a pure
 // function of sources: when two branches both change them, the merge takes the base's and this derives them again.
 //
 //   node tools/derive.mjs [--base origin/main] [--resolve] [--check]
@@ -299,7 +299,7 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
   run("node", ["frame/build.mjs"], shell);
   run("node", ["bundle.mjs"], shell);
   run("node", ["precache.mjs"], shell);
-  console.log("derived: pins, module labels and bundles written; commit them with the sources.");
+  console.log("derived: pins and module labels written, commit them with the sources; bundles built, commit none.");
 }
 
 const kernelNamed = (name) => KERNELS.find((k) => k.name === name) ?? (() => { throw new Error(`${name} is no kernel`); })();

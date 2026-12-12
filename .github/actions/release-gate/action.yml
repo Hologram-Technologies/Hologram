@@ -1,0 +1,21 @@
+# Whether this run may publish to gethologram.ai (tools/release-gate.mjs): only a signed release that moves the
+# promotion the site serves. Needs a checkout with the released commit in its history (fetch-depth: 0) and Node.js 22.
+name: release gate
+description: Publish only when the newest signed promotion moves the site's checkpoint.
+outputs:
+  deploy:
+    description: true only when the newest promotion moved the checkpoint and names this build.
+    value: ${{ steps.g.outputs.deploy }}
+  promotion:
+    description: The CID of the newest promotion, the file in deploy/releases the site will serve.
+    value: ${{ steps.g.outputs.promotion }}
+runs:
+  using: composite
+  steps:
+    - id: g
+      shell: bash
+      run: |
+        set -euo pipefail
+        node tools/release-gate.mjs | tee -a "$GITHUB_OUTPUT"
+        grep -q '^deploy=true$' "$GITHUB_OUTPUT" && echo "Publishing: a signed release moved the site's checkpoint." >> "$GITHUB_STEP_SUMMARY" \
+          || echo "Not publishing: $(sed -n 's/^why=//p' "$GITHUB_OUTPUT" | tail -1)" >> "$GITHUB_STEP_SUMMARY"

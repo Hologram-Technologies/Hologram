@@ -55,7 +55,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "boot-splash.html", "console.html", "index.html", "linux-view.html", "machines.html", "names.html", "project.html", "run.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "boot-splash.html", "catalog.html", "console.html", "index.html", "linux-view.html", "machines.html", "names.html", "project.html", "run.html", "space.html", "view.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);

@@ -12,7 +12,8 @@ name: pages
 # On a pull request this runs only when what it alone proves has changed: a kernel's model or registers, the tools
 # that write them, the pinned kernels and toolchain, or this workflow. The shell's own tests are `shell test`'s, and a
 # pull request that changes only the shell or documents does not build four unchanged kernels again. A draft is not
-# built; marking it ready builds it. On main every push builds and publishes.
+# built; marking it ready builds it. On main every push builds and verifies, and keeps each kernel's build under its κ;
+# it publishes only a signed release (the release job, tools/release-gate.mjs; owner decision 2026-12-10).
 on:
   push:
     branches: [main]
@@ -80,8 +81,32 @@ jobs:
           workflow: .github/workflows/pages.yml
           scope: pages
 
+  # Whether this push publishes: only when the newest signed promotion in deploy/releases moves the one the site serves
+  # and names the commit built here (.github/actions/release-gate). A push that is not a release builds and verifies
+  # all the same, and publishes nothing.
+  release:
+    name: release gate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.g.outputs.deploy }}
+      promotion: ${{ steps.g.outputs.promotion }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - id: g
+        uses: ./.github/actions/release-gate
+
   build:
-    needs: [plan]
+    needs: [plan, release]
     name: both kernels and the shell; sign the kernels' provenance
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
     runs-on: ubuntu-24.04
@@ -555,20 +580,51 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
-      - name: Sign the holo's build provenance
+      # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
+      # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
+      - name: Name the holos to sign
+        id: holos
         if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo 'paths<<EOF'
+            echo 'site/app.holo'
+            echo 'site/work/app.holo'
+            echo 'site/runtime/app.holo'
+            echo 'site/agent/app.holo'
+            echo 'site/voice/app.holo'
+            echo 'site/net/app.holo'
+            echo 'site/fleet/app.holo'
+            echo 'site/names/app.holo'
+            echo 'site/home/app.holo'
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: Sign the holo's build provenance
+        id: sign1
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            site/app.holo
-            site/work/app.holo
-            site/runtime/app.holo
-            site/agent/app.holo
-            site/voice/app.holo
-            site/net/app.holo
-            site/fleet/app.holo
-            site/names/app.holo
-            site/home/app.holo
+          subject-path: ${{ steps.holos.outputs.paths }}
+      - name: Wait 30 s before signing again
+        if: github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        run: sleep 30
+      - name: Sign the holo's build provenance, second attempt
+        id: sign2
+        if: github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.holos.outputs.paths }}
+      - name: Wait 90 s before signing again
+        if: github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        run: sleep 90
+      - name: Sign the holo's build provenance, third attempt
+        id: sign3
+        if: github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.holos.outputs.paths }}
       # The site serves only its latest build, so a site that pins this library by label could not
       # fetch it again after the next publish. Each build is also a release named by its commit, whose
       # addresses do not change. Asset names are flat; library.json gives each file's path.
@@ -593,8 +649,16 @@ jobs:
         run: |
           find site -mindepth 1 -name '.*' ! -path site/.well-known -prune -exec rm -rf {} +
           test -f site/.well-known/mcp.json
+      # The promotion this site is published from, served beside it: the next release's gate reads it as the checkpoint.
+      - name: Serve the release's promotion
+        if: needs.release.outputs.deploy == 'true'
+        env:
+          PROMOTION: ${{ needs.release.outputs.promotion }}
+        run: |
+          mkdir -p site/release
+          cp "deploy/releases/$PROMOTION" site/release/promotion.cbor
       - name: Upload the page
-        if: github.event_name != 'pull_request'
+        if: needs.release.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: site
@@ -602,8 +666,8 @@ jobs:
 
   deploy:
     name: publish the page
-    if: github.event_name != 'pull_request'
-    needs: build
+    if: needs.release.outputs.deploy == 'true'
+    needs: [release, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
