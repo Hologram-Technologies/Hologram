@@ -21,21 +21,27 @@ import { place } from "./kappa-providers.mjs";
 export const HEAD_ACTION = "hologram/bucket-head/1";
 const BUCKET = /^[a-z0-9][a-z0-9._-]{0,95}\/[a-z0-9][a-z0-9._-]{0,95}$/i;
 const VERSION = /^bafyr4i[a-z2-7]{52}$/;
+const LOG = /^(sha256|blake3):[0-9a-f]{64}$/;
 const refuse = (code, message, more = {}) => { throw Object.assign(new Error(message), { code, ...more }); };
 
 /**
+ * `log`, when given, is the κ of the signer's own Prism ID log when signing (Prism ID's logRoot). With it a head can
+ * be checked long after the 60-second admission window, against exactly that log (a check at the log head, not the
+ * clock); without it, only at admission. It is part of what is signed, so it cannot be added or changed afterwards.
+ *
  * What a head says, and all it says: this bucket's version number `seq` is `version`, after `prev`. `count` is the
  * number of keys in the version and `size` the sum of their files' own byte lengths (each entry's `size`), not blocks
  * or stored bytes: a host can recompute both from the version (openBucket count and size) and refuse a mismatch. Who
  * signed is in the envelope only, never repeated here.
  */
-export function headOf({ bucket, version, prev = null, seq, count, size }) {
+export function headOf({ bucket, version, prev = null, seq, count, size, log = null }) {
+  if (!(log === null || LOG.test(log))) refuse("upload.log", "a log head is the κ of the signer's Prism ID log");
   if (!BUCKET.test(bucket ?? "")) refuse("upload.bucket", "a bucket is named namespace/name");
   if (!VERSION.test(version ?? "") || !(prev === null || VERSION.test(prev))) refuse("upload.version", "a version is a dag-cbor BLAKE3 CID");
   if (!Number.isSafeInteger(seq) || seq < 0 || (seq === 0) !== (prev === null)) refuse("upload.seq", "the first head has seq 0 and no prev; every later one names its prev");
   if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(size) || size < 0) refuse("upload.count", "count and size are whole numbers");
   if (version === prev) refuse("upload.version", "a head names a new version");
-  return { bucket, version, prev, seq, count, size };
+  return { bucket, version, prev, seq, count, size, ...(log === null ? {} : { log }) };
 }
 
 const PRISM = /^sha256:([0-9a-f]{64})$/;
@@ -47,7 +53,7 @@ export function namespaceOf(prism) {
 /** The bucket `name` of the person `prism`. */
 export const bucketOf = (prism, name) => `${namespaceOf(prism)}/${name}`;
 
-const SAME = ["bucket", "version", "prev", "seq", "count", "size"];
+const SAME = ["bucket", "version", "prev", "seq", "count", "size", "log"];
 /**
  * A host's whole decision on a signed head. `verify(envelope)` is Prism ID's verifyAction for the signer's own log
  * (audience, time window, replay, signature); `prior` is the bucket's current head or null; `measure(version)` gives
@@ -59,7 +65,7 @@ export async function admit({ head, envelope }, { verify, prior = null, measure 
   let h; try { h = headOf(head ?? {}); } catch (e) { return no(e.code ?? "upload.head"); }
   const body = envelope?.body;
   if (!body || body.action !== HEAD_ACTION) return no("not a bucket head action");
-  if (!body.payload || SAME.some((k) => body.payload[k] !== h[k]) || Object.keys(body.payload).length !== SAME.length) return no("the signed payload is not this head");
+  if (!body.payload || SAME.some((k) => body.payload[k] !== h[k]) || Object.keys(body.payload).some((k) => !SAME.includes(k))) return no("the signed payload is not this head");
   let space; try { space = namespaceOf(body.prism); } catch { return no("the signer is not a Prism ID"); }
   if (h.bucket.split("/")[0] !== space) return no("the bucket is not the signer's own");
   const checked = await verify(envelope);
@@ -78,7 +84,7 @@ export const holders = (rows) => rows.filter((r) => r.failed.length === 0 && r.p
  * files: Map of key -> Uint8Array | { bytes, type }. targets: sources with put. after: { version, seq } of the head
  * this one follows, or null for a bucket's first. Gives { head, envelope, admitted, rows, holders, blocks }.
  */
-export async function upload({ bucket, files, after = null, targets, need = 1, sign, submit, parallel = 8, prism = null }) {
+export async function upload({ bucket, files, after = null, targets, need = 1, sign, submit, parallel = 8, prism = null, log = null }) {
   if (prism !== null && String(bucket).split("/")[0] !== namespaceOf(prism)) refuse("upload.namespace", "this bucket is not this person's own; nothing was placed");
   if (typeof sign !== "function" || typeof submit !== "function") refuse("upload.signer", "an upload needs the person's signer and the host's admission");
   if (!Number.isSafeInteger(need) || need < 1) refuse("upload.need", "at least one store must hold the blocks");
@@ -90,7 +96,7 @@ export async function upload({ bucket, files, after = null, targets, need = 1, s
   }
   const made = writeBucket(entries, after?.version ?? null);
   for (const [c, b] of made.blocks) all.set(c, b);
-  const head = headOf({ bucket, version: made.version, prev: after?.version ?? null, seq: after ? after.seq + 1 : 0, count: entries.size, size });
+  const head = headOf({ bucket, version: made.version, prev: after?.version ?? null, seq: after ? after.seq + 1 : 0, count: entries.size, size, log });
   const rows = await place(all, targets, { parallel });
   const held = holders(rows);
   if (held.length < need) refuse("upload.unheld", `${held.length} of the ${need} stores needed hold every block; nothing was signed`, { rows });
