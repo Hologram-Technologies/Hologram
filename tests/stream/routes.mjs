@@ -3,7 +3,12 @@
 //
 //   node tests/stream/routes.mjs
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { CONTRACT, FORMAT, joinRoutes, routesFile } from "../../tools/stream-routes.mjs";
 
 const ok = (text) => console.log(`ok - ${text}`);
@@ -41,4 +46,23 @@ for (const r of published) {
 }
 assert.ok(published.some((r) => r.models?.some((m) => m.hf)), "some provider states Hugging Face ids");
 ok(`the published rows hold ${published.length} providers, ${published.filter((r) => r.models).length} of them read`);
+// The command the publish runs, run as it runs it: the catalogue is the roll's listed models, read from shards whose
+// bytes the roll's root names. A model the roll no longer lists gives no route, and a shard that does not match its
+// root stops the build rather than joining against rows nobody vouched for.
+const roll = await mkdtemp(join(tmpdir(), "roll-"));
+const shard = ['["Qwen/Qwen3-32B","r1",1,0,0,0,null]', '["deepseek-ai/DeepSeek-R1","r2",2,0,0,1,null]', ""].join("\n");
+const rootOf = (bytes) => ({ format: "hologram.hub.roll/v1", shards: [{ path: "shards/000.ndjson", sha256: createHash("sha256").update(bytes).digest("hex") }] });
+await (await import("node:fs/promises")).mkdir(join(roll, "shards"));
+await writeFile(join(roll, "shards", "000.ndjson"), shard);
+await writeFile(join(roll, "root.json"), JSON.stringify(rootOf(shard)));
+await writeFile(join(roll, "rows.json"), JSON.stringify(rows));
+const tool = fileURLToPath(new URL("../../tools/stream-routes.mjs", import.meta.url));
+execFileSync(process.execPath, [tool, join(roll, "rows.json"), roll, join(roll, "out.json")], { stdio: "pipe" });
+const written = JSON.parse(await readFile(join(roll, "out.json"), "utf8"));
+assert.deepEqual(Object.keys(written.models), ["qwen/qwen3-32b"]);
+ok("the publish's command reads the roll: a listed model gets its routes, one the roll no longer lists gets none");
+await writeFile(join(roll, "root.json"), JSON.stringify(rootOf(shard + " ")));
+assert.throws(() => execFileSync(process.execPath, [tool, join(roll, "rows.json"), roll, join(roll, "out.json")], { stdio: "pipe" }), /does not match the roll's root/);
+ok("a shard whose bytes its root does not name stops the build");
+
 console.log("HK-113: passed");
