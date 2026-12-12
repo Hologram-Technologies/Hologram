@@ -343,3 +343,30 @@ level = "build"
 suite = "wallet"
 statement = "A session used in the last half hour stays open"
 theorems = ["Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open"]
+
+[[id]]
+id = "MET-01"
+level = "build"
+suite = "meter"
+statement = "A priced request costs exactly its size times the rate"
+theorems = ["Accounts.Meter.a_priced_request_costs_exactly_its_size_times_the_rate"]
+failure = "meter: not the rate"
+negative = "MET-01"
+
+[[id]]
+id = "MET-02"
+level = "build"
+suite = "meter"
+statement = "Nothing is priced past the seller's largest size"
+theorems = ["Accounts.Meter.nothing_is_priced_past_the_largest_size"]
+failure = "meter: past the largest size"
+negative = "MET-02"
+
+[[id]]
+id = "MET-03"
+level = "build"
+suite = "meter"
+statement = "An empty request is never priced"
+theorems = ["Accounts.Meter.an_empty_request_is_never_priced"]
+failure = "meter: nothing to price"
+negative = "MET-03"

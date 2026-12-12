@@ -99,6 +99,9 @@ export function walletQuestion({ cap, mustAsk = false, price, balance, cost, spe
   return bytes;
 }
 
+/** 33 bytes: is `price` exactly `units` times `rate`, for a size from 1 to `most` (Accounts.Meter, MET-01..03). */
+export const meterQuestion = ({ units, rate, price, most }) => join([Uint8Array.of(0x6d), u64(units), u64(rate), u64(price), u64(most)]);
+
 /** 17 bytes: is a session last used at `used` (seconds) due to close at `now` (seconds). */
 export const idleQuestion = ({ now, used }) => join([Uint8Array.of(0x69), u64(now), u64(used)]);
 

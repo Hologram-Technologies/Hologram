@@ -126,6 +126,9 @@ def close(known=1, signed=1, last=30_000, deposit=100_000, refund=70_000):
 def walletq(hasCap=0, mustAsk=0, price=10_000, cap=0, balance=1_000_000, cost=10_000, spent=0, held=0, perDay=5_000_000):
     return b"w" + bytes([hasCap, mustAsk]) + b"".join(u64(v) for v in (price, cap, balance, cost, spent, held, perDay))
 
+def meter(units, rate, price, most):
+    return b"m" + u64(units) + u64(rate) + u64(price) + u64(most)
+
 def idle(now, used):
     return b"i" + u64(now) + u64(used)
 
@@ -181,6 +184,10 @@ def expected_card(b):
         if hc == 1 and cap < pr: return "wallet: price above the asker's cap"
         if bal < cost: return "wallet: add funds first"
         return "wallet: past the daily limit"
+    if len(b) == 33 and b[0:1] == b"m":
+        u, r, p, m = w(1), w(9), w(17), w(25)
+        if 0 < u <= m and p == u * r: return "meter: priced"
+        return "meter: nothing to price" if u == 0 else ("meter: past the largest size" if m < u else "meter: not the rate")
     if len(b) == 17 and b[0:1] == b"i":
         return "session: close" if w(9) + 1800 <= w(1) else "session: keep"
     if len(b) == 10 and b[0:1] == b"z":
@@ -225,6 +232,12 @@ cases += [
     ("asks the person when the asker wants a yes", walletq(mustAsk=1)),
     ("keeps a session used 1799 seconds ago", idle(1_800_000 + 1_799, 1_800_000)),
     ("closes a session idle for half an hour", idle(1_800_000 + 1_800, 1_800_000)),
+    ("prices 1000 bytes at 2 each", meter(1000, 2, 2000, 1_000_000)),
+    ("refuses a price off the rate", meter(1000, 2, 2001, 1_000_000)),
+    ("prices the largest size", meter(1_000_000, 2, 2_000_000, 1_000_000)),
+    ("refuses one byte past the largest size", meter(1_000_001, 2, 2_000_002, 1_000_000)),
+    ("prices one byte", meter(1, 2, 2, 1_000_000)),
+    ("refuses an empty request", meter(0, 2, 0, 1_000_000)),
     ("a call that failed is billed nothing", billing(0, 10_000)),
     ("a call that completed is billed its price", billing(1, 10_000)),
     ("refuses an unsigned voucher", voucher(signed=0)),

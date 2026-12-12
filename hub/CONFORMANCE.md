@@ -82,6 +82,14 @@ The three honesty levels (R2):
 | `WAL-04` | `build` | When the asker or its rules want the person's yes, it is never skipped | `Accounts.Wallet.an_asked_for_yes_is_never_skipped` |
 | `WAL-05` | `build` | A session used in the last half hour stays open | `Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open` |
 
+## meter
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `MET-01` | `build` | A priced request costs exactly its size times the rate | `Accounts.Meter.a_priced_request_costs_exactly_its_size_times_the_rate`, refuses with `meter: not the rate` |
+| `MET-02` | `build` | Nothing is priced past the seller's largest size | `Accounts.Meter.nothing_is_priced_past_the_largest_size`, refuses with `meter: past the largest size` |
+| `MET-03` | `build` | An empty request is never priced | `Accounts.Meter.an_empty_request_is_never_priced`, refuses with `meter: nothing to price` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
