@@ -8,6 +8,7 @@
 // - asking Payments' wallet frame for numbers and opening its sheets, by postMessage checked against its origin;
 // - keeping this device's own settings (routing, presets) and putting the app's HTML into the page.
 import * as account from "./account.mjs";
+import { qr } from "./qr.mjs";
 
 // holohub.io's look: the theme a person chose on the site (kept by the site under this name), else its default.
 try {
@@ -30,6 +31,14 @@ worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delet
 const answers = new Map();
 let sources = {};
 let notice = "";
+// A Prism ID step in progress (the app draws it): its kind, then its values, separated by 0x1f.
+let flow = "";
+let offer = null;
+const US = "\x1f";
+const setFlow = (...values) => { flow = values.join(US); answers.clear(); draw(); };
+// A link opened from another device (#join=…) holds a one-time secret: it leaves the address bar at once.
+const joining = account.joinOf(location.hash);
+if (joining) { history.replaceState(null, "", `${location.pathname}#/join`); flow = ["link", joining].join(US); }
 
 async function ask(text) {
   if (answers.has(text)) return answers.get(text);
@@ -173,11 +182,25 @@ const route = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
 async function draw() {
   const access = await accessNow();
   const me = account.saved();
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", (me?.prism ?? "").slice(-6), ...(await records(access === "1")), notice];
+  const kit = access === "1" && (await account.loadKit().catch(() => null)) ? "1" : "0";
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
 }
 
+// The QR code of a link, as the app draws it: the link, the size, then every module as 1 (dark) or 0.
+const qrParts = (link) => { try { const { size, modules } = qr(link); return [link, String(size), modules.map((row) => row.map((m) => (m ? "1" : "0")).join("")).join("")]; } catch { return [link, "0", ""]; } };
+// What a failed step means, in a sentence a person can act on (as the Hologram app says it).
+function reasonOf(error) {
+  const name = error?.name ?? "";
+  if (String(error?.code ?? "").startsWith("account.")) return error.message;
+  if (name === "NotAllowedError" || name === "AbortError") return "That didn't go through. Try again when you're ready.";
+  if (name === "InvalidStateError") return "This device already has a Prism ID here. Unlock it instead.";
+  if (name === "NotReadableError" || name === "UnknownError") return "Your device couldn't confirm it's you. Try again.";
+  if (name === "SecurityError") return "Prism ID needs a secure page (https).";
+  if (name === "NotSupportedError") return "This device can't unlock with a fingerprint, face or PIN here.";
+  return "Something went wrong. Try again.";
+}
 const formText = (form) => [...new FormData(form)].map(([k, v]) => `${k}=${String(v).replace(/[\n\r\x1e]/g, " ")}`).join("\n");
 
 async function act(form) {
@@ -187,8 +210,45 @@ async function act(form) {
   if (steps[0].startsWith("refuse:")) { notice = steps[0].slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
   if (steps[0] === "passkey") { await account.unlock(); steps = steps.slice(1); }
   const [kind, ...rest] = steps;
+  const field = (name) => String(new FormData(form).get(name) ?? "").trim();
   if (kind === "unlock") await account.unlock();
-  else if (kind === "create") await account.create(new FormData(form).get("name"));
+  else if (kind === "create") await account.create(field("name"));
+  else if (kind === "join") {
+    try { await account.join(field("link"), field("name") || account.saved()?.name || "", { onCode: (digits) => setFlow("code", digits) }); }
+    finally { flow = ""; }
+    location.hash = "#/activity";
+  }
+  else if (kind === "restore") {
+    const file = form.querySelector("input[type=file]")?.files?.[0];
+    if (!file) { notice = "Choose your recovery kit first."; return; }
+    try { await account.restore(await file.text(), field("name") || account.saved()?.name || "", { onHelp: ({ link, code }) => setFlow("help", link, code) }); }
+    finally { flow = ""; }
+    location.hash = "#/activity";
+  }
+  else if (kind === "pair") {
+    offer?.stop?.();
+    let link = "";
+    offer = await account.offerDevice({ onRequest: () => setFlow("pair-ask", ...qrParts(link)) });
+    link = `${location.origin}${location.pathname}#join=${encodeURIComponent(offer.link)}`;
+    flow = ["pair", ...qrParts(link)].join(US);
+  }
+  else if (kind === "pair-code") {
+    await offer.accept(rest[0]);
+    offer = null;
+    flow = "paired";
+  }
+  else if (kind === "pair-stop") { offer?.stop?.(); offer = null; flow = ""; }
+  else if (kind === "kit") {
+    const file = await account.recoveryKit();
+    if (file) {
+      const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "recovery-kit.json" });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      await account.forgetKit();
+      notice = "Recovery kit saved. Keep it offline.";
+    }
+  }
+  else if (kind === "copy") { await navigator.clipboard.writeText(account.saved()?.prism ?? ""); notice = "Prism ID copied."; }
   else if (kind === "forget") account.lock();
   else if (kind === "keep") { const [which, body, say] = rest; keep(which, body); notice = say; }
   else if (kind === "open") {
@@ -206,7 +266,7 @@ root.addEventListener("submit", async (event) => {
   const form = event.target.closest("form[data-act]");
   if (!form) return;
   event.preventDefault();
-  try { await act(form); } catch (error) { notice = error?.message ?? "Something went wrong. Try again."; }
+  try { await act(form); } catch (error) { notice = reasonOf(error); }
   await draw();
 });
 addEventListener("hashchange", draw);

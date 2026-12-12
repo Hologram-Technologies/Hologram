@@ -73,3 +73,32 @@ export async function unlock() {
   if (!me) throw new Error("This browser no longer holds your account.");
   return signIn(me.held, me.pair, record);
 }
+
+// TEST ONLY: the steps that cross the relay network (adding a device, joining, recovering) can't run on a local test
+// page, so these stand-ins answer as the network would, to walk the screens. The real page uses shell/account.mjs.
+const KIT = "holohub-dashboard-test.kit";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export const joinOf = (hash) => new URLSearchParams(String(hash ?? "").replace(/^#/, "")).get("join");
+export const loadKit = async () => (localStorage.getItem(KIT) === "saved" ? null : saved() ? { kind: "prism/recovery-kit/1" } : null);
+export const forgetKit = async () => localStorage.setItem(KIT, "saved");
+export async function recoveryKit() {
+  return new File([JSON.stringify({ kind: "prism/recovery-kit/1", prism: saved()?.prism, records: [], share: { threshold: 1 } })], "recovery-kit.json", { type: "application/json" });
+}
+export async function offerDevice({ onRequest = () => {} } = {}) {
+  let stopped = false;
+  setTimeout(() => { if (!stopped) onRequest(); }, 2500);
+  return { link: `prism-link:test-${Math.random().toString(36).slice(2, 10)}`, stop: () => { stopped = true; }, accept: async (code) => { if (!/^\d{6}$/.test(String(code).trim())) throw Object.assign(new Error("Those digits don't match. Check your other device and try again."), { code: "account.digits" }); await wait(400); } };
+}
+export async function join(link, name, { onCode = () => {} } = {}) {
+  if (!String(link).startsWith("prism-link:") && !joinOf(new URL(link, location.href).hash)) throw Object.assign(new Error("That isn't a link from your other device."), { code: "account.link" });
+  onCode("482 913");
+  await wait(2500);
+  return create(name || "You");
+}
+export async function restore(kitText, name, { onHelp = () => {} } = {}) {
+  let kit = null; try { kit = JSON.parse(kitText); } catch { /* not a kit */ }
+  if (kit?.kind !== "prism/recovery-kit/1") throw Object.assign(new Error("That isn't a recovery kit."), { code: "account.kit" });
+  if (kit.share?.threshold === 2) onHelp({ link: "prism-help:test", code: "61 07 22" });
+  await wait(1200);
+  return create(name || "You");
+}

@@ -78,6 +78,7 @@ createServer(async (req, res) => {
   if (p === "/dashboard/") return file(res, join(dashboard, "web", "index.html"));
   if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
   if (p === "/dashboard/account.mjs") return file(res, join(here, "account-standin.mjs"));
+  if (p === "/dashboard/qr.mjs") return file(res, join(repo, "shell", "qr.mjs"));
   if (p === "/dashboard/dashboard.holo") return file(res, join(dashboard, "app", ".prism", "build", "dashboard.holo"));
   if (p === "/dashboard/sources.json") {
     const o = `http://127.0.0.1:${port}`;

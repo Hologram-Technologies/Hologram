@@ -61,20 +61,20 @@ definition{name: actUnlock, parameters: [], result: Nat, body: 10}
 
 definition{name: actCreate, parameters: [], result: Nat, body: 11}
 
-definition{name: isEntry, parameters: [kind : Nat], result: Bool, body: ((kind =? 10) || (kind =? 11))}
+definition{name: isEntry, parameters: [kind : Nat], result: Bool, body: ((10 <=? kind) && (kind <=? 13))}
 
 definition{
   name: actionAnswer,
   parameters: [access : Nat, kind : Nat, looser : Nat],
   result: Nat,
-  body: (if ((kind =? 10) || (kind =? 11)) then (answerEntry) else (if (not (access =? 1)) then (answerRefuse) else (if ((kind =? 0) || (11 <? kind)) then (answerRefuse) else (if (looser =? 0) then (answerDo) else (answerPasskey)))))
+  body: (if ((10 <=? kind) && (kind <=? 13)) then (answerEntry) else (if (not (access =? 1)) then (answerRefuse) else (if ((kind =? 0) || (18 <? kind)) then (answerRefuse) else (if (looser =? 0) then (answerDo) else (answerPasskey)))))
 }
 
 definition{
   name: breaks_a_locked_dashboard_changes_nothing,
   parameters: [access : Nat, kind : Nat, looser : Nat],
   result: Bool,
-  body: ((not (access =? 1)) && ((not ((kind =? 10) || (kind =? 11))) && (not ((actionAnswer access kind looser) =? (answerRefuse)))))
+  body: ((not (access =? 1)) && ((not ((10 <=? kind) && (kind <=? 13))) && (not ((actionAnswer access kind looser) =? (answerRefuse)))))
 }
 
 theorem{
