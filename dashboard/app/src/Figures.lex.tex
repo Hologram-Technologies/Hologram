@@ -1,0 +1,239 @@
+\begin{lexlean}{Figures}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Text}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Sums, type_parameters: [], parameters: [], fields: [{name: spend, type: Nat}, {name: requests, type: Nat}, {name: tokens, type: Nat}, {name: prompt, type: Nat}, {name: cached, type: Nat}, {name: verified, type: Nat}]}
+
+definition{name: zero, parameters: [], result: Sums, body: (record Sums {spend := 0, requests := 0, tokens := 0, prompt := 0, cached := 0, verified := 0})}
+
+definition{name: uf, parameters: [line : Bytes, k : Nat], result: Bytes, body: (Text::field line 9 k)}
+
+definition{name: un, parameters: [line : Bytes, k : Nat], result: Nat, body: (Text::natOf (Text::field line 9 k))}
+
+definition{name: lineVerified, parameters: [line : Bytes], result: Nat, body: (if ((un line 5) =? 1) then 1 else 0)}
+
+definition{name: lineAt, parameters: [line : Bytes], result: Nat, body: (un line 0)}
+
+definition{name: lineIn, parameters: [line : Bytes], result: Nat, body: (un line 2)}
+
+definition{name: lineOut, parameters: [line : Bytes], result: Nat, body: (un line 3)}
+
+definition{
+  name: addLine,
+  parameters: [a : Sums, line : Bytes],
+  result: Sums,
+  body: (record Sums {spend := ((project a spend) + (un line 1)), requests := ((project a requests) + 1), tokens := ((project a tokens) + ((lineIn line) + (lineOut line))), prompt := ((project a prompt) + (lineIn line)), cached := ((project a cached) + (un line 4)), verified := ((project a verified) + (lineVerified line))})
+}
+
+definition{name: within, parameters: [line : Bytes, lo : Nat, hi : Nat], result: Bool, body: ((lo <=? (lineAt line)) && ((lineAt line) <? hi))}
+
+definition{name: lineOf, parameters: [body : Bytes, p : Nat], result: Bytes, body: (Text::upTo body 10 p)}
+
+definition{name: nextLine, parameters: [body : Bytes, p : Nat], result: Nat, body: (Text::afterByte body 10 p)}
+
+definition{
+  name: sumFrom,
+  parameters: [body : Bytes, lo : Nat, hi : Nat, p : Nat, line : Bytes, acc : Sums, fuel : Nat],
+  result: Sums,
+  body: (match fuel
+    | Nat.zero => acc
+    | Nat.succ more => (if ((Text::len body) <=? p) then acc else (sumFrom body lo hi (nextLine body p) (lineOf body (nextLine body p)) (if (within line lo hi) then (addLine acc line) else acc) more))),
+  recursive_argument: fuel
+}
+
+definition{name: sums, parameters: [body : Bytes, lo : Nat, hi : Nat], result: Sums, body: (sumFrom body lo hi 0 (lineOf body 0) (zero) ((Text::len body) + 1))}
+
+definition{name: perMille, parameters: [part : Nat, whole : Nat], result: Nat, body: (prim quotient (prim multiply part 1000 : Nat) whole 0 : Nat)}
+
+definition{name: perMillion, parameters: [spend : Nat, tokens : Nat], result: Nat, body: (prim quotient (prim multiply spend 1000000 : Nat) tokens 0 : Nat)}
+
+definition{name: metric, parameters: [a : Sums, m : Nat], result: Nat, body: (if (m =? 0) then (project a spend) else (if (m =? 1) then (project a requests) else (if (m =? 2) then (project a tokens) else (if (m =? 3) then (perMille (project a cached) (project a prompt)) else (if (m =? 4) then (perMillion (project a spend) (project a tokens)) else (perMille (project a verified) (project a requests)))))))}
+
+definition{name: tenths, parameters: [x : Nat], result: Bytes, body: (Text::cat3 (Text::withCommas (prim quotient x 10 0 : Nat)) (prim utf8_encode "." : Bytes) (Text::digitText (prim remainder x 10 0 : Nat)))}
+
+definition{name: percent, parameters: [pm : Nat], result: Bytes, body: (Text::cat (tenths pm) 0x25)}
+
+definition{name: money, parameters: [micro : Nat], result: Bytes, body: (if ((0 <? micro) && (micro <? 10000)) then (Text::cat3 (prim utf8_encode "$0." : Bytes) (Text::pad2 (prim quotient micro 10000 0 : Nat)) (Text::pad2 (prim remainder (prim quotient micro 100 0 : Nat) 100 0 : Nat))) else (Text::cat3 (Text::cat (prim utf8_encode "$" : Bytes) (Text::withCommas (prim quotient micro 1000000 0 : Nat))) (prim utf8_encode "." : Bytes) (Text::pad2 (prim remainder (prim quotient micro 10000 0 : Nat) 100 0 : Nat))))}
+
+definition{name: compact, parameters: [n : Nat, unit : Nat, suffix : Bytes], result: Bytes, body: (Text::cat (tenths (prim quotient (prim multiply n 10 : Nat) unit 0 : Nat)) suffix)}
+
+definition{name: count, parameters: [n : Nat], result: Bytes, body: (if (n <? 10000) then (Text::withCommas n) else (if (n <? 1000000) then (compact n 1000 (prim utf8_encode "K" : Bytes)) else (if (n <? 1000000000) then (compact n 1000000 (prim utf8_encode "M" : Bytes)) else (compact n 1000000000 (prim utf8_encode "B" : Bytes)))))}
+
+definition{name: metricText, parameters: [a : Sums, m : Nat], result: Bytes, body: (if (m =? 0) then (money (project a spend)) else (if (m =? 1) then (Text::withCommas (project a requests)) else (if (m =? 2) then (count (project a tokens)) else (if (m =? 3) then (if ((project a prompt) =? 0) then (prim utf8_encode "&mdash;" : Bytes) else (percent (metric a 3))) else (if (m =? 4) then (if ((project a tokens) =? 0) then (prim utf8_encode "&mdash;" : Bytes) else (money (metric a 4))) else (if ((project a requests) =? 0) then (prim utf8_encode "&mdash;" : Bytes) else (percent (metric a 5))))))))}
+
+definition{name: change, parameters: [now : Nat, before : Nat], result: Bytes, body: (if ((before =? 0) && (now =? 0)) then (prim utf8_encode "<span class='d-flat'>No data yet</span>" : Bytes) else (if (before =? 0) then (prim utf8_encode "<span class='d-flat'>No earlier data</span>" : Bytes) else (if (before <=? now) then (Text::cat3 (prim utf8_encode "<span class='d-up'>+" : Bytes) (percent (perMille (prim subtract now before : Nat) before)) (prim utf8_encode "</span> vs previous" : Bytes)) else (Text::cat3 (prim utf8_encode "<span class='d-down'>&minus;" : Bytes) (percent (perMille (prim subtract before now : Nat) before)) (prim utf8_encode "</span> vs previous" : Bytes)))))}
+
+definition{name: buckets, parameters: [days : Nat], result: Nat, body: (if (days =? 1) then 24 else days)}
+
+definition{name: yOf, parameters: [v : Nat, top : Nat], result: Nat, body: (if (top =? 0) then 26 else (prim subtract 26 (prim quotient (prim multiply v 24 : Nat) top 0 : Nat) : Nat))}
+
+definition{name: monthName, parameters: [m : Nat], result: Bytes, body: (Text::cut (prim utf8_encode "JanFebMarAprMayJunJulAugSepOctNovDec" : Bytes) (prim multiply (prim subtract m 1 : Nat) 3 : Nat) 3)}
+
+definition{name: era, parameters: [z : Nat], result: Nat, body: (prim quotient z 146097 0 : Nat)}
+
+definition{name: dayOfEra, parameters: [z : Nat], result: Nat, body: (prim subtract z (prim multiply (era z) 146097 : Nat) : Nat)}
+
+definition{name: yearOfEra, parameters: [doe : Nat], result: Nat, body: (prim quotient (prim subtract (prim subtract (doe + (prim quotient doe 36524 0 : Nat)) (prim quotient doe 1460 0 : Nat) : Nat) (prim quotient doe 146096 0 : Nat) : Nat) 365 0 : Nat)}
+
+definition{name: dayOfYear, parameters: [doe : Nat], result: Nat, body: (prim subtract doe (prim subtract ((prim multiply 365 (yearOfEra doe) : Nat) + (prim quotient (yearOfEra doe) 4 0 : Nat)) (prim quotient (yearOfEra doe) 100 0 : Nat) : Nat) : Nat)}
+
+definition{name: monthPart, parameters: [doy : Nat], result: Nat, body: (prim quotient ((prim multiply 5 doy : Nat) + 2) 153 0 : Nat)}
+
+definition{name: dayNumber, parameters: [doy : Nat], result: Nat, body: ((prim subtract doy (prim quotient ((prim multiply 153 (monthPart doy) : Nat) + 2) 5 0 : Nat) : Nat) + 1)}
+
+definition{name: monthNumber, parameters: [doy : Nat], result: Nat, body: (if ((monthPart doy) <? 10) then ((monthPart doy) + 3) else (prim subtract (monthPart doy) 9 : Nat))}
+
+definition{name: dayText, parameters: [unix : Nat], result: Bytes, body: (Text::cat3 (monthName (monthNumber (dayOfYear (dayOfEra ((prim quotient unix 86400 0 : Nat) + 719468))))) (prim utf8_encode " " : Bytes) (Text::number (dayNumber (dayOfYear (dayOfEra ((prim quotient unix 86400 0 : Nat) + 719468))))))}
+
+definition{name: clock, parameters: [unix : Nat], result: Bytes, body: (Text::cat3 (Text::pad2 (prim quotient (prim remainder unix 86400 0 : Nat) 3600 0 : Nat)) (prim utf8_encode ":" : Bytes) (Text::pad2 (prim quotient (prim remainder unix 3600 0 : Nat) 60 0 : Nat)))}
+
+definition{name: when, parameters: [unix : Nat], result: Bytes, body: (if (unix =? 0) then (prim utf8_encode "Never" : Bytes) else (Text::cat3 (dayText unix) (prim utf8_encode ", " : Bytes) (clock unix)))}
+
+definition{name: nameOr, parameters: [s : Bytes], result: Bytes, body: (if (Text::isEmpty s) then (prim utf8_encode "Unnamed" : Bytes) else s)}
+
+definition{name: rowText, parameters: [a : Sums], result: Bytes, body: (Text::cat3 (Text::cat3 (Text::number (project a spend)) (prim utf8_encode "," : Bytes) (Text::number (project a requests))) (Text::cat3 (prim utf8_encode "," : Bytes) (Text::number (project a tokens)) (prim utf8_encode "," : Bytes)) (Text::cat3 (Text::number (project a prompt)) (prim utf8_encode "," : Bytes) (Text::cat3 (Text::number (project a cached)) (prim utf8_encode "," : Bytes) (Text::number (project a verified)))))}
+
+definition{name: rowField, parameters: [row : Bytes, k : Nat], result: Nat, body: (Text::natOf (Text::field row 44 k))}
+
+definition{name: rowSums, parameters: [row : Bytes], result: Sums, body: (record Sums {spend := (rowField row 0), requests := (rowField row 1), tokens := (rowField row 2), prompt := (rowField row 3), cached := (rowField row 4), verified := (rowField row 5)})}
+
+definition{name: plus, parameters: [a : Sums, b : Sums], result: Sums, body: (record Sums {spend := ((project a spend) + (project b spend)), requests := ((project a requests) + (project b requests)), tokens := ((project a tokens) + (project b tokens)), prompt := ((project a prompt) + (project b prompt)), cached := ((project a cached) + (project b cached)), verified := ((project a verified) + (project b verified))})}
+
+definition{name: bucketSize, parameters: [days : Nat], result: Nat, body: (prim quotient (prim multiply days 86400 : Nat) (buckets days) 0 : Nat)}
+
+definition{
+  name: seriesFrom,
+  parameters: [body : Bytes, lo : Nat, size : Nat, n : Nat, j : Nat, p : Nat, line : Bytes, acc : Sums, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (prim utf8_encode "" : Bytes)
+    | Nat.succ more => (if (n <=? j) then (prim utf8_encode "" : Bytes) else (if (((Text::len body) <=? p) || ((lo + (prim multiply (j + 1) size : Nat)) <=? (lineAt line))) then (Text::cat3 (rowText acc) 0x0a (seriesFrom body lo size n (j + 1) p line (zero) more)) else (seriesFrom body lo size n j (nextLine body p) (lineOf body (nextLine body p)) (if (lo <=? (lineAt line)) then (addLine acc line) else acc) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: series, parameters: [body : Bytes, lo : Nat, days : Nat], result: Bytes, body: (seriesFrom body lo (bucketSize days) (buckets days) 0 0 (lineOf body 0) (zero) (((Text::len body) + (buckets days)) + 2))}
+
+definition{
+  name: totalFrom,
+  parameters: [table : Bytes, p : Nat, acc : Sums, fuel : Nat],
+  result: Sums,
+  body: (match fuel
+    | Nat.zero => acc
+    | Nat.succ more => (if ((Text::len table) <=? p) then acc else (totalFrom table (nextLine table p) (plus acc (rowSums (lineOf table p))) more))),
+  recursive_argument: fuel
+}
+
+definition{name: total, parameters: [table : Bytes], result: Sums, body: (totalFrom table 0 (zero) ((Text::len table) + 1))}
+
+definition{
+  name: topFrom,
+  parameters: [table : Bytes, m : Nat, p : Nat, best : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => best
+    | Nat.succ more => (if ((Text::len table) <=? p) then best else (topFrom table m (nextLine table p) (if (best <? (metric (rowSums (lineOf table p)) m)) then (metric (rowSums (lineOf table p)) m) else best) more))),
+  recursive_argument: fuel
+}
+
+definition{name: peak, parameters: [table : Bytes, m : Nat], result: Nat, body: (topFrom table m 0 0 ((Text::len table) + 1))}
+
+definition{
+  name: pointsFrom,
+  parameters: [table : Bytes, m : Nat, top : Nat, n : Nat, j : Nat, p : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (prim utf8_encode "" : Bytes)
+    | Nat.succ more => (if ((Text::len table) <=? p) then (prim utf8_encode "" : Bytes) else (Text::cat (Text::cat3 (Text::number (prim quotient (prim multiply j 120 : Nat) (prim subtract n 1 : Nat) 0 : Nat)) (prim utf8_encode "," : Bytes) (Text::cat (Text::number (yOf (metric (rowSums (lineOf table p)) m) top)) (prim utf8_encode " " : Bytes))) (pointsFrom table m top n (j + 1) (nextLine table p) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: spark, parameters: [table : Bytes, days : Nat, m : Nat], result: Bytes, body: (Text::cat3 (prim utf8_encode "<svg class='d-spark' viewBox='0 0 120 28' preserveAspectRatio='none' aria-hidden='true'><polyline fill='none' points='" : Bytes) (pointsFrom table m (peak table m) (buckets days) 0 0 ((Text::len table) + 1)) (prim utf8_encode "'/></svg>" : Bytes))}
+
+definition{
+  name: barsFrom,
+  parameters: [table : Bytes, m : Nat, top : Nat, n : Nat, j : Nat, p : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (prim utf8_encode "" : Bytes)
+    | Nat.succ more => (if ((Text::len table) <=? p) then (prim utf8_encode "" : Bytes) else (Text::cat (Text::cat3 (Text::cat3 (prim utf8_encode "<rect x='" : Bytes) (Text::number (prim quotient (prim multiply j 1000 : Nat) n 0 : Nat)) (prim utf8_encode "' width='" : Bytes)) (Text::number (prim subtract (prim quotient 1000 n 0 : Nat) 4 : Nat)) (Text::cat3 (prim utf8_encode "' y='" : Bytes) (Text::number (prim multiply (yOf (metric (rowSums (lineOf table p)) m) top) 7 : Nat)) (Text::cat3 (prim utf8_encode "' height='" : Bytes) (Text::number (prim subtract 182 (prim multiply (yOf (metric (rowSums (lineOf table p)) m) top) 7 : Nat) : Nat)) (prim utf8_encode "' rx='2'/>" : Bytes)))) (barsFrom table m top n (j + 1) (nextLine table p) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: bars, parameters: [table : Bytes, days : Nat, m : Nat], result: Bytes, body: (Text::cat3 (prim utf8_encode "<svg class='d-bars' viewBox='0 0 1000 190' preserveAspectRatio='none' aria-hidden='true'>" : Bytes) (barsFrom table m (peak table m) (buckets days) 0 0 ((Text::len table) + 1)) (prim utf8_encode "</svg>" : Bytes))}
+
+definition{name: groupName, parameters: [g : Bytes], result: Bytes, body: (Text::upTo g 9 0)}
+
+definition{name: groupSums, parameters: [g : Bytes], result: Sums, body: (rowSums (Text::from g (Text::afterByte g 9 0)))}
+
+definition{name: bumpAt, parameters: [table : Bytes, start : Nat, one : Sums], result: Bytes, body: (Text::cat3 (Text::cut table 0 start) (rowText (plus (rowSums (Text::cut table start (prim subtract (Text::indexOfByte table 10 start) start : Nat))) one)) (Text::from table (Text::indexOfByte table 10 start)))}
+
+definition{name: bump, parameters: [table : Bytes, name : Bytes, one : Sums], result: Bytes, body: (if ((Text::indexOfText table (Text::cat3 0x0a name 0x09) 0) <? (Text::len table)) then (bumpAt table (((Text::indexOfText table (Text::cat3 0x0a name 0x09) 0) + (Text::len name)) + 2) one) else (Text::cat table (Text::cat3 name 0x09 (Text::cat (rowText one) 0x0a))))}
+
+definition{
+  name: groupsFrom,
+  parameters: [body : Bytes, key : Nat, lo : Nat, hi : Nat, p : Nat, line : Bytes, table : Bytes, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => table
+    | Nat.succ more => (if ((Text::len body) <=? p) then table else (groupsFrom body key lo hi (nextLine body p) (lineOf body (nextLine body p)) (if ((within line lo hi) && (not (Text::isEmpty (uf line key)))) then (bump table (uf line key) (addLine (zero) line)) else table) more))),
+  recursive_argument: fuel
+}
+
+definition{name: groups, parameters: [body : Bytes, key : Nat, lo : Nat, hi : Nat], result: Bytes, body: (groupsFrom body key lo hi 0 (lineOf body 0) 0x0a ((Text::len body) + 1))}
+
+definition{
+  name: pickFrom,
+  parameters: [table : Bytes, m : Nat, chosen : Bytes, p : Nat, best : Bytes, bestValue : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => best
+    | Nat.succ more => (if ((Text::len table) <=? p) then best else (if ((not (Text::isEmpty (lineOf table p))) && ((not (Text::contains chosen (Text::cat3 0x0a (groupName (lineOf table p)) 0x0a))) && ((Text::isEmpty best) || (bestValue <? (metric (groupSums (lineOf table p)) m))))) then (pickFrom table m chosen (nextLine table p) (lineOf table p) (metric (groupSums (lineOf table p)) m) more) else (pickFrom table m chosen (nextLine table p) best bestValue more)))),
+  recursive_argument: fuel
+}
+
+definition{name: pick, parameters: [table : Bytes, m : Nat, chosen : Bytes], result: Bytes, body: (pickFrom table m chosen 0 (prim utf8_encode "" : Bytes) 0 ((Text::len table) + 1))}
+
+definition{
+  name: rankFrom,
+  parameters: [table : Bytes, m : Nat, chosen : Bytes, out : Bytes, left : Nat, next : Bytes, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => out
+    | Nat.succ more => (if ((left =? 0) || (Text::isEmpty next)) then out else (rankFrom table m (Text::cat3 chosen (groupName next) 0x0a) (Text::cat3 out next 0x0a) (prim subtract left 1 : Nat) (pick table m (Text::cat3 chosen (groupName next) 0x0a)) more))),
+  recursive_argument: fuel
+}
+
+definition{name: ranked, parameters: [table : Bytes, m : Nat, most : Nat], result: Bytes, body: (rankFrom table m 0x0a (prim utf8_encode "" : Bytes) most (pick table m 0x0a) (most + 1))}
+definition{name: groupOf, parameters: [table : Bytes, name : Bytes], result: Sums, body: (if ((Text::indexOfText table (Text::cat3 0x0a name 0x09) 0) <? (Text::len table)) then (groupSums (lineOf table ((Text::indexOfText table (Text::cat3 0x0a name 0x09) 0) + 1))) else (zero))}
+definition{name: bumpIf, parameters: [table : Bytes, tag : Bytes, name : Bytes, one : Sums], result: Bytes, body: (if (Text::isEmpty name) then table else (bump table (Text::cat tag name) one))}
+
+definition{name: bumpAll, parameters: [table : Bytes, line : Bytes, one : Sums], result: Bytes, body: (bumpIf (bumpIf (bumpIf (bumpIf table 0x41 (uf line 8) one) 0x42 (uf line 9) one) 0x43 (uf line 10) one) 0x44 (uf line 11) one)}
+
+definition{
+  name: allFrom,
+  parameters: [body : Bytes, lo : Nat, hi : Nat, p : Nat, line : Bytes, table : Bytes, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => table
+    | Nat.succ more => (if ((Text::len body) <=? p) then table else (allFrom body lo hi (nextLine body p) (lineOf body (nextLine body p)) (if (within line lo hi) then (bumpAll table line (addLine (zero) line)) else table) more))),
+  recursive_argument: fuel
+}
+
+definition{name: allGroups, parameters: [body : Bytes, lo : Nat, hi : Nat], result: Bytes, body: (allFrom body lo hi 0 (lineOf body 0) 0x0a ((Text::len body) + 1))}
+
+definition{
+  name: tagFrom,
+  parameters: [table : Bytes, tag : Nat, p : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (prim utf8_encode "" : Bytes)
+    | Nat.succ more => (if ((Text::len table) <=? p) then (prim utf8_encode "" : Bytes) else (Text::cat (if ((Text::at table p) =? tag) then (Text::cat (Text::from (lineOf table p) 1) 0x0a) else (prim utf8_encode "" : Bytes)) (tagFrom table tag (nextLine table p) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: tagged, parameters: [table : Bytes, tag : Nat], result: Bytes, body: (Text::cat 0x0a (tagFrom table tag 0 ((Text::len table) + 1)))}
+\end{semanticmodule}
+\end{lexlean}

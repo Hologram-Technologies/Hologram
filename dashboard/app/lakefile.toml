@@ -1,0 +1,6 @@
+name = "PrismHolohubDashboard"
+version = "0.1.0"
+defaultTargets = ["PrismHolohubDashboard"]
+
+[[lean_lib]]
+name = "PrismHolohubDashboard"

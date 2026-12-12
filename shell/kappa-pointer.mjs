@@ -29,6 +29,16 @@ export function channelPointerValue(cid) {
   if (!PROMOTION.test(cid)) refuse("pointer.index", "a channel pointer names a dag-cbor BLAKE3 CID");
   return enc.encode(`${CHANNEL_POINTER} ${cid}`);
 }
+/**
+ * The third form, for vaults (kappa-agent-vault.mjs): "hologram.vault-head/1 <record CID>", the newest head record the
+ * writer published. Only a hint: the reader still checks the whole chain under Prism ID (checkVault), so a wrong key or
+ * a stale pointer can hide a head but never pass a false one. Its key is an Ed25519 key the writer keeps for the vault.
+ */
+export const VAULT_POINTER = "hologram.vault-head/1";
+export function vaultPointerValue(cid) {
+  if (!PROMOTION.test(cid)) refuse("pointer.index", "a vault pointer names a head record's CID");
+  return enc.encode(`${VAULT_POINTER} ${cid}`);
+}
 /** The value a pointer to `index` holds (the first form). */
 export function pointerValue(index) {
   if (!LABEL.test(index)) refuse("pointer.index", "a pointer names a blake3 label");
@@ -56,11 +66,12 @@ export async function checkPointer({ key, seq, value, sig }, subtle = globalThis
   const text = dec.decode(v);
   const m = new RegExp(`^${POINTER_SCHEMA} (blake3:[0-9a-f]{64})$`).exec(text);
   const c = text.startsWith(`${CHANNEL_POINTER} `) && PROMOTION.test(text.slice(CHANNEL_POINTER.length + 1)) ? text.slice(CHANNEL_POINTER.length + 1) : null;
-  if (!m && !c) refuse("pointer.value", `a pointer's value is "${POINTER_SCHEMA} blake3:<hex>" or "${CHANNEL_POINTER} <cid>"`);
+  const r = text.startsWith(`${VAULT_POINTER} `) && PROMOTION.test(text.slice(VAULT_POINTER.length + 1)) ? text.slice(VAULT_POINTER.length + 1) : null;
+  if (!m && !c && !r) refuse("pointer.value", `a pointer's value is "${POINTER_SCHEMA} blake3:<hex>", "${CHANNEL_POINTER} <cid>" or "${VAULT_POINTER} <cid>"`);
   const pub = await subtle.importKey("raw", hexBytes(key), { name: "Ed25519" }, false, ["verify"]);
   const ok = await subtle.verify({ name: "Ed25519" }, pub, hexBytes(sig), signedBytes(seq, v));
   if (!ok) refuse("pointer.signature", "the signature does not hold under this key");
-  return c ? { key, seq, promotion: c } : { key, seq, index: m[1] };
+  return r ? { key, seq, record: r } : c ? { key, seq, promotion: c } : { key, seq, index: m[1] };
 }
 
 /**
