@@ -7,6 +7,17 @@ import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
 import { question, ask } from '/payments/host/question.mjs';
 import { sponsorQuestion, keyQuestion } from '/payments/host/sponsor.mjs';
+import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
+
+/** A Privy wallet whose only owner is this payer's Prism ID device key, made through the relay. */
+const post = async (url, value) => { const r = await fetch(url, { method: 'POST', body: JSON.stringify(value) }); return { status: r.status, value: await r.json() }; };
+let appId;
+async function walletFor(payer) {
+  appId ??= (await (await fetch('/privy/config')).json()).appId;
+  const r = await post('/privy/wallets', await createWalletRequest(payer.device.signingKey, { appId, jwk: payer.device.record.sign }));
+  if (r.status !== 200) throw new Error('wallet refused: ' + JSON.stringify(r.value));
+  payer.wallet = r.value; return payer;
+}
 
 const out = document.getElementById('out');
 const results = {};
@@ -16,6 +27,7 @@ const unb64 = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), 
 const pct = (xs, p) => { const s = [...xs].sort((a, b) => a - b); return +s[Math.min(s.length - 1, Math.floor(p * s.length))].toFixed(2); };
 const PAYER = '0x' + '11'.repeat(20);
 const headerSizes = [];
+const privyMs = [];
 /** Objects are fetched by κ and checked against it before use. */
 async function getObject(k) {
   const bytes = new Uint8Array(await (await fetch(`/seller/objects/${k}`)).arrayBuffer());
@@ -58,12 +70,16 @@ async function payOnce(info, payer, change = {}) {
   if (kappaOf(offerBytes) !== offerEnvelope.body.payload.kappa) throw new Error('offer κ does not match its signature');
   const offer = unwrap(offerBytes);
   const now = Math.floor(Date.now() / 1000);
-  const req = makeRequest({ offer: change.offer ?? kappaOf(offerBytes), service: offer.resource, payer: PAYER, amount: change.amount ?? offer.price, expires: now + 300 });
+  const req = makeRequest({ offer: change.offer ?? kappaOf(offerBytes), service: offer.resource, payer: payer.wallet.address, amount: change.amount ?? offer.price, expires: now + 300 });
   const envelope = await sign(pid, payer, KIND.request, req.kappa, change.audienceOther ? 'sha256:' + '00'.repeat(32) : info.seller, Date.now());
   // The payer's log is an object named by its root: sent once, then named by the signed payload.
   await fetch(`/seller/records/${envelope.body.payload.log}`, { method: 'PUT', body: JSON.stringify([...payer.log.values()]) });
-  const authorization = { from: PAYER, to: change.to ?? offer.payTo, value: String(change.value ?? offer.price), validAfter: '0', validBefore: String(now + 300), nonce: change.nonce ?? nonceOf(req.kappa) };
-  const sent = { x402Version: 2, resource: required.resource, accepted: required.accepts[0], payload: { signature: '0x' + '00'.repeat(65), authorization },
+  const authorization = { from: payer.wallet.address, to: change.to ?? offer.payTo, value: String(change.value ?? offer.price), validAfter: '0', validBefore: String(now + 300), nonce: change.nonce ?? nonceOf(req.kappa) };
+  const p0 = performance.now();
+  const signed = await post(`/privy/wallets/${payer.wallet.id}/rpc`, await signTypedDataRequest(payer.device.signingKey, { appId, walletId: payer.wallet.id, typedData: transferTypedData(authorization), expiry: Date.now() + 60_000 }));
+  privyMs.push(performance.now() - p0);
+  if (signed.status !== 200) return { status: signed.status, ms: performance.now() - t0, error: 'privy: ' + signed.value.refused };
+  const sent = { x402Version: 2, resource: required.resource, accepted: required.accepts[0], payload: { signature: signed.value.signature, authorization },
     extensions: { [KIND.request]: { block: btoa(String.fromCharCode(...req.bytes)), signature: await putObject(envelope) } } };
   const header = b64(sent); headerSizes.push(header.length);
   const paid = await fetch(url, { headers: { 'PAYMENT-SIGNATURE': header } });
@@ -79,12 +95,14 @@ async function payOnce(info, payer, change = {}) {
 
 async function payments() {
   const info = await (await fetch('/seller/info')).json();
-  const payers = await Promise.all(Array.from({ length: Number(new URLSearchParams(location.search).get('n') ?? 50) }, () => pid.createPrism({})));
+  const payers = await Promise.all(Array.from({ length: Number(new URLSearchParams(location.search).get('n') ?? 50) }, () => pid.createPrism({}).then(walletFor)));
+  log('privy_wallets', payers.length);
   const t0 = performance.now();
   const good = await Promise.all(payers.map(p => payOnce(info, p)));
   log('payments_concurrent', good.length); log('payments_wall_ms', +(performance.now() - t0).toFixed(0));
   log('payments_ok', good.filter(r => r.status === 200 && r.receiptValid).length);
   log('payment_header_bytes_max', Math.max(...headerSizes));
+  log('privy_sign_ms_p50', pct(privyMs, 0.5));
   log('payment_ms_p50', pct(good.map(r => r.ms), 0.5)); log('payment_ms_p95', pct(good.map(r => r.ms), 0.95));
   // A retry of a settled payment: the stand-in facilitator refuses a nonce it has seen, as the chain would.
   const again = await fetch(`/seller/blocks/${info.resource}`, { headers: { 'PAYMENT-SIGNATURE': b64(good[0].sent) } });

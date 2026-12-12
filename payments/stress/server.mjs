@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { ask } from '../host/question.mjs';
+import { createRelay } from '../privy/relay.mjs';
+import { standInPrivy } from '../privy/stand-in.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const VENDOR = process.argv[3] ?? process.env.PRISM_CODE_DIR;
@@ -16,6 +18,8 @@ const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href)
 const app = await load(join(ROOT, 'payments/app/.prism/build/payments.holo'));
 
 const sellerSession = await pid.createPrism({});
+// The relay is the production code; only Privy behind it is a stand-in, with a stand-in app id and secret.
+const relay = createRelay({ appId: 'stand-in-app', appSecret: 'stand-in-secret-not-real', fetch: standInPrivy({ appId: 'stand-in-app', appSecret: 'stand-in-secret-not-real' }).fetch });
 const seen = new Set(); const calls = { verify: 0, settle: 0 };
 const facilitator = async (path, body) => {
   const nonce = body.paymentPayload?.payload?.authorization?.nonce;
@@ -40,6 +44,11 @@ createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
     if (url.pathname === '/seller/info') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ resource: seller.resource, seller: sellerSession.prism, calls, settled: seen.size })); return; }
+    if (url.pathname.startsWith('/privy/')) {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      const r = await relay.handle({ method: req.method, url: url.pathname, body: new Uint8Array(Buffer.concat(chunks)) });
+      res.writeHead(r.status, r.headers ?? {}).end(r.body); return;
+    }
     if (url.pathname === '/seller/oracle' && req.method === 'POST') {
       const chunks = []; for await (const c of req) chunks.push(c);
       const bytes = new Uint8Array(Buffer.concat(chunks));
