@@ -627,11 +627,14 @@ SCREENS = {
         "agentHint": "# any agent with the hf CLI or huggingface_hub",
         "agentCommands": [f"export HF_ENDPOINT={API}", "hf download openai-community/gpt2"],
         "copy": "Copy",
-        "heroSources": [["huggingface.co", "huggingface"], ["modelscope.cn", "modelscope"], ["ipfs", "ipfs"], ["pirateface", ""]],
-        # Catalogues the index reads or is adding, shown beside the ones it serves now; none is a link until it is.
-        "heroSoon": [["OpenCSG", ""], ["Kaggle", "kaggle"], ["Ollama", "ollama"], ["GitHub", "github"],
-                     ["NVIDIA NGC", "nvidia"], ["Docker Hub", "docker"], ["PyTorch Hub", "pytorch"], ["Civitai", ""],
-                     ["Zenodo", "zenodo"], ["Internet Archive", "internetarchive"], ["BitTorrent", "bittorrent"]],
+        # Every source the list can be filtered by, each a link: the catalogues the nightly read publishes
+        # (sources.yml, 2026-12-12: OpenCSG, Kaggle, Ollama, NVIDIA NGC, Docker Hub, PyTorch Hub) among them.
+        "heroSources": [["huggingface.co", "huggingface"], ["modelscope.cn", "modelscope"], ["opencsg", ""], ["kaggle", "kaggle"],
+                        ["ollama", "ollama"], ["ngc", "nvidia"], ["docker", "docker"], ["pytorch", "pytorch"], ["ipfs", "ipfs"],
+                        ["pirateface", ""]],
+        # Sources the index is adding, shown after the ones it serves; none is a link until it is.
+        "heroSoon": [["GitHub", "github"], ["Civitai", ""], ["Zenodo", "zenodo"], ["Internet Archive", "internetarchive"],
+                     ["BitTorrent", "bittorrent"]],
         "heroLive": "Serving now", "heroSoonHint": "Being indexed",
         # Nine chips fill two rows, as on Storage; the last chip shows the rest.
         "heroShown": 9, "heroAll": "All {n} sources",
