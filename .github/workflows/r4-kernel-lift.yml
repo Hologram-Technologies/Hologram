@@ -567,7 +567,7 @@ jobs:
           cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_fast"
           python3 "$b/patch_q8.py" "$RUNNER_TEMP/forward/uor_generate_q8_fast" 2>&1 | tail -3
           cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
-          cargo test --release _test -- --nocapture 2>&1 | grep -E "^error|^ +--> |q8 bridge:|fast bridge:|panicked|mine|theirs|test result|fast path" | cut -c1-600 | head -16
+          cargo test --release -- --skip real_weights --nocapture 2>&1 | grep -E "^error|^ +--> |q8 bridge:|q8 wide:|fast bridge:|panicked|mine|theirs|test result|fast path" | cut -c1-600 | head -16
           for n in 24 64; do
             QWEN_COUNT=$n cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|q8 bridge time|fast kernels|panicked|overflow" | sed "s/^forward/8-bit forward, $n tokens/" | cut -c1-900 | head -9
           done

@@ -132,7 +132,119 @@ mod q8 {
         sum
     }
 
-    fn row(row: &[u8], x0: &[i16], x1: &[i16], avx2: bool) -> i64 {
+    /// The same sums, kept wide: a block's four 32-bit lane pairs are widened to 64 bits and multiplied by the
+    /// block's scale in vector registers, and a row is added up once at its end instead of once per block. A
+    /// scale must be below 2^31 in size (the caller checks), and the caller's bound keeps every partial sum of
+    /// the 64-bit lanes inside i64. The weights and the scale of a block are read once for all N inputs.
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    unsafe fn rows_avx2_wide<const N: usize>(row: &[u8], xs: [(&[i16], &[i16]); N]) -> [i64; N] {
+        use std::arch::x86_64::*;
+        let blocks = row.len() / 34;
+        for (x0, x1) in xs.iter() { assert!(x0.len() >= blocks * 32 && x1.len() >= blocks * 32); }
+        let mut acc0 = [_mm256_setzero_si256(); N];
+        let mut acc1 = [_mm256_setzero_si256(); N];
+        for b in 0..blocks {
+            let p = row.as_ptr().add(b * 34);
+            let lo = _mm256_cvtepi8_epi16(_mm_loadu_si128(p.add(2) as *const __m128i));
+            let hi = _mm256_cvtepi8_epi16(_mm_loadu_si128(p.add(18) as *const __m128i));
+            let scale = _mm256_set1_epi64x(scale_of(u16::from_le_bytes([*p, *p.add(1)])));
+            for k in 0..N {
+                let (x0, x1) = xs[k];
+                let a0 = _mm256_loadu_si256(x0.as_ptr().add(b * 32) as *const __m256i);
+                let a1 = _mm256_loadu_si256(x0.as_ptr().add(b * 32 + 16) as *const __m256i);
+                let c0 = _mm256_loadu_si256(x1.as_ptr().add(b * 32) as *const __m256i);
+                let c1 = _mm256_loadu_si256(x1.as_ptr().add(b * 32 + 16) as *const __m256i);
+                // A lane: at most 4 * 128 * 32768 = 2^24; two lanes folded together: 2^25.
+                let s0 = _mm256_add_epi32(_mm256_madd_epi16(lo, a0), _mm256_madd_epi16(hi, a1));
+                let s1 = _mm256_add_epi32(_mm256_madd_epi16(lo, c0), _mm256_madd_epi16(hi, c1));
+                let t0 = _mm_add_epi32(_mm256_castsi256_si128(s0), _mm256_extracti128_si256(s0, 1));
+                let t1 = _mm_add_epi32(_mm256_castsi256_si128(s1), _mm256_extracti128_si256(s1, 1));
+                acc0[k] = _mm256_add_epi64(acc0[k], _mm256_mul_epi32(_mm256_cvtepi32_epi64(t0), scale));
+                acc1[k] = _mm256_add_epi64(acc1[k], _mm256_mul_epi32(_mm256_cvtepi32_epi64(t1), scale));
+            }
+        }
+        let mut out = [0i64; N];
+        for k in 0..N {
+            let (mut a, mut c) = ([0i64; 4], [0i64; 4]);
+            _mm256_storeu_si256(a.as_mut_ptr() as *mut __m256i, acc0[k]);
+            _mm256_storeu_si256(c.as_mut_ptr() as *mut __m256i, acc1[k]);
+            out[k] = a.iter().sum::<i64>() + (c.iter().sum::<i64>() << 11);
+        }
+        out
+    }
+
+    /// The wide sums with WebAssembly's 128-bit operations: 32-bit lanes widened and multiplied by the scale into
+    /// 64-bit lanes (extmul), added up once per row.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn rows_simd128_wide<const N: usize>(row: &[u8], xs: [(&[i16], &[i16]); N]) -> [i64; N] {
+        use std::arch::wasm32::*;
+        let blocks = row.len() / 34;
+        for (x0, x1) in xs.iter() { assert!(x0.len() >= blocks * 32 && x1.len() >= blocks * 32); }
+        let mut acc0 = [i64x2_splat(0); N];
+        let mut acc1 = [i64x2_splat(0); N];
+        for b in 0..blocks {
+            let block = &row[b * 34..b * 34 + 34];
+            // Safety: both 16-byte reads lie inside the 34-byte block.
+            let (lo, hi) = unsafe { (v128_load(block.as_ptr().add(2) as *const v128), v128_load(block.as_ptr().add(18) as *const v128)) };
+            let w = [i16x8_extend_low_i8x16(lo), i16x8_extend_high_i8x16(lo), i16x8_extend_low_i8x16(hi), i16x8_extend_high_i8x16(hi)];
+            let scale = i32x4_splat(scale_of(u16::from_le_bytes([block[0], block[1]])) as i32);
+            for k in 0..N {
+                let (x0, x1) = xs[k];
+                let (mut s0, mut s1) = (i32x4_splat(0), i32x4_splat(0));
+                for h in 0..4 {
+                    let at = b * 32 + h * 8;
+                    // Safety: the assert above keeps at + 8 inside both limbs.
+                    let (a, c) = unsafe { (v128_load(x0.as_ptr().add(at) as *const v128), v128_load(x1.as_ptr().add(at) as *const v128)) };
+                    s0 = i32x4_add(s0, i32x4_dot_i16x8(w[h], a));
+                    s1 = i32x4_add(s1, i32x4_dot_i16x8(w[h], c));
+                }
+                acc0[k] = i64x2_add(acc0[k], i64x2_add(i64x2_extmul_low_i32x4(s0, scale), i64x2_extmul_high_i32x4(s0, scale)));
+                acc1[k] = i64x2_add(acc1[k], i64x2_add(i64x2_extmul_low_i32x4(s1, scale), i64x2_extmul_high_i32x4(s1, scale)));
+            }
+        }
+        let mut out = [0i64; N];
+        for k in 0..N {
+            out[k] = i64x2_extract_lane::<0>(acc0[k]) + i64x2_extract_lane::<1>(acc0[k]) + ((i64x2_extract_lane::<0>(acc1[k]) + i64x2_extract_lane::<1>(acc1[k])) << 11);
+        }
+        out
+    }
+
+    /// N inputs against one row with the wide kernel of this processor, or None where there is none.
+    #[allow(unused_variables)]
+    fn rows_wide<const N: usize>(row: &[u8], xs: [(&[i16], &[i16]); N], avx2: bool) -> Option<[i64; N]> {
+        #[cfg(target_arch = "x86_64")]
+        if avx2 { return Some(unsafe { rows_avx2_wide(row, xs) }); }
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        return Some(rows_simd128_wide(row, xs));
+        #[allow(unreachable_code)]
+        None
+    }
+
+    /// One row against every input in `limbs`, into `out`: four at a time where the wide kernel may be used.
+    fn row_all(r: &[u8], limbs: &[(Vec<i16>, Vec<i16>)], out: &mut [i64], avx2: bool, wide: bool) {
+        let mut j = 0;
+        if wide {
+            while j + 4 <= limbs.len() {
+                let l = &limbs[j..j + 4];
+                match rows_wide(r, [(&l[0].0[..], &l[0].1[..]), (&l[1].0[..], &l[1].1[..]), (&l[2].0[..], &l[2].1[..]), (&l[3].0[..], &l[3].1[..])], avx2) {
+                    Some(v) => { for k in 0..4 { out[j + k] = v[k] / (1i64 << 24); } j += 4; }
+                    None => break,
+                }
+            }
+        }
+        while j < limbs.len() {
+            out[j] = row(r, &limbs[j].0, &limbs[j].1, avx2, wide) / (1i64 << 24);
+            j += 1;
+        }
+    }
+
+    fn row(row: &[u8], x0: &[i16], x1: &[i16], avx2: bool, wide: bool) -> i64 {
+        if wide { if let Some([v]) = rows_wide(row, [(x0, x1)], avx2) { return v; } }
+        row_narrow(row, x0, x1, avx2)
+    }
+
+    fn row_narrow(row: &[u8], x0: &[i16], x1: &[i16], avx2: bool) -> i64 {
         #[cfg(target_arch = "x86_64")]
         if avx2 { return unsafe { row_avx2(row, x0, x1) }; }
         let _ = avx2;
@@ -140,6 +252,36 @@ mod q8 {
         return row_simd128(row, x0, x1);
         #[allow(unreachable_code)]
         row_plain(row, x0, x1)
+    }
+
+    /// The wide kernels against the plain sum, one input and four at a time, on random blocks with ordinary scales.
+    #[cfg(test)]
+    #[test]
+    fn wide_rows_equal_the_plain_sum() {
+        let mut seed = 0x13198a2e03707344u64;
+        let mut next = || { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; seed };
+        #[cfg(target_arch = "x86_64")]
+        let avx2 = std::is_x86_feature_detected!("avx2");
+        #[cfg(not(target_arch = "x86_64"))]
+        let avx2 = false;
+        let mut checked = 0;
+        for round in 0..400 {
+            let blocks = 1 + (next() % 40) as usize;
+            let mut row: Vec<u8> = (0..blocks * 34).map(|_| next() as u8).collect();
+            for b in 0..blocks { let bits = (((1 + next() % 14) as u16) << 10) | (next() as u16 & 0x83ff); row[b * 34] = bits as u8; row[b * 34 + 1] = (bits >> 8) as u8; }
+            let shift = [38u32, 40, 45, 50][round % 4];
+            let limbs: Vec<(Vec<i16>, Vec<i16>)> = (0..4).map(|_| { let x: Vec<i64> = (0..blocks * 32).map(|_| (next() as i64) >> shift).collect(); (x.iter().map(|v| (*v & 2047) as i16).collect(), x.iter().map(|v| (*v >> 11) as i16).collect()) }).collect();
+            let plain: Vec<i64> = limbs.iter().map(|(a, b)| row_plain(&row, a, b)).collect();
+            if let Some(four) = rows_wide(&row, [(&limbs[0].0[..], &limbs[0].1[..]), (&limbs[1].0[..], &limbs[1].1[..]), (&limbs[2].0[..], &limbs[2].1[..]), (&limbs[3].0[..], &limbs[3].1[..])], avx2) {
+                assert_eq!(four.to_vec(), plain, "round {round}: four at a time");
+                for j in 0..4 { assert_eq!(rows_wide(&row, [(&limbs[j].0[..], &limbs[j].1[..])], avx2), Some([plain[j]]), "round {round}: one"); }
+                let mut out = vec![0i64; 4];
+                row_all(&row, &limbs, &mut out, avx2, true);
+                assert_eq!(out, plain.iter().map(|v| v / (1 << 24)).collect::<Vec<_>>(), "round {round}: row_all");
+                checked += 1;
+            }
+        }
+        println!("q8 wide: {checked} of 400 random rows equal to the plain sum, one input and four at a time");
     }
 
     pub fn rows(w: &Bytes, cols: u64, x: &List<i64>, start: u64, left: u64) -> Option<List<i64>> {
@@ -161,8 +303,9 @@ mod q8 {
         let from = usize::try_from(start).ok()?;
         let to = from.checked_add(row_bytes.checked_mul(usize::try_from(left).ok()?)?)?;
         let bytes = w.octets().get(from..to)?;
-        let largest_scale = bytes.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0);
+        let largest_scale = largest_scale_of(w, bytes, start, left, cols, row_bytes);
         if (largest_scale as i128) * 128 * (largest_input as i128) * (cols as i128) > i64::MAX as i128 { return None; }
+        let wide_ok = largest_scale < 1 << 31 && (largest_scale as i128) * 128 * (largest_input as i128 + 2048) * (cols as i128) <= i64::MAX as i128;
         let t0 = Instant::now();
         #[cfg(target_arch = "x86_64")]
         let avx2 = std::is_x86_feature_detected!("avx2");
@@ -171,7 +314,7 @@ mod q8 {
         let m = limbs.len();
         // by_row[r * m + j]: row r for input j. A weight row stays in the processor's nearest cache across the inputs.
         let mut by_row = vec![0i64; left as usize * m];
-        let one = |(o, r): (&mut [i64], &[u8])| { for (j, (x0, x1)) in limbs.iter().enumerate() { o[j] = row(r, x0, x1, avx2) / (1i64 << 24); } };
+        let one = |(o, r): (&mut [i64], &[u8])| row_all(r, &limbs, o, avx2, wide_ok);
         #[cfg(target_arch = "wasm32")]
         by_row.chunks_exact_mut(m).zip(bytes.chunks_exact(row_bytes)).for_each(one);
         #[cfg(not(target_arch = "wasm32"))]
@@ -179,6 +322,19 @@ mod q8 {
         let out = (0..m).map(|j| (0..left as usize).map(|r| by_row[r * m + j]).collect()).collect();
         spent(|s| { s.product.set(s.product.get() + t0.elapsed().as_secs_f64()); s.calls.set(s.calls.get() + m as u64); s.terms.set(s.terms.get() + left * cols * m as u64); s.batched.set(s.batched.get() + 1); });
         Some(out)
+    }
+
+    /// The largest scale in a run of rows, found once and kept with the bytes it was read from.
+    fn largest_scale_of(w: &Bytes, bytes: &[u8], start: u64, left: u64, cols: u64, row_bytes: usize) -> i64 {
+        let key = (Rc::as_ptr(&w.0) as *const u8 as usize, start, left, cols);
+        if let Some(v) = LARGEST.with(|m| m.borrow().get(&key).map(|e| e.1)) { return v; }
+        #[cfg(target_arch = "wasm32")]
+        let chunks = bytes.chunks(row_bytes.max(34));
+        #[cfg(not(target_arch = "wasm32"))]
+        let chunks = bytes.par_chunks(row_bytes.max(34));
+        let v = chunks.map(|r| r.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0)).max().unwrap_or(0);
+        LARGEST.with(|m| m.borrow_mut().insert(key, (w.0.clone(), v)));
+        v
     }
 
     fn rows_checked(w: &Bytes, cols: u64, x: &List<i64>, start: u64, left: u64) -> Option<List<i64>> {
@@ -195,30 +351,20 @@ mod q8 {
         let to = from.checked_add(row_bytes.checked_mul(usize::try_from(left).ok()?)?)?;
         let bytes = w.octets().get(from..to)?;
         let t1 = Instant::now();
-        let key = (Rc::as_ptr(&w.0) as *const u8 as usize, start, left, cols);
-        let known = LARGEST.with(|m| m.borrow().get(&key).map(|e| e.1));
-        let largest_scale = match known {
-            Some(v) => v,
-            None => {
-                #[cfg(target_arch = "wasm32")]
-                let chunks = bytes.chunks(row_bytes.max(34));
-                #[cfg(not(target_arch = "wasm32"))]
-                let chunks = bytes.par_chunks(row_bytes.max(34));
-                let v = chunks.map(|r| r.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0)).max().unwrap_or(0);
-                LARGEST.with(|m| m.borrow_mut().insert(key, (w.0.clone(), v)));
-                v
-            }
-        };
+        let largest_scale = largest_scale_of(w, bytes, start, left, cols, row_bytes);
         // No sum the model forms on the way can pass this bound, so its checked arithmetic cannot fail either.
         let bound = (largest_scale as i128) * 128 * (largest_input as i128) * (cols as i128);
         if bound > i64::MAX as i128 { return None; }
+        // The wide kernel adds the high limbs' sums apart from the low ones, so it allows for the limb split's
+        // rounding (2048) as well, and its scales must fit in 32 bits.
+        let wide = largest_scale < 1 << 31 && (largest_scale as i128) * 128 * (largest_input as i128 + 2048) * (cols as i128) <= i64::MAX as i128;
         let t2 = Instant::now();
         #[cfg(target_arch = "x86_64")]
         let avx2 = std::is_x86_feature_detected!("avx2");
         #[cfg(not(target_arch = "x86_64"))]
         let avx2 = false;
         let mut out = vec![0i64; left as usize];
-        let one = |(o, r): (&mut i64, &[u8])| { *o = row(r, &x0, &x1, avx2) / (1i64 << 24); };
+        let one = |(o, r): (&mut i64, &[u8])| { *o = row(r, &x0, &x1, avx2, wide) / (1i64 << 24); };
         #[cfg(target_arch = "wasm32")]
         out.iter_mut().zip(bytes.chunks_exact(row_bytes)).for_each(one);
         #[cfg(not(target_arch = "wasm32"))]
