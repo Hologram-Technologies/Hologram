@@ -498,6 +498,9 @@ vectors.append(("2 0 0\nresearch-notes", "hologram.q-change/1\nact vault.new\nsu
 vectors.append(("2 1 250\nQwen/Qwen3-0.6B", "hologram.q-change/1\nact model.run\nsubject Qwen/Qwen3-0.6B\namount 250\n"))
 vectors.append(("2 1 250\nbad subject!", REFUSAL))
 vectors.append(("x", REFUSAL))
+long_words = "please explain " + "this model in detail " * 23
+vectors.append(("1 2 1 1 0 0 0 0 0\n" + long_words, "0 1\nnew-vault\n" + predict_say(0, 1, 2, 1, "new-vault")))
+vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))
 
 vec_src = "(nil Foundation.View.Text.V1.Model::AcceptanceVector)"
@@ -508,7 +511,7 @@ APP += ("definition{\n  name: application,\n  parameters: [],\n  result: Foundat
         "cargoDescription := \"Q on holohub.io: what the person asked, whether Q may do it at the level and limits they signed, and the words Q answers with.\", "
         "cargoRepository := \"\", cargoHomepage := \"\", libraryRoots := (cons \"PrismHolohubQ.App.dispatch\" (nil String)), "
         f"acceptanceVectors := {vec_src}, entryRoot := \"PrismHolohubQ.App.dispatch\", coreContract := \"hologram:guest/core-wasm@1\", "
-        "requestMaximum := (4096 : UInt32), responseMaximum := (4096 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, "
+        "requestMaximum := (4096 : UInt32), responseMaximum := (4096 : UInt32), guestAllocationMaximum := (4096 : UInt32), capabilitiesEmpty := true, fatArchive := true, "
         "primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := \"holohub-q-kernel\", heading := \"holohub-q-kernel\", "
         "inputLabel := \"Request\", submitLabel := \"Send\", outputLabel := \"Response\", inputError := \"Invalid request\", responseError := \"Invalid response\"})})\n}\n")
 APP += "\\end{semanticmodule}\n\\end{lexlean}\n"
