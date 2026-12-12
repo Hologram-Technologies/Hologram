@@ -249,8 +249,11 @@ function rangeOf(header, size) {
 // names them goes on (Caddy has already dropped Authorization and Cookie), the answer is marked `x-hub-source:
 // huggingface` as not checked by the hub, and a file's answer is Hugging Face's redirect to its own CDN, so its bytes
 // never pass through here. A pagination link is turned back to this origin, so the client keeps asking the hub.
+// A bucket's xet-read-token is answered in headers as well as the body, and huggingface_hub reads the headers
+// (`hf sync` stops with "Xet headers have not been correctly set by the server" without them), so they go on too.
 const RELAYED = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "location", "link", "x-error-code",
-  "x-error-message", "x-linked-size", "x-linked-etag", "x-repo-commit", "x-total-count", "x-xet-hash", "cache-control"];
+  "x-error-message", "x-linked-size", "x-linked-etag", "x-repo-commit", "x-total-count", "x-xet-hash", "cache-control",
+  "x-xet-cas-url", "x-xet-access-token", "x-xet-token-expiration"];
 // paths-info is the one POST that reads; every other one makes, changes or deletes.
 const readsBucket = (req, url) => req.method === "GET" || req.method === "HEAD" || (req.method === "POST" && /\/paths-info$/.test(url.pathname));
 // Every write Hugging Face's bucket API has (create, delete, batch, settings, resource-group, duplicate) is answered
