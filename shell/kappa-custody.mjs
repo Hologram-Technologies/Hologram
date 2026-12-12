@@ -1,13 +1,13 @@
 // κ custody: an object kept as three parts, any two of which rebuild it.
 // Parts: the first half of the bytes, the second half
 // (zero-padded to the same length), and their XOR. Each part is a chain with a block list (kappa-tree.mjs). A custody
-// record, canonical DAG-CBOR { kind, object, size, part, parts: [Link, Link, Link] }, binds the object's chain CID to
+// record, one { data } block holding canonical DAG-CBOR { kind, object, size, part, parts: [Link, Link, Link] }, binds the object's chain CID to
 // the three parts' list CIDs in order; a rebuilt object must have that chain CID, and the part it was rebuilt without
 // must come out with the CID the record names. Storage costs 1.5 times the object; losing any one holder loses nothing.
-import { encode, decode, cidOfBlock, Link, toBlocks } from "./kappa-blocks.mjs";
+import { wrap, unwrap, cidOfBlock, Link, toBlocks } from "./kappa-blocks.mjs";
 import { toTree, fromTree, blocksOf } from "./kappa-tree.mjs";
 
-export const CUSTODY_KIND = "hologram.custody/1";
+export const CUSTODY_KIND = "hologram.custody/2";
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const xor = (a, b) => { const out = new Uint8Array(a.length); for (let i = 0; i < a.length; i += 1) out[i] = a[i] ^ b[i]; return out; };
 
@@ -21,7 +21,7 @@ function partsOf(bytes) {
 export function toCustody(bytes) {
   const { part, parts } = partsOf(bytes), blocks = new Map(), nodes = new Set(), lists = [];
   for (const p of parts) { const t = toTree(p); for (const [c, b] of t.blocks) blocks.set(c, b); for (const c of t.nodes) nodes.add(c); lists.push(t.root); }
-  const record = encode({ kind: CUSTODY_KIND, object: new Link(toBlocks(bytes).root), size: bytes.length, part, parts: lists.map((c) => new Link(c)) });
+  const record = wrap({ kind: CUSTODY_KIND, object: new Link(toBlocks(bytes).root), size: bytes.length, part, parts: lists.map((c) => new Link(c)) });
   const cid = cidOfBlock(record); blocks.set(cid, record); nodes.add(cid);
   return { record: cid, parts: lists, blocks, nodes };
 }
@@ -30,7 +30,7 @@ export function toCustody(bytes) {
 export async function readCustody(record, get) {
   const bytes = await get(record, "node");
   if (!bytes || cidOfBlock(bytes) !== record) refuse("custody.kappa", `record ${record} is missing or not its κ`);
-  const r = decode(bytes);
+  const r = unwrap(bytes);
   if (!r || Object.keys(r).sort().join() !== "kind,object,part,parts,size" || r.kind !== CUSTODY_KIND || !(r.object instanceof Link) || !Number.isSafeInteger(r.size) || r.size < 0 || r.part !== Math.ceil(r.size / 2) || !Array.isArray(r.parts) || r.parts.length !== 3 || r.parts.some((p) => !(p instanceof Link))) refuse("custody.shape", `a custody record is { kind: "${CUSTODY_KIND}", object, size, part, parts: [3 links] }`);
   return { object: r.object.cid, size: r.size, part: r.part, parts: r.parts.map((p) => p.cid) };
 }

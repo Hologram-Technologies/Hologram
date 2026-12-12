@@ -21,7 +21,30 @@ env:
   ELAN_SHA256: 42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63
   CARGO_TERM_COLOR: never
 jobs:
+  # Inputs (the paths the pull_request filter above names) that a run of this workflow already built whole start no
+  # runner again (.github/actions/kappa-pass). A request always runs.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/mcp-core.yml
+          scope: mcp-core
   build:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -125,3 +148,18 @@ jobs:
         with:
           name: hologram-core
           path: out/
+  # The mark of a whole build on these inputs: a re-push, a rebased head or main after the merge finds it and runs nothing.
+  mark:
+    name: mark the whole build
+    needs: [plan, build]
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

@@ -1,13 +1,15 @@
 // κ block lists: an index over an object's chain of blocks (kappa-blocks.mjs), so the chain can be read in parallel.
 // The object is still the chain: { data, next? } blocks of at most 262144 payload bytes, cut from the end, named by
-// its first block's CID. A block list names every block of the chain in order, in index nodes, canonical DAG-CBOR
+// its first block's CID. A block list names every block of the chain in order, in index nodes, each one { data } block
+// (kappa-blocks.mjs wrap) whose payload is canonical DAG-CBOR
 //   { size, chain, blocks: [Link] }  at most 4096 blocks each, or
 //   { size, chain, nodes: [Link] }   at most 4096 index nodes each,
-// named by the top node's CID. Once the index is read every block's CID is known, so all blocks are fetched at once,
+// named by the top node's CID. A reader also accepts an index node that is the bare map, not wrapped: the earlier
+// form, still held. Once the index is read every block's CID is known, so all blocks are fetched at once,
 // from many holders, and a byte range fetches only the blocks it covers. Every block is checked against its CID, its
 // next link against the list, and its payload size against the object's size, so what is read through a list is
 // exactly what reading the chain would give.
-import { decode, encode, cidOfBlock, Link, PAYLOAD, toBlocks } from "./kappa-blocks.mjs";
+import { decode, encode, wrap, unwrap, cidOfBlock, Link, PAYLOAD, toBlocks } from "./kappa-blocks.mjs";
 import { cidOf, labelOfCid } from "./kappa-cid.mjs";
 
 export const FANOUT = 4096;
@@ -22,14 +24,14 @@ export function toTree(bytes, { fanout = FANOUT } = {}) {
   const sizeOf = (i, n) => { const first = size - PAYLOAD * (order.length - 1); let s = 0; for (let k = i; k < i + n; k += 1) s += k === 0 ? first : PAYLOAD; return s; };
   let level = [], key = "blocks";
   for (let i = 0; i < order.length; i += fanout) {
-    const part = order.slice(i, i + fanout), node = encode({ size: sizeOf(i, part.length), chain: new Link(chain), blocks: part.map((c) => new Link(c)) });
+    const part = order.slice(i, i + fanout), node = wrap({ size: sizeOf(i, part.length), chain: new Link(chain), blocks: part.map((c) => new Link(c)) });
     const cid = cidOfBlock(node); blocks.set(cid, node); nodes.add(cid); level.push({ cid, size: sizeOf(i, part.length) });
   }
   while (level.length > 1) {
     const up = [];
     for (let i = 0; i < level.length; i += fanout) {
       const part = level.slice(i, i + fanout), s = part.reduce((n, p) => n + p.size, 0);
-      const node = encode({ size: s, chain: new Link(chain), nodes: part.map((p) => new Link(p.cid)) });
+      const node = wrap({ size: s, chain: new Link(chain), nodes: part.map((p) => new Link(p.cid)) });
       const cid = cidOfBlock(node); blocks.set(cid, node); nodes.add(cid); up.push({ cid, size: s });
     }
     level = up;
@@ -49,6 +51,16 @@ async function fetchChecked(cid, get, kind) {
   return bytes;
 }
 
+// An index node is read in either of the two forms that exist: wrapped in a { data } block (what toTree writes), or
+// the bare DAG-CBOR map itself (what was written before the wrap, and what holders still keep). The node's CID is
+// checked before this in both cases and every later check is the same, so the earlier form is no weaker to read.
+// Nothing here writes the earlier form.
+function nodeOf(bytes) {
+  const outer = decode(bytes);
+  if (outer && typeof outer === "object" && !(outer instanceof Uint8Array) && !Array.isArray(outer) && "chain" in outer && "size" in outer && !("data" in outer)) return outer;
+  return unwrap(bytes);
+}
+
 /**
  * The chain's blocks in order, as { chain, size, blocks: [{ cid, offset, size }] }, read from the index nodes only (a
  * level at a time, all of a level at once). Refuses nodes of the wrong shape, nodes naming another chain, sizes that do
@@ -60,7 +72,7 @@ export async function blocksOf(root, get, { parallel = 64 } = {}) {
     if (depth > 8) refuse("tree.shape", "too deep");
     const nodes = new Array(level.length);
     await pool(level, parallel, async (n, i) => {
-      const node = decode(await fetchChecked(n.cid, get, "node"));
+      const node = nodeOf(await fetchChecked(n.cid, get, "node"));
       const keys = node && typeof node === "object" ? Object.keys(node).sort().join() : "";
       const parts = node?.blocks ?? node?.nodes;
       if ((keys !== "blocks,chain,size" && keys !== "chain,nodes,size") || !Number.isSafeInteger(node.size) || node.size < 0 || !(node.chain instanceof Link) || !Array.isArray(parts) || !parts.length || parts.length > FANOUT || parts.some((p) => !(p instanceof Link))) refuse("tree.shape", "an index node is { size, chain, blocks | nodes: [Link] }");
@@ -137,14 +149,14 @@ export async function toTreeStreaming(size, readRange, emit, { fanout = FANOUT, 
   const sizeOf = (i, k) => { let s = 0; for (let j = i; j < i + k; j += 1) s += length(j); return s; };
   let level = [];
   for (let i = 0; i < n; i += fanout) {
-    const k = Math.min(fanout, n - i), node = encode({ size: sizeOf(i, k), chain: new Link(chain), blocks: Array.from({ length: k }, (_, j) => new Link(cidAt(i + j))) });
+    const k = Math.min(fanout, n - i), node = wrap({ size: sizeOf(i, k), chain: new Link(chain), blocks: Array.from({ length: k }, (_, j) => new Link(cidAt(i + j))) });
     const cid = cidOfBlock(node); await emit(cid, node, "node"); level.push({ cid, size: sizeOf(i, k) });
   }
   while (level.length > 1) {
     const up = [];
     for (let i = 0; i < level.length; i += fanout) {
       const part = level.slice(i, i + fanout), s = part.reduce((m, p) => m + p.size, 0);
-      const node = encode({ size: s, chain: new Link(chain), nodes: part.map((p) => new Link(p.cid)) });
+      const node = wrap({ size: s, chain: new Link(chain), nodes: part.map((p) => new Link(p.cid)) });
       const cid = cidOfBlock(node); await emit(cid, node, "node"); up.push({ cid, size: s });
     }
     level = up;
