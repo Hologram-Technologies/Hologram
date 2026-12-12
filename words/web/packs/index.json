@@ -1,6 +1,6 @@
 {
  "spec": "holohub.words.index/1",
- "kernel": "blake3:ce1826df6c876e09eeb73f147b58eec8547979b783f80b77fd1eb1c58023fdd4",
+ "kernel": "blake3:6bc4a429b9e120380c9e1478a11b860f7c898caea12f9baa4613e0dee724cba7",
  "catalogue": 538,
  "sentences": [
   "blake3:001759accf2df0339e38bc6fb54a7a21089286ad494914f27d98f06288c73344",
@@ -577,19 +577,19 @@
  ],
  "languages": {
   "es": {
-   "kappa": "blake3:227d0a25417e2d7cca3d1a6c011f091f815ae9ef829b09c27540a4c91a8011c5",
+   "kappa": "blake3:58eb262814cffd2f7c37f3bb44750444217ececc164bffc52132fc0b84ca1f55",
    "dir": "ltr",
    "translated": 183,
    "refused": 0
   },
   "ar": {
-   "kappa": "blake3:19f66173032de302304af7c73fe1b05a4defccb2d5f5dbf2e03dca7b2b953e19",
+   "kappa": "blake3:63e94bd2e79efe210d0d5df4b4ef6f615972004b4a32d89f2ad67e41e94ce76c",
    "dir": "rtl",
    "translated": 183,
    "refused": 0
   },
   "zh": {
-   "kappa": "blake3:15f811ff978e3f3d993db1ad42a51d7409fdb31d7159cf5a966b3af968f2ddc9",
+   "kappa": "blake3:9e3d54d5bb381909f249738b8b9dd65416149c59a23846c7c7a609705832c35a",
    "dir": "ltr",
    "translated": 183,
    "refused": 0

@@ -99,7 +99,8 @@ export async function start({ base, blake3Hex, languages = globalThis.navigator?
       return String(t).replace(/\{(\w+)\}/g, (_, k) => { const v = vars?.[k]; return typeof v === "number" ? nf.format(v) : v ?? ""; });
     },
     date(d, options) { return d ? new Date(d).toLocaleDateString(locale, options) : ""; },
-    money(minor, currency) { return new Intl.NumberFormat(locale, { style: "currency", currency }).format(minor / 100); },
+    /** Money given as a whole number of base units (hologram.wallet/1: decimals 6 for USDC, shown as USD). */
+    money(units, currency, decimals = 2) { return new Intl.NumberFormat(locale, { style: "currency", currency }).format(Number(units) / 10 ** decimals); },
     /** Choose a language: kept on this device, then the page is drawn again in it. */
     choose(code) { try { storage?.setItem(KEY, code); } catch {} globalThis.location?.reload(); },
     endonym,
