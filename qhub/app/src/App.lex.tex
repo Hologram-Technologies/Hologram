@@ -1,0 +1,270 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{Foundation.Bytes}
+\importmodule{QHub}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: byteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: requestMost, parameters: [], result: Nat, body: 1024, executable: true}
+
+definition{
+  name: lineEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 10) then i else (lineEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: numbersText,
+  parameters: [s : Bytes, i : Nat, run : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => true
+      | Option.some d => (if (d =? 32) then (numbersText s (i + 1) 0 rest) else ((((48 <=? d) && (d <=? 57)) && (run <? 12)) && (numbersText s (i + 1) (run + 1) rest))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: parseNums,
+  parameters: [s : Bytes, i : Nat, acc : Nat, inNumber : Bool, fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (if inNumber then (cons acc (nil Nat)) else (nil Nat))
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => (if inNumber then (cons acc (nil Nat)) else (nil Nat))
+      | Option.some d => (if (d =? 32) then (if inNumber then (cons acc (parseNums s (i + 1) 0 false rest)) else (parseNums s (i + 1) 0 false rest)) else (parseNums s (i + 1) ((prim multiply acc 10 : Nat) + (prim subtract d 48 : Nat)) true rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: nthN,
+  parameters: [ns : (List Nat), i : Nat],
+  result: Nat,
+  body: (match ns | List.nil => 0 | List.cons h r => (match i | Nat.zero => h | Nat.succ j => (nthN r j))),
+  recursive_argument: ns,
+  executable: true
+}
+
+definition{
+  name: countN,
+  parameters: [ns : (List Nat)],
+  result: Nat,
+  body: (match ns | List.nil => 0 | List.cons h r => (1 + (countN r))),
+  recursive_argument: ns,
+  executable: true
+}
+
+definition{
+  name: digitByte,
+  parameters: [d : Nat],
+  result: Bytes,
+  body: (if (d =? 0) then 0x30 else (if (d =? 1) then 0x31 else (if (d =? 2) then 0x32 else (if (d =? 3) then 0x33 else (if (d =? 4) then 0x34 else (if (d =? 5) then 0x35 else (if (d =? 6) then 0x36 else (if (d =? 7) then 0x37 else (if (d =? 8) then 0x38 else 0x39)))))))))
+}
+
+definition{
+  name: digitsOf,
+  parameters: [n : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x
+    | Nat.succ rest => (if (n <? 10) then (digitByte n) else (prim append (digitsOf (prim quotient n 10 0 : Nat) rest) (digitByte (prim remainder n 10 0 : Nat)) : Bytes))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: lowerOf,
+  parameters: [b : Nat],
+  result: Nat,
+  body: (if ((65 <=? b) && (b <=? 90)) then (b + 32) else b)
+}
+
+definition{
+  name: qMatchAt,
+  parameters: [s : Bytes, i : Nat, needle : Bytes, j : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (byteAt needle j)
+      | Option.none => true
+      | Option.some n => (match (byteAt s (i + j))
+        | Option.none => false
+        | Option.some c => (((lowerOf c) =? n) && (qMatchAt s i needle (j + 1) rest))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: qFindFrom,
+  parameters: [s : Bytes, i : Nat, needle : Bytes, fuel : Nat],
+  result: (Option Nat),
+  body: (match fuel
+    | Nat.zero => (ctor Option.none [Nat])
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => (ctor Option.none [Nat])
+      | Option.some c => (if (qMatchAt s i needle 0 (Foundation.Bytes::byteLength needle)) then (ctor Option.some [Nat] (i + (Foundation.Bytes::byteLength needle))) else (qFindFrom s (i + 1) needle rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: qHas,
+  parameters: [s : Bytes, start : Nat, needle : Bytes],
+  result: Bool,
+  body: (match (qFindFrom s start needle (Foundation.Bytes::byteLength s)) | Option.none => false | Option.some i => true),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qNameByte,
+  parameters: [b : Nat],
+  result: Bytes,
+  body: (if (b =? 97) then 0x61 else (if (b =? 98) then 0x62 else (if (b =? 99) then 0x63 else (if (b =? 100) then 0x64 else (if (b =? 101) then 0x65 else (if (b =? 102) then 0x66 else (if (b =? 103) then 0x67 else (if (b =? 104) then 0x68 else (if (b =? 105) then 0x69 else (if (b =? 106) then 0x6a else (if (b =? 107) then 0x6b else (if (b =? 108) then 0x6c else (if (b =? 109) then 0x6d else (if (b =? 110) then 0x6e else (if (b =? 111) then 0x6f else (if (b =? 112) then 0x70 else (if (b =? 113) then 0x71 else (if (b =? 114) then 0x72 else (if (b =? 115) then 0x73 else (if (b =? 116) then 0x74 else (if (b =? 117) then 0x75 else (if (b =? 118) then 0x76 else (if (b =? 119) then 0x77 else (if (b =? 120) then 0x78 else (if (b =? 121) then 0x79 else (if (b =? 122) then 0x7a else (if (b =? 48) then 0x30 else (if (b =? 49) then 0x31 else (if (b =? 50) then 0x32 else (if (b =? 51) then 0x33 else (if (b =? 52) then 0x34 else (if (b =? 53) then 0x35 else (if (b =? 54) then 0x36 else (if (b =? 55) then 0x37 else (if (b =? 56) then 0x38 else (if (b =? 57) then 0x39 else (if (b =? 45) then 0x2d else (if (b =? 65) then 0x61 else (if (b =? 66) then 0x62 else (if (b =? 67) then 0x63 else (if (b =? 68) then 0x64 else (if (b =? 69) then 0x65 else (if (b =? 70) then 0x66 else (if (b =? 71) then 0x67 else (if (b =? 72) then 0x68 else (if (b =? 73) then 0x69 else (if (b =? 74) then 0x6a else (if (b =? 75) then 0x6b else (if (b =? 76) then 0x6c else (if (b =? 77) then 0x6d else (if (b =? 78) then 0x6e else (if (b =? 79) then 0x6f else (if (b =? 80) then 0x70 else (if (b =? 81) then 0x71 else (if (b =? 82) then 0x72 else (if (b =? 83) then 0x73 else (if (b =? 84) then 0x74 else (if (b =? 85) then 0x75 else (if (b =? 86) then 0x76 else (if (b =? 87) then 0x77 else (if (b =? 88) then 0x78 else (if (b =? 89) then 0x79 else (if (b =? 90) then 0x7a else 0x)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: qSubjectByte,
+  parameters: [b : Nat],
+  result: Bytes,
+  body: (if (b =? 97) then 0x61 else (if (b =? 98) then 0x62 else (if (b =? 99) then 0x63 else (if (b =? 100) then 0x64 else (if (b =? 101) then 0x65 else (if (b =? 102) then 0x66 else (if (b =? 103) then 0x67 else (if (b =? 104) then 0x68 else (if (b =? 105) then 0x69 else (if (b =? 106) then 0x6a else (if (b =? 107) then 0x6b else (if (b =? 108) then 0x6c else (if (b =? 109) then 0x6d else (if (b =? 110) then 0x6e else (if (b =? 111) then 0x6f else (if (b =? 112) then 0x70 else (if (b =? 113) then 0x71 else (if (b =? 114) then 0x72 else (if (b =? 115) then 0x73 else (if (b =? 116) then 0x74 else (if (b =? 117) then 0x75 else (if (b =? 118) then 0x76 else (if (b =? 119) then 0x77 else (if (b =? 120) then 0x78 else (if (b =? 121) then 0x79 else (if (b =? 122) then 0x7a else (if (b =? 65) then 0x41 else (if (b =? 66) then 0x42 else (if (b =? 67) then 0x43 else (if (b =? 68) then 0x44 else (if (b =? 69) then 0x45 else (if (b =? 70) then 0x46 else (if (b =? 71) then 0x47 else (if (b =? 72) then 0x48 else (if (b =? 73) then 0x49 else (if (b =? 74) then 0x4a else (if (b =? 75) then 0x4b else (if (b =? 76) then 0x4c else (if (b =? 77) then 0x4d else (if (b =? 78) then 0x4e else (if (b =? 79) then 0x4f else (if (b =? 80) then 0x50 else (if (b =? 81) then 0x51 else (if (b =? 82) then 0x52 else (if (b =? 83) then 0x53 else (if (b =? 84) then 0x54 else (if (b =? 85) then 0x55 else (if (b =? 86) then 0x56 else (if (b =? 87) then 0x57 else (if (b =? 88) then 0x58 else (if (b =? 89) then 0x59 else (if (b =? 90) then 0x5a else (if (b =? 48) then 0x30 else (if (b =? 49) then 0x31 else (if (b =? 50) then 0x32 else (if (b =? 51) then 0x33 else (if (b =? 52) then 0x34 else (if (b =? 53) then 0x35 else (if (b =? 54) then 0x36 else (if (b =? 55) then 0x37 else (if (b =? 56) then 0x38 else (if (b =? 57) then 0x39 else (if (b =? 45) then 0x2d else (if (b =? 46) then 0x2e else (if (b =? 95) then 0x5f else (if (b =? 47) then 0x2f else 0x))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: qNameRun,
+  parameters: [s : Bytes, i : Nat, n : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x
+    | Nat.succ rest => (if (40 <=? n) then 0x else (match (byteAt s i)
+      | Option.none => 0x
+      | Option.some c => (if ((Foundation.Bytes::byteLength (qNameByte c)) =? 0) then 0x else (prim append (qNameByte c) (qNameRun s (i + 1) (n + 1) rest) : Bytes))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: qOrDefault,
+  parameters: [name : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength name) =? 0) then 0x6e65772d7661756c74 else name)
+}
+
+definition{
+  name: qSubjectOk,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => true
+      | Option.some c => (if ((Foundation.Bytes::byteLength (qSubjectByte c)) =? 0) then false else (qSubjectOk s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: qSubjectRun,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => 0x
+      | Option.some c => (prim append (qSubjectByte c) (qSubjectRun s (i + 1) rest) : Bytes))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: qIntentOf,
+  parameters: [s : Bytes, start : Nat],
+  result: Nat,
+  body: (if ((((qHas s start 0x64656c657465) || (qHas s start 0x72656d6f7665)) || (qHas s start 0x64657374726f79)) && (((qHas s start 0x7661756c74) || (qHas s start 0x6275636b6574)) || (qHas s start 0x74686973))) then 4 else (if ((((qHas s start 0x7661756c74) || (qHas s start 0x6275636b6574)) || (qHas s start 0x73746f72616765)) && (((((((qHas s start 0x6e6577) || (qHas s start 0x637265617465)) || (qHas s start 0x6d616b65)) || (qHas s start 0x6472616674)) || (qHas s start 0x616464)) || (qHas s start 0x736574207570)) || (qHas s start 0x6f70656e2061))) then 2 else (if ((((qHas s start 0x6d79207661756c74) || (qHas s start 0x6d79206275636b6574)) || (qHas s start 0x6d792073746f72616765)) || (qHas s start 0x7768617420646f20692068617665)) then 5 else (if ((((((qHas s start 0x72756e) || (qHas s start 0x747279206974)) || (qHas s start 0x7472792074686973)) || (qHas s start 0x757365206974)) || (qHas s start 0x7573652074686973)) || (qHas s start 0x73746172742061206a6f62)) then 3 else (if ((((((((qHas s start 0x6578706c61696e) || (qHas s start 0x77686174)) || (qHas s start 0x74656c6c206d65)) || (qHas s start 0x61626f7574)) || (qHas s start 0x73756d6d6172)) || (qHas s start 0x6465736372696265)) || (qHas s start 0x686f77)) || (qHas s start 0x3f)) then 1 else 0)))))
+}
+
+definition{
+  name: qVaultName,
+  parameters: [s : Bytes, start : Nat],
+  result: Bytes,
+  body: (match (qFindFrom s start 0x63616c6c656420 (Foundation.Bytes::byteLength s)) | Option.some i => (qOrDefault (qNameRun s i 0 41)) | Option.none => (match (qFindFrom s start 0x6e616d656420 (Foundation.Bytes::byteLength s)) | Option.some i => (qOrDefault (qNameRun s i 0 41)) | Option.none => 0x6e65772d7661756c74)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qSay,
+  parameters: [answer : Nat, intent : Nat, page : Nat, level : Nat, vname : Bytes],
+  result: Bytes,
+  body: (if ((intent =? 0) && (answer =? 0)) then 0x49276d20512e20492063616e206578706c61696e207468697320706167652c207365742075702061206e6577207661756c742c206f722072756e2061206d6f64656c2077697468696e20746865206c696d697420796f75207365742e2041736b20696e20796f7572206f776e20776f7264732c20666f72206578616d706c653a206578706c61696e207468697320706167652e else (if ((intent =? 2) && (answer =? 1)) then (prim append 0x486572652069732061206472616674206f662061206e6577207661756c74206e616d656420 (prim append vname 0x2e204974206973207072697661746520746f20796f7520616e6420686f6c6473206e6f2066696c6573207965742e204e6f7468696e67206973206372656174656420756e74696c20796f7520636f6e6669726d2e : Bytes) : Bytes) else (if ((intent =? 2) && (answer =? 2)) then (prim append 0x446f6e652e20596f7572207661756c7420 (prim append vname 0x206973206372656174656420616e64207369676e6564207769746820796f757220507269736d204944206f6e2074686973206465766963652e20596f752063616e20756e646f2069742066726f6d20796f7572206368616e6765732e : Bytes) : Bytes) else (if ((intent =? 3) && (answer =? 1)) then 0x52756e6e696e67207b307d206f6e636520636f737473207b367d2e20436f6e6669726d20616e6420492077696c6c2072756e2069742e else (if ((intent =? 3) && (answer =? 2)) then 0x52616e207b307d20666f72207b367d2e20596f752068617665207b377d206c65667420746f207370656e6420776974686f7574206265696e672061736b65642e205468652072656365697074206973207369676e6564207769746820796f757220507269736d20494420616e64206c697374656420756e64657220796f7572206368616e6765732e else (if ((intent =? 3) && (answer =? 5)) then 0x52756e6e696e67207b307d20636f737473207b367d2c206d6f7265207468616e20746865207b377d20796f75206c6574206d65207370656e6420776974686f75742061736b696e672e20436f6e6669726d20746f207061792074686973206f6e63652c206f7220726169736520796f7572206c696d697420696e20796f7572206163636f756e742e else (if ((intent =? 4) && (answer =? 1)) then 0x44656c65746520746865207661756c74207b307d3f2049206b65657020697473206561726c6965722076657273696f6e2c20736f20796f752063616e20756e646f20746869732e204e6f7468696e672069732064656c6574656420756e74696c20796f7520636f6e6669726d2e else (if ((intent =? 4) && (answer =? 2)) then 0x44656c65746564207b307d2e20497473206561726c6965722076657273696f6e206973206b6570743a20796f752063616e20756e646f20746869732066726f6d20796f7572206368616e6765732e else (if ((intent =? 5) && (answer =? 0)) then 0x486572652061726520796f7572207661756c74733a207b387d2e else (if (answer =? 1) then 0x4865726520697320612064726166742e204e6f7468696e67206368616e67657320756e74696c20796f7520636f6e6669726d2e else (if (answer =? 2) then 0x446f6e652e204974206973207369676e6564207769746820796f757220507269736d20494420616e64206c697374656420756e64657220796f7572206368616e6765732e else (if (answer =? 3) then 0x54686174206e6565647320796f757220507269736d2049442e205369676e20696e206f6e2074686973206465766963652066697273743a20796f7572206b6579206e65766572206c65617665732069742e else (if (answer =? 4) then (prim append 0x492063616e277420646f20746861742e20596f752068617665206c6574206d6520 (prim append (if (level =? 0) then 0x6e6f7468696e67206f6e20796f757220626568616c6620796574 else (if (level =? 1) then 0x7265616420616e64206578706c61696e206f6e6c79 else (if (level =? 2) then 0x726561642c20616e64206472616674206368616e67657320796f7520636f6e6669726d else (if (level =? 3) then 0x616374206f6e20796f7572206f776e2077697468696e20746865206c696d69747320796f7520736574 else 0x6e6f7468696e67206f6e20796f757220626568616c6620796574)))) (prim append 0x3b2074686973206e6565647320 (prim append (if (intent =? 2) then 0x6472616674696e67206368616e676573 else (if (intent =? 3) then 0x6472616674696e67206368616e676573 else (if (intent =? 4) then 0x616374696e67206f6e20796f7572206f776e else (if (intent =? 5) then 0x72656164696e6720796f7572206f776e207468696e6773 else 0x6d6f7265)))) 0x2e20596f752063616e206368616e6765207468617420696e205127732073657474696e67732c207369676e6564207769746820796f757220507269736d2049442e : Bytes) : Bytes) : Bytes) : Bytes) else (if ((answer =? 6) && (intent =? 3)) then 0x4f70656e2061206d6f64656c206f7220436f6d707574652066697273742c207468656e2061736b206d6520746f2072756e2069742e else (if (answer =? 6) then 0x4f70656e20746865207661756c7420796f752077616e7420746f2064656c6574652066697273742c207468656e2061736b206d6520616761696e2e else (if ((answer =? 0) && (intent =? 1)) then (if (page =? 0) then 0x5468697320697320486f6c6f4875622c20776865726520796f752066696e642c2075736520616e64207368617265206f70656e204149206d6f64656c732c2073746f7261676520616e6420636f6d707574652e204f70656e2061206d6f64656c2c2061207661756c74206f7220436f6d7075746520616e642061736b206d652061626f75742069742e else (if (page =? 1) then 0x5468697320697320746865206c697374206f66206f70656e206d6f64656c732e204561636820726f77206973206f6e65206d6f64656c3a20697473206e616d652c2077686f206d6164652069742c207768617420697420646f657320616e6420686f77206f6674656e20697420697320646f776e6c6f616465642e205479706520696e2074686520736561726368206669656c6420746f206e6172726f772069742c206f72206f70656e206f6e6520616e642061736b206d6520746f206578706c61696e2069742e else (if (page =? 2) then 0x7b307d2069732061206d6f64656c206279207b317d2e20497420646f6573207b327d2c206974206973207b347d2c20616e6420697473206c6963656e6365206973207b337d2e20497420686173206265656e20646f776e6c6f61646564207b357d2074696d65732e2045766572792066696c65206f6620697420796f7520666574636820697320636865636b6564206f6e20746869732064657669636520616761696e7374206974732066696e6765727072696e74206265666f726520697420697320757365642e2041736b206d6520746f2072756e2069742c20616e6420492077696c6c2077697468696e20796f7572206c696d69742e else (if (page =? 3) then 0x546869732069732053746f726167653a207661756c7473207468617420686f6c6420796f75722066696c6573207769746820616e792070726f766964657220796f752063686f6f73652e2045766572792066696c6520697320636865636b6564206f6e207468697320646576696365207768656e2069742069732072656164206261636b2e2041736b206d6520746f206d616b6520796f752061206e6577207661756c742e else (if (page =? 4) then 0x7b307d2069732061207661756c74206f776e6564206279207b317d2e20497420686f6c6473207b347d2e2045766572792066696c6520696e20697420697320636865636b6564206f6e20746869732064657669636520617320697420697320726561642e else (if (page =? 5) then 0x5468697320697320436f6d707574653a2072756e2061206d6f64656c206f6e2061206d616368696e6520796f752063686f6f736520616e642070617920706572207573652c2077697468696e20746865206c696d697420796f75207365742e204f70656e2061206d6f64656c20616e642061736b206d6520746f2072756e2069742e else (if (page =? 6) then 0x5468697320697320486f6c6f4875622c20776865726520796f752066696e642c2075736520616e64207368617265206f70656e204149206d6f64656c732c2073746f7261676520616e6420636f6d707574652e2041736b206d652061626f757420616e7920706167652e else 0x5468697320697320486f6c6f4875622c20776865726520796f752066696e642c2075736520616e64207368617265206f70656e204149206d6f64656c732c2073746f7261676520616e6420636f6d707574652e2041736b206d652061626f757420616e7920706167652e))))))) else 0x5120636f756c64206e6f742072656164207468617420726571756573742e))))))))))))))))
+}
+
+definition{
+  name: qRecord,
+  parameters: [act : Nat, subject : Bytes, amount : Nat],
+  result: Bytes,
+  body: (prim append 0x686f6c6f6772616d2e712d6368616e67652f310a61637420 (prim append (if (act =? 0) then 0x7661756c742e6e6577 else (if (act =? 1) then 0x6d6f64656c2e72756e else (if (act =? 2) then 0x7661756c742e64656c657465 else 0x6e6f6e65))) (prim append 0x0a7375626a65637420 (prim append subject (prim append 0x0a616d6f756e7420 (prim append (digitsOf amount 19) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qRequestOf,
+  parameters: [intent : Nat, ns : (List Nat)],
+  result: QHub::QRequest,
+  body: (record QHub::QRequest {intent := intent, page := (nthN ns 1), level := (nthN ns 2), signed := (nthN ns 3), principal := (nthN ns 4), consent := (nthN ns 5), amount := (nthN ns 6), limit := (nthN ns 7), tainted := (nthN ns 8)})
+}
+
+definition{
+  name: qAsk,
+  parameters: [s : Bytes, ns : (List Nat), start : Nat],
+  result: Bytes,
+  body: (prim append (prim append (prim append (prim append (digitByte (QHub::qJudge (qRequestOf (qIntentOf s start) ns))) 0x20 : Bytes) (digitByte (qIntentOf s start)) : Bytes) (prim append 0x0a (prim append (qVaultName s start) 0x0a : Bytes) : Bytes) : Bytes) (qSay (QHub::qJudge (qRequestOf (qIntentOf s start) ns)) (qIntentOf s start) (nthN ns 1) (nthN ns 2) (qVaultName s start)) : Bytes),
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: refusal, parameters: [], result: Bytes, body: 0x726566757365643a2061207265717565737420746f20512069732061206c696e65206f66206e756d626572732c2061206e6577206c696e652c207468656e2074686520776f726473, executable: true}
+
+definition{
+  name: qWord,
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],
+  result: Bytes,
+  body: (if (((nthN ns 0) =? 1) && ((countN ns) =? 9)) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (refusal))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (((Foundation.Bytes::byteLength request) <=? (requestMost)) && (numbersText request 0 0 (lineEnd request 0 (Foundation.Bytes::byteLength request)))) then (qWord request (parseNums request 0 0 false (lineEnd request 0 (Foundation.Bytes::byteLength request))) ((lineEnd request 0 (Foundation.Bytes::byteLength request)) + 1) (Foundation.Bytes::byteLength request)) else (refusal)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "holohub-q-kernel", cargoName := "prism-holohub-q-kernel", cargoVersion := "0.1.0", cargoDescription := "Q on holohub.io: what the person asked, whether Q may do it at the level and limits they signed, and the words Q answers with.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismHolohubQ.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203220312031203020302030203020300a4578706c61696e2074686973206d6f64656c, response := 0x3020310a6e65772d7661756c740a7b307d2069732061206d6f64656c206279207b317d2e20497420646f6573207b327d2c206974206973207b347d2c20616e6420697473206c6963656e6365206973207b337d2e20497420686173206265656e20646f776e6c6f61646564207b357d2074696d65732e2045766572792066696c65206f6620697420796f7520666574636820697320636865636b6564206f6e20746869732064657669636520616761696e7374206974732066696e6765727072696e74206265666f726520697420697320757365642e2041736b206d6520746f2072756e2069742c20616e6420492077696c6c2077697468696e20796f7572206c696d69742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203020302030203020302030203020300a68656c6c6f, response := 0x3020300a6e65772d7661756c740a49276d20512e20492063616e206578706c61696e207468697320706167652c207365742075702061206e6577207661756c742c206f722072756e2061206d6f64656c2077697468696e20746865206c696d697420796f75207365742e2041736b20696e20796f7572206f776e20776f7264732c20666f72206578616d706c653a206578706c61696e207468697320706167652e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203320322031203020302030203020300a4d616b652061206e6577207661756c742063616c6c65642052657365617263682d4e6f746573, response := 0x3120320a72657365617263682d6e6f7465730a486572652069732061206472616674206f662061206e6577207661756c74206e616d65642072657365617263682d6e6f7465732e204974206973207072697661746520746f20796f7520616e6420686f6c6473206e6f2066696c6573207965742e204e6f7468696e67206973206372656174656420756e74696c20796f7520636f6e6669726d2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203320322031203020312030203020300a4d616b652061206e6577207661756c742063616c6c65642052657365617263682d4e6f746573, response := 0x3220320a72657365617263682d6e6f7465730a446f6e652e20596f7572207661756c742072657365617263682d6e6f746573206973206372656174656420616e64207369676e6564207769746820796f757220507269736d204944206f6e2074686973206465766963652e20596f752063616e20756e646f2069742066726f6d20796f7572206368616e6765732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203320312031203020302030203020300a6372656174652061207661756c74, response := 0x3420320a6e65772d7661756c740a492063616e277420646f20746861742e20596f752068617665206c6574206d65207265616420616e64206578706c61696e206f6e6c793b2074686973206e65656473206472616674696e67206368616e6765732e20596f752063616e206368616e6765207468617420696e205127732073657474696e67732c207369676e6564207769746820796f757220507269736d2049442e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203320322030203020302030203020300a6372656174652061207661756c74, response := 0x3320320a6e65772d7661756c740a54686174206e6565647320796f757220507269736d2049442e205369676e20696e206f6e2074686973206465766963652066697273743a20796f7572206b6579206e65766572206c65617665732069742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032203320312030203020322035303020300a72756e206974, response := 0x3220330a6e65772d7661756c740a52616e207b307d20666f72207b367d2e20596f752068617665207b377d206c65667420746f207370656e6420776974686f7574206265696e672061736b65642e205468652072656365697074206973207369676e6564207769746820796f757220507269736d20494420616e64206c697374656420756e64657220796f7572206368616e6765732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3120322033203120302030203930302035303020300a72756e206974, response := 0x3520330a6e65772d7661756c740a52756e6e696e67207b307d20636f737473207b367d2c206d6f7265207468616e20746865207b377d20796f75206c6574206d65207370656e6420776974686f75742061736b696e672e20436f6e6669726d20746f207061792074686973206f6e63652c206f7220726169736520796f7572206c696d697420696e20796f7572206163636f756e742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032203320312030203020322035303020310a72756e206974, response := 0x3120330a6e65772d7661756c740a52756e6e696e67207b307d206f6e636520636f737473207b367d2e20436f6e6669726d20616e6420492077696c6c2072756e2069742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032203320312031203020322035303020300a72756e206974, response := 0x3220330a6e65772d7661756c740a52616e207b307d20666f72207b367d2e20596f752068617665207b377d206c65667420746f207370656e6420776974686f7574206265696e672061736b65642e205468652072656365697074206973207369676e6564207769746820796f757220507269736d20494420616e64206c697374656420756e64657220796f7572206368616e6765732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312031203320312030203020322035303020300a72756e206974, response := 0x3620330a6e65772d7661756c740a4f70656e2061206d6f64656c206f7220436f6d707574652066697273742c207468656e2061736b206d6520746f2072756e2069742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203420322031203020312030203020300a64656c6574652074686973207661756c74, response := 0x3420340a6e65772d7661756c740a492063616e277420646f20746861742e20596f752068617665206c6574206d6520726561642c20616e64206472616674206368616e67657320796f7520636f6e6669726d3b2074686973206e6565647320616374696e67206f6e20796f7572206f776e2e20596f752063616e206368616e6765207468617420696e205127732073657474696e67732c207369676e6564207769746820796f757220507269736d2049442e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203420332031203120312030203020300a64656c6574652074686973207661756c74, response := 0x3120340a6e65772d7661756c740a44656c65746520746865207661756c74207b307d3f2049206b65657020697473206561726c6965722076657273696f6e2c20736f20796f752063616e20756e646f20746869732e204e6f7468696e672069732064656c6574656420756e74696c20796f7520636f6e6669726d2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203420332031203020312030203020300a64656c6574652074686973207661756c74, response := 0x3220340a6e65772d7661756c740a44656c65746564207b307d2e20497473206561726c6965722076657273696f6e206973206b6570743a20796f752063616e20756e646f20746869732066726f6d20796f7572206368616e6765732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31203320312031203020302030203020300a7768617420697320696e206d79207661756c7473, response := 0x3020350a6e65772d7661756c740a486572652061726520796f7572207661756c74733a207b387d2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x32203020300a72657365617263682d6e6f746573, response := 0x686f6c6f6772616d2e712d6368616e67652f310a616374207661756c742e6e65770a7375626a6563742072657365617263682d6e6f7465730a616d6f756e7420300a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x322031203235300a5177656e2f5177656e332d302e3642, response := 0x686f6c6f6772616d2e712d6368616e67652f310a616374206d6f64656c2e72756e0a7375626a656374205177656e2f5177656e332d302e36420a616d6f756e74203235300a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x322031203235300a626164207375626a65637421, response := 0x726566757365643a2061207265717565737420746f20512069732061206c696e65206f66206e756d626572732c2061206e6577206c696e652c207468656e2074686520776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x78, response := 0x726566757365643a2061207265717565737420746f20512069732061206c696e65206f66206e756d626572732c2061206e6577206c696e652c207468656e2074686520776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x312032203120310a6578706c61696e, response := 0x726566757365643a2061207265717565737420746f20512069732061206c696e65206f66206e756d626572732c2061206e6577206c696e652c207468656e2074686520776f726473}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))), entryRoot := "PrismHolohubQ.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (4096 : UInt32), responseMaximum := (4096 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "holohub-q-kernel", heading := "holohub-q-kernel", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}
