@@ -112,6 +112,25 @@ jobs:
               cargo test --release -- --nocapture 2>&1 | grep -E "error|^ *--> |decoder|matvec|block head|block:|block chain|rms norm|silu:|softmax:|attend:|layer:|rope:|panicked|left|right|test result" | head -30
             )
           done
+      - name: LexLean's tokenizer and chat template against Hugging Face's tokenizers (Qwen3)
+        working-directory: engine/app
+        run: |
+          # Qwen3's tokenizer.json through holohub.io at a pinned revision; Hugging Face's tokenizers library answers each case.
+          curl -sfL -o "$RUNNER_TEMP/tokenizer.json" https://holohub.io/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer.json
+          python3 -m pip install --quiet tokenizers==0.21.1
+          python3 "$GITHUB_WORKSPACE/kernels-trial/tools/tokenizer_data.py" "$RUNNER_TEMP/tokenizer.json" "$RUNNER_TEMP/tokenizer"
+          export TOKENIZER_DATA="$RUNNER_TEMP/tokenizer"
+          for pair in uor_tokens:tokens_test uor_chat:chat_test uor_decoded:decoded_test; do
+            crate=${pair%%:*}; t=${pair##*:}
+            out=$(find .lexlean -type d -name "$crate" | head -1); echo "== $crate ($out)"
+            cp -r "$out" "$RUNNER_TEMP/$crate"
+            (
+              cd "$RUNNER_TEMP/$crate"
+              grep -n "pub fn run" -A2 src/lib.rs | head -4
+              cat "$GITHUB_WORKSPACE/kernels-trial/tools/tokenize_common.rs" "$GITHUB_WORKSPACE/kernels-trial/tools/$t.rs" >> src/lib.rs
+              timeout 1500 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ *--> |tokens:|chat:|decoded:|  got|  want|panicked|test result" | head -60
+            )
+          done
       - name: Set the forward-pass crates aside for the real-model job
         working-directory: engine/app
         run: |

@@ -1,0 +1,71 @@
+\begin{lexlean}{Text.Chat}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Text.Split}
+\importmodule{Text.Bpe}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: roleName,
+  parameters: [role : Nat, rest : (List Nat)],
+  result: (List Nat),
+  body: (if (role =? 0) then (cons 115 (cons 121 (cons 115 (cons 116 (cons 101 (cons 109 rest))))))
+    else (if (role =? 1) then (cons 117 (cons 115 (cons 101 (cons 114 rest))))
+    else (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 rest))))))))))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: newline,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 10 rest),
+  executable: true
+}
+
+definition{
+  name: special,
+  parameters: [specials : (List Nat), k : Nat],
+  result: Nat,
+  body: (Text.Split::headOr (Text.Split::dropN specials k) 0),
+  executable: true
+}
+
+definition{
+  name: opening,
+  parameters: [vocab : (List (List Nat)), count : Nat, ranges : (List (List Nat)), specials : (List Nat)],
+  result: (List Nat),
+  body: (cons (special specials 0) (Text.Bpe::textOnto vocab count ranges (roleName 2 (newline (nil Nat)))
+    (cons (special specials 2) (Text.Bpe::textOnto vocab count ranges (newline (newline (nil Nat)))
+    (cons (special specials 3) (Text.Bpe::textOnto vocab count ranges (newline (newline (nil Nat))) (nil Nat))))))),
+  executable: true
+}
+
+definition{
+  name: messagesOnto,
+  parameters: [vocab : (List (List Nat)), count : Nat, ranges : (List (List Nat)), specials : (List Nat), roles : (List Nat), contents : (List (List Nat))],
+  result: (List Nat),
+  body: (match roles
+    | List.nil => (opening vocab count ranges specials)
+    | List.cons role more => (match contents
+      | List.nil => (opening vocab count ranges specials)
+      | List.cons content others => (cons (special specials 0)
+        (Text.Bpe::textOnto vocab count ranges (roleName role (newline content))
+        (cons (special specials 1)
+        (Text.Bpe::textOnto vocab count ranges (newline (nil Nat))
+        (messagesOnto vocab count ranges specials more others))))))),
+  recursive_argument: roles,
+  executable: true
+}
+
+definition{
+  name: chat,
+  parameters: [vocab : (List (List Nat)), count : Nat, ranges : (List (List Nat)), specials : (List Nat), roles : (List Nat), contents : (List (List Nat))],
+  result: (List Nat),
+  body: (messagesOnto (Text.Bpe::prepared vocab) count ranges specials roles contents),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
