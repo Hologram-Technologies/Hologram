@@ -191,9 +191,13 @@ function walletFrame() {
     // The page sends no referrer anywhere; the wallet frame alone gets this page's origin (never its path), which is
     // how it knows which parent may ask it to sign.
     frame.referrerPolicy = "origin";
-    frame.hidden = true;
+    // Never display:none: the frame measures its own sheet, and a frame without layout measures 0 and is never seen.
+    // Closed, it is 1px tall, invisible and takes no clicks.
+    const shut = () => { frame.dataset.open = ""; frame.style.visibility = "hidden"; frame.style.pointerEvents = "none"; frame.style.height = "1px"; };
+    frame.shut = shut;
     frame.style.cssText = "position:fixed;z-index:50;left:50%;top:10vh;transform:translateX(-50%);width:min(460px,94vw);height:0;border:0;border-radius:14px;background:transparent";
     document.body.append(frame);
+    shut();
     load(sources.walletFrame);
   }
   return frame;
@@ -240,9 +244,8 @@ function openSheet(sheet) {
   return true;
 }
 function closeSheet() {
-  if (!frame || frame.hidden) return;
-  frame.hidden = true;
-  frame.style.height = "0";
+  if (!frame?.dataset.open) return;
+  frame.shut();
   answers.clear();
   draw();
 }
@@ -253,7 +256,7 @@ addEventListener("message", (event) => {
   if (type === "hologram.frame/1") {
     const height = Math.max(0, Math.floor(Number(event.data.height) || 0));
     if (height === 0) closeSheet();
-    else { frame.hidden = false; frame.style.height = `${height}px`; }
+    else { frame.dataset.open = "1"; frame.style.visibility = "visible"; frame.style.pointerEvents = "auto"; frame.style.height = `${height}px`; }
   }
   // A payment changed the balance: draw again.
   // Only a real change redraws: the frame also announces after answering a read, and that must not start a loop.
@@ -267,7 +270,7 @@ addEventListener("message", (event) => {
   if (type === "hologram.notice/1" && typeof event.data.why === "string") { notice = `terms:${event.data.why.slice(0, 300)}`; draw(); }
 });
 addEventListener("keydown", (event) => { if (event.key === "Escape") closeSheet(); });
-addEventListener("pointerdown", (event) => { if (frame && !frame.hidden && event.target !== frame) closeSheet(); });
+addEventListener("pointerdown", (event) => { if (frame?.dataset.open && event.target !== frame) closeSheet(); });
 const seconds = (at) => { const n = Number(at) || 0; return n > 1e12 ? Math.floor(n / 1000) : Math.floor(n); };
 
 const route = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
