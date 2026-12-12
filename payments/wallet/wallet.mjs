@@ -453,7 +453,9 @@ addEventListener('message', async e => {
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
   else if (m.type === 'hologram.terms/1') tell({ type: 'hologram.terms/1', id: m.id, answer: await takeTerms(m) });
   else if (m.type === 'hologram.id/1') {
-    const out = m.op === 'state' ? { prism: session.prism, log: ownBody(null).log, unlocked: false }
+    // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
+    if (m.op === 'create' && typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64));
+    const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false }
       : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
       : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
       : { refused: 'id: unknown op' };
