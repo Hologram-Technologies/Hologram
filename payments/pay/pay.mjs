@@ -41,6 +41,31 @@ const refresh = async () => { const b = BigInt((await (await fetch(`/chain/usdc/
 showSpent(); await refresh();
 $('fund').onclick = async () => { $('fund').disabled = true; say('Adding 1 test USDC…'); const r = await post('/dev/fund', { address: wallet.address }); say(r.status === 200 ? 'Sent; it lands in a few seconds.' : 'Funding failed: ' + JSON.stringify(r.value), r.status === 200); for (let i = 0; i < 15 && (await refresh()) < 10_000n; i++) await new Promise(r => setTimeout(r, 2000)); $('fund').disabled = false; };
 
+// --- Card top-ups: Stripe's onramp, in Stripe's own frame, fills this wallet with USDC on Base. Card details go to
+// Stripe only; our server opens the session with the address Privy holds for this wallet, locked.
+const loadScript = src => new Promise((ok, fail) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => fail(new Error('could not load ' + src)); document.head.append(t); });
+$('card').onclick = async () => {
+  const cardSay = t => { $('cardStatus').textContent = t; };
+  const config = await (await fetch('/stripe/config')).json();
+  if (!config.ready) return cardSay('Card top-ups are not set up yet: the Stripe keys are missing on the server.');
+  $('card').disabled = true; cardSay('Opening Stripe…');
+  try {
+    const r = await post('/stripe/session', { walletId: wallet.id });
+    if (r.status !== 200) throw new Error(r.value.refused);
+    await loadScript('https://js.stripe.com/endive/stripe.js');
+    await loadScript('https://crypto-js.stripe.com/crypto-onramp-outer.js');
+    const session = window.StripeOnramp(config.publishableKey).createSession({ clientSecret: r.value.clientSecret });
+    session.addEventListener('onramp_session_updated', e => {
+      const status = e.payload.session.status;
+      cardSay({ requires_payment: 'Waiting for payment…', fulfillment_processing: 'Paid; USDC on its way.', fulfillment_complete: 'USDC delivered.', rejected: 'Stripe could not complete this top-up.' }[status] ?? status);
+      if (status === 'fulfillment_complete') refresh();
+    });
+    session.mount('#onramp');
+    cardSay('');
+  } catch (e) { cardSay('Card top-up failed: ' + (e?.message ?? e)); }
+  $('card').disabled = false;
+};
+
 // --- The rules app, loaded and checked by its κ identities before it decides anything.
 const app = await load('/payments/app/.prism/build/payments.holo');
 if (!app.identities.verified) { say('The rules app did not verify; nothing will be paid.', false); throw new Error('unverified'); }

@@ -14,6 +14,7 @@ import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
 import { createRelay } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
 import { authorize, PRIVY_API } from '../privy/authorize.mjs';
+import { createOnramp } from '../stripe/onramp.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.argv[2] ?? 8793);
@@ -26,6 +27,8 @@ const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href)
 const app = await load(join(ROOT, 'payments/app/.prism/build/payments.holo'));
 
 const relay = createRelay({ appId, appSecret });
+// Card top-ups wait for STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY in .env.local; until then the page says so.
+const onramp = createOnramp({ secretKey: env.STRIPE_SECRET_KEY, publishableKey: env.STRIPE_PUBLISHABLE_KEY, appId, appSecret });
 const settle = createSettler({ appId, appSecret, wallet: live.seller, asset: USDC_BASE_SEPOLIA, sponsor: true });
 const facilitator = async (path, body) => { const v = await settle(path, body); console.log(new Date().toISOString().slice(11, 19), 'settle', path, JSON.stringify(v)); return v; };
 const sellerSession = await pid.createPrism({});
@@ -65,6 +68,8 @@ createServer(async (req, res) => {
       const r = await seller.handle({ method: req.method, url: url.pathname.slice('/seller'.length), headers: req.headers, body });
       res.writeHead(r.status, { ...r.headers, 'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT' }).end(r.body ? Buffer.from(r.body) : ''); return;
     }
+    if (url.pathname === '/stripe/config') return json(res, 200, onramp.config());
+    if (url.pathname === '/stripe/session' && req.method === 'POST') { const { walletId, amount } = JSON.parse(new TextDecoder().decode(body)); const r = await onramp.handle({ walletId, amount, ip: req.socket.remoteAddress === '127.0.0.1' ? undefined : req.socket.remoteAddress }); return json(res, r.status, r.value); }
     if (url.pathname.startsWith('/chain/usdc/')) return json(res, 200, { balance: await usdc(url.pathname.slice('/chain/usdc/'.length)) });
     if (url.pathname === '/dev/fund' && req.method === 'POST') { const r = await fund(JSON.parse(new TextDecoder().decode(body)).address); return json(res, r.status === 200 ? 200 : 502, r.value); }
     if (url.pathname.startsWith('/vendor/prism-code/')) return serveFile(res, VENDOR, url.pathname.slice('/vendor/prism-code/'.length));
