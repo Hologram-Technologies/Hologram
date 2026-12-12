@@ -11,6 +11,7 @@ Usage: python app/tools/gen_kernel.py
 """
 
 import json
+import pathlib
 import os
 import sys
 
@@ -173,6 +174,8 @@ def ref_dispatch(b):
         return bytes([ref_route(b[1], b[2], b[3])])
     if len(b) == 149 and b[0] == 9:
         return bytes([ref_identity(b), 4, 0])
+    if len(b) == 5 and b[0] == 10 and all(v < len(f["values"]) for v, f in zip(b[1:], CLAIM["fields"])):
+        return bytes([ref_claim(list(b[1:]))])
     return bytes([0, 4, 0])
 
 
@@ -290,6 +293,22 @@ def ref_route(method, kind, op):
 # can be asked and 0 when it cannot. The answer is one byte: 1 answer from the
 # index, 2 ask the source dialect, 3 answer from the index and say so.
 RECORD_FIELDS = [f[0] for f in site_spec.SCREENS["docs"]["record"]["fields"]]
+
+
+# Operation 10 (claim), exactly 5 bytes: `0a signed source bytes witness`, each the index of its value in the hubClaim
+# word's table (app/tools/specs/hubClaim.json, HK-114). The answer is one byte, the index of the outcome: 0 holds,
+# 1 derived, 2 listed, 3 refused. The kernel asks the word itself (HolospaceHubClaim::hubClaimJudge); this reference
+# reads the same table, so the vectors below are the table's, not a copy of the kernel's code.
+CLAIM = json.loads((pathlib.Path(__file__).resolve().parent / "specs" / "hubClaim.json").read_text(encoding="utf-8"))
+CLAIM_FIELDS = [f["name"] for f in CLAIM["fields"]]
+
+
+def ref_claim(values):
+    named = {f["name"]: f["values"][v] for f, v in zip(CLAIM["fields"], values)}
+    for rule in CLAIM["rules"]:
+        if all(named[w["field"]] == w["value"] for w in rule["when"]):
+            return CLAIM["outcomes"].index(rule["then"])
+    return CLAIM["outcomes"].index(CLAIM["otherwise"])
 
 
 def ref_complete(fields, passthrough):
@@ -445,6 +464,9 @@ VECTORS = [
     bytes([8, 1, 0, 43]),  # whoami: refused
     bytes([8, 1, 0, 200]),  # an operation no row names: refused
     bytes([8, 1, 1]),
+] + [bytes([10, a, b, c, d]) for a in range(2) for b in range(2) for c in range(3) for d in range(3)] + [
+    bytes([10, 2, 0, 0, 0]),  # a value the claim word does not name: refused as malformed
+    bytes([10, 0, 0, 0]),
 ]
 assert len(set(VECTORS)) == len(VECTORS), "requests must be unique"
 assert max(len(v) for v in VECTORS) == 256, "one request is exactly guestAllocationMaximum bytes"
@@ -706,6 +728,8 @@ def kernel_module():
                   "then (readAnswer method kind op) else 3))" % (OWNER, OWNER)))
     k.append(defn("encodeRoute", "code : Nat", "Bytes", chain(
         [("(code =? %d)" % i, hx(bytes([i]))) for i in range(1, len(site_spec.DISPOSITIONS))], "0x00")))
+    k.append(defn("encodeClaim", "code : Nat", "Bytes", chain(
+        [("(code =? %d)" % i, hx(bytes([i]))) for i in (1, 2, 3)], "0x00")))
     k.append(defn("encodeVerdict", "code : Nat", "Bytes", chain(
         [("(code =? %d)" % i, hx(bytes([i]))) for i in (1, 2, 3)], "0x00")))
     # A source and an ETag are named only when the file is delivered, so every
@@ -731,7 +755,11 @@ def kernel_module():
                   "(encodeRoute (route (byteNat value 1) (byteNat value 2) (byteNat value 3))) "
                   "else (if (((Foundation.Bytes::byteLength value) =? 149) && ((byteNat value 0) =? 9)) then "
                   "(encodeIdentity (identityDecision (observePull value))) "
-                  "else 0x000400)))))))))"
+                  "else (if (((Foundation.Bytes::byteLength value) =? 5) && ((byteNat value 0) =? 10) && "
+                  "((byteNat value 1) <? 2) && ((byteNat value 2) <? 2) && ((byteNat value 3) <? 3) && ((byteNat value 4) <? 3)) then "
+                  "(encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest "
+                  "{signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)}))) "
+                  "else 0x000400))))))))))"
                   % (" ".join("(byteNat value %d)" % i for i in range(1, 11)),
                      " ".join("(byteNat value %d)" % i for i in range(1, 12))), AX))
     vec = "(nil %sAcceptanceVector)" % T
@@ -753,7 +781,7 @@ def kernel_module():
     k.append(defn("application", "", "%sTextApplication" % T, app))
     return ("\\begin{lexlean}{Kernel}\n" + HEAD
             + "\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n"
-            + "\\importmodule{Site}\n"
+            + "\\importmodule{Site}\n\\importmodule{HolospaceHubClaim}\n"
             + "\\title{Text application model}\n\\begin{semanticmodule}\n"
             + "\n".join(k) + "\\end{semanticmodule}\n\\end{lexlean}\n")
 
@@ -975,6 +1003,8 @@ CONTAINERS_WORDS = ["HolospaceHubBlock", "HolospaceHubDescriptor", "HolospaceHub
 COMPUTE_WORDS = ["HolospaceHubLocal", "HolospaceHubOrder"]
 # The count word (HK-105), written the same way (app/tools/count_specs.py).
 COUNT_WORDS = ["HolospaceHubCount"]
+# The index words (HK-114 on), written the same way (app/tools/claim_specs.py): how far the index takes a claim.
+INDEX_WORDS = ["HolospaceHubClaim"]
 HAND_WRITTEN = ["PieceCached", "PiecePersists", "PieceReused", "PieceVerified", "PublishOwner", "ClaimFirst"]
 
 CLASSICAL = {"Complete", "Concur", "Delivery", "Etag", "Healthy", "Servable", "Sound", "Trust",
@@ -1028,7 +1058,7 @@ def main():
     print("entrypoints = [%s]" % ", ".join(sorted(
         ['"src/Kernel.lex.tex"', '"src/Site.lex.tex"']
         + ['"src/Proofs/%s.lex.tex"' % n for n in list(modules) + HAND_WRITTEN]
-        + ['"src/%sProofs.lex.tex"' % n for n in CONTAINERS_WORDS + COMPUTE_WORDS + COUNT_WORDS])))
+        + ['"src/%sProofs.lex.tex"' % n for n in CONTAINERS_WORDS + COMPUTE_WORDS + COUNT_WORDS + INDEX_WORDS])))
     with open(os.path.join(HERE, "vectors.json"), "w", newline="\n") as f:
         json.dump([{"request": r.hex(), "response": e.hex()} for r, e in zip(VECTORS, EXPECTED)], f, indent=1)
         f.write("\n")

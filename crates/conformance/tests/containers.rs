@@ -1113,3 +1113,60 @@ fn containers_hk_113() {
         "the publish must build the routes from the published rows"
     );
 }
+
+/// `HK-114`: Whatever catalogue says a model has a file with a hash, the index takes the claim only as far as it was checked: a bad signature, an unadmitted source or bytes that say otherwise refuse it; bytes read with the claimed hash, or two agreeing witnesses, make it hold; one witness makes it derived; and a valid claim nobody checked is listed and shown as unchecked; the kernel itself answers every claim, and the indexer asks it rather than restating the rule
+#[test]
+fn containers_hk_114() {
+    word_is_its_table_run_by("hubClaim", "HK-114", "node tests/sources/claim.mjs");
+    assert!(
+        read(".github/workflows/edge.yml")
+            .contains("run: node tests/sources/claim.mjs http://127.0.0.1:8790/app.holo"),
+        "the edge must ask the built kernel every claim"
+    );
+    holds(
+        "tools/sources/claim.mjs",
+        &[
+            (
+                "const answer = await kernel.dispatch(request);",
+                "ask the kernel how far a claim is taken",
+            ),
+            (
+                "if (answer.length !== 1 || answer[0] >= OUTCOMES.length) refuse(\"index.kernel\", `the kernel answered ${[...answer]} to a claim`);",
+                "refuse any answer that is not one of the word's outcomes",
+            ),
+        ],
+    );
+    assert!(
+        read("app/src/Kernel.lex.tex").contains("HolospaceHubClaim::hubClaimJudge"),
+        "the kernel answers operation 10 with the hubClaim word itself"
+    );
+}
+
+/// `HK-115`: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, and the signed listings are published under data/sources/ from IPFS only
+#[test]
+fn containers_hk_115() {
+    runs_on_every_change("node tests/sources/claim.mjs");
+    holds(
+        "tools/sources/read.mjs",
+        &[(
+            "if (page === null) throw Object.assign(new Error(`page ${n} of ${cat.source.name} could not be read`), { code: \"index.page\" });",
+            "never publish part of a catalogue as the whole",
+        )],
+    );
+    holds(
+        "tools/sources/claim.mjs",
+        &[(
+            "if (kappaOf(block) !== kappa) refuse(\"index.kappa\", `this block is not ${kappa}`);",
+            "refuse a block that is not its κ",
+        )],
+    );
+    let pages = read(".github/workflows/pages.yml");
+    assert!(
+        pages.contains("node tests/sources/root.mjs"),
+        "the publish must check every listing it signs"
+    );
+    assert!(
+        pages.contains("rm -rf \"$RUNNER_TEMP/pages/data/sources\""),
+        "the listings stay off the Pages mirror"
+    );
+}

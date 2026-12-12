@@ -206,3 +206,19 @@ Feature: containers
     Then each model is joined by its stated id, else by an exact catalogue id, spelled as the catalogue spells it
     And an unknown id, a near name, a stated id pointing elsewhere and an unread list give no route and no error
     And the published rows are the reader's shape, read over HTTPS
+
+  @HK-114 @build
+  Scenario: Whatever catalogue says a model has a file with a hash, the index takes the claim only as far as it was checked: a bad signature, an unadmitted source or bytes that say otherwise refuse it; bytes read with the claimed hash, or two agreeing witnesses, make it hold; one witness makes it derived; and a valid claim nobody checked is listed and shown as unchecked; the kernel itself answers every claim, and the indexer asks it rather than restating the rule
+    Given the hubClaim rule table, and the kernel built from app/
+    When tests/sources/claim.mjs asks the kernel every combination of signature, admission, bytes read and witnesses, by operation 10
+    Then every answer is the table's, and each of its 12 guarantees holds on every request
+    And a value the word does not name is no claim, and a fact outside the table is refused before the kernel is asked
+    And HolospaceHubClaim and its proofs are the table, rule by rule and guarantee by guarantee
+
+  @HK-115 @build
+  Scenario: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, and the signed listings are published under data/sources/ from IPFS only
+    Given one page of ModelScope's and of OpenCSG's own answers, a listing too large for one block, and a catalogue that stops answering
+    When tests/sources/claim.mjs turns them into claims and listings with tools/sources/, and tests/sources/root.mjs checks a written listing
+    Then each public model is one claim, gated, private and unnamed ones are left out, and an error page is no page
+    And the same claims give the same listing κ in any order, and every page and block is its κ
+    And a page that cannot be read stops the listing, so no part of a catalogue is published as the whole
