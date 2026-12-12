@@ -17,7 +17,13 @@ assert len(found) == 1, [n for n, _ in found]
 rows, body = found[0]
 t = t.replace(body, body.replace(f"{rows}(", f"{rows}_generated("), 1)
 add = (pathlib.Path(__file__).parent / "q8.rs").read_text(encoding="utf-8").replace("ROWS", rows)
+# The fast product uses processor intrinsics, so the crate-wide ban on unsafe code is lifted for this copy only.
+t = t.replace("#![forbid(unsafe_code)]\n", "", 1)
 lib.write_text(t + add, encoding="utf-8", newline="\n")
 c = crate / "Cargo.toml"
 c.write_text(c.read_text().replace('warnings = "deny"', 'warnings = "allow"').replace('all = { level = "deny", priority = -1 }', 'all = { level = "allow", priority = -1 }').replace('unsafe_code = "forbid"', 'unsafe_code = "allow"'), newline="\n")
+t = c.read_text()
+if "rayon" not in t:
+    t += '\n[target.\'cfg(not(target_arch = "wasm32"))\'.dependencies]\nrayon = "1"\n'
+    c.write_text(t, newline="\n")
 print(f"patched {crate.name}: 8-bit product {rows}")

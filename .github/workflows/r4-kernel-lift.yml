@@ -515,6 +515,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
           name: uor-forward
@@ -561,7 +564,6 @@ jobs:
           cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_fast"
           python3 "$b/patch_q8.py" "$RUNNER_TEMP/forward/uor_generate_q8_fast" 2>&1 | tail -3
           cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
-          cargo add rayon 2>&1 | tail -1
           cargo test --release q8_test -- --nocapture 2>&1 | grep -E "^error|^ +--> |q8 bridge:|panicked|mine|theirs|test result" | cut -c1-400 | head -12
           for n in 24 64; do
             QWEN_COUNT=$n cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|q8 bridge time|panicked|overflow" | sed "s/^forward/8-bit forward, $n tokens/" | cut -c1-900 | head -8
@@ -578,12 +580,25 @@ jobs:
             cd "$RUNNER_TEMP/forward/$c"
             cat "$t/forward_test.rs" "$t/$( [ $c = uor_save_q8 ] && echo forward_save.rs || echo forward_resume.rs )" >> src/lib.rs
             python3 "$b/patch_q8.py" . 2>&1 | tail -1
-            cargo add rayon 2>&1 | tail -1
-          done
+            done
           export QWEN_SAVE="$RUNNER_TEMP/q8/state.bin"
           cd "$RUNNER_TEMP/forward/uor_save_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |save:|panicked|overflow" | cut -c1-400 | head -8
           ls -l "$QWEN_SAVE"
           cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge time|panicked|overflow" | cut -c1-600 | head -10
+          # The same patched engine built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
+          # time to the first token and per token after it, as a browser tab would see them on this processor.
+          rustup target add wasm32-wasip1 > /dev/null 2>&1
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_wasm"
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_wasm" && rm -rf target
+          python3 "$b/patch_q8.py" . 2>&1 | tail -1
+          cat "$t/wasm_bench.rs" >> src/lib.rs
+          mkdir -p src/bin && echo 'fn main() { uor_generate_q8::bench_main() }' > src/bin/bench.rs
+          RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=1073741824" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
+          ls -l target/wasm32-wasip1/release/bench.wasm
+          for stack in 4000 1; do
+            echo "--- worker stack $stack MB"
+            timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" $stack /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-600 | head -12
+          done
           # The generated code alone, two tokens, to see the same two tokens without the fast product (slow).
           cd "$RUNNER_TEMP/forward/uor_generate_q8"
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6

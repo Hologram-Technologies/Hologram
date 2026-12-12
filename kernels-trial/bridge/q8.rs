@@ -14,6 +14,7 @@ pub fn ROWS(v0: Bytes, v1: u64, v2: List<i64>, v3: u64, v4: u64) -> R<List<i64>>
 
 mod q8 {
     use super::*;
+    #[cfg(not(target_arch = "wasm32"))]
     use rayon::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
@@ -32,6 +33,12 @@ mod q8 {
         static LARGEST: RefCell<HashMap<(usize, u64, u64, u64), (Rc<[u8]>, i64)>> = RefCell::new(HashMap::new());
     }
     fn spent(f: impl FnOnce(&Spent)) { let _ = SPENT.try_with(|s| f(s)); }
+
+    /// The same line the thread prints when it ends, on demand (a WebAssembly program may end without it).
+    pub fn summary() {
+        spent(|s| println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, of {:.2} s",
+            s.scan.get(), s.product.get(), s.calls.get(), s.terms.get() as f64 / 1e9, s.terms.get() as f64 / 1e9 / s.product.get().max(1e-9), s.convert.get(), s.declined.get(), s.began.elapsed().as_secs_f64()));
+    }
 
     /// A half-precision scale as the model reads it (Number.F16::fixedOf at 24): the value times 2^24, exactly.
     #[inline]
@@ -84,10 +91,43 @@ mod q8 {
         sum
     }
 
+    /// The same block sums with WebAssembly's 128-bit integer operations: eight 16-bit products into four 32-bit
+    /// lanes at a time. A lane holds at most 4 * 128 * 32768 = 2^24 in size, so nothing wraps.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn row_simd128(row: &[u8], x0: &[i16], x1: &[i16]) -> i64 {
+        use std::arch::wasm32::*;
+        let blocks = row.len() / 34;
+        assert!(x0.len() >= blocks * 32 && x1.len() >= blocks * 32);
+        let mut sum = 0i64;
+        for b in 0..blocks {
+            let block = &row[b * 34..b * 34 + 34];
+            let (mut s0, mut s1) = (i32x4_splat(0), i32x4_splat(0));
+            for h in 0..4 {
+                let mut q = [0u8; 8];
+                q.copy_from_slice(&block[2 + h * 8..10 + h * 8]);
+                let w = i16x8_extend_low_i8x16(u64x2(u64::from_le_bytes(q), 0));
+                let at = b * 32 + h * 8;
+                let mut a = [0i16; 8];
+                a.copy_from_slice(&x0[at..at + 8]);
+                let mut c = [0i16; 8];
+                c.copy_from_slice(&x1[at..at + 8]);
+                s0 = i32x4_add(s0, i32x4_dot_i16x8(w, i16x8(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])));
+                s1 = i32x4_add(s1, i32x4_dot_i16x8(w, i16x8(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7])));
+            }
+            let low = (i32x4_extract_lane::<0>(s0) + i32x4_extract_lane::<1>(s0) + i32x4_extract_lane::<2>(s0) + i32x4_extract_lane::<3>(s0)) as i64;
+            let high = (i32x4_extract_lane::<0>(s1) + i32x4_extract_lane::<1>(s1) + i32x4_extract_lane::<2>(s1) + i32x4_extract_lane::<3>(s1)) as i64;
+            sum += scale_of(u16::from_le_bytes([block[0], block[1]])) * (low + (high << 11));
+        }
+        sum
+    }
+
     fn row(row: &[u8], x0: &[i16], x1: &[i16], avx2: bool) -> i64 {
         #[cfg(target_arch = "x86_64")]
         if avx2 { return unsafe { row_avx2(row, x0, x1) }; }
         let _ = avx2;
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        return row_simd128(row, x0, x1);
+        #[allow(unreachable_code)]
         row_plain(row, x0, x1)
     }
 
@@ -116,7 +156,11 @@ mod q8 {
         let largest_scale = match known {
             Some(v) => v,
             None => {
-                let v = bytes.par_chunks(row_bytes.max(34)).map(|r| r.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0)).max().unwrap_or(0);
+                #[cfg(target_arch = "wasm32")]
+                let chunks = bytes.chunks(row_bytes.max(34));
+                #[cfg(not(target_arch = "wasm32"))]
+                let chunks = bytes.par_chunks(row_bytes.max(34));
+                let v = chunks.map(|r| r.chunks_exact(34).map(|b| scale_of(u16::from_le_bytes([b[0], b[1]])).abs()).max().unwrap_or(0)).max().unwrap_or(0);
                 LARGEST.with(|m| m.borrow_mut().insert(key, (w.0.clone(), v)));
                 v
             }
@@ -131,6 +175,9 @@ mod q8 {
         let avx2 = false;
         let mut out = vec![0i64; left as usize];
         let one = |(o, r): (&mut i64, &[u8])| { *o = row(r, &x0, &x1, avx2) / (1i64 << 24); };
+        #[cfg(target_arch = "wasm32")]
+        out.iter_mut().zip(bytes.chunks_exact(row_bytes)).for_each(one);
+        #[cfg(not(target_arch = "wasm32"))]
         if bytes.len() < 1 << 18 { out.iter_mut().zip(bytes.chunks_exact(row_bytes)).for_each(one); }
         else { out.par_iter_mut().zip(bytes.par_chunks_exact(row_bytes)).with_min_len(16).for_each(one); }
         let t3 = Instant::now();
