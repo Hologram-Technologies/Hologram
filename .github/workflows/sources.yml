@@ -63,3 +63,4 @@ jobs:
           ls "$RUNNER_TEMP/sources"
         env:
           PAGES: ${{ inputs.pages }}
+          GITHUB_TOKEN: ${{ github.token }}

@@ -34,12 +34,12 @@ export async function readAll(cat, options = {}) {
 async function readSlice(cat, { fetchImpl = fetch, pause = 300, limit = Infinity, log = () => {} } = {}) {
   const claims = [];
   let total = null, next = null;
-  for (let n = 1; n <= limit; n += 1) {
+  for (let n = 1; n <= Math.min(limit, cat.pages ?? Infinity); n += 1) {
     let page = null;
     for (let attempt = 0; attempt < 5 && page === null; attempt += 1) {
       if (attempt) await new Promise((d) => setTimeout(d, pause * 10 * 2 ** attempt));
       try {
-        const r = await fetchImpl(cat.page(n, next), { headers: { "user-agent": "holohub-indexer", accept: cat.text ? "text/html" : "application/json" }, signal: AbortSignal.timeout(30_000) });
+        const r = await fetchImpl(cat.page(n, next), { headers: { "user-agent": "holohub-indexer", accept: cat.text ? "text/html" : "application/json", ...cat.headers?.() }, signal: AbortSignal.timeout(30_000) });
         if (r.ok) page = cat.read(cat.text ? await r.text() : await r.json(), n);
       } catch { page = null; }
     }
