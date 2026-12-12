@@ -515,7 +515,8 @@ definition{
   name: claimAnswer,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest {signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)})))
+  body: (encodeClaim (HolospaceHubClaim::hubClaimJudge (record HolospaceHubClaim::HubClaimRequest {signed := (byteNat value 1), source := (byteNat value 2), bytes := (byteNat value 3), witness := (byteNat value 4)}))),
+  axioms: [Quot.sound, propext]
 }
 
 definition{
