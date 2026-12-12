@@ -5,7 +5,7 @@
 // wallet needs no faucet.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
@@ -15,12 +15,17 @@ import { createRelay } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
 import { authorize, PRIVY_API } from '../privy/authorize.mjs';
 import { createOnramp } from '../stripe/onramp.mjs';
+import { createConnect } from '../stripe/connect.mjs';
+import { kappa as kappaOf } from '../../shell/hash.mjs';
+import { sign } from '../host/objects.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.argv[2] ?? 8793);
 const VENDOR = process.argv[3];
 const RPC = 'https://sepolia.base.org';
-const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
+const fileEnv = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
+// The process environment may add the stand-in's settings; .env.local holds the real ones.
+const env = { ...fileEnv, ...Object.fromEntries(['STRIPE_API_BASE', 'STRIPE_SECRET_KEY'].filter(k => process.env[k]).map(k => [k, process.env[k]])) };
 const appId = env.PRIVY_APP_ID, appSecret = env.PRIVY_APP_SECRET;
 const live = JSON.parse(readFileSync(new URL('../.live/state.json', import.meta.url), 'utf8'));
 const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href);
@@ -33,7 +38,27 @@ const settle = createSettler({ appId, appSecret, wallet: live.seller, asset: USD
 const facilitator = async (path, body) => { const v = await settle(path, body); console.log(new Date().toISOString().slice(11, 19), 'settle', path, JSON.stringify(v)); return v; };
 const sellerSession = await pid.createPrism({});
 const file = new TextEncoder().encode('A κ-named file, bought with one tap from a wallet only this device can move.');
-const seller = await createSeller({ pid, session: sellerSession, app, file, payTo: live.seller.address, price: 10_000, facilitator, ttl: 3600 });
+// Cards through Stripe Connect. A seller proves their Prism ID to connect a Stripe account; the platform's key
+// stays here. This demo's seller is this process, so it signs its own proof.
+const CONNECT = new URL(env.STRIPE_API_BASE ? '../.live/connect-standin.json' : '../.live/connect.json', import.meta.url);
+const connected = existsSync(CONNECT) ? JSON.parse(readFileSync(CONNECT, 'utf8')) : {};
+const held = new Map();
+// Test-only: a Prism ID's keys cannot leave the process, so this demo seller is a new Prism ID on every start.
+// The Stripe account it connected is kept in .live/connect.json and given back to the seller this process is now.
+if (connected.demoSeller) held.set(sellerSession.prism, connected.demoSeller);
+const CONNECT_PROOF = 'hologram.connect/1', CONNECT_AUDIENCE = 'holohub.connect';
+// STRIPE_API_BASE points the platform at stripe/stand-in.mjs for tests; it never does unless set.
+const connect = createConnect({ secretKey: env.STRIPE_SECRET_KEY, stripe: env.STRIPE_API_BASE ?? undefined,
+  store: { get: prism => held.get(prism), set: (prism, account) => { held.set(prism, account); if (prism === sellerSession.prism) writeFileSync(CONNECT, JSON.stringify({ demoSeller: account })); } },
+  verifySeller: async ({ envelope, records }) => {
+    const prism = envelope?.body?.prism;
+    const checked = await pid.verifyAction(prism, await pid.logFromRecords(records), envelope, { audience: CONNECT_AUDIENCE, now: Date.now() });
+    const named = kappaOf(new TextEncoder().encode(`connect:${prism}`));
+    return checked.allowed && envelope.body.action === CONNECT_PROOF && envelope.body.payload?.kappa === named ? prism : null;
+  } });
+const PRICE = 500_000; // 0.50 USDC, or 50 US cents by card: Stripe's smallest US card charge
+const seller = await createSeller({ pid, session: sellerSession, app, file, payTo: live.seller.address, price: PRICE, facilitator, ttl: 3600,
+  card: id => connect.paid(sellerSession.prism, id) });
 
 const node = async (method, params) => (await (await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json()).result;
 const usdc = async a => BigInt(await node('eth_call', [{ to: USDC_BASE_SEPOLIA, data: '0x70a08231' + a.slice(2).toLowerCase().padStart(64, '0') }, 'latest']) ?? '0x0').toString();
@@ -63,10 +88,23 @@ createServer(async (req, res) => {
   const body = new Uint8Array(Buffer.concat(chunks));
   try {
     if (url.pathname.startsWith('/privy/')) { const r = await relay.handle({ method: req.method, url: url.pathname, body }); res.writeHead(r.status, r.headers ?? {}).end(r.body); return; }
-    if (url.pathname === '/seller/info') return json(res, 200, { resource: seller.resource, seller: sellerSession.prism, price: 10_000 });
+    if (url.pathname === '/seller/info') return json(res, 200, { resource: seller.resource, seller: sellerSession.prism, price: PRICE });
     if (/^\/seller\/(blocks|records|objects)\//.test(url.pathname)) {
       const r = await seller.handle({ method: req.method, url: url.pathname.slice('/seller'.length), headers: req.headers, body });
       res.writeHead(r.status, { ...r.headers, 'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT' }).end(r.body ? Buffer.from(r.body) : ''); return;
+    }
+    if (url.pathname === '/seller/cards') { const r = await connect.status(sellerSession.prism); return json(res, r.status, r.value); }
+    if (url.pathname === '/seller/connect') {
+      const envelope = await sign(pid, sellerSession, CONNECT_PROOF, kappaOf(new TextEncoder().encode(`connect:${sellerSession.prism}`)), CONNECT_AUDIENCE, Date.now());
+      const r = await connect.onboard({ proof: { envelope, records: [...sellerSession.log.values()] }, returnUrl: `http://localhost:${PORT}/`, refreshUrl: `http://localhost:${PORT}/seller/connect` });
+      if (r.status === 200) { res.writeHead(302, { location: r.value.url }).end(); return; }
+      return json(res, r.status, r.value);
+    }
+    if (url.pathname === '/card/checkout' && req.method === 'POST') {
+      const { requestKappa } = JSON.parse(new TextDecoder().decode(body));
+      const r = await connect.checkout({ seller: sellerSession.prism, requestKappa, resource: seller.resource, price: PRICE,
+        successUrl: `http://localhost:${PORT}/?card_session={CHECKOUT_SESSION_ID}`, cancelUrl: `http://localhost:${PORT}/` });
+      return json(res, r.status, r.value);
     }
     if (url.pathname === '/stripe/config') return json(res, 200, onramp.config());
     if (url.pathname === '/stripe/session' && req.method === 'POST') { const { walletId, amount } = JSON.parse(new TextDecoder().decode(body)); const r = await onramp.handle({ walletId, amount, ip: req.socket.remoteAddress === '127.0.0.1' ? undefined : req.socket.remoteAddress }); return json(res, r.status, r.value); }

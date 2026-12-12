@@ -20,7 +20,7 @@ const db = await new Promise((ok, fail) => { const r = indexedDB.open('hologram-
 const get = k => new Promise((ok, fail) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 const put = (k, v) => new Promise((ok, fail) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => fail(t.error); });
 
-const LIMITS = { perPayment: 0.05, perDay: 0.20, askAbove: 0.02 };
+const LIMITS = { perPayment: 1.00, perDay: 5.00, askAbove: 0.75 };
 const limits = { ...LIMITS, ...JSON.parse(localStorage.getItem('limits') ?? '{}') };
 for (const k of Object.keys(LIMITS)) { $(k).value = limits[k]; $(k).onchange = () => { limits[k] = Number($(k).value); localStorage.setItem('limits', JSON.stringify(limits)); }; }
 const today = () => new Date().toISOString().slice(0, 10);
@@ -103,45 +103,91 @@ async function prepare() {
   return { t0, url, required, req, authorization, answer, price: offer.price };
 }
 
-async function pay(p) {
-  say('Paying…');
+/** The payer's signed request, sent to the seller as a κ-named object with its records. Both rails start here. */
+async function sendRequest(p) {
   const envelope = await sign(pid, session, KIND.request, p.req.kappa, info.seller, Date.now());
   await fetch(`/seller/records/${envelope.body.payload.log}`, { method: 'PUT', body: JSON.stringify([...session.log.values()]) });
   const o = envelopeObject(envelope);
   await fetch(`/seller/objects/${o.kappa}`, { method: 'PUT', body: o.bytes });
+  return { block: btoa(String.fromCharCode(...p.req.bytes)), signature: o.kappa };
+}
+
+/** USDC from this device's wallet: Privy signs the transfer only for this device's key. */
+async function pay(p) {
+  say('Paying…');
+  const request = await sendRequest(p);
   const signed = await post(`/privy/wallets/${wallet.id}/rpc`, await signTypedDataRequest(session.device.signingKey, { appId, walletId: wallet.id, typedData: transferTypedData(p.authorization), expiry: Date.now() + 60_000 }));
   if (signed.status !== 200) return say('Privy refused: ' + JSON.stringify(signed.value), false);
   const sent = { x402Version: 2, resource: p.required.resource, accepted: p.required.accepts[0], payload: { signature: signed.value.signature, authorization: p.authorization },
-    extensions: { [KIND.request]: { block: btoa(String.fromCharCode(...p.req.bytes)), signature: o.kappa } } };
+    extensions: { [KIND.request]: request } };
   const paid = await fetch(p.url, { headers: { 'PAYMENT-SIGNATURE': b64(sent) } });
+  return finish(paid, { requestKappa: p.req.kappa, price: p.price, t0: p.t0 }, h => unb64(h.get('PAYMENT-RESPONSE')).transaction, 'PAYMENT-RESPONSE');
+}
+
+/** By card: the same decided request, paid in Stripe's own Checkout on the seller's account; we come back here. */
+async function payByCard(p) {
+  say('Opening Stripe Checkout…');
+  const request = await sendRequest(p);
+  const r = await post('/card/checkout', { requestKappa: p.req.kappa });
+  if (r.status !== 200) return say('Card payment not opened: ' + r.value.refused, false);
+  localStorage.setItem('cardPending', JSON.stringify({ request, requestKappa: p.req.kappa, price: p.price, url: p.url }));
+  location.href = r.value.url;
+}
+
+async function finishCard(sessionId) {
+  const pending = JSON.parse(localStorage.getItem('cardPending') ?? 'null');
+  history.replaceState(null, '', '/');
+  if (!pending) return;
+  localStorage.removeItem('cardPending');
+  say('Checking the card payment…');
+  const paid = await fetch(pending.url, { headers: { 'HOLOGRAM-CARD': b64({ session: sessionId, request: pending.request }) } });
+  return finish(paid, { requestKappa: pending.requestKappa, price: pending.price }, () => 'stripe:' + unb64(paid.headers.get('HOLOGRAM-CARD-RESPONSE')).payment, 'HOLOGRAM-CARD-RESPONSE');
+}
+
+/** Either rail ends the same way: the file, and a receipt checked against the seller's log, this request and how it was paid. */
+async function finish(paid, p, transactionOf, responseHeader) {
   if (paid.status !== 200) {
-    const why = paid.headers.get('PAYMENT-REQUIRED') ? unb64(paid.headers.get('PAYMENT-REQUIRED')).error : paid.headers.get('PAYMENT-RESPONSE') ? unb64(paid.headers.get('PAYMENT-RESPONSE')).errorReason : `HTTP ${paid.status}`;
+    const why = paid.headers.get('PAYMENT-REQUIRED') ? unb64(paid.headers.get('PAYMENT-REQUIRED')).error : paid.headers.get(responseHeader) ? unb64(paid.headers.get(responseHeader)).errorReason : `HTTP ${paid.status}`;
     return say('Not paid: ' + why, false);
   }
   const fileText = await paid.text();
-  const settled = unb64(paid.headers.get('PAYMENT-RESPONSE'));
+  const transaction = transactionOf(paid.headers);
   const receiptSent = unb64(paid.headers.get('HOLOGRAM-RECEIPT'));
   const receiptBytes = Uint8Array.from(atob(receiptSent.block), c => c.charCodeAt(0));
   const receipt = unwrap(receiptBytes);
   const receiptEnvelope = await getObject(receiptSent.signature);
   const sellerRecords = await (await fetch(`/seller/records/${receiptSent.log}`)).json();
   const checked = await pid.verifyAction(info.seller, await pid.logFromRecords(sellerRecords), receiptEnvelope, { audience: session.prism, now: Date.now() });
-  const valid = checked.allowed && receiptEnvelope.body.payload.kappa === kappaOf(receiptBytes) && receipt.request === p.req.kappa && receipt.transaction === settled.transaction;
+  const valid = checked.allowed && receiptEnvelope.body.payload.kappa === kappaOf(receiptBytes) && receipt.request === p.requestKappa && receipt.transaction === transaction;
   const s = spentToday(); s.total += p.price; s.bySeller[info.seller] = (s.bySeller[info.seller] ?? 0) + p.price; localStorage.setItem('spent', JSON.stringify(s)); showSpent();
-  const receipts = (await get('receipts')) ?? []; receipts.push({ kappa: kappaOf(receiptBytes), transaction: settled.transaction, at: Date.now() }); await put('receipts', receipts);
-  say(`Paid in ${((performance.now() - p.t0) / 1000).toFixed(1)} s. Receipt ${valid ? 'verified' : 'NOT verified'}.`, valid);
-  $('result').innerHTML = `<p>${fileText}</p><p class="muted">Receipt <code>${kappaOf(receiptBytes)}</code><br>Transaction <a target="_blank" href="https://base-sepolia.blockscout.com/tx/${settled.transaction}"><code>${settled.transaction}</code></a></p>`;
+  const receipts = (await get('receipts')) ?? []; receipts.push({ kappa: kappaOf(receiptBytes), transaction, at: Date.now() }); await put('receipts', receipts);
+  say(`${p.t0 === undefined ? 'Paid by card' : `Paid in ${((performance.now() - p.t0) / 1000).toFixed(1)} s`}. Receipt ${valid ? 'verified' : 'NOT verified'}.`, valid);
+  const link = transaction.startsWith('stripe:') ? `<code>${transaction}</code> (Stripe test payment on the seller's account)` : `<a target="_blank" href="https://base-sepolia.blockscout.com/tx/${transaction}"><code>${transaction}</code></a>`;
+  $('result').innerHTML = `<p>${fileText}</p><p class="muted">Receipt <code>${kappaOf(receiptBytes)}</code><br>Paid by ${link}</p>`;
   refresh();
 }
 
-$('buy').onclick = async () => {
-  $('buy').disabled = true; $('confirm').hidden = true; $('result').textContent = '';
+/** Decide first, on this device, whichever rail pays. */
+const decideThen = rail => async () => {
+  $('buy').disabled = $('buyCard').disabled = true; $('confirm').hidden = true; $('result').textContent = '';
   try {
     const p = await prepare();
-    if (p.answer === 'pay') await pay(p);
-    else if (p.answer === 'ask') { pending = p; say(`This is above your "ask me" limit. Confirm to pay ${usdc(p.price)}.`); $('confirm').hidden = false; }
+    if (p.answer === 'pay') await rail(p);
+    else if (p.answer === 'ask') { pending = { p, rail }; say(`This is above your "ask me" limit. Confirm to pay ${usdc(p.price)}.`); $('confirm').hidden = false; }
     else say(`Not paid. Your rules answered: ${p.answer}`, false);
   } catch (e) { say(String(e?.message ?? e), false); }
-  $('buy').disabled = false;
+  $('buy').disabled = $('buyCard').disabled = false;
 };
-$('confirm').onclick = async () => { $('confirm').hidden = true; const p = pending; pending = null; if (p) await pay(p); };
+$('buy').onclick = decideThen(pay);
+$('buyCard').onclick = decideThen(payByCard);
+$('confirm').onclick = async () => { $('confirm').hidden = true; const q = pending; pending = null; if (q) await q.rail(q.p); };
+
+// --- The seller's side of this demo: connect a Stripe account so this seller takes cards.
+const cards = async () => {
+  const st = await (await fetch('/seller/cards')).json();
+  $('sellerCards').textContent = !st.ready ? 'Stripe keys missing on the server.' : !st.connected ? 'Not connected.' : st.chargesEnabled ? 'Accepting cards.' : 'Connected; Stripe onboarding not finished.';
+  $('buyCard').hidden = !st.chargesEnabled;
+};
+cards();
+const cardSession = new URLSearchParams(location.search).get('card_session');
+if (cardSession) finishCard(cardSession).catch(e => say(String(e?.message ?? e), false));

@@ -37,8 +37,13 @@
 
 <div class="card">
   <div class="row"><span>A κ-named file</span><strong id="price">…</strong></div>
-  <p><button id="buy" disabled>Buy</button> <button class="secondary" id="confirm" hidden>Confirm payment</button></p>
+  <p><button id="buy" disabled>Buy with USDC</button> <button id="buyCard" hidden>Pay by card</button> <button class="secondary" id="confirm" hidden>Confirm payment</button></p>
   <div id="status"></div>
   <div id="result"></div>
+</div>
+<div class="card">
+  <strong>Seller</strong> <span class="muted">(this demo's seller; on holohub every seller has this)</span>
+  <div class="row"><span>Cards</span><span id="sellerCards">…</span></div>
+  <p><a href="/seller/connect"><button class="secondary">Accept cards with Stripe</button></a></p>
 </div>
 <script type="module" src="/payments/pay/pay.mjs"></script>
