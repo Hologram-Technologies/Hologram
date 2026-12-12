@@ -25,7 +25,7 @@ const usdc = n => (Number(n) / 1e6).toFixed(2);
 const b64 = v => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v))));
 const unb64 = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
 const post = async (url, value) => { const r = await fetch(url, { method: 'POST', body: JSON.stringify(value) }); return { status: r.status, value: await r.json() }; };
-const tell = message => parentOrigin && parent.postMessage(message, parentOrigin);
+const tell = message => parentOrigin && parent !== window && parent.postMessage(message, parentOrigin);
 const resize = () => tell({ type: 'hologram.frame/1', height: Math.ceil(document.body.getBoundingClientRect().height) });
 new ResizeObserver(resize).observe(document.body);
 
@@ -71,7 +71,13 @@ const showActivity = async () => {
 await refresh(); await showActivity();
 $('state').textContent = '';
 $('add').disabled = false;
-if (view === 'dashboard') { $('sheet').hidden = false; $('close').hidden = true; $('add').hidden = true; }
+if (view === 'dashboard') {
+  $('sheet').hidden = false; $('close').hidden = true; $('add').hidden = true;
+  // The Dashboard's "Add credits" and "Use crypto" open this view in a tab of its own, already on the chosen rail.
+  const rail = new URLSearchParams(location.search).get('with');
+  if (rail === 'crypto') $('cryptoBox').hidden = false;
+  if (rail === 'card') $('card').click();
+}
 $('add').onclick = () => { $('sheet').hidden = !$('sheet').hidden; resize(); };
 $('close').onclick = () => { $('sheet').hidden = true; resize(); };
 $('address').textContent = wallet.address;
