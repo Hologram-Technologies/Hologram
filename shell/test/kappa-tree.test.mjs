@@ -64,3 +64,41 @@ test("block lists, streamed: the same chain, nodes and root as toTree, end-first
     assert.ok(order.lastIndexOf("block") < order.indexOf("node"), "chain blocks first, then nodes");
   }
 });
+
+test("block lists: an index node in the earlier bare form reads the same, alone, in levels, or mixed with wrapped nodes", async () => {
+  await ready;
+  const data = new Uint8Array(5 * PAYLOAD + 777).map((_, i) => (i * 13 + (i >> 9)) & 255);
+  const { root: chain, blocks } = toBlocks(data), held = new Map(blocks), order = [...blocks.keys()].reverse();
+  const sizeOf = (i) => (i === 0 ? data.length - PAYLOAD * (order.length - 1) : PAYLOAD);
+  const put = (bytes) => { const cid = cidOfBlock(bytes); held.set(cid, bytes); return cid; };
+  const leaf = (from, to, form) => { const v = { size: order.slice(from, to).reduce((s, _, j) => s + sizeOf(from + j), 0), chain: new Link(chain), blocks: order.slice(from, to).map((c) => new Link(c)) }; return { cid: put(form === "bare" ? encode(v) : wrap(v)), size: v.size }; };
+  const top = (parts, form) => { const v = { size: parts.reduce((s, p) => s + p.size, 0), chain: new Link(chain), nodes: parts.map((p) => new Link(p.cid)) }; return put(form === "bare" ? encode(v) : wrap(v)); };
+  const get = async (c) => held.get(c) ?? null, same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const oneBare = leaf(0, order.length, "bare").cid;
+  assert.notEqual(oneBare, leaf(0, order.length, "wrapped").cid, "the two forms are different blocks with different names");
+  assert.ok(same(await fromTree(oneBare, get), data));
+  assert.ok(same(await fromTree(oneBare, get, { start: PAYLOAD + 5, end: 3 * PAYLOAD }), data.subarray(PAYLOAD + 5, 3 * PAYLOAD)));
+  for (const [t, a, b] of [["bare", "bare", "bare"], ["bare", "wrapped", "bare"], ["wrapped", "bare", "wrapped"]]) assert.ok(same(await fromTree(top([leaf(0, 2, a), leaf(2, order.length, b)], t), get), data), `top ${t}, leaves ${a} and ${b}`);
+  assert.deepEqual((await blocksOf(oneBare, get)).blocks.map((x) => x.cid), order);
+  // the checks do not relax for the earlier form
+  const lyingSize = put(encode({ size: data.length + 1, chain: new Link(chain), blocks: order.map((c) => new Link(c)) }));
+  await assert.rejects(fromTree(lyingSize, get), (e) => e.code === "tree.size");
+  const reordered = put(encode({ size: data.length, chain: new Link(chain), blocks: [order[0], order[2], order[1], ...order.slice(3)].map((c) => new Link(c)) }));
+  await assert.rejects(fromTree(reordered, get));
+  const extraKey = put(encode({ size: data.length, chain: new Link(chain), blocks: order.map((c) => new Link(c)), more: 1 }));
+  await assert.rejects(fromTree(extraKey, get), (e) => e.code === "tree.shape");
+  await assert.rejects(fromTree(put(encode({ hello: 1 })), get), (e) => e.code === "blocks.shape");
+  // and nothing writes it: toTree still gives wrapped nodes only
+  const t = toTree(data); for (const c of t.nodes) assert.deepEqual(Object.keys(decode(t.blocks.get(c))), ["data"]);
+});
+
+test("block lists: blocks a hub holds, written before index nodes were wrapped, read to the bytes of the file", async () => {
+  await ready;
+  const { readFileSync } = await import("node:fs"), { createHash } = await import("node:crypto");
+  const held = JSON.parse(readFileSync(new URL("./kappa-held.json", import.meta.url), "utf8"));
+  const get = async (c) => (held.blocks[c] ? new Uint8Array(Buffer.from(held.blocks[c], "base64")) : null);
+  assert.deepEqual(Object.keys(decode(await get(held.list))).sort(), ["blocks", "chain", "size"], "the list is the bare form, not packed by this code");
+  const bytes = await fromTree(held.list, get);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), held.sha256);
+  assert.equal(JSON.parse(new TextDecoder().decode(bytes)).model_type, "bert");
+});

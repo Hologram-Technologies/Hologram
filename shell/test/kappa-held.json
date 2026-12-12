@@ -1,0 +1,14 @@
+{
+ "note": "Two blocks a hub pinned on 2026-12-11 for config.json of a public model revision, exactly as held: the block list of the file in the earlier bare form, and its one data block. Recorded by the hub, not packed by this code.",
+ "source": {
+  "repo": "sentence-transformers/all-MiniLM-L6-v2",
+  "commit": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "path": "config.json"
+ },
+ "sha256": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+ "list": "bafyr4ifcxtmjkejup3wkdhy4fkavoxwomf6lw2fjmekshgcccgh7faobna",
+ "blocks": {
+  "bafyr4ifcxtmjkejup3wkdhy4fkavoxwomf6lw2fjmekshgcccgh7faobna": "o2RzaXplGQJkZWNoYWlu2CpYJQABcR4gA0IPBNuK/GjtCDOQEuUfUElOy7Sdb2k7eIRTMdQ2Do5mYmxvY2tzgdgqWCUAAXEeIANCDwTbivxo7QgzkBLlH1BJTsu0nW9pO3iEUzHUNg6O",
+  "bafyr4iadiihqjw4k7ruo2cbtsajokh2qjfhmxne5n5utw6eekmy5inqory": "oWRkYXRhWQJkewogICJfbmFtZV9vcl9wYXRoIjogIm5yZWltZXJzL01pbmlMTS1MNi1IMzg0LXVuY2FzZWQiLAogICJhcmNoaXRlY3R1cmVzIjogWwogICAgIkJlcnRNb2RlbCIKICBdLAogICJhdHRlbnRpb25fcHJvYnNfZHJvcG91dF9wcm9iIjogMC4xLAogICJncmFkaWVudF9jaGVja3BvaW50aW5nIjogZmFsc2UsCiAgImhpZGRlbl9hY3QiOiAiZ2VsdSIsCiAgImhpZGRlbl9kcm9wb3V0X3Byb2IiOiAwLjEsCiAgImhpZGRlbl9zaXplIjogMzg0LAogICJpbml0aWFsaXplcl9yYW5nZSI6IDAuMDIsCiAgImludGVybWVkaWF0ZV9zaXplIjogMTUzNiwKICAibGF5ZXJfbm9ybV9lcHMiOiAxZS0xMiwKICAibWF4X3Bvc2l0aW9uX2VtYmVkZGluZ3MiOiA1MTIsCiAgIm1vZGVsX3R5cGUiOiAiYmVydCIsCiAgIm51bV9hdHRlbnRpb25faGVhZHMiOiAxMiwKICAibnVtX2hpZGRlbl9sYXllcnMiOiA2LAogICJwYWRfdG9rZW5faWQiOiAwLAogICJwb3NpdGlvbl9lbWJlZGRpbmdfdHlwZSI6ICJhYnNvbHV0ZSIsCiAgInRyYW5zZm9ybWVyc192ZXJzaW9uIjogIjQuOC4yIiwKICAidHlwZV92b2NhYl9zaXplIjogMiwKICAidXNlX2NhY2hlIjogdHJ1ZSwKICAidm9jYWJfc2l6ZSI6IDMwNTIyCn0K"
+ }
+}

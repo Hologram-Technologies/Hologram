@@ -16,6 +16,8 @@ definition{name: given, parameters: [bytesAreTheName : Bool, inTable : Bool, len
 definition{name: maySign, parameters: [holders : Nat, need : Nat], result: Bool, body: ((1 <=? need) && (need <=? holders)), executable: true}
 definition{name: mayAdmit, parameters: [namespaceIsSigner : Bool, isHeadAction : Bool, payloadIsHead : Bool, prismAllows : Bool, follows : Bool, readable : Bool, countsTrue : Bool], result: Bool, body: (if namespaceIsSigner then (if isHeadAction then (if payloadIsHead then (if prismAllows then (if follows then (if readable then countsTrue else false) else false) else false) else false) else false) else false), executable: true}
 definition{name: proved, parameters: [wrote : Bool, readBack : Bool, missingIsAbsent : Bool], result: Bool, body: (if wrote then (if readBack then missingIsAbsent else false) else false), executable: true}
+definition{name: mayLeave, parameters: [isPrivate : Bool, sealed : Bool, keySealedOrAbsent : Bool], result: Bool, body: (if isPrivate then (if sealed then keySealedOrAbsent else false) else keySealedOrAbsent), executable: true}
+definition{name: mayGive, parameters: [sealOpens : Bool, boundToThisPlace : Bool, holdsKey : Bool], result: Bool, body: (if sealOpens then (if boundToThisPlace then holdsKey else false) else false), executable: true}
 
 theorem{name: a_head_is_never_signed_when_no_store_holds_every_block, parameters: [], statement: ((((maySign 0 1) || (maySign 0 2)) || (maySign 0 0)) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_head_is_never_signed_with_fewer_holders_than_needed, parameters: [], statement: (((maySign 1 2) || (maySign 2 3)) = false), proof: reflexivity{}, axioms: []}
@@ -51,5 +53,13 @@ theorem{name: a_store_is_not_shown_as_working_before_it_wrote, parameters: [r : 
 theorem{name: a_store_that_returns_other_bytes_is_not_proved, parameters: [], statement: ((proved true false true) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_store_that_answers_for_what_it_never_got_is_not_proved, parameters: [], statement: ((proved true true false) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_store_that_wrote_read_back_and_knew_what_it_lacks_is_proved, parameters: [], statement: ((proved true true true) = true), proof: reflexivity{}, axioms: []}
+theorem{name: nothing_of_a_private_bucket_leaves_the_device_unsealed, parameters: [p : Bool], statement: ((mayLeave true false p) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_public_bucket_leaves_as_it_is, parameters: [s : Bool], statement: ((mayLeave false s true) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_bucket_key_never_leaves_unless_sealed_for_the_persons_own_devices, parameters: [], statement: (((mayLeave true true false) || (mayLeave false true false)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_sealed_file_with_its_key_sealed_may_leave, parameters: [], statement: ((mayLeave true true true) = true), proof: reflexivity{}, axioms: []}
+theorem{name: bytes_whose_seal_does_not_open_are_never_given, parameters: [b : Bool, h : Bool], statement: ((mayGive false b h) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_segment_of_another_file_or_place_is_never_given, parameters: [], statement: ((mayGive true false true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: nothing_is_given_without_the_bucket_key, parameters: [], statement: ((mayGive true true false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: a_segment_that_opens_in_its_own_place_with_the_key_is_given, parameters: [], statement: ((mayGive true true true) = true), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}

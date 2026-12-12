@@ -89,3 +89,17 @@ test("a store is proved by one block written, read back, checked and removed; a 
   const readOnly = { name: "ro", kind: "s3", get: async () => null };
   assert.equal((await prove(readOnly)).why, "this store takes no writes with what was given");
 });
+
+test("a head may name the signer's log, which is signed with it and cannot be changed after", async () => {
+  const me = await Prism.createPrism({ deviceClass: "browser" }), a = memory("a"), hub = host([me], [a]), bucket = bucketOf(me.prism, "files");
+  const log = await Prism.logRoot(me.log);
+  const one = await upload({ bucket, prism: me.prism, log, files: new Map([["a", enc.encode("1")]]), targets: [a], sign: signer(me), submit: hub.submit });
+  assert.equal(one.head.log, log); assert.equal(one.envelope.body.payload.log, log);
+  assert.throws(() => headOf({ ...one.head, log: "not a log" }), (e) => e.code === "upload.log");
+  const next = await upload({ bucket, prism: me.prism, log, files: new Map([["a", enc.encode("2")]]), after: one.head, targets: [a], sign: signer(me), submit: async () => ({ held: true }) });
+  const env = await signer(me)(HEAD_ACTION, next.head);
+  const { log: _drop, ...without } = next.head;
+  assert.equal(await hub.submit({ head: without, envelope: env }), null); assert.equal(hub.said.at(-1), "the signed payload is not this head");
+  assert.equal(await hub.submit({ head: { ...next.head, log: "sha256:" + "0".repeat(64) }, envelope: env }), null); assert.equal(hub.said.at(-1), "the signed payload is not this head");
+  assert.deepEqual(await hub.submit({ head: next.head, envelope: env }), { seq: 1 });
+});
