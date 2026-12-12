@@ -73,3 +73,9 @@ Feature: app
     Then a provider with no capped way of paying always asks the person
     And prism-code build replays the request w02, answered ask
 
+  @PLAY-11 @build
+  Scenario: The free allowance is capped
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.the_free_allowance_is_never_overspent and App.one_capped_free_key_at_a_time
+    Then no free key is issued beyond what is left, above 32 tokens, or while one is active
+    And prism-code build replays the request a0010240, answered refuse

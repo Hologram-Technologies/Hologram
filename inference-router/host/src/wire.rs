@@ -8,6 +8,9 @@ pub type Hash = [u8; 32];
 /// The name of a block: BLAKE3 of its bytes.
 pub fn name(block: &[u8]) -> Hash { *blake3::hash(block).as_bytes() }
 
+/// An object's block from its input, through the LexLean-exported TokenRecord.object.
+pub fn object_of(input: &[u8]) -> Vec<u8> { object(input) }
+
 fn object(input: &[u8]) -> Vec<u8> {
     uor_token_object::run(uor_token_object::Bytes::lit(input)).expect("no overflow").octets().to_vec()
 }

@@ -30,6 +30,7 @@ The three honesty levels (R2):
 | `PLAY-08` | `build` | A web site gets an answer from this device only if it is a whole origin and is asking to pair, or the person allowed it | `App.a_site_needs_the_persons_grant` |
 | `PLAY-09` | `build` | A provider's refusal is passed on only when no other provider is left to try | `App.a_refusal_is_passed_on_only_when_none_is_left` |
 | `PLAY-10` | `build` | A payment is made without asking the person only when the person's rule says pay and the way of paying is capped (a per-request payment or a spend-capped key); a refused payment is never made | `App.no_silent_payment_without_a_cap`, `App.a_refused_payment_is_never_made` |
+| `PLAY-11` | `build` | The free first-reply allowance is never overspent, and a person holds at most one capped free key of at most 32 tokens at a time | `App.the_free_allowance_is_never_overspent`, `App.one_capped_free_key_at_a_time` |
 
 ## Cited authorities
 

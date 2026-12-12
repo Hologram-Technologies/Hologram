@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Stream a model (loopback test)</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0d0d12;color:#e8e8ee;font:15px/1.5 ui-sans-serif,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px}
+.card{border:1px solid #2a2a36;border-radius:14px;padding:18px 20px;background:#15151c;display:flex;align-items:center;gap:16px}
+.tags span{font:12px ui-monospace,Consolas,monospace;border:1px solid #2f2f3c;border-radius:6px;padding:2px 8px;margin-right:6px;color:#aab}
+.tags .v{color:#7ddc8c;border-color:#2f5a3a}
+h1{font:600 22px ui-monospace,Consolas,monospace;margin:8px 0 0}
+.grow{flex:1}
+button{font:600 15px system-ui;border:0;border-radius:10px;padding:10px 22px;background:#f2f2f2;color:#111;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#sheet{margin-top:16px;border:1px solid #2a2a36;border-radius:14px;padding:16px 20px;background:#111118;display:none}
+#ask{color:#99a;margin-bottom:8px}
+#reply{white-space:pre-wrap;min-height:90px;font-size:16px}
+#reply .p{color:#e8e8ee}#reply .d{color:#9fd6ff}
+#where{color:#99a;font-size:13px;margin-top:10px}
+#facts{font:12px/1.6 ui-monospace,Consolas,monospace;color:#889;margin-top:12px;white-space:pre-wrap}
+.bad{color:#ff8a80}
+</style></head><body><main>
+<div class="card">
+  <div class="grow">
+    <div class="tags"><span>QWEN</span><span class="v">VERIFIED</span><span>0.6B</span></div>
+    <h1>Qwen3-0.6B</h1>
+  </div>
+  <button id="stream">Stream</button>
+</div>
+<div id="sheet">
+  <div id="ask"></div>
+  <div id="reply"></div>
+  <div id="where"></div>
+  <div id="facts"></div>
+</div>
+<script type="module">
+import { blake3Hex } from "/__test/pc/blake3.mjs";
+const $ = id => document.getElementById(id);
+const unhex = h => Uint8Array.from(h.match(/../g) || [], b => parseInt(b, 16));
+const hexOf = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+// Reading a canonical record's fields by their keys: a hand-written edge, named. Every field is also re-checked by
+// its κ, so a reading here that went wrong would show as a refused record, never as an accepted wrong one.
+function field(block, key) {
+  const k = new TextEncoder().encode(key), at = indexOf(block, k);
+  if (at < 0) return null;
+  let i = at + k.length;
+  if (block[i] === 0xd8 && block[i + 1] === 0x2a) return hexOf(block.slice(i + 9, i + 41)); // link: tag 42, CID header, 32 bytes
+  const b = block[i], small = b & 0x1f;
+  if (small < 24) return small;
+  const n = { 24: 1, 25: 2, 26: 4 }[small] || 0; let v = 0;
+  for (let j = 1; j <= n; j++) v = v * 256 + block[i + j];
+  return v;
+}
+function indexOf(a, b) { outer: for (let i = 0; i + b.length <= a.length; i++) { for (let j = 0; j < b.length; j++) if (a[i + j] !== b[j]) continue outer; return i; } return -1; }
+
+function stream(plant) {
+  return new Promise(done => {
+    const press = performance.now();
+    $("stream").disabled = true; $("sheet").style.display = "block"; $("reply").textContent = ""; $("facts").textContent = "";
+    $("ask").textContent = "Explain in three sentences why the sky is blue.";
+    const r = { accepted: 0, refused: [], first_ms: null, provider: [], device: [], allowance_ms: null };
+    let head = null, model = null, position = 0;
+    const src = new EventSource("/__test/stream/run" + (plant != null ? "?plant=" + plant : ""));
+    src.onmessage = e => {
+      const m = JSON.parse(e.data), now = performance.now() - press;
+      if (m.kind === "request") {
+        const ok = blake3Hex(unhex(m.block)) === m.k; head = m.k; model = m.model;
+        r.request = { k: m.k, checked: ok };
+      } else if (m.kind === "sponsor") {
+        r.sponsor = m; $("where").textContent = m.answer === "issue" ? "Free first reply" : "No free allowance left";
+      } else if (m.kind === "token") {
+        const block = unhex(m.block);
+        const why = blake3Hex(block) !== m.k ? "κ does not match its bytes"
+          : field(block, "dprev") !== head ? "does not follow the last record"
+          : field(block, "emodel") !== model ? "names another model"
+          : field(block, "hposition") !== position ? "wrong position" : "";
+        if (why) { r.refused.push({ position, from: m.from, why }); $("facts").innerHTML += `<span class="bad">refused a record at ${position} from the ${m.from}: ${why}</span>\n`; return; }
+        head = m.k; position++; r.accepted++;
+        if (r.first_ms === null) r.first_ms = Math.round(now);
+        (m.from === "provider" ? r.provider : r.device).push(now);
+        const s = document.createElement("span"); s.className = m.from === "provider" ? "p" : "d"; s.textContent = m.text; $("reply").appendChild(s);
+        $("where").textContent = m.from === "provider" ? "Streaming from a provider, free" : "Now running on this device";
+      } else if (m.kind === "allowance") { r.allowance_ms = Math.round(now); }
+      else if (m.kind === "done" || m.kind === "error") {
+        src.close(); $("stream").disabled = false;
+        const rate = a => a.length > 1 ? +((a.length - 1) / ((a[a.length - 1] - a[0]) / 1000)).toFixed(1) : null;
+        r.provider_tps = rate(r.provider); r.device_tps = rate(r.device);
+        r.pause_ms = r.device.length && r.provider.length ? Math.round(r.device[0] - r.provider[r.provider.length - 1]) : null;
+        r.total_ms = Math.round(now); r.error = m.why; delete r.provider; delete r.device;
+        r.provider_tokens = r.sponsor?.cap; r.device_tokens = r.accepted - (r.sponsor?.cap || 0);
+        $("facts").textContent += `first word ${r.first_ms} ms · provider ${r.provider_tps} tok/s · pause ${r.pause_ms} ms · device ${r.device_tps} tok/s · ${r.accepted} records checked, ${r.refused.length} refused`;
+        window.result = r; done(r);
+      }
+    };
+  });
+}
+$("stream").onclick = () => stream(null);
+window.streamTest = stream;
+</script>
+</main></body></html>
