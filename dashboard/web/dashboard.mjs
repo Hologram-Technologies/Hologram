@@ -98,8 +98,11 @@ async function records(open) {
   const keys = siteKeys || routerKeys ? [...(routerKeys ?? []), ...(siteKeys ?? [])] : null;
   const providers = sites ? sites.providers.map((p) => json({ name: p.name, address: p.address, models: p.models ?? "" })) : null;
   // Amounts are USDC base units (millionths of a dollar); "verified" is the wallet's own check of each provider's signed receipt.
-  const walletLines = wallet ? [json({ balance: Number(wallet.balance) || 0, today: Number(wallet.spentToday) || 0 }),
-    ...(receipts?.receipts ?? []).map((r) => json({ at: seconds(r.at), amount: Number(r.amount) || 0, kind: r.paidBy, note: r.provider ?? "", ref: r.ref ?? "", verified: r.verified === true ? 1 : 0 }))] : null;
+  // Balance is what the person can spend: the wallet plus money held in open sessions with providers (Payments'
+  // "available"). Deposits and refunds move money in and out of those sessions and net out there, so only
+  // purchases (calls and fees) are listed.
+  const walletLines = wallet ? [json({ balance: Number(wallet.available ?? wallet.balance) || 0, held: Number(wallet.held) || 0, today: Number(wallet.spentToday) || 0 }),
+    ...(receipts?.receipts ?? []).filter((r) => !r.kind || r.kind === "call" || r.kind === "fee").map((r) => json({ at: seconds(r.at), amount: Number(r.amount) || 0, kind: r.kind === "fee" ? "fee" : r.paidBy, note: r.provider ?? "", by: r.by ?? "", ref: r.ref ?? "", verified: r.verified === true ? 1 : 0 }))] : null;
   // Limits have one home, the wallet, which enforces them on every payment; the Dashboard keeps no copy.
   const l = wallet?.limits;
   const limits = l ? `0\n${json({ per_payment: Number(l.per_payment) || 0, per_day: Number(l.per_day) || 0, ask_above: Number(l.ask_above) || 0 })}\n` : "-";
