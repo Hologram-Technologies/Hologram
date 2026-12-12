@@ -631,6 +631,20 @@ jobs:
           echo "--- the same program in wasmtime (not a browser engine), to tell the engine from the host"
           curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v27.0.0/wasmtime-v27.0.0-x86_64-linux.tar.xz | tar -xJ -C "$RUNNER_TEMP"
           timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run --dir "$RUNNER_TEMP/q8::/data" target/wasm32-wasip1/release/bench.wasm /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+          echo "--- V8 diagnosis: which stage crashes, and under which compiler tier and Node version"
+          for flags in "--liftoff-only" "--no-liftoff" "--no-wasm-tier-up" "--no-experimental-wasm-revectorize --no-wasm-opt"; do
+            echo "-- node $flags"
+            timeout 900 node $flags "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 4 2>&1 | grep -v Warning | cut -c1-400 | head -8; echo "exit ${PIPESTATUS[0]}"
+          done
+          sudo apt-get install -y -qq gdb > /dev/null 2>&1 || true
+          if command -v gdb > /dev/null; then
+            echo "-- where it stops, under gdb"
+            timeout 900 gdb -q -batch -ex "handle SIGSEGV stop" -ex run -ex bt -ex "info registers rip rsp" -ex "x/6i \$pc" --args "$(command -v node)" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 4 2>&1 | grep -vE "^\[New Thread|^\[Thread|Warning|warning:" | tail -40 | cut -c1-300
+          fi
+          curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt -o "$RUNNER_TEMP/n24.txt" && f=$(grep -o 'node-v24[^ ]*-linux-x64.tar.xz' "$RUNNER_TEMP/n24.txt" | head -1) && curl -fsSL "https://nodejs.org/dist/latest-v24.x/$f" -o "$RUNNER_TEMP/$f" && (cd "$RUNNER_TEMP" && grep " $f\$" n24.txt | sha256sum -c - > /dev/null) && tar -xJf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" && n24=$(ls -d "$RUNNER_TEMP"/node-v24*/bin/node) && {
+            echo "-- $($n24 --version)"
+            timeout 900 "$n24" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | grep -v Warning | cut -c1-400 | head -10; echo "exit ${PIPESTATUS[0]}"
+          }
           echo "--- V8 with a large stack"
           (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14)
           # The generated code alone, two tokens, to see the same two tokens without the fast product (slow).

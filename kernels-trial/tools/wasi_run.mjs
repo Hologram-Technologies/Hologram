@@ -5,8 +5,12 @@ import { WASI } from "node:wasi";
 const [wasm, dir, ...args] = process.argv.slice(2);
 const wasi = new WASI({ version: "preview1", args: ["bench", ...args], env: {}, preopens: { "/data": dir } });
 try {
-  const module = await WebAssembly.compile(await readFile(wasm));
+  const bytes = await readFile(wasm);
+  console.error(`wasm: ${bytes.length} bytes of program`);
+  const module = await WebAssembly.compile(bytes);
+  console.error("wasm: compiled");
   const instance = await WebAssembly.instantiate(module, wasi.getImportObject());
+  console.error("wasm: instantiated; memory " + instance.exports.memory.buffer.byteLength + " bytes");
   wasi.start(instance);
 } catch (e) {
   console.log("wasm: stopped: " + (e && e.stack ? e.stack.split("\n").slice(0, 6).join(" | ") : String(e)));
