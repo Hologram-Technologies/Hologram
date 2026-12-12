@@ -158,6 +158,9 @@ jobs:
       - name: What a catalogue says becomes κ objects, each listing whole and each block its κ (HK-115)
         shell: bash
         run: node tests/sources/claim.mjs
+      - name: The Models page reads a catalogue's listing a block at a time, each block checked by its κ (HK-116)
+        shell: bash
+        run: node tests/sources/reader.mjs
       - name: Every loading screen shows the one H mark web/mark.mjs gives
         shell: bash
         run: node tools/mark.mjs --check

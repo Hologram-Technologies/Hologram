@@ -27,12 +27,15 @@ assert.equal(source.kind, SOURCE);
 const listing = await get(root.listing);
 assert.equal(listing.kind, LISTING); assert.equal(listing.source, root.source); assert.equal(listing.claims, root.models);
 let claims = 0, last = "";
-for (const page of listing.pages) {
+assert.equal(listing.counts.length, listing.pages.length); assert.equal(listing.firsts.length, listing.pages.length);
+for (const [i, page] of listing.pages.entries()) {
   const p = await get(page);
   assert.equal(p.kind, `${LISTING}#page`);
+  assert.equal(p.claims.length, listing.counts[i], "the listing says how many claims each page holds");
+  assert.equal(p.claims[0].model, listing.firsts[i], "and the model each page starts with");
   for (const c of p.claims) {
     assert.equal(c.kind, CLAIM); assert.equal(c.source, root.source, "every claim is the listing's own source's");
-    const key = `${c.model}\u0000${c.path ?? ""}`;
+    const key = `${c.model.toLowerCase()}\u0000${c.model}\u0000${c.path ?? ""}`;
     assert.ok(key > last, `claims are in one order, each once: ${c.model}`);
     last = key; claims += 1;
   }

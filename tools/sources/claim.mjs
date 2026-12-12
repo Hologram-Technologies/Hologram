@@ -9,8 +9,10 @@
 //
 // How far a claim is taken is not decided here. The kernel decides it (app.holo, operation 10, the hubClaim word in
 // app/src/HolospaceHubClaim.lex.tex), and this module only states the facts and asks: the same LexLean the page runs.
-import { blake3, toHex } from "../../web/kappa/storage/hash.mjs";
-import { encode, wrap, unwrap, PAYLOAD } from "../../web/kappa/storage/kappa-blocks.mjs";
+import { encode, wrap, PAYLOAD } from "../../web/kappa/storage/kappa-blocks.mjs";
+// The κ check is the page's own (web/sources.mjs), so the indexer and the reader judge a block by one rule.
+import { kappaOf, read } from "../../web/sources.mjs";
+export { kappaOf, read };
 
 export const SOURCE = "hologram.index.source/1", CLAIM = "hologram.index.claim/1", LISTING = "hologram.index.listing/1";
 
@@ -26,19 +28,10 @@ export const OUTCOMES = ["holds", "derived", "listed", "refused"];
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 
-/** The κ label of a block: `blake3:` and the hex of its BLAKE3 hash. */
-export const kappaOf = (block) => `blake3:${toHex(blake3(block))}`;
-
 /** A value as one κ object: its block and the κ that names it. */
 export function object(value) {
   const block = wrap(value);
   return { kappa: kappaOf(block), block };
-}
-
-/** The value a block carries, refused unless the block is the κ it was asked by. */
-export function read(kappa, block) {
-  if (kappaOf(block) !== kappa) refuse("index.kappa", `this block is not ${kappa}`);
-  return unwrap(block);
 }
 
 /**
@@ -65,19 +58,25 @@ export function claim(sourceKappa, { model, revision = null, path = null, size =
  * listing object naming the pages by κ. The same claims always give the same listing κ, whatever order they came in.
  */
 export function listing(sourceKappa, claims, { read }) {
-  const sorted = [...claims].sort((a, b) => (a.model < b.model ? -1 : a.model > b.model ? 1 : String(a.path ?? "") < String(b.path ?? "") ? -1 : String(a.path ?? "") > String(b.path ?? "") ? 1 : 0));
+  // Ordered by the model's name with case set aside, then as written, then by path: a reader finding a name compares
+  // the same way.
+  const key = (c) => [c.model.toLowerCase(), c.model, String(c.path ?? "")];
+  const cmp = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; };
+  const sorted = [...claims].sort(cmp);
   // A page is filled by the encoded size of each claim, with room left for the page's own few bytes, so a listing of
   // hundreds of thousands of claims is cut in one pass.
-  const pages = [], blocks = new Map();
+  // Beside each page the listing keeps how many claims it holds and the model it starts with, so a reader goes
+  // straight to the page holding claim n, or the first model at or after a name, reading one block.
+  const pages = [], counts = [], firsts = [], blocks = new Map();
   let page = [], size = 0;
-  const close = () => { if (!page.length) return; const o = object({ kind: `${LISTING}#page`, claims: page }); pages.push(o.kappa); blocks.set(o.kappa, o.block); page = []; size = 0; };
+  const close = () => { if (!page.length) return; const o = object({ kind: `${LISTING}#page`, claims: page }); pages.push(o.kappa); counts.push(page.length); firsts.push(page[0].model); blocks.set(o.kappa, o.block); page = []; size = 0; };
   for (const c of sorted) {
     const own = encode(c).length;
     if (size + own > PAYLOAD - 1024) close();
     page.push(c); size += own;
   }
   close();
-  const top = object({ kind: LISTING, source: sourceKappa, read, claims: sorted.length, pages });
+  const top = object({ kind: LISTING, source: sourceKappa, read, claims: sorted.length, pages, counts, firsts });
   blocks.set(top.kappa, top.block);
   return { kappa: top.kappa, blocks };
 }

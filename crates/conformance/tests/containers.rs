@@ -1157,9 +1157,9 @@ fn containers_hk_115() {
         )],
     );
     holds(
-        "tools/sources/claim.mjs",
+        "web/sources.mjs",
         &[(
-            "if (kappaOf(block) !== kappa) refuse(\"index.kappa\", `this block is not ${kappa}`);",
+            "if (kappaOf(block) !== kappa) throw Object.assign(new Error(`this block is not ${kappa}`), { code: \"index.kappa\" });",
             "refuse a block that is not its κ",
         )],
     );
@@ -1171,5 +1171,31 @@ fn containers_hk_115() {
     assert!(
         pages.contains("rm -rf \"$RUNNER_TEMP/pages/data/sources\""),
         "the listings stay off the Pages mirror"
+    );
+}
+
+/// `HK-116`: A catalogue the hub reads each night is browsed on the Models page from its own published listing: choosing it in Sources pages through its claims in model order and finds a model by the start of its name, every block checked by its κ before a row is drawn; a model only a catalogue lists opens where that catalogue shows it, one this hub has checked keeps its checked answer, a tampered or missing block or a listing of another source is refused, and where no listing is published the page says so
+#[test]
+fn containers_hk_116() {
+    runs_on_every_change("node tests/sources/reader.mjs");
+    holds(
+        "web/sources.mjs",
+        &[(
+            "if (p.claims.length !== top.counts[i] || p.claims[0]?.model !== top.firsts[i]) throw",
+            "refuse a page that is not the page its listing describes",
+        )],
+    );
+    holds(
+        "web/hub.mjs",
+        &[
+            (
+                "got = await catalogueRows(published, st, s.pageSize);",
+                "read a chosen catalogue from its own published listing",
+            ),
+            (
+                "const card = (m) => `<a class=\"card\"${m.at ? ` href=\"${esc(m.at)}\" rel=\"noopener\"` : ` data-in href=\"${href(`models/${m.id}/`)}\"`}",
+                "open a model only a catalogue lists where that catalogue shows it",
+            ),
+        ],
     );
 }

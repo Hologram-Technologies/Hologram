@@ -666,7 +666,13 @@ SCREENS = {
         # are: they are paths in `/via/<source>` and the names of source
         # slots, and a space in one would be a different change.
         "sourceNames": [["huggingface.co", "Hugging Face"], ["modelscope.cn", "ModelScope"],
-                        ["ipfs", "IPFS"], ["pirateface", "Pirate Face"]],
+                        ["ipfs", "IPFS"], ["pirateface", "Pirate Face"], ["opencsg", "OpenCSG"], ["kaggle", "Kaggle"],
+                        ["ngc", "NVIDIA NGC"], ["docker", "Docker Hub"], ["ollama", "Ollama"], ["pytorch", "PyTorch Hub"]],
+        # Sources that are whole catalogues the hub reads each night (tools/sources/catalogues.mjs), by the name each
+        # listing is published under.
+        "catalogues": [["modelscope.cn", "modelscope"], ["opencsg", "opencsg"], ["kaggle", "kaggle"], ["ngc", "ngc"],
+                       ["docker", "docker"], ["ollama", "ollama"], ["pytorch", "pytorch"]],
+        "notPublished": "This catalogue is read every night and is not published at this address yet.",
         "searchParam": "search",
         "pageParam": "p",
         "tabs": [["main", "Main", "sliders"], ["sources", "Sources", "nodes"], ["tasks", "Tasks", "grid"],

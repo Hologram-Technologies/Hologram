@@ -223,3 +223,11 @@ Feature: containers
     And the same claims give the same listing κ in any order, and every page and block is its κ
     And a page that cannot be read stops the listing, so no part of a catalogue is published as the whole
     And Docker Hub read from both ends and Kaggle read in five orders each give one listing, and a union short of a whole catalogue is refused
+
+  @HK-116 @build
+  Scenario: A catalogue the hub reads each night is browsed on the Models page from its own published listing: choosing it in Sources pages through its claims in model order and finds a model by the start of its name, every block checked by its κ before a row is drawn; a model only a catalogue lists opens where that catalogue shows it, one this hub has checked keeps its checked answer, a tampered or missing block or a listing of another source is refused, and where no listing is published the page says so
+    Given two catalogues' listings written as the nightly read writes them, one cut into several pages
+    When tests/sources/reader.mjs reads them with web/sources.mjs as the Models page does
+    Then a slice is the claims in model order across the pages it spans, and a name finds the models it begins
+    And a block that is not its κ, a block not served and a listing of another source are refused by name
+    And a host with no listings has none, and a catalogue not published is no listing
