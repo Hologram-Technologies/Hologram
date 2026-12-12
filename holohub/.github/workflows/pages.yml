@@ -510,8 +510,8 @@ jobs:
           fi
       - name: List the model the site is generated from, and check the list against this checkout (HK-100)
         run: |
-          node tools/model-list.mjs app "$RUNNER_TEMP/pages"
-          node tools/model-list.mjs --check "$RUNNER_TEMP/pages/model.json" app
+          node tools/model-list.mjs ../hub/app "$RUNNER_TEMP/pages"
+          node tools/model-list.mjs --check "$RUNNER_TEMP/pages/model.json" ../hub/app
       - name: List every file of the site with its SHA-256, the list holohub.io is published from (HK-57)
         run: node tools/site-manifest.mjs "$RUNNER_TEMP/pages" "$GITHUB_SHA"
       # ---- holohub.io, published over IPFS from this build (HK-57)

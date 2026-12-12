@@ -395,11 +395,11 @@ fn publish_hk_100() {
     let pages = read(".github/workflows/pages.yml");
     for (line, why) in [
         (
-            "node tools/model-list.mjs app \"$RUNNER_TEMP/pages\"",
+            "node tools/model-list.mjs ../hub/app \"$RUNNER_TEMP/pages\"",
             "write the model's list into the site",
         ),
         (
-            "node tools/model-list.mjs --check \"$RUNNER_TEMP/pages/model.json\" app",
+            "node tools/model-list.mjs --check \"$RUNNER_TEMP/pages/model.json\" ../hub/app",
             "check the list against the checkout",
         ),
         (
@@ -410,13 +410,13 @@ fn publish_hk_100() {
         assert!(pages.contains(line), "pages.yml must {why}");
     }
     assert!(
-        pages.find("node tools/model-list.mjs app").unwrap()
+        pages.find("node tools/model-list.mjs ../hub/app").unwrap()
             < pages.find("node tools/site-manifest.mjs").unwrap(),
         "pages.yml must list the model before the site's files, so the site's list names it"
     );
     let test = read("tests/publish/model.mjs");
     for needed in [
-        "src/Site.lex.tex is not the bytes model.json names",
+        "src/Hub/Site.lex.tex is not the bytes model.json names",
         "model.json does not name src/Extra.lex.tex",
         "which the model does not hold",
     ] {

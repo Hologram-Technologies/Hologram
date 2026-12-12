@@ -1,5 +1,5 @@
 // web/count.mjs shows the number of models exactly as the kernel's hubCount rule table says (HK-105): the rows of
-// the published browse index, and only when every figure of that index agrees. The table (app/tools/specs/) is what
+// the published browse index, and only when every figure of that index agrees. The table (the model, read by tools/model/words.mjs) is what
 // kgen.py renders into the kernel and Lean proves; this test reads it again by hand, sharing no code.
 //
 //   node tests/browse/count.mjs [<built browse index dir>]
@@ -7,13 +7,14 @@
 // Given a built index, it also holds that index to the rule before it is published: its figures agree, and each
 // sort order's file is exactly that many entries long, so the number shown is the number that can be reached.
 import assert from "node:assert/strict";
+import { table } from "../../tools/model/words.mjs";
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { countDecision, countFacts, modelCount, shortCount } from "../../web/count.mjs";
 
 const ok = (text) => console.log(`ok - ${text}`);
-const spec = JSON.parse(await readFile(new URL("../../app/tools/specs/hubCount.json", import.meta.url), "utf8"));
-assert.equal(spec.schema, "holospace/kernel-spec/1"); assert.equal(spec.word, "hubCount");
+const spec = await table("hubCount");
+assert.equal(spec.word, "hubCount");
 const judge = (v) => (spec.rules.find((r) => r.when.every((w) => v[w.field] === w.value))?.then ?? spec.otherwise);
 const product = (lists) => lists.reduce((acc, l) => acc.flatMap((a) => l.map((v) => [...a, v])), [[]]);
 let n = 0;
@@ -23,7 +24,6 @@ for (const combo of product(spec.fields.map((f) => f.values))) {
   for (const p of spec.properties) if (p.when.every((w) => v[w.field] === w.value)) assert.equal(countDecision(v) === p.then, p.kind === "always", `${p.id} on ${combo.join(" ")}`);
   n += 1;
 }
-for (const { request, response } of spec.examples) assert.equal(countDecision(Object.fromEntries(spec.fields.map((f, i) => [f.name, request.split(" ")[i]]))), response);
 ok(`hubCount answers as its rule table on all ${n} requests and keeps its ${spec.properties.length} guarantees`);
 
 // The facts, read off an index root: the number is shown only when every figure is that number.

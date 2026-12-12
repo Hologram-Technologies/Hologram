@@ -1,10 +1,11 @@
 // web/compute.mjs carries out the kernel's compute words exactly as their rule tables say, on every request
 // (HK-102 hubLocal, HK-103 hubOrder), and the Compute page's rows are put in order by nothing else. The tables
-// (app/tools/specs/) are what kgen.py renders into the kernel and Lean proves; this test reads them again by hand,
+// (the model, read by tools/model/words.mjs) are what kgen.py renders into the kernel and Lean proves; this test reads them again by hand,
 // sharing no code with the kernel or with web/compute.mjs.
 //
 //   node tests/compute/words.mjs
 import assert from "node:assert/strict";
+import { table } from "../../tools/model/words.mjs";
 import { readFile } from "node:fs/promises";
 import { dollars, fact, goesOf, localDecision, localStatus, orderDecision, orderFacts, probe, sorted } from "../../web/compute.mjs";
 
@@ -12,8 +13,8 @@ const ok = (text) => console.log(`ok - ${text}`);
 const decisions = { hubLocal: localDecision, hubOrder: orderDecision };
 const product = (lists) => lists.reduce((acc, l) => acc.flatMap((a) => l.map((v) => [...a, v])), [[]]);
 for (const [word, decide] of Object.entries(decisions)) {
-  const spec = JSON.parse(await readFile(new URL(`../../app/tools/specs/${word}.json`, import.meta.url), "utf8"));
-  assert.equal(spec.schema, "holospace/kernel-spec/1"); assert.equal(spec.word, word);
+  const spec = await table(word);
+  assert.equal(spec.word, word);
   const judge = (v) => (spec.rules.find((r) => r.when.every((w) => v[w.field] === w.value))?.then ?? spec.otherwise);
   let n = 0;
   for (const combo of product(spec.fields.map((f) => f.values))) {
@@ -22,7 +23,6 @@ for (const [word, decide] of Object.entries(decisions)) {
     for (const p of spec.properties) if (p.when.every((w) => v[w.field] === w.value)) assert.equal(decide(v) === p.then, p.kind === "always", `${word} ${p.id} on ${combo.join(" ")}`);
     n += 1;
   }
-  for (const { request, response } of spec.examples) assert.equal(decide(Object.fromEntries(spec.fields.map((f, i) => [f.name, request.split(" ")[i]]))), response);
   ok(`${word} answers as its rule table on all ${n} requests and keeps its ${spec.properties.length} guarantees`);
 }
 

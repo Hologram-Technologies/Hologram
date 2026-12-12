@@ -99,7 +99,7 @@ export function rangeProvider(name, urlOf, fetchImpl = fetch) {
 }
 
 // ---------------------------------------------------------------- the kernel's containers words (HK-79 to HK-83)
-// Each is its word's rule table, app/tools/specs/<word>.json, transcribed: the first rule that matches answers, else the
+// Each is its word's rule table, Hub.HolospaceHub<Word> in the model, transcribed: the first rule that matches answers, else the
 // table's otherwise. The kernel's HolospaceHub<Word> module is that table rendered and proved; tests/containers/kernel.mjs
 // holds each function here to its table on every request. Inputs and answers are the table's own labels.
 export function blockDecision({ cid, shape, link, size, sources }) {

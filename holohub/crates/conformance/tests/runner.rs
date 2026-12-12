@@ -5,6 +5,8 @@
 //! the published kernel. These tests hold the source to the promise and hold
 //! that behavioural test in place, so neither can quietly go.
 
+mod site;
+
 /// A file's source with `//` comments removed, so a promise kept only in a
 /// comment cannot satisfy a test.
 fn without_comments(relative: &str) -> String {
@@ -109,9 +111,9 @@ fn runner_hk_37() {
     );
 
     // The code is the one the model declares for it.
-    let spec = without_comments("app/tools/site_spec.py");
+    let answers = site::screen(&repo_model::repo_root(), "screenDocs")["answers"].clone();
     assert!(
-        spec.contains("21: (502,"),
+        answers.as_array().unwrap().iter().any(|a| a[0] == 21 && a[1] == 502 && a[2] == "Quarantined"),
         "code 21 must be the 502 the model declares"
     );
 

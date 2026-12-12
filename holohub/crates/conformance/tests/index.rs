@@ -8,6 +8,8 @@
 //! carrying one of them, or if the name is only mentioned somewhere else in
 //! the file.
 
+mod site;
+
 use std::path::Path;
 
 /// The builder's source, with comments removed, so a field named only in a
@@ -441,9 +443,9 @@ fn index_hk_26() {
         "the roll's parameter postings must be mapped into the counts the panel is built from"
     );
 
-    let spec = without_comments("app/tools/site_spec.py");
+    let facets = site::screen(&repo_model::repo_root(), "screenModels")["facets"].clone();
     assert!(
-        spec.contains("\"sources\", \"hub_source\""),
+        facets.as_array().unwrap().iter().any(|f| f[0] == "sources" && f[1] == "hub_source"),
         "Sources must be a facet the screen declares"
     );
 }

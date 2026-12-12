@@ -1,5 +1,5 @@
 // The number of models, one thing wherever a page shows it (HK-105): the rows of the published browse index, shown
-// only when the index's own figures agree. The decision is the kernel's hubCount rule table (app/tools/specs/), which
+// only when the index's own figures agree. The decision is the kernel's hubCount rule table (Hub.HolospaceHub* in the model), which
 // Lean proves; tests/browse/count.mjs holds this file to it on every request, sharing no code.
 
 // Whether a page shows the number.

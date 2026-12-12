@@ -3,8 +3,10 @@
 //! are a refusal.
 //!
 //! Holders and the peer are endpoints on this machine, reached by direct address with relays off, so the test needs
-//! no network. The rule is read from `app/tools/specs/hubSequence.json` by hand, sharing no code with the crate.
+//! no network. The rule is read from the model (Hub.HolospaceHubSequence) by the conformance suite's reader, sharing no code with the crate.
 
+#[path = "../../conformance/tests/words/mod.rs"]
+mod words;
 use std::time::Instant;
 
 use data_encoding::BASE32_NOPAD;
@@ -52,13 +54,8 @@ async fn holder(held: &[Vec<u8>]) -> (Endpoint, Router) {
 
 #[test]
 fn the_decision_is_its_rule_table() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../app/tools/specs/hubSequence.json"
-    );
-    let spec: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).expect("the table")).expect("JSON");
-    assert_eq!(spec["schema"], "holospace/kernel-spec/1");
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let spec = words::table(root, "hubSequence");
     assert_eq!(spec["word"], "hubSequence");
     let name = |n: Next| match n {
         Next::Done => "done",

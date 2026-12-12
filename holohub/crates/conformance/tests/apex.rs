@@ -6,6 +6,8 @@
 //! promise about what the apex answers, so this reads every command in the
 //! site's model as generated and the route record that serves it.
 
+mod site;
+
 fn read(path: &str) -> String {
     let full = repo_model::repo_root().join(path);
     std::fs::read_to_string(&full).unwrap_or_else(|e| panic!("reading {}: {e}", full.display()))
@@ -229,7 +231,7 @@ fn apex_hk_33() {
 "
         ) + "
 ",
-        "web/agent.txt must be the model's guide exactly; run python app/tools/gen_kernel.py"
+        "web/agent.txt must be the model's guide exactly; run node tools/model/project.mjs"
     );
     let routes = routes();
     for line in &lines {
@@ -439,12 +441,11 @@ fn apex_hk_57() {
         !service.contains("https://"),
         "the publish service must fetch from no web host"
     );
-    // One policy: the file the service reads is the model's, as generated.
-    assert!(
-        read("app/tools/gen_kernel.py").contains(
-            r#"json.dump(site_spec.SCREENS["model"]["trust"]["policy"], f, indent=1, sort_keys=True)"#
-        ),
-        "the service's policy must be generated from the model"
+    // One policy: the file the service reads is the model's, as projected by tools/model/project.mjs.
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&read("deploy/publish/policy.json")).expect("policy.json"),
+        site::screen(&repo_model::repo_root(), "screenModel")["trust"]["policy"],
+        "the service's policy must be the model's"
     );
     let policy = read("deploy/publish/policy.json");
     assert!(
@@ -528,7 +529,7 @@ fn apex_hk_64() {
 fn apex_hk_72() {
     // The kernel's surface names each read, relayed unchanged; appended, so no
     // earlier row's operation number moved.
-    let spec = read("app/tools/site_spec.py");
+    let root = repo_model::repo_root();
     for path in [
         "/api/agent-harnesses",
         "/api/users/{username}/overview",
@@ -549,22 +550,18 @@ fn apex_hk_72() {
         "/docs/{path}",
     ] {
         assert!(
-            spec.contains(&format!("((\"GET\",), \"{path}\", (), \"relay\", ")),
+            site::dispositions(&root, site::op_of(&root, &["GET"], path)).contains(&3),
             "the kernel's surface must relay GET {path}"
         );
     }
+    let raw = site::op_of(&root, &["GET"], "/{prefix}{namespace}/{repo}/raw/{rev}/{path}");
     assert!(
-        spec.contains(
-            "((\"GET\",), \"/{prefix}{namespace}/{repo}/raw/{rev}/{path}\", ALL, \"relay\", False,"
-        ),
+        site::screen(&root, "screenDocs")["surface"][raw][2] == serde_json::json!(["models", "datasets", "spaces"])
+            && site::dispositions(&root, raw) == [3].into(),
         "the kernel's surface must relay raw file reads for models, datasets and Spaces"
     );
-    let first = spec
-        .find("\"/api/agent-harnesses\"")
-        .expect("the agent harnesses row");
-    let earlier = spec
-        .find("\"/api/{type}/{name}/refs\"")
-        .expect("the last row before HK-72");
+    let first = site::op_of(&root, &["GET"], "/api/agent-harnesses");
+    let earlier = site::op_of(&root, &["GET"], "/api/{type}/{name}/refs");
     assert!(
         earlier < first,
         "the reads are appended after every earlier row, so no operation number moves"
@@ -597,8 +594,7 @@ fn apex_hk_72() {
 fn apex_hk_73() {
     // The kernel's surface relays /mcp for the two methods streamable HTTP uses.
     assert!(
-        read("app/tools/site_spec.py")
-            .contains("((\"POST\", \"GET\"), \"/mcp\", (), \"relay\", False,"),
+        site::dispositions(&repo_model::repo_root(), site::op_of(&repo_model::repo_root(), &["POST", "GET"], "/mcp")) == [3].into(),
         "the kernel's surface must relay POST and GET /mcp"
     );
     assert!(

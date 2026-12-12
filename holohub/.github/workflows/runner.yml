@@ -158,6 +158,9 @@ jobs:
       - name: The local runner reads the hub from any of its mirrors (HK-118)
         shell: bash
         run: node tests/runner/mirrors.mjs
+      - name: The guide and the signing policy hosts read are the model's projection (HK-33, HK-57)
+        shell: bash
+        run: node tools/model/project.mjs --check
       - name: What a catalogue says becomes κ objects, each listing whole and each block its κ (HK-115)
         shell: bash
         run: node tests/sources/claim.mjs

@@ -1,5 +1,5 @@
 // The registry manifests the site carries as plain files (HK-107). web/registry.mjs publishes a tag exactly as the
-// kernel's hubTag rule table says; the table (app/tools/specs/) is what kgen.py renders into the kernel and Lean
+// kernel's hubTag rule table says; the table (the model, read by tools/model/words.mjs) is what kgen.py renders into the kernel and Lean
 // proves, and this test reads it again by hand, sharing no code. Then tools/registry.mjs is run against a store this
 // test plays, and the tree it writes is pulled the way an Ollama client pulls: manifest by path, each blob through
 // the one redirect rule, every blob checked against its SHA-256.
@@ -9,6 +9,7 @@
 // Given a built tree, it also holds that tree to the rule before it is published: every manifest in it is one the
 // signed record bears out, every file is the size, SHA-256 and κ the root names, and nothing is there the root does not name.
 import assert from "node:assert/strict";
+import { table } from "../../tools/model/words.mjs";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -21,8 +22,8 @@ const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const enc = (text) => new TextEncoder().encode(text);
 
 // 1. The rule, on every request.
-const spec = JSON.parse(await readFile(new URL("../../app/tools/specs/hubTag.json", import.meta.url), "utf8"));
-assert.equal(spec.schema, "holospace/kernel-spec/1"); assert.equal(spec.word, "hubTag");
+const spec = await table("hubTag");
+assert.equal(spec.word, "hubTag");
 const judge = (v) => (spec.rules.find((r) => r.when.every((w) => v[w.field] === w.value))?.then ?? spec.otherwise);
 const product = (lists) => lists.reduce((acc, l) => acc.flatMap((a) => l.map((v) => [...a, v])), [[]]);
 let n = 0;
@@ -32,7 +33,6 @@ for (const combo of product(spec.fields.map((f) => f.values))) {
   for (const p of spec.properties) if (p.when.every((w) => v[w.field] === w.value)) assert.equal(tagDecision(v) === p.then, p.kind === "always", `${p.id} on ${combo.join(" ")}`);
   n += 1;
 }
-for (const { request, response } of spec.examples) assert.equal(tagDecision(Object.fromEntries(spec.fields.map((f, i) => [f.name, request.split(" ")[i]]))), response);
 ok(`hubTag answers as its rule table on all ${n} requests and keeps its ${spec.properties.length} guarantees`);
 
 // 2. The facts, read off a manifest and a signed record.

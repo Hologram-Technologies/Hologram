@@ -3,17 +3,18 @@
 //   node tests/sources/claim.mjs [<app.holo URL or path>]
 //
 // With a holo, every request the hubClaim word can be asked is put to the kernel itself (operation 10) and its
-// answer held to the word's rule table (app/tools/specs/hubClaim.json), read here by hand: the LexLean the page and
+// answer held to the word's rule table (Hub.HolospaceHubClaim, read by tools/model/words.mjs), read here by hand: the LexLean the page and
 // the indexer run is the rule, and nothing in tools/ restates it. Without one, only the objects and the catalogues'
 // pages are tested.
 import assert from "node:assert/strict";
+import { table } from "../../tools/model/words.mjs";
 import { readFile } from "node:fs/promises";
 import { CATALOGUES } from "../../tools/sources/catalogues.mjs";
 import { FACTS, OUTCOMES, claim, listing, object, read, source, status } from "../../tools/sources/claim.mjs";
 import { readAll } from "../../tools/sources/read.mjs";
 
 const ok = (text) => console.log(`ok - ${text}`);
-const spec = JSON.parse(await readFile(new URL("../../app/tools/specs/hubClaim.json", import.meta.url), "utf8"));
+const spec = await table("hubClaim");
 assert.deepEqual(spec.fields.map((f) => [f.name, f.values]), Object.entries(FACTS), "the facts are the word's fields, in its order");
 assert.deepEqual(spec.outcomes, OUTCOMES, "the outcomes are the word's, in its order");
 ok("the claim facts and outcomes are the hubClaim word's own");

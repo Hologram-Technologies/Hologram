@@ -1,6 +1,6 @@
 // One list of routes to a model's blocks, for the browser and the device alike (HK-112). A route is who is asked;
 // it is never trusted for what it sends, since web/containers.mjs checks every block against its address. Whether a
-// route is used is the kernel's hubRoute rule table (app/tools/specs/), which Lean proves; tests/containers/routes.mjs
+// route is used is the kernel's hubRoute rule table (Hub.HolospaceHub* in the model), which Lean proves; tests/containers/routes.mjs
 // holds this file to it on every case, sharing no code.
 //
 // The order is always the same: what the device holds, the device's own program, the hub's block holder, holders

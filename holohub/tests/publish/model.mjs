@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MODEL_FORMAT, ModelRefused, checkModel, modelBytes, modelFiles } from "../../tools/model-list.mjs";
 
-const app = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app");
+const app = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "hub", "app");
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const refusedWith = (promise, text) => assert.rejects(promise, (e) => e instanceof ModelRefused && e.message.includes(text));
 
@@ -16,7 +16,7 @@ const refusedWith = (promise, text) => assert.rejects(promise, (e) => e instance
 const files = await modelFiles(app);
 const bytes = modelBytes(files);
 assert.equal(JSON.parse(bytes).format, MODEL_FORMAT);
-for (const needed of ["lean-toolchain", "lexlean.lock", "lexlean.toml", "src/Kernel.lex.tex", "src/Site.lex.tex"]) {
+for (const needed of ["lean-toolchain", "lexlean.lock", "lexlean.toml", "src/Hub/Kernel.lex.tex", "src/Hub/Site.lex.tex"]) {
   assert.ok(files.some((f) => f.path === needed), `the list must name ${needed}`);
 }
 for (const f of files) {
@@ -34,10 +34,10 @@ try {
   for (const name of ["lean-toolchain", "lexlean.lock", "lexlean.toml"]) await cp(join(app, name), join(copy, name));
   assert.equal(await checkModel(bytes, copy), sha256(bytes), "the same sources elsewhere are the same model");
 
-  const site = join(copy, "src", "Site.lex.tex");
+  const site = join(copy, "src", "Hub", "Site.lex.tex");
   const was = await readFile(site);
   await writeFile(site, Buffer.concat([was, Buffer.from("\n")]));
-  await refusedWith(checkModel(bytes, copy), "src/Site.lex.tex is not the bytes model.json names");
+  await refusedWith(checkModel(bytes, copy), "src/Hub/Site.lex.tex is not the bytes model.json names");
   await writeFile(site, was);
 
   await writeFile(join(copy, "src", "Extra.lex.tex"), "x");

@@ -1,6 +1,6 @@
 // The registry manifests the site carries as plain files (HK-107): what an Ollama client pulls a GGUF model by, with
 // no program of the hub answering. Whether a tag's manifest is published is the kernel's hubTag rule table
-// (app/tools/specs/), which Lean proves; tests/registry/tree.mjs holds this file to it on every request, sharing no code.
+// (Hub.HolospaceHub* in the model), which Lean proves; tests/registry/tree.mjs holds this file to it on every request, sharing no code.
 
 export const REGISTRY_FORMAT = "hologram.hub.registry/1";
 export const REGISTRY_ROOT = "data/registry/root.json";

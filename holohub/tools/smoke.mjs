@@ -17,7 +17,8 @@ if (!base) {
 }
 const playwright = await import("playwright").catch(() =>
   import(pathToFileURL(join(execSync("npm root -g").toString().trim(), "playwright", "index.mjs")).href));
-const examples = JSON.parse(readFileSync(new URL("../app/tools/vectors.json", import.meta.url), "utf8")).length;
+// The kernel's examples, counted where they live: its acceptance vectors in the model.
+const examples = readFileSync(new URL("../../hub/app/src/Hub/Kernel.lex.tex", import.meta.url), "utf8").split("AcceptanceVector {request := ").length - 1;
 
 // Each page, and the element that shows its screen was drawn from the kernel.
 const pages = [

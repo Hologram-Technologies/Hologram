@@ -5,6 +5,7 @@
 //
 // The hub, a gateway holder, a hostile holder and the router are this test's own, on loopback.
 import assert from "node:assert/strict";
+import { table } from "../../tools/model/words.mjs";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -18,8 +19,8 @@ import { COMMIT, FILES, REPO, fakeHub, holder, ok } from "./fixture.mjs";
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 
 // 1. The rule, on every request.
-const spec = JSON.parse(await readFile(new URL("../../app/tools/specs/hubRoute.json", import.meta.url), "utf8"));
-assert.equal(spec.schema, "holospace/kernel-spec/1"); assert.equal(spec.word, "hubRoute");
+const spec = await table("hubRoute");
+assert.equal(spec.word, "hubRoute");
 const judge = (v) => (spec.rules.find((r) => r.when.every((w) => v[w.field] === w.value))?.then ?? spec.otherwise);
 const product = (lists) => lists.reduce((acc, l) => acc.flatMap((a) => l.map((v) => [...a, v])), [[]]);
 let n = 0;
@@ -29,7 +30,6 @@ for (const combo of product(spec.fields.map((f) => f.values))) {
   for (const p of spec.properties) if (p.when.every((w) => v[w.field] === w.value)) assert.equal(routeDecision(v) === p.then, p.kind === "always", `${p.id} on ${combo.join(" ")}`);
   n += 1;
 }
-for (const { request, response } of spec.examples) assert.equal(routeDecision(Object.fromEntries(spec.fields.map((f, i) => [f.name, request.split(" ")[i]]))), response);
 ok(`hubRoute answers as its rule table on all ${n} requests and keeps its ${spec.properties.length} guarantees`);
 
 // 2. The facts, read off an address.

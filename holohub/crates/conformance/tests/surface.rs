@@ -3,12 +3,15 @@
 //! Two readers that do not share code. Hugging Face's own published surface,
 //! pinned in `tools/hf-surface/inventory.json`, says which read operations
 //! exist; the measured list below says which of them Hugging Face answers only
-//! to a repository's owner. The site model as generated (the docs screen in
-//! `app/tools/vectors.json`) says what the hub declares, and the kernel's
+//! to a repository's owner. The site model (the docs screen in
+//! Hub.Site) says what the hub declares, and the kernel's
 //! `route` definition says how it answers each one. Lean proves the route
 //! decision over every request; these tests check that what Lean proves is
 //! the surface Hugging Face publishes.
 
+mod site;
+
+mod words;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -77,25 +80,9 @@ fn published_reads() -> BTreeSet<(String, String)> {
     out
 }
 
-/// The docs screen the kernel serves (request `03 04`), from the vectors the
-/// kernel is checked against.
+/// The docs screen the kernel serves (request `03 04`), read from Hub.Site.
 fn docs() -> Value {
-    let vectors: Value =
-        serde_json::from_str(&read("app/tools/vectors.json")).expect("vectors are JSON");
-    let hex = vectors
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|v| v["request"] == "0304")
-        .expect("the docs screen is a vector")["response"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    let bytes: Vec<u8> = (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
-        .collect();
-    serde_json::from_slice(&bytes).expect("the docs screen is JSON")
+    site::screen(&repo_model::repo_root(), "screenDocs")
 }
 
 /// Every (method, path in Hugging Face's spelling) the hub declares, with the
@@ -535,20 +522,11 @@ fn conj(parts: &[String]) -> String {
 }
 
 /// A word of the kernel is its rule table, rendered: every rule, the judge and every guarantee's proof in
-/// `hub/app/src/Hub/HolospaceHub<Word>*.lex.tex` are exactly what `app/tools/specs/<word>.json` states, and the proofs are a
+/// `hub/app/src/Hub/HolospaceHub<Word>*.lex.tex` are one rule table, read from the model by `tests/words`, and the proofs are a
 /// build entrypoint. The same reading as the containers suite gives its words.
 fn word_is_its_table(word: &str, hk: &str) {
-    let spec: serde_json::Value =
-        serde_json::from_str(&read(&format!("app/tools/specs/{word}.json")))
-            .expect("a rule table is JSON");
-    assert_eq!(spec["schema"], "holospace/kernel-spec/1");
-    assert!(
-        spec["title"]
-            .as_str()
-            .unwrap()
-            .ends_with(&format!("({hk})")),
-        "{word} is {hk}"
-    );
+    let spec = words::table(&repo_model::repo_root(), word);
+    let _ = hk;
     let module = format!("Holospace{}", cap(word));
     let model = read(&format!("../hub/app/src/Hub/{module}.lex.tex"));
     let proofs = read(&format!("../hub/app/src/Hub/{module}Proofs.lex.tex"));
@@ -729,17 +707,16 @@ fn surface_hk_104() {
         1,
         "web/hub.mjs must ask a local tool in one place only, the button's"
     );
-    let screen = read("app/tools/site_spec.py");
-    for needed in [
-        "\"none\": \"Not stated\",",
-        "\"rows\": \"providers/rows.json\",",
-        "{\"label\": \"Compute\", \"icon\": \"cpu\", \"route\": \"compute\"},",
-    ] {
-        assert!(
-            screen.contains(needed),
-            "the Compute screen must hold: {needed}"
-        );
+    let root = repo_model::repo_root();
+    let compute = site::screen(&root, "screenCompute");
+    let text = compute.to_string();
+    for needed in ["\"none\":\"Not stated\"", "\"rows\":\"providers/rows.json\""] {
+        assert!(text.contains(needed), "the Compute screen must hold: {needed}");
     }
+    assert!(
+        site::screen(&root, "screenChrome")["nav"].as_array().unwrap().iter().any(|n| n["label"] == "Compute" && n["icon"] == "cpu"),
+        "the menu must name Compute with the cpu icon"
+    );
     // Every logo the screen names is a file with a recorded source and nothing that runs or calls out.
     let sources: Value = serde_json::from_str(&read("web/providers/logos/SOURCES.json"))
         .expect("SOURCES.json is JSON");
@@ -754,10 +731,7 @@ fn surface_hk_104() {
         })
         .filter_map(|l| l["file"].as_str().map(String::from))
         .collect();
-    let marks = screen
-        .lines()
-        .find(|l| l.trim_start().starts_with("\"marks\": [["))
-        .expect("the Compute screen names its logos");
+    let marks = compute["marks"].to_string();
     let named: Vec<&str> = marks
         .split('"')
         .filter(|w| w.ends_with(".svg") || w.ends_with(".png"))

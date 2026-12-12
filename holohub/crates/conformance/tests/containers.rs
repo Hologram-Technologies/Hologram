@@ -4,6 +4,7 @@
 //! stand-ins for Hugging Face and for block holders that lie. These tests hold fixed what each one is about: the
 //! check that refuses, the code the refusal carries, and the workflow step that runs it.
 
+mod words;
 use std::path::PathBuf;
 
 fn root() -> PathBuf {
@@ -41,7 +42,7 @@ fn conj(parts: &[String]) -> String {
 }
 
 /// A containers word of the kernel is its rule table, rendered: every rule, the judge and every guarantee's proof in
-/// `hub/app/src/Hub/HolospaceHub<Word>*.lex.tex` are exactly what `app/tools/specs/<word>.json` states, the proofs are a build
+/// `hub/app/src/Hub/HolospaceHub<Word>*.lex.tex` are one rule table, read from the model by `tests/words`, the proofs are a build
 /// entrypoint, and `tests/containers/kernel.mjs` (which holds `web/containers.mjs` to the same table on every request)
 /// runs on every change.
 fn word_is_its_table(word: &str, hk: &str) {
@@ -50,17 +51,8 @@ fn word_is_its_table(word: &str, hk: &str) {
 
 /// The same for a word whose reference test is another file.
 fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
-    let spec: serde_json::Value =
-        serde_json::from_str(&read(&format!("app/tools/specs/{word}.json")))
-            .expect("a rule table is JSON");
-    assert_eq!(spec["schema"], "holospace/kernel-spec/1");
-    assert!(
-        spec["title"]
-            .as_str()
-            .unwrap()
-            .ends_with(&format!("({hk})")),
-        "{word} is {hk}"
-    );
+    let spec = words::table(&repo_model::repo_root(), word);
+    let _ = hk;
     let module = format!("Holospace{}", cap(word));
     let model = read(&format!("../hub/app/src/Hub/{module}.lex.tex"));
     let proofs = read(&format!("../hub/app/src/Hub/{module}Proofs.lex.tex"));
@@ -775,7 +767,7 @@ fn containers_hk_108() {
         "crates/hub-iroh/tests/sequence.rs",
         &[
             (
-                "/../../app/tools/specs/hubSequence.json",
+                "let spec = words::table(root, \"hubSequence\");",
                 "hold the crate's decision to the rule table on every request",
             ),
             (

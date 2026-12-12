@@ -213,7 +213,7 @@ pub enum Next {
     Refuse,
 }
 
-/// The kernel's hubSequence rule table (`app/tools/specs/hubSequence.json`), which Lean proves:
+/// The kernel's hubSequence rule table (Hub.HolospaceHubSequence in the model), which Lean proves:
 /// `crates/hub-iroh/tests/sequence.rs` holds this function to the table on every request.
 pub fn sequence_decision(held_all: bool, sources_left: bool) -> Next {
     if held_all {

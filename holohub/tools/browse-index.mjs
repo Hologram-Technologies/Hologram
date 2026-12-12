@@ -62,7 +62,7 @@ const SORTS = {
   trending: (a, b) => (b.b?.[TRENDING] ?? 0) - (a.b?.[TRENDING] ?? 0),
 };
 
-// The stops the interface draws, from `app/tools/site_spec.py`. A parameter
+// The stops the interface draws, from Hub.Site. A parameter
 // count is put in the bucket of the largest stop it reaches, and a release in
 // the first recency band it falls inside, so the interface's own ranges are
 // unions of these and nothing has to be recomputed per request.

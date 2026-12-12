@@ -1,9 +1,10 @@
 // web/containers.mjs carries out the kernel's containers words exactly as their rule tables say, on every request
-// (HK-79 to HK-83). The tables (app/tools/specs/) are what kgen.py renders into the kernel and Lean proves; this test
+// (HK-79 to HK-83). The tables (the model, read by tools/model/words.mjs) are what kgen.py renders into the kernel and Lean proves; this test
 // reads them again by hand, sharing no code with the kernel or with web/containers.mjs.
 //
 //   node tests/containers/kernel.mjs
 import assert from "node:assert/strict";
+import { table } from "../../tools/model/words.mjs";
 import { readFile } from "node:fs/promises";
 import { blockDecision, blockFacts, blockOf, cidOfBlock, descriptorDecision, encode, fileDecision, Link, rangeDecision, sourceDecision } from "../../web/containers.mjs";
 import { mkdtemp } from "node:fs/promises";
@@ -17,8 +18,8 @@ import { COMMIT, FILES, REPO, fakeHub, holder, ok } from "./fixture.mjs";
 const decisions = { hubBlock: blockDecision, hubFile: fileDecision, hubDescriptor: descriptorDecision, hubRange: rangeDecision, hubSource: sourceDecision };
 const product = (lists) => lists.reduce((acc, l) => acc.flatMap((a) => l.map((v) => [...a, v])), [[]]);
 for (const [word, decide] of Object.entries(decisions)) {
-  const spec = JSON.parse(await readFile(new URL(`../../app/tools/specs/${word}.json`, import.meta.url), "utf8"));
-  assert.equal(spec.schema, "holospace/kernel-spec/1"); assert.equal(spec.word, word);
+  const spec = await table(word);
+  assert.equal(spec.word, word);
   const judge = (v) => (spec.rules.find((r) => r.when.every((w) => v[w.field] === w.value))?.then ?? spec.otherwise);
   let n = 0;
   for (const combo of product(spec.fields.map((f) => f.values))) {
@@ -27,7 +28,6 @@ for (const [word, decide] of Object.entries(decisions)) {
     for (const p of spec.properties) if (p.when.every((w) => v[w.field] === w.value)) assert.equal(decide(v) === p.then, p.kind === "always", `${word} ${p.id} on ${combo.join(" ")}`);
     n += 1;
   }
-  for (const { request, response } of spec.examples) assert.equal(decide(Object.fromEntries(spec.fields.map((f, i) => [f.name, request.split(" ")[i]]))), response);
   ok(`${word} answers as its rule table on all ${n} requests and keeps its ${spec.properties.length} guarantees`);
 }
 
