@@ -187,7 +187,7 @@ STEPS_BODY = by_lang(lambda t: chain([(f"(answer =? {a})", hx(x)) for a, x in t[
 
 # The panel's own words, for the state it is in: the view word. One "key text" line each; the panel draws them as they are.
 from ui_texts import UI as UI_OWN
-VIEW_KEYS = ["empty", "emptytext", "private", "voice", "newchat", "changes", "close", "send", "ask", "whatmay"]
+VIEW_KEYS = ["empty", "emptytext", "private", "voice", "newchat", "changes", "close", "send", "ask", "whatmay", "machine", "none"]
 
 
 def ui_of(l):
@@ -575,7 +575,7 @@ definition{
   name: qAskWith,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, l : Nat, i : Nat, v : Nat, n : Bytes],
   result: Bytes,
-  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (prim append (digitByte i) (prim append 0x20 (digitByte (qMachine l)) : Bytes) : Bytes) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle l i) 0x0a : Bytes) (prim append (qSteps l v) 0x0a : Bytes) : Bytes) (qSay l v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
+  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (prim append (digitByte i) (prim append (prim append 0x20 (digitByte (qMachine l)) : Bytes) (prim append 0x20 (digitsOf l 3) : Bytes) : Bytes) : Bytes) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle l i) 0x0a : Bytes) (prim append (qSteps l v) 0x0a : Bytes) : Bytes) (qSay l v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
   axioms: [Quot.sound, propext]
 }
 
@@ -773,13 +773,13 @@ for nums, words, *hint in ASKS:
     name = predict_name(words)
     lg = predict_lang(words, *hint)
     t = T[LANGS[lg]]
-    vectors.append((req, f"{a} {i} {1 if LANGS[lg] in MACHINE else 0}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
+    vectors.append((req, f"{a} {i} {1 if LANGS[lg] in MACHINE else 0} {lg}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
 vectors.append(("2 0 0\nresearch-notes", "hologram.q-change/1\nact vault.new\nsubject research-notes\namount 0\n"))
 vectors.append(("2 1 250\nQwen/Qwen3-0.6B", "hologram.q-change/1\nact model.run\nsubject Qwen/Qwen3-0.6B\namount 250\n"))
 vectors.append(("2 1 250\nbad subject!", REFUSAL))
 vectors.append(("x", REFUSAL))
 long_words = "please explain " + "this model in detail " * 23
-vectors.append(("1 2 1 1 0 0 0 0 0\n" + long_words, f"0 1 0\nnew-vault\n{TITLE[1]}\n{STEPS[0]}\n" + predict_say(0, 1, 2, 1, "new-vault")))
+vectors.append(("1 2 1 1 0 0 0 0 0\n" + long_words, f"0 1 0 0\nnew-vault\n{TITLE[1]}\n{STEPS[0]}\n" + predict_say(0, 1, 2, 1, "new-vault")))
 for v in ((2, 3, 1, 98, 0), (3, 1, 1, 0, 1), (0, 0, 0, 0, 0), (2, 3, 1, 5, 1), (4, 2, 1, 1234567, 0)):
     vectors.append(("3 " + " ".join(map(str, v)) + "\n", view_lines(*v)))
 for v in ((2, 3, 1, 98, 0, 2), (3, 1, 1, 0, 1, 11), (4, 2, 0, 0, 0, 15), (2, 3, 1, 500, 0, 7)):

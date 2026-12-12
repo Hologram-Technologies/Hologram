@@ -9,6 +9,7 @@ after "called" or "named" yet.
 
 UI = {}
 UI["en"] = dict(
+    machine="Machine translation, not yet reviewed.", none="none yet",
     placeholder="How can I help with this page?", reply="Reply", levels=["Off", "Read", "Write", "Own"], notsigned="Not signed in",
     left=" left today", empty="How can I help?", emptytext="I know what's on this page and what's yours on this device. Ask, or ask me to do something.",
     private="Private to this device", voice="Talk to Q", newchat="New chat", changes="Your changes", close="Close", send="Send", ask="Ask Q",
@@ -19,6 +20,7 @@ UI["en"] = dict(
            4: ["Explain this vault", "Delete this vault"]},
 )
 UI["es"] = dict(
+    machine="Traducción automática, aún sin revisar.", none="ninguna todavía",
     placeholder="¿En qué te ayudo con esta página?", reply="Responder", levels=["Desactivado", "Leer", "Escribir", "Actuar"], notsigned="Sin iniciar sesión",
     left=" disponibles hoy", empty="¿En qué te ayudo?", emptytext="Sé lo que hay en esta página y lo que es tuyo en este dispositivo. Pregunta, o pídeme que haga algo.",
     private="Privado en este dispositivo", voice="Hablar con Q", newchat="Nuevo chat", changes="Tus cambios", close="Cerrar", send="Enviar", ask="Pregunta a Q",
@@ -29,6 +31,7 @@ UI["es"] = dict(
            4: ["Explica esta bóveda", "Borra esta bóveda"]},
 )
 UI["fr"] = dict(
+    machine="Traduction automatique, pas encore relue.", none="aucun pour l'instant",
     placeholder="Comment puis-je vous aider avec cette page ?", reply="Répondre", levels=["Désactivé", "Lire", "Écrire", "Agir"], notsigned="Non connecté",
     left=" restants aujourd'hui", empty="Comment puis-je vous aider ?", emptytext="Je sais ce qu'il y a sur cette page et ce qui est à vous sur cet appareil. Posez une question, ou demandez-moi de faire quelque chose.",
     private="Privé sur cet appareil", voice="Parler à Q", newchat="Nouvelle discussion", changes="Vos modifications", close="Fermer", send="Envoyer", ask="Demander à Q",
@@ -39,6 +42,7 @@ UI["fr"] = dict(
            4: ["Explique ce coffre", "Supprime ce coffre"]},
 )
 UI["de"] = dict(
+    machine="Maschinelle Übersetzung, noch nicht geprüft.", none="noch keine",
     placeholder="Wie kann ich mit dieser Seite helfen?", reply="Antworten", levels=["Aus", "Lesen", "Schreiben", "Handeln"], notsigned="Nicht angemeldet",
     left=" heute übrig", empty="Wie kann ich helfen?", emptytext="Ich weiß, was auf dieser Seite steht und was auf diesem Gerät dir gehört. Frag, oder bitte mich, etwas zu tun.",
     private="Privat auf diesem Gerät", voice="Mit Q sprechen", newchat="Neuer Chat", changes="Deine Änderungen", close="Schließen", send="Senden", ask="Q fragen",
@@ -49,6 +53,7 @@ UI["de"] = dict(
            4: ["Erkläre diesen Tresor", "Lösche diesen Tresor"]},
 )
 UI["pt"] = dict(
+    machine="Tradução automática, ainda não revisada.", none="nenhum ainda",
     placeholder="Como posso ajudar com esta página?", reply="Responder", levels=["Desligado", "Ler", "Escrever", "Agir"], notsigned="Sem sessão iniciada",
     left=" restantes hoje", empty="Como posso ajudar?", emptytext="Sei o que há nesta página e o que é seu neste dispositivo. Pergunte, ou peça que eu faça algo.",
     private="Privado neste dispositivo", voice="Falar com Q", newchat="Nova conversa", changes="Suas alterações", close="Fechar", send="Enviar", ask="Perguntar ao Q",
@@ -59,6 +64,7 @@ UI["pt"] = dict(
            4: ["Descreva este cofre", "Apaga este cofre"]},
 )
 UI["it"] = dict(
+    machine="Traduzione automatica, non ancora revisionata.", none="nessuno per ora",
     placeholder="Come posso aiutarti con questa pagina?", reply="Rispondi", levels=["Disattivato", "Leggere", "Scrivere", "Agire"], notsigned="Accesso non effettuato",
     left=" rimasti oggi", empty="Come posso aiutarti?", emptytext="So cosa c'è in questa pagina e cosa è tuo su questo dispositivo. Chiedi, o chiedimi di fare qualcosa.",
     private="Privato su questo dispositivo", voice="Parla con Q", newchat="Nuova chat", changes="Le tue modifiche", close="Chiudi", send="Invia", ask="Chiedi a Q",
@@ -69,6 +75,7 @@ UI["it"] = dict(
            4: ["Spiega questo caveau", "Cancella questo caveau"]},
 )
 UI["ru"] = dict(
+    machine="Машинный перевод, ещё не проверен.", none="пока нет",
     placeholder="Чем помочь с этой страницей?", reply="Ответить", levels=["Выкл.", "Чтение", "Запись", "Действие"], notsigned="Вход не выполнен",
     left=" осталось сегодня", empty="Чем помочь?", emptytext="Я знаю, что на этой странице и что ваше на этом устройстве. Спросите или попросите меня что-то сделать.",
     private="Только на этом устройстве", voice="Поговорить с Q", newchat="Новый чат", changes="Ваши изменения", close="Закрыть", send="Отправить", ask="Спросить Q",
@@ -79,6 +86,7 @@ UI["ru"] = dict(
            4: ["Объясни это хранилище", "Удали это хранилище"]},
 )
 UI["zh"] = dict(
+    machine="机器翻译，尚未审校。", none="暂无",
     placeholder="这个页面有什么我能帮忙的？", reply="回复", levels=["关闭", "读取", "撰写", "行动"], notsigned="未登录",
     left=" 今日剩余", empty="我能帮什么？", emptytext="我知道这个页面上有什么，也知道这台设备上哪些是你的。提问，或让我做点什么。",
     private="仅在此设备上", voice="与 Q 交谈", newchat="新对话", changes="你的更改", close="关闭", send="发送", ask="问 Q", whatmay="Q 可以做什么",
@@ -86,6 +94,7 @@ UI["zh"] = dict(
     chips={0: ["HoloHub 是什么？"], 1: ["解释这个页面"], 2: ["解释这个模型", "运行它"], 3: ["新建一个保险库", "我的保险库里有什么？"], 4: ["解释这个保险库", "删除这个保险库"]},
 )
 UI["ja"] = dict(
+    machine="機械翻訳です。まだ確認されていません。", none="まだありません",
     placeholder="このページについて何をお手伝いしましょう？", reply="返信", levels=["オフ", "読む", "書く", "任せる"], notsigned="未サインイン",
     left=" が本日の残り", empty="何をお手伝いしましょう？", emptytext="このページの内容と、このデバイス上のあなたのものを把握しています。質問するか、何かを頼んでください。",
     private="このデバイスだけで", voice="Q と話す", newchat="新しいチャット", changes="あなたの変更", close="閉じる", send="送信", ask="Q に聞く", whatmay="Q にできること",
@@ -95,6 +104,7 @@ UI["ja"] = dict(
            4: ["この保管庫を説明して", "この保管庫を削除して"]},
 )
 UI["ko"] = dict(
+    machine="기계 번역이며 아직 검토되지 않았습니다.", none="아직 없음",
     placeholder="이 페이지에서 무엇을 도와드릴까요?", reply="답장", levels=["끔", "읽기", "쓰기", "실행"], notsigned="로그인 안 됨",
     left=" 오늘 남음", empty="무엇을 도와드릴까요?", emptytext="이 페이지에 무엇이 있는지, 이 기기에서 무엇이 당신 것인지 알고 있어요. 질문하거나 무언가를 부탁하세요.",
     private="이 기기에서만", voice="Q와 대화", newchat="새 채팅", changes="내 변경 사항", close="닫기", send="보내기", ask="Q에게 묻기", whatmay="Q가 할 수 있는 일",
@@ -104,6 +114,7 @@ UI["ko"] = dict(
            4: ["이 보관함 설명해 줘", "이 보관함 삭제해 줘"]},
 )
 UI["hi"] = dict(
+    machine="मशीनी अनुवाद, अभी समीक्षा नहीं हुई।", none="अभी कोई नहीं",
     placeholder="इस पेज में मैं कैसे मदद करूँ?", reply="जवाब दें", levels=["बंद", "पढ़ना", "लिखना", "करना"], notsigned="साइन इन नहीं",
     left=" आज बाकी", empty="मैं कैसे मदद करूँ?", emptytext="मुझे पता है कि इस पेज पर क्या है और इस डिवाइस पर आपका क्या है। पूछिए, या मुझसे कुछ करने को कहिए।",
     private="सिर्फ़ इस डिवाइस पर", voice="Q से बात करें", newchat="नई चैट", changes="आपके बदलाव", close="बंद करें", send="भेजें", ask="Q से पूछें", whatmay="Q क्या कर सकता है",
@@ -113,6 +124,7 @@ UI["hi"] = dict(
            4: ["इस वॉल्ट को समझाओ", "इस वॉल्ट को हटाओ"]},
 )
 UI["ar"] = dict(
+    machine="ترجمة آلية، لم تُراجع بعد.", none="لا شيء بعد",
     placeholder="كيف أساعدك في هذه الصفحة؟", reply="رد", levels=["متوقف", "قراءة", "كتابة", "تصرّف"], notsigned="لم تسجّل الدخول",
     left=" متبقٍ اليوم", empty="كيف أساعدك؟", emptytext="أعرف ما في هذه الصفحة وما يخصك على هذا الجهاز. اسأل، أو اطلب مني فعل شيء.",
     private="خاص بهذا الجهاز", voice="تحدّث مع Q", newchat="محادثة جديدة", changes="تغييراتك", close="إغلاق", send="إرسال", ask="اسأل Q", whatmay="ما يمكن لـ Q فعله",
@@ -122,6 +134,7 @@ UI["ar"] = dict(
            4: ["اشرح هذه الخزنة", "احذف هذه الخزنة"]},
 )
 UI["uk"] = dict(
+    machine="Машинний переклад, ще не перевірений.", none="поки немає",
     placeholder="Чим допомогти з цією сторінкою?", reply="Відповісти", levels=["Вимкнено", "Читання", "Запис", "Дія"], notsigned="Вхід не виконано",
     left=" залишилось сьогодні", empty="Чим допомогти?", emptytext="Я знаю, що на цій сторінці і що ваше на цьому пристрої. Запитайте або попросіть мене щось зробити.",
     private="Лише на цьому пристрої", voice="Поговорити з Q", newchat="Новий чат", changes="Ваші зміни", close="Закрити", send="Надіслати", ask="Запитати Q",
@@ -132,6 +145,7 @@ UI["uk"] = dict(
            4: ["Поясни це сховище", "Видали це сховище"]},
 )
 UI["ht"] = dict(
+    machine="Tradiksyon otomatik, poko revize.", none="poko genyen",
     placeholder="Kijan m ka ede w ak paj sa a?", reply="Reponn", levels=["Etenn", "Li", "Ekri", "Aji"], notsigned="Ou poko konekte",
     left=" ki rete jodi a", empty="Kijan m ka ede w?", emptytext="Mwen konnen sa ki sou paj sa a ak sa ki pou ou sou aparèy sa a. Poze yon kesyon, oswa mande m fè yon bagay.",
     private="Prive sou aparèy sa a", voice="Pale ak Q", newchat="Nouvo konvèsasyon", changes="Chanjman ou yo", close="Fèmen", send="Voye", ask="Mande Q",

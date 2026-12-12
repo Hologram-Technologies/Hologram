@@ -12,20 +12,22 @@
 html.q-is-open .q-open { opacity: .55; }
 
 /* The page narrows; its fixed parts follow (q.mjs moves them), so every element keeps its proportions */
-body { transition: margin-right var(--q-time) var(--q-ease); }
-html.q-is-open body { margin-right: var(--q-w); }
-html.q-is-open body::before { right: var(--q-w); }
-.q-shifted { transition: right var(--q-time) var(--q-ease), width var(--q-time) var(--q-ease) !important; }
+body { transition: margin var(--q-time) var(--q-ease); }
+html.q-is-open body { margin-inline-end: var(--q-w); }
+html.q-is-open body::before { inset-inline-end: var(--q-w); }
+/* Right to left, the panel is at the page's end, on the left: every side below is the inline end, not the right. */
+.q-shifted { transition: right var(--q-time) var(--q-ease), left var(--q-time) var(--q-ease), width var(--q-time) var(--q-ease) !important; }
 html.q-resizing body, html.q-resizing .q-shifted, html.q-resizing .q-panel { transition: none !important; }
 
 /* The panel */
-.q-panel { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: var(--q-w); display: flex; flex-direction: column;
-  background: color-mix(in srgb, var(--background, var(--hh-popover)) 88%, #000); color: var(--hh-text); border-left: 1px solid var(--hh-line);
+.q-panel { position: fixed; z-index: 60; top: 0; inset-inline-end: 0; bottom: 0; width: var(--q-w); display: flex; flex-direction: column;
+  background: color-mix(in srgb, var(--background, var(--hh-popover)) 88%, #000); color: var(--hh-text); border-inline-start: 1px solid var(--hh-line);
   font-family: var(--font-sans); font-size: 14.5px; line-height: 1.6; -webkit-font-smoothing: antialiased;
   transform: translateX(100%); visibility: hidden;
   transition: transform var(--q-time) var(--q-ease), visibility 0s linear var(--q-time); }
+[dir=rtl] .q-panel { transform: translateX(-100%); }
 html.q-is-open .q-panel { transform: none; visibility: visible; transition: transform var(--q-time) var(--q-ease), visibility 0s; }
-.q-grip { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 1; }
+.q-grip { position: absolute; inset-inline-start: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 1; }
 .q-grip:hover, html.q-resizing .q-grip { background: var(--hh-line-focus); opacity: .5; }
 
 .q-head { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 10px 0 18px; flex: none; }
@@ -63,15 +65,15 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-steps[open] summary svg { transform: rotate(90deg); }
 .q-spark { width: 7px; height: 7px; border-radius: 50%; background: #d97757; flex: none; }
 .q-steps-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-steps ul { margin: 8px 0 0 3px; padding: 0 0 0 14px; border-left: 1px solid var(--hh-line); list-style: none; font-size: 12.5px; line-height: 1.7; }
+.q-steps ul { margin: 8px 0 0; margin-inline-start: 3px; padding: 0; padding-inline-start: 14px; border-inline-start: 1px solid var(--hh-line); list-style: none; font-size: 12.5px; line-height: 1.7; }
 .q-prose { font-family: ui-serif, "Iowan Old Style", "Charter", "Source Serif Pro", Georgia, Cambria, serif; font-size: 16.5px; line-height: 1.62; letter-spacing: -.003em; overflow-wrap: anywhere; font-variant-numeric: lining-nums; }
 .q-prose p { margin: 0 0 .85em; }
 .q-prose p:last-child, .q-prose ul:last-child { margin-bottom: 0; }
-.q-prose ul { margin: 0 0 .85em; padding-left: 1.25em; list-style: disc; }
-.q-prose li { margin: .3em 0; padding-left: .2em; }
+.q-prose ul { margin: 0 0 .85em; padding-inline-start: 1.25em; list-style: disc; }
+.q-prose li { margin: .3em 0; padding-inline-start: .2em; }
 .q-prose li::marker { color: var(--hh-text-faint); }
 .q-prose strong { font-weight: 650; }
-.q-q .q-meta { margin-top: 8px; margin-left: -6px; }
+.q-q .q-meta { margin-top: 8px; margin-inline-start: -6px; }
 .q-actions { display: flex; gap: 8px; margin-top: 14px; }
 .q-primary, .q-quiet { height: 32px; padding: 0 14px; border-radius: 8px; font: inherit; font-family: var(--font-sans); font-size: 13px; font-weight: var(--weight-medium, 500); cursor: pointer; transition: opacity .12s, background .12s; }
 .q-primary { background: var(--hh-primary); color: var(--hh-primary-text); border: 1px solid var(--hh-primary); }
@@ -100,7 +102,7 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-level:hover { background: var(--hh-fill); color: var(--hh-text); }
 .q-level-name { color: var(--hh-text); font-weight: var(--weight-medium, 500); }
 .q-level-sub { color: var(--hh-text-faint); }
-.q-private { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--hh-text-faint); font-size: 11.5px; white-space: nowrap; }
+.q-private { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; color: var(--hh-text-faint); font-size: 11.5px; white-space: nowrap; }
 .q-send { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: var(--hh-primary); color: var(--hh-primary-text);
   cursor: pointer; transition: opacity .15s, transform .1s; }
 .q-send:disabled { opacity: .3; cursor: default; }
@@ -171,7 +173,7 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 .q-card-hint { font-weight: 400; color: var(--hh-text-faint); font-size: 12px; }
 .q-card-text { margin: 0 2px 12px; font-size: 14px; line-height: 1.5; color: var(--hh-text-dim); }
 .q-card-note { margin: 14px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--hh-text-faint); }
-.q-saved { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 11.5px; font-weight: 500; color: #5be3a8; opacity: 0; transform: translateY(2px); transition: opacity .2s, transform .2s var(--q-ease); }
+.q-saved { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; font-size: 11.5px; font-weight: 500; color: #5be3a8; opacity: 0; transform: translateY(2px); transition: opacity .2s, transform .2s var(--q-ease); }
 .q-saved.q-show { opacity: 1; transform: none; animation: q-fade 1.6s .9s forwards; }
 @keyframes q-fade { to { opacity: 0; } }
 .q-options { display: grid; gap: 6px; }
@@ -204,8 +206,8 @@ html.q-is-open .q-panel { transform: none; visibility: visible; transition: tran
 
 /* A phone: a sheet over what is visible, sliding up; the page is not narrowed */
 @media (max-width: 760px) {
-  html.q-is-open body { margin-right: 0; overflow: hidden; }
-  html.q-is-open body::before { right: 0; }
+  html.q-is-open body { margin-inline-end: 0; overflow: hidden; }
+  html.q-is-open body::before { inset-inline-end: 0; }
   .q-panel { left: var(--q-vl, 0); top: var(--q-vt, 0); right: auto; bottom: auto; width: var(--q-vw, 100vw); height: var(--q-vh, 100dvh); border-left: 0;
     transform: translateY(100%); }
   .q-grip, .q-private { display: none; }

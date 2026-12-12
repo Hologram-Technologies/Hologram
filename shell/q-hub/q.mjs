@@ -89,6 +89,15 @@ function chooseLang(code) {
   lang = at;
   return true;
 }
+// A few of the panel's words in a given language (the answer's, which may not be the site's): the view word in it.
+const wordsIn = new Map();
+async function wordsOf(l) {
+  if (!wordsIn.has(l)) {
+    const { out } = await dispatch(`3 6 0 0 0 0 ${l}\n`);
+    wordsIn.set(l, Object.fromEntries(out.split("\n").filter((x) => x.includes(" ")).map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)])));
+  }
+  return wordsIn.get(l);
+}
 // The panel's own words for the state it is in, from the kernel's view word.
 async function view(started = false) {
   const p = page();
@@ -237,7 +246,8 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   }
   const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
   const [head, name, title, steps, ...rest] = out.split("\n");
-  const [answer, intent, machine] = head.split(" ").map(Number);
+  const [answer, intent, machine, said = 0] = head.split(" ").map(Number);
+  const own = await wordsOf(said);
   let kappa = null, run = null, unsigned = null;
   const slots = [...p.slots];
   if (answer === 2 && intent === 3) {
@@ -252,14 +262,14 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
     try { kappa = await keepChange(INTENT_ACT[intent], subject, 0, intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`); }
     catch (error) { unsigned = String(error?.message ?? error); }
   }
-  if (intent === 5) slots[8] = (await myVaults()).join(", ") || "none yet";
+  if (intent === 5) slots[8] = (await myVaults()).join(", ") || own.none;
   // `markup` is the kernel's text with its {n} slots still in it; the panel fills them as plain text after reading
   // the markup. `text` is the same filled in plainly, for agents.
   const markup = unsigned ? `Nothing was changed: your Prism ID did not sign it (${unsigned.replace(/[*\n]/g, " ")}).` : rest.join("\n");
   let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
   if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
   // `machine` is 1 when the answer's language has not been read by a native speaker yet (the kernel says which).
-  return { answer, intent, machine: machine === 1, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
+  return { answer, intent, machine: machine === 1, machineNote: machine === 1 ? own.machine : null, lang: langs[said] ?? "en", title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
 }
 
 // ---------------------------------------------------------------- the panel
@@ -330,12 +340,14 @@ function qSaid(r, words) {
       h("li", {}, `${r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"}, in ${r.ms < 1 ? "under 1" : Math.round(r.ms)} ms`),
       h("li", {}, "Sent nothing off this device")));
   const prose = drawMarkup(r.markup, r.slots);
+  // Screen readers speak the answer in its own language.
+  if (r.lang) prose.lang = r.lang;
   const actions = h("div", { class: "q-actions" });
   const tools = h("div", { class: "q-meta q-meta-q" },
     iconButton("copy", "Copy", (e) => copyText(prose.innerText, e.currentTarget), "q-mini"),
     iconButton("again", "Ask again", () => send(words), "q-mini"));
   // Always shown, not only on hover: a reader should know before trusting the words.
-  const machine = r.machine ? h("p", { class: "q-machine", title: "Not yet read by a native speaker" }, "Machine translation, not yet reviewed.") : null;
+  const machine = r.machineNote ? h("p", { class: "q-machine", lang: r.lang }, r.machineNote) : null;
   const row = h("div", { class: "q-turn q-q" }, steps, prose, machine, actions, tools);
   if (r.answer === 1 || r.answer === 5) {
     const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = no.disabled = true; await send(words, true); } } }, "Confirm");
@@ -539,7 +551,11 @@ function mount() {
   addEventListener("popstate", () => refresh());
   document.addEventListener("hub:page", () => refresh());
   // The site's language changed: the panel redraws in place, and Q's next answer is in it unless the words say otherwise.
-  document.addEventListener("words:lang", (e) => { if (chooseLang(e.detail?.lang ?? document.documentElement.lang)) { current = null; memo.clear(); refresh(); } });
+  document.addEventListener("words:lang", (e) => {
+    // The page's direction may have turned: the page's fixed parts move to the panel's new side.
+    if (isOpen) { shiftFixed(false); shiftFixed(true); }
+    if (chooseLang(e.detail?.lang ?? document.documentElement.lang)) { current = null; memo.clear(); refresh(); }
+  });
   document.addEventListener("click", (e) => { if (!panel.contains(e.target)) setTimeout(refresh, 50); });
   const button = () => {
     const tools = document.querySelector(".top-end");
@@ -563,20 +579,23 @@ function fitSheet() {
 visualViewport?.addEventListener("resize", fitSheet);
 visualViewport?.addEventListener("scroll", fitSheet);
 // The page's own fixed parts (header, menus, veils) end where the panel begins, so the page narrows as one piece.
+// The panel is at the page's end: the right, or the left when the page reads right to left.
+const endSide = () => (getComputedStyle(document.documentElement).direction === "rtl" ? "left" : "right");
 const shifted = new Map();
 function shiftFixed(open) {
   const wide = matchMedia("(min-width: 761px)").matches;
   if (open && wide) {
+    const side = endSide();
     for (const el of document.body.querySelectorAll("*")) {
       if (el.closest("#q-panel") || shifted.has(el)) continue;
       const s = getComputedStyle(el);
-      if (s.position !== "fixed" || s.right !== "0px") continue;
-      shifted.set(el, el.style.right);
+      if (s.position !== "fixed" || s[side] !== "0px") continue;
+      shifted.set(el, [side, el.style[side]]);
       el.classList.add("q-shifted");
-      el.style.right = "var(--q-w)";
+      el.style[side] = "var(--q-w)";
     }
   } else {
-    for (const [el, right] of shifted) { el.style.right = right; setTimeout(() => el.classList.remove("q-shifted"), 400); }
+    for (const [el, [side, was]] of shifted) { el.style[side] = was; setTimeout(() => el.classList.remove("q-shifted"), 400); }
     shifted.clear();
   }
 }
@@ -619,7 +638,7 @@ function grip() {
     e.preventDefault();
     g.setPointerCapture(e.pointerId);
     document.documentElement.classList.add("q-resizing");
-    const move = (m) => { const w = Math.round(Math.min(Math.max(innerWidth - m.clientX, 340), Math.min(720, innerWidth * 0.6))); document.documentElement.style.setProperty("--q-w", `${w}px`); fitRules(true); };
+    const move = (m) => { const w = Math.round(Math.min(Math.max(endSide() === "left" ? m.clientX : innerWidth - m.clientX, 340), Math.min(720, innerWidth * 0.6))); document.documentElement.style.setProperty("--q-w", `${w}px`); fitRules(true); };
     const up = () => { g.removeEventListener("pointermove", move); document.documentElement.classList.remove("q-resizing"); try { localStorage.setItem("q.width", getComputedStyle(document.documentElement).getPropertyValue("--q-w").trim()); } catch {} };
     g.addEventListener("pointermove", move);
     g.addEventListener("pointerup", up, { once: true });
