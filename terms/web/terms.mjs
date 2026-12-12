@@ -9,11 +9,11 @@
 //
 // Contract hologram.terms/1 (holohub-terms.md):
 //   const r = await check({ kind: "infer", party: { name, terms } });  // r = { go, code, reason }
-//   party.terms is { agreement: { prism, log, envelope } } when the party signed the person's terms,
+//   party.terms is { agreement: { prism, records, envelope } } when the party signed the person's terms,
 //   { policy: { train, keep, log, share, track, copy } } when it only publishes a data policy, or absent.
 import { load } from "./vendor/prism-code/src/browser.mjs";
 import { blake3Hex } from "./vendor/prism-code/src/blake3.mjs";
-import { createPrism, signAction, verifyAction } from "./vendor/prism-id.mjs";
+import { createPrism, signAction, verifyAction, logFromRecords } from "./vendor/prism-id.mjs";
 
 export const AUDIENCE = "holohub.io";
 const YEAR = 366 * 86400 * 1000;
@@ -121,11 +121,14 @@ async function agreementOf(party, terms) {
   const none = { basis: 0, valid: 0, version: 0, tag: 0, practices: {} };
   if (t?.agreement) {
     // Signed by the party's own Prism ID: the record must name the κ it signed, and its κ must be what was signed.
-    const { prism, log, envelope } = t.agreement;
+    // The party sends its identity history as a list of records; the device rebuilds and checks it.
+    const { prism, records, envelope } = t.agreement;
+    const log = await logFromRecords(records ?? []).catch(() => new Map());
     const v = await verifyAction(prism, log, envelope, { audience: AUDIENCE, now: Date.now(), window: YEAR }).catch(() => ({ allowed: false }));
     const p = envelope?.body?.payload ?? {};
     const f = fields(String(p.record ?? ""));
-    const [kappa, who] = String(f["terms and party"] ?? "").split(" ");
+    const named = String(p.record ?? "").split("\n").find((l) => l.startsWith("terms and party ")) ?? "";
+    const [kappa, who] = named.slice("terms and party ".length).split(" ");
     const valid = v.allowed && envelope.body.action === "terms.agree" && p.kappa === kappaOf(p.record) && who === name && f.basis === "signed" ? 1 : 0;
     const practices = Object.fromEntries(PRACTICES.map((x) => [x, bit(f[x])]));
     await keepAgreement(name, { basis: "signed", record: p.record, kappa: p.kappa, at: Number(f.at), prism });
@@ -168,7 +171,7 @@ export async function check({ kind, party }) {
   const out = await ask(line);
   const [code, ...rest] = out.split("\n");
   const n = Number(code);
-  const name = String(party?.name ?? "This provider");
-  const reason = rest.join("\n").replaceAll("{0}", name.charAt(0).toUpperCase() + name.slice(1));
+  const name = String(party?.label ?? party?.name ?? "This provider");
+  const reason = rest.join("\n").replaceAll("{0}", name);
   return { go: n === 0, code: Number.isInteger(n) ? n : 14, reason: Number.isInteger(n) ? reason : "That check could not be read." };
 }

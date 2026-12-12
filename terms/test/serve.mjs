@@ -61,7 +61,7 @@ createServer(async (req, res) => {
     const { blake3Hex } = await import(new URL(`file:///${prismSrc.replace(/\\/g, "/")}/blake3.mjs`).href);
     const kappa = `blake3:${blake3Hex(new TextEncoder().encode(record))}`;
     const envelope = await signAction(feather, "terms.agree", { kappa, record }, { now: Date.now(), audience: "holohub.io" });
-    featherAgreement = { prism: feather.prism, log: feather.log, envelope };
+    featherAgreement = { prism: feather.prism, records: [...feather.log.values()], envelope };
     return send(res, 200, types[".json"], JSON.stringify(featherAgreement));
   }
   if (p.startsWith("/providers/") && p.endsWith("/run") && req.method === "POST") {

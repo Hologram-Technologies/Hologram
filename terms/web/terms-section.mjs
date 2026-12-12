@@ -26,7 +26,31 @@ const STYLE = `.t-sw{position:relative;display:inline-flex;align-items:center;ga
 .t-hint{display:block;margin-top:3px;font-size:13px;color:var(--hh-text-dim)}
 .t-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .t-why{white-space:normal;color:var(--hh-text-dim);font-size:13px;max-width:420px}
-.d-table td.t-wrap{white-space:normal}`;
+.d-table td.t-wrap{white-space:normal}
+.t-label{display:inline-flex;align-items:center;gap:8px;position:relative}
+.t-info{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--hh-text-faint,#71717a);cursor:pointer;transition:color .15s,background .15s}
+.t-info svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.t-info:hover,.t-info:focus-visible,.t-info[aria-expanded=true]{color:var(--hh-text);background:var(--hh-fill)}
+.t-info:focus-visible{outline:2px solid var(--hh-accent,#e8603c);outline-offset:1px}
+.t-tip{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:max-content;max-width:320px;padding:10px 12px;border-radius:10px;border:1px solid var(--hh-line);background:var(--hh-surface,#18181b);box-shadow:0 10px 30px #0008;font:400 13px/1.45 Barlow,system-ui,sans-serif;color:var(--hh-text);white-space:normal;opacity:0;transform:translateY(-3px);pointer-events:none;transition:opacity .12s,transform .12s}
+.t-label:hover .t-tip,.t-info:focus-visible+.t-tip,.t-info[aria-expanded=true]+.t-tip{opacity:1;transform:none}
+.t-status{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.t-head{display:flex;align-items:center;gap:8px}
+.t-head h2{margin:0}
+.d-name.t-name{overflow:visible}`;
+const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>';
+let tips = 0;
+// A short summary, then a small icon at its end that shows more on hover, keyboard focus or tap.
+const more = (summary, detail, label) => {
+  const id = `t-tip-${++tips}`;
+  const tip = h("span", { class: "t-tip", role: "tooltip", id }, detail);
+  const btn = h("button", { class: "t-info", type: "button", "aria-label": label, "aria-describedby": id, "aria-expanded": "false",
+    on: { click: (e) => { const open = btn.getAttribute("aria-expanded") !== "true"; document.querySelectorAll('.t-info[aria-expanded=true]').forEach((b) => b.setAttribute("aria-expanded", "false")); btn.setAttribute("aria-expanded", String(open)); e.stopPropagation(); },
+          keydown: (e) => { if (e.key === "Escape") btn.setAttribute("aria-expanded", "false"); } } });
+  btn.innerHTML = INFO;
+  return h("span", { class: "t-label" }, summary, btn, tip);
+};
+addEventListener("click", () => document.querySelectorAll('.t-info[aria-expanded=true]').forEach((b) => b.setAttribute("aria-expanded", "false")));
 
 const date = (s) => (s ? new Date(s * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + new Date(s * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "—");
 
@@ -40,7 +64,7 @@ export async function mount(el, { parties = [] } = {}) {
     const changed = !t.set || CHOICES.some((c) => draft[c] !== t.choices[c]);
     const status = t.withdrawn ? w.withdrawn : changed ? (t.set ? w.unsaved : w.defaults) : w.saved.replace("{0}", String(t.version));
     const rows = CHOICES.map((c) => h("div", { class: "d-row" },
-      h("div", { class: "d-name" }, w[`choice.${c}`], h("span", { class: "t-hint" }, w[`hint.${c}`])),
+      h("div", { class: "d-name t-name" }, more(w[`choice.${c}`], w[`hint.${c}`], w.more)),
       h("span"),
       h("label", { class: "t-sw" }, h("b", {}, draft[c] ? w.yes : w.no),
         h("input", { type: "checkbox", role: "switch", "aria-label": w[`choice.${c}`], checked: Boolean(draft[c]), disabled: t.withdrawn, on: { change: (e) => { draft[c] = e.target.checked ? 1 : 0; draw(); } } }))));
@@ -52,10 +76,10 @@ export async function mount(el, { parties = [] } = {}) {
       t.set && !t.withdrawn ? h("button", { class: "d-btn", type: "button", on: { click: busy(async () => { await withdraw(); }) } }, w.withdraw) : null,
       h("span", { class: "d-note", role: "status", style: "margin:0" }, note || status));
 
-    const held = await agreements();
     const lines = [];
     for (const p of parties) {
       const r = await check({ kind: p.kind, party: p });
+      const held = await agreements();
       const a = held[String(p.name).toLowerCase()];
       const how = p.terms?.agreement ? w["how.signed"] : p.terms?.policy ? w["how.published"] : w["how.none"];
       const older = (r.code === 3 || r.code === 5) && p.reagree;
@@ -63,15 +87,14 @@ export async function mount(el, { parties = [] } = {}) {
         h("td", {}, h("div", {}, p.label ?? p.name), h("span", { class: "t-hint" }, p.role ?? "")),
         h("td", {}, how),
         h("td", { class: "r" }, a ? date(a.at) : "—"),
-        h("td", { class: "t-wrap" }, r.go ? h("span", { class: "d-tag ok" }, w["now.ok"])
-          : h("div", { class: "t-why" }, h("span", { class: "d-dot warn", style: "margin-right:8px" }), r.reason.replace(/\s+[^.]+\.$/, ""),
-            older ? h("div", { style: "margin-top:8px" }, h("button", { class: "d-btn small", type: "button", on: { click: busy(async () => { await p.reagree(); }) } }, w.ask)) : null))));
+        h("td", { class: "t-wrap" }, h("span", { class: "t-status" }, h("span", { class: `d-dot ${r.go ? "ok" : "warn"}` }), more(r.go ? w["now.ok"] : w["now.no"], r.reason.replace(/\s+[^.]+\.$/, ""), w.more)),
+          older ? h("div", { style: "margin-top:8px" }, h("button", { class: "d-btn small", type: "button", on: { click: busy(async () => { await p.reagree(); }) } }, w.ask)) : null)));
     }
     el.replaceChildren(
       h("style", {}, STYLE),
       h("div", { class: "d-head" }, h("div", {}, h("h1", {}, w.title), h("p", { class: "d-sub" }, w.sub)), h("div", { class: "d-tools" })),
-      h("section", { class: "d-panel", style: "margin-top:20px" }, h("h2", {}, w.group), h("p", { class: "d-note", style: "margin-top:0" }, w.intro), ...rows, acts),
-      h("section", { class: "d-panel" }, h("h2", {}, w.agreed), h("p", { class: "d-note", style: "margin-top:0" }, w["agreed.sub"]),
+      h("section", { class: "d-panel", style: "margin-top:20px" }, h("div", { class: "t-head", style: "margin-bottom:8px" }, more(h("h2", {}, w.group), w.intro, w.more)), ...rows, acts),
+      h("section", { class: "d-panel" }, h("div", { class: "t-head", style: "margin-bottom:8px" }, more(h("h2", {}, w.agreed), w["agreed.sub"], w.more)),
         parties.length ? h("table", { class: "d-table" }, h("thead", {}, h("tr", {}, h("th", {}, w["col.party"]), h("th", {}, w["col.how"]), h("th", { class: "r" }, w["col.when"]), h("th", {}, w["col.now"]))), h("tbody", {}, lines))
           : h("p", { class: "d-note" }, w.empty)),
       h("p", { class: "d-source" }, h("span", { class: "d-dot ok" }), " ", w.source));
