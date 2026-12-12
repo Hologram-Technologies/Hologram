@@ -36,3 +36,6 @@ blake3 = { version = "1.8", default-features = false, features = ["pure"] }
 hologram-space = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "f6470306c0b00c135a251489877db65bc2243072" }
 ed25519-dalek = "3.0"
 serde_json = "1.0"
+# Encrypted connections to providers the person adds by address (rustls with ring; certificates from the system store).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "0.8"

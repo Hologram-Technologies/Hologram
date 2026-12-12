@@ -115,7 +115,9 @@ fn local_used(t: Tool, answers: &str, private: bool, served: bool) -> bool {
 
 /// Asks the local word about each program in turn; the first it says to use gets the request, passed through unchanged.
 fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str>, private: bool, only: &[String], body: &[u8]) -> std::io::Result<bool> {
-    for (t, name) in named_tools(setup) {
+    let tools = named_tools(setup);
+    probe_all(&tools);
+    for (t, name) in tools {
         if !only.is_empty() && !only.iter().any(|o| o.eq_ignore_ascii_case(&name)) { continue; }
         let list = models_of(t);
         let answers = if list.is_some() { "yes" } else { "silent" };
@@ -132,7 +134,7 @@ fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str
         LAST.with(|l| l.set(status.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0)));
         // One header is added so a page in a browser may read the reply; the rest is the program's own.
         stream.write_all(status.as_bytes())?;
-        write!(stream, "Access-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: X-Holohub-Provider\r\nX-Holohub-Provider: {name}\r\n")?;
+        write!(stream, "{}Access-Control-Expose-Headers: X-Holohub-Provider\r\nX-Holohub-Provider: {name}\r\n", cors_lines())?;
         std::io::copy(&mut up, stream)?;
         return Ok(true);
     }
@@ -140,10 +142,37 @@ fn try_local(stream: &mut TcpStream, setup: &Setup, what: u8, model: Option<&str
 }
 
 thread_local! { static LAST: std::cell::Cell<u16> = const { std::cell::Cell::new(0) }; }
+thread_local! { static CORS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) }; }
+static PORT: OnceLock<u16> = OnceLock::new();
+
+/// The cross-origin lines for this answer: none for an app or this endpoint's own pages, the one origin otherwise.
+/// Never "*": only a site the person allowed, or one asking to be allowed, may read an answer.
+pub fn cors_lines() -> String {
+    CORS.with(|c| { let o = c.borrow(); if o.is_empty() { String::new() } else { format!("Access-Control-Allow-Origin: {o}\r\nVary: Origin\r\n") } })
+}
+
+fn decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 3 <= b.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) { out.push(v); i += 3; continue; }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Asks every program on this machine at the same time, so no request waits on them one after another.
+fn probe_all(tools: &[(Tool, String)]) {
+    std::thread::scope(|s| { for (t, _) in tools { let t = *t; s.spawn(move || { let _ = models_of(t); }); } });
+}
 
 fn head(stream: &mut TcpStream, status: &str, kind: &str, length: Option<usize>) -> std::io::Result<()> {
     let length = length.map(|n| format!("Content-Length: {n}\r\n")).unwrap_or_default();
-    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\n{length}Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n")
+    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\n{length}{}X-Holohub-Contract: 1\r\nConnection: close\r\n\r\n", cors_lines())
 }
 
 fn whole(stream: &mut TcpStream, status: &str, body: &[u8]) -> std::io::Result<()> {
@@ -175,13 +204,15 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut first = String::new();
     reader.read_line(&mut first)?;
-    let (mut length, mut keyed) = (0usize, false);
+    let (mut length, mut bearer, mut origin, mut private_network) = (0usize, None::<String>, None::<String>, false);
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line)? == 0 || line.trim().is_empty() { break; }
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") { length = value.trim().parse().unwrap_or(0); }
-            if name.eq_ignore_ascii_case("authorization") { keyed = value.trim().strip_prefix("Bearer ") == Some(crate::hub::device_key()); }
+            if name.eq_ignore_ascii_case("authorization") { bearer = value.trim().strip_prefix("Bearer ").map(str::to_string); }
+            if name.eq_ignore_ascii_case("origin") { origin = Some(value.trim().to_string()); }
+            if name.eq_ignore_ascii_case("access-control-request-private-network") { private_network = true; }
         }
     }
     if length > 1 << 20 { return refuse(&mut stream, 1); }
@@ -190,19 +221,92 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let mut parts = first.split_whitespace();
     let method = ["", "GET", "POST", "PUT", "PATCH", "DELETE"].iter().position(|m| Some(*m) == parts.clone().next()).unwrap_or(0) as u8;
     let path = parts.nth(1).unwrap_or("").split('?').next().unwrap_or("");
+    // Who is asking. An app sends no Origin; this endpoint's own pages send its own; any other is a web site, which
+    // may only ask to be paired, read the contract version, and, once the person allowed it, use the device.
+    CORS.with(|c| c.borrow_mut().clear());
+    let port = PORT.get().copied().unwrap_or(0);
+    let site = origin.clone().filter(|o| *o != format!("http://127.0.0.1:{port}") && *o != format!("http://localhost:{port}") && o != "null");
+    let open_path = path == "/hub/v1" || path.starts_with("/hub/v1/pair");
+    let loopback = |o: &str| o.starts_with("http://127.0.0.1:") || o.starts_with("http://localhost:");
+    // The answer is the rules app's (siteRule); with no answer from it, a site gets nothing.
+    let allowed_site = site.as_deref().is_some_and(|o| {
+        let granted = crate::hub::granted(o, if first.starts_with("OPTIONS ") { None } else { Some(bearer.as_deref().unwrap_or("")) });
+        let facts = format!("s1{}{}{}{}", crate::hub::fine_origin(o) as u8, open_path as u8, granted as u8, (path.starts_with("/__test/rule/") && loopback(o)) as u8);
+        crate::fill::rule(&facts).as_deref() == Some("answer")
+    });
+    if let (Some(o), true) = (site.as_deref(), allowed_site) { CORS.with(|c| *c.borrow_mut() = o.to_string()); }
+    if site.is_some() && !allowed_site {
+        *kind = "site refused";
+        LAST.with(|l| l.set(403));
+        let b = b"{\"error\":{\"message\":\"This site has not been allowed to use this device.\"}}";
+        // The refusal itself is readable by that site, so its page can say so and ask again; it holds nothing else.
+        let to = site.as_deref().filter(|o| crate::hub::fine_origin(o)).map(|o| format!("Access-Control-Allow-Origin: {o}\r\n")).unwrap_or_default();
+        return write!(stream, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{to}Vary: Origin\r\nConnection: close\r\n\r\n", b.len()).and_then(|_| stream.write_all(b));
+    }
+    if first.starts_with("OPTIONS ") {
+        *kind = "preflight";
+        LAST.with(|l| l.set(204));
+        // Chrome asks before a public page reaches this machine; the answer is yes only for an allowed site.
+        let network = if private_network && site.is_some() { "Access-Control-Allow-Private-Network: true\r\n" } else { "" };
+        return write!(stream, "HTTP/1.1 204 No Content\r\n{}{network}Access-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: authorization, content-type\r\nAccess-Control-Max-Age: 600\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", cors_lines());
+    }
+    let keyed = bearer.as_deref() == Some(crate::hub::device_key()) || site.as_deref().is_some_and(|o| crate::hub::granted(o, Some(bearer.as_deref().unwrap_or(""))));
+    // The device's own window: only this endpoint's own pages and apps on this machine, with the device key.
+    let own_window = site.is_none() && bearer.as_deref() == Some(crate::hub::device_key());
+    if method == 1 && path == "/hub/v1/catalogue" {
+        let b = crate::hub::catalogue_json();
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if method == 1 && path == "/hub/v1" {
+        let b = "{\"contract\":1,\"paths\":[\"/hub/v1/pair\",\"/hub/v1/providers/<private>/<model>\",\"/hub/v1/models\",\"/hub/v1/catalogue\",\"/v1/models\",\"/v1/chat/completions\"]}";
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if method == 2 && path == "/hub/v1/pair" {
+        let b = crate::hub::pair_start(site.as_deref().unwrap_or("app"));
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if let Some(id) = path.strip_prefix("/hub/v1/pair/") {
+        let b = crate::hub::pair_state(id, site.as_deref().unwrap_or("app")).unwrap_or_else(|| "{\"state\":\"unknown\"}".to_string());
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
+    if path == "/__test/sites" || path.starts_with("/__test/sites/") || path == "/__test/gateway" || path == "/__test/gateway/remove" {
+        if !own_window { return refuse(&mut stream, 7); }
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+        let b = match path {
+            "/__test/sites" => crate::hub::sites(),
+            "/__test/gateway" => format!("{{\"added\":{}}}", crate::hub::add(v["name"].as_str().unwrap_or(""), v["address"].as_str().unwrap_or(""), v["key"].as_str().unwrap_or(""))),
+            "/__test/gateway/remove" => format!("{{\"removed\":{}}}", crate::hub::remove(v["name"].as_str().unwrap_or(""))),
+            _ => {
+                let done = if let Some(id) = path.strip_prefix("/__test/sites/allow/") { crate::hub::decide(id, true) }
+                    else if let Some(id) = path.strip_prefix("/__test/sites/refuse/") { crate::hub::decide(id, false) }
+                    else if path == "/__test/sites/revoke" { crate::hub::revoke(v["origin"].as_str().unwrap_or("")) } else { false };
+                format!("{{\"done\":{done}}}")
+            }
+        };
+        head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
+        return stream.write_all(b.as_bytes());
+    }
     // Not part of the API: the watch page and its counters, and a browser's question before it sends JSON.
     if method == 1 && path == "/__test" { LAST.with(|l| l.set(0)); head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(WATCH.len()))?; return stream.write_all(WATCH.as_bytes()); }
     if method == 1 && path == "/__test/stats" { let b = stats_json(); head(&mut stream, "200 OK", "application/json", Some(b.len()))?; return stream.write_all(b.as_bytes()); }
     if method == 1 && path == "/__test/play" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(PLAY.len()))?; return stream.write_all(PLAY.as_bytes()); }
     if method == 1 && path == "/__test/hub" { head(&mut stream, "200 OK", "text/html; charset=utf-8", Some(HUB.len()))?; return stream.write_all(HUB.as_bytes()); }
     if method == 1 && path == "/__test/device" {
+        if site.is_some() { return refuse(&mut stream, 7); }
         // No cross-origin header here: only this endpoint's own page may read the device's key.
         let b = format!("{{\"key\":\"{}\"}}", crate::hub::device_key());
         return write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{b}", b.len());
     }
-    if let Some(rest) = path.strip_prefix("/__test/providers/") {
+    if let Some(rest) = path.strip_prefix("/hub/v1/providers/").or_else(|| path.strip_prefix("/__test/providers/")) {
         let (private, model) = rest.split_once('/').map(|(p, m)| (p == "1", m)).unwrap_or((false, rest));
-        let devices: Vec<(String, Option<Vec<String>>, bool)> = named_tools(setup).into_iter().map(|(t, name)| {
+        let model = &decode(model);
+        let tools = named_tools(setup);
+        probe_all(&tools);
+        let devices: Vec<(String, Option<Vec<String>>, bool)> = tools.into_iter().map(|(t, name)| {
             let list = models_of(t);
             let served = list.as_ref().is_some_and(|l| l.iter().any(|m| m == model));
             let used = local_used(t, if list.is_some() { "yes" } else { "silent" }, private, served);
@@ -212,17 +316,10 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
         head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
         return stream.write_all(b.as_bytes());
     }
-    if method == 1 && path == "/__test/models" {
+    if method == 1 && (path == "/hub/v1/models" || path == "/__test/models") {
         // The models of the providers the person added, for the page's list; shown only with the device's key.
         let b = if keyed { crate::hub::listed() } else { "[]".to_string() };
         head(&mut stream, "200 OK", "application/json", Some(b.len()))?;
-        return stream.write_all(b.as_bytes());
-    }
-    if method == 2 && path == "/__test/gateway" {
-        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
-        let done = keyed && crate::hub::add(v["name"].as_str().unwrap_or(""), v["address"].as_str().unwrap_or(""), v["key"].as_str().unwrap_or(""));
-        let b = format!("{{\"added\":{done}}}");
-        head(&mut stream, if done { "200 OK" } else { "400 Bad Request" }, "application/json", Some(b.len()))?;
         return stream.write_all(b.as_bytes());
     }
     if let Some(rest) = path.strip_prefix("/__test/fill/") {
@@ -248,11 +345,6 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
             _ => stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
         };
     }
-    if first.starts_with("OPTIONS ") {
-        *kind = "preflight";
-        LAST.with(|l| l.set(204));
-        return stream.write_all(b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nAccess-Control-Max-Age: 600\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-    }
     let operation = uor_surface_route::run(uor_surface_route::Bytes::lit(&[&[method][..], path.as_bytes()].concat())).ok().and_then(|b| b.octets().first().copied());
     // The facts the models decide on. Reading them out of the JSON is this file's; deciding is theirs.
     let json: Option<serde_json::Value> = serde_json::from_slice(&body).ok().filter(|v: &serde_json::Value| v.is_object());
@@ -272,6 +364,7 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
         }
         Some(2) => {
             // The list is this endpoint's own model and every model a program on this machine has, each named once.
+            probe_all(&named_tools(setup));
             let mut ids: Vec<String> = tools_of(setup).into_iter().filter_map(models_of).flatten()
                 .filter(|id| id != "stand-in" && !id.is_empty() && id.len() < 200 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:/-@".contains(&b))).collect();
             ids.sort();
@@ -334,6 +427,7 @@ pub fn serve_with(setup: Setup) -> SocketAddr { serve_on(0, setup) }
 pub fn serve_on(port: u16, setup: Setup) -> SocketAddr {
     let listener = TcpListener::bind(("127.0.0.1", port)).expect("bind");
     let address = listener.local_addr().expect("address");
+    let _ = PORT.set(address.port());
     let setup = Arc::new(setup);
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {

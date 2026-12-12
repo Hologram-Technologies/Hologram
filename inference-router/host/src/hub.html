@@ -34,9 +34,17 @@
 <div id="reply"></div><div id="by"></div>
 
 <h2>Add a provider you already have a key for</h2>
-<div class="row"><input id="gname" placeholder="Name" size="14"><input id="gaddr" placeholder="Address, e.g. 127.0.0.1:8786" class="grow"><input id="gkey" type="password" placeholder="Your key there" size="20"><button id="gadd">Add</button><span id="gmsg" class="note" style="margin:0"></span></div>
+<div class="row"><select id="gpick"></select><input id="gname" placeholder="Name" size="12"><input id="gaddr" placeholder="Address" class="grow"></div>
+<div class="row" style="margin-top:8px"><input id="gkey" type="password" placeholder="Your key there" class="grow" autocomplete="off"><button id="gadd" class="main">Add</button><span id="gmsg" class="note" style="margin:0"></span></div>
+<p class="note" style="margin-top:6px">Your key stays on this device; it is sent only to that provider, over an encrypted connection when the address starts with https.</p>
+<table style="margin-top:6px"><tbody id="mine"></tbody></table>
+
+<h2>Sites allowed to use this device</h2>
+<table><tbody id="sites"></tbody></table>
 <script>
 const $ = id => document.getElementById(id);
+// The provider catalogue comes from the rules app (LexLean): pick one, paste your key.
+let KNOWN = [];
 const base = location.origin + "/v1";
 let key = "", speeds = {};
 const auth = () => ({ "Authorization": "Bearer " + key, "Content-Type": "application/json" });
@@ -44,7 +52,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 async function table() {
   const model = $("model").value; if (!model) return [];
-  const rows = await fetch(`/__test/providers/${$("private").checked ? 1 : 0}/${model}`, { headers: auth() }).then(r => r.json());
+  const rows = await fetch(`/hub/v1/providers/${$("private").checked ? 1 : 0}/${encodeURIComponent(model)}`, { headers: auth() }).then(r => r.json());
   $("rows").innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.where)}</td><td>${esc(r.checked)}</td><td>${esc(r.paid)}</td>
     <td>${speeds[model + "|" + r.name] ? speeds[model + "|" + r.name] + " tokens/s" : r.used ? `<a href="#" data-measure="${esc(r.name)}">measure</a>` : ""}</td>
     <td class="${r.used ? "ready" : "off"}">${r.used ? "Ready" : esc(r.why)}</td></tr>`).join("") || `<tr><td colspan="6" class="off">Nothing on this machine or in your list has this model.</td></tr>`;
@@ -81,34 +89,64 @@ async function chat(text, only, show) {
 async function send() {
   $("reply").textContent = ""; $("by").textContent = "";
   const r = await chat($("ask").value, null, t => $("reply").textContent = t);
-  $("by").textContent = r.ok ? `Answered by ${r.by}. First word after ${r.first_ms} ms, ${r.tokens_a_second} tokens a second.` : `No provider in your list could answer (${r.status}).`;
+  const why = { 401: "refused the key", 403: "refused the key", 402: "says the balance there is empty", 429: "is busy or over its limit" }[r.status];
+  $("by").textContent = r.ok ? `Answered by ${r.by}. First word after ${r.first_ms} ms, ${r.tokens_a_second} tokens a second.`
+    : why && r.by !== "nobody" ? `${r.by} ${why} (${r.status}).` : `No provider in your list could answer (${r.status}).`;
   await table(); return r;
 }
 async function measure(name) { const r = await chat("Say hello in one short sentence.", name, null); await table(); return r; }
 async function addProvider(name, address, k) {
   const r = await fetch("/__test/gateway", { method: "POST", headers: auth(), body: JSON.stringify({ name, address, key: k }) }).then(r => r.json());
-  $("gmsg").textContent = r.added ? "Added." : "Could not add that."; $("gkey").value = "";
-  await models(); return r;
+  $("gmsg").textContent = r.added ? "Added." : "Check the name and address."; $("gkey").value = "";
+  await models(); await sites(); return r;
+}
+async function removeProvider(name) { await fetch("/__test/gateway/remove", { method: "POST", headers: auth(), body: JSON.stringify({ name }) }); await models(); await sites(); }
+async function decide(id, allow) { await fetch(`/__test/sites/${allow ? "allow" : "refuse"}/${id}`, { method: "POST", headers: auth() }); await sites(); }
+async function revoke(origin) { await fetch("/__test/sites/revoke", { method: "POST", headers: auth(), body: JSON.stringify({ origin }) }); await sites(); }
+async function sites() {
+  const s = await fetch("/__test/sites", { method: "POST", headers: auth() }).then(r => r.json());
+  const said = JSON.stringify(s); if (said === sites.last) return s; sites.last = said;
+  $("sites").innerHTML = s.pending.map(p => `<tr><td><b>${esc(p.origin)}</b> asks to use this device. Code <b>${esc(p.code)}</b></td>
+      <td style="text-align:right"><button data-allow="${p.id}" class="main">Allow</button> <button data-refuse="${p.id}">Refuse</button></td></tr>`).join("")
+    + s.granted.map(o => `<tr><td>${esc(o)} may use this device</td><td style="text-align:right"><button data-revoke="${esc(o)}">Remove</button></td></tr>`).join("")
+    || `<tr><td class="off">No site may use this device.</td></tr>`;
+  $("mine").innerHTML = s.providers.map(g => `<tr><td>${esc(g.name)}</td><td class="off">${esc(g.address)}</td><td class="off">${g.key ? "key saved" : "no key"}</td>
+      <td style="text-align:right"><button data-remove="${esc(g.name)}">Remove</button></td></tr>`).join("");
+  return s;
 }
 async function models() {
-  const keep = $("model").value;
+  // A link from a model page (…/__test/hub?model=<id>) opens here with that model chosen, when something here has it;
+  // it also matches the id without its owner ("Qwen/Qwen3-0.6B" finds "qwen3-0.6b" on Ollama's naming only if equal).
+  const asked = new URLSearchParams(location.search).get("model");
+  const keep = $("model").value || asked || "";
   const list = await fetch(base + "/models", { headers: auth() }).then(r => r.json());
   const ids = list.data.map(m => m.id);
-  const extra = await fetch("/__test/models", { headers: auth() }).then(r => r.ok ? r.json() : []).catch(() => []);
+  const extra = await fetch("/hub/v1/models", { headers: auth() }).then(r => r.ok ? r.json() : []).catch(() => []);
   const all = [...new Set([...ids, ...extra])].sort();
   $("model").innerHTML = all.map(id => `<option>${esc(id)}</option>`).join("");
-  if (all.includes(keep)) $("model").value = keep;
+  const found = all.find(id => id === keep) || all.find(id => id.toLowerCase() === keep.toLowerCase());
+  if (found) $("model").value = found;
+  else if (asked && !models.told) { models.told = true; $("by").textContent = `Nothing you use has ${asked} yet. Add a provider below that has it.`; }
   await table();
 }
 $("send").onclick = send;
 $("model").onchange = table; $("private").onchange = table;
 $("rows").onclick = e => { const n = e.target.dataset?.measure; if (n) { e.preventDefault(); e.target.textContent = "measuring"; measure(n); } };
 $("gadd").onclick = () => addProvider($("gname").value, $("gaddr").value, $("gkey").value);
+fetch("/hub/v1/catalogue").then(r => r.json()).then(all => {
+  KNOWN = all;
+  const group = (kind, label) => `<optgroup label="${label}">` + all.filter(k => k.kind === kind).map(k => `<option value="${esc(k.name)}" ${k.address ? "" : "disabled"}>${esc(k.name)}${k.address ? "" : " (" + esc(k.note) + ")"}</option>`).join("") + `</optgroup>`;
+  $("gpick").innerHTML = `<option value="">Choose a provider</option>` + group("decentralized", "Decentralized networks") + group("company", "Companies") + `<option value="other">Other address</option>`;
+});
+$("gpick").onchange = () => { const k = KNOWN.find(k => k.name === $("gpick").value); $("gname").value = k ? k.name : ""; $("gaddr").value = k ? k.address : ""; $("gkey").focus(); };
+document.body.addEventListener("click", e => { const d = e.target.dataset || {};
+  if (d.allow) decide(d.allow, true); if (d.refuse) decide(d.refuse, false); if (d.revoke) revoke(d.revoke); if (d.remove) removeProvider(d.remove); });
+setInterval(() => key && sites(), 2000);
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(`base address: ${base}\nkey: ${key}`); $("copied").textContent = "Copied."; } catch (e) { $("copied").textContent = "Copy it from the box above."; } };
-window.hub = { send, measure, addProvider, table, chat };
+window.hub = { send, measure, addProvider, removeProvider, table, chat, sites, decide, revoke };
 fetch("/__test/device").then(r => r.json()).then(d => {
   key = d.key;
   $("snippet").textContent = `base address   ${base}\nkey            ${key.slice(0, 7)}… (shown in full when copied)\n\n# any app or library that lets you set a base address works, for example:\nfrom openai import OpenAI\nclient = OpenAI(base_url="${base}", api_key="<key>")`;
-  models();
+  models(); sites();
 });
 </script>

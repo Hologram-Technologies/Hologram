@@ -51,3 +51,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.leaving_needs_the_persons_word
     Then a provider off this device is used only if allowed, and a third party only with the device's key
     And prism-code build replays the request p311100, answered skip
+
+  @PLAY-08 @build
+  Scenario: A web site needs the person's grant
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_site_needs_the_persons_grant
+    Then a site that is not a whole origin, or that the person did not allow, gets no answer beyond pairing
+    And prism-code build replays the request s10000, answered refuse
+
+  @PLAY-09 @build
+  Scenario: A refusal is passed on only when no provider is left
+    Given the model in app/src/App.lex.tex
+    When prism-code check has Lean's kernel prove App.a_refusal_is_passed_on_only_when_none_is_left
+    Then a refused request moves on to the next provider while one remains
+    And prism-code build replays the request f01, answered next

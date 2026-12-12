@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Model page (stand-in)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 28px auto; padding: 0 18px; color: #1b1b1b; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 24px 0 8px; }
+  .note { color: #666; font-size: 13px; margin: 0 0 16px; }
+  select, input, button { font: inherit; padding: 6px 10px; border: 1px solid #c8c8c8; border-radius: 6px; background: #fff; }
+  button { cursor: pointer; } button.main { background: #1b1b1b; color: #fff; border-color: #1b1b1b; }
+  .card { border: 1px solid #dcdcdc; border-radius: 8px; padding: 14px 16px; }
+  .code { font: 600 22px ui-monospace, Consolas, monospace; letter-spacing: 2px; }
+  table { border-collapse: collapse; width: 100%; } th { text-align: left; font-weight: 600; font-size: 13px; color: #555; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #e6e6e6; } .ready { color: #0b6b3a; } .off { color: #888; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .grow { flex: 1; min-width: 160px; }
+  #reply { white-space: pre-wrap; margin-top: 10px; min-height: 40px; } #by { color: #555; font-size: 13px; }
+</style>
+<h1>Model <select id="model"></select></h1>
+<p class="note">A stand-in for a model page on holohub.io, served from another address so the browser treats it as a different site.</p>
+<div id="connect" class="card" hidden></div>
+<div id="main" hidden>
+  <h2>Providers</h2>
+  <table><thead><tr><th>Provider</th><th>Where</th><th>Paid</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+  <h2>Try it</h2>
+  <div class="row"><input id="ask" class="grow" value="Say hello in one short sentence."><button id="send" class="main">Send</button></div>
+  <div id="reply"></div><div id="by"></div>
+  <p class="note" style="margin-top:20px"><a href="#" id="forget">Disconnect this device</a></p>
+</div>
+<script>
+const END = "ENDPOINT", $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let token = localStorage.getItem("device-token") || "";
+const auth = () => ({ "Authorization": "Bearer " + token, "Content-Type": "application/json" });
+window.state = { stage: "start" };
+
+function show(html) { $("connect").innerHTML = html; $("connect").hidden = false; $("main").hidden = true; }
+async function start() {
+  let ok = false;
+  try { ok = (await fetch(END + "/hub/v1")).ok; } catch (e) {}
+  if (!ok) { window.state.stage = "no device"; return show(`This device's program is not running, or this browser does not let a web page reach it. Open it directly: <a href="${END}/__test/hub">${END}/__test/hub</a>`); }
+  if (!token) { window.state.stage = "not connected"; return show(`<div class="row"><div class="grow">Use the models on this computer, and the providers you added there, from this page.</div><button class="main" id="pair">Connect this device</button></div>`), $("pair").onclick = pair; }
+  await load();
+}
+async function pair() {
+  const p = await fetch(END + "/hub/v1/pair", { method: "POST" }).then(r => r.json());
+  window.state = { stage: "waiting", code: p.code };
+  show(`In your device's window, allow this site when it shows this code:<div class="code" style="margin:10px 0">${esc(p.code)}</div><a href="${END}/__test/hub" target="_blank">Open your device's window</a>`);
+  for (let i = 0; i < 300; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    const s = await fetch(END + "/hub/v1/pair/" + p.id).then(r => r.json());
+    if (s.state === "granted" && s.token) { token = s.token; localStorage.setItem("device-token", token); window.state.stage = "connected"; return load(); }
+    if (s.state === "refused") { window.state.stage = "refused"; return show(`Not allowed. <a href="#" id="again">Try again</a>`), $("again").onclick = e => { e.preventDefault(); pair(); }; }
+  }
+}
+async function load() {
+  let r; try { r = await fetch(END + "/v1/models", { headers: auth() }); } catch (e) { return start(); }
+  if (r.status === 403) { localStorage.removeItem("device-token"); token = ""; window.state.stage = "revoked"; return start(); }
+  const ids = (await r.json()).data.map(m => m.id);
+  const more = await fetch(END + "/hub/v1/models", { headers: auth() }).then(r => r.json()).catch(() => []);
+  const all = [...new Set([...ids, ...more])].sort();
+  const keep = $("model").value;
+  $("model").innerHTML = all.map(id => `<option>${esc(id)}</option>`).join("");
+  if (all.includes(keep)) $("model").value = keep;
+  $("connect").hidden = true; $("main").hidden = false; window.state.stage = "connected";
+  return table();
+}
+async function table() {
+  const rows = await fetch(`${END}/hub/v1/providers/0/${encodeURIComponent($("model").value)}`, { headers: auth() }).then(r => r.json());
+  $("rows").innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.where)}</td><td>${esc(r.paid)}</td><td class="${r.used ? "ready" : "off"}">${r.used ? "Ready" : esc(r.why)}</td></tr>`).join("");
+  return rows;
+}
+async function send() {
+  $("reply").textContent = ""; $("by").textContent = "";
+  const t0 = performance.now();
+  const r = await fetch(END + "/v1/chat/completions", { method: "POST", headers: auth(), body: JSON.stringify({ model: $("model").value, stream: true, max_tokens: 80, messages: [{ role: "user", content: $("ask").value }] }) });
+  const by = r.headers.get("X-Holohub-Provider") || "";
+  if (!r.ok) { $("by").textContent = `No provider could answer (${r.status}).`; return { ok: false, status: r.status }; }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "", out = "", first = 0;
+  for (;;) { const { value, done } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true });
+    let at; while ((at = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, at).trim(); buf = buf.slice(at + 1);
+      if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+      try { const piece = JSON.parse(line.slice(5)).choices?.[0]?.delta?.content || ""; if (piece) { if (!first) first = performance.now(); out += piece; $("reply").textContent = out; } } catch (e) {} } }
+  $("by").textContent = `Answered by ${by || "this device"}, first word after ${Math.round(first - t0)} ms.`;
+  return { ok: true, by, text: out, first_ms: Math.round(first - t0) };
+}
+$("send").onclick = send; $("model").onchange = table;
+$("forget").onclick = e => { e.preventDefault(); localStorage.removeItem("device-token"); token = ""; start(); };
+window.site = { start, pair, load, table, send };
+start();
+</script>

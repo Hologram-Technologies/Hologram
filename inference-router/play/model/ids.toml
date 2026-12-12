@@ -83,3 +83,17 @@ level = "build"
 suite = "app"
 statement = "A request leaves this device only to a provider the person allowed, and to a third party only with the device's key"
 theorems = ["App.leaving_needs_the_persons_word"]
+
+[[id]]
+id = "PLAY-08"
+level = "build"
+suite = "app"
+statement = "A web site gets an answer from this device only if it is a whole origin and is asking to pair, or the person allowed it"
+theorems = ["App.a_site_needs_the_persons_grant"]
+
+[[id]]
+id = "PLAY-09"
+level = "build"
+suite = "app"
+statement = "A provider's refusal is passed on only when no other provider is left to try"
+theorems = ["App.a_refusal_is_passed_on_only_when_none_is_left"]
