@@ -1,7 +1,7 @@
 // Fetches a file's κ blocks for the engine's worker and hands them over in order through shared memory: a ring of
 // block slots after a 64-byte header of three counters (blocks ready, blocks the program has read past, failed).
 //
-// Every choice is the model's, not this file's: Load.Plan (kernels-trial/lexlean-dot/src/Load/Plan.lex.tex), built
+// Every choice is the model's, not this file's: Load.Plan (engine/app/src/Load/Plan.lex.tex), built
 // by LexLean into loader.wasm, says how many fetches run at once, how many blocks are held, whether block k may
 // start, which source to try after a failure and when to give up, each block's offset and length, and the order.
 // This file only fetches what it is told to, checks every byte against the block list's CIDs (each node and block,

@@ -1,16 +1,16 @@
 spec = "lexlean/lock/4"
 language = "1.2"
 compiler_semantics = "blake3:f16b3c6634a3e2dc8852a10dde7b5c3c65994eee1d59cfa4c2f06d53cd2936e0"
-project_config_kappa = "blake3:126b281fdaa4cb0472ed4bb37fac171faedaada9828fbbf598183b1db8cdbf6b"
+project_config_kappa = "blake3:0feefd9a7010cf032ff920fb920657eecc7d4b925ef0ffe7f8d553c48abc612c"
 lean_toolchain = "leanprover/lean4:v4.32.2"
 
 [[workspace_file]]
 path = "lake-manifest.json"
-kappa = "blake3:07305a7ca7be7e1e6a3230fab22bff2ff6ea2b860e71a53221cdc4ff38ea6b58"
+kappa = "blake3:6bf0202dc01406e37d6b2951ec858ab715e4a9e22266b15ac7e2ddd8bb4cec77"
 
 [[workspace_file]]
 path = "lakefile.toml"
-kappa = "blake3:c28071900b9ef53ebd21a58ae927a096bec48e213314b8e648bace226d6124d1"
+kappa = "blake3:510ec659d985fb88a5e2f20264c66eca5adaa93201a4a79f699127844ec20c44"
 
 [[workspace_file]]
 path = "lean-toolchain"

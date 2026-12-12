@@ -1,5 +1,5 @@
 {
-  "about": "Block vectors for the UOR Containers block format as Hologram uses it (afflom/containers, rule RES-06): a block is canonical DAG-CBOR { data, next? }, at most 262144 payload bytes, named by BLAKE3 of its bytes. Hex in, hex out, plus refusals. First made by the Storage session's JavaScript (shell/kappa-blocks.mjs, kappa-cid.mjs); the LexLean model kernels-trial/lexlean-dot/src/Block/Wire.lex.tex, its generated Rust and the JavaScript are all run against this one file.",
+  "about": "Block vectors for the UOR Containers block format as Hologram uses it (afflom/containers, rule RES-06): a block is canonical DAG-CBOR { data, next? }, at most 262144 payload bytes, named by BLAKE3 of its bytes. Hex in, hex out, plus refusals. First made by the Storage session's JavaScript (shell/kappa-blocks.mjs, kappa-cid.mjs); the LexLean model engine/app/src/Block/Wire.lex.tex, its generated Rust and the JavaScript are all run against this one file.",
   "payloadCap": 262144,
   "objects": [
     {
