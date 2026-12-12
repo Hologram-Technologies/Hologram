@@ -478,7 +478,7 @@ fn apex_hk_57() {
     );
 }
 
-/// `HK-64`: Serving holohub.io takes nothing from GitHub: the edge as deployed loads the kernel and the signed index from the site's IPNS name through the server's own IPFS node, and the runner by default reads them from holohub.io
+/// `HK-64`: Serving holohub.io takes nothing from GitHub: the edge as deployed loads the kernel and the signed index from the site's IPNS name through the server's own IPFS node, and the runner by default reads them from holohub.io first, and from another mirror only when holohub.io does not answer (HK-118)
 #[test]
 fn apex_hk_64() {
     // The name the route record serves the site under.
@@ -497,7 +497,12 @@ fn apex_hk_64() {
             "the deployed edge must load {needed} from the server's own IPFS node"
         );
     }
-    for path in ["edge/serve.mjs", "runner/serve.mjs", "runner/pull.mjs"] {
+    // The runner asks holohub.io first and another mirror only when it does not answer (HK-118).
+    assert!(
+        read("runner/mirrors.mjs").contains("export const MIRRORS = [\"https://holohub.io/\", "),
+        "runner/mirrors.mjs must ask holohub.io first by default"
+    );
+    for path in ["edge/serve.mjs", "runner/pull.mjs"] {
         let source = read(path);
         assert!(
             source.contains("const SITE = \"https://holohub.io\";"),
