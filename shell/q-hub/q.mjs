@@ -73,7 +73,8 @@ async function dispatch(text) {
 }
 // The language the site is shown in, as the kernel's index: the panel's words are drawn in it, and Q answers in it
 // when a question's own words show no language. The kernel names its languages in the view ("langs en es ..."), so
-// this file keeps no list of them. An unknown choice changes nothing.
+// this file keeps no list of them. A language the site shows that Q has no words in yet is drawn in English, never left
+// in the language before; an empty choice changes nothing.
 let lang = 0, langs = ["en"], wanted = null;
 function langIndex(code) {
   const c = String(code ?? "").toLowerCase();
@@ -81,9 +82,10 @@ function langIndex(code) {
   return at >= 0 ? at : langs.indexOf(c.split("-")[0]);
 }
 function chooseLang(code) {
+  if (!code) return false;
   wanted = code;
-  const at = langIndex(code);
-  if (at < 0 || at === lang) return false;
+  const at = Math.max(0, langIndex(code));
+  if (at === lang) return false;
   lang = at;
   return true;
 }
@@ -103,7 +105,7 @@ async function view(started = false) {
   }
   if (v.langs) langs = v.langs.split(" ");
   // The first view names the languages; a choice made before it is read now.
-  if (wanted != null) { const at = langIndex(wanted); wanted = null; if (at >= 0 && at !== lang) { lang = at; return view(started); } }
+  if (wanted != null) { const at = Math.max(0, langIndex(wanted)); wanted = null; if (at !== lang) { lang = at; return view(started); } }
   return v;
 }
 
