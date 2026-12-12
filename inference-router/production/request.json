@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:7e48f730c110ceeab09720a236c7f4d536c571df58e527772e573813fbd58e3f",
-    "semantic_id": "blake3:99cb70c4d22e4328a4909abbea854ac7709dee6464eefdd7b978fdaf8e705c48",
-    "source_id": "blake3:194ab0a0de1d43c27489f5b4b40b1f6dcd447d3f9ce8529972042cf52263b132"
+    "lock_kappa": "blake3:d0a88875b7ba9230588c8f25e9d1b1b0c492e4323922580e44f7d5a57ad20b0f",
+    "semantic_id": "blake3:fdec98d8145ba976385dab612676a72807021f90b07dfbc42973e4ca093a6154",
+    "source_id": "blake3:d069af7214090fbdd94bc167cc970af667957a1f502bb62bb281ea4c2d0b0099"
   },
   "roots": [
     {
@@ -10,163 +10,7 @@
         "name": "uor_hub_compute",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.HolospaceHubCompute.hubComputeDispatch",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_hub_key",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.HolospaceHubKey.hubKeyDispatch",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_hub_local",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.HolospaceHubLocal.hubLocalDispatch",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_hub_provider",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.HolospaceHubProvider.hubProviderDispatch",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_hub_reply",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.HolospaceHubReply.hubReplyDispatch",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_hub_stream",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.HolospaceHubStream.hubStreamDispatch",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_judge_record",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.Judge.judgeRecord",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_keys",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.Keys.keys",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_local_tool",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.LocalTools.tool",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_page_view",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.Page.view",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_round_close",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.Round.close",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_round_link",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.Round.link",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_round_plan",
-        "version": "0.1.0"
-      },
-      "root": "HologramHubKernel.Round.plan",
+      "root": "PrismHolospaceHubKernel.Router.Compute.hubComputeDispatch",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -179,7 +23,7 @@
         "name": "uor_router_phase",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.Router.nextPhase",
+      "root": "PrismHolospaceHubKernel.Router.Core.nextPhase",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -192,7 +36,7 @@
         "name": "uor_router_provider",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.Router.nextProvider",
+      "root": "PrismHolospaceHubKernel.Router.Core.nextProvider",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -205,7 +49,7 @@
         "name": "uor_router_referees",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.Router.nextReferees",
+      "root": "PrismHolospaceHubKernel.Router.Core.nextReferees",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -218,7 +62,150 @@
         "name": "uor_router_released",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.Router.nextReleased",
+      "root": "PrismHolospaceHubKernel.Router.Core.nextReleased",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_judge_record",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Judge.judgeRecord",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_key",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.KeyRule.hubKeyDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_keys",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Keys.keys",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_local",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Local.hubLocalDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_local_tool",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.LocalTools.tool",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_page_view",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Page.view",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_provider",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Provider.hubProviderDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_reply",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Reply.hubReplyDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_round_close",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Round.close",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_round_link",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Round.link",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_round_plan",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Round.plan",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -231,7 +218,7 @@
         "name": "uor_standin_state",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.StandIn.stepState",
+      "root": "PrismHolospaceHubKernel.Router.StandIn.stepState",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -244,7 +231,20 @@
         "name": "uor_standin_token",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.StandIn.stepToken",
+      "root": "PrismHolospaceHubKernel.Router.StandIn.stepToken",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_hub_stream",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Stream.hubStreamDispatch",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -257,7 +257,7 @@
         "name": "uor_surface_route",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.Surface.route",
+      "root": "PrismHolospaceHubKernel.Router.Surface.route",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -270,7 +270,7 @@
         "name": "uor_token_decode",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.TokenRecord.decode",
+      "root": "PrismHolospaceHubKernel.Router.TokenRecord.decode",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -283,7 +283,7 @@
         "name": "uor_token_encode",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.TokenRecord.encode",
+      "root": "PrismHolospaceHubKernel.Router.TokenRecord.encode",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -296,7 +296,7 @@
         "name": "uor_token_object",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.TokenRecord.object",
+      "root": "PrismHolospaceHubKernel.Router.TokenRecord.object",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -309,7 +309,7 @@
         "name": "uor_wire_say",
         "version": "0.1.0"
       },
-      "root": "HologramHubKernel.Wire.say",
+      "root": "PrismHolospaceHubKernel.Router.Wire.say",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

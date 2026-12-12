@@ -1,0 +1,342 @@
+\begin{lexlean}{Router.Provider}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: hubProviderSignatureValid, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderSignatureBad, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubProviderDeviceActive, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderDeviceRevoked, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{
+  name: hubProviderPredecessorCurrent,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  executable: true
+}
+
+definition{
+  name: hubProviderPredecessorStale,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  executable: true
+}
+
+definition{name: hubProviderPredecessorFork, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: hubProviderEngineKnown, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderEngineUnknown, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubProviderModelsIndexed, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderModelsOther, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubProviderStruckNo, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderStruckYes, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubProviderProbeEqual, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderProbeDiffer, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubProviderProbePending, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: hubProviderAnswerAdmit, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubProviderAnswerWait, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubProviderAnswerRefuse, parameters: [], result: Nat, body: 2, executable: true}
+
+structure{
+  name: HubProviderRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: signature, type: Nat},
+    {name: device, type: Nat},
+    {name: predecessor, type: Nat},
+    {name: engine, type: Nat},
+    {name: models, type: Nat},
+    {name: struck, type: Nat},
+    {name: probe, type: Nat}
+  ]
+}
+
+definition{
+  name: hubProviderByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderParseSignature,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76616c6964 : Bool) then (ctor Option.some [Nat] (hubProviderSignatureValid)) else (if (prim equal value 0x626164 : Bool) then (ctor Option.some [Nat] (hubProviderSignatureBad)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubProviderParseDevice,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x616374697665 : Bool) then (ctor Option.some [Nat] (hubProviderDeviceActive)) else (if (prim equal value 0x7265766f6b6564 : Bool) then (ctor Option.some [Nat] (hubProviderDeviceRevoked)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubProviderParsePredecessor,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x63757272656e74 : Bool) then (ctor Option.some [Nat] (hubProviderPredecessorCurrent)) else (if (prim equal value 0x7374616c65 : Bool) then (ctor Option.some [Nat] (hubProviderPredecessorStale)) else (if (prim equal value 0x666f726b : Bool) then (ctor Option.some [Nat] (hubProviderPredecessorFork)) else (ctor Option.none [Nat])))),
+  executable: true
+}
+
+definition{
+  name: hubProviderParseEngine,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6b6e6f776e : Bool) then (ctor Option.some [Nat] (hubProviderEngineKnown)) else (if (prim equal value 0x756e6b6e6f776e : Bool) then (ctor Option.some [Nat] (hubProviderEngineUnknown)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubProviderParseModels,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x696e6465786564 : Bool) then (ctor Option.some [Nat] (hubProviderModelsIndexed)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (hubProviderModelsOther)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubProviderParseStruck,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (hubProviderStruckNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (hubProviderStruckYes)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubProviderParseProbe,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x657175616c : Bool) then (ctor Option.some [Nat] (hubProviderProbeEqual)) else (if (prim equal value 0x646966666572 : Bool) then (ctor Option.some [Nat] (hubProviderProbeDiffer)) else (if (prim equal value 0x70656e64696e67 : Bool) then (ctor Option.some [Nat] (hubProviderProbePending)) else (ctor Option.none [Nat])))),
+  executable: true
+}
+
+definition{
+  name: hubProviderSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part),
+  executable: true
+}
+
+definition{
+  name: hubProviderFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (hubProviderByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (hubProviderFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  recursive_argument: fuel
+}
+
+definition{
+  name: hubProviderDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParseProbe (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [HubProviderRequest] (record HubProviderRequest {signature := v1, device := v2, predecessor := v3, engine := v4, models := v5, struck := v6, probe := v7})) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParseStruck (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubProviderDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParseModels (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubProviderDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParseEngine (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubProviderDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParsePredecessor (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubProviderDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParseDevice (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubProviderDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option HubProviderRequest),
+  body: (let e : Nat := (hubProviderFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubProviderParseSignature (hubProviderSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubProviderRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubProviderDecodeField2 s (e + 1) v1) else (ctor Option.none [HubProviderRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubProviderRule1,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request signature) =? (hubProviderSignatureBad)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule2,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request device) =? (hubProviderDeviceRevoked)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule3,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request predecessor) =? (hubProviderPredecessorStale)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule4,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request predecessor) =? (hubProviderPredecessorFork)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule5,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request struck) =? (hubProviderStruckYes)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule6,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request engine) =? (hubProviderEngineUnknown)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule7,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request models) =? (hubProviderModelsOther)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule8,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request probe) =? (hubProviderProbeDiffer)),
+  executable: true
+}
+
+definition{
+  name: hubProviderRule9,
+  parameters: [request : HubProviderRequest],
+  result: Bool,
+  body: ((project request probe) =? (hubProviderProbePending)),
+  executable: true
+}
+
+definition{
+  name: hubProviderJudge,
+  parameters: [request : HubProviderRequest],
+  result: Nat,
+  body: (if (hubProviderRule1 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule2 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule3 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule4 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule5 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule6 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule7 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule8 request) then (hubProviderAnswerRefuse) else (if (hubProviderRule9 request) then (hubProviderAnswerWait) else (hubProviderAnswerAdmit)))))))))),
+  executable: true
+}
+
+definition{
+  name: hubProviderEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (hubProviderAnswerAdmit)) then 0x61646d6974 else (if (code =? (hubProviderAnswerWait)) then 0x77616974 else (if (code =? (hubProviderAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))),
+  executable: true
+}
+
+definition{
+  name: hubProviderDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (hubProviderDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (hubProviderEncodeAnswer (hubProviderJudge request)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

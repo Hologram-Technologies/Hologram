@@ -1,0 +1,368 @@
+\begin{lexlean}{Router.ComputeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Router.Compute}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubComputeBreaksInv001,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request held) =? (Router.Compute::hubComputeHeldRecomputed))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerSelf)))
+}
+
+theorem{
+  name: hubComputeInv001Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv002,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request held) =? (Router.Compute::hubComputeHeldRecomputed))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerExact)))
+}
+
+theorem{
+  name: hubComputeInv002Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv003,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request held) =? (Router.Compute::hubComputeHeldRecomputed))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerKeyed)))
+}
+
+theorem{
+  name: hubComputeInv003Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv004,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request prompt) =? (Router.Compute::hubComputePromptPrivate))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerExact)))
+}
+
+theorem{
+  name: hubComputeInv004Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv005,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request prompt) =? (Router.Compute::hubComputePromptPrivate))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerKeyed)))
+}
+
+theorem{
+  name: hubComputeInv005Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv006,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request exact) =? (Router.Compute::hubComputeExactNone))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerExact)))
+}
+
+theorem{
+  name: hubComputeInv006Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv007,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request keyed) =? (Router.Compute::hubComputeKeyedNone))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerKeyed)))
+}
+
+theorem{
+  name: hubComputeInv007Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv008,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request held) =? (Router.Compute::hubComputeHeldNone))) && ((project request self) =? (Router.Compute::hubComputeSelfNone))) && ((project request exact) =? (Router.Compute::hubComputeExactReady))) && ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerKeyed)))
+}
+
+theorem{
+  name: hubComputeInv008Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubComputeBreaksInv009,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  result: Bool,
+  body: ((((((((project request held) <? 2) && ((project request self) <? 2)) && ((project request exact) <? 2)) && ((project request keyed) <? 2)) && ((project request prompt) <? 2)) && ((project request held) =? (Router.Compute::hubComputeHeldRecomputed))) && (not ((Router.Compute::hubComputeJudge request) =? (Router.Compute::hubComputeAnswerHeld))))
+}
+
+theorem{
+  name: hubComputeInv009Holds,
+  parameters: [request : Router.Compute::HubComputeRequest],
+  statement: ((hubComputeBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Compute::hubComputeAnswerExact,
+      Router.Compute::hubComputeAnswerHeld,
+      Router.Compute::hubComputeAnswerKeyed,
+      Router.Compute::hubComputeAnswerNone,
+      Router.Compute::hubComputeAnswerSelf,
+      Router.Compute::hubComputeExactNone,
+      Router.Compute::hubComputeExactReady,
+      Router.Compute::hubComputeHeldNone,
+      Router.Compute::hubComputeHeldRecomputed,
+      Router.Compute::hubComputeJudge,
+      Router.Compute::hubComputeKeyedNone,
+      Router.Compute::hubComputeKeyedReady,
+      Router.Compute::hubComputePromptOpen,
+      Router.Compute::hubComputePromptPrivate,
+      Router.Compute::hubComputeRule1,
+      Router.Compute::hubComputeRule2,
+      Router.Compute::hubComputeRule3,
+      Router.Compute::hubComputeRule4,
+      Router.Compute::hubComputeRule5,
+      Router.Compute::hubComputeSelfFits,
+      Router.Compute::hubComputeSelfNone,
+      hubComputeBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

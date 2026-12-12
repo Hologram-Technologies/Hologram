@@ -1,0 +1,350 @@
+\begin{lexlean}{Router.OrderProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Router.Order}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubOrderBreaksInv001,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: (((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstAbsent))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerBefore)))
+}
+
+theorem{
+  name: hubOrderInv001Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv001
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv002,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: ((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request second) =? (Router.Order::hubOrderSecondAbsent))) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerAfter)))
+}
+
+theorem{
+  name: hubOrderInv002Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv002
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv003,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: ((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request second) =? (Router.Order::hubOrderSecondAbsent))) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerLevel)))
+}
+
+theorem{
+  name: hubOrderInv003Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv004,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: (((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((project request second) =? (Router.Order::hubOrderSecondStated))) && ((project request size) =? (Router.Order::hubOrderSizeEqual))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerBefore)))
+}
+
+theorem{
+  name: hubOrderInv004Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv005,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: (((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((project request second) =? (Router.Order::hubOrderSecondStated))) && ((project request size) =? (Router.Order::hubOrderSizeEqual))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerAfter)))
+}
+
+theorem{
+  name: hubOrderInv005Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv005
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv006,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: ((((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((project request second) =? (Router.Order::hubOrderSecondStated))) && ((project request size) =? (Router.Order::hubOrderSizeMore))) && ((project request want) =? (Router.Order::hubOrderWantLow))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerBefore)))
+}
+
+theorem{
+  name: hubOrderInv006Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv007,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: ((((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((project request second) =? (Router.Order::hubOrderSecondStated))) && ((project request size) =? (Router.Order::hubOrderSizeLess))) && ((project request want) =? (Router.Order::hubOrderWantHigh))) && ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerBefore)))
+}
+
+theorem{
+  name: hubOrderInv007Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv008,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: ((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstStated))) && ((project request second) =? (Router.Order::hubOrderSecondAbsent))) && (not ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerBefore))))
+}
+
+theorem{
+  name: hubOrderInv008Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv008
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubOrderBreaksInv009,
+  parameters: [request : Router.Order::HubOrderRequest],
+  result: Bool,
+  body: ((((((((project request first) <? 2) && ((project request second) <? 2)) && ((project request size) <? 3)) && ((project request want) <? 2)) && ((project request first) =? (Router.Order::hubOrderFirstAbsent))) && ((project request second) =? (Router.Order::hubOrderSecondAbsent))) && (not ((Router.Order::hubOrderJudge request) =? (Router.Order::hubOrderAnswerLevel))))
+}
+
+theorem{
+  name: hubOrderInv009Holds,
+  parameters: [request : Router.Order::HubOrderRequest],
+  statement: ((hubOrderBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Order::hubOrderAnswerAfter,
+      Router.Order::hubOrderAnswerBefore,
+      Router.Order::hubOrderAnswerLevel,
+      Router.Order::hubOrderFirstAbsent,
+      Router.Order::hubOrderFirstStated,
+      Router.Order::hubOrderJudge,
+      Router.Order::hubOrderRule1,
+      Router.Order::hubOrderRule2,
+      Router.Order::hubOrderRule3,
+      Router.Order::hubOrderRule4,
+      Router.Order::hubOrderRule5,
+      Router.Order::hubOrderRule6,
+      Router.Order::hubOrderSecondAbsent,
+      Router.Order::hubOrderSecondStated,
+      Router.Order::hubOrderSizeEqual,
+      Router.Order::hubOrderSizeLess,
+      Router.Order::hubOrderSizeMore,
+      Router.Order::hubOrderWantHigh,
+      Router.Order::hubOrderWantLow,
+      hubOrderBreaksInv009
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

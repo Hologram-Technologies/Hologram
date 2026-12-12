@@ -1,0 +1,596 @@
+\begin{lexlean}{Router.ReplyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Router.Reply}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubReplyBreaksInv001,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (Router.Reply::hubReplyChainBroken))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv001Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv001
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv002,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (Router.Reply::hubReplyChainBroken))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv002Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv002
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv003,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (Router.Reply::hubReplyChainBroken))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerUnchecked)))
+}
+
+theorem{
+  name: hubReplyInv003Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv004,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request kind) =? (Router.Reply::hubReplyKindOther))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv004Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv005,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request kind) =? (Router.Reply::hubReplyKindOther))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv005Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv005
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv006,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request kind) =? (Router.Reply::hubReplyKindOther))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv006Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv007,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (Router.Reply::hubReplyOwnAbsent))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv007Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv008,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (Router.Reply::hubReplyOwnDiffer))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerRecomputed)))
+}
+
+theorem{
+  name: hubReplyInv008Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv009,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (Router.Reply::hubReplyOwnDiffer))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv009Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv010,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (Router.Reply::hubReplyOwnAbsent))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv010Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv011,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request own) =? (Router.Reply::hubReplyOwnEqual))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv011Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv012,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request signed) =? (Router.Reply::hubReplySignedNone))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerStrike)))
+}
+
+theorem{
+  name: hubReplyInv012Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv013,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request signed) =? (Router.Reply::hubReplySignedNone))) && ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerCheckable)))
+}
+
+theorem{
+  name: hubReplyInv013Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubReplyBreaksInv014,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  result: Bool,
+  body: (((((((((project request chain) <? 2) && ((project request kind) <? 2)) && ((project request signed) <? 2)) && ((project request own) <? 3)) && ((project request chain) =? (Router.Reply::hubReplyChainLinked))) && ((project request kind) =? (Router.Reply::hubReplyKindExact))) && ((project request own) =? (Router.Reply::hubReplyOwnEqual))) && (not ((Router.Reply::hubReplyJudge request) =? (Router.Reply::hubReplyAnswerRecomputed))))
+}
+
+theorem{
+  name: hubReplyInv014Holds,
+  parameters: [request : Router.Reply::HubReplyRequest],
+  statement: ((hubReplyBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Reply::hubReplyAnswerCheckable,
+      Router.Reply::hubReplyAnswerHold,
+      Router.Reply::hubReplyAnswerRecomputed,
+      Router.Reply::hubReplyAnswerRefuse,
+      Router.Reply::hubReplyAnswerStrike,
+      Router.Reply::hubReplyAnswerUnchecked,
+      Router.Reply::hubReplyChainBroken,
+      Router.Reply::hubReplyChainLinked,
+      Router.Reply::hubReplyJudge,
+      Router.Reply::hubReplyKindExact,
+      Router.Reply::hubReplyKindOther,
+      Router.Reply::hubReplyOwnAbsent,
+      Router.Reply::hubReplyOwnDiffer,
+      Router.Reply::hubReplyOwnEqual,
+      Router.Reply::hubReplyRule1,
+      Router.Reply::hubReplyRule2,
+      Router.Reply::hubReplyRule3,
+      Router.Reply::hubReplyRule4,
+      Router.Reply::hubReplyRule5,
+      Router.Reply::hubReplyRule6,
+      Router.Reply::hubReplyRule7,
+      Router.Reply::hubReplySignedNone,
+      Router.Reply::hubReplySignedValid,
+      hubReplyBreaksInv014
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

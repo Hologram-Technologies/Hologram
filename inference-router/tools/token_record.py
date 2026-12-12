@@ -1,10 +1,11 @@
-"""Renders src/TokenRecord.lex.tex: the token record's bytes as a LexLean model.
+"""Renders hub/app/src/Router/TokenRecord.lex.tex (through hubpath.py): the token record's bytes as a LexLean model.
 
 A record is one wrapped containers block, canonical DAG-CBOR, keys in canonical order:
 kind, prev, rule, model, position, token_in, token_out, state_after, state_before.
 The model's two roots take and give a fixed layout of 140 bytes:
 prev(32) model(32) state_before(32) state_after(32) position(4, big-endian) token_in(4) token_out(4).
 """
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import hubpath
 A = "Foundation.Bytes::appendBytes"
 def cat(*p):
     out = p[0]
@@ -69,4 +70,4 @@ parts += [
    + " else (if (((natAt input 0) =? 2) && ((Foundation.Bytes::byteLength input) =? 41)) then (wrapSmall (requestPayload (sliceOr input 1 32) (readFour input 33) (readFour input 37))) else 0x00)))"),
 ]
 head = "\\begin{lexlean}{TokenRecord}\n\\useglossary{lexlean.std.bool@1.2.0}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\useglossary{prism.arch@1.0.0}\n\\importmodule{Foundation.Bytes}\n\\title{Text application model}\n\\begin{semanticmodule}\n"
-open("src/TokenRecord.lex.tex", "w", newline="\n").write(head + "\n\n".join(parts) + "\n\\end{semanticmodule}\n\\end{lexlean}\n")
+hubpath.place("TokenRecord", head + "\n\n".join(parts) + "\n\\end{semanticmodule}\n\\end{lexlean}\n")

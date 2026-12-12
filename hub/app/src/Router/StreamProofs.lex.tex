@@ -1,0 +1,632 @@
+\begin{lexlean}{Router.StreamProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Router.Stream}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubStreamBreaksInv001,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request verdict) =? (Router.Stream::hubStreamVerdictRefuse))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerRelease)))
+}
+
+theorem{
+  name: hubStreamInv001Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv001
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv002,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request verdict) =? (Router.Stream::hubStreamVerdictStrike))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerRelease)))
+}
+
+theorem{
+  name: hubStreamInv002Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv002
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv003,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request verdict) =? (Router.Stream::hubStreamVerdictHold))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerRelease)))
+}
+
+theorem{
+  name: hubStreamInv003Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv004,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request event) =? (Router.Stream::hubStreamEventDiffer))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerRelease)))
+}
+
+theorem{
+  name: hubStreamInv004Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv004
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv005,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request verdict) =? (Router.Stream::hubStreamVerdictRefuse))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerFinish)))
+}
+
+theorem{
+  name: hubStreamInv005Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv005
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv006,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request verdict) =? (Router.Stream::hubStreamVerdictStrike))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerFinish)))
+}
+
+theorem{
+  name: hubStreamInv006Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv006
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv007,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request event) =? (Router.Stream::hubStreamEventDiffer))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerFinish)))
+}
+
+theorem{
+  name: hubStreamInv007Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv008,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request others) =? (Router.Stream::hubStreamOthersLeft))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerFail)))
+}
+
+theorem{
+  name: hubStreamInv008Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv008
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv009,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: ((((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request event) =? (Router.Stream::hubStreamEventGone))) && ((project request others) =? (Router.Stream::hubStreamOthersLeft))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerWait)))
+}
+
+theorem{
+  name: hubStreamInv009Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv009
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv010,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: (((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request referee) =? (Router.Stream::hubStreamRefereeUnable))) && ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerReferee)))
+}
+
+theorem{
+  name: hubStreamInv010Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv011,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: ((((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request event) =? (Router.Stream::hubStreamEventDiffer))) && ((project request referee) =? (Router.Stream::hubStreamRefereeAble))) && (not ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerReferee))))
+}
+
+theorem{
+  name: hubStreamInv011Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv011
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubStreamBreaksInv012,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  result: Bool,
+  body: ((((((((project request event) <? 5) && ((project request verdict) <? 4)) && ((project request others) <? 2)) && ((project request referee) <? 2)) && ((project request event) =? (Router.Stream::hubStreamEventLink))) && ((project request verdict) =? (Router.Stream::hubStreamVerdictRelease))) && (not ((Router.Stream::hubStreamJudge request) =? (Router.Stream::hubStreamAnswerRelease))))
+}
+
+theorem{
+  name: hubStreamInv012Holds,
+  parameters: [request : Router.Stream::HubStreamRequest],
+  statement: ((hubStreamBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      Router.Stream::hubStreamEventDiffer,
+      Router.Stream::hubStreamEventEnd,
+      Router.Stream::hubStreamEventGone,
+      Router.Stream::hubStreamEventLink,
+      Router.Stream::hubStreamEventSilence,
+      Router.Stream::hubStreamJudge,
+      Router.Stream::hubStreamOthersLeft,
+      Router.Stream::hubStreamOthersNone,
+      Router.Stream::hubStreamRefereeAble,
+      Router.Stream::hubStreamRefereeUnable,
+      Router.Stream::hubStreamRule1,
+      Router.Stream::hubStreamRule10,
+      Router.Stream::hubStreamRule11,
+      Router.Stream::hubStreamRule12,
+      Router.Stream::hubStreamRule13,
+      Router.Stream::hubStreamRule2,
+      Router.Stream::hubStreamRule3,
+      Router.Stream::hubStreamRule4,
+      Router.Stream::hubStreamRule5,
+      Router.Stream::hubStreamRule6,
+      Router.Stream::hubStreamRule7,
+      Router.Stream::hubStreamRule8,
+      Router.Stream::hubStreamRule9,
+      Router.Stream::hubStreamVerdictHold,
+      Router.Stream::hubStreamVerdictRefuse,
+      Router.Stream::hubStreamVerdictRelease,
+      Router.Stream::hubStreamVerdictStrike,
+      hubStreamBreaksInv012
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

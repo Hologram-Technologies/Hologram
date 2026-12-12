@@ -1,0 +1,250 @@
+\begin{lexlean}{Router.Compute}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: hubComputeHeldRecomputed, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubComputeHeldNone, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubComputeSelfFits, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubComputeSelfNone, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubComputeExactReady, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubComputeExactNone, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubComputeKeyedReady, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubComputeKeyedNone, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubComputePromptOpen, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubComputePromptPrivate, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubComputeAnswerHeld, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubComputeAnswerSelf, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubComputeAnswerExact, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: hubComputeAnswerKeyed, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: hubComputeAnswerNone, parameters: [], result: Nat, body: 4, executable: true}
+
+structure{
+  name: HubComputeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: held, type: Nat},
+    {name: self, type: Nat},
+    {name: exact, type: Nat},
+    {name: keyed, type: Nat},
+    {name: prompt, type: Nat}
+  ]
+}
+
+definition{
+  name: hubComputeByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubComputeParseHeld,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7265636f6d7075746564 : Bool) then (ctor Option.some [Nat] (hubComputeHeldRecomputed)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (hubComputeHeldNone)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubComputeParseSelf,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x66697473 : Bool) then (ctor Option.some [Nat] (hubComputeSelfFits)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (hubComputeSelfNone)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubComputeParseExact,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7265616479 : Bool) then (ctor Option.some [Nat] (hubComputeExactReady)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (hubComputeExactNone)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubComputeParseKeyed,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7265616479 : Bool) then (ctor Option.some [Nat] (hubComputeKeyedReady)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (hubComputeKeyedNone)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubComputeParsePrompt,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f70656e : Bool) then (ctor Option.some [Nat] (hubComputePromptOpen)) else (if (prim equal value 0x70726976617465 : Bool) then (ctor Option.some [Nat] (hubComputePromptPrivate)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubComputeSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part),
+  executable: true
+}
+
+definition{
+  name: hubComputeFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (hubComputeByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (hubComputeFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  recursive_argument: fuel
+}
+
+definition{
+  name: hubComputeDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option HubComputeRequest),
+  body: (let e : Nat := (hubComputeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubComputeParsePrompt (hubComputeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubComputeRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [HubComputeRequest] (record HubComputeRequest {held := v1, self := v2, exact := v3, keyed := v4, prompt := v5})) else (ctor Option.none [HubComputeRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubComputeDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option HubComputeRequest),
+  body: (let e : Nat := (hubComputeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubComputeParseKeyed (hubComputeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubComputeRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubComputeDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [HubComputeRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubComputeDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option HubComputeRequest),
+  body: (let e : Nat := (hubComputeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubComputeParseExact (hubComputeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubComputeRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubComputeDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [HubComputeRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubComputeDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option HubComputeRequest),
+  body: (let e : Nat := (hubComputeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubComputeParseSelf (hubComputeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubComputeRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubComputeDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [HubComputeRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubComputeDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option HubComputeRequest),
+  body: (let e : Nat := (hubComputeFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubComputeParseHeld (hubComputeSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubComputeRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubComputeDecodeField2 s (e + 1) v1) else (ctor Option.none [HubComputeRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubComputeRule1,
+  parameters: [request : HubComputeRequest],
+  result: Bool,
+  body: ((project request held) =? (hubComputeHeldRecomputed)),
+  executable: true
+}
+
+definition{
+  name: hubComputeRule2,
+  parameters: [request : HubComputeRequest],
+  result: Bool,
+  body: ((project request self) =? (hubComputeSelfFits)),
+  executable: true
+}
+
+definition{
+  name: hubComputeRule3,
+  parameters: [request : HubComputeRequest],
+  result: Bool,
+  body: ((project request prompt) =? (hubComputePromptPrivate)),
+  executable: true
+}
+
+definition{
+  name: hubComputeRule4,
+  parameters: [request : HubComputeRequest],
+  result: Bool,
+  body: ((project request exact) =? (hubComputeExactReady)),
+  executable: true
+}
+
+definition{
+  name: hubComputeRule5,
+  parameters: [request : HubComputeRequest],
+  result: Bool,
+  body: ((project request keyed) =? (hubComputeKeyedReady)),
+  executable: true
+}
+
+definition{
+  name: hubComputeJudge,
+  parameters: [request : HubComputeRequest],
+  result: Nat,
+  body: (if (hubComputeRule1 request) then (hubComputeAnswerHeld) else (if (hubComputeRule2 request) then (hubComputeAnswerSelf) else (if (hubComputeRule3 request) then (hubComputeAnswerNone) else (if (hubComputeRule4 request) then (hubComputeAnswerExact) else (if (hubComputeRule5 request) then (hubComputeAnswerKeyed) else (hubComputeAnswerNone)))))),
+  executable: true
+}
+
+definition{
+  name: hubComputeEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (hubComputeAnswerHeld)) then 0x68656c64 else (if (code =? (hubComputeAnswerSelf)) then 0x73656c66 else (if (code =? (hubComputeAnswerExact)) then 0x6578616374 else (if (code =? (hubComputeAnswerKeyed)) then 0x6b65796564 else (if (code =? (hubComputeAnswerNone)) then 0x6e6f6e65 else 0x696e76616c6964))))),
+  executable: true
+}
+
+definition{
+  name: hubComputeDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (hubComputeDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (hubComputeEncodeAnswer (hubComputeJudge request)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

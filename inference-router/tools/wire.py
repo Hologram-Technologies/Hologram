@@ -19,6 +19,7 @@ LocalTools: the AI programs a person may run on their own machine, as a table. `
   (port(2) base stays speaks, then its name) or ff past the end; 01 base what gives a path (what: 0 the model list, 1 chat, 2 messages, 3 responses, 4 embeddings).
 Labels: 0 recomputed, 1 checkable, 2 unchecked. Anything not understood answers the single byte ff.
 """
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import hubpath
 import json, os
 A = "Foundation.Bytes::appendBytes"
 def cat(*p):
@@ -44,7 +45,7 @@ def chain(cases, other):
     return out
 def module(name, imports, parts):
     head = "\\begin{lexlean}{%s}\n\\useglossary{lexlean.std.bool@1.2.0}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\useglossary{prism.arch@1.0.0}\n%s\\title{Text application model}\n\\begin{semanticmodule}\n" % (name, "".join("\\importmodule{%s}\n" % i for i in imports))
-    open(f"src/{name}.lex.tex", "w", newline="\n").write(head + "\n\n".join(parts) + "\n\\end{semanticmodule}\n\\end{lexlean}\n")
+    hubpath.place(name, head + "\n\n".join(parts) + "\n\\end{semanticmodule}\n\\end{lexlean}\n")
 
 # ---- Wire
 ID, MODEL = '"id":"gen-loopback"', '"model":"stand-in"'

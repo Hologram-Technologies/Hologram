@@ -1,0 +1,246 @@
+\begin{lexlean}{Router.Reply}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: hubReplyChainLinked, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubReplyChainBroken, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubReplyKindExact, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubReplyKindOther, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubReplySignedValid, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubReplySignedNone, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubReplyOwnEqual, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubReplyOwnDiffer, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubReplyOwnAbsent, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: hubReplyAnswerRecomputed, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: hubReplyAnswerCheckable, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: hubReplyAnswerUnchecked, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: hubReplyAnswerHold, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: hubReplyAnswerRefuse, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: hubReplyAnswerStrike, parameters: [], result: Nat, body: 5, executable: true}
+
+structure{
+  name: HubReplyRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: chain, type: Nat},
+    {name: kind, type: Nat},
+    {name: signed, type: Nat},
+    {name: own, type: Nat}
+  ]
+}
+
+definition{
+  name: hubReplyByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubReplyParseChain,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6c696e6b6564 : Bool) then (ctor Option.some [Nat] (hubReplyChainLinked)) else (if (prim equal value 0x62726f6b656e : Bool) then (ctor Option.some [Nat] (hubReplyChainBroken)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubReplyParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6578616374 : Bool) then (ctor Option.some [Nat] (hubReplyKindExact)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (hubReplyKindOther)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubReplyParseSigned,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76616c6964 : Bool) then (ctor Option.some [Nat] (hubReplySignedValid)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (hubReplySignedNone)) else (ctor Option.none [Nat]))),
+  executable: true
+}
+
+definition{
+  name: hubReplyParseOwn,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x657175616c : Bool) then (ctor Option.some [Nat] (hubReplyOwnEqual)) else (if (prim equal value 0x646966666572 : Bool) then (ctor Option.some [Nat] (hubReplyOwnDiffer)) else (if (prim equal value 0x616273656e74 : Bool) then (ctor Option.some [Nat] (hubReplyOwnAbsent)) else (ctor Option.none [Nat])))),
+  executable: true
+}
+
+definition{
+  name: hubReplySliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part),
+  executable: true
+}
+
+definition{
+  name: hubReplyFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (hubReplyByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (hubReplyFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  recursive_argument: fuel
+}
+
+definition{
+  name: hubReplyDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option HubReplyRequest),
+  body: (let e : Nat := (hubReplyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubReplyParseOwn (hubReplySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubReplyRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [HubReplyRequest] (record HubReplyRequest {chain := v1, kind := v2, signed := v3, own := v4})) else (ctor Option.none [HubReplyRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubReplyDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option HubReplyRequest),
+  body: (let e : Nat := (hubReplyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubReplyParseSigned (hubReplySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubReplyRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubReplyDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [HubReplyRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubReplyDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option HubReplyRequest),
+  body: (let e : Nat := (hubReplyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubReplyParseKind (hubReplySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubReplyRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubReplyDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [HubReplyRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubReplyDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option HubReplyRequest),
+  body: (let e : Nat := (hubReplyFieldEnd s start (Foundation.Bytes::byteLength s)); (match (hubReplyParseChain (hubReplySliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [HubReplyRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (hubReplyDecodeField2 s (e + 1) v1) else (ctor Option.none [HubReplyRequest])))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hubReplyRule1,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: ((project request chain) =? (hubReplyChainBroken)),
+  executable: true
+}
+
+definition{
+  name: hubReplyRule2,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: (((project request kind) =? (hubReplyKindOther)) && ((project request own) =? (hubReplyOwnAbsent))),
+  executable: true
+}
+
+definition{
+  name: hubReplyRule3,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: ((project request kind) =? (hubReplyKindOther)),
+  executable: true
+}
+
+definition{
+  name: hubReplyRule4,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: ((project request own) =? (hubReplyOwnEqual)),
+  executable: true
+}
+
+definition{
+  name: hubReplyRule5,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: (((project request own) =? (hubReplyOwnDiffer)) && ((project request signed) =? (hubReplySignedValid))),
+  executable: true
+}
+
+definition{
+  name: hubReplyRule6,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: ((project request own) =? (hubReplyOwnDiffer)),
+  executable: true
+}
+
+definition{
+  name: hubReplyRule7,
+  parameters: [request : HubReplyRequest],
+  result: Bool,
+  body: ((project request signed) =? (hubReplySignedValid)),
+  executable: true
+}
+
+definition{
+  name: hubReplyJudge,
+  parameters: [request : HubReplyRequest],
+  result: Nat,
+  body: (if (hubReplyRule1 request) then (hubReplyAnswerRefuse) else (if (hubReplyRule2 request) then (hubReplyAnswerUnchecked) else (if (hubReplyRule3 request) then (hubReplyAnswerRefuse) else (if (hubReplyRule4 request) then (hubReplyAnswerRecomputed) else (if (hubReplyRule5 request) then (hubReplyAnswerStrike) else (if (hubReplyRule6 request) then (hubReplyAnswerRefuse) else (if (hubReplyRule7 request) then (hubReplyAnswerCheckable) else (hubReplyAnswerHold)))))))),
+  executable: true
+}
+
+definition{
+  name: hubReplyEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (hubReplyAnswerRecomputed)) then 0x7265636f6d7075746564 else (if (code =? (hubReplyAnswerCheckable)) then 0x636865636b61626c65 else (if (code =? (hubReplyAnswerUnchecked)) then 0x756e636865636b6564 else (if (code =? (hubReplyAnswerHold)) then 0x686f6c64 else (if (code =? (hubReplyAnswerRefuse)) then 0x726566757365 else (if (code =? (hubReplyAnswerStrike)) then 0x737472696b65 else 0x696e76616c6964)))))),
+  executable: true
+}
+
+definition{
+  name: hubReplyDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (hubReplyDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (hubReplyEncodeAnswer (hubReplyJudge request)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

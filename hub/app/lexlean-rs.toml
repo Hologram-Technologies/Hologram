@@ -1,0 +1,32 @@
+spec = "lexlean/project/2"
+name = "prism-holospace-hub-kernel"
+language = "1.2"
+module_prefix = "PrismHolospaceHubKernel"
+source_roots = ["src"]
+entrypoints = ["src/Router/ComputeProofs.lex.tex", "src/Router/CoreProofs.lex.tex", "src/Router/Judge.lex.tex", "src/Router/KeyRuleProofs.lex.tex", "src/Router/Keys.lex.tex", "src/Router/LocalProofs.lex.tex", "src/Router/LocalTools.lex.tex", "src/Router/OrderProofs.lex.tex", "src/Router/Page.lex.tex", "src/Router/ProviderProofs.lex.tex", "src/Router/ReplyProofs.lex.tex", "src/Router/Round.lex.tex", "src/Router/StandIn.lex.tex", "src/Router/StreamProofs.lex.tex", "src/Router/Surface.lex.tex", "src/Router/TokenRecord.lex.tex", "src/Router/Wire.lex.tex"]
+build_root = ".lexlean"
+lockfile = "lexlean-rs.lock"
+lean_workspace = "."
+lean_toolchain = "leanprover/lean4:v4.32.2"
+
+[[lexicon_source]]
+package = "lexlean.std.nat"
+kind = "builtin"
+
+[[lexicon_source]]
+package = "prism.arch"
+kind = "path"
+path = "language/prism.arch"
+
+[limits]
+max_file_bytes = 4194304
+max_total_source_bytes = 67108864
+max_primitive_atoms = 2000000
+max_token_lattice_edges = 4000000
+max_parse_states = 4000000
+max_ir_nodes = 2000000
+max_scope_depth = 1024
+max_import_depth = 128
+max_diagnostics = 256
+max_child_output_bytes = 16777216
+child_timeout_ms = 300000

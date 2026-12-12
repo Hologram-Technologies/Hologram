@@ -1,0 +1,585 @@
+\begin{lexlean}{Router.CoreProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Router.Stream}
+\importmodule{Router.Core}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: releasedNeverFallsBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((Router.Core::nextReleased released phase answer) <? released)
+}
+
+theorem{
+  name: releasedNeverFalls,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((releasedNeverFallsBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      releasedNeverFallsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: releasedByOneAtMostBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((released + 1) <? (Router.Core::nextReleased released phase answer))
+}
+
+theorem{
+  name: releasedByOneAtMost,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((releasedByOneAtMostBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      releasedByOneAtMostBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: waitAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (Router.Stream::hubStreamAnswerWait)) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: waitAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((waitAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      waitAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resumeAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (Router.Stream::hubStreamAnswerResume)) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: resumeAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((resumeAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      resumeAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: refereeAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (Router.Stream::hubStreamAnswerReferee)) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: refereeAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((refereeAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      refereeAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: finishAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (Router.Stream::hubStreamAnswerFinish)) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: finishAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((finishAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      finishAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: failAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((answer =? (Router.Stream::hubStreamAnswerFail)) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: failAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((failAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      failAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: unknownAnswerAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((Router.Stream::hubStreamAnswerFail) <? answer) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: unknownAnswerAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((unknownAnswerAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      unknownAnswerAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endedReplyAddsNoTextBreaks,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((1 <? phase) && (released <? (Router.Core::nextReleased released phase answer)))
+}
+
+theorem{
+  name: endedReplyAddsNoText,
+  parameters: [released : Nat, phase : Nat, answer : Nat],
+  statement: ((endedReplyAddsNoTextBreaks released phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      endedReplyAddsNoTextBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doneStaysDoneBelowBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((phase =? (Router.Core::phaseDone)) && ((Router.Core::nextPhase phase answer) <? (Router.Core::phaseDone)))
+}
+
+theorem{
+  name: doneStaysDoneBelow,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((doneStaysDoneBelowBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      doneStaysDoneBelowBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: doneStaysDoneAboveBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((phase =? (Router.Core::phaseDone)) && ((Router.Core::phaseDone) <? (Router.Core::nextPhase phase answer)))
+}
+
+theorem{
+  name: doneStaysDoneAbove,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((doneStaysDoneAboveBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      doneStaysDoneAboveBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: failedStaysFailedBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((phase =? (Router.Core::phaseFailed)) && ((Router.Core::nextPhase phase answer) <? (Router.Core::phaseFailed)))
+}
+
+theorem{
+  name: failedStaysFailed,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((failedStaysFailedBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      failedStaysFailedBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: providerNeverGoesBackBreaks,
+  parameters: [provider : Nat, phase : Nat, answer : Nat],
+  result: Bool,
+  body: ((Router.Core::nextProvider provider phase answer) <? provider)
+}
+
+theorem{
+  name: providerNeverGoesBack,
+  parameters: [provider : Nat, phase : Nat, answer : Nat],
+  statement: ((providerNeverGoesBackBreaks provider phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      providerNeverGoesBackBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: releaseNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (Router.Stream::hubStreamAnswerRelease))) && ((Router.Core::nextPhase phase answer) =? (Router.Core::phaseFailed)))
+}
+
+theorem{
+  name: releaseNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((releaseNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      releaseNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: waitNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (Router.Stream::hubStreamAnswerWait))) && ((Router.Core::nextPhase phase answer) =? (Router.Core::phaseFailed)))
+}
+
+theorem{
+  name: waitNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((waitNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      waitNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resumeNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (Router.Stream::hubStreamAnswerResume))) && ((Router.Core::nextPhase phase answer) =? (Router.Core::phaseFailed)))
+}
+
+theorem{
+  name: resumeNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((resumeNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      resumeNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: refereeNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (Router.Stream::hubStreamAnswerReferee))) && ((Router.Core::nextPhase phase answer) =? (Router.Core::phaseFailed)))
+}
+
+theorem{
+  name: refereeNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((refereeNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      refereeNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: finishNeverFailsBreaks,
+  parameters: [phase : Nat, answer : Nat],
+  result: Bool,
+  body: (((phase <? 2) && (answer =? (Router.Stream::hubStreamAnswerFinish))) && ((Router.Core::nextPhase phase answer) =? (Router.Core::phaseFailed)))
+}
+
+theorem{
+  name: finishNeverFails,
+  parameters: [phase : Nat, answer : Nat],
+  statement: ((finishNeverFailsBreaks phase answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.Core::nextPhase,
+      Router.Core::nextProvider,
+      Router.Core::nextReleased,
+      Router.Core::phaseDone,
+      Router.Core::phaseFailed,
+      Router.Core::phaseRefereeing,
+      Router.Core::phaseStreaming,
+      Router.Stream::hubStreamAnswerFail,
+      Router.Stream::hubStreamAnswerFinish,
+      Router.Stream::hubStreamAnswerReferee,
+      Router.Stream::hubStreamAnswerRelease,
+      Router.Stream::hubStreamAnswerResume,
+      Router.Stream::hubStreamAnswerWait,
+      finishNeverFailsBreaks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

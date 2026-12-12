@@ -1,0 +1,80 @@
+\begin{lexlean}{Router.Round}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Router.Stream}
+\importmodule{Router.TokenRecord}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: leftOf,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (if (0 <? count) then (Router.Stream::hubStreamOthersLeft) else (Router.Stream::hubStreamOthersNone)),
+  executable: true
+}
+
+definition{
+  name: effectOf,
+  parameters: [event : Nat, answer : Nat],
+  result: Nat,
+  body: (if ((answer =? (Router.Stream::hubStreamAnswerFinish)) || (answer =? (Router.Stream::hubStreamAnswerFail))) then 6 else (if (event =? (Router.Stream::hubStreamEventGone)) then (if (answer =? (Router.Stream::hubStreamAnswerResume)) then 1 else 0) else (if (event =? (Router.Stream::hubStreamEventDiffer)) then (if (answer =? (Router.Stream::hubStreamAnswerReferee)) then 3 else (if (answer =? (Router.Stream::hubStreamAnswerResume)) then 2 else 0)) else (if (event =? (Router.Stream::hubStreamEventLink)) then (if (answer =? (Router.Stream::hubStreamAnswerRelease)) then 4 else 5) else 0)))),
+  executable: true
+}
+
+definition{
+  name: answered,
+  parameters: [event : Nat, answer : Nat],
+  result: Bytes,
+  body: (Foundation.Bytes::appendBytes (Foundation.Bytes::appendBytes (Router.TokenRecord::byteOf event) (Router.TokenRecord::byteOf answer)) (Router.TokenRecord::byteOf (effectOf event answer))),
+  executable: true
+}
+
+definition{
+  name: ask,
+  parameters: [event : Nat, verdict : Nat, others : Nat, able : Nat],
+  result: Bytes,
+  body: (answered event (Router.Stream::hubStreamJudge (record Router.Stream::HubStreamRequest {event := event, verdict := verdict, others := others, referee := able}))),
+  executable: true
+}
+
+definition{
+  name: beforeLinks,
+  parameters: [heard : Nat, same : Nat, ended : Nat, open : Nat, unused : Nat, able : Nat],
+  result: Bytes,
+  body: (if ((open <? 2) && (0 <? unused)) then (ask (Router.Stream::hubStreamEventGone) (Router.Stream::hubStreamVerdictRelease) (leftOf unused) able) else (if (open =? 0) then (ask (Router.Stream::hubStreamEventGone) (Router.Stream::hubStreamVerdictRelease) (leftOf unused) able) else (if (heard =? 0) then (if (ended =? 1) then (ask (Router.Stream::hubStreamEventEnd) (Router.Stream::hubStreamVerdictRelease) (leftOf (open + unused)) able) else 0xffff00) else (if ((heard =? 2) && (same =? 0)) then (ask (Router.Stream::hubStreamEventDiffer) (Router.Stream::hubStreamVerdictRelease) (leftOf unused) able) else 0xffff00)))),
+  executable: true
+}
+
+definition{
+  name: plan,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) =? 6) then (beforeLinks (Router.TokenRecord::natAt input 0) (Router.TokenRecord::natAt input 1) (Router.TokenRecord::natAt input 2) (Router.TokenRecord::natAt input 3) (Router.TokenRecord::natAt input 4) (Router.TokenRecord::natAt input 5)) else 0x00),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: link,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) =? 4) then (ask (Router.Stream::hubStreamEventLink) (Router.TokenRecord::natAt input 0) (leftOf ((Router.TokenRecord::natAt input 1) + (Router.TokenRecord::natAt input 2))) (Router.TokenRecord::natAt input 3)) else 0x00),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: close,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (if ((Foundation.Bytes::byteLength input) =? 2) then (if (((Router.TokenRecord::natAt input 0) =? 0) && ((Router.TokenRecord::natAt input 1) <? 2)) then 0x01 else 0x00) else 0xff),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,1168 @@
+\begin{lexlean}{Router.KeyRuleProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Router.KeyRule}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubKeyBreaksInv001,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyAbsent))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerFree)))
+}
+
+theorem{
+  name: hubKeyInv001Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv002,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyAbsent))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerOwn)))
+}
+
+theorem{
+  name: hubKeyInv002Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv003,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyAbsent))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv003Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv004,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyMalformed))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv004Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv005,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyUnknown))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerFree)))
+}
+
+theorem{
+  name: hubKeyInv005Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv006,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyUnknown))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerOwn)))
+}
+
+theorem{
+  name: hubKeyInv006Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv007,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyUnknown))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv007Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv008,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request state) =? (Router.KeyRule::hubKeyStateDisabled))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerOwn)))
+}
+
+theorem{
+  name: hubKeyInv008Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv009,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request state) =? (Router.KeyRule::hubKeyStateDisabled))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv009Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv010,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request state) =? (Router.KeyRule::hubKeyStateExpired))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv010Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv011,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request limit) =? (Router.KeyRule::hubKeyLimitReached))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv011Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv012,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request wallet) =? (Router.KeyRule::hubKeyWalletNone))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv012Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv013,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request wallet) =? (Router.KeyRule::hubKeyWalletEmpty))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv013Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv014,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request place) =? (Router.KeyRule::hubKeyPlaceDevice))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet)))
+}
+
+theorem{
+  name: hubKeyInv014Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv015,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request place) =? (Router.KeyRule::hubKeyPlaceDevice))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerOwn)))
+}
+
+theorem{
+  name: hubKeyInv015Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv015 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv015
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv016,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request own) =? (Router.KeyRule::hubKeyOwnNone))) && ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerOwn)))
+}
+
+theorem{
+  name: hubKeyInv016Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv016 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv016
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv017,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: (((((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyKnown))) && ((project request state) =? (Router.KeyRule::hubKeyStateActive))) && ((project request place) =? (Router.KeyRule::hubKeyPlaceDevice))) && (not ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerFree))))
+}
+
+theorem{
+  name: hubKeyInv017Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv017 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv017
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv018,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: ((((((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyKnown))) && ((project request state) =? (Router.KeyRule::hubKeyStateActive))) && ((project request place) =? (Router.KeyRule::hubKeyPlaceProvider))) && ((project request own) =? (Router.KeyRule::hubKeyOwnHeld))) && (not ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerOwn))))
+}
+
+theorem{
+  name: hubKeyInv018Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv018 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv018
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv019,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: ((((((((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyKnown))) && ((project request state) =? (Router.KeyRule::hubKeyStateActive))) && ((project request place) =? (Router.KeyRule::hubKeyPlaceProvider))) && ((project request own) =? (Router.KeyRule::hubKeyOwnNone))) && ((project request limit) =? (Router.KeyRule::hubKeyLimitUnder))) && ((project request wallet) =? (Router.KeyRule::hubKeyWalletFunded))) && (not ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet))))
+}
+
+theorem{
+  name: hubKeyInv019Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv019 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv019
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubKeyBreaksInv020,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  result: Bool,
+  body: ((((((((((((((project request key) <? 4) && ((project request state) <? 3)) && ((project request place) <? 2)) && ((project request own) <? 2)) && ((project request limit) <? 3)) && ((project request wallet) <? 3)) && ((project request key) =? (Router.KeyRule::hubKeyKeyKnown))) && ((project request state) =? (Router.KeyRule::hubKeyStateActive))) && ((project request place) =? (Router.KeyRule::hubKeyPlaceProvider))) && ((project request own) =? (Router.KeyRule::hubKeyOwnNone))) && ((project request limit) =? (Router.KeyRule::hubKeyLimitNone))) && ((project request wallet) =? (Router.KeyRule::hubKeyWalletFunded))) && (not ((Router.KeyRule::hubKeyJudge request) =? (Router.KeyRule::hubKeyAnswerWallet))))
+}
+
+theorem{
+  name: hubKeyInv020Holds,
+  parameters: [request : Router.KeyRule::HubKeyRequest],
+  statement: ((hubKeyBreaksInv020 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Router.KeyRule::hubKeyAnswerDisabled,
+      Router.KeyRule::hubKeyAnswerExpired,
+      Router.KeyRule::hubKeyAnswerFree,
+      Router.KeyRule::hubKeyAnswerLimit,
+      Router.KeyRule::hubKeyAnswerMalformed,
+      Router.KeyRule::hubKeyAnswerMissing,
+      Router.KeyRule::hubKeyAnswerNofunds,
+      Router.KeyRule::hubKeyAnswerNopay,
+      Router.KeyRule::hubKeyAnswerOwn,
+      Router.KeyRule::hubKeyAnswerUnknown,
+      Router.KeyRule::hubKeyAnswerWallet,
+      Router.KeyRule::hubKeyJudge,
+      Router.KeyRule::hubKeyKeyAbsent,
+      Router.KeyRule::hubKeyKeyKnown,
+      Router.KeyRule::hubKeyKeyMalformed,
+      Router.KeyRule::hubKeyKeyUnknown,
+      Router.KeyRule::hubKeyLimitNone,
+      Router.KeyRule::hubKeyLimitReached,
+      Router.KeyRule::hubKeyLimitUnder,
+      Router.KeyRule::hubKeyOwnHeld,
+      Router.KeyRule::hubKeyOwnNone,
+      Router.KeyRule::hubKeyPlaceDevice,
+      Router.KeyRule::hubKeyPlaceProvider,
+      Router.KeyRule::hubKeyRule1,
+      Router.KeyRule::hubKeyRule10,
+      Router.KeyRule::hubKeyRule2,
+      Router.KeyRule::hubKeyRule3,
+      Router.KeyRule::hubKeyRule4,
+      Router.KeyRule::hubKeyRule5,
+      Router.KeyRule::hubKeyRule6,
+      Router.KeyRule::hubKeyRule7,
+      Router.KeyRule::hubKeyRule8,
+      Router.KeyRule::hubKeyRule9,
+      Router.KeyRule::hubKeyStateActive,
+      Router.KeyRule::hubKeyStateDisabled,
+      Router.KeyRule::hubKeyStateExpired,
+      Router.KeyRule::hubKeyWalletEmpty,
+      Router.KeyRule::hubKeyWalletFunded,
+      Router.KeyRule::hubKeyWalletNone,
+      hubKeyBreaksInv020
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
