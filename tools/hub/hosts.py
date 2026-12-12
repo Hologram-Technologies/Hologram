@@ -82,7 +82,8 @@ def main():
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
     for f in rows:
         if f not in counted: print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
-    caps = {c["id"] for c in tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("capability", [])}
+    declared = tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("capability", [])
+    caps = {c["id"] for c in declared}
     used = set()
     for f, r in rows.items():
         if is_test(f) or r.get("generated"): continue
@@ -91,7 +92,7 @@ def main():
         if not needs: print(f"NEEDS    {f}: name the LexLean capabilities that would let it be generated"); bad += 1
         for c in needs:
             if c not in caps: print(f"NEEDS    {f}: {c} is not a [[capability]] in the ledger"); bad += 1
-    for c in sorted(caps - used): print(f"UNUSED   capability {c}: no file needs it"); bad += 1
+    for c in sorted(caps - used - {d["id"] for d in declared if d.get("declared_for")}): print(f"UNUSED   capability {c}: no file needs it, and no session ledger is named in declared_for"); bad += 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
         base = subprocess.run(["git", "show", f"{ref}:hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True)

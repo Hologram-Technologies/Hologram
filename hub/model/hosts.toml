@@ -6,6 +6,7 @@
 # Rust is counted like any host file, and only I/O shells (sockets, TLS, files, clock) may stay hand-written.
 # Owner: all code is generated from LexLean, never hand-written. Each hand-written row names in needs the LexLean
 # capabilities that would let it be generated; [[capability]] is the closed list, and the requests to afflom.
+# declared_for names the session ledgers (in the shared notes) that use a capability no file here needs yet.
 
 [[capability]]
 id = "js-projection"
@@ -54,6 +55,46 @@ what = "A way to parse text formats (HTTP headers, JSON, TOML, source code) insi
 [[capability]]
 id = "examples-in-model"
 what = "Acceptance vectors written as LexLean expressions in the model (append, quotient, remainder and a byte table already suffice), so no tool restates a rule."
+
+[[capability]]
+id = "array-codegen"
+what = "Arrays in a model with array code generation in each projection."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "parallel-map"
+what = "A parallel map over arrays, projected to threads or lanes."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "simd"
+what = "SIMD operations in a model, projected to each target's vector instructions."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "wasm-exports"
+what = "A WebAssembly projection with named exports."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "nat-to-int"
+what = "A conversion from Nat to Int inside a model."
+declared_for = "ai-engine"
+
+[[capability]]
+id = "io-process"
+what = "An effect for running a process (the CPython reference)."
+declared_for = "uopython, anima"
+
+[[capability]]
+id = "io-env"
+what = "An effect for reading environment variables."
+declared_for = "uopython, anima"
+
+[[capability]]
+id = "io-log"
+what = "An effect for writing logs."
+declared_for = "uopython, anima"
 
 [[host]]
 file = "hub/tools/vectors.py"
@@ -406,8 +447,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 35
-lines = 109
+branches = 36
+lines = 110
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
