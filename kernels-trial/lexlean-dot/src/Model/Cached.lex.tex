@@ -8,36 +8,80 @@
 \title{addition}
 \begin{semanticmodule}
 definition{
-  name: keysOf,
-  parameters: [cache : (List (List (List Int)))],
-  result: (List (List Int)),
-  body: (match cache
-    | List.nil => (nil (List Int))
-    | List.cons k rest => k),
-  executable: true
-}
-
-definition{
-  name: valuesOf,
-  parameters: [cache : (List (List (List Int)))],
-  result: (List (List Int)),
-  body: (match cache
-    | List.nil => (nil (List Int))
-    | List.cons k rest => (match rest
-      | List.nil => (nil (List Int))
-      | List.cons v more => v)),
-  executable: true
-}
-
-definition{
-  name: restOf,
-  parameters: [cache : (List (List (List Int)))],
+  name: takeC,
+  parameters: [count : Nat, cache : (List (List (List Int)))],
   result: (List (List (List Int))),
-  body: (match cache
-    | List.nil => (nil (List (List Int)))
-    | List.cons k rest => (match rest
+  body: (match count
+    | Nat.zero => (nil (List (List Int)))
+    | Nat.succ k => (match cache
       | List.nil => (nil (List (List Int)))
-      | List.cons v more => more)),
+      | List.cons x rest => (cons x (takeC k rest)))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: dropC,
+  parameters: [count : Nat, cache : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (match count
+    | Nat.zero => cache
+    | Nat.succ k => (match cache
+      | List.nil => (nil (List (List Int)))
+      | List.cons x rest => (dropC k rest))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: firstOf,
+  parameters: [heads : (List (List (List Int)))],
+  result: (List (List Int)),
+  body: (match heads
+    | List.nil => (nil (List Int))
+    | List.cons h rest => h),
+  executable: true
+}
+
+definition{
+  name: tailOf,
+  parameters: [heads : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (match heads
+    | List.nil => (nil (List (List Int)))
+    | List.cons h rest => rest),
+  executable: true
+}
+
+definition{
+  name: nthC,
+  parameters: [heads : (List (List (List Int))), i : Nat],
+  result: (List (List Int)),
+  body: (match heads
+    | List.nil => (nil (List Int))
+    | List.cons h rest => (match i
+      | Nat.zero => h
+      | Nat.succ j => (nthC rest j))),
+  recursive_argument: heads,
+  executable: true
+}
+
+definition{
+  name: pushHeads,
+  parameters: [v : (List Int), heads : (List (List (List Int))), left : Nat, headDim : Nat],
+  result: (List (List (List Int))),
+  body: (match left
+    | Nat.zero => (nil (List (List Int)))
+    | Nat.succ r => (cons (cons (Model.Forward::take headDim v) (firstOf heads)) (pushHeads (Model.Forward::drop headDim v) (tailOf heads) r headDim))),
+  recursive_argument: left,
+  executable: true
+}
+
+definition{
+  name: revOnto,
+  parameters: [items : (List (List (List Int))), onto : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (prim list_fold (fun [] (acc : (List (List (List Int)))) (e : (List (List Int))) => (cons e acc)) onto items : (List (List (List Int)))),
   executable: true
 }
 
@@ -51,11 +95,11 @@ definition{
 
 definition{
   name: headsOne,
-  parameters: [q : (List Int), keys : (List (List Int)), values : (List (List Int)), left : Nat, group : Nat, headDim : Nat, scale : Int],
+  parameters: [q : (List Int), keys : (List (List (List Int))), values : (List (List (List Int))), left : Nat, group : Nat, headDim : Nat, scale : Int],
   result: (List Int),
   body: (match left
     | Nat.zero => (nil Int)
-    | Nat.succ h => (Kernel.Rope::joined (headsOne q keys values h group headDim scale) (Kernel.Attention::attend (Model.Forward::take headDim (Model.Forward::drop (prim multiply h headDim : Nat) q)) (Model.Forward::mapSlice keys (prim multiply (prim quotient h group 0 : Nat) headDim : Nat) headDim) (Model.Forward::mapSlice values (prim multiply (prim quotient h group 0 : Nat) headDim : Nat) headDim) scale))),
+    | Nat.succ h => (Kernel.Rope::joined (headsOne q keys values h group headDim scale) (Kernel.Attention::attend (Model.Forward::take headDim (Model.Forward::drop (prim multiply h headDim : Nat) q)) (nthC keys (prim quotient h group 0 : Nat)) (nthC values (prim quotient h group 0 : Nat)) scale))),
   recursive_argument: left,
   axioms: [propext],
   executable: true
@@ -63,7 +107,7 @@ definition{
 
 definition{
   name: afterAttention,
-  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, x : (List Int), q : (List Int), keys : (List (List Int)), values : (List (List Int))],
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, x : (List Int), q : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
   result: (List Int),
   body: (Kernel.Attention::addVectors x (Model.Forward::rowsAt w (prim multiply (Model.Forward::nth dims 1) (Model.Forward::nth dims 3) : Nat) (headsOne q keys values (Model.Forward::nth dims 1) (prim quotient (Model.Forward::nth dims 1) (Model.Forward::nth dims 2) 0 : Nat) (Model.Forward::nth dims 3) scale) (Model.Forward::nth layer 4) (Model.Forward::nth dims 0))),
   axioms: [Quot.sound, propext],
@@ -108,16 +152,16 @@ definition{
 
 definition{
   name: kept,
-  parameters: [hidden : (List Int), keys : (List (List Int)), values : (List (List Int))],
-  result: ((List Int) * ((List (List Int)) * (List (List Int)))),
+  parameters: [hidden : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
   body: (hidden, (keys, values)),
   executable: true
 }
 
 definition{
   name: layerKept,
-  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, eps : Int, x : (List Int), q : (List Int), keys : (List (List Int)), values : (List (List Int))],
-  result: ((List Int) * ((List (List Int)) * (List (List Int)))),
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, eps : Int, x : (List Int), q : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
   body: (kept (afterMlp w layer dims eps (afterAttention w layer dims scale x q keys values)) keys values),
   axioms: [Quot.sound, propext],
   executable: true
@@ -125,17 +169,17 @@ definition{
 
 definition{
   name: layerNormed,
-  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), h : (List Int), keys : (List (List Int)), values : (List (List Int))],
-  result: ((List Int) * ((List (List Int)) * (List (List Int)))),
-  body: (layerKept w layer dims scale eps x (queryOf w layer dims scale spread eps position h) (cons (keyOf w layer dims scale spread eps position h) keys) (cons (valueOf w layer dims h) values)),
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), h : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (layerKept w layer dims scale eps x (queryOf w layer dims scale spread eps position h) (pushHeads (keyOf w layer dims scale spread eps position h) keys (Model.Forward::nth dims 2) (Model.Forward::nth dims 3)) (pushHeads (valueOf w layer dims h) values (Model.Forward::nth dims 2) (Model.Forward::nth dims 3))),
   axioms: [Quot.sound, propext],
   executable: true
 }
 
 definition{
   name: layerOne,
-  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), keys : (List (List Int)), values : (List (List Int))],
-  result: ((List Int) * ((List (List Int)) * (List (List Int)))),
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
   body: (layerNormed w layer dims scale spread eps position x (Model.Forward::normed x (Model.Forward::vectorAt w (Model.Forward::nth layer 0) (Model.Forward::nth dims 0)) eps) keys values),
   axioms: [Quot.sound, propext],
   executable: true
@@ -143,9 +187,9 @@ definition{
 
 definition{
   name: merged,
-  parameters: [state : ((List Int) * ((List (List (List Int))) * (List (List (List Int))))), r : ((List Int) * ((List (List Int)) * (List (List Int))))],
+  parameters: [state : ((List Int) * ((List (List (List Int))) * (List (List (List Int))))), r : ((List Int) * ((List (List (List Int))) * (List (List (List Int))))), heads : Nat],
   result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
-  body: ((first r), ((restOf (first (second state))), (cons (second (second r)) (cons (first (second r)) (second (second state)))))),
+  body: ((first r), ((dropC (heads + heads) (first (second state))), (revOnto (second (second r)) (revOnto (first (second r)) (second (second state)))))),
   executable: true
 }
 
@@ -153,7 +197,7 @@ definition{
   name: stepState,
   parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, state : ((List Int) * ((List (List (List Int))) * (List (List (List Int)))))],
   result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
-  body: (merged state (layerOne w layer dims scale spread eps position (first state) (keysOf (first (second state))) (valuesOf (first (second state))))),
+  body: (merged state (layerOne w layer dims scale spread eps position (first state) (takeC (Model.Forward::nth dims 2) (first (second state))) (takeC (Model.Forward::nth dims 2) (dropC (Model.Forward::nth dims 2) (first (second state))))) (Model.Forward::nth dims 2)),
   axioms: [Quot.sound, propext],
   executable: true
 }

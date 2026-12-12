@@ -5,33 +5,49 @@
 \title{addition}
 \begin{semanticmodule}
 theorem{
-  name: the_first_layers_keys,
+  name: the_first_entries,
   parameters: [],
-  statement: ((Model.Cached::keysOf (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (1 : Int) (nil Int)) (nil (List Int)))),
+  statement: ((Model.Cached::takeC 2 (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
-  name: the_first_layers_values,
+  name: the_later_entries,
   parameters: [],
-  statement: ((Model.Cached::valuesOf (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (2 : Int) (nil Int)) (nil (List Int)))),
+  statement: ((Model.Cached::dropC 2 (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
-  name: the_later_layers,
+  name: an_entry_by_its_place,
   parameters: [],
-  statement: ((Model.Cached::restOf (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))),
+  statement: ((Model.Cached::nthC (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int))))))) 2) = (cons (cons (3 : Int) (nil Int)) (nil (List Int)))),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
-  name: an_empty_cache_has_no_keys,
+  name: an_empty_cache_has_no_entry,
   parameters: [],
-  statement: ((Model.Cached::keysOf (nil (List (List Int)))) = (nil (List Int))),
+  statement: ((Model.Cached::nthC (nil (List (List Int))) 0) = (nil (List Int))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_vector_goes_to_each_heads_list,
+  parameters: [],
+  statement: ((Model.Cached::pushHeads (cons (5 : Int) (cons (6 : Int) (cons (7 : Int) (cons (8 : Int) (nil Int))))) (cons (cons (cons (1 : Int) (cons (2 : Int) (nil Int))) (nil (List Int))) (cons (cons (cons (3 : Int) (cons (4 : Int) (nil Int))) (nil (List Int))) (nil (List (List Int))))) 2 2) = (cons (cons (cons (5 : Int) (cons (6 : Int) (nil Int))) (cons (cons (1 : Int) (cons (2 : Int) (nil Int))) (nil (List Int)))) (cons (cons (cons (7 : Int) (cons (8 : Int) (nil Int))) (cons (cons (3 : Int) (cons (4 : Int) (nil Int))) (nil (List Int)))) (nil (List (List Int)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_vector_starts_each_heads_list,
+  parameters: [],
+  statement: ((Model.Cached::pushHeads (cons (5 : Int) (cons (6 : Int) (cons (7 : Int) (cons (8 : Int) (nil Int))))) (nil (List (List Int))) 2 2) = (cons (cons (cons (5 : Int) (cons (6 : Int) (nil Int))) (nil (List Int))) (cons (cons (cons (7 : Int) (cons (8 : Int) (nil Int))) (nil (List Int))) (nil (List (List Int)))))),
   proof: reflexivity{},
   axioms: []
 }

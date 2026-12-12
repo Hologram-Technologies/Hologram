@@ -501,6 +501,7 @@ jobs:
           rustup toolchain install 1.97.1 --profile minimal > /dev/null 2>&1
           cargo +1.97.1 add hologram-compute --git https://github.com/Hologram-Technologies/hologram-compute --rev 56c1c2526ee9612bcd75e4d3f342dde370435c41 --no-default-features --features std,cpu 2>&1 | tail -2
           QWEN_COUNT=24 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 24 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
+          QWEN_COUNT=64 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 64 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
           cd "$RUNNER_TEMP/forward/uor_generate_fast"
           QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|forward|bridge time|panicked|overflow" | sed 's/^forward/patched forward, 24 tokens/' | head -6
           exit 0
