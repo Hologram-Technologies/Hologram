@@ -39,6 +39,18 @@ test('a valid authorization is dry-run, then sent from the seller wallet and con
   assert.equal(privy.sent.sponsor, undefined, 'the seller pays its own gas unless sponsorship is asked for');
 });
 
+test('a sponsored send answered with a Privy transaction id is followed to its hash, then to its receipt', async () => {
+  let looks = 0;
+  const fetch = async (url, init) => {
+    if (url.endsWith('/rpc')) return new Response(JSON.stringify({ method: 'eth_sendTransaction', data: { transaction_id: 'c58f' } }));
+    if (url.includes('/v1/transactions/c58f')) return new Response(JSON.stringify(++looks < 3 ? { status: 'pending' } : { status: 'confirmed', transaction_hash: '0x' + 'dd'.repeat(32) }));
+    return new Response(JSON.stringify({ result: { status: '0x1' } }));
+  };
+  const f = createSettler({ appId: 'a', appSecret: 's', wallet, asset, sponsor: true, fetch, clock: () => NOW * 1000, poll: 1 });
+  const s = await f('/settle', { paymentPayload: payload(), paymentRequirements: requirements });
+  assert.equal(s.success, true); assert.equal(s.transaction, '0x' + 'dd'.repeat(32)); assert.equal(looks, 3);
+});
+
 test('with sponsorship, Privy is asked to pay the gas', async () => {
   const calls = [];
   const fetch = async (url, { body }) => { calls.push({ url, sent: JSON.parse(body) }); return new Response(JSON.stringify(url.includes('privy') ? { data: { hash: '0x' + 'cc'.repeat(32) } } : { result: { status: '0x1' } })); };

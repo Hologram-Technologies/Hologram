@@ -59,8 +59,18 @@ export function createSettler({ appId, appSecret, wallet, asset, sponsor = false
       headers: { authorization: auth, 'privy-app-id': appId, 'content-type': 'application/json' },
       body: JSON.stringify({ method: 'eth_sendTransaction', caip2, ...(sponsor ? { sponsor: true } : {}), params: { transaction: { to: asset, data: transferCall(paymentPayload.payload) } } }) });
     const sent = await r.json().catch(() => ({}));
-    const hash = sent?.data?.hash;
-    if (r.status !== 200 || !hash) return { success: false, errorReason: `privy: ${sent?.error ?? r.status}`, transaction: '', network: caip2, payer };
+    let hash = sent?.data?.hash;
+    // A sponsored send goes through an ERC-4337 bundler: Privy answers with its own transaction id, and the chain's
+    // hash appears once the bundle lands (seen live on 2026-12-12).
+    const id = sent?.data?.transaction_id;
+    if (r.status !== 200 || (!hash && !id)) return { success: false, errorReason: `privy: ${sent?.error ?? r.status}`, transaction: '', network: caip2, payer };
+    for (let i = 0; !hash && i < 40; i++) {
+      const t = await (await send(`https://api.privy.io/v1/transactions/${id}`, { method: 'GET', headers: { authorization: auth, 'privy-app-id': appId } })).json().catch(() => ({}));
+      if (t.transaction_hash) hash = t.transaction_hash;
+      else if (['failed', 'execution_reverted', 'provider_error'].includes(t.status)) return { success: false, errorReason: `privy: ${t.status}`, transaction: '', network: caip2, payer };
+      else await new Promise(res => setTimeout(res, poll));
+    }
+    if (!hash) return { success: false, errorReason: 'no transaction hash within a minute', transaction: '', network: caip2, payer };
     for (let i = 0; i < 40; i++) {
       const receipt = (await node('eth_getTransactionReceipt', [hash])).result;
       if (receipt) return receipt.status === '0x1' ? { success: true, transaction: hash, network: caip2, payer } : { success: false, errorReason: 'reverted on chain', transaction: hash, network: caip2, payer };
