@@ -3,7 +3,8 @@
 Hosts may only move bytes and carry out what the model returns; every place host code branches is a decision not yet
 in LexLean. This counts those places in every host file in scope and holds them to hub/model/hosts.toml:
   - every host file in scope has a row, and every row names a file that exists (nothing skipped, nothing stale);
-  - each row's `branches` is exactly what this counts now (the ledger is true);
+  - each row's `branches` and `lines` are exactly what this counts now (the ledger is true);
+  - each hand-written row names in `needs` the LexLean capabilities that would let it be generated, from [[capability]];
   - with --base REF, no total rises above the ledger at REF (the share only falls); the gate's own file is outside the total.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
@@ -81,6 +82,16 @@ def main():
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
     for f in rows:
         if f not in counted: print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
+    caps = {c["id"] for c in tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("capability", [])}
+    used = set()
+    for f, r in rows.items():
+        if is_test(f) or r.get("generated"): continue
+        needs = r.get("needs") or []
+        used |= set(needs)
+        if not needs: print(f"NEEDS    {f}: name the LexLean capabilities that would let it be generated"); bad += 1
+        for c in needs:
+            if c not in caps: print(f"NEEDS    {f}: {c} is not a [[capability]] in the ledger"); bad += 1
+    for c in sorted(caps - used): print(f"UNUSED   capability {c}: no file needs it"); bad += 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
         base = subprocess.run(["git", "show", f"{ref}:hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True)
