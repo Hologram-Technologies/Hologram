@@ -1,0 +1,998 @@
+\begin{lexlean}{Words}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Figures}
+\importmodule{Text}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: say_holohub, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub" : Bytes)}
+
+definition{name: say_search, parameters: [], result: Bytes, body: (prim utf8_encode "Search" : Bytes)}
+
+definition{name: say_sections, parameters: [], result: Bytes, body: (prim utf8_encode "Sections" : Bytes)}
+
+definition{name: say_models, parameters: [], result: Bytes, body: (prim utf8_encode "Models" : Bytes)}
+
+definition{name: say_compute, parameters: [], result: Bytes, body: (prim utf8_encode "Compute" : Bytes)}
+
+definition{name: say_storage, parameters: [], result: Bytes, body: (prim utf8_encode "Storage" : Bytes)}
+
+definition{name: say_docs, parameters: [], result: Bytes, body: (prim utf8_encode "Docs" : Bytes)}
+
+definition{name: say_dashboard, parameters: [], result: Bytes, body: (prim utf8_encode "Dashboard" : Bytes)}
+
+definition{name: say_your_account, parameters: [], result: Bytes, body: (prim utf8_encode "Your account" : Bytes)}
+
+definition{name: say_usage, parameters: [], result: Bytes, body: (prim utf8_encode "Usage" : Bytes)}
+
+definition{name: say_activity, parameters: [], result: Bytes, body: (prim utf8_encode "Activity" : Bytes)}
+
+definition{name: say_logs, parameters: [], result: Bytes, body: (prim utf8_encode "Logs" : Bytes)}
+
+definition{name: say_observability, parameters: [], result: Bytes, body: (prim utf8_encode "Observability" : Bytes)}
+
+definition{name: say_routing, parameters: [], result: Bytes, body: (prim utf8_encode "Routing" : Bytes)}
+
+definition{name: say_presets, parameters: [], result: Bytes, body: (prim utf8_encode "Presets" : Bytes)}
+
+definition{name: say_providers, parameters: [], result: Bytes, body: (prim utf8_encode "Providers" : Bytes)}
+
+definition{name: say_machines, parameters: [], result: Bytes, body: (prim utf8_encode "Machines" : Bytes)}
+
+definition{name: say_buckets, parameters: [], result: Bytes, body: (prim utf8_encode "Buckets" : Bytes)}
+
+definition{name: say_billing, parameters: [], result: Bytes, body: (prim utf8_encode "Billing" : Bytes)}
+
+definition{name: say_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Wallet" : Bytes)}
+
+definition{name: say_spending_limits, parameters: [], result: Bytes, body: (prim utf8_encode "Spending limits" : Bytes)}
+
+definition{name: say_account, parameters: [], result: Bytes, body: (prim utf8_encode "Account" : Bytes)}
+
+definition{name: say_api_keys, parameters: [], result: Bytes, body: (prim utf8_encode "API keys" : Bytes)}
+
+definition{name: say_your_terms, parameters: [], result: Bytes, body: (prim utf8_encode "Your terms" : Bytes)}
+
+definition{name: say_settings, parameters: [], result: Bytes, body: (prim utf8_encode "Settings" : Bytes)}
+
+definition{name: say_times_are_in_utc, parameters: [], result: Bytes, body: (prim utf8_encode "Times are in UTC" : Bytes)}
+
+definition{name: say_period, parameters: [], result: Bytes, body: (prim utf8_encode "Period" : Bytes)}
+
+definition{name: say_utc, parameters: [], result: Bytes, body: (prim utf8_encode "UTC" : Bytes)}
+
+definition{name: say_activity_views, parameters: [], result: Bytes, body: (prim utf8_encode "Activity views" : Bytes)}
+
+definition{name: say_overview, parameters: [], result: Bytes, body: (prim utf8_encode "Overview" : Bytes)}
+
+definition{name: say_trends, parameters: [], result: Bytes, body: (prim utf8_encode "Trends" : Bytes)}
+
+definition{name: say_explore, parameters: [], result: Bytes, body: (prim utf8_encode "Explore" : Bytes)}
+
+definition{name: say_total_spend, parameters: [], result: Bytes, body: (prim utf8_encode "Total spend" : Bytes)}
+
+definition{name: say_requests, parameters: [], result: Bytes, body: (prim utf8_encode "Requests" : Bytes)}
+
+definition{name: say_tokens, parameters: [], result: Bytes, body: (prim utf8_encode "Tokens" : Bytes)}
+
+definition{name: say_cache_rate, parameters: [], result: Bytes, body: (prim utf8_encode "Cache rate" : Bytes)}
+
+definition{name: say_cost_per_1m_tokens, parameters: [], result: Bytes, body: (prim utf8_encode "Cost per 1M tokens" : Bytes)}
+
+definition{name: say_no_data_in_this_period, parameters: [], result: Bytes, body: (prim utf8_encode "No data in this period" : Bytes)}
+
+definition{name: say_explore_2, parameters: [], result: Bytes, body: (prim utf8_encode "Explore &rsaquo;" : Bytes)}
+
+definition{name: say_make_your_first_request, parameters: [], result: Bytes, body: (prim utf8_encode "Make your first request" : Bytes)}
+
+definition{name: say_pick_a_model_call_it_from, parameters: [], result: Bytes, body: (prim utf8_encode "Pick a model, call it from any app that works with OpenAI or OpenRouter, and your usage shows up here. Your device can answer for free; other providers use credits or your own key." : Bytes)}
+
+definition{name: say_get_a_key, parameters: [], result: Bytes, body: (prim utf8_encode "Get a key" : Bytes)}
+
+definition{name: say_add_funds, parameters: [], result: Bytes, body: (prim utf8_encode "Add funds" : Bytes)}
+
+definition{name: say_read_the_quickstart, parameters: [], result: Bytes, body: (prim utf8_encode "Read the quickstart" : Bytes)}
+
+definition{name: say_top_api_keys, parameters: [], result: Bytes, body: (prim utf8_encode "Top API keys" : Bytes)}
+
+definition{name: say_top_apps, parameters: [], result: Bytes, body: (prim utf8_encode "Top apps" : Bytes)}
+
+definition{name: say_top_models, parameters: [], result: Bytes, body: (prim utf8_encode "Top models" : Bytes)}
+
+definition{name: say_top_providers, parameters: [], result: Bytes, body: (prim utf8_encode "Top providers" : Bytes)}
+
+definition{name: say_in_this_period, parameters: [], result: Bytes, body: (prim utf8_encode "in this period" : Bytes)}
+
+definition{name: say_one_bar_per_hour, parameters: [], result: Bytes, body: (prim utf8_encode ", one bar per hour" : Bytes)}
+
+definition{name: say_one_bar_per_day, parameters: [], result: Bytes, body: (prim utf8_encode ", one bar per day" : Bytes)}
+
+definition{name: say_spend, parameters: [], result: Bytes, body: (prim utf8_encode "Spend" : Bytes)}
+
+definition{name: say_by_model, parameters: [], result: Bytes, body: (prim utf8_encode "By model" : Bytes)}
+
+definition{name: say_sorted_by_spend, parameters: [], result: Bytes, body: (prim utf8_encode "Sorted by spend" : Bytes)}
+
+definition{name: say_model, parameters: [], result: Bytes, body: (prim utf8_encode "Model" : Bytes)}
+
+definition{name: say_checked_replies, parameters: [], result: Bytes, body: (prim utf8_encode "Checked replies" : Bytes)}
+
+definition{name: say_cache_rate_is_the_share_of, parameters: [], result: Bytes, body: (prim utf8_encode "Cache rate is the share of prompt tokens served from cache instead of computed again. A checked reply is one your device ran again and got the same answer." : Bytes)}
+
+definition{name: say_no_limit_set, parameters: [], result: Bytes, body: (prim utf8_encode "No limit set" : Bytes)}
+
+definition{name: say_spend_against_your_limits, parameters: [], result: Bytes, body: (prim utf8_encode "Spend against your limits" : Bytes)}
+
+definition{name: say_today, parameters: [], result: Bytes, body: (prim utf8_encode "Today" : Bytes)}
+
+definition{name: say_largest_single_request, parameters: [], result: Bytes, body: (prim utf8_encode "Largest single request" : Bytes)}
+
+definition{name: say_a_request_over_a_limit_is, parameters: [], result: Bytes, body: (prim utf8_encode "A request over a limit is not paid for and not sent. Above your ask-first amount, you approve it with your passkey." : Bytes)}
+
+definition{name: say_your_usage_across_models_on_holohub, parameters: [], result: Bytes, body: (prim utf8_encode "Your usage across models on holohub" : Bytes)}
+
+definition{name: say_from_your_usage_records_every_figure, parameters: [], result: Bytes, body: (prim utf8_encode "From your usage records. Every figure is computed on this device." : Bytes)}
+
+definition{name: say_checked, parameters: [], result: Bytes, body: (prim utf8_encode "Checked" : Bytes)}
+
+definition{name: say_can_be_checked, parameters: [], result: Bytes, body: (prim utf8_encode "Can be checked" : Bytes)}
+
+definition{name: say_not_checked, parameters: [], result: Bytes, body: (prim utf8_encode "Not checked" : Bytes)}
+
+definition{name: say_free, parameters: [], result: Bytes, body: (prim utf8_encode "Free" : Bytes)}
+
+definition{name: say_own_key, parameters: [], result: Bytes, body: (prim utf8_encode "Own key" : Bytes)}
+
+definition{name: say_every_request_newest_first_with_what, parameters: [], result: Bytes, body: (prim utf8_encode "Every request, newest first, with what it cost and whether its reply was checked" : Bytes)}
+
+definition{name: say_no_requests_in_this_period, parameters: [], result: Bytes, body: (prim utf8_encode "No requests in this period" : Bytes)}
+
+definition{name: say_try_a_longer_period_or_make, parameters: [], result: Bytes, body: (prim utf8_encode "Try a longer period, or make a request from any app with your key." : Bytes)}
+
+definition{name: say_show_90_days, parameters: [], result: Bytes, body: (prim utf8_encode "Show 90 days" : Bytes)}
+
+definition{name: say_date, parameters: [], result: Bytes, body: (prim utf8_encode "Date" : Bytes)}
+
+definition{name: say_app, parameters: [], result: Bytes, body: (prim utf8_encode "App" : Bytes)}
+
+definition{name: say_tokens_in_out, parameters: [], result: Bytes, body: (prim utf8_encode "Tokens in &rarr; out" : Bytes)}
+
+definition{name: say_cost, parameters: [], result: Bytes, body: (prim utf8_encode "Cost" : Bytes)}
+
+definition{name: say_speed, parameters: [], result: Bytes, body: (prim utf8_encode "Speed" : Bytes)}
+
+definition{name: say_reply, parameters: [], result: Bytes, body: (prim utf8_encode "Reply" : Bytes)}
+
+definition{name: say_paid_with, parameters: [], result: Bytes, body: (prim utf8_encode "Paid with" : Bytes)}
+
+definition{name: say_from_your_usage_records_prompts_and, parameters: [], result: Bytes, body: (prim utf8_encode "From your usage records. Prompts and replies stay in your chats; only their size shows here." : Bytes)}
+
+definition{name: say_this_device, parameters: [], result: Bytes, body: (prim utf8_encode "This device" : Bytes)}
+
+definition{name: say_api_key, parameters: [], result: Bytes, body: (prim utf8_encode "API key" : Bytes)}
+
+definition{name: say_allowed_site, parameters: [], result: Bytes, body: (prim utf8_encode "Allowed site" : Bytes)}
+
+definition{name: say_your_guardrails, parameters: [], result: Bytes, body: (prim utf8_encode "Your guardrails" : Bytes)}
+
+definition{name: say_delete, parameters: [], result: Bytes, body: (prim utf8_encode "Delete" : Bytes)}
+
+definition{name: say_revoke, parameters: [], result: Bytes, body: (prim utf8_encode "Revoke" : Bytes)}
+
+definition{name: say_who_may_use_your_account_and, parameters: [], result: Bytes, body: (prim utf8_encode "Who may use your account, and what each has spent" : Bytes)}
+
+definition{name: say_new_key, parameters: [], result: Bytes, body: (prim utf8_encode "New key" : Bytes)}
+
+definition{name: say_your_new_key, parameters: [], result: Bytes, body: (prim utf8_encode "Your new key" : Bytes)}
+
+definition{name: say_copy_it_now_it_is_shown, parameters: [], result: Bytes, body: (prim utf8_encode "Copy it now. It is shown only this once." : Bytes)}
+
+definition{name: say_key_name, parameters: [], result: Bytes, body: (prim utf8_encode "Key name" : Bytes)}
+
+definition{name: say_name_like_my_app, parameters: [], result: Bytes, body: (prim utf8_encode "Name, like My app" : Bytes)}
+
+definition{name: say_spending_limit_in_dollars, parameters: [], result: Bytes, body: (prim utf8_encode "Spending limit in dollars" : Bytes)}
+
+definition{name: say_limit_in_optional, parameters: [], result: Bytes, body: (prim utf8_encode "Limit in $ (optional)" : Bytes)}
+
+definition{name: say_create_an_api_key, parameters: [], result: Bytes, body: (prim utf8_encode "Create an API key" : Bytes)}
+
+definition{name: say_create_key, parameters: [], result: Bytes, body: (prim utf8_encode "Create key" : Bytes)}
+
+definition{name: say_use_it_as_a_bearer_key, parameters: [], result: Bytes, body: (prim utf8_encode "Use it as a Bearer key with any OpenAI-compatible client. Creating one asks for your passkey." : Bytes)}
+
+definition{name: say_or_let_an_app_or_site, parameters: [], result: Bytes, body: (prim utf8_encode "Or let an app or site ask" : Bytes)}
+
+definition{name: say_open_the_app_or_site_and, parameters: [], result: Bytes, body: (prim utf8_encode "Open the app or site and choose holohub as its provider, or set its base address to this device&rsquo;s address." : Bytes)}
+
+definition{name: say_it_asks_this_device_for_access, parameters: [], result: Bytes, body: (prim utf8_encode "It asks this device for access. A window on this device shows its name and a six-digit code." : Bytes)}
+
+definition{name: say_check_the_code_and_allow_it, parameters: [], result: Bytes, body: (prim utf8_encode "Check the code and allow it. The key it receives works only for that app or site, and you can revoke it here at any time." : Bytes)}
+
+definition{name: say_keys_are_given_by_this_device, parameters: [], result: Bytes, body: (prim utf8_encode "Keys are given by this device, not by holohub.io, so nobody else can make one for your account." : Bytes)}
+
+definition{name: say_key, parameters: [], result: Bytes, body: (prim utf8_encode "Key" : Bytes)}
+
+definition{name: say_kind, parameters: [], result: Bytes, body: (prim utf8_encode "Kind" : Bytes)}
+
+definition{name: say_created, parameters: [], result: Bytes, body: (prim utf8_encode "Created" : Bytes)}
+
+definition{name: say_limit, parameters: [], result: Bytes, body: (prim utf8_encode "Limit" : Bytes)}
+
+definition{name: say_from_holohub_on_this_device_a, parameters: [], result: Bytes, body: (prim utf8_encode "From holohub on this device. A revoked key stops working at once." : Bytes)}
+
+definition{name: say_private, parameters: [], result: Bytes, body: (prim utf8_encode "Private" : Bytes)}
+
+definition{name: say_public, parameters: [], result: Bytes, body: (prim utf8_encode "Public" : Bytes)}
+
+definition{name: say_open, parameters: [], result: Bytes, body: (prim utf8_encode "Open" : Bytes)}
+
+definition{name: say_ready, parameters: [], result: Bytes, body: (prim utf8_encode "Ready" : Bytes)}
+
+definition{name: say_kept_on_this_device, parameters: [], result: Bytes, body: (prim utf8_encode "Kept on this device" : Bytes)}
+
+definition{name: say_remove, parameters: [], result: Bytes, body: (prim utf8_encode "Remove" : Bytes)}
+
+definition{name: say_only_on_your_devices, parameters: [], result: Bytes, body: (prim utf8_encode "Only on your devices" : Bytes)}
+
+definition{name: say_any_allowed_provider, parameters: [], result: Bytes, body: (prim utf8_encode "Any allowed provider" : Bytes)}
+
+definition{name: say_card_top_up, parameters: [], result: Bytes, body: (prim utf8_encode "Card top-up" : Bytes)}
+
+definition{name: say_crypto_top_up, parameters: [], result: Bytes, body: (prim utf8_encode "Crypto top-up" : Bytes)}
+
+definition{name: say_paid_from_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Paid from wallet" : Bytes)}
+
+definition{name: say_paid_by_card, parameters: [], result: Bytes, body: (prim utf8_encode "Paid by card" : Bytes)}
+
+definition{name: say_covered_by_sponsor, parameters: [], result: Bytes, body: (prim utf8_encode "Covered by sponsor" : Bytes)}
+
+definition{name: say_paid_from_deposit, parameters: [], result: Bytes, body: (prim utf8_encode "Paid from deposit" : Bytes)}
+
+definition{name: say_refund_of_unspent_deposit, parameters: [], result: Bytes, body: (prim utf8_encode "Refund of unspent deposit" : Bytes)}
+
+definition{name: say_platform_fee, parameters: [], result: Bytes, body: (prim utf8_encode "Platform fee" : Bytes)}
+
+definition{name: say_payment, parameters: [], result: Bytes, body: (prim utf8_encode "Payment" : Bytes)}
+
+definition{name: say_by_q, parameters: [], result: Bytes, body: (prim utf8_encode "by Q" : Bytes)}
+
+definition{name: say_set_by_provider, parameters: [], result: Bytes, body: (prim utf8_encode "Set by provider" : Bytes)}
+
+definition{name: say_provider, parameters: [], result: Bytes, body: (prim utf8_encode "Provider" : Bytes)}
+
+definition{name: say_copy_id, parameters: [], result: Bytes, body: (prim utf8_encode "Copy ID" : Bytes)}
+
+definition{name: say_running, parameters: [], result: Bytes, body: (prim utf8_encode "Running" : Bytes)}
+
+definition{name: say_main, parameters: [], result: Bytes, body: (prim utf8_encode "Main" : Bytes)}
+
+definition{name: say_worker, parameters: [], result: Bytes, body: (prim utf8_encode "Worker" : Bytes)}
+
+definition{name: say_download, parameters: [], result: Bytes, body: (prim utf8_encode "Download" : Bytes)}
+
+definition{name: say_value, parameters: [], result: Bytes, body: (prim utf8_encode "' value='" : Bytes)}
+
+definition{name: say_spending_limits_for_every_request_your, parameters: [], result: Bytes, body: (prim utf8_encode "Spending limits for every request your keys make" : Bytes)}
+
+definition{name: say_most_per_request, parameters: [], result: Bytes, body: (prim utf8_encode "Most per request" : Bytes)}
+
+definition{name: say_larger_requests_are_refused, parameters: [], result: Bytes, body: (prim utf8_encode "Larger requests are refused" : Bytes)}
+
+definition{name: say_most_per_day, parameters: [], result: Bytes, body: (prim utf8_encode "Most per day" : Bytes)}
+
+definition{name: say_resets_at_midnight_utc, parameters: [], result: Bytes, body: (prim utf8_encode "Resets at midnight UTC" : Bytes)}
+
+definition{name: say_ask_me_above, parameters: [], result: Bytes, body: (prim utf8_encode "Ask me above" : Bytes)}
+
+definition{name: say_you_approve_these_one_by_one, parameters: [], result: Bytes, body: (prim utf8_encode "You approve these one by one" : Bytes)}
+
+definition{name: say_change_limits, parameters: [], result: Bytes, body: (prim utf8_encode "Change limits" : Bytes)}
+
+definition{name: say_your_wallet_checks_every_payment_against, parameters: [], result: Bytes, body: (prim utf8_encode "Your wallet checks every payment against these. Raising one will ask for your passkey; until that is built, it applies at once." : Bytes)}
+
+definition{name: say_read_from_your_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Read from your wallet." : Bytes)}
+
+definition{name: say_use_your_own_accounts_with_other, parameters: [], result: Bytes, body: (prim utf8_encode "Use your own accounts with other providers. Requests go to them with your key, billed by them." : Bytes)}
+
+definition{name: say_status, parameters: [], result: Bytes, body: (prim utf8_encode "Status" : Bytes)}
+
+definition{name: say_no_providers_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No providers yet" : Bytes)}
+
+definition{name: say_add_a_key_you_already_have, parameters: [], result: Bytes, body: (prim utf8_encode "Add a key you already have with an OpenAI-compatible provider, and its models appear beside this device&rsquo;s." : Bytes)}
+
+definition{name: say_featherless, parameters: [], result: Bytes, body: (prim utf8_encode "Featherless" : Bytes)}
+
+definition{name: say_add_a_provider, parameters: [], result: Bytes, body: (prim utf8_encode "Add a provider" : Bytes)}
+
+definition{name: say_name, parameters: [], result: Bytes, body: (prim utf8_encode "Name" : Bytes)}
+
+definition{name: say_api_url, parameters: [], result: Bytes, body: (prim utf8_encode "API URL" : Bytes)}
+
+definition{name: say_add_key, parameters: [], result: Bytes, body: (prim utf8_encode "Add key" : Bytes)}
+
+definition{name: say_the_key_is_handed_to_the, parameters: [], result: Bytes, body: (prim utf8_encode "The key is handed to the program on this device and kept there. It is never sent to holohub.io and never shown again. Adding one asks for your passkey." : Bytes)}
+
+definition{name: say_from_holohub_on_this_device, parameters: [], result: Bytes, body: (prim utf8_encode "From holohub on this device." : Bytes)}
+
+definition{name: say_where_your_requests_go_in_order, parameters: [], result: Bytes, body: (prim utf8_encode "Where your requests go, in order, and what happens when one fails" : Bytes)}
+
+definition{name: say_order, parameters: [], result: Bytes, body: (prim utf8_encode "Order" : Bytes)}
+
+definition{name: say_free_private_and_every_reply_checked, parameters: [], result: Bytes, body: (prim utf8_encode "Free, private, and every reply checked" : Bytes)}
+
+definition{name: say_your_own_machines, parameters: [], result: Bytes, body: (prim utf8_encode "Your own machines" : Bytes)}
+
+definition{name: say_programs_you_run_such_as_a, parameters: [], result: Bytes, body: (prim utf8_encode "Programs you run, such as a local model server" : Bytes)}
+
+definition{name: say_providers_with_the_exact_model, parameters: [], result: Bytes, body: (prim utf8_encode "Providers with the exact model" : Bytes)}
+
+definition{name: say_same_weights_so_a_reply_can, parameters: [], result: Bytes, body: (prim utf8_encode "Same weights, so a reply can be checked" : Bytes)}
+
+definition{name: say_other_providers, parameters: [], result: Bytes, body: (prim utf8_encode "Other providers" : Bytes)}
+
+definition{name: say_with_credits_or_your_provider_key, parameters: [], result: Bytes, body: (prim utf8_encode "With credits or your provider key" : Bytes)}
+
+definition{name: say_the_first_one_that_has_the, parameters: [], result: Bytes, body: (prim utf8_encode "The first one that has the model and is allowed answers. If it fails, the next one is asked, and you are not charged for the failure. Private requests stop after step 2." : Bytes)}
+
+definition{name: say_defaults, parameters: [], result: Bytes, body: (prim utf8_encode "Defaults" : Bytes)}
+
+definition{name: say_default_model, parameters: [], result: Bytes, body: (prim utf8_encode "Default model" : Bytes)}
+
+definition{name: say_model_id_for_apps_that_name, parameters: [], result: Bytes, body: (prim utf8_encode "Model id, for apps that name none" : Bytes)}
+
+definition{name: say_private_by_default, parameters: [], result: Bytes, body: (prim utf8_encode "Private by default" : Bytes)}
+
+definition{name: say_every_request_stays_on_your_devices, parameters: [], result: Bytes, body: (prim utf8_encode "Every request stays on your devices unless the app asks otherwise." : Bytes)}
+
+definition{name: say_try_the_next_provider_when_one, parameters: [], result: Bytes, body: (prim utf8_encode "Try the next provider when one fails" : Bytes)}
+
+definition{name: say_turn_off_to_get_the_error, parameters: [], result: Bytes, body: (prim utf8_encode "Turn off to get the error instead." : Bytes)}
+
+definition{name: say_save_routing, parameters: [], result: Bytes, body: (prim utf8_encode "Save routing" : Bytes)}
+
+definition{name: say_the_order_is_the_same_for, parameters: [], result: Bytes, body: (prim utf8_encode "The order is the same for everyone." : Bytes)}
+
+definition{name: say_name_a_model_and_its_settings, parameters: [], result: Bytes, body: (prim utf8_encode "Name a model and its settings once, then use the name in any app" : Bytes)}
+
+definition{name: say_where, parameters: [], result: Bytes, body: (prim utf8_encode "Where" : Bytes)}
+
+definition{name: say_use_as_model, parameters: [], result: Bytes, body: (prim utf8_encode "Use as model" : Bytes)}
+
+definition{name: say_no_presets_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No presets yet" : Bytes)}
+
+definition{name: say_a_preset_is_a_short_name, parameters: [], result: Bytes, body: (prim utf8_encode "A preset is a short name for a model and where it may run. Apps use it in place of the model id." : Bytes)}
+
+definition{name: say_new_preset, parameters: [], result: Bytes, body: (prim utf8_encode "New preset" : Bytes)}
+
+definition{name: say_only_on_my_devices, parameters: [], result: Bytes, body: (prim utf8_encode "Only on my devices" : Bytes)}
+
+definition{name: say_create_preset, parameters: [], result: Bytes, body: (prim utf8_encode "Create preset" : Bytes)}
+
+definition{name: say_kept_on_this_device_2, parameters: [], result: Bytes, body: (prim utf8_encode "Kept on this device." : Bytes)}
+
+definition{name: say_your_balance_pays_providers_that_charge, parameters: [], result: Bytes, body: (prim utf8_encode "Your balance pays providers that charge. This device and your own machines are free." : Bytes)}
+
+definition{name: say_balance, parameters: [], result: Bytes, body: (prim utf8_encode "Balance" : Bytes)}
+
+definition{name: say_is_held_by_providers_youre_using, parameters: [], result: Bytes, body: (prim utf8_encode "is held by providers you&rsquo;re using; it comes back when you stop." : Bytes)}
+
+definition{name: say_held_in_your_own_wallet_which, parameters: [], result: Bytes, body: (prim utf8_encode "Held in your own wallet, which only this account&rsquo;s devices can spend from. holohub never holds your money." : Bytes)}
+
+definition{name: say_withdraw, parameters: [], result: Bytes, body: (prim utf8_encode "Withdraw" : Bytes)}
+
+definition{name: say_spent_in_the_last_30_days, parameters: [], result: Bytes, body: (prim utf8_encode "Spent in the last 30 days" : Bytes)}
+
+definition{name: say_see_activity, parameters: [], result: Bytes, body: (prim utf8_encode "See activity" : Bytes)}
+
+definition{name: say_set_limits, parameters: [], result: Bytes, body: (prim utf8_encode "Set limits" : Bytes)}
+
+definition{name: say_type, parameters: [], result: Bytes, body: (prim utf8_encode "Type" : Bytes)}
+
+definition{name: say_detail, parameters: [], result: Bytes, body: (prim utf8_encode "Detail" : Bytes)}
+
+definition{name: say_amount, parameters: [], result: Bytes, body: (prim utf8_encode "Amount" : Bytes)}
+
+definition{name: say_receipt, parameters: [], result: Bytes, body: (prim utf8_encode "Receipt" : Bytes)}
+
+definition{name: say_no_transactions_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No transactions yet" : Bytes)}
+
+definition{name: say_payments_appear_here_each_with_a, parameters: [], result: Bytes, body: (prim utf8_encode "Payments appear here, each with a receipt you can check." : Bytes)}
+
+definition{name: say_balance_and_receipts_read_from_your, parameters: [], result: Bytes, body: (prim utf8_encode "Balance and receipts read from your wallet." : Bytes)}
+
+definition{name: say_code_to_scan_on_your_other, parameters: [], result: Bytes, body: (prim utf8_encode "Code to scan on your other device" : Bytes)}
+
+definition{name: say_height_100, parameters: [], result: Bytes, body: (prim utf8_encode "' height='100" : Bytes)}
+
+definition{name: say_use_an_id_you_already_have, parameters: [], result: Bytes, body: (prim utf8_encode "Use an ID you already have" : Bytes)}
+
+definition{name: say_type_these_digits_on_your_other, parameters: [], result: Bytes, body: (prim utf8_encode "Type these digits on your other device." : Bytes)}
+
+definition{name: say_waiting_for_your_other_device, parameters: [], result: Bytes, body: (prim utf8_encode "Waiting for your other device&hellip;" : Bytes)}
+
+definition{name: say_on_a_device_that_has_your, parameters: [], result: Bytes, body: (prim utf8_encode "On a device that has your Prism ID, open Prism ID, choose" : Bytes)}
+
+definition{name: say_add_a_device, parameters: [], result: Bytes, body: (prim utf8_encode "Add a device" : Bytes)}
+
+definition{name: say_and_paste_its_link_here, parameters: [], result: Bytes, body: (prim utf8_encode "and paste its link here." : Bytes)}
+
+definition{name: say_link_from_your_other_device, parameters: [], result: Bytes, body: (prim utf8_encode "Link from your other device" : Bytes)}
+
+definition{name: say_your_name, parameters: [], result: Bytes, body: (prim utf8_encode "Your name" : Bytes)}
+
+definition{name: say_use_this_id, parameters: [], result: Bytes, body: (prim utf8_encode "Use this ID" : Bytes)}
+
+definition{name: say_back, parameters: [], result: Bytes, body: (prim utf8_encode "Back" : Bytes)}
+
+definition{name: say_ask_your_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "Ask your guardian" : Bytes)}
+
+definition{name: say_send_them_this_link_when_they, parameters: [], result: Bytes, body: (prim utf8_encode "Send them this link. When they open it, read them this code." : Bytes)}
+
+definition{name: say_link_for_your_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "Link for your guardian" : Bytes)}
+
+definition{name: say_recover_with_a_kit, parameters: [], result: Bytes, body: (prim utf8_encode "Recover with a kit" : Bytes)}
+
+definition{name: say_choose_the_recovery_kit_you_saved, parameters: [], result: Bytes, body: (prim utf8_encode "Choose the recovery kit you saved. Every other device is removed, and you get a new kit to save." : Bytes)}
+
+definition{name: say_choose_recovery_kit, parameters: [], result: Bytes, body: (prim utf8_encode "Choose recovery kit" : Bytes)}
+
+definition{name: say_recover, parameters: [], result: Bytes, body: (prim utf8_encode "Recover" : Bytes)}
+
+definition{name: say_use_a_supported_browser, parameters: [], result: Bytes, body: (prim utf8_encode "Use a supported browser" : Bytes)}
+
+definition{name: say_this_browser_cant_use_a_passkey, parameters: [], result: Bytes, body: (prim utf8_encode "This browser can&rsquo;t use a passkey here. Open holohub.io in Chrome, Edge, Safari or Firefox." : Bytes)}
+
+definition{name: say_welcome_back, parameters: [], result: Bytes, body: (prim utf8_encode "Welcome back" : Bytes)}
+
+definition{name: say_welcome_back_2, parameters: [], result: Bytes, body: (prim utf8_encode "Welcome back," : Bytes)}
+
+definition{name: say_unlock_with_your_fingerprint_face_or, parameters: [], result: Bytes, body: (prim utf8_encode "Unlock with your fingerprint, face or PIN." : Bytes)}
+
+definition{name: say_unlock, parameters: [], result: Bytes, body: (prim utf8_encode "Unlock" : Bytes)}
+
+definition{name: say_unlock_with_your_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Unlock with your wallet" : Bytes)}
+
+definition{name: say_your_holohub_dashboard, parameters: [], result: Bytes, body: (prim utf8_encode "Your holohub dashboard" : Bytes)}
+
+definition{name: say_usage_api_keys_wallet_and_files, parameters: [], result: Bytes, body: (prim utf8_encode "Usage, API keys, wallet and files in one place. Only you can open it." : Bytes)}
+
+definition{name: say_create_your_prism_id, parameters: [], result: Bytes, body: (prim utf8_encode "Create your Prism ID" : Bytes)}
+
+definition{name: say_continue_with_a_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Continue with a wallet" : Bytes)}
+
+definition{name: say_your_fingerprint_face_or_pin_is, parameters: [], result: Bytes, body: (prim utf8_encode "Your fingerprint, face or PIN is the key. No password, no email. A wallet such as Rainbow, MetaMask or Coinbase Wallet is linked to your ID, never used in its place." : Bytes)}
+
+definition{name: say_back_to_prism_id, parameters: [], result: Bytes, body: (prim utf8_encode "Back to Prism ID" : Bytes)}
+
+definition{name: say_copy_your_prism_id, parameters: [], result: Bytes, body: (prim utf8_encode "Copy your Prism ID" : Bytes)}
+
+definition{name: say_copy, parameters: [], result: Bytes, body: (prim utf8_encode "Copy" : Bytes)}
+
+definition{name: say_your_id_and_your_work_encrypted, parameters: [], result: Bytes, body: (prim utf8_encode "Your ID and your work, encrypted on your devices" : Bytes)}
+
+definition{name: say_save_your_recovery_kit, parameters: [], result: Bytes, body: (prim utf8_encode "Save your recovery kit" : Bytes)}
+
+definition{name: say_if_you_lose_every_device_it, parameters: [], result: Bytes, body: (prim utf8_encode "If you lose every device, it brings your ID back. Whoever holds it can take your ID, so keep it offline." : Bytes)}
+
+definition{name: say_save_recovery_kit, parameters: [], result: Bytes, body: (prim utf8_encode "Save recovery kit" : Bytes)}
+
+definition{name: say_you, parameters: [], result: Bytes, body: (prim utf8_encode "You" : Bytes)}
+
+definition{name: say_your_details, parameters: [], result: Bytes, body: (prim utf8_encode "Your details" : Bytes)}
+
+definition{name: say_name_birthday_address_private_until_you, parameters: [], result: Bytes, body: (prim utf8_encode "Name, birthday, address: private until you share them" : Bytes)}
+
+definition{name: say_devices, parameters: [], result: Bytes, body: (prim utf8_encode "Devices" : Bytes)}
+
+definition{name: say_your_devices, parameters: [], result: Bytes, body: (prim utf8_encode "Your devices" : Bytes)}
+
+definition{name: say_see_where_your_id_is, parameters: [], result: Bytes, body: (prim utf8_encode "See where your ID is" : Bytes)}
+
+definition{name: say_a_phone_a_computer_or_another, parameters: [], result: Bytes, body: (prim utf8_encode "A phone, a computer or another Prism app" : Bytes)}
+
+definition{name: say_bring_your_prism_id_here_from, parameters: [], result: Bytes, body: (prim utf8_encode "Bring your Prism ID here from another device" : Bytes)}
+
+definition{name: say_your_wallets, parameters: [], result: Bytes, body: (prim utf8_encode "Your wallets" : Bytes)}
+
+definition{name: say_wallets_linked_to_your_id_for, parameters: [], result: Bytes, body: (prim utf8_encode "Wallets linked to your ID, for signing in and adding funds" : Bytes)}
+
+definition{name: say_recovery, parameters: [], result: Bytes, body: (prim utf8_encode "Recovery" : Bytes)}
+
+definition{name: say_add_a_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "Add a guardian" : Bytes)}
+
+definition{name: say_someone_you_trust_who_helps_you, parameters: [], result: Bytes, body: (prim utf8_encode "Someone you trust, who helps you recover" : Bytes)}
+
+definition{name: say_lost_your_devices_start_here, parameters: [], result: Bytes, body: (prim utf8_encode "Lost your devices? Start here" : Bytes)}
+
+definition{name: say_be_someones_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "Be someone&rsquo;s guardian" : Bytes)}
+
+definition{name: say_keep_a_share_of_a_friends, parameters: [], result: Bytes, body: (prim utf8_encode "Keep a share of a friend&rsquo;s recovery" : Bytes)}
+
+definition{name: say_help_someone_recover, parameters: [], result: Bytes, body: (prim utf8_encode "Help someone recover" : Bytes)}
+
+definition{name: say_release_your_share_to_a_person, parameters: [], result: Bytes, body: (prim utf8_encode "Release your share to a person you know" : Bytes)}
+
+definition{name: say_device_added_it_unlocks_with_its, parameters: [], result: Bytes, body: (prim utf8_encode "Device added. It unlocks with its own fingerprint, face or PIN." : Bytes)}
+
+definition{name: say_link_for_your_other_device, parameters: [], result: Bytes, body: (prim utf8_encode "Link for your other device" : Bytes)}
+
+definition{name: say_on_a_phone_scan_this_code, parameters: [], result: Bytes, body: (prim utf8_encode "On a phone, scan this code. On a computer or in another Prism app, open Prism ID, choose" : Bytes)}
+
+definition{name: say_and_paste_the_link_it_works, parameters: [], result: Bytes, body: (prim utf8_encode "and paste the link. It works once, for five minutes." : Bytes)}
+
+definition{name: say_code_the_new_device_shows, parameters: [], result: Bytes, body: (prim utf8_encode "Code the new device shows" : Bytes)}
+
+definition{name: say_add_it, parameters: [], result: Bytes, body: (prim utf8_encode "Add it" : Bytes)}
+
+definition{name: say_done, parameters: [], result: Bytes, body: (prim utf8_encode "Done" : Bytes)}
+
+definition{name: say_cancel, parameters: [], result: Bytes, body: (prim utf8_encode "Cancel" : Bytes)}
+
+definition{name: say_this_kit_also_needs_your_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "This kit also needs your guardian. Send them this link; they open Prism ID, choose" : Bytes)}
+
+definition{name: say_and_paste_it_then_read_them, parameters: [], result: Bytes, body: (prim utf8_encode "and paste it. Then read them this code." : Bytes)}
+
+definition{name: say_choose_the_recovery_kit_you_saved_2, parameters: [], result: Bytes, body: (prim utf8_encode "Choose the recovery kit you saved. This browser becomes your Prism ID&rsquo;s device, every other device is removed, and you get a new kit to save." : Bytes)}
+
+definition{name: say_each_device_unlocks_with_its_own, parameters: [], result: Bytes, body: (prim utf8_encode "Each device unlocks with its own fingerprint, face or PIN." : Bytes)}
+
+definition{name: say_device, parameters: [], result: Bytes, body: (prim utf8_encode "Device" : Bytes)}
+
+definition{name: say_added, parameters: [], result: Bytes, body: (prim utf8_encode "Added" : Bytes)}
+
+definition{name: say_only_this_device, parameters: [], result: Bytes, body: (prim utf8_encode "Only this device" : Bytes)}
+
+definition{name: say_choose_add_a_device_to_open, parameters: [], result: Bytes, body: (prim utf8_encode "Choose Add a device to open your dashboard elsewhere." : Bytes)}
+
+definition{name: say_private_encrypted_on_your_devices_an, parameters: [], result: Bytes, body: (prim utf8_encode "Private, encrypted on your devices. An app sees one only if you share it." : Bytes)}
+
+definition{name: say_date_of_birth, parameters: [], result: Bytes, body: (prim utf8_encode "Date of birth" : Bytes)}
+
+definition{name: say_address, parameters: [], result: Bytes, body: (prim utf8_encode "Address" : Bytes)}
+
+definition{name: say_email, parameters: [], result: Bytes, body: (prim utf8_encode "Email" : Bytes)}
+
+definition{name: say_phone, parameters: [], result: Bytes, body: (prim utf8_encode "Phone" : Bytes)}
+
+definition{name: say_save, parameters: [], result: Bytes, body: (prim utf8_encode "Save" : Bytes)}
+
+definition{name: say_waiting_for_their_device_keep_this, parameters: [], result: Bytes, body: (prim utf8_encode "Waiting for their device&hellip; Keep this open." : Bytes)}
+
+definition{name: say_link_from_your_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "Link from your guardian" : Bytes)}
+
+definition{name: say_ask_someone_you_trust_to_open, parameters: [], result: Bytes, body: (prim utf8_encode "Ask someone you trust to open Prism ID in any Prism app, choose" : Bytes)}
+
+definition{name: say_and_send_you_the_link_it, parameters: [], result: Bytes, body: (prim utf8_encode ", and send you the link it shows. Paste it here. Your new kit then needs them too, so a lost or copied kit alone cannot bring your ID back." : Bytes)}
+
+definition{name: say_choose_your_recovery_kit, parameters: [], result: Bytes, body: (prim utf8_encode "Choose your recovery kit" : Bytes)}
+
+definition{name: say_add_guardian, parameters: [], result: Bytes, body: (prim utf8_encode "Add guardian" : Bytes)}
+
+definition{name: say_link_for_the_person, parameters: [], result: Bytes, body: (prim utf8_encode "Link for the person" : Bytes)}
+
+definition{name: say_send_this_link_to_the_person, parameters: [], result: Bytes, body: (prim utf8_encode "Send this link to the person. Keep this open until it says you are their guardian. If they ever lose every device, they will ask you to help." : Bytes)}
+
+definition{name: say_release_your_share_only_after_you, parameters: [], result: Bytes, body: (prim utf8_encode "Release your share only after you have talked to them, by voice or in person, and they read you this code." : Bytes)}
+
+definition{name: say_release_my_share, parameters: [], result: Bytes, body: (prim utf8_encode "Release my share" : Bytes)}
+
+definition{name: say_link_from_the_person, parameters: [], result: Bytes, body: (prim utf8_encode "Link from the person" : Bytes)}
+
+definition{name: say_paste_the_link_the_person_sent, parameters: [], result: Bytes, body: (prim utf8_encode "Paste the link the person sent you." : Bytes)}
+
+definition{name: say_find_their_request, parameters: [], result: Bytes, body: (prim utf8_encode "Find their request" : Bytes)}
+
+definition{name: say_linked, parameters: [], result: Bytes, body: (prim utf8_encode "Linked" : Bytes)}
+
+definition{name: say_unlink, parameters: [], result: Bytes, body: (prim utf8_encode "Unlink" : Bytes)}
+
+definition{name: say_a_linked_wallet_can_unlock_your, parameters: [], result: Bytes, body: (prim utf8_encode "A linked wallet can unlock your ID on this device, after your fingerprint, face or PIN. It never opens your Dashboard on its own, and linking moves no money." : Bytes)}
+
+definition{name: say_no_wallet_is_linked_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No wallet is linked yet." : Bytes)}
+
+definition{name: say_since, parameters: [], result: Bytes, body: (prim utf8_encode "Since" : Bytes)}
+
+definition{name: say_link_a_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Link a wallet" : Bytes)}
+
+definition{name: say_prism_id, parameters: [], result: Bytes, body: (prim utf8_encode "Prism ID" : Bytes)}
+
+definition{name: say_every_prism_app_knows_you_by, parameters: [], result: Bytes, body: (prim utf8_encode "Every Prism app knows you by this ID. There is no password to remember and no account to make." : Bytes)}
+
+definition{name: say_your_prism_id_your_devices_and, parameters: [], result: Bytes, body: (prim utf8_encode "Your Prism ID, your devices, and the services this dashboard reads" : Bytes)}
+
+definition{name: say_lock, parameters: [], result: Bytes, body: (prim utf8_encode "Lock" : Bytes)}
+
+definition{name: say_connected_services, parameters: [], result: Bytes, body: (prim utf8_encode "Connected services" : Bytes)}
+
+definition{name: say_models_and_api_keys, parameters: [], result: Bytes, body: (prim utf8_encode "Models and API keys" : Bytes)}
+
+definition{name: say_holohub_on_this_device, parameters: [], result: Bytes, body: (prim utf8_encode "holohub on this device" : Bytes)}
+
+definition{name: say_connected, parameters: [], result: Bytes, body: (prim utf8_encode "Connected" : Bytes)}
+
+definition{name: say_not_running, parameters: [], result: Bytes, body: (prim utf8_encode "Not running" : Bytes)}
+
+definition{name: say_your_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Your wallet" : Bytes)}
+
+definition{name: say_not_connected, parameters: [], result: Bytes, body: (prim utf8_encode "Not connected" : Bytes)}
+
+definition{name: say_files, parameters: [], result: Bytes, body: (prim utf8_encode "Files" : Bytes)}
+
+definition{name: say_your_buckets, parameters: [], result: Bytes, body: (prim utf8_encode "Your buckets" : Bytes)}
+
+definition{name: say_nothing_here_is_stored_by_holohub, parameters: [], result: Bytes, body: (prim utf8_encode "Nothing here is stored by holohub.io. The page reads each service directly from this device and checks what it reads." : Bytes)}
+
+definition{name: say_every_model_you_can_use_what, parameters: [], result: Bytes, body: (prim utf8_encode "Every model you can use, what it costs, and where it runs" : Bytes)}
+
+definition{name: say_search_models, parameters: [], result: Bytes, body: (prim utf8_encode "Search models" : Bytes)}
+
+definition{name: say_context, parameters: [], result: Bytes, body: (prim utf8_encode "Context" : Bytes)}
+
+definition{name: say_input_1m_tokens, parameters: [], result: Bytes, body: (prim utf8_encode "Input / 1M tokens" : Bytes)}
+
+definition{name: say_output_1m_tokens, parameters: [], result: Bytes, body: (prim utf8_encode "Output / 1M tokens" : Bytes)}
+
+definition{name: say_runs_on, parameters: [], result: Bytes, body: (prim utf8_encode "Runs on" : Bytes)}
+
+definition{name: say_no_models_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No models yet" : Bytes)}
+
+definition{name: say_start_holohub_on_this_device_or, parameters: [], result: Bytes, body: (prim utf8_encode "Start holohub on this device, or add a provider, and its models appear here." : Bytes)}
+
+definition{name: say_no_models_match, parameters: [], result: Bytes, body: (prim utf8_encode "No models match" : Bytes)}
+
+definition{name: say_try_a_shorter_name_or_clear, parameters: [], result: Bytes, body: (prim utf8_encode "Try a shorter name, or clear the search." : Bytes)}
+
+definition{name: say_clear_search, parameters: [], result: Bytes, body: (prim utf8_encode "Clear search" : Bytes)}
+
+definition{name: say_from_holohub_on_this_device_prices, parameters: [], result: Bytes, body: (prim utf8_encode "From holohub on this device. Prices are per million tokens." : Bytes)}
+
+definition{name: say_machines_on_your_devices_and_a, parameters: [], result: Bytes, body: (prim utf8_encode "Machines on your devices, and a cluster to run your apps" : Bytes)}
+
+definition{name: say_machines_run_in_the_hologram_app, parameters: [], result: Bytes, body: (prim utf8_encode "Machines run in the Hologram app" : Bytes)}
+
+definition{name: say_a_machine_starts_on_this_devices, parameters: [], result: Bytes, body: (prim utf8_encode "A machine starts on this device&rsquo;s own processor, which a browser tab cannot reach. Open this Dashboard in the Hologram app to start and manage them." : Bytes)}
+
+definition{name: say_get_hologram, parameters: [], result: Bytes, body: (prim utf8_encode "Get Hologram" : Bytes)}
+
+definition{name: say_machine, parameters: [], result: Bytes, body: (prim utf8_encode "Machine" : Bytes)}
+
+definition{name: say_state, parameters: [], result: Bytes, body: (prim utf8_encode "State" : Bytes)}
+
+definition{name: say_no_machines_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No machines yet" : Bytes)}
+
+definition{name: say_start_a_cluster_below_or_open, parameters: [], result: Bytes, body: (prim utf8_encode "Start a cluster below, or open Linux in Hologram." : Bytes)}
+
+definition{name: say_start_a_cluster, parameters: [], result: Bytes, body: (prim utf8_encode "Start a cluster" : Bytes)}
+
+definition{name: say_run_apps_across_your_own_machines, parameters: [], result: Bytes, body: (prim utf8_encode "Run apps across your own machines. Each one starts from the same clean image. Starting asks for your passkey." : Bytes)}
+
+definition{name: say_start_cluster, parameters: [], result: Bytes, body: (prim utf8_encode "Start cluster" : Bytes)}
+
+definition{name: say_cluster, parameters: [], result: Bytes, body: (prim utf8_encode "Cluster" : Bytes)}
+
+definition{name: say_add_a_machine, parameters: [], result: Bytes, body: (prim utf8_encode "Add a machine" : Bytes)}
+
+definition{name: say_role, parameters: [], result: Bytes, body: (prim utf8_encode "Role" : Bytes)}
+
+definition{name: say_seat, parameters: [], result: Bytes, body: (prim utf8_encode "Seat" : Bytes)}
+
+definition{name: say_holohub_answers_models_here_for_free, parameters: [], result: Bytes, body: (prim utf8_encode "holohub answers models here for free." : Bytes)}
+
+definition{name: say_see_its_models, parameters: [], result: Bytes, body: (prim utf8_encode "See its models" : Bytes)}
+
+definition{name: say_start_holohub_on_this_device_to, parameters: [], result: Bytes, body: (prim utf8_encode "Start holohub on this device to answer models here for free." : Bytes)}
+
+definition{name: say_your_buckets_chats_datasets_and_anything, parameters: [], result: Bytes, body: (prim utf8_encode "Your buckets: chats, datasets and anything your apps keep" : Bytes)}
+
+definition{name: say_browse_on_holohub_io, parameters: [], result: Bytes, body: (prim utf8_encode "Browse on holohub.io" : Bytes)}
+
+definition{name: say_bucket, parameters: [], result: Bytes, body: (prim utf8_encode "Bucket" : Bytes)}
+
+definition{name: say_visibility, parameters: [], result: Bytes, body: (prim utf8_encode "Visibility" : Bytes)}
+
+definition{name: say_size, parameters: [], result: Bytes, body: (prim utf8_encode "Size" : Bytes)}
+
+definition{name: say_updated, parameters: [], result: Bytes, body: (prim utf8_encode "Updated" : Bytes)}
+
+definition{name: say_kept_on, parameters: [], result: Bytes, body: (prim utf8_encode "Kept on" : Bytes)}
+
+definition{name: say_no_buckets_yet, parameters: [], result: Bytes, body: (prim utf8_encode "No buckets yet" : Bytes)}
+
+definition{name: say_your_chats_are_kept_in_a, parameters: [], result: Bytes, body: (prim utf8_encode "Your chats are kept in a private bucket the first time you chat." : Bytes)}
+
+definition{name: say_files_in_this_bucket, parameters: [], result: Bytes, body: (prim utf8_encode "Files in this bucket" : Bytes)}
+
+definition{name: say_all_buckets, parameters: [], result: Bytes, body: (prim utf8_encode "All buckets" : Bytes)}
+
+definition{name: say_file, parameters: [], result: Bytes, body: (prim utf8_encode "File" : Bytes)}
+
+definition{name: say_this_bucket_is_empty, parameters: [], result: Bytes, body: (prim utf8_encode "This bucket is empty" : Bytes)}
+
+definition{name: say_delete_all_chats, parameters: [], result: Bytes, body: (prim utf8_encode "Delete all chats" : Bytes)}
+
+definition{name: say_removes_every_chat_kept_on_this, parameters: [], result: Bytes, body: (prim utf8_encode "Removes every chat kept on this device. This cannot be undone. It asks for your passkey." : Bytes)}
+
+definition{name: say_what_apps_may_do_with_your, parameters: [], result: Bytes, body: (prim utf8_encode "What apps may do with your data, and who agreed" : Bytes)}
+
+definition{name: say_loading_your_terms, parameters: [], result: Bytes, body: (prim utf8_encode "Loading your terms&hellip;" : Bytes)}
+
+definition{name: say_webhook, parameters: [], result: Bytes, body: (prim utf8_encode "Webhook" : Bytes)}
+
+definition{name: say_opentelemetry_collector, parameters: [], result: Bytes, body: (prim utf8_encode "OpenTelemetry Collector" : Bytes)}
+
+definition{name: say_posthog, parameters: [], result: Bytes, body: (prim utf8_encode "PostHog" : Bytes)}
+
+definition{name: say_destination, parameters: [], result: Bytes, body: (prim utf8_encode "Destination" : Bytes)}
+
+definition{name: say_nothing_yet, parameters: [], result: Bytes, body: (prim utf8_encode "Nothing yet" : Bytes)}
+
+definition{name: say_sent_last, parameters: [], result: Bytes, body: (prim utf8_encode "sent &middot; last" : Bytes)}
+
+definition{name: say_sending, parameters: [], result: Bytes, body: (prim utf8_encode "Sending" : Bytes)}
+
+definition{name: say_failing, parameters: [], result: Bytes, body: (prim utf8_encode "Failing" : Bytes)}
+
+definition{name: say_paused, parameters: [], result: Bytes, body: (prim utf8_encode "Paused" : Bytes)}
+
+definition{name: say_pause, parameters: [], result: Bytes, body: (prim utf8_encode "Pause" : Bytes)}
+
+definition{name: say_turn_on, parameters: [], result: Bytes, body: (prim utf8_encode "Turn on" : Bytes)}
+
+definition{name: say_test, parameters: [], result: Bytes, body: (prim utf8_encode "Test" : Bytes)}
+
+definition{name: say_edit, parameters: [], result: Bytes, body: (prim utf8_encode "Edit" : Bytes)}
+
+definition{name: say_new, parameters: [], result: Bytes, body: (prim utf8_encode "New" : Bytes)}
+
+definition{name: say_traces_carry_the_model_provider_app, parameters: [], result: Bytes, body: (prim utf8_encode "Traces carry the model, provider, app, API key name, tokens, cost and speed of each request. Never your prompts or replies. They are sent from this device while your Dashboard is open." : Bytes)}
+
+definition{name: say_my_traces, parameters: [], result: Bytes, body: (prim utf8_encode "My traces" : Bytes)}
+
+definition{name: say_project_api_key, parameters: [], result: Bytes, body: (prim utf8_encode "Project API key" : Bytes)}
+
+definition{name: say_authorization_bearer_x_team_ai, parameters: [], result: Bytes, body: (prim utf8_encode "Authorization: Bearer …; X-Team: ai" : Bytes)}
+
+definition{name: say_headers_optional, parameters: [], result: Bytes, body: (prim utf8_encode "Headers (optional)" : Bytes)}
+
+definition{name: say_separate_with_a_semicolon, parameters: [], result: Bytes, body: (prim utf8_encode "Separate with a semicolon" : Bytes)}
+
+definition{name: say_sampling, parameters: [], result: Bytes, body: (prim utf8_encode "Sampling" : Bytes)}
+
+definition{name: say_percent_of_requests_to_send, parameters: [], result: Bytes, body: (prim utf8_encode "Percent of requests to send" : Bytes)}
+
+definition{name: say_all_keys, parameters: [], result: Bytes, body: (prim utf8_encode "All keys" : Bytes)}
+
+definition{name: say_only_these_api_keys_optional, parameters: [], result: Bytes, body: (prim utf8_encode "Only these API keys (optional)" : Bytes)}
+
+definition{name: say_key_names_separated_by_commas, parameters: [], result: Bytes, body: (prim utf8_encode "Key names, separated by commas" : Bytes)}
+
+definition{name: say_all_models, parameters: [], result: Bytes, body: (prim utf8_encode "All models" : Bytes)}
+
+definition{name: say_only_these_models_optional, parameters: [], result: Bytes, body: (prim utf8_encode "Only these models (optional)" : Bytes)}
+
+definition{name: say_words_in_the_model_name_separated, parameters: [], result: Bytes, body: (prim utf8_encode "Words in the model name, separated by commas" : Bytes)}
+
+definition{name: say_send_traces, parameters: [], result: Bytes, body: (prim utf8_encode "Send traces" : Bytes)}
+
+definition{name: say_turning_it_on_asks_for_your, parameters: [], result: Bytes, body: (prim utf8_encode "Turning it on asks for your passkey." : Bytes)}
+
+definition{name: say_test_connection, parameters: [], result: Bytes, body: (prim utf8_encode "Test connection" : Bytes)}
+
+definition{name: say_send_a_trace_of_every_request, parameters: [], result: Bytes, body: (prim utf8_encode "Send a trace of every request to the tools you already use" : Bytes)}
+
+definition{name: say_your_destinations, parameters: [], result: Bytes, body: (prim utf8_encode "Your destinations" : Bytes)}
+
+definition{name: say_sent, parameters: [], result: Bytes, body: (prim utf8_encode "Sent" : Bytes)}
+
+definition{name: say_choose_a_destination_to_start_sending, parameters: [], result: Bytes, body: (prim utf8_encode "Choose a destination to start sending traces" : Bytes)}
+
+definition{name: say_add_a_destination, parameters: [], result: Bytes, body: (prim utf8_encode "Add a destination" : Bytes)}
+
+definition{name: say_post_each_trace_as_json_to, parameters: [], result: Bytes, body: (prim utf8_encode "POST each trace as JSON to any address you run." : Bytes)}
+
+definition{name: say_set_up, parameters: [], result: Bytes, body: (prim utf8_encode "Set up" : Bytes)}
+
+definition{name: say_standard_otlp_traces_for_grafana_honeyco, parameters: [], result: Bytes, body: (prim utf8_encode "Standard OTLP traces, for Grafana, Honeycomb, Jaeger, Datadog and more." : Bytes)}
+
+definition{name: say_ai_generation_events_in_your_posthog, parameters: [], result: Bytes, body: (prim utf8_encode "AI generation events in your PostHog project." : Bytes)}
+
+definition{name: say_every_trace_from_the_last_90, parameters: [], result: Bytes, body: (prim utf8_encode "Every trace from the last 90 days as a JSON Lines file." : Bytes)}
+
+definition{name: say_up_to_5_destinations_can_send, parameters: [], result: Bytes, body: (prim utf8_encode "Up to 5 destinations can send at once. Their addresses and keys stay on this device." : Bytes)}
+
+definition{name: say_pages, parameters: [], result: Bytes, body: (prim utf8_encode "Pages" : Bytes)}
+
+definition{name: say_spaces, parameters: [], result: Bytes, body: (prim utf8_encode "Spaces" : Bytes)}
+
+definition{name: say_trending, parameters: [], result: Bytes, body: (prim utf8_encode "Trending" : Bytes)}
+
+definition{name: say_popular, parameters: [], result: Bytes, body: (prim utf8_encode "Popular" : Bytes)}
+
+definition{name: say_nothing_matches, parameters: [], result: Bytes, body: (prim utf8_encode "Nothing matches &ldquo;" : Bytes)}
+
+definition{name: say_try_a_shorter_word, parameters: [], result: Bytes, body: (prim utf8_encode "&rdquo;. Try a shorter word." : Bytes)}
+
+definition{name: say_loading_the_holohub_index, parameters: [], result: Bytes, body: (prim utf8_encode "Loading the holohub index&hellip;" : Bytes)}
+
+definition{name: say_search_models_spaces_buckets_pages_docs, parameters: [], result: Bytes, body: (prim utf8_encode "Search models, Spaces, buckets, pages, docs&hellip;" : Bytes)}
+
+definition{name: say_navigate, parameters: [], result: Bytes, body: (prim utf8_encode "Navigate" : Bytes)}
+
+definition{name: say_select, parameters: [], result: Bytes, body: (prim utf8_encode "Select" : Bytes)}
+
+definition{name: say_give_it_a_name_of_up, parameters: [], result: Bytes, body: (prim utf8_encode "Give it a name of up to 40 letters." : Bytes)}
+
+definition{name: say_the_address_must_start_with_https, parameters: [], result: Bytes, body: (prim utf8_encode "The address must start with https://." : Bytes)}
+
+definition{name: say_sampling_is_a_percentage_from_1, parameters: [], result: Bytes, body: (prim utf8_encode "Sampling is a percentage from 1 to 100." : Bytes)}
+
+definition{name: say_choose_a_destination_first, parameters: [], result: Bytes, body: (prim utf8_encode "Choose a destination first." : Bytes)}
+
+definition{name: say_up_to_5_destinations_can_send_2, parameters: [], result: Bytes, body: (prim utf8_encode "Up to 5 destinations can send at once. Pause one first." : Bytes)}
+
+definition{name: say_saved_traces_will_be_sent, parameters: [], result: Bytes, body: (prim utf8_encode "Saved. Traces will be sent." : Bytes)}
+
+definition{name: say_saved_and_paused, parameters: [], result: Bytes, body: (prim utf8_encode "Saved and paused." : Bytes)}
+
+definition{name: say_destination_deleted, parameters: [], result: Bytes, body: (prim utf8_encode "Destination deleted." : Bytes)}
+
+definition{name: say_cluster_started, parameters: [], result: Bytes, body: (prim utf8_encode "Cluster started." : Bytes)}
+
+definition{name: say_machine_added, parameters: [], result: Bytes, body: (prim utf8_encode "Machine added." : Bytes)}
+
+definition{name: say_machine_removed, parameters: [], result: Bytes, body: (prim utf8_encode "Machine removed." : Bytes)}
+
+definition{name: say_your_chats_were_deleted, parameters: [], result: Bytes, body: (prim utf8_encode "Your chats were deleted." : Bytes)}
+
+definition{name: say_key_deleted_it_stops_working_at, parameters: [], result: Bytes, body: (prim utf8_encode "Key deleted. It stops working at once." : Bytes)}
+
+definition{name: say_key_created, parameters: [], result: Bytes, body: (prim utf8_encode "Key created." : Bytes)}
+
+definition{name: say_key_revoked_that_site_can_no, parameters: [], result: Bytes, body: (prim utf8_encode "Key revoked. That site can no longer use your account." : Bytes)}
+
+definition{name: say_provider_removed, parameters: [], result: Bytes, body: (prim utf8_encode "Provider removed." : Bytes)}
+
+definition{name: say_provider_added_its_models_are_ready, parameters: [], result: Bytes, body: (prim utf8_encode "Provider added. Its models are ready." : Bytes)}
+
+definition{name: say_guardrails_saved, parameters: [], result: Bytes, body: (prim utf8_encode "Guardrails saved." : Bytes)}
+
+definition{name: say_routing_saved, parameters: [], result: Bytes, body: (prim utf8_encode "Routing saved." : Bytes)}
+
+definition{name: say_preset_saved, parameters: [], result: Bytes, body: (prim utf8_encode "Preset saved." : Bytes)}
+
+definition{name: say_preset_deleted, parameters: [], result: Bytes, body: (prim utf8_encode "Preset deleted." : Bytes)}
+
+definition{name: say_open_your_dashboard_with_prism_id, parameters: [], result: Bytes, body: (prim utf8_encode "Open your dashboard with Prism ID first." : Bytes)}
+
+definition{name: say_unknown_action, parameters: [], result: Bytes, body: (prim utf8_encode "Unknown action." : Bytes)}
+
+definition{name: say_the_signature_is_not_from_the, parameters: [], result: Bytes, body: (prim utf8_encode "The signature is not from the wallet named in the message." : Bytes)}
+
+definition{name: say_this_message_was_made_for_another, parameters: [], result: Bytes, body: (prim utf8_encode "This message was made for another site." : Bytes)}
+
+definition{name: say_this_message_names_another_address, parameters: [], result: Bytes, body: (prim utf8_encode "This message names another address." : Bytes)}
+
+definition{name: say_switch_your_wallet_to_ethereum_or, parameters: [], result: Bytes, body: (prim utf8_encode "Switch your wallet to Ethereum or Base and try again." : Bytes)}
+
+definition{name: say_this_sign_in_code_is_not, parameters: [], result: Bytes, body: (prim utf8_encode "This sign-in code is not ours." : Bytes)}
+
+definition{name: say_this_sign_in_code_was_already, parameters: [], result: Bytes, body: (prim utf8_encode "This sign-in code was already used." : Bytes)}
+
+definition{name: say_this_sign_in_took_too_long, parameters: [], result: Bytes, body: (prim utf8_encode "This sign-in took too long. Try again." : Bytes)}
+
+definition{name: say_no_wallet_found_in_this_browser, parameters: [], result: Bytes, body: (prim utf8_encode "No wallet found in this browser. Use your fingerprint, face or PIN, or add a wallet such as Rainbow, MetaMask or Coinbase Wallet." : Bytes)}
+
+definition{name: say_nothing_was_signed, parameters: [], result: Bytes, body: (prim utf8_encode "Nothing was signed." : Bytes)}
+
+definition{name: say_your_wallet_didn_t_sign_nothing, parameters: [], result: Bytes, body: (prim utf8_encode "Your wallet didn't sign. Nothing changed." : Bytes)}
+
+definition{name: say_that_didn_t_go_through, parameters: [], result: Bytes, body: (prim utf8_encode "That didn't go through." : Bytes)}
+
+definition{name: say_unlocked_with_your_wallet, parameters: [], result: Bytes, body: (prim utf8_encode "Unlocked with your wallet." : Bytes)}
+
+definition{name: say_your_prism_id_is_made_and, parameters: [], result: Bytes, body: (prim utf8_encode "Your Prism ID is made, and this wallet is linked to it." : Bytes)}
+
+definition{name: say_wallet_linked_to_your_prism_id, parameters: [], result: Bytes, body: (prim utf8_encode "Wallet linked to your Prism ID." : Bytes)}
+
+definition{name: say_that_didn_t_go_through_try, parameters: [], result: Bytes, body: (prim utf8_encode "That didn't go through. Try again when you're ready." : Bytes)}
+
+definition{name: say_this_device_already_has_a_prism, parameters: [], result: Bytes, body: (prim utf8_encode "This device already has a Prism ID here. Unlock it instead." : Bytes)}
+
+definition{name: say_your_device_couldn_t_confirm_it, parameters: [], result: Bytes, body: (prim utf8_encode "Your device couldn't confirm it's you. Try again." : Bytes)}
+
+definition{name: say_prism_id_needs_a_secure_page, parameters: [], result: Bytes, body: (prim utf8_encode "Prism ID needs a secure page (https)." : Bytes)}
+
+definition{name: say_this_device_can_t_unlock_with, parameters: [], result: Bytes, body: (prim utf8_encode "This device can't unlock with a fingerprint, face or PIN here." : Bytes)}
+
+definition{name: say_something_went_wrong_try_again, parameters: [], result: Bytes, body: (prim utf8_encode "Something went wrong. Try again." : Bytes)}
+
+definition{name: say_choose_your_recovery_kit_first, parameters: [], result: Bytes, body: (prim utf8_encode "Choose your recovery kit first." : Bytes)}
+
+definition{name: say_details_saved, parameters: [], result: Bytes, body: (prim utf8_encode "Details saved." : Bytes)}
+
+definition{name: say_guardian_added_save_your_new_recovery, parameters: [], result: Bytes, body: (prim utf8_encode "Guardian added. Save your new recovery kit." : Bytes)}
+
+definition{name: say_you_are_their_guardian_now, parameters: [], result: Bytes, body: (prim utf8_encode "You are their guardian now." : Bytes)}
+
+definition{name: say_find_their_request_first, parameters: [], result: Bytes, body: (prim utf8_encode "Find their request first." : Bytes)}
+
+definition{name: say_share_released_they_can_recover_now, parameters: [], result: Bytes, body: (prim utf8_encode "Share released. They can recover now." : Bytes)}
+
+definition{name: say_recovery_kit_saved_keep_it_offline, parameters: [], result: Bytes, body: (prim utf8_encode "Recovery kit saved. Keep it offline." : Bytes)}
+
+definition{name: say_prism_id_copied, parameters: [], result: Bytes, body: (prim utf8_encode "Prism ID copied." : Bytes)}
+
+definition{name: say_machines_run_in_the_hologram_app_2, parameters: [], result: Bytes, body: (prim utf8_encode "Machines run in the Hologram app." : Bytes)}
+
+definition{name: say_wallet_unlinked, parameters: [], result: Bytes, body: (prim utf8_encode "Wallet unlinked." : Bytes)}
+
+definition{name: say_your_wallet_isn_t_reachable_from, parameters: [], result: Bytes, body: (prim utf8_encode "Your wallet isn't reachable from this page yet." : Bytes)}
+
+definition{name: say_that_didn_t_go_through_check, parameters: [], result: Bytes, body: (prim utf8_encode "That didn't go through. Check that holohub is running on this device, then try again." : Bytes)}
+
+definition{name: say_the_destination_could_not_be_reached, parameters: [], result: Bytes, body: (prim utf8_encode "The destination could not be reached." : Bytes)}
+
+definition{name: say_fill_in_the_address_first, parameters: [], result: Bytes, body: (prim utf8_encode "Fill in the address first." : Bytes)}
+
+definition{name: say_test_trace_sent, parameters: [], result: Bytes, body: (prim utf8_encode "Test trace sent." : Bytes)}
+
+definition{name: say_the_destination_answered_n, parameters: [], result: Bytes, body: (prim utf8_encode "The destination answered {n}." : Bytes)}
+
+definition{name: say_n_traces_downloaded, parameters: [], result: Bytes, body: (prim utf8_encode "{n} traces downloaded." : Bytes)}
+
+definition{name: say_copied, parameters: [], result: Bytes, body: (prim utf8_encode "Copied." : Bytes)}
+
+definition{name: say_test_failed, parameters: [], result: Bytes, body: (prim utf8_encode "Test failed." : Bytes)}
+
+definition{name: english11, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "your_wallet_didn_t_sign_nothing" : Bytes)) then (say_your_wallet_didn_t_sign_nothing) else (if (Text::same key (prim utf8_encode "that_didn_t_go_through" : Bytes)) then (say_that_didn_t_go_through) else (if (Text::same key (prim utf8_encode "unlocked_with_your_wallet" : Bytes)) then (say_unlocked_with_your_wallet) else (if (Text::same key (prim utf8_encode "your_prism_id_is_made_and" : Bytes)) then (say_your_prism_id_is_made_and) else (if (Text::same key (prim utf8_encode "wallet_linked_to_your_prism_id" : Bytes)) then (say_wallet_linked_to_your_prism_id) else (if (Text::same key (prim utf8_encode "that_didn_t_go_through_try" : Bytes)) then (say_that_didn_t_go_through_try) else (if (Text::same key (prim utf8_encode "this_device_already_has_a_prism" : Bytes)) then (say_this_device_already_has_a_prism) else (if (Text::same key (prim utf8_encode "your_device_couldn_t_confirm_it" : Bytes)) then (say_your_device_couldn_t_confirm_it) else (if (Text::same key (prim utf8_encode "prism_id_needs_a_secure_page" : Bytes)) then (say_prism_id_needs_a_secure_page) else (if (Text::same key (prim utf8_encode "this_device_can_t_unlock_with" : Bytes)) then (say_this_device_can_t_unlock_with) else (if (Text::same key (prim utf8_encode "something_went_wrong_try_again" : Bytes)) then (say_something_went_wrong_try_again) else (if (Text::same key (prim utf8_encode "choose_your_recovery_kit_first" : Bytes)) then (say_choose_your_recovery_kit_first) else (if (Text::same key (prim utf8_encode "details_saved" : Bytes)) then (say_details_saved) else (if (Text::same key (prim utf8_encode "guardian_added_save_your_new_recovery" : Bytes)) then (say_guardian_added_save_your_new_recovery) else (if (Text::same key (prim utf8_encode "you_are_their_guardian_now" : Bytes)) then (say_you_are_their_guardian_now) else (if (Text::same key (prim utf8_encode "find_their_request_first" : Bytes)) then (say_find_their_request_first) else (if (Text::same key (prim utf8_encode "share_released_they_can_recover_now" : Bytes)) then (say_share_released_they_can_recover_now) else (if (Text::same key (prim utf8_encode "recovery_kit_saved_keep_it_offline" : Bytes)) then (say_recovery_kit_saved_keep_it_offline) else (if (Text::same key (prim utf8_encode "prism_id_copied" : Bytes)) then (say_prism_id_copied) else (if (Text::same key (prim utf8_encode "machines_run_in_the_hologram_app_2" : Bytes)) then (say_machines_run_in_the_hologram_app_2) else (if (Text::same key (prim utf8_encode "wallet_unlinked" : Bytes)) then (say_wallet_unlinked) else (if (Text::same key (prim utf8_encode "your_wallet_isn_t_reachable_from" : Bytes)) then (say_your_wallet_isn_t_reachable_from) else (if (Text::same key (prim utf8_encode "that_didn_t_go_through_check" : Bytes)) then (say_that_didn_t_go_through_check) else (if (Text::same key (prim utf8_encode "the_destination_could_not_be_reached" : Bytes)) then (say_the_destination_could_not_be_reached) else (if (Text::same key (prim utf8_encode "fill_in_the_address_first" : Bytes)) then (say_fill_in_the_address_first) else (if (Text::same key (prim utf8_encode "test_trace_sent" : Bytes)) then (say_test_trace_sent) else (if (Text::same key (prim utf8_encode "the_destination_answered_n" : Bytes)) then (say_the_destination_answered_n) else (if (Text::same key (prim utf8_encode "n_traces_downloaded" : Bytes)) then (say_n_traces_downloaded) else (if (Text::same key (prim utf8_encode "copied" : Bytes)) then (say_copied) else (if (Text::same key (prim utf8_encode "test_failed" : Bytes)) then (say_test_failed) else (prim utf8_encode "" : Bytes)))))))))))))))))))))))))))))))}
+
+definition{name: english10, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "trending" : Bytes)) then (say_trending) else (if (Text::same key (prim utf8_encode "popular" : Bytes)) then (say_popular) else (if (Text::same key (prim utf8_encode "nothing_matches" : Bytes)) then (say_nothing_matches) else (if (Text::same key (prim utf8_encode "try_a_shorter_word" : Bytes)) then (say_try_a_shorter_word) else (if (Text::same key (prim utf8_encode "loading_the_holohub_index" : Bytes)) then (say_loading_the_holohub_index) else (if (Text::same key (prim utf8_encode "search_models_spaces_buckets_pages_docs" : Bytes)) then (say_search_models_spaces_buckets_pages_docs) else (if (Text::same key (prim utf8_encode "navigate" : Bytes)) then (say_navigate) else (if (Text::same key (prim utf8_encode "select" : Bytes)) then (say_select) else (if (Text::same key (prim utf8_encode "give_it_a_name_of_up" : Bytes)) then (say_give_it_a_name_of_up) else (if (Text::same key (prim utf8_encode "the_address_must_start_with_https" : Bytes)) then (say_the_address_must_start_with_https) else (if (Text::same key (prim utf8_encode "sampling_is_a_percentage_from_1" : Bytes)) then (say_sampling_is_a_percentage_from_1) else (if (Text::same key (prim utf8_encode "choose_a_destination_first" : Bytes)) then (say_choose_a_destination_first) else (if (Text::same key (prim utf8_encode "up_to_5_destinations_can_send_2" : Bytes)) then (say_up_to_5_destinations_can_send_2) else (if (Text::same key (prim utf8_encode "saved_traces_will_be_sent" : Bytes)) then (say_saved_traces_will_be_sent) else (if (Text::same key (prim utf8_encode "saved_and_paused" : Bytes)) then (say_saved_and_paused) else (if (Text::same key (prim utf8_encode "destination_deleted" : Bytes)) then (say_destination_deleted) else (if (Text::same key (prim utf8_encode "cluster_started" : Bytes)) then (say_cluster_started) else (if (Text::same key (prim utf8_encode "machine_added" : Bytes)) then (say_machine_added) else (if (Text::same key (prim utf8_encode "machine_removed" : Bytes)) then (say_machine_removed) else (if (Text::same key (prim utf8_encode "your_chats_were_deleted" : Bytes)) then (say_your_chats_were_deleted) else (if (Text::same key (prim utf8_encode "key_deleted_it_stops_working_at" : Bytes)) then (say_key_deleted_it_stops_working_at) else (if (Text::same key (prim utf8_encode "key_created" : Bytes)) then (say_key_created) else (if (Text::same key (prim utf8_encode "key_revoked_that_site_can_no" : Bytes)) then (say_key_revoked_that_site_can_no) else (if (Text::same key (prim utf8_encode "provider_removed" : Bytes)) then (say_provider_removed) else (if (Text::same key (prim utf8_encode "provider_added_its_models_are_ready" : Bytes)) then (say_provider_added_its_models_are_ready) else (if (Text::same key (prim utf8_encode "guardrails_saved" : Bytes)) then (say_guardrails_saved) else (if (Text::same key (prim utf8_encode "routing_saved" : Bytes)) then (say_routing_saved) else (if (Text::same key (prim utf8_encode "preset_saved" : Bytes)) then (say_preset_saved) else (if (Text::same key (prim utf8_encode "preset_deleted" : Bytes)) then (say_preset_deleted) else (if (Text::same key (prim utf8_encode "open_your_dashboard_with_prism_id" : Bytes)) then (say_open_your_dashboard_with_prism_id) else (if (Text::same key (prim utf8_encode "unknown_action" : Bytes)) then (say_unknown_action) else (if (Text::same key (prim utf8_encode "the_signature_is_not_from_the" : Bytes)) then (say_the_signature_is_not_from_the) else (if (Text::same key (prim utf8_encode "this_message_was_made_for_another" : Bytes)) then (say_this_message_was_made_for_another) else (if (Text::same key (prim utf8_encode "this_message_names_another_address" : Bytes)) then (say_this_message_names_another_address) else (if (Text::same key (prim utf8_encode "switch_your_wallet_to_ethereum_or" : Bytes)) then (say_switch_your_wallet_to_ethereum_or) else (if (Text::same key (prim utf8_encode "this_sign_in_code_is_not" : Bytes)) then (say_this_sign_in_code_is_not) else (if (Text::same key (prim utf8_encode "this_sign_in_code_was_already" : Bytes)) then (say_this_sign_in_code_was_already) else (if (Text::same key (prim utf8_encode "this_sign_in_took_too_long" : Bytes)) then (say_this_sign_in_took_too_long) else (if (Text::same key (prim utf8_encode "no_wallet_found_in_this_browser" : Bytes)) then (say_no_wallet_found_in_this_browser) else (if (Text::same key (prim utf8_encode "nothing_was_signed" : Bytes)) then (say_nothing_was_signed) else (english11 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english9, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "nothing_yet" : Bytes)) then (say_nothing_yet) else (if (Text::same key (prim utf8_encode "sent_last" : Bytes)) then (say_sent_last) else (if (Text::same key (prim utf8_encode "sending" : Bytes)) then (say_sending) else (if (Text::same key (prim utf8_encode "failing" : Bytes)) then (say_failing) else (if (Text::same key (prim utf8_encode "paused" : Bytes)) then (say_paused) else (if (Text::same key (prim utf8_encode "pause" : Bytes)) then (say_pause) else (if (Text::same key (prim utf8_encode "turn_on" : Bytes)) then (say_turn_on) else (if (Text::same key (prim utf8_encode "test" : Bytes)) then (say_test) else (if (Text::same key (prim utf8_encode "edit" : Bytes)) then (say_edit) else (if (Text::same key (prim utf8_encode "new" : Bytes)) then (say_new) else (if (Text::same key (prim utf8_encode "traces_carry_the_model_provider_app" : Bytes)) then (say_traces_carry_the_model_provider_app) else (if (Text::same key (prim utf8_encode "my_traces" : Bytes)) then (say_my_traces) else (if (Text::same key (prim utf8_encode "project_api_key" : Bytes)) then (say_project_api_key) else (if (Text::same key (prim utf8_encode "authorization_bearer_x_team_ai" : Bytes)) then (say_authorization_bearer_x_team_ai) else (if (Text::same key (prim utf8_encode "headers_optional" : Bytes)) then (say_headers_optional) else (if (Text::same key (prim utf8_encode "separate_with_a_semicolon" : Bytes)) then (say_separate_with_a_semicolon) else (if (Text::same key (prim utf8_encode "sampling" : Bytes)) then (say_sampling) else (if (Text::same key (prim utf8_encode "percent_of_requests_to_send" : Bytes)) then (say_percent_of_requests_to_send) else (if (Text::same key (prim utf8_encode "all_keys" : Bytes)) then (say_all_keys) else (if (Text::same key (prim utf8_encode "only_these_api_keys_optional" : Bytes)) then (say_only_these_api_keys_optional) else (if (Text::same key (prim utf8_encode "key_names_separated_by_commas" : Bytes)) then (say_key_names_separated_by_commas) else (if (Text::same key (prim utf8_encode "all_models" : Bytes)) then (say_all_models) else (if (Text::same key (prim utf8_encode "only_these_models_optional" : Bytes)) then (say_only_these_models_optional) else (if (Text::same key (prim utf8_encode "words_in_the_model_name_separated" : Bytes)) then (say_words_in_the_model_name_separated) else (if (Text::same key (prim utf8_encode "send_traces" : Bytes)) then (say_send_traces) else (if (Text::same key (prim utf8_encode "turning_it_on_asks_for_your" : Bytes)) then (say_turning_it_on_asks_for_your) else (if (Text::same key (prim utf8_encode "test_connection" : Bytes)) then (say_test_connection) else (if (Text::same key (prim utf8_encode "send_a_trace_of_every_request" : Bytes)) then (say_send_a_trace_of_every_request) else (if (Text::same key (prim utf8_encode "your_destinations" : Bytes)) then (say_your_destinations) else (if (Text::same key (prim utf8_encode "sent" : Bytes)) then (say_sent) else (if (Text::same key (prim utf8_encode "choose_a_destination_to_start_sending" : Bytes)) then (say_choose_a_destination_to_start_sending) else (if (Text::same key (prim utf8_encode "add_a_destination" : Bytes)) then (say_add_a_destination) else (if (Text::same key (prim utf8_encode "post_each_trace_as_json_to" : Bytes)) then (say_post_each_trace_as_json_to) else (if (Text::same key (prim utf8_encode "set_up" : Bytes)) then (say_set_up) else (if (Text::same key (prim utf8_encode "standard_otlp_traces_for_grafana_honeyco" : Bytes)) then (say_standard_otlp_traces_for_grafana_honeyco) else (if (Text::same key (prim utf8_encode "ai_generation_events_in_your_posthog" : Bytes)) then (say_ai_generation_events_in_your_posthog) else (if (Text::same key (prim utf8_encode "every_trace_from_the_last_90" : Bytes)) then (say_every_trace_from_the_last_90) else (if (Text::same key (prim utf8_encode "up_to_5_destinations_can_send" : Bytes)) then (say_up_to_5_destinations_can_send) else (if (Text::same key (prim utf8_encode "pages" : Bytes)) then (say_pages) else (if (Text::same key (prim utf8_encode "spaces" : Bytes)) then (say_spaces) else (english10 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english8, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "from_holohub_on_this_device_prices" : Bytes)) then (say_from_holohub_on_this_device_prices) else (if (Text::same key (prim utf8_encode "machines_on_your_devices_and_a" : Bytes)) then (say_machines_on_your_devices_and_a) else (if (Text::same key (prim utf8_encode "machines_run_in_the_hologram_app" : Bytes)) then (say_machines_run_in_the_hologram_app) else (if (Text::same key (prim utf8_encode "a_machine_starts_on_this_devices" : Bytes)) then (say_a_machine_starts_on_this_devices) else (if (Text::same key (prim utf8_encode "get_hologram" : Bytes)) then (say_get_hologram) else (if (Text::same key (prim utf8_encode "machine" : Bytes)) then (say_machine) else (if (Text::same key (prim utf8_encode "state" : Bytes)) then (say_state) else (if (Text::same key (prim utf8_encode "no_machines_yet" : Bytes)) then (say_no_machines_yet) else (if (Text::same key (prim utf8_encode "start_a_cluster_below_or_open" : Bytes)) then (say_start_a_cluster_below_or_open) else (if (Text::same key (prim utf8_encode "start_a_cluster" : Bytes)) then (say_start_a_cluster) else (if (Text::same key (prim utf8_encode "run_apps_across_your_own_machines" : Bytes)) then (say_run_apps_across_your_own_machines) else (if (Text::same key (prim utf8_encode "start_cluster" : Bytes)) then (say_start_cluster) else (if (Text::same key (prim utf8_encode "cluster" : Bytes)) then (say_cluster) else (if (Text::same key (prim utf8_encode "add_a_machine" : Bytes)) then (say_add_a_machine) else (if (Text::same key (prim utf8_encode "role" : Bytes)) then (say_role) else (if (Text::same key (prim utf8_encode "seat" : Bytes)) then (say_seat) else (if (Text::same key (prim utf8_encode "holohub_answers_models_here_for_free" : Bytes)) then (say_holohub_answers_models_here_for_free) else (if (Text::same key (prim utf8_encode "see_its_models" : Bytes)) then (say_see_its_models) else (if (Text::same key (prim utf8_encode "start_holohub_on_this_device_to" : Bytes)) then (say_start_holohub_on_this_device_to) else (if (Text::same key (prim utf8_encode "your_buckets_chats_datasets_and_anything" : Bytes)) then (say_your_buckets_chats_datasets_and_anything) else (if (Text::same key (prim utf8_encode "browse_on_holohub_io" : Bytes)) then (say_browse_on_holohub_io) else (if (Text::same key (prim utf8_encode "bucket" : Bytes)) then (say_bucket) else (if (Text::same key (prim utf8_encode "visibility" : Bytes)) then (say_visibility) else (if (Text::same key (prim utf8_encode "size" : Bytes)) then (say_size) else (if (Text::same key (prim utf8_encode "updated" : Bytes)) then (say_updated) else (if (Text::same key (prim utf8_encode "kept_on" : Bytes)) then (say_kept_on) else (if (Text::same key (prim utf8_encode "no_buckets_yet" : Bytes)) then (say_no_buckets_yet) else (if (Text::same key (prim utf8_encode "your_chats_are_kept_in_a" : Bytes)) then (say_your_chats_are_kept_in_a) else (if (Text::same key (prim utf8_encode "files_in_this_bucket" : Bytes)) then (say_files_in_this_bucket) else (if (Text::same key (prim utf8_encode "all_buckets" : Bytes)) then (say_all_buckets) else (if (Text::same key (prim utf8_encode "file" : Bytes)) then (say_file) else (if (Text::same key (prim utf8_encode "this_bucket_is_empty" : Bytes)) then (say_this_bucket_is_empty) else (if (Text::same key (prim utf8_encode "delete_all_chats" : Bytes)) then (say_delete_all_chats) else (if (Text::same key (prim utf8_encode "removes_every_chat_kept_on_this" : Bytes)) then (say_removes_every_chat_kept_on_this) else (if (Text::same key (prim utf8_encode "what_apps_may_do_with_your" : Bytes)) then (say_what_apps_may_do_with_your) else (if (Text::same key (prim utf8_encode "loading_your_terms" : Bytes)) then (say_loading_your_terms) else (if (Text::same key (prim utf8_encode "webhook" : Bytes)) then (say_webhook) else (if (Text::same key (prim utf8_encode "opentelemetry_collector" : Bytes)) then (say_opentelemetry_collector) else (if (Text::same key (prim utf8_encode "posthog" : Bytes)) then (say_posthog) else (if (Text::same key (prim utf8_encode "destination" : Bytes)) then (say_destination) else (english9 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english7, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "choose_your_recovery_kit" : Bytes)) then (say_choose_your_recovery_kit) else (if (Text::same key (prim utf8_encode "add_guardian" : Bytes)) then (say_add_guardian) else (if (Text::same key (prim utf8_encode "link_for_the_person" : Bytes)) then (say_link_for_the_person) else (if (Text::same key (prim utf8_encode "send_this_link_to_the_person" : Bytes)) then (say_send_this_link_to_the_person) else (if (Text::same key (prim utf8_encode "release_your_share_only_after_you" : Bytes)) then (say_release_your_share_only_after_you) else (if (Text::same key (prim utf8_encode "release_my_share" : Bytes)) then (say_release_my_share) else (if (Text::same key (prim utf8_encode "link_from_the_person" : Bytes)) then (say_link_from_the_person) else (if (Text::same key (prim utf8_encode "paste_the_link_the_person_sent" : Bytes)) then (say_paste_the_link_the_person_sent) else (if (Text::same key (prim utf8_encode "find_their_request" : Bytes)) then (say_find_their_request) else (if (Text::same key (prim utf8_encode "linked" : Bytes)) then (say_linked) else (if (Text::same key (prim utf8_encode "unlink" : Bytes)) then (say_unlink) else (if (Text::same key (prim utf8_encode "a_linked_wallet_can_unlock_your" : Bytes)) then (say_a_linked_wallet_can_unlock_your) else (if (Text::same key (prim utf8_encode "no_wallet_is_linked_yet" : Bytes)) then (say_no_wallet_is_linked_yet) else (if (Text::same key (prim utf8_encode "since" : Bytes)) then (say_since) else (if (Text::same key (prim utf8_encode "link_a_wallet" : Bytes)) then (say_link_a_wallet) else (if (Text::same key (prim utf8_encode "prism_id" : Bytes)) then (say_prism_id) else (if (Text::same key (prim utf8_encode "every_prism_app_knows_you_by" : Bytes)) then (say_every_prism_app_knows_you_by) else (if (Text::same key (prim utf8_encode "your_prism_id_your_devices_and" : Bytes)) then (say_your_prism_id_your_devices_and) else (if (Text::same key (prim utf8_encode "lock" : Bytes)) then (say_lock) else (if (Text::same key (prim utf8_encode "connected_services" : Bytes)) then (say_connected_services) else (if (Text::same key (prim utf8_encode "models_and_api_keys" : Bytes)) then (say_models_and_api_keys) else (if (Text::same key (prim utf8_encode "holohub_on_this_device" : Bytes)) then (say_holohub_on_this_device) else (if (Text::same key (prim utf8_encode "connected" : Bytes)) then (say_connected) else (if (Text::same key (prim utf8_encode "not_running" : Bytes)) then (say_not_running) else (if (Text::same key (prim utf8_encode "your_wallet" : Bytes)) then (say_your_wallet) else (if (Text::same key (prim utf8_encode "not_connected" : Bytes)) then (say_not_connected) else (if (Text::same key (prim utf8_encode "files" : Bytes)) then (say_files) else (if (Text::same key (prim utf8_encode "your_buckets" : Bytes)) then (say_your_buckets) else (if (Text::same key (prim utf8_encode "nothing_here_is_stored_by_holohub" : Bytes)) then (say_nothing_here_is_stored_by_holohub) else (if (Text::same key (prim utf8_encode "every_model_you_can_use_what" : Bytes)) then (say_every_model_you_can_use_what) else (if (Text::same key (prim utf8_encode "search_models" : Bytes)) then (say_search_models) else (if (Text::same key (prim utf8_encode "context" : Bytes)) then (say_context) else (if (Text::same key (prim utf8_encode "input_1m_tokens" : Bytes)) then (say_input_1m_tokens) else (if (Text::same key (prim utf8_encode "output_1m_tokens" : Bytes)) then (say_output_1m_tokens) else (if (Text::same key (prim utf8_encode "runs_on" : Bytes)) then (say_runs_on) else (if (Text::same key (prim utf8_encode "no_models_yet" : Bytes)) then (say_no_models_yet) else (if (Text::same key (prim utf8_encode "start_holohub_on_this_device_or" : Bytes)) then (say_start_holohub_on_this_device_or) else (if (Text::same key (prim utf8_encode "no_models_match" : Bytes)) then (say_no_models_match) else (if (Text::same key (prim utf8_encode "try_a_shorter_name_or_clear" : Bytes)) then (say_try_a_shorter_name_or_clear) else (if (Text::same key (prim utf8_encode "clear_search" : Bytes)) then (say_clear_search) else (english8 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english6, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "your_devices" : Bytes)) then (say_your_devices) else (if (Text::same key (prim utf8_encode "see_where_your_id_is" : Bytes)) then (say_see_where_your_id_is) else (if (Text::same key (prim utf8_encode "a_phone_a_computer_or_another" : Bytes)) then (say_a_phone_a_computer_or_another) else (if (Text::same key (prim utf8_encode "bring_your_prism_id_here_from" : Bytes)) then (say_bring_your_prism_id_here_from) else (if (Text::same key (prim utf8_encode "your_wallets" : Bytes)) then (say_your_wallets) else (if (Text::same key (prim utf8_encode "wallets_linked_to_your_id_for" : Bytes)) then (say_wallets_linked_to_your_id_for) else (if (Text::same key (prim utf8_encode "recovery" : Bytes)) then (say_recovery) else (if (Text::same key (prim utf8_encode "add_a_guardian" : Bytes)) then (say_add_a_guardian) else (if (Text::same key (prim utf8_encode "someone_you_trust_who_helps_you" : Bytes)) then (say_someone_you_trust_who_helps_you) else (if (Text::same key (prim utf8_encode "lost_your_devices_start_here" : Bytes)) then (say_lost_your_devices_start_here) else (if (Text::same key (prim utf8_encode "be_someones_guardian" : Bytes)) then (say_be_someones_guardian) else (if (Text::same key (prim utf8_encode "keep_a_share_of_a_friends" : Bytes)) then (say_keep_a_share_of_a_friends) else (if (Text::same key (prim utf8_encode "help_someone_recover" : Bytes)) then (say_help_someone_recover) else (if (Text::same key (prim utf8_encode "release_your_share_to_a_person" : Bytes)) then (say_release_your_share_to_a_person) else (if (Text::same key (prim utf8_encode "device_added_it_unlocks_with_its" : Bytes)) then (say_device_added_it_unlocks_with_its) else (if (Text::same key (prim utf8_encode "link_for_your_other_device" : Bytes)) then (say_link_for_your_other_device) else (if (Text::same key (prim utf8_encode "on_a_phone_scan_this_code" : Bytes)) then (say_on_a_phone_scan_this_code) else (if (Text::same key (prim utf8_encode "and_paste_the_link_it_works" : Bytes)) then (say_and_paste_the_link_it_works) else (if (Text::same key (prim utf8_encode "code_the_new_device_shows" : Bytes)) then (say_code_the_new_device_shows) else (if (Text::same key (prim utf8_encode "add_it" : Bytes)) then (say_add_it) else (if (Text::same key (prim utf8_encode "done" : Bytes)) then (say_done) else (if (Text::same key (prim utf8_encode "cancel" : Bytes)) then (say_cancel) else (if (Text::same key (prim utf8_encode "this_kit_also_needs_your_guardian" : Bytes)) then (say_this_kit_also_needs_your_guardian) else (if (Text::same key (prim utf8_encode "and_paste_it_then_read_them" : Bytes)) then (say_and_paste_it_then_read_them) else (if (Text::same key (prim utf8_encode "choose_the_recovery_kit_you_saved_2" : Bytes)) then (say_choose_the_recovery_kit_you_saved_2) else (if (Text::same key (prim utf8_encode "each_device_unlocks_with_its_own" : Bytes)) then (say_each_device_unlocks_with_its_own) else (if (Text::same key (prim utf8_encode "device" : Bytes)) then (say_device) else (if (Text::same key (prim utf8_encode "added" : Bytes)) then (say_added) else (if (Text::same key (prim utf8_encode "only_this_device" : Bytes)) then (say_only_this_device) else (if (Text::same key (prim utf8_encode "choose_add_a_device_to_open" : Bytes)) then (say_choose_add_a_device_to_open) else (if (Text::same key (prim utf8_encode "private_encrypted_on_your_devices_an" : Bytes)) then (say_private_encrypted_on_your_devices_an) else (if (Text::same key (prim utf8_encode "date_of_birth" : Bytes)) then (say_date_of_birth) else (if (Text::same key (prim utf8_encode "address" : Bytes)) then (say_address) else (if (Text::same key (prim utf8_encode "email" : Bytes)) then (say_email) else (if (Text::same key (prim utf8_encode "phone" : Bytes)) then (say_phone) else (if (Text::same key (prim utf8_encode "save" : Bytes)) then (say_save) else (if (Text::same key (prim utf8_encode "waiting_for_their_device_keep_this" : Bytes)) then (say_waiting_for_their_device_keep_this) else (if (Text::same key (prim utf8_encode "link_from_your_guardian" : Bytes)) then (say_link_from_your_guardian) else (if (Text::same key (prim utf8_encode "ask_someone_you_trust_to_open" : Bytes)) then (say_ask_someone_you_trust_to_open) else (if (Text::same key (prim utf8_encode "and_send_you_the_link_it" : Bytes)) then (say_and_send_you_the_link_it) else (english7 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english5, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "use_an_id_you_already_have" : Bytes)) then (say_use_an_id_you_already_have) else (if (Text::same key (prim utf8_encode "type_these_digits_on_your_other" : Bytes)) then (say_type_these_digits_on_your_other) else (if (Text::same key (prim utf8_encode "waiting_for_your_other_device" : Bytes)) then (say_waiting_for_your_other_device) else (if (Text::same key (prim utf8_encode "on_a_device_that_has_your" : Bytes)) then (say_on_a_device_that_has_your) else (if (Text::same key (prim utf8_encode "add_a_device" : Bytes)) then (say_add_a_device) else (if (Text::same key (prim utf8_encode "and_paste_its_link_here" : Bytes)) then (say_and_paste_its_link_here) else (if (Text::same key (prim utf8_encode "link_from_your_other_device" : Bytes)) then (say_link_from_your_other_device) else (if (Text::same key (prim utf8_encode "your_name" : Bytes)) then (say_your_name) else (if (Text::same key (prim utf8_encode "use_this_id" : Bytes)) then (say_use_this_id) else (if (Text::same key (prim utf8_encode "back" : Bytes)) then (say_back) else (if (Text::same key (prim utf8_encode "ask_your_guardian" : Bytes)) then (say_ask_your_guardian) else (if (Text::same key (prim utf8_encode "send_them_this_link_when_they" : Bytes)) then (say_send_them_this_link_when_they) else (if (Text::same key (prim utf8_encode "link_for_your_guardian" : Bytes)) then (say_link_for_your_guardian) else (if (Text::same key (prim utf8_encode "recover_with_a_kit" : Bytes)) then (say_recover_with_a_kit) else (if (Text::same key (prim utf8_encode "choose_the_recovery_kit_you_saved" : Bytes)) then (say_choose_the_recovery_kit_you_saved) else (if (Text::same key (prim utf8_encode "choose_recovery_kit" : Bytes)) then (say_choose_recovery_kit) else (if (Text::same key (prim utf8_encode "recover" : Bytes)) then (say_recover) else (if (Text::same key (prim utf8_encode "use_a_supported_browser" : Bytes)) then (say_use_a_supported_browser) else (if (Text::same key (prim utf8_encode "this_browser_cant_use_a_passkey" : Bytes)) then (say_this_browser_cant_use_a_passkey) else (if (Text::same key (prim utf8_encode "welcome_back" : Bytes)) then (say_welcome_back) else (if (Text::same key (prim utf8_encode "welcome_back_2" : Bytes)) then (say_welcome_back_2) else (if (Text::same key (prim utf8_encode "unlock_with_your_fingerprint_face_or" : Bytes)) then (say_unlock_with_your_fingerprint_face_or) else (if (Text::same key (prim utf8_encode "unlock" : Bytes)) then (say_unlock) else (if (Text::same key (prim utf8_encode "unlock_with_your_wallet" : Bytes)) then (say_unlock_with_your_wallet) else (if (Text::same key (prim utf8_encode "your_holohub_dashboard" : Bytes)) then (say_your_holohub_dashboard) else (if (Text::same key (prim utf8_encode "usage_api_keys_wallet_and_files" : Bytes)) then (say_usage_api_keys_wallet_and_files) else (if (Text::same key (prim utf8_encode "create_your_prism_id" : Bytes)) then (say_create_your_prism_id) else (if (Text::same key (prim utf8_encode "continue_with_a_wallet" : Bytes)) then (say_continue_with_a_wallet) else (if (Text::same key (prim utf8_encode "your_fingerprint_face_or_pin_is" : Bytes)) then (say_your_fingerprint_face_or_pin_is) else (if (Text::same key (prim utf8_encode "back_to_prism_id" : Bytes)) then (say_back_to_prism_id) else (if (Text::same key (prim utf8_encode "copy_your_prism_id" : Bytes)) then (say_copy_your_prism_id) else (if (Text::same key (prim utf8_encode "copy" : Bytes)) then (say_copy) else (if (Text::same key (prim utf8_encode "your_id_and_your_work_encrypted" : Bytes)) then (say_your_id_and_your_work_encrypted) else (if (Text::same key (prim utf8_encode "save_your_recovery_kit" : Bytes)) then (say_save_your_recovery_kit) else (if (Text::same key (prim utf8_encode "if_you_lose_every_device_it" : Bytes)) then (say_if_you_lose_every_device_it) else (if (Text::same key (prim utf8_encode "save_recovery_kit" : Bytes)) then (say_save_recovery_kit) else (if (Text::same key (prim utf8_encode "you" : Bytes)) then (say_you) else (if (Text::same key (prim utf8_encode "your_details" : Bytes)) then (say_your_details) else (if (Text::same key (prim utf8_encode "name_birthday_address_private_until_you" : Bytes)) then (say_name_birthday_address_private_until_you) else (if (Text::same key (prim utf8_encode "devices" : Bytes)) then (say_devices) else (english6 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english4, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "providers_with_the_exact_model" : Bytes)) then (say_providers_with_the_exact_model) else (if (Text::same key (prim utf8_encode "same_weights_so_a_reply_can" : Bytes)) then (say_same_weights_so_a_reply_can) else (if (Text::same key (prim utf8_encode "other_providers" : Bytes)) then (say_other_providers) else (if (Text::same key (prim utf8_encode "with_credits_or_your_provider_key" : Bytes)) then (say_with_credits_or_your_provider_key) else (if (Text::same key (prim utf8_encode "the_first_one_that_has_the" : Bytes)) then (say_the_first_one_that_has_the) else (if (Text::same key (prim utf8_encode "defaults" : Bytes)) then (say_defaults) else (if (Text::same key (prim utf8_encode "default_model" : Bytes)) then (say_default_model) else (if (Text::same key (prim utf8_encode "model_id_for_apps_that_name" : Bytes)) then (say_model_id_for_apps_that_name) else (if (Text::same key (prim utf8_encode "private_by_default" : Bytes)) then (say_private_by_default) else (if (Text::same key (prim utf8_encode "every_request_stays_on_your_devices" : Bytes)) then (say_every_request_stays_on_your_devices) else (if (Text::same key (prim utf8_encode "try_the_next_provider_when_one" : Bytes)) then (say_try_the_next_provider_when_one) else (if (Text::same key (prim utf8_encode "turn_off_to_get_the_error" : Bytes)) then (say_turn_off_to_get_the_error) else (if (Text::same key (prim utf8_encode "save_routing" : Bytes)) then (say_save_routing) else (if (Text::same key (prim utf8_encode "the_order_is_the_same_for" : Bytes)) then (say_the_order_is_the_same_for) else (if (Text::same key (prim utf8_encode "name_a_model_and_its_settings" : Bytes)) then (say_name_a_model_and_its_settings) else (if (Text::same key (prim utf8_encode "where" : Bytes)) then (say_where) else (if (Text::same key (prim utf8_encode "use_as_model" : Bytes)) then (say_use_as_model) else (if (Text::same key (prim utf8_encode "no_presets_yet" : Bytes)) then (say_no_presets_yet) else (if (Text::same key (prim utf8_encode "a_preset_is_a_short_name" : Bytes)) then (say_a_preset_is_a_short_name) else (if (Text::same key (prim utf8_encode "new_preset" : Bytes)) then (say_new_preset) else (if (Text::same key (prim utf8_encode "only_on_my_devices" : Bytes)) then (say_only_on_my_devices) else (if (Text::same key (prim utf8_encode "create_preset" : Bytes)) then (say_create_preset) else (if (Text::same key (prim utf8_encode "kept_on_this_device_2" : Bytes)) then (say_kept_on_this_device_2) else (if (Text::same key (prim utf8_encode "your_balance_pays_providers_that_charge" : Bytes)) then (say_your_balance_pays_providers_that_charge) else (if (Text::same key (prim utf8_encode "balance" : Bytes)) then (say_balance) else (if (Text::same key (prim utf8_encode "is_held_by_providers_youre_using" : Bytes)) then (say_is_held_by_providers_youre_using) else (if (Text::same key (prim utf8_encode "held_in_your_own_wallet_which" : Bytes)) then (say_held_in_your_own_wallet_which) else (if (Text::same key (prim utf8_encode "withdraw" : Bytes)) then (say_withdraw) else (if (Text::same key (prim utf8_encode "spent_in_the_last_30_days" : Bytes)) then (say_spent_in_the_last_30_days) else (if (Text::same key (prim utf8_encode "see_activity" : Bytes)) then (say_see_activity) else (if (Text::same key (prim utf8_encode "set_limits" : Bytes)) then (say_set_limits) else (if (Text::same key (prim utf8_encode "type" : Bytes)) then (say_type) else (if (Text::same key (prim utf8_encode "detail" : Bytes)) then (say_detail) else (if (Text::same key (prim utf8_encode "amount" : Bytes)) then (say_amount) else (if (Text::same key (prim utf8_encode "receipt" : Bytes)) then (say_receipt) else (if (Text::same key (prim utf8_encode "no_transactions_yet" : Bytes)) then (say_no_transactions_yet) else (if (Text::same key (prim utf8_encode "payments_appear_here_each_with_a" : Bytes)) then (say_payments_appear_here_each_with_a) else (if (Text::same key (prim utf8_encode "balance_and_receipts_read_from_your" : Bytes)) then (say_balance_and_receipts_read_from_your) else (if (Text::same key (prim utf8_encode "code_to_scan_on_your_other" : Bytes)) then (say_code_to_scan_on_your_other) else (if (Text::same key (prim utf8_encode "height_100" : Bytes)) then (say_height_100) else (english5 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english3, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "covered_by_sponsor" : Bytes)) then (say_covered_by_sponsor) else (if (Text::same key (prim utf8_encode "paid_from_deposit" : Bytes)) then (say_paid_from_deposit) else (if (Text::same key (prim utf8_encode "refund_of_unspent_deposit" : Bytes)) then (say_refund_of_unspent_deposit) else (if (Text::same key (prim utf8_encode "platform_fee" : Bytes)) then (say_platform_fee) else (if (Text::same key (prim utf8_encode "payment" : Bytes)) then (say_payment) else (if (Text::same key (prim utf8_encode "by_q" : Bytes)) then (say_by_q) else (if (Text::same key (prim utf8_encode "set_by_provider" : Bytes)) then (say_set_by_provider) else (if (Text::same key (prim utf8_encode "provider" : Bytes)) then (say_provider) else (if (Text::same key (prim utf8_encode "copy_id" : Bytes)) then (say_copy_id) else (if (Text::same key (prim utf8_encode "running" : Bytes)) then (say_running) else (if (Text::same key (prim utf8_encode "main" : Bytes)) then (say_main) else (if (Text::same key (prim utf8_encode "worker" : Bytes)) then (say_worker) else (if (Text::same key (prim utf8_encode "download" : Bytes)) then (say_download) else (if (Text::same key (prim utf8_encode "value" : Bytes)) then (say_value) else (if (Text::same key (prim utf8_encode "spending_limits_for_every_request_your" : Bytes)) then (say_spending_limits_for_every_request_your) else (if (Text::same key (prim utf8_encode "most_per_request" : Bytes)) then (say_most_per_request) else (if (Text::same key (prim utf8_encode "larger_requests_are_refused" : Bytes)) then (say_larger_requests_are_refused) else (if (Text::same key (prim utf8_encode "most_per_day" : Bytes)) then (say_most_per_day) else (if (Text::same key (prim utf8_encode "resets_at_midnight_utc" : Bytes)) then (say_resets_at_midnight_utc) else (if (Text::same key (prim utf8_encode "ask_me_above" : Bytes)) then (say_ask_me_above) else (if (Text::same key (prim utf8_encode "you_approve_these_one_by_one" : Bytes)) then (say_you_approve_these_one_by_one) else (if (Text::same key (prim utf8_encode "change_limits" : Bytes)) then (say_change_limits) else (if (Text::same key (prim utf8_encode "your_wallet_checks_every_payment_against" : Bytes)) then (say_your_wallet_checks_every_payment_against) else (if (Text::same key (prim utf8_encode "read_from_your_wallet" : Bytes)) then (say_read_from_your_wallet) else (if (Text::same key (prim utf8_encode "use_your_own_accounts_with_other" : Bytes)) then (say_use_your_own_accounts_with_other) else (if (Text::same key (prim utf8_encode "status" : Bytes)) then (say_status) else (if (Text::same key (prim utf8_encode "no_providers_yet" : Bytes)) then (say_no_providers_yet) else (if (Text::same key (prim utf8_encode "add_a_key_you_already_have" : Bytes)) then (say_add_a_key_you_already_have) else (if (Text::same key (prim utf8_encode "featherless" : Bytes)) then (say_featherless) else (if (Text::same key (prim utf8_encode "add_a_provider" : Bytes)) then (say_add_a_provider) else (if (Text::same key (prim utf8_encode "name" : Bytes)) then (say_name) else (if (Text::same key (prim utf8_encode "api_url" : Bytes)) then (say_api_url) else (if (Text::same key (prim utf8_encode "add_key" : Bytes)) then (say_add_key) else (if (Text::same key (prim utf8_encode "the_key_is_handed_to_the" : Bytes)) then (say_the_key_is_handed_to_the) else (if (Text::same key (prim utf8_encode "from_holohub_on_this_device" : Bytes)) then (say_from_holohub_on_this_device) else (if (Text::same key (prim utf8_encode "where_your_requests_go_in_order" : Bytes)) then (say_where_your_requests_go_in_order) else (if (Text::same key (prim utf8_encode "order" : Bytes)) then (say_order) else (if (Text::same key (prim utf8_encode "free_private_and_every_reply_checked" : Bytes)) then (say_free_private_and_every_reply_checked) else (if (Text::same key (prim utf8_encode "your_own_machines" : Bytes)) then (say_your_own_machines) else (if (Text::same key (prim utf8_encode "programs_you_run_such_as_a" : Bytes)) then (say_programs_you_run_such_as_a) else (english4 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english2, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "from_your_usage_records_prompts_and" : Bytes)) then (say_from_your_usage_records_prompts_and) else (if (Text::same key (prim utf8_encode "this_device" : Bytes)) then (say_this_device) else (if (Text::same key (prim utf8_encode "api_key" : Bytes)) then (say_api_key) else (if (Text::same key (prim utf8_encode "allowed_site" : Bytes)) then (say_allowed_site) else (if (Text::same key (prim utf8_encode "your_guardrails" : Bytes)) then (say_your_guardrails) else (if (Text::same key (prim utf8_encode "delete" : Bytes)) then (say_delete) else (if (Text::same key (prim utf8_encode "revoke" : Bytes)) then (say_revoke) else (if (Text::same key (prim utf8_encode "who_may_use_your_account_and" : Bytes)) then (say_who_may_use_your_account_and) else (if (Text::same key (prim utf8_encode "new_key" : Bytes)) then (say_new_key) else (if (Text::same key (prim utf8_encode "your_new_key" : Bytes)) then (say_your_new_key) else (if (Text::same key (prim utf8_encode "copy_it_now_it_is_shown" : Bytes)) then (say_copy_it_now_it_is_shown) else (if (Text::same key (prim utf8_encode "key_name" : Bytes)) then (say_key_name) else (if (Text::same key (prim utf8_encode "name_like_my_app" : Bytes)) then (say_name_like_my_app) else (if (Text::same key (prim utf8_encode "spending_limit_in_dollars" : Bytes)) then (say_spending_limit_in_dollars) else (if (Text::same key (prim utf8_encode "limit_in_optional" : Bytes)) then (say_limit_in_optional) else (if (Text::same key (prim utf8_encode "create_an_api_key" : Bytes)) then (say_create_an_api_key) else (if (Text::same key (prim utf8_encode "create_key" : Bytes)) then (say_create_key) else (if (Text::same key (prim utf8_encode "use_it_as_a_bearer_key" : Bytes)) then (say_use_it_as_a_bearer_key) else (if (Text::same key (prim utf8_encode "or_let_an_app_or_site" : Bytes)) then (say_or_let_an_app_or_site) else (if (Text::same key (prim utf8_encode "open_the_app_or_site_and" : Bytes)) then (say_open_the_app_or_site_and) else (if (Text::same key (prim utf8_encode "it_asks_this_device_for_access" : Bytes)) then (say_it_asks_this_device_for_access) else (if (Text::same key (prim utf8_encode "check_the_code_and_allow_it" : Bytes)) then (say_check_the_code_and_allow_it) else (if (Text::same key (prim utf8_encode "keys_are_given_by_this_device" : Bytes)) then (say_keys_are_given_by_this_device) else (if (Text::same key (prim utf8_encode "key" : Bytes)) then (say_key) else (if (Text::same key (prim utf8_encode "kind" : Bytes)) then (say_kind) else (if (Text::same key (prim utf8_encode "created" : Bytes)) then (say_created) else (if (Text::same key (prim utf8_encode "limit" : Bytes)) then (say_limit) else (if (Text::same key (prim utf8_encode "from_holohub_on_this_device_a" : Bytes)) then (say_from_holohub_on_this_device_a) else (if (Text::same key (prim utf8_encode "private" : Bytes)) then (say_private) else (if (Text::same key (prim utf8_encode "public" : Bytes)) then (say_public) else (if (Text::same key (prim utf8_encode "open" : Bytes)) then (say_open) else (if (Text::same key (prim utf8_encode "ready" : Bytes)) then (say_ready) else (if (Text::same key (prim utf8_encode "kept_on_this_device" : Bytes)) then (say_kept_on_this_device) else (if (Text::same key (prim utf8_encode "remove" : Bytes)) then (say_remove) else (if (Text::same key (prim utf8_encode "only_on_your_devices" : Bytes)) then (say_only_on_your_devices) else (if (Text::same key (prim utf8_encode "any_allowed_provider" : Bytes)) then (say_any_allowed_provider) else (if (Text::same key (prim utf8_encode "card_top_up" : Bytes)) then (say_card_top_up) else (if (Text::same key (prim utf8_encode "crypto_top_up" : Bytes)) then (say_crypto_top_up) else (if (Text::same key (prim utf8_encode "paid_from_wallet" : Bytes)) then (say_paid_from_wallet) else (if (Text::same key (prim utf8_encode "paid_by_card" : Bytes)) then (say_paid_by_card) else (english3 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english1, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "pick_a_model_call_it_from" : Bytes)) then (say_pick_a_model_call_it_from) else (if (Text::same key (prim utf8_encode "get_a_key" : Bytes)) then (say_get_a_key) else (if (Text::same key (prim utf8_encode "add_funds" : Bytes)) then (say_add_funds) else (if (Text::same key (prim utf8_encode "read_the_quickstart" : Bytes)) then (say_read_the_quickstart) else (if (Text::same key (prim utf8_encode "top_api_keys" : Bytes)) then (say_top_api_keys) else (if (Text::same key (prim utf8_encode "top_apps" : Bytes)) then (say_top_apps) else (if (Text::same key (prim utf8_encode "top_models" : Bytes)) then (say_top_models) else (if (Text::same key (prim utf8_encode "top_providers" : Bytes)) then (say_top_providers) else (if (Text::same key (prim utf8_encode "in_this_period" : Bytes)) then (say_in_this_period) else (if (Text::same key (prim utf8_encode "one_bar_per_hour" : Bytes)) then (say_one_bar_per_hour) else (if (Text::same key (prim utf8_encode "one_bar_per_day" : Bytes)) then (say_one_bar_per_day) else (if (Text::same key (prim utf8_encode "spend" : Bytes)) then (say_spend) else (if (Text::same key (prim utf8_encode "by_model" : Bytes)) then (say_by_model) else (if (Text::same key (prim utf8_encode "sorted_by_spend" : Bytes)) then (say_sorted_by_spend) else (if (Text::same key (prim utf8_encode "model" : Bytes)) then (say_model) else (if (Text::same key (prim utf8_encode "checked_replies" : Bytes)) then (say_checked_replies) else (if (Text::same key (prim utf8_encode "cache_rate_is_the_share_of" : Bytes)) then (say_cache_rate_is_the_share_of) else (if (Text::same key (prim utf8_encode "no_limit_set" : Bytes)) then (say_no_limit_set) else (if (Text::same key (prim utf8_encode "spend_against_your_limits" : Bytes)) then (say_spend_against_your_limits) else (if (Text::same key (prim utf8_encode "today" : Bytes)) then (say_today) else (if (Text::same key (prim utf8_encode "largest_single_request" : Bytes)) then (say_largest_single_request) else (if (Text::same key (prim utf8_encode "a_request_over_a_limit_is" : Bytes)) then (say_a_request_over_a_limit_is) else (if (Text::same key (prim utf8_encode "your_usage_across_models_on_holohub" : Bytes)) then (say_your_usage_across_models_on_holohub) else (if (Text::same key (prim utf8_encode "from_your_usage_records_every_figure" : Bytes)) then (say_from_your_usage_records_every_figure) else (if (Text::same key (prim utf8_encode "checked" : Bytes)) then (say_checked) else (if (Text::same key (prim utf8_encode "can_be_checked" : Bytes)) then (say_can_be_checked) else (if (Text::same key (prim utf8_encode "not_checked" : Bytes)) then (say_not_checked) else (if (Text::same key (prim utf8_encode "free" : Bytes)) then (say_free) else (if (Text::same key (prim utf8_encode "own_key" : Bytes)) then (say_own_key) else (if (Text::same key (prim utf8_encode "every_request_newest_first_with_what" : Bytes)) then (say_every_request_newest_first_with_what) else (if (Text::same key (prim utf8_encode "no_requests_in_this_period" : Bytes)) then (say_no_requests_in_this_period) else (if (Text::same key (prim utf8_encode "try_a_longer_period_or_make" : Bytes)) then (say_try_a_longer_period_or_make) else (if (Text::same key (prim utf8_encode "show_90_days" : Bytes)) then (say_show_90_days) else (if (Text::same key (prim utf8_encode "date" : Bytes)) then (say_date) else (if (Text::same key (prim utf8_encode "app" : Bytes)) then (say_app) else (if (Text::same key (prim utf8_encode "tokens_in_out" : Bytes)) then (say_tokens_in_out) else (if (Text::same key (prim utf8_encode "cost" : Bytes)) then (say_cost) else (if (Text::same key (prim utf8_encode "speed" : Bytes)) then (say_speed) else (if (Text::same key (prim utf8_encode "reply" : Bytes)) then (say_reply) else (if (Text::same key (prim utf8_encode "paid_with" : Bytes)) then (say_paid_with) else (english2 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: english0, parameters: [key : Bytes], result: Bytes, body: (if (Text::same key (prim utf8_encode "holohub" : Bytes)) then (say_holohub) else (if (Text::same key (prim utf8_encode "search" : Bytes)) then (say_search) else (if (Text::same key (prim utf8_encode "sections" : Bytes)) then (say_sections) else (if (Text::same key (prim utf8_encode "models" : Bytes)) then (say_models) else (if (Text::same key (prim utf8_encode "compute" : Bytes)) then (say_compute) else (if (Text::same key (prim utf8_encode "storage" : Bytes)) then (say_storage) else (if (Text::same key (prim utf8_encode "docs" : Bytes)) then (say_docs) else (if (Text::same key (prim utf8_encode "dashboard" : Bytes)) then (say_dashboard) else (if (Text::same key (prim utf8_encode "your_account" : Bytes)) then (say_your_account) else (if (Text::same key (prim utf8_encode "usage" : Bytes)) then (say_usage) else (if (Text::same key (prim utf8_encode "activity" : Bytes)) then (say_activity) else (if (Text::same key (prim utf8_encode "logs" : Bytes)) then (say_logs) else (if (Text::same key (prim utf8_encode "observability" : Bytes)) then (say_observability) else (if (Text::same key (prim utf8_encode "routing" : Bytes)) then (say_routing) else (if (Text::same key (prim utf8_encode "presets" : Bytes)) then (say_presets) else (if (Text::same key (prim utf8_encode "providers" : Bytes)) then (say_providers) else (if (Text::same key (prim utf8_encode "machines" : Bytes)) then (say_machines) else (if (Text::same key (prim utf8_encode "buckets" : Bytes)) then (say_buckets) else (if (Text::same key (prim utf8_encode "billing" : Bytes)) then (say_billing) else (if (Text::same key (prim utf8_encode "wallet" : Bytes)) then (say_wallet) else (if (Text::same key (prim utf8_encode "spending_limits" : Bytes)) then (say_spending_limits) else (if (Text::same key (prim utf8_encode "account" : Bytes)) then (say_account) else (if (Text::same key (prim utf8_encode "api_keys" : Bytes)) then (say_api_keys) else (if (Text::same key (prim utf8_encode "your_terms" : Bytes)) then (say_your_terms) else (if (Text::same key (prim utf8_encode "settings" : Bytes)) then (say_settings) else (if (Text::same key (prim utf8_encode "times_are_in_utc" : Bytes)) then (say_times_are_in_utc) else (if (Text::same key (prim utf8_encode "period" : Bytes)) then (say_period) else (if (Text::same key (prim utf8_encode "utc" : Bytes)) then (say_utc) else (if (Text::same key (prim utf8_encode "activity_views" : Bytes)) then (say_activity_views) else (if (Text::same key (prim utf8_encode "overview" : Bytes)) then (say_overview) else (if (Text::same key (prim utf8_encode "trends" : Bytes)) then (say_trends) else (if (Text::same key (prim utf8_encode "explore" : Bytes)) then (say_explore) else (if (Text::same key (prim utf8_encode "total_spend" : Bytes)) then (say_total_spend) else (if (Text::same key (prim utf8_encode "requests" : Bytes)) then (say_requests) else (if (Text::same key (prim utf8_encode "tokens" : Bytes)) then (say_tokens) else (if (Text::same key (prim utf8_encode "cache_rate" : Bytes)) then (say_cache_rate) else (if (Text::same key (prim utf8_encode "cost_per_1m_tokens" : Bytes)) then (say_cost_per_1m_tokens) else (if (Text::same key (prim utf8_encode "no_data_in_this_period" : Bytes)) then (say_no_data_in_this_period) else (if (Text::same key (prim utf8_encode "explore_2" : Bytes)) then (say_explore_2) else (if (Text::same key (prim utf8_encode "make_your_first_request" : Bytes)) then (say_make_your_first_request) else (english1 key)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: money, parameters: [key : Bytes], result: Bytes, body: (Figures::money (Text::natOf (Text::from key 5)))}
+
+definition{name: sentence, parameters: [lang : Bytes, key : Bytes], result: Bytes, body: (if (Text::isEmpty (english0 key)) then key else (english0 key))}
+
+definition{name: slotted, parameters: [text : Bytes, value : Bytes], result: Bytes, body: (if ((Text::indexOfText text (prim utf8_encode "{n}" : Bytes) 0) <? (Text::len text)) then (Text::cat3 (Text::cut text 0 (Text::indexOfText text (prim utf8_encode "{n}" : Bytes) 0)) value (Text::from text ((Text::indexOfText text (prim utf8_encode "{n}" : Bytes) 0) + 3))) else text)}
+
+definition{
+  name: say,
+  parameters: [lang : Bytes, key : Bytes],
+  result: Bytes,
+  body: (if ((Text::at key 0) =? 61) then (money key) else (if ((Text::indexOfByte key 31 0) <? (Text::len key)) then (slotted (sentence lang (Text::upTo key 31 0)) (Text::from key ((Text::indexOfByte key 31 0) + 1))) else (sentence lang key)))
+}
+
+definition{
+  name: fill,
+  parameters: [lang : Bytes, s : Bytes, i : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (Text::from s i)
+    | Nat.succ more => (if ((Text::len s) <=? (Text::indexOfByte s 1 i)) then (Text::from s i) else (Text::cat3 (Text::cut s i (prim subtract (Text::indexOfByte s 1 i) i : Nat)) (say lang (Text::cut s ((Text::indexOfByte s 1 i) + 1) (prim subtract (Text::indexOfByte s 2 (Text::indexOfByte s 1 i)) ((Text::indexOfByte s 1 i) + 1) : Nat))) (fill lang s ((Text::indexOfByte s 2 (Text::indexOfByte s 1 i)) + 1) more)))),
+  recursive_argument: fuel
+}
+
+definition{name: localize, parameters: [lang : Bytes, s : Bytes], result: Bytes, body: (fill lang s 0 ((Text::len s) + 1))}
+\end{semanticmodule}
+\end{lexlean}

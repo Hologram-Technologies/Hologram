@@ -31,6 +31,12 @@ worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delet
 const answers = new Map();
 let sources = {};
 let notice = "";
+// Words the person reads are named, never written here: the model draws each name in the reader's language
+// (Words.lex.tex). A name may carry one value, which fills the sentence's {n}.
+const say = (key, n) => `\x01${key}${n === undefined ? "" : `\x1f${n}`}\x02`;
+const whyOf = (answer) => { const why = answer.slice(8); return why.startsWith("\x01") ? why : `${why.replace(/^./, (c) => c.toUpperCase())}.`; };
+// The reader's language: their own choice when they made one, else the browser's.
+const lang = () => (localStorage.getItem("holohub-lang") || navigator.language || "en").slice(0, 2).toLowerCase();
 // A Prism ID step in progress (the app draws it): its kind, then its values, separated by 0x1f.
 let flow = "";
 let offer = null;
@@ -251,7 +257,7 @@ async function draw() {
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
   const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS, access === "1" ? keptPart("destinations") : "-", access === "1" ? keptPart("trace-status") : "-", access === "1" ? await walletLines(me?.prism) : "-"];
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS, access === "1" ? keptPart("destinations") : "-", access === "1" ? keptPart("trace-status") : "-", access === "1" ? await walletLines(me?.prism) : "-", lang()];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
   mountTerms();
@@ -269,10 +275,10 @@ const TEST_CHAINS = ["127.0.0.1", "localhost"].includes(location.hostname) ? "1"
 async function walletEntry(form) {
   const w = await walletSignIn();
   const found = await w.wallets();
-  if (!found.length) { notice = "No wallet found in this browser. Use your fingerprint, face or PIN, or add a wallet such as Rainbow, MetaMask or Coinbase Wallet."; return; }
+  if (!found.length) { notice = say("no_wallet_found_in_this_browser"); return; }
   let signed;
   try { signed = await w.askToSign(found[0].provider); }
-  catch (error) { notice = error?.code === 4001 ? "Nothing was signed." : "Your wallet didn't sign. Nothing changed."; return; }
+  catch (error) { notice = error?.code === 4001 ? say("nothing_was_signed") : say("your_wallet_didn_t_sign_nothing"); return; }
   const me = account.saved();
   const hasId = me ? "1" : "0";
   const linked = me && w.linkedTo(signed.signer, me.prism) ? "1" : "0";
@@ -281,8 +287,8 @@ async function walletEntry(form) {
     return ask(`W${[signed.text, signed.signer, location.host, code.code, String(code.age), code.used ? "1" : "0", hasId, linked, presence, TEST_CHAINS].join(RS)}`);
   };
   let answer = await rule("0");
-  if (answer.startsWith("refuse:")) { notice = answer.slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
-  if (answer !== "passkey") { notice = "That didn't go through."; return; }
+  if (answer.startsWith("refuse:")) { notice = whyOf(answer); return; }
+  if (answer !== "passkey") { notice = say("that_didn_t_go_through"); return; }
   // The person's own presence: unlock the ID here, or make one when there is none.
   if (me) await account.unlock();
   else await account.create(form.querySelector("[name=name]")?.value.trim() || `Wallet ${signed.signer.slice(2, 8)}`);
@@ -290,11 +296,11 @@ async function walletEntry(form) {
   w.useCode();
   const [what, address] = answer.split(RS);
   const prism = account.saved()?.prism;
-  if (what === "open") notice = "Unlocked with your wallet.";
+  if (what === "open") notice = say("unlocked_with_your_wallet");
   else if ((what === "create" || what === "link") && prism) {
     w.link(address, prism, signed.text, signed.signature);
-    notice = what === "create" ? "Your Prism ID is made, and this wallet is linked to it." : "Wallet linked to your Prism ID.";
-  } else notice = answer.startsWith("refuse:") ? answer.slice(8).replace(/^./, (c) => c.toUpperCase()) + "." : "That didn't go through.";
+    notice = what === "create" ? say("your_prism_id_is_made_and") : say("wallet_linked_to_your_prism_id");
+  } else notice = answer.startsWith("refuse:") ? whyOf(answer) : say("that_didn_t_go_through");
 }
 
 let termsSent = false;
@@ -331,12 +337,12 @@ const qrParts = (link) => { try { const { size, modules } = qr(link); return [li
 function reasonOf(error) {
   const name = error?.name ?? "";
   if (String(error?.code ?? "").startsWith("account.")) return error.message;
-  if (name === "NotAllowedError" || name === "AbortError") return "That didn't go through. Try again when you're ready.";
-  if (name === "InvalidStateError") return "This device already has a Prism ID here. Unlock it instead.";
-  if (name === "NotReadableError" || name === "UnknownError") return "Your device couldn't confirm it's you. Try again.";
-  if (name === "SecurityError") return "Prism ID needs a secure page (https).";
-  if (name === "NotSupportedError") return "This device can't unlock with a fingerprint, face or PIN here.";
-  return "Something went wrong. Try again.";
+  if (name === "NotAllowedError" || name === "AbortError") return say("that_didn_t_go_through_try");
+  if (name === "InvalidStateError") return say("this_device_already_has_a_prism");
+  if (name === "NotReadableError" || name === "UnknownError") return say("your_device_couldn_t_confirm_it");
+  if (name === "SecurityError") return say("prism_id_needs_a_secure_page");
+  if (name === "NotSupportedError") return say("this_device_can_t_unlock_with");
+  return say("something_went_wrong_try_again");
 }
 const formText = (form) => [...new FormData(form)].map(([k, v]) => `${k}=${String(v).replace(/[\n\r\x1e]/g, " ")}`).join("\n");
 
@@ -346,7 +352,7 @@ async function act(form, submitter) {
   const answer = await ask(`A${[submitter?.dataset.act ?? form.dataset.act, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
   let steps = answer.split(RS);
   if (steps[0] === "passkey") { await account.unlock(); steps = steps.slice(1); }
-  if (steps[0].startsWith("refuse:")) { notice = steps[0].slice(8).replace(/^./, (c) => c.toUpperCase()) + "."; return; }
+  if (steps[0].startsWith("refuse:")) { notice = whyOf(steps[0]); return; }
   const [kind, ...rest] = steps;
   const field = (name) => String(new FormData(form).get(name) ?? "").trim();
   if (kind === "unlock") await account.unlock();
@@ -358,7 +364,7 @@ async function act(form, submitter) {
   }
   else if (kind === "restore") {
     const file = form.querySelector("input[type=file]")?.files?.[0];
-    if (!file) { notice = "Choose your recovery kit first."; return; }
+    if (!file) { notice = say("choose_your_recovery_kit_first"); return; }
     try { await account.restore(await file.text(), field("name") || account.saved()?.name || "", { onHelp: ({ link, code }) => setFlow("help", link, code) }); }
     finally { flow = ""; }
     location.hash = "#/activity";
@@ -378,28 +384,28 @@ async function act(form, submitter) {
   else if (kind === "pair-stop") { offer?.stop?.(); offer = null; stopWaiting(); flow = ""; }
   else if (kind === "details") {
     await account.saveDetails(Object.fromEntries(["name", "birthDate", "address", "email", "phone"].map((k) => [k, field(k)])));
-    notice = "Details saved.";
+    notice = say("details_saved");
   }
   else if (kind === "guard") {
     const file = form.querySelector("input[type=file]")?.files?.[0];
     const link = field("link");
     const kitText = file ? await file.text() : null;
     flow = "guard-wait";
-    onItsOwn((signal) => account.addGuardian(link, { kitText, signal }), "Guardian added. Save your new recovery kit.");
+    onItsOwn((signal) => account.addGuardian(link, { kitText, signal }), say("guardian_added_save_your_new_recovery"));
   }
   else if (kind === "guardian") {
-    onItsOwn((signal) => account.beGuardian({ signal, onLink: (link) => setFlow("guardian", link) }), "You are their guardian now.");
+    onItsOwn((signal) => account.beGuardian({ signal, onLink: (link) => setFlow("guardian", link) }), say("you_are_their_guardian_now"));
   }
   else if (kind === "help") {
     helping = await account.findHelpRequest(field("link"));
     flow = ["help-check", helping.code].join(US);
   }
   else if (kind === "release") {
-    if (!helping) { notice = "Find their request first."; return; }
+    if (!helping) { notice = say("find_their_request_first"); return; }
     await helping.release();
     helping = null;
     flow = "";
-    notice = "Share released. They can recover now.";
+    notice = say("share_released_they_can_recover_now");
     location.hash = "#/settings";
   }
   else if (kind === "kit") {
@@ -409,31 +415,31 @@ async function act(form, submitter) {
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       await account.forgetKit();
-      notice = "Recovery kit saved. Keep it offline.";
+      notice = say("recovery_kit_saved_keep_it_offline");
     }
   }
   else if (kind === "copy") {
     const text = field("text");
     await navigator.clipboard.writeText(text || (account.saved()?.prism ?? ""));
-    notice = text ? "Copied." : "Prism ID copied.";
+    notice = text ? say("copied") : say("prism_id_copied");
   }
   else if (kind === "machines") {
-    const [tool, input, say] = rest;
+    const [tool, input, said] = rest;
     const tools = await machines();
-    if (!tools) { notice = "Machines run in the Hologram app."; return; }
+    if (!tools) { notice = say("machines_run_in_the_hologram_app_2"); return; }
     const out = await tools.run(tool, JSON.parse(input || "{}"));
-    notice = out?.error ? out.message ?? "That didn't go through." : say;
+    notice = out?.error ? out.message ?? say("that_didn_t_go_through") : said;
   }
   else if (kind === "forget") account.lock();
   else if (kind === "keep") {
-    const [which, body, say] = rest;
+    const [which, body, said] = rest;
     keep(which, body);
-    notice = say;
+    notice = said;
     if (which === "destinations" && route().startsWith("observability/")) location.hash = "#/observability";
   }
   else if (kind === "unlink") {
     (await walletSignIn()).unlink(rest[0], account.saved()?.prism);
-    notice = "Wallet unlinked.";
+    notice = say("wallet_unlinked");
   }
   else if (kind === "trace") {
     const [what, name] = rest;
@@ -442,12 +448,12 @@ async function act(form, submitter) {
   }
   else if (kind === "open") {
     const [service, sheet] = rest;
-    if (service !== "wallet" || !openSheet(sheet)) notice = "Your wallet isn't reachable from this page yet.";
+    if (service !== "wallet" || !openSheet(sheet)) notice = say("your_wallet_isn_t_reachable_from");
   }
   else if (kind === "do") {
-    const [service, method, path, body, say] = rest;
+    const [service, method, path, body, said] = rest;
     const r = await fetch(new URL(path.replace(/^\/+/, ""), sources[service]).href, { method, body: body || undefined, headers: { "content-type": "application/json" }, credentials: "omit" }).catch(() => null);
-    notice = r?.ok ? say : "That didn't go through. Check that holohub is running on this device, then try again.";
+    notice = r?.ok ? said : say("that_didn_t_go_through_check");
     // A new key is shown once, then forgotten here.
     const made = r?.ok ? await r.json().catch(() => null) : null;
     if (typeof made?.key === "string") { flow = ["newkey", made.key].join(US); location.hash = "#/keys"; }
@@ -540,7 +546,7 @@ async function paintResults() {
   if (palette.asking) { palette.again = true; return; }
   palette.asking = true;
   const q = palette.q.trim().toLowerCase().replace(/\s+/g, " ");
-  const html = await ask(`S${[q, palette.tab, searchIndex].join(RS)}`);
+  const html = await ask(`S${[lang(), q, palette.tab, searchIndex].join(RS)}`);
   palette.asking = false;
   const body = pal.querySelector("#k-body");
   if (body && palette.open) {
@@ -560,7 +566,7 @@ function select(line) {
 async function openSearch() {
   if (palette.open) { pal.querySelector("#k-q")?.focus(); return; }
   palette = { ...palette, open: true, q: "", back: document.activeElement };
-  pal.innerHTML = await ask(`P${[OS, ""].join(RS)}`);
+  pal.innerHTML = await ask(`P${[lang(), OS, ""].join(RS)}`);
   document.documentElement.style.overflow = "hidden";
   pal.querySelector("#k-q").focus();
   paintResults();
@@ -645,7 +651,7 @@ function bodyFor(dest, traces) {
 async function send(dest, traces) {
   const { url, headers, body } = bodyFor(dest, traces);
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), credentials: "omit" }).catch(() => null);
-  return r?.ok ? "" : r ? `The destination answered ${r.status}.` : "The destination could not be reached.";
+  return r?.ok ? "" : r ? say("the_destination_answered_n", r.status) : say("the_destination_could_not_be_reached");
 }
 const statuses = () => Object.fromEntries((kept("trace-status") ?? "").split("\n").filter(Boolean).map((l) => { try { const s = JSON.parse(l); return [s.name, s]; } catch { return [null, null]; } }).filter(([n]) => n));
 const keepStatuses = (all) => keep("trace-status", Object.values(all).map((s) => JSON.stringify(s)).join("\n") + "\n");
@@ -664,7 +670,9 @@ async function deliver(usage) {
         .filter((u) => (dest.sample ?? 100) >= 100 || Math.random() * 100 < dest.sample);
       const newest = Math.max(s.cursor, ...usage.map((u) => seconds(u.at)));
       if (fresh.length) {
-        s.error = await send(dest, fresh.map(traceOf));
+        // Kept as the sentence's name and its value: the model draws it in the reader's language.
+        const [, key = "", n = ""] = /^\x01([^\x1f\x02]*)(?:\x1f([^\x02]*))?\x02$/.exec(await send(dest, fresh.map(traceOf))) ?? [];
+        s.error = key; s.errorN = n;
         if (!s.error) { s.sent += fresh.length; s.at = Math.floor(Date.now() / 1000); s.cursor = newest; }
       } else s.cursor = newest;
       all[dest.name] = s;
@@ -676,9 +684,9 @@ async function testDestination(name, form) {
   // A test from the form uses what is typed there; from the list, the saved destination.
   const typed = form?.querySelector("[name=url]") ? Object.fromEntries(new FormData(form)) : null;
   const dest = typed?.url ? { ...typed, type: typed.type } : destinations().find((d) => d.name === name);
-  if (!dest?.url) return "Fill in the address first.";
+  if (!dest?.url) return say("fill_in_the_address_first");
   const error = await send(dest, [traceOf({ at: Math.floor(Date.now() / 1000), model: "holohub/test", provider: "holohub", app: "Dashboard test", key: "", in: 1, out: 1, cost: 0, ttft: 1, tps: 1, finish: "stop", paid: "free" })]);
-  return error ? `Test failed. ${error}` : "Test trace sent.";
+  return error ? `${say("test_failed")} ${error}` : say("test_trace_sent");
 }
 async function exportTraces() {
   const usage = (await get(sources.usage)) ?? [];
@@ -686,7 +694,7 @@ async function exportTraces() {
   const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "holohub-traces.jsonl" });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  notice = `${usage.length} traces downloaded.`;
+  notice = say("n_traces_downloaded", usage.length);
 }
 
 try {

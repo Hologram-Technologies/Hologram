@@ -45,7 +45,7 @@ level = "build"
 suite = "dashboard"
 statement = "A dashboard Prism ID has not opened changes nothing"
 theorems = ["Gate.a_locked_dashboard_changes_nothing"]
-failure = "refuse: open your dashboard with Prism ID first"
+failure = "refuse: \u0001open_your_dashboard_with_prism_id\u0002"
 negative = "DSH-02"
 
 [[id]]

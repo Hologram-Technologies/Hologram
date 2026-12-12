@@ -138,6 +138,20 @@ definition{
 
 definition{name: esc, parameters: [s : Bytes], result: Bytes, body: (escapeFrom s 0 0 ((len s) + 1))}
 
+definition{name: marker, parameters: [c : Nat], result: Bool, body: ((c =? 1) || ((c =? 2) || (c =? 31)))}
+
+definition{
+  name: escapeMarkedFrom,
+  parameters: [s : Bytes, i : Nat, start : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (empty)
+    | Nat.succ more => (if ((len s) <=? i) then (cut s start (prim subtract i start : Nat)) else (if (special (at s i)) then (cat3 (cut s start (prim subtract i start : Nat)) (entity (at s i)) (escapeMarkedFrom s (i + 1) (i + 1) more)) else (if (((at s i) <? 32) && (not (marker (at s i)))) then (cat (cut s start (prim subtract i start : Nat)) (escapeMarkedFrom s (i + 1) (i + 1) more)) else (escapeMarkedFrom s (i + 1) start more))))),
+  recursive_argument: fuel
+}
+
+definition{name: escMarked, parameters: [s : Bytes], result: Bytes, body: (escapeMarkedFrom s 0 0 ((len s) + 1))}
+
 definition{
   name: jsonSafeFrom,
   parameters: [s : Bytes, i : Nat, start : Nat, fuel : Nat],

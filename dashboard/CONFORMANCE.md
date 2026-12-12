@@ -21,7 +21,7 @@ The three honesty levels (R2):
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
 | `DSH-01` | `build` | Nothing of the dashboard shows before Prism ID opens it, and an open dashboard never shows the sign-in | `Gate.nothing_shows_before_prism_id`, `Gate.an_open_dashboard_never_shows_sign_in` |
-| `DSH-02` | `build` | A dashboard Prism ID has not opened changes nothing | `Gate.a_locked_dashboard_changes_nothing`, refuses with `refuse: open your dashboard with Prism ID first` |
+| `DSH-02` | `build` | A dashboard Prism ID has not opened changes nothing | `Gate.a_locked_dashboard_changes_nothing`, refuses with `refuse: open_your_dashboard_with_prism_id` |
 | `DSH-03` | `build` | Any change that loosens a limit or adds a way to spend asks for this device's passkey first | `Gate.loosening_asks_the_passkey`, `Gate.raising_a_limit_is_loosening` |
 
 ## Cited authorities

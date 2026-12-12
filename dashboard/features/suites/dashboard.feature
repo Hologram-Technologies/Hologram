@@ -15,7 +15,7 @@ Feature: dashboard
     Given the model in app/src/Gate.lex.tex
     When prism-code check has Lean's kernel prove Gate.a_locked_dashboard_changes_nothing
     Then every change asked of a locked dashboard is refused
-    And prism-code build replays a key revoke while locked, answered refuse: open your dashboard with Prism ID first
+    And prism-code build replays a key revoke while locked, answered refuse: open_your_dashboard_with_prism_id, which reads "Open your dashboard with Prism ID first."
 
   @DSH-03 @build
   Scenario: Loosening a limit asks for the passkey
