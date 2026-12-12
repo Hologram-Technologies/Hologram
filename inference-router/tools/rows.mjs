@@ -1,7 +1,7 @@
 // Reads each provider's public model list and writes rows.json for the hub's index build.
 // Usage: node rows.mjs [catalogue.json] > rows.json
 // The catalogue is the rules app's provider rows (name, address); providers whose list needs a key are reported, not read.
-// No key is ever sent. Exact model ids only; nothing is ranked.
+// No key is ever sent. Exact ids only, plus the Hugging Face id a provider states itself; nothing guessed, nothing ranked.
 import { readFileSync } from "node:fs";
 const fallback = [
   ["OpenRouter", "https://openrouter.ai/api/v1"], ["DeepInfra", "https://api.deepinfra.com/v1/openai"],
@@ -20,8 +20,14 @@ const rows = await Promise.all(list.map(async ([provider, address]) => {
   try {
     const r = await fetch(address + "/models", { signal: AbortSignal.timeout(15000) });
     if (!r.ok) return { provider, address, models: null, status: r.status, read };
-    const ids = ((await r.json()).data || []).map(m => m.id).filter(id => typeof id === "string" && id.length < 200);
-    return { provider, address, models: [...new Set(ids)].sort(), read };
+    // hf: the Hugging Face id the provider itself states for the model (OpenRouter's hugging_face_id), else null.
+    const seen = new Map();
+    for (const m of (await r.json()).data || []) {
+      if (typeof m.id !== "string" || m.id.length >= 200 || seen.has(m.id)) continue;
+      const hf = typeof m.hugging_face_id === "string" && m.hugging_face_id && m.hugging_face_id.length < 200 ? m.hugging_face_id : null;
+      seen.set(m.id, { id: m.id, hf });
+    }
+    return { provider, address, models: [...seen.values()].sort((a, b) => a.id < b.id ? -1 : 1), read };
   } catch (e) { return { provider, address, models: null, status: "unreachable", read }; }
 }));
 process.stdout.write(JSON.stringify(rows, null, 1) + "\n");
