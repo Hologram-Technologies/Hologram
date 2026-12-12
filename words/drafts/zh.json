@@ -182,5 +182,6 @@
   "Q answers nothing about your things.": "Q 不回答任何关于你的东西的问题。",
   "Q reads and explains. It changes nothing.": "Q 只读取和解释，不做任何更改。",
   "Q drafts changes. You confirm each one.": "Q 起草更改，由你逐一确认。",
-  "Q acts on its own within your limits. Deleting still asks you.": "Q 在你设定的限额内自主行动。删除仍会征求你的同意。"
+  "Q acts on its own within your limits. Deleting still asks you.": "Q 在你设定的限额内自主行动。删除仍会征求你的同意。",
+  "Machine translation, not yet reviewed.": "机器翻译，尚未审校。"
 }

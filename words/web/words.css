@@ -14,3 +14,5 @@ html[dir="rtl"] code, html[dir="rtl"] pre, html[dir="rtl"] kbd { direction: ltr;
 html[dir="rtl"] body { font-family: "Noto Sans Arabic", "Geist", system-ui, sans-serif; }
 /* Stopgap until the hub marks its own code and identifiers (asked of Holohub): commands and names stay left to right. */
 html[dir="rtl"] .copy, html[dir="rtl"] .browse-row strong, html[dir="rtl"] .meta { direction: ltr; unicode-bidi: isolate; }
+.words-menu .words-draft { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--hh-line, rgba(255,255,255,.14)); font-size: 12px; opacity: .7; max-width: 200px; }
+.words-button[data-draft]::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-inline-start: 4px; vertical-align: super; border-radius: 50%; background: currentColor; opacity: .6; }

@@ -63,7 +63,7 @@ export async function start({ base, blake3Hex, languages = globalThis.navigator?
       refusedPack = want; // bytes do not match their address: shown in English, all of it marked
     }
   }
-  const OWN = { tlh: "tlhIngan Hol" };
+  const OWN = { tlh: "tlhIngan Hol", haw: "ʻŌlelo Hawaiʻi" };
   const endonym = (code) => { if (OWN[code]) return OWN[code]; try { return new Intl.DisplayNames([code], { type: "language" }).of(code); } catch { return code; } };
   const here = endonym(lang);
   let missing = 0;
@@ -164,6 +164,15 @@ export function project(words, { doc = document, pickerHost = ".top-tools" } = {
       item.textContent = words.endonym(code);
       item.addEventListener("click", () => words.choose(code));
       menu.append(item);
+    }
+    // Owner 2026-12-12: unreviewed machine drafts ship, marked as such on the page.
+    if (words.lang !== "en" && /draft/.test(words.state || "")) {
+      const note = doc.createElement("p");
+      note.className = "words-draft";
+      note.textContent = words.say("Machine translation, not yet reviewed.");
+      menu.append(note);
+      button.dataset.draft = "";
+      button.title = `${words.here} · ${note.textContent.replace(/\u2063/g, "")}`;
     }
     button.addEventListener("click", (e) => {
       e.stopPropagation();

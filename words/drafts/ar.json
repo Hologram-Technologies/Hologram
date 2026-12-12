@@ -182,5 +182,6 @@
   "Q answers nothing about your things.": "لا يجيب Q عن أي شيء يخصّك.",
   "Q reads and explains. It changes nothing.": "يقرأ Q ويشرح. لا يغيّر شيئًا.",
   "Q drafts changes. You confirm each one.": "يُعدّ Q التغييرات. وأنت تؤكد كل واحد منها.",
-  "Q acts on its own within your limits. Deleting still asks you.": "يتصرّف Q بنفسه ضمن حدودك. والحذف يتطلب موافقتك دائمًا."
+  "Q acts on its own within your limits. Deleting still asks you.": "يتصرّف Q بنفسه ضمن حدودك. والحذف يتطلب موافقتك دائمًا.",
+  "Machine translation, not yet reviewed.": "ترجمة آلية، لم تُراجع بعد."
 }

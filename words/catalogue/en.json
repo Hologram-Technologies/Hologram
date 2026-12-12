@@ -1,2162 +1,2168 @@
 {
- "spec": "holohub.words.catalogue/1",
- "note": "English sentences shown on holohub.io, one per distinct sentence. Read from Hologram-Technologies/hub app/tools/site_spec.py SCREENS at 8c5286e (heuristic: leaves that are words, not data) and from Q's view word (holospace claude/q-holohub-9717c1 9598eb93). Owners keep the English; this file is only the list to translate.",
- "sources": {
-  "hub": [
-   {
-    "en": "Spaces",
-    "at": "spaces.title"
-   },
-   {
-    "en": "Apps that run entirely in your browser.",
-    "at": "spaces.lead"
-   },
-   {
-    "en": "Featured",
-    "at": "spaces.sorts.0.1"
-   },
-   {
-    "en": "Name",
-    "at": "spaces.sorts.1.1"
-   },
-   {
-    "en": "Smallest model",
-    "at": "spaces.sorts.2.1"
-   },
-   {
-    "en": "Largest model",
-    "at": "spaces.sorts.3.1"
-   },
-   {
-    "en": "Open",
-    "at": "spaces.open"
-   },
-   {
-    "en": "View the source",
-    "at": "spaces.source"
-   },
-   {
-    "en": "Copy its address",
-    "at": "spaces.copy"
-   },
-   {
-    "en": "Needs",
-    "at": "spaces.requires"
-   },
-   {
-    "en": "{n} files",
-    "at": "spaces.files"
-   },
-   {
-    "en": "Model",
-    "at": "spaces.model"
-   },
-   {
-    "en": "Copied from {source} on {date}. sha256 {hash}",
-    "at": "spaces.snapshot"
-   },
-   {
-    "en": "Buckets",
-    "at": "buckets.title"
-   },
-   {
-    "en": "Sovereign Storage",
-    "at": "buckets.heading"
-   },
-   {
-    "en": "Storage for AI files. Works with the hf CLI and huggingface_hub, unchanged.",
-    "at": "buckets.lead"
-   },
-   {
-    "en": "Search buckets, or open namespace/name",
-    "at": "buckets.openPlaceholder"
-   },
-   {
-    "en": "Storage providers",
-    "at": "buckets.providers"
-   },
-   {
-    "en": "IPFS",
-    "at": "buckets.live.0.1"
-   },
-   {
-    "en": "Hugging Face",
-    "at": "buckets.live.1.1"
-   },
-   {
-    "en": "Cloudflare R2",
-    "at": "buckets.planned.0.1"
-   },
-   {
-    "en": "Backblaze B2",
-    "at": "buckets.planned.1.1"
-   },
-   {
-    "en": "Google Cloud",
-    "at": "buckets.planned.2.1"
-   },
-   {
-    "en": "Wasabi",
-    "at": "buckets.planned.3.1"
-   },
-   {
-    "en": "DigitalOcean",
-    "at": "buckets.planned.4.1"
-   },
-   {
-    "en": "Hetzner",
-    "at": "buckets.planned.5.1"
-   },
-   {
-    "en": "MinIO",
-    "at": "buckets.planned.6.1"
-   },
-   {
-    "en": "Soon",
-    "at": "buckets.soon"
-   },
-   {
-    "en": "Public buckets",
-    "at": "buckets.browse"
-   },
-   {
-    "en": "Skills",
-    "at": "buckets.skills"
-   },
-   {
-    "en": "Skill",
-    "at": "buckets.skill"
-   },
-   {
-    "en": "Filter by source",
-    "at": "buckets.filterBy"
-   },
-   {
-    "en": "All",
-    "at": "buckets.allSources"
-   },
-   {
-    "en": "No public bucket matches “{q}”. Press Enter to open it by name.",
-    "at": "buckets.noMatch"
-   },
-   {
-    "en": "No public buckets from this source yet.",
-    "at": "buckets.noneHere"
-   },
-   {
-    "en": "Use the hf CLI",
-    "at": "buckets.startTitle"
-   },
-   {
-    "en": "Sync this bucket",
-    "at": "buckets.sync"
-   },
-   {
-    "en": "Size",
-    "at": "buckets.size"
-   },
-   {
-    "en": "Updated",
-    "at": "buckets.updatedCol"
-   },
-   {
-    "en": "Go to file",
-    "at": "buckets.filter"
-   },
-   {
-    "en": "Total size",
-    "at": "buckets.totalSize"
-   },
-   {
-    "en": "Files",
-    "at": "buckets.filesLabel"
-   },
-   {
-    "en": "Last updated",
-    "at": "buckets.lastUpdated"
-   },
-   {
-    "en": "Copy the bucket name",
-    "at": "buckets.copyName"
-   },
-   {
-    "en": "Close",
-    "at": "buckets.close"
-   },
-   {
-    "en": "Updated {date}",
-    "at": "buckets.updated"
-   },
-   {
-    "en": "No public buckets in {ns}.",
-    "at": "buckets.empty"
-   },
-   {
-    "en": "No bucket {id}, here or on Hugging Face.",
-    "at": "buckets.missing"
-   },
-   {
-    "en": "The bucket could not be read. Try again.",
-    "at": "buckets.failed"
-   },
-   {
-    "en": "Verified",
-    "at": "buckets.sources.hub"
-   },
-   {
-    "en": "Every byte is verified before it is served.",
-    "at": "buckets.sourceHints.hub"
-   },
-   {
-    "en": "Served by Hugging Face.",
-    "at": "buckets.sourceHints.huggingface"
-   },
-   {
-    "en": "Download",
-    "at": "buckets.download"
-   },
-   {
-    "en": "Copy the command",
-    "at": "buckets.copy"
-   },
-   {
-    "en": "Verify a file",
-    "at": "buckets.checkTitle"
-   },
-   {
-    "en": "Paste a file's hash. The page downloads the file and checks that its bytes match.",
-    "at": "buckets.checkLead"
-   },
-   {
-    "en": "blake3:... or sha256:...",
-    "at": "buckets.placeholder"
-   },
-   {
-    "en": "Try an example",
-    "at": "buckets.exampleLabel"
-   },
-   {
-    "en": "Check",
-    "at": "buckets.check"
-   },
-   {
-    "en": "Verified: these {size} match the hash.",
-    "at": "buckets.verdicts.20"
-   },
-   {
-    "en": "The bytes do not match the hash. Do not use them.",
-    "at": "buckets.verdicts.21"
-   },
-   {
-    "en": "The file could not be fetched.",
-    "at": "buckets.verdicts.0"
-   },
-   {
-    "en": "A hash is blake3: or sha256: followed by 64 hexadecimal digits.",
-    "at": "buckets.verdicts.invalid"
-   },
-   {
-    "en": "How verification works",
-    "at": "buckets.docs"
-   },
-   {
-    "en": "Compute",
-    "at": "compute.title"
-   },
-   {
-    "en": "Decentralized Compute",
-    "at": "compute.heading"
-   },
-   {
-    "en": "Run open models on compute nobody owns. Compare every provider by its own published price and specs.",
-    "at": "compute.lead"
-   },
-   {
-    "en": "{n} providers",
-    "at": "compute.count"
-   },
-   {
-    "en": "Unsigned listing",
-    "at": "compute.status"
-   },
-   {
-    "en": "Read from each provider's own pages on {date}. Not yet signed.",
-    "at": "compute.statusHint"
-   },
-   {
-    "en": "One address for all of them: not live yet",
-    "at": "compute.endpoint"
-   },
-   {
-    "en": "Providers",
-    "at": "compute.grid"
-   },
-   {
-    "en": "Logos belong to their owners. Listing is not endorsement.",
-    "at": "compute.ownership"
-   },
-   {
-    "en": "Compare",
-    "at": "compute.compare"
-   },
-   {
-    "en": "Sort by",
-    "at": "compute.sortBy"
-   },
-   {
-    "en": "Sorted by name.",
-    "at": "compute.sorts.0.3"
-   },
-   {
-    "en": "Price: Qwen 3.8 27B",
-    "at": "compute.sorts.1.1"
-   },
-   {
-    "en": "Sorted by price for Qwen 3.8 27B, input plus output, lowest first.",
-    "at": "compute.sorts.1.3"
-   },
-   {
-    "en": "Price: GLM 5.3",
-    "at": "compute.sorts.2.1"
-   },
-   {
-    "en": "Sorted by price for GLM 5.3, input plus output, lowest first.",
-    "at": "compute.sorts.2.3"
-   },
-   {
-    "en": "Context",
-    "at": "compute.sorts.3.1"
-   },
-   {
-    "en": "Sorted by largest context, largest first.",
-    "at": "compute.sorts.3.3"
-   },
-   {
-    "en": "Evidence",
-    "at": "compute.sorts.4.1"
-   },
-   {
-    "en": "Sorted by how far a reply can be checked, strongest first.",
-    "at": "compute.sorts.4.3"
-   },
-   {
-    "en": "Runs on",
-    "at": "compute.sorts.5.1"
-   },
-   {
-    "en": "Sorted by where it runs, your own machine first.",
-    "at": "compute.sorts.5.3"
-   },
-   {
-    "en": "A provider that states nothing for this is listed after every one that does.",
-    "at": "compute.unstated"
-   },
-   {
-    "en": "Provider",
-    "at": "compute.columns.provider"
-   },
-   {
-    "en": "Priced",
-    "at": "compute.columns.pricing"
-   },
-   {
-    "en": "Models",
-    "at": "compute.columns.models"
-   },
-   {
-    "en": "Qwen 3.8 27B",
-    "at": "compute.sameModels.0.1"
-   },
-   {
-    "en": "GLM 5.3",
-    "at": "compute.sameModels.1.1"
-   },
-   {
-    "en": "Not stated",
-    "at": "compute.none"
-   },
-   {
-    "en": "Your machine",
-    "at": "compute.kinds.device"
-   },
-   {
-    "en": "Network",
-    "at": "compute.kinds.network"
-   },
-   {
-    "en": "Recomputed",
-    "at": "compute.evidence.recomputed.0"
-   },
-   {
-    "en": "You can run it again yourself and compare.",
-    "at": "compute.evidence.recomputed.1"
-   },
-   {
-    "en": "Countersigned",
-    "at": "compute.evidence.countersigned.0"
-   },
-   {
-    "en": "A second party signs each reply.",
-    "at": "compute.evidence.countersigned.1"
-   },
-   {
-    "en": "Checkable",
-    "at": "compute.evidence.checkable.0"
-   },
-   {
-    "en": "A reply comes with something you can check.",
-    "at": "compute.evidence.checkable.1"
-   },
-   {
-    "en": "Attested",
-    "at": "compute.evidence.attested.0"
-   },
-   {
-    "en": "The hardware signs what it ran, and you can check that signature.",
-    "at": "compute.evidence.attested.1"
-   },
-   {
-    "en": "Unchecked",
-    "at": "compute.evidence.unchecked.0"
-   },
-   {
-    "en": "You trust the provider that the named model ran.",
-    "at": "compute.evidence.unchecked.1"
-   },
-   {
-    "en": "Per token",
-    "at": "compute.pricing.per-token"
-   },
-   {
-    "en": "Free",
-    "at": "compute.pricing.free"
-   },
-   {
-    "en": "Own token or stake",
-    "at": "compute.pricing.token-or-stake"
-   },
-   {
-    "en": "Not published",
-    "at": "compute.pricing.not-published"
-   },
-   {
-    "en": "Per GPU hour",
-    "at": "compute.pricing.per-gpu-hour"
-   },
-   {
-    "en": "Check this machine",
-    "at": "compute.local.ask"
-   },
-   {
-    "en": "Asks the tools you run yourself at their local addresses. Nothing is installed.",
-    "at": "compute.local.hint"
-   },
-   {
-    "en": "Not checked",
-    "at": "compute.local.unasked"
-   },
-   {
-    "en": "Running on this machine",
-    "at": "compute.local.use"
-   },
-   {
-    "en": "Running, checks replies",
-    "at": "compute.local.check"
-   },
-   {
-    "en": "Not running",
-    "at": "compute.local.absent"
-   },
-   {
-    "en": "Running, not used",
-    "at": "compute.local.skip"
-   },
-   {
-    "en": "Runs in this tab",
-    "at": "compute.local.tab"
-   },
-   {
-    "en": "Desktop app only",
-    "at": "compute.local.app"
-   },
-   {
-    "en": "Its cheapest model",
-    "at": "compute.detail.cheapest"
-   },
-   {
-    "en": "Example models",
-    "at": "compute.detail.examples"
-   },
-   {
-    "en": "Largest context",
-    "at": "compute.detail.context"
-   },
-   {
-    "en": "Free tier",
-    "at": "compute.detail.free"
-   },
-   {
-    "en": "Payment",
-    "at": "compute.detail.payment"
-   },
-   {
-    "en": "Hardware",
-    "at": "compute.detail.hardware"
-   },
-   {
-    "en": "Limits",
-    "at": "compute.detail.limits"
-   },
-   {
-    "en": "Prompts and data",
-    "at": "compute.detail.data"
-   },
-   {
-    "en": "API",
-    "at": "compute.detail.api"
-   },
-   {
-    "en": "Sources",
-    "at": "compute.detail.sources"
-   },
-   {
-    "en": "Visit {name}",
-    "at": "compute.detail.visit"
-   },
-   {
-    "en": "Input",
-    "at": "compute.detail.input"
-   },
-   {
-    "en": "Output",
-    "at": "compute.detail.output"
-   },
-   {
-    "en": "Read from its own pages on {date}.",
-    "at": "compute.detail.read"
-   },
-   {
-    "en": "Compatible with the OpenAI API. Bring your own key.",
-    "at": "compute.apis.openai-compatible"
-   },
-   {
-    "en": "Prices are each provider's own list prices, read on {date}. They change: check the source before relying on one.",
-    "at": "compute.priceNote"
-   },
-   {
-    "en": "The provider list could not be read. Try again.",
-    "at": "compute.failed"
-   },
-   {
-    "en": "HoloHub",
-    "at": "chrome.brand"
-   },
-   {
-    "en": "Storage",
-    "at": "chrome.nav.2.label"
-   },
-   {
-    "en": "Docs",
-    "at": "chrome.nav.3.label"
-   },
-   {
-    "en": "Theme",
-    "at": "chrome.theme"
-   },
-   {
-    "en": "Immersive",
-    "at": "chrome.themes.0.1"
-   },
-   {
-    "en": "Dark",
-    "at": "chrome.themes.1.1"
-   },
-   {
-    "en": "Light",
-    "at": "chrome.themes.2.1"
-   },
-   {
-    "en": "The Milky Way in blue and violet",
-    "at": "chrome.wallpapers.0.alt"
-   },
-   {
-    "en": "A nebula in blue, gold and rust",
-    "at": "chrome.wallpapers.1.alt"
-   },
-   {
-    "en": "The Andromeda galaxy among stars",
-    "at": "chrome.wallpapers.2.alt"
-   },
-   {
-    "en": "City lights across Earth at night, from orbit",
-    "at": "chrome.wallpapers.3.alt"
-   },
-   {
-    "en": "Earth's blue horizon against space",
-    "at": "chrome.wallpapers.4.alt"
-   },
-   {
-    "en": "The Milky Way rising over mountains",
-    "at": "chrome.wallpapers.5.alt"
-   },
-   {
-    "en": "Search Unsplash",
-    "at": "chrome.photos.search"
-   },
-   {
-    "en": "Photo by {name} on",
-    "at": "chrome.photos.by"
-   },
-   {
-    "en": "Unsplash",
-    "at": "chrome.photos.source"
-   },
-   {
-    "en": "Search is unavailable right now.",
-    "at": "chrome.photos.unavailable"
-   },
-   {
-    "en": "Photos",
-    "at": "chrome.photos.label"
-   },
-   {
-    "en": "Menu",
-    "at": "chrome.menu"
-   },
-   {
-    "en": "Search models, storage and skills",
-    "at": "chrome.search.placeholder"
-   },
-   {
-    "en": "Search",
-    "at": "chrome.search.label"
-   },
-   {
-    "en": "Ctrl K",
-    "at": "chrome.search.hint"
-   },
-   {
-    "en": "Looking…",
-    "at": "chrome.search.looking"
-   },
-   {
-    "en": "Searching the whole catalogue…",
-    "at": "chrome.search.deeper"
-   },
-   {
-    "en": "Nothing matches that.",
-    "at": "chrome.search.empty"
-   },
-   {
-    "en": "View all results for “{q}”",
-    "at": "chrome.search.all"
-   },
-   {
-    "en": "Navigate",
-    "at": "chrome.search.navigate"
-   },
-   {
-    "en": "Select",
-    "at": "chrome.search.select"
-   },
-   {
-    "en": "Proved by Lean",
-    "at": "chrome.proof"
-   },
-   {
-    "en": "{passed} of {total} examples hold",
-    "at": "chrome.proofDetail"
-   },
-   {
-    "en": "Star on GitHub",
-    "at": "home.badge"
-   },
-   {
-    "en": "The Open Platform",
-    "at": "home.headline.0"
-   },
-   {
-    "en": "for Sovereign AI",
-    "at": "home.headline.1"
-   },
-   {
-    "en": "Discover, use and share",
-    "at": "home.lead"
-   },
-   {
-    "en": "Trust the file, not the host.",
-    "at": "home.accentNote.title"
-   },
-   {
-    "en": "Everything is an object, addressed by its own self-verifying attributes: a hash of its bytes. Your device can check any copy, from any source, without trusting who served it.",
-    "at": "home.accentNote.body"
-   },
-   {
-    "en": "Built on research by the UOR Foundation",
-    "at": "home.accentNote.credit"
-   },
-   {
-    "en": "GitHub",
-    "at": "home.accentNote.links.1.0"
-   },
-   {
-    "en": "models, skills and artifacts.",
-    "at": "home.tail"
-   },
-   {
-    "en": "Browse {count} models",
-    "at": "home.cta"
-   },
-   {
-    "en": "A drop-in Hugging Face Hub. No account, no key, every read anonymous.",
-    "at": "home.guide.2"
-   },
-   {
-    "en": "Every file is named by the hash of its bytes, so check the bytes, not us.",
-    "at": "home.guide.3"
-   },
-   {
-    "en": "Point any Hugging Face tool here:",
-    "at": "home.guide.5"
-   },
-   {
-    "en": "Or ask directly:",
-    "at": "home.guide.10"
-   },
-   {
-    "en": "Check what arrived against the hash the tree names:",
-    "at": "home.guide.16"
-   },
-   {
-    "en": "Storage buckets, the same way:",
-    "at": "home.guide.21"
-   },
-   {
-    "en": "The same file from one named source, to compare two hosts:",
-    "at": "home.guide.26"
-   },
-   {
-    "en": "Or have every byte checked for you, by a runner on your own machine:",
-    "at": "home.guide.30"
-   },
-   {
-    "en": "Browse: https://holohub.io",
-    "at": "home.guide.36"
-   },
-   {
-    "en": "{label}: {n} models on HoloHub",
-    "at": "home.familyTitle"
-   },
-   {
-    "en": "{n} stars",
-    "at": "home.stars"
-   },
-   {
-    "en": "Open Models",
-    "at": "models.heading"
-   },
-   {
-    "en": "Discover, compare, and run self-verifying open models from any source. All in one content-addressable index that works with your existing tools.",
-    "at": "models.lead"
-   },
-   {
-    "en": "Find a model",
-    "at": "models.find"
-   },
-   {
-    "en": "For agents",
-    "at": "models.agents"
-   },
-   {
-    "en": "# any agent with the hf CLI or huggingface_hub",
-    "at": "models.agentHint"
-   },
-   {
-    "en": "Copy",
-    "at": "models.copy"
-   },
-   {
-    "en": "Civitai",
-    "at": "models.heroSoon.1.0"
-   },
-   {
-    "en": "Zenodo",
-    "at": "models.heroSoon.2.0"
-   },
-   {
-    "en": "Internet Archive",
-    "at": "models.heroSoon.3.0"
-   },
-   {
-    "en": "BitTorrent",
-    "at": "models.heroSoon.4.0"
-   },
-   {
-    "en": "Serving now",
-    "at": "models.heroLive"
-   },
-   {
-    "en": "Being indexed",
-    "at": "models.heroSoonHint"
-   },
-   {
-    "en": "All {n} sources",
-    "at": "models.heroAll"
-   },
-   {
-    "en": "Search models",
-    "at": "models.search"
-   },
-   {
-    "en": "Filters",
-    "at": "models.filters"
-   },
-   {
-    "en": "Close filters",
-    "at": "models.close"
-   },
-   {
-    "en": "Trending",
-    "at": "models.sorts.0.1"
-   },
-   {
-    "en": "Most downloads",
-    "at": "models.sorts.1.1"
-   },
-   {
-    "en": "Most likes",
-    "at": "models.sorts.2.1"
-   },
-   {
-    "en": "Recently created",
-    "at": "models.sorts.3.1"
-   },
-   {
-    "en": "Recently updated",
-    "at": "models.sorts.4.1"
-   },
-   {
-    "en": "Signed listing",
-    "at": "models.listing.signed"
-   },
-   {
-    "en": "{n} models, {shards} shards, {rules}",
-    "at": "models.listing.detail"
-   },
-   {
-    "en": "Pirate Face",
-    "at": "models.swarm.source"
-   },
-   {
-    "en": "{n} seeding",
-    "at": "models.swarm.seeders"
-   },
-   {
-    "en": "Showing {n} of the {total} models {source} lists. Search by name to reach the rest.",
-    "at": "models.swarm.partial"
-   },
-   {
-    "en": "This hub has not checked these bytes. A local runner fetches them from the swarm and checks each file against an address of its own:",
-    "at": "models.swarm.get"
-   },
-   {
-    "en": "HF_ENDPOINT=http://{host} hf download {id}",
-    "at": "models.swarm.command"
-   },
-   {
-    "en": "ModelScope",
-    "at": "models.sourceNames.1.1"
-   },
-   {
-    "en": "OpenCSG",
-    "at": "models.sourceNames.4.1"
-   },
-   {
-    "en": "Kaggle",
-    "at": "models.sourceNames.5.1"
-   },
-   {
-    "en": "NVIDIA NGC",
-    "at": "models.sourceNames.6.1"
-   },
-   {
-    "en": "Docker Hub",
-    "at": "models.sourceNames.7.1"
-   },
-   {
-    "en": "Ollama",
-    "at": "models.sourceNames.8.1"
-   },
-   {
-    "en": "PyTorch Hub",
-    "at": "models.sourceNames.9.1"
-   },
-   {
-    "en": "This catalogue is read every night and is not published at this address yet.",
-    "at": "models.notPublished"
-   },
-   {
-    "en": "Main",
-    "at": "models.tabs.0.1"
-   },
-   {
-    "en": "Tasks",
-    "at": "models.tabs.2.1"
-   },
-   {
-    "en": "Libraries",
-    "at": "models.tabs.3.1"
-   },
-   {
-    "en": "Languages",
-    "at": "models.tabs.4.1"
-   },
-   {
-    "en": "Licenses",
-    "at": "models.tabs.5.1"
-   },
-   {
-    "en": "Other",
-    "at": "models.tabs.6.1"
-   },
-   {
-    "en": "Parameters",
-    "at": "models.facets.2.2"
-   },
-   {
-    "en": "Owner",
-    "at": "models.facets.6.2"
-   },
-   {
-    "en": "Formats",
-    "at": "models.facets.7.2"
-   },
-   {
-    "en": "Model family",
-    "at": "models.facets.8.2"
-   },
-   {
-    "en": "Architecture",
-    "at": "models.facets.9.2"
-   },
-   {
-    "en": "Modality",
-    "at": "models.facets.10.2"
-   },
-   {
-    "en": "Release recency",
-    "at": "models.facets.11.2"
-   },
-   {
-    "en": "Parameters, {low} to {high}",
-    "at": "models.parameterRange"
-   },
-   {
-    "en": "Queued",
-    "at": "models.statuses.1.1"
-   },
-   {
-    "en": "Unverified",
-    "at": "models.statuses.2.1"
-   },
-   {
-    "en": "Listed only",
-    "at": "models.statuses.3.1"
-   },
-   {
-    "en": "Last 30 days",
-    "at": "models.recency.0.0"
-   },
-   {
-    "en": "90 days",
-    "at": "models.recency.1.0"
-   },
-   {
-    "en": "6 months",
-    "at": "models.recency.2.0"
-   },
-   {
-    "en": "1 year",
-    "at": "models.recency.3.0"
-   },
-   {
-    "en": "New",
-    "at": "models.new"
-   },
-   {
-    "en": "Filter {label}",
-    "at": "models.filterBy"
-   },
-   {
-    "en": "Sort A to Z",
-    "at": "models.sortAz"
-   },
-   {
-    "en": "Sort by count",
-    "at": "models.sortCount"
-   },
-   {
-    "en": "No values",
-    "at": "models.none"
-   },
-   {
-    "en": "No models match these filters.",
-    "at": "models.empty"
-   },
-   {
-    "en": "Looking through the catalogue…",
-    "at": "models.searching"
-   },
-   {
-    "en": "Clear filters",
-    "at": "models.clear"
-   },
-   {
-    "en": "Reset",
-    "at": "models.reset"
-   },
-   {
-    "en": "Show less",
-    "at": "models.less"
-   },
-   {
-    "en": "Show {n} models",
-    "at": "models.show"
-   },
-   {
-    "en": "Identical bytes on {sources}",
-    "at": "models.held"
-   },
-   {
-    "en": "Previous page",
-    "at": "models.previous"
-   },
-   {
-    "en": "Next page",
-    "at": "models.next"
-   },
-   {
-    "en": "Address",
-    "at": "model.address"
-   },
-   {
-    "en": "Held on",
-    "at": "model.held"
-   },
-   {
-    "en": "Get it",
-    "at": "model.get"
-   },
-   {
-    "en": "Copied",
-    "at": "model.copied"
-   },
-   {
-    "en": "HF_ENDPOINT=https://{host} hf download {repo}",
-    "at": "model.tools.0.1"
-   },
-   {
-    "en": "Status",
-    "at": "model.facts.0.1"
-   },
-   {
-    "en": "Revision",
-    "at": "model.facts.1.1"
-   },
-   {
-    "en": "Weights",
-    "at": "model.facts.3.1"
-   },
-   {
-    "en": "Task",
-    "at": "model.facts.5.1"
-   },
-   {
-    "en": "Library",
-    "at": "model.facts.6.1"
-   },
-   {
-    "en": "License",
-    "at": "model.facts.7.1"
-   },
-   {
-    "en": "Overview",
-    "at": "model.tabs.0"
-   },
-   {
-    "en": "At a glance",
-    "at": "model.glance"
-   },
-   {
-    "en": "{n} files, {size}. Every download is checked against its address.",
-    "at": "model.filesNote"
-   },
-   {
-    "en": "Path",
-    "at": "model.columns.0"
-   },
-   {
-    "en": "This model is gated on Hugging Face, so the hub does not index its files.",
-    "at": "model.gated"
-   },
-   {
-    "en": "This model is queued. Its files are not addressed yet.",
-    "at": "model.queued"
-   },
-   {
-    "en": "No model of that name is indexed.",
-    "at": "model.missing"
-   },
-   {
-    "en": "Signed",
-    "at": "model.trust.row"
-   },
-   {
-    "en": "Not signed yet",
-    "at": "model.trust.labels.0"
-   },
-   {
-    "en": "Witnessed",
-    "at": "model.trust.labels.1"
-   },
-   {
-    "en": "Published by {owner}",
-    "at": "model.trust.labels.2"
-   },
-   {
-    "en": "Signature does not check out",
-    "at": "model.trust.labels.3"
-   },
-   {
-    "en": "This repository's workflow downloaded these bytes from Hugging Face, hashed every file and tensor itself and signed what it saw.",
-    "at": "model.trust.witness"
-   },
-   {
-    "en": "Signed {when}, recorded in the public Sigstore log.",
-    "at": "model.trust.logged"
-   },
-   {
-    "en": "Manifest",
-    "at": "model.trust.manifest"
-   },
-   {
-    "en": "certificate from Sigstore",
-    "at": "model.trust.checks.chain"
-   },
-   {
-    "en": "valid when signed",
-    "at": "model.trust.checks.time"
-   },
-   {
-    "en": "in the transparency log",
-    "at": "model.trust.checks.log"
-   },
-   {
-    "en": "signed by this hub's workflow",
-    "at": "model.trust.checks.identity"
-   },
-   {
-    "en": "matches this manifest",
-    "at": "model.trust.checks.subject"
-   },
-   {
-    "en": "a witness statement",
-    "at": "model.trust.checks.predicate"
-   },
-   {
-    "en": "MIICGjCCAaGgAwIBAgIUALnViVfnU0brJasmRkHrn/UnfaQwCgYIKoZIzj0EAwMwKjEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MREwDwYDVQQDEwhzaWdzdG9yZTAeFw0yMjA0MTMyMDA2MTVaFw0zMTEwMDUxMzU2NThaMDcxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEeMBwGA1UEAxMVc2lnc3RvcmUtaW50ZXJtZWRpYXRlMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE8RVS/ysH+NOvuDZyPIZtilgUF9NlarYpAd9HP1vBBH1U5CV77LSS7s0ZiH4nE7Hv7ptS6LvvR/STk798LVgMzLlJ4HeIfF3tHSaexLcYpSASr1kS0N/RgBJz/9jWCiXno3sweTAOBgNVHQ8BAf8EBAMCAQYwEwYDVR0lBAwwCgYIKwYBBQUHAwMwEgYDVR0TAQH/BAgwBgEB/wIBADAdBgNVHQ4EFgQU39Ppz1YkEZb5qNjpKFWixi4YZD8wHwYDVR0jBBgwFoAUWMAeX5FFpWapesyQoZMi0CrFxfowCgYIKoZIzj0EAwMDZwAwZAIwPCsQK4DYiZYDPIaDi5HFKnfxXx6ASSVmERfsynYBiX2X6SJRnZU84/9DZdnFvvxmAjBOt6QpBlc4J/0DxvkTCqpclvziL6BCCPnjdlIB3Pu3BxsPmygUY7Ii2zbdCdliiow=",
-    "at": "model.trust.policy.fulcioIntermediate"
-   },
-   {
-    "en": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2G2Y+2tabdTV5BcGiBIx0a9fAFwrkBbmLSGtks4L3qX6yYY0zufBnhC8Ur/iy55GhWP/9A/bY2LhC30M9+RYtw==",
-    "at": "model.trust.policy.rekorKey"
-   },
-   {
-    "en": "Tensors",
-    "at": "model.trust.tensorsTab"
-   },
-   {
-    "en": "{n} tensors, each named by the BLAKE3 hash of its bytes.",
-    "at": "model.trust.tensorsNote"
-   },
-   {
-    "en": "Tensor",
-    "at": "model.trust.tensorColumns.0"
-   },
-   {
-    "en": "Type",
-    "at": "model.trust.tensorColumns.1"
-   },
-   {
-    "en": "Shape",
-    "at": "model.trust.tensorColumns.2"
-   },
-   {
-    "en": "re-hashed by the witness",
-    "at": "model.trust.witnessed"
-   },
-   {
-    "en": "Canonical",
-    "at": "model.uor.tab"
-   },
-   {
-    "en": "{n} files carry a canonical UOR address, minted by {addresser} under canonical form {form}. A tensor's address is the BLAKE3 of its own bytes, so a reader can check one without the file.",
-    "at": "model.uor.note"
-   },
-   {
-    "en": "Bytes",
-    "at": "model.uor.columns.2"
-   },
-   {
-    "en": "Reading {size}",
-    "at": "model.uor.deriving"
-   },
-   {
-    "en": "these bytes have that address",
-    "at": "model.uor.accepted"
-   },
-   {
-    "en": "these bytes have a different address",
-    "at": "model.uor.refused"
-   },
-   {
-    "en": "the source did not answer",
-    "at": "model.uor.unreachable"
-   },
-   {
-    "en": "not checked here",
-    "at": "model.uor.unchecked"
-   },
-   {
-    "en": "This model has no canonical UOR address yet.",
-    "at": "model.uor.none"
-   },
-   {
-    "en": "The address shard is not the bytes the signed root names, so nothing from it is shown.",
-    "at": "model.uor.shardRefused"
-   },
-   {
-    "en": "Addresses",
-    "at": "model.witnesses.row"
-   },
-   {
-    "en": "{addressed} of {files} files carry an address a reader can check.",
-    "at": "model.witnesses.lead"
-   },
-   {
-    "en": "{n} agreed by {first} and {second}",
-    "at": "model.witnesses.both"
-   },
-   {
-    "en": "{n} from {source} alone",
-    "at": "model.witnesses.one"
-   },
-   {
-    "en": "{n} with no address",
-    "at": "model.witnesses.none"
-   },
-   {
-    "en": "{n} where the witnesses disagree, so the file has no address",
-    "at": "model.witnesses.conflict"
-   },
-   {
-    "en": "{source}, read {date}",
-    "at": "model.witnesses.read"
-   },
-   {
-    "en": "Verify",
-    "at": "model.verify.label"
-   },
-   {
-    "en": "Checking {file} from {n} sources",
-    "at": "model.verify.checking"
-   },
-   {
-    "en": "Verified in {ms} ms. Identical bytes from {sources}.",
-    "at": "model.verify.verdicts.1"
-   },
-   {
-    "en": "{sources} served different bytes. Do not use that copy.",
-    "at": "model.verify.verdicts.2"
-   },
-   {
-    "en": "No source could be reached.",
-    "at": "model.verify.verdicts.3"
-   },
-   {
-    "en": "The kernel refused the check.",
-    "at": "model.verify.verdicts.0"
-   },
-   {
-    "en": "matches its address",
-    "at": "model.verify.rows.20"
-   },
-   {
-    "en": "different bytes",
-    "at": "model.verify.rows.21"
-   },
-   {
-    "en": "Each copy is hashed in your browser and judged by the proved kernel.",
-    "at": "model.verify.note"
-   },
-   {
-    "en": "Set HF_ENDPOINT to the hub and every Hugging Face tool works unchanged. Below: how to start, how files are checked, and every route and answer.",
-    "at": "docs.lead"
-   },
-   {
-    "en": "Routes",
-    "at": "docs.endpointsTitle"
-   },
-   {
-    "en": "HEAD, GET",
-    "at": "docs.endpoints.0.0"
-   },
-   {
-    "en": "models, datasets, spaces",
-    "at": "docs.endpoints.0.2"
-   },
-   {
-    "en": "One file: a redirect to a source, with X-Repo-Commit, X-Linked-Etag and X-Linked-Size",
-    "at": "docs.endpoints.0.3"
-   },
-   {
-    "en": "GET",
-    "at": "docs.endpoints.1.0"
-   },
-   {
-    "en": "One file at a commit, as the resolve route answers it",
-    "at": "docs.endpoints.1.3"
-   },
-   {
-    "en": "Search and list; the next page is in the Link header",
-    "at": "docs.endpoints.2.3"
-   },
-   {
-    "en": "Repository information: sha, siblings, tags, card data",
-    "at": "docs.endpoints.3.3"
-   },
-   {
-    "en": "Repository information at a revision",
-    "at": "docs.endpoints.4.3"
-   },
-   {
-    "en": "Files and folders, with sizes and LFS addresses",
-    "at": "docs.endpoints.5.3"
-   },
-   {
-    "en": "POST",
-    "at": "docs.endpoints.6.0"
-   },
-   {
-    "en": "Information for named paths",
-    "at": "docs.endpoints.6.3"
-   },
-   {
-    "en": "Branches, tags, conversions and pull requests",
-    "at": "docs.endpoints.7.3"
-   },
-   {
-    "en": "Commits; from the index, partial, because it holds the release",
-    "at": "docs.endpoints.8.3"
-   },
-   {
-    "en": "The difference between two revisions",
-    "at": "docs.endpoints.9.3"
-   },
-   {
-    "en": "The size of a folder",
-    "at": "docs.endpoints.10.3"
-   },
-   {
-    "en": "Who liked the repository",
-    "at": "docs.endpoints.11.3"
-   },
-   {
-    "en": "The security scan",
-    "at": "docs.endpoints.12.3"
-   },
-   {
-    "en": "A notebook's URL",
-    "at": "docs.endpoints.13.3"
-   },
-   {
-    "en": "A Xet read token",
-    "at": "docs.endpoints.14.3"
-   },
-   {
-    "en": "A token for the repository's viewer",
-    "at": "docs.endpoints.15.3"
-   },
-   {
-    "en": "Large files; owner only",
-    "at": "docs.endpoints.16.3"
-   },
-   {
-    "en": "Resource group; owner only",
-    "at": "docs.endpoints.17.3"
-   },
-   {
-    "en": "Access requests; owner only",
-    "at": "docs.endpoints.18.3"
-   },
-   {
-    "en": "A Xet write token; owner only",
-    "at": "docs.endpoints.19.3"
-   },
-   {
-    "en": "Duplication status; owner only",
-    "at": "docs.endpoints.20.3"
-   },
-   {
-    "en": "Trusted publishers; owner only",
-    "at": "docs.endpoints.21.3"
-   },
-   {
-    "en": "models, datasets",
-    "at": "docs.endpoints.22.2"
-   },
-   {
-    "en": "Access report; owner only",
-    "at": "docs.endpoints.22.3"
-   },
-   {
-    "en": "Safetensors header of one file",
-    "at": "docs.endpoints.23.3"
-   },
-   {
-    "en": "The dataset's leaderboard",
-    "at": "docs.endpoints.24.3"
-   },
-   {
-    "en": "Parquet conversion files",
-    "at": "docs.endpoints.25.3"
-   },
-   {
-    "en": "Croissant metadata",
-    "at": "docs.endpoints.26.3"
-   },
-   {
-    "en": "The Space's runtime: stage and hardware",
-    "at": "docs.endpoints.27.3"
-   },
-   {
-    "en": "Events, as a stream",
-    "at": "docs.endpoints.28.3"
-   },
-   {
-    "en": "Metrics, as a stream",
-    "at": "docs.endpoints.29.3"
-   },
-   {
-    "en": "Logs; owner only",
-    "at": "docs.endpoints.30.3"
-   },
-   {
-    "en": "Secrets; owner only",
-    "at": "docs.endpoints.31.3"
-   },
-   {
-    "en": "Variables; owner only",
-    "at": "docs.endpoints.32.3"
-   },
-   {
-    "en": "Model tags by type",
-    "at": "docs.endpoints.33.3"
-   },
-   {
-    "en": "Dataset tags by type",
-    "at": "docs.endpoints.34.3"
-   },
-   {
-    "en": "Quick search across repositories",
-    "at": "docs.endpoints.35.3"
-   },
-   {
-    "en": "Full-text search",
-    "at": "docs.endpoints.36.3"
-   },
-   {
-    "en": "Trending repositories",
-    "at": "docs.endpoints.37.3"
-   },
-   {
-    "en": "Featured Spaces",
-    "at": "docs.endpoints.38.3"
-   },
-   {
-    "en": "Space hardware",
-    "at": "docs.endpoints.39.3"
-   },
-   {
-    "en": "Semantic search over Spaces",
-    "at": "docs.endpoints.40.3"
-   },
-   {
-    "en": "Space templates",
-    "at": "docs.endpoints.41.3"
-   },
-   {
-    "en": "ZeroGPU quota; owner only",
-    "at": "docs.endpoints.42.3"
-   },
-   {
-    "en": "Who the token belongs to; with no accounts, always refused",
-    "at": "docs.endpoints.43.3"
-   },
-   {
-    "en": "Discussions and pull requests",
-    "at": "docs.endpoints.44.3"
-   },
-   {
-    "en": "One discussion",
-    "at": "docs.endpoints.45.3"
-   },
-   {
-    "en": "A pull request's storage estimate",
-    "at": "docs.endpoints.46.3"
-   },
-   {
-    "en": "One file of a repository named without its namespace",
-    "at": "docs.endpoints.47.3"
-   },
-   {
-    "en": "Information, by a name without its namespace: a redirect to the full name",
-    "at": "docs.endpoints.48.3"
-   },
-   {
-    "en": "The same, at a revision",
-    "at": "docs.endpoints.49.3"
-   },
-   {
-    "en": "The same, for the file tree",
-    "at": "docs.endpoints.50.3"
-   },
-   {
-    "en": "The same, for branches and tags",
-    "at": "docs.endpoints.51.3"
-   },
-   {
-    "en": "The agent harnesses Hugging Face lists",
-    "at": "docs.endpoints.52.3"
-   },
-   {
-    "en": "A user or organization avatar",
-    "at": "docs.endpoints.53.3"
-   },
-   {
-    "en": "A user: name, organizations, counts",
-    "at": "docs.endpoints.54.3"
-   },
-   {
-    "en": "A user avatar",
-    "at": "docs.endpoints.55.3"
-   },
-   {
-    "en": "A user social handles",
-    "at": "docs.endpoints.56.3"
-   },
-   {
-    "en": "Who follows a user",
-    "at": "docs.endpoints.57.3"
-   },
-   {
-    "en": "Who a user follows",
-    "at": "docs.endpoints.58.3"
-   },
-   {
-    "en": "Organizations a user follows",
-    "at": "docs.endpoints.59.3"
-   },
-   {
-    "en": "What a user liked",
-    "at": "docs.endpoints.60.3"
-   },
-   {
-    "en": "An organization avatar",
-    "at": "docs.endpoints.61.3"
-   },
-   {
-    "en": "An organization members",
-    "at": "docs.endpoints.62.3"
-   },
-   {
-    "en": "An organization social handles",
-    "at": "docs.endpoints.63.3"
-   },
-   {
-    "en": "Collections, searched and listed",
-    "at": "docs.endpoints.64.3"
-   },
-   {
-    "en": "One collection and its items",
-    "at": "docs.endpoints.65.3"
-   },
-   {
-    "en": "Papers, listed",
-    "at": "docs.endpoints.66.3"
-   },
-   {
-    "en": "Papers, searched",
-    "at": "docs.endpoints.67.3"
-   },
-   {
-    "en": "One paper",
-    "at": "docs.endpoints.68.3"
-   },
-   {
-    "en": "The daily papers",
-    "at": "docs.endpoints.69.3"
-   },
-   {
-    "en": "The documentation Hugging Face publishes",
-    "at": "docs.endpoints.70.3"
-   },
-   {
-    "en": "The documentation, searched",
-    "at": "docs.endpoints.71.3"
-   },
-   {
-    "en": "The documentation, searched in full text",
-    "at": "docs.endpoints.72.3"
-   },
-   {
-    "en": "Kernels, listed",
-    "at": "docs.endpoints.73.3"
-   },
-   {
-    "en": "A namespace buckets",
-    "at": "docs.endpoints.74.3"
-   },
-   {
-    "en": "A namespace containers",
-    "at": "docs.endpoints.75.3"
-   },
-   {
-    "en": "The hardware jobs run on",
-    "at": "docs.endpoints.76.3"
-   },
-   {
-    "en": "An inference provider models",
-    "at": "docs.endpoints.77.3"
-   },
-   {
-    "en": "An organization: name, counts",
-    "at": "docs.endpoints.78.3"
-   },
-   {
-    "en": "Who follows an organization",
-    "at": "docs.endpoints.79.3"
-   },
-   {
-    "en": "The tasks models are tagged with",
-    "at": "docs.endpoints.80.3"
-   },
-   {
-    "en": "The repositories that cite a paper",
-    "at": "docs.endpoints.81.3"
-   },
-   {
-    "en": "A paper as Markdown, as read_paper reads it",
-    "at": "docs.endpoints.82.3"
-   },
-   {
-    "en": "The documentation as text: llms.txt and Markdown pages",
-    "at": "docs.endpoints.83.3"
-   },
-   {
-    "en": "One file, its bytes in the answer",
-    "at": "docs.endpoints.84.3"
-   },
-   {
-    "en": "POST, GET",
-    "at": "docs.endpoints.85.0"
-   },
-   {
-    "en": "The MCP server, over streamable HTTP, its session carried both ways (HK-73)",
-    "at": "docs.endpoints.85.3"
-   },
-   {
-    "en": "The registry manifest of a GGUF model for a tag, as Ollama and llama.cpp read it (HK-106)",
-    "at": "docs.endpoints.86.3"
-   },
-   {
-    "en": "A registry blob by its SHA-256: the model as a redirect to the resolve route, the rest as bytes (HK-106)",
-    "at": "docs.endpoints.87.3"
-   },
-   {
-    "en": "HEAD",
-    "at": "docs.surface.0.0.0"
-   },
-   {
-    "en": "Answers",
-    "at": "docs.answersTitle"
-   },
-   {
-    "en": "Redirect to the chosen source",
-    "at": "docs.answers.0.3"
-   },
-   {
-    "en": "Serve the verified bytes",
-    "at": "docs.answers.1.3"
-   },
-   {
-    "en": "RepoNotFound",
-    "at": "docs.answers.2.2"
-   },
-   {
-    "en": "Repository not found",
-    "at": "docs.answers.2.3"
-   },
-   {
-    "en": "RevisionNotFound",
-    "at": "docs.answers.3.2"
-   },
-   {
-    "en": "Revision not found",
-    "at": "docs.answers.3.3"
-   },
-   {
-    "en": "EntryNotFound",
-    "at": "docs.answers.4.2"
-   },
-   {
-    "en": "Entry not found",
-    "at": "docs.answers.4.3"
-   },
-   {
-    "en": "GatedRepo",
-    "at": "docs.answers.5.2"
-   },
-   {
-    "en": "Access to this repository is gated",
-    "at": "docs.answers.5.3"
-   },
-   {
-    "en": "DisabledRepo",
-    "at": "docs.answers.6.2"
-   },
-   {
-    "en": "Access to this resource is disabled.",
-    "at": "docs.answers.6.3"
-   },
-   {
-    "en": "UnknownSource",
-    "at": "docs.answers.7.2"
-   },
-   {
-    "en": "No source of that name",
-    "at": "docs.answers.7.3"
-   },
-   {
-    "en": "SourceHasNotGotIt",
-    "at": "docs.answers.8.2"
-   },
-   {
-    "en": "That source does not hold this file",
-    "at": "docs.answers.8.3"
-   },
-   {
-    "en": "NoSource",
-    "at": "docs.answers.9.2"
-   },
-   {
-    "en": "No source can serve this file now",
-    "at": "docs.answers.9.3"
-   },
-   {
-    "en": "Invalid username or password.",
-    "at": "docs.answers.10.3"
-   },
-   {
-    "en": "Deliver the received bytes",
-    "at": "docs.answers.11.3"
-   },
-   {
-    "en": "Quarantined",
-    "at": "docs.answers.12.2"
-   },
-   {
-    "en": "The source sent bytes that do not match the address",
-    "at": "docs.answers.12.3"
-   },
-   {
-    "en": "any other",
-    "at": "docs.answers.13.0"
-   },
-   {
-    "en": "BadRequest",
-    "at": "docs.answers.13.2"
-   },
-   {
-    "en": "The request is not one the hub understands",
-    "at": "docs.answers.13.3"
-   },
-   {
-    "en": "What a release record holds",
-    "at": "docs.record.title"
-   },
-   {
-    "en": "A record is complete when it holds every field below. The kernel decides what to do when one is missing: ask the source dialect if it can be reached, and otherwise answer from the index and say the answer is partial. An incomplete record is never served as though it were whole.",
-    "at": "docs.record.lead"
-   },
-   {
-    "en": "The commit this release names",
-    "at": "docs.record.fields.0.1"
-   },
-   {
-    "en": "Every file, with its size and address",
-    "at": "docs.record.fields.1.1"
-   },
-   {
-    "en": "The tags as the publisher wrote them",
-    "at": "docs.record.fields.2.1"
-   },
-   {
-    "en": "pipelineTag",
-    "at": "docs.record.fields.3.0"
-   },
-   {
-    "en": "The task",
-    "at": "docs.record.fields.3.1"
-   },
-   {
-    "en": "libraryName",
-    "at": "docs.record.fields.4.0"
-   },
-   {
-    "en": "The library that loads it",
-    "at": "docs.record.fields.4.1"
-   },
-   {
-    "en": "The model configuration",
-    "at": "docs.record.fields.5.1"
-   },
-   {
-    "en": "cardData",
-    "at": "docs.record.fields.6.0"
-   },
-   {
-    "en": "The card's front matter and its address",
-    "at": "docs.record.fields.6.1"
-   },
-   {
-    "en": "Parameter counts by type",
-    "at": "docs.record.fields.7.1"
-   },
-   {
-    "en": "lastModified",
-    "at": "docs.record.fields.8.0"
-   },
-   {
-    "en": "When the release was last changed",
-    "at": "docs.record.fields.8.1"
-   },
-   {
-    "en": "Whether the publisher gates access",
-    "at": "docs.record.fields.9.1"
-   },
-   {
-    "en": "Answer from the index",
-    "at": "docs.record.plans.0.1"
-   },
-   {
-    "en": "Ask the source dialect",
-    "at": "docs.record.plans.1.1"
-   },
-   {
-    "en": "Answer from the index, partial",
-    "at": "docs.record.plans.2.1"
-   },
-   {
-    "en": "X-Hub-Partial",
-    "at": "docs.record.partialHeader"
-   },
-   {
-    "en": "Listing models",
-    "at": "docs.listTitle"
-   },
-   {
-    "en": "The query /api/models takes, in Hugging Face's own names. A value the hub does not understand is a bad request, not a quiet default: an unknown sort, or a direction other than -1, is refused the way Hugging Face refuses it.",
-    "at": "docs.listLead"
-   },
-   {
-    "en": "Match the repository name",
-    "at": "docs.listQuery.0.1"
-   },
-   {
-    "en": "One owner",
-    "at": "docs.listQuery.1.1"
-   },
-   {
-    "en": "Every tag that must be present, comma separated",
-    "at": "docs.listQuery.2.1"
-   },
-   {
-    "en": "One of downloads, likes, createdAt, lastModified, trendingScore",
-    "at": "docs.listQuery.3.1"
-   },
-   {
-    "en": "-1, the only direction Hugging Face accepts",
-    "at": "docs.listQuery.4.1"
-   },
-   {
-    "en": "How many rows, at most 1000",
-    "at": "docs.listQuery.5.1"
-   },
-   {
-    "en": "The next page, from the Link header",
-    "at": "docs.listQuery.6.1"
-   },
-   {
-    "en": "true adds every field a record holds",
-    "at": "docs.listQuery.7.1"
-   },
-   {
-    "en": "true adds the model configuration",
-    "at": "docs.listQuery.8.1"
-   },
-   {
-    "en": "Name a field to add it; naming any field drops the rest",
-    "at": "docs.listQuery.9.1"
-   },
-   {
-    "en": "createdAt",
-    "at": "docs.listSorts.2"
-   },
-   {
-    "en": "trendingScore",
-    "at": "docs.listSorts.4"
-   },
-   {
-    "en": "Parameter",
-    "at": "docs.columnsQuery.0"
-   },
-   {
-    "en": "What it does",
-    "at": "docs.columnsQuery.1"
-   },
-   {
-    "en": "Method",
-    "at": "docs.columnsRoutes.0"
-   },
-   {
-    "en": "Repository types",
-    "at": "docs.columnsRoutes.2"
-   },
-   {
-    "en": "What it returns",
-    "at": "docs.columnsRoutes.3"
-   },
-   {
-    "en": "Kernel answer",
-    "at": "docs.columnsAnswers.0"
-   },
-   {
-    "en": "HTTP status",
-    "at": "docs.columnsAnswers.1"
-   },
-   {
-    "en": "X-Error-Code",
-    "at": "docs.columnsAnswers.2"
-   },
-   {
-    "en": "Meaning",
-    "at": "docs.columnsAnswers.3"
-   },
-   {
-    "en": "Quickstart",
-    "at": "docs.sections.0.title"
-   },
-   {
-    "en": "Point the tools you already use at the hub. Nothing else changes: the cache layout, revisions and errors are the ones Hugging Face tools expect.",
-    "at": "docs.sections.0.body.0"
-   },
-   {
-    "en": "vllm serve openai-community/gpt2",
-    "at": "docs.sections.0.commands.2"
-   },
-   {
-    "en": "MODEL_ENDPOINT=https://holohub.io/ llama-cli -hf bartowski/MiniCPM5-2B-GGUF:IQ2_M",
-    "at": "docs.sections.0.commands.3"
-   },
-   {
-    "en": "Verification",
-    "at": "docs.sections.1.title"
-   },
-   {
-    "en": "Every file has an address: the SHA-256 of its bytes. Verify on a model page fetches one file from each source that holds it, hashes each copy in your browser and asks the hub's kernel two questions: does this copy match its address, and what is the verdict across all copies.",
-    "at": "docs.sections.1.body.0"
-   },
-   {
-    "en": "Both answers are proved in Lean for every possible input: a copy is accepted exactly when its digest and size are the expected ones, and the page says Verified only when at least one source delivered and none sent other bytes.",
-    "at": "docs.sections.1.body.1"
-   },
-   {
-    "en": "Hugging Face clients check a download's length, not its content. A runner that carries the bytes can check every byte before a tool reads it; that is the hub's local runner, the next milestone that serves files.",
-    "at": "docs.sections.1.body.2"
-   },
-   {
-    "en": "Sources and failover",
-    "at": "docs.sections.2.title"
-   },
-   {
-    "en": "A file can come from Hugging Face, ModelScope or IPFS. The kernel chooses: never a source that does not hold the file or failed verification for it, a healthy one whenever a usable one exists, and only the source you pin when you pin one with /via/<source>.",
-    "at": "docs.sections.2.body.0"
-   },
-   {
-    "en": "On the edge the hub only redirects, and only to vetted sources. A local runner serves the bytes itself, after checking them.",
-    "at": "docs.sections.2.body.1"
-   },
-   {
-    "en": "Limits and scope",
-    "at": "docs.sections.3.title"
-   },
-   {
-    "en": "Open-weight models only: gated and private repositories are refused, and a missing repository and a private one get the same answer, so the hub never tells them apart.",
-    "at": "docs.sections.3.body.0"
-   },
-   {
-    "en": "Reads only for now. Uploads, discussions and inference are not part of the hub, and neither is publishing a Space: the Spaces it lists are re-hosted to run in your browser.",
-    "at": "docs.sections.3.body.1"
-   },
-   {
-    "en": "Browse models",
-    "at": "docs.back"
-   }
-  ],
-  "q": [
-   {
-    "en": "How can I help?",
-    "at": "q.view"
-   },
-   {
-    "en": "I know what's on this page and what's yours on this device. Ask, or ask me to do something.",
-    "at": "q.view"
-   },
-   {
-    "en": "Private to this device",
-    "at": "q.view"
-   },
-   {
-    "en": "Talk to Q",
-    "at": "q.view"
-   },
-   {
-    "en": "Listening",
-    "at": "q.view"
-   },
-   {
-    "en": "Thinking",
-    "at": "q.view"
-   },
-   {
-    "en": "Speaking",
-    "at": "q.view"
-   },
-   {
-    "en": "End",
-    "at": "q.view"
-   },
-   {
-    "en": "Speak naturally. Interrupt me any time.",
-    "at": "q.view"
-   },
-   {
-    "en": "Getting my voice ready",
-    "at": "q.view"
-   },
-   {
-    "en": "I hear and speak on this device. Nothing you say leaves it.",
-    "at": "q.view"
-   },
-   {
-    "en": "Get voice",
-    "at": "q.view"
-   },
-   {
-    "en": "Not now",
-    "at": "q.view"
-   },
-   {
-    "en": "Type instead",
-    "at": "q.view"
-   },
-   {
-    "en": "Reply",
-    "at": "q.view"
-   },
-   {
-    "en": "How can I help with this page?",
-    "at": "q.view"
-   },
-   {
-    "en": "Not signed in",
-    "at": "q.view"
-   },
-   {
-    "en": "Off",
-    "at": "q.view"
-   },
-   {
-    "en": "Read",
-    "at": "q.view"
-   },
-   {
-    "en": "Write",
-    "at": "q.view"
-   },
-   {
-    "en": "Own",
-    "at": "q.view"
-   },
-   {
-    "en": "What is HoloHub?",
-    "at": "q.view"
-   },
-   {
-    "en": "Explain this page",
-    "at": "q.view"
-   },
-   {
-    "en": "Explain this model",
-    "at": "q.view"
-   },
-   {
-    "en": "Run it",
-    "at": "q.view"
-   },
-   {
-    "en": "Make a new vault called research-notes",
-    "at": "q.view"
-   },
-   {
-    "en": "What is in my vaults?",
-    "at": "q.view"
-   },
-   {
-    "en": "Explain this vault",
-    "at": "q.view"
-   },
-   {
-    "en": "Delete this vault",
-    "at": "q.view"
-   },
-   {
-    "en": "Q answers nothing about your things.",
-    "at": "q.view"
-   },
-   {
-    "en": "Q reads and explains. It changes nothing.",
-    "at": "q.view"
-   },
-   {
-    "en": "Q drafts changes. You confirm each one.",
-    "at": "q.view"
-   },
-   {
-    "en": "Q acts on its own within your limits. Deleting still asks you.",
-    "at": "q.view"
-   }
-  ]
- }
+  "spec": "holohub.words.catalogue/1",
+  "note": "English sentences shown on holohub.io, one per distinct sentence. Read from Hologram-Technologies/hub app/tools/site_spec.py SCREENS at 8c5286e (heuristic: leaves that are words, not data) and from Q's view word (holospace claude/q-holohub-9717c1 9598eb93). Owners keep the English; this file is only the list to translate.",
+  "sources": {
+    "hub": [
+      {
+        "en": "Spaces",
+        "at": "spaces.title"
+      },
+      {
+        "en": "Apps that run entirely in your browser.",
+        "at": "spaces.lead"
+      },
+      {
+        "en": "Featured",
+        "at": "spaces.sorts.0.1"
+      },
+      {
+        "en": "Name",
+        "at": "spaces.sorts.1.1"
+      },
+      {
+        "en": "Smallest model",
+        "at": "spaces.sorts.2.1"
+      },
+      {
+        "en": "Largest model",
+        "at": "spaces.sorts.3.1"
+      },
+      {
+        "en": "Open",
+        "at": "spaces.open"
+      },
+      {
+        "en": "View the source",
+        "at": "spaces.source"
+      },
+      {
+        "en": "Copy its address",
+        "at": "spaces.copy"
+      },
+      {
+        "en": "Needs",
+        "at": "spaces.requires"
+      },
+      {
+        "en": "{n} files",
+        "at": "spaces.files"
+      },
+      {
+        "en": "Model",
+        "at": "spaces.model"
+      },
+      {
+        "en": "Copied from {source} on {date}. sha256 {hash}",
+        "at": "spaces.snapshot"
+      },
+      {
+        "en": "Buckets",
+        "at": "buckets.title"
+      },
+      {
+        "en": "Sovereign Storage",
+        "at": "buckets.heading"
+      },
+      {
+        "en": "Storage for AI files. Works with the hf CLI and huggingface_hub, unchanged.",
+        "at": "buckets.lead"
+      },
+      {
+        "en": "Search buckets, or open namespace/name",
+        "at": "buckets.openPlaceholder"
+      },
+      {
+        "en": "Storage providers",
+        "at": "buckets.providers"
+      },
+      {
+        "en": "IPFS",
+        "at": "buckets.live.0.1"
+      },
+      {
+        "en": "Hugging Face",
+        "at": "buckets.live.1.1"
+      },
+      {
+        "en": "Cloudflare R2",
+        "at": "buckets.planned.0.1"
+      },
+      {
+        "en": "Backblaze B2",
+        "at": "buckets.planned.1.1"
+      },
+      {
+        "en": "Google Cloud",
+        "at": "buckets.planned.2.1"
+      },
+      {
+        "en": "Wasabi",
+        "at": "buckets.planned.3.1"
+      },
+      {
+        "en": "DigitalOcean",
+        "at": "buckets.planned.4.1"
+      },
+      {
+        "en": "Hetzner",
+        "at": "buckets.planned.5.1"
+      },
+      {
+        "en": "MinIO",
+        "at": "buckets.planned.6.1"
+      },
+      {
+        "en": "Soon",
+        "at": "buckets.soon"
+      },
+      {
+        "en": "Public buckets",
+        "at": "buckets.browse"
+      },
+      {
+        "en": "Skills",
+        "at": "buckets.skills"
+      },
+      {
+        "en": "Skill",
+        "at": "buckets.skill"
+      },
+      {
+        "en": "Filter by source",
+        "at": "buckets.filterBy"
+      },
+      {
+        "en": "All",
+        "at": "buckets.allSources"
+      },
+      {
+        "en": "No public bucket matches “{q}”. Press Enter to open it by name.",
+        "at": "buckets.noMatch"
+      },
+      {
+        "en": "No public buckets from this source yet.",
+        "at": "buckets.noneHere"
+      },
+      {
+        "en": "Use the hf CLI",
+        "at": "buckets.startTitle"
+      },
+      {
+        "en": "Sync this bucket",
+        "at": "buckets.sync"
+      },
+      {
+        "en": "Size",
+        "at": "buckets.size"
+      },
+      {
+        "en": "Updated",
+        "at": "buckets.updatedCol"
+      },
+      {
+        "en": "Go to file",
+        "at": "buckets.filter"
+      },
+      {
+        "en": "Total size",
+        "at": "buckets.totalSize"
+      },
+      {
+        "en": "Files",
+        "at": "buckets.filesLabel"
+      },
+      {
+        "en": "Last updated",
+        "at": "buckets.lastUpdated"
+      },
+      {
+        "en": "Copy the bucket name",
+        "at": "buckets.copyName"
+      },
+      {
+        "en": "Close",
+        "at": "buckets.close"
+      },
+      {
+        "en": "Updated {date}",
+        "at": "buckets.updated"
+      },
+      {
+        "en": "No public buckets in {ns}.",
+        "at": "buckets.empty"
+      },
+      {
+        "en": "No bucket {id}, here or on Hugging Face.",
+        "at": "buckets.missing"
+      },
+      {
+        "en": "The bucket could not be read. Try again.",
+        "at": "buckets.failed"
+      },
+      {
+        "en": "Verified",
+        "at": "buckets.sources.hub"
+      },
+      {
+        "en": "Every byte is verified before it is served.",
+        "at": "buckets.sourceHints.hub"
+      },
+      {
+        "en": "Served by Hugging Face.",
+        "at": "buckets.sourceHints.huggingface"
+      },
+      {
+        "en": "Download",
+        "at": "buckets.download"
+      },
+      {
+        "en": "Copy the command",
+        "at": "buckets.copy"
+      },
+      {
+        "en": "Verify a file",
+        "at": "buckets.checkTitle"
+      },
+      {
+        "en": "Paste a file's hash. The page downloads the file and checks that its bytes match.",
+        "at": "buckets.checkLead"
+      },
+      {
+        "en": "blake3:... or sha256:...",
+        "at": "buckets.placeholder"
+      },
+      {
+        "en": "Try an example",
+        "at": "buckets.exampleLabel"
+      },
+      {
+        "en": "Check",
+        "at": "buckets.check"
+      },
+      {
+        "en": "Verified: these {size} match the hash.",
+        "at": "buckets.verdicts.20"
+      },
+      {
+        "en": "The bytes do not match the hash. Do not use them.",
+        "at": "buckets.verdicts.21"
+      },
+      {
+        "en": "The file could not be fetched.",
+        "at": "buckets.verdicts.0"
+      },
+      {
+        "en": "A hash is blake3: or sha256: followed by 64 hexadecimal digits.",
+        "at": "buckets.verdicts.invalid"
+      },
+      {
+        "en": "How verification works",
+        "at": "buckets.docs"
+      },
+      {
+        "en": "Compute",
+        "at": "compute.title"
+      },
+      {
+        "en": "Decentralized Compute",
+        "at": "compute.heading"
+      },
+      {
+        "en": "Run open models on compute nobody owns. Compare every provider by its own published price and specs.",
+        "at": "compute.lead"
+      },
+      {
+        "en": "{n} providers",
+        "at": "compute.count"
+      },
+      {
+        "en": "Unsigned listing",
+        "at": "compute.status"
+      },
+      {
+        "en": "Read from each provider's own pages on {date}. Not yet signed.",
+        "at": "compute.statusHint"
+      },
+      {
+        "en": "One address for all of them: not live yet",
+        "at": "compute.endpoint"
+      },
+      {
+        "en": "Providers",
+        "at": "compute.grid"
+      },
+      {
+        "en": "Logos belong to their owners. Listing is not endorsement.",
+        "at": "compute.ownership"
+      },
+      {
+        "en": "Compare",
+        "at": "compute.compare"
+      },
+      {
+        "en": "Sort by",
+        "at": "compute.sortBy"
+      },
+      {
+        "en": "Sorted by name.",
+        "at": "compute.sorts.0.3"
+      },
+      {
+        "en": "Price: Qwen 3.8 27B",
+        "at": "compute.sorts.1.1"
+      },
+      {
+        "en": "Sorted by price for Qwen 3.8 27B, input plus output, lowest first.",
+        "at": "compute.sorts.1.3"
+      },
+      {
+        "en": "Price: GLM 5.3",
+        "at": "compute.sorts.2.1"
+      },
+      {
+        "en": "Sorted by price for GLM 5.3, input plus output, lowest first.",
+        "at": "compute.sorts.2.3"
+      },
+      {
+        "en": "Context",
+        "at": "compute.sorts.3.1"
+      },
+      {
+        "en": "Sorted by largest context, largest first.",
+        "at": "compute.sorts.3.3"
+      },
+      {
+        "en": "Evidence",
+        "at": "compute.sorts.4.1"
+      },
+      {
+        "en": "Sorted by how far a reply can be checked, strongest first.",
+        "at": "compute.sorts.4.3"
+      },
+      {
+        "en": "Runs on",
+        "at": "compute.sorts.5.1"
+      },
+      {
+        "en": "Sorted by where it runs, your own machine first.",
+        "at": "compute.sorts.5.3"
+      },
+      {
+        "en": "A provider that states nothing for this is listed after every one that does.",
+        "at": "compute.unstated"
+      },
+      {
+        "en": "Provider",
+        "at": "compute.columns.provider"
+      },
+      {
+        "en": "Priced",
+        "at": "compute.columns.pricing"
+      },
+      {
+        "en": "Models",
+        "at": "compute.columns.models"
+      },
+      {
+        "en": "Qwen 3.8 27B",
+        "at": "compute.sameModels.0.1"
+      },
+      {
+        "en": "GLM 5.3",
+        "at": "compute.sameModels.1.1"
+      },
+      {
+        "en": "Not stated",
+        "at": "compute.none"
+      },
+      {
+        "en": "Your machine",
+        "at": "compute.kinds.device"
+      },
+      {
+        "en": "Network",
+        "at": "compute.kinds.network"
+      },
+      {
+        "en": "Recomputed",
+        "at": "compute.evidence.recomputed.0"
+      },
+      {
+        "en": "You can run it again yourself and compare.",
+        "at": "compute.evidence.recomputed.1"
+      },
+      {
+        "en": "Countersigned",
+        "at": "compute.evidence.countersigned.0"
+      },
+      {
+        "en": "A second party signs each reply.",
+        "at": "compute.evidence.countersigned.1"
+      },
+      {
+        "en": "Checkable",
+        "at": "compute.evidence.checkable.0"
+      },
+      {
+        "en": "A reply comes with something you can check.",
+        "at": "compute.evidence.checkable.1"
+      },
+      {
+        "en": "Attested",
+        "at": "compute.evidence.attested.0"
+      },
+      {
+        "en": "The hardware signs what it ran, and you can check that signature.",
+        "at": "compute.evidence.attested.1"
+      },
+      {
+        "en": "Unchecked",
+        "at": "compute.evidence.unchecked.0"
+      },
+      {
+        "en": "You trust the provider that the named model ran.",
+        "at": "compute.evidence.unchecked.1"
+      },
+      {
+        "en": "Per token",
+        "at": "compute.pricing.per-token"
+      },
+      {
+        "en": "Free",
+        "at": "compute.pricing.free"
+      },
+      {
+        "en": "Own token or stake",
+        "at": "compute.pricing.token-or-stake"
+      },
+      {
+        "en": "Not published",
+        "at": "compute.pricing.not-published"
+      },
+      {
+        "en": "Per GPU hour",
+        "at": "compute.pricing.per-gpu-hour"
+      },
+      {
+        "en": "Check this machine",
+        "at": "compute.local.ask"
+      },
+      {
+        "en": "Asks the tools you run yourself at their local addresses. Nothing is installed.",
+        "at": "compute.local.hint"
+      },
+      {
+        "en": "Not checked",
+        "at": "compute.local.unasked"
+      },
+      {
+        "en": "Running on this machine",
+        "at": "compute.local.use"
+      },
+      {
+        "en": "Running, checks replies",
+        "at": "compute.local.check"
+      },
+      {
+        "en": "Not running",
+        "at": "compute.local.absent"
+      },
+      {
+        "en": "Running, not used",
+        "at": "compute.local.skip"
+      },
+      {
+        "en": "Runs in this tab",
+        "at": "compute.local.tab"
+      },
+      {
+        "en": "Desktop app only",
+        "at": "compute.local.app"
+      },
+      {
+        "en": "Its cheapest model",
+        "at": "compute.detail.cheapest"
+      },
+      {
+        "en": "Example models",
+        "at": "compute.detail.examples"
+      },
+      {
+        "en": "Largest context",
+        "at": "compute.detail.context"
+      },
+      {
+        "en": "Free tier",
+        "at": "compute.detail.free"
+      },
+      {
+        "en": "Payment",
+        "at": "compute.detail.payment"
+      },
+      {
+        "en": "Hardware",
+        "at": "compute.detail.hardware"
+      },
+      {
+        "en": "Limits",
+        "at": "compute.detail.limits"
+      },
+      {
+        "en": "Prompts and data",
+        "at": "compute.detail.data"
+      },
+      {
+        "en": "API",
+        "at": "compute.detail.api"
+      },
+      {
+        "en": "Sources",
+        "at": "compute.detail.sources"
+      },
+      {
+        "en": "Visit {name}",
+        "at": "compute.detail.visit"
+      },
+      {
+        "en": "Input",
+        "at": "compute.detail.input"
+      },
+      {
+        "en": "Output",
+        "at": "compute.detail.output"
+      },
+      {
+        "en": "Read from its own pages on {date}.",
+        "at": "compute.detail.read"
+      },
+      {
+        "en": "Compatible with the OpenAI API. Bring your own key.",
+        "at": "compute.apis.openai-compatible"
+      },
+      {
+        "en": "Prices are each provider's own list prices, read on {date}. They change: check the source before relying on one.",
+        "at": "compute.priceNote"
+      },
+      {
+        "en": "The provider list could not be read. Try again.",
+        "at": "compute.failed"
+      },
+      {
+        "en": "HoloHub",
+        "at": "chrome.brand"
+      },
+      {
+        "en": "Storage",
+        "at": "chrome.nav.2.label"
+      },
+      {
+        "en": "Docs",
+        "at": "chrome.nav.3.label"
+      },
+      {
+        "en": "Theme",
+        "at": "chrome.theme"
+      },
+      {
+        "en": "Immersive",
+        "at": "chrome.themes.0.1"
+      },
+      {
+        "en": "Dark",
+        "at": "chrome.themes.1.1"
+      },
+      {
+        "en": "Light",
+        "at": "chrome.themes.2.1"
+      },
+      {
+        "en": "The Milky Way in blue and violet",
+        "at": "chrome.wallpapers.0.alt"
+      },
+      {
+        "en": "A nebula in blue, gold and rust",
+        "at": "chrome.wallpapers.1.alt"
+      },
+      {
+        "en": "The Andromeda galaxy among stars",
+        "at": "chrome.wallpapers.2.alt"
+      },
+      {
+        "en": "City lights across Earth at night, from orbit",
+        "at": "chrome.wallpapers.3.alt"
+      },
+      {
+        "en": "Earth's blue horizon against space",
+        "at": "chrome.wallpapers.4.alt"
+      },
+      {
+        "en": "The Milky Way rising over mountains",
+        "at": "chrome.wallpapers.5.alt"
+      },
+      {
+        "en": "Search Unsplash",
+        "at": "chrome.photos.search"
+      },
+      {
+        "en": "Photo by {name} on",
+        "at": "chrome.photos.by"
+      },
+      {
+        "en": "Unsplash",
+        "at": "chrome.photos.source"
+      },
+      {
+        "en": "Search is unavailable right now.",
+        "at": "chrome.photos.unavailable"
+      },
+      {
+        "en": "Photos",
+        "at": "chrome.photos.label"
+      },
+      {
+        "en": "Menu",
+        "at": "chrome.menu"
+      },
+      {
+        "en": "Search models, storage and skills",
+        "at": "chrome.search.placeholder"
+      },
+      {
+        "en": "Search",
+        "at": "chrome.search.label"
+      },
+      {
+        "en": "Ctrl K",
+        "at": "chrome.search.hint"
+      },
+      {
+        "en": "Looking…",
+        "at": "chrome.search.looking"
+      },
+      {
+        "en": "Searching the whole catalogue…",
+        "at": "chrome.search.deeper"
+      },
+      {
+        "en": "Nothing matches that.",
+        "at": "chrome.search.empty"
+      },
+      {
+        "en": "View all results for “{q}”",
+        "at": "chrome.search.all"
+      },
+      {
+        "en": "Navigate",
+        "at": "chrome.search.navigate"
+      },
+      {
+        "en": "Select",
+        "at": "chrome.search.select"
+      },
+      {
+        "en": "Proved by Lean",
+        "at": "chrome.proof"
+      },
+      {
+        "en": "{passed} of {total} examples hold",
+        "at": "chrome.proofDetail"
+      },
+      {
+        "en": "Star on GitHub",
+        "at": "home.badge"
+      },
+      {
+        "en": "The Open Platform",
+        "at": "home.headline.0"
+      },
+      {
+        "en": "for Sovereign AI",
+        "at": "home.headline.1"
+      },
+      {
+        "en": "Discover, use and share",
+        "at": "home.lead"
+      },
+      {
+        "en": "Trust the file, not the host.",
+        "at": "home.accentNote.title"
+      },
+      {
+        "en": "Everything is an object, addressed by its own self-verifying attributes: a hash of its bytes. Your device can check any copy, from any source, without trusting who served it.",
+        "at": "home.accentNote.body"
+      },
+      {
+        "en": "Built on research by the UOR Foundation",
+        "at": "home.accentNote.credit"
+      },
+      {
+        "en": "GitHub",
+        "at": "home.accentNote.links.1.0"
+      },
+      {
+        "en": "models, skills and artifacts.",
+        "at": "home.tail"
+      },
+      {
+        "en": "Browse {count} models",
+        "at": "home.cta"
+      },
+      {
+        "en": "A drop-in Hugging Face Hub. No account, no key, every read anonymous.",
+        "at": "home.guide.2"
+      },
+      {
+        "en": "Every file is named by the hash of its bytes, so check the bytes, not us.",
+        "at": "home.guide.3"
+      },
+      {
+        "en": "Point any Hugging Face tool here:",
+        "at": "home.guide.5"
+      },
+      {
+        "en": "Or ask directly:",
+        "at": "home.guide.10"
+      },
+      {
+        "en": "Check what arrived against the hash the tree names:",
+        "at": "home.guide.16"
+      },
+      {
+        "en": "Storage buckets, the same way:",
+        "at": "home.guide.21"
+      },
+      {
+        "en": "The same file from one named source, to compare two hosts:",
+        "at": "home.guide.26"
+      },
+      {
+        "en": "Or have every byte checked for you, by a runner on your own machine:",
+        "at": "home.guide.30"
+      },
+      {
+        "en": "Browse: https://holohub.io",
+        "at": "home.guide.36"
+      },
+      {
+        "en": "{label}: {n} models on HoloHub",
+        "at": "home.familyTitle"
+      },
+      {
+        "en": "{n} stars",
+        "at": "home.stars"
+      },
+      {
+        "en": "Open Models",
+        "at": "models.heading"
+      },
+      {
+        "en": "Discover, compare, and run self-verifying open models from any source. All in one content-addressable index that works with your existing tools.",
+        "at": "models.lead"
+      },
+      {
+        "en": "Find a model",
+        "at": "models.find"
+      },
+      {
+        "en": "For agents",
+        "at": "models.agents"
+      },
+      {
+        "en": "# any agent with the hf CLI or huggingface_hub",
+        "at": "models.agentHint"
+      },
+      {
+        "en": "Copy",
+        "at": "models.copy"
+      },
+      {
+        "en": "Civitai",
+        "at": "models.heroSoon.1.0"
+      },
+      {
+        "en": "Zenodo",
+        "at": "models.heroSoon.2.0"
+      },
+      {
+        "en": "Internet Archive",
+        "at": "models.heroSoon.3.0"
+      },
+      {
+        "en": "BitTorrent",
+        "at": "models.heroSoon.4.0"
+      },
+      {
+        "en": "Serving now",
+        "at": "models.heroLive"
+      },
+      {
+        "en": "Being indexed",
+        "at": "models.heroSoonHint"
+      },
+      {
+        "en": "All {n} sources",
+        "at": "models.heroAll"
+      },
+      {
+        "en": "Search models",
+        "at": "models.search"
+      },
+      {
+        "en": "Filters",
+        "at": "models.filters"
+      },
+      {
+        "en": "Close filters",
+        "at": "models.close"
+      },
+      {
+        "en": "Trending",
+        "at": "models.sorts.0.1"
+      },
+      {
+        "en": "Most downloads",
+        "at": "models.sorts.1.1"
+      },
+      {
+        "en": "Most likes",
+        "at": "models.sorts.2.1"
+      },
+      {
+        "en": "Recently created",
+        "at": "models.sorts.3.1"
+      },
+      {
+        "en": "Recently updated",
+        "at": "models.sorts.4.1"
+      },
+      {
+        "en": "Signed listing",
+        "at": "models.listing.signed"
+      },
+      {
+        "en": "{n} models, {shards} shards, {rules}",
+        "at": "models.listing.detail"
+      },
+      {
+        "en": "Pirate Face",
+        "at": "models.swarm.source"
+      },
+      {
+        "en": "{n} seeding",
+        "at": "models.swarm.seeders"
+      },
+      {
+        "en": "Showing {n} of the {total} models {source} lists. Search by name to reach the rest.",
+        "at": "models.swarm.partial"
+      },
+      {
+        "en": "This hub has not checked these bytes. A local runner fetches them from the swarm and checks each file against an address of its own:",
+        "at": "models.swarm.get"
+      },
+      {
+        "en": "HF_ENDPOINT=http://{host} hf download {id}",
+        "at": "models.swarm.command"
+      },
+      {
+        "en": "ModelScope",
+        "at": "models.sourceNames.1.1"
+      },
+      {
+        "en": "OpenCSG",
+        "at": "models.sourceNames.4.1"
+      },
+      {
+        "en": "Kaggle",
+        "at": "models.sourceNames.5.1"
+      },
+      {
+        "en": "NVIDIA NGC",
+        "at": "models.sourceNames.6.1"
+      },
+      {
+        "en": "Docker Hub",
+        "at": "models.sourceNames.7.1"
+      },
+      {
+        "en": "Ollama",
+        "at": "models.sourceNames.8.1"
+      },
+      {
+        "en": "PyTorch Hub",
+        "at": "models.sourceNames.9.1"
+      },
+      {
+        "en": "This catalogue is read every night and is not published at this address yet.",
+        "at": "models.notPublished"
+      },
+      {
+        "en": "Main",
+        "at": "models.tabs.0.1"
+      },
+      {
+        "en": "Tasks",
+        "at": "models.tabs.2.1"
+      },
+      {
+        "en": "Libraries",
+        "at": "models.tabs.3.1"
+      },
+      {
+        "en": "Languages",
+        "at": "models.tabs.4.1"
+      },
+      {
+        "en": "Licenses",
+        "at": "models.tabs.5.1"
+      },
+      {
+        "en": "Other",
+        "at": "models.tabs.6.1"
+      },
+      {
+        "en": "Parameters",
+        "at": "models.facets.2.2"
+      },
+      {
+        "en": "Owner",
+        "at": "models.facets.6.2"
+      },
+      {
+        "en": "Formats",
+        "at": "models.facets.7.2"
+      },
+      {
+        "en": "Model family",
+        "at": "models.facets.8.2"
+      },
+      {
+        "en": "Architecture",
+        "at": "models.facets.9.2"
+      },
+      {
+        "en": "Modality",
+        "at": "models.facets.10.2"
+      },
+      {
+        "en": "Release recency",
+        "at": "models.facets.11.2"
+      },
+      {
+        "en": "Parameters, {low} to {high}",
+        "at": "models.parameterRange"
+      },
+      {
+        "en": "Queued",
+        "at": "models.statuses.1.1"
+      },
+      {
+        "en": "Unverified",
+        "at": "models.statuses.2.1"
+      },
+      {
+        "en": "Listed only",
+        "at": "models.statuses.3.1"
+      },
+      {
+        "en": "Last 30 days",
+        "at": "models.recency.0.0"
+      },
+      {
+        "en": "90 days",
+        "at": "models.recency.1.0"
+      },
+      {
+        "en": "6 months",
+        "at": "models.recency.2.0"
+      },
+      {
+        "en": "1 year",
+        "at": "models.recency.3.0"
+      },
+      {
+        "en": "New",
+        "at": "models.new"
+      },
+      {
+        "en": "Filter {label}",
+        "at": "models.filterBy"
+      },
+      {
+        "en": "Sort A to Z",
+        "at": "models.sortAz"
+      },
+      {
+        "en": "Sort by count",
+        "at": "models.sortCount"
+      },
+      {
+        "en": "No values",
+        "at": "models.none"
+      },
+      {
+        "en": "No models match these filters.",
+        "at": "models.empty"
+      },
+      {
+        "en": "Looking through the catalogue…",
+        "at": "models.searching"
+      },
+      {
+        "en": "Clear filters",
+        "at": "models.clear"
+      },
+      {
+        "en": "Reset",
+        "at": "models.reset"
+      },
+      {
+        "en": "Show less",
+        "at": "models.less"
+      },
+      {
+        "en": "Show {n} models",
+        "at": "models.show"
+      },
+      {
+        "en": "Identical bytes on {sources}",
+        "at": "models.held"
+      },
+      {
+        "en": "Previous page",
+        "at": "models.previous"
+      },
+      {
+        "en": "Next page",
+        "at": "models.next"
+      },
+      {
+        "en": "Address",
+        "at": "model.address"
+      },
+      {
+        "en": "Held on",
+        "at": "model.held"
+      },
+      {
+        "en": "Get it",
+        "at": "model.get"
+      },
+      {
+        "en": "Copied",
+        "at": "model.copied"
+      },
+      {
+        "en": "HF_ENDPOINT=https://{host} hf download {repo}",
+        "at": "model.tools.0.1"
+      },
+      {
+        "en": "Status",
+        "at": "model.facts.0.1"
+      },
+      {
+        "en": "Revision",
+        "at": "model.facts.1.1"
+      },
+      {
+        "en": "Weights",
+        "at": "model.facts.3.1"
+      },
+      {
+        "en": "Task",
+        "at": "model.facts.5.1"
+      },
+      {
+        "en": "Library",
+        "at": "model.facts.6.1"
+      },
+      {
+        "en": "License",
+        "at": "model.facts.7.1"
+      },
+      {
+        "en": "Overview",
+        "at": "model.tabs.0"
+      },
+      {
+        "en": "At a glance",
+        "at": "model.glance"
+      },
+      {
+        "en": "{n} files, {size}. Every download is checked against its address.",
+        "at": "model.filesNote"
+      },
+      {
+        "en": "Path",
+        "at": "model.columns.0"
+      },
+      {
+        "en": "This model is gated on Hugging Face, so the hub does not index its files.",
+        "at": "model.gated"
+      },
+      {
+        "en": "This model is queued. Its files are not addressed yet.",
+        "at": "model.queued"
+      },
+      {
+        "en": "No model of that name is indexed.",
+        "at": "model.missing"
+      },
+      {
+        "en": "Signed",
+        "at": "model.trust.row"
+      },
+      {
+        "en": "Not signed yet",
+        "at": "model.trust.labels.0"
+      },
+      {
+        "en": "Witnessed",
+        "at": "model.trust.labels.1"
+      },
+      {
+        "en": "Published by {owner}",
+        "at": "model.trust.labels.2"
+      },
+      {
+        "en": "Signature does not check out",
+        "at": "model.trust.labels.3"
+      },
+      {
+        "en": "This repository's workflow downloaded these bytes from Hugging Face, hashed every file and tensor itself and signed what it saw.",
+        "at": "model.trust.witness"
+      },
+      {
+        "en": "Signed {when}, recorded in the public Sigstore log.",
+        "at": "model.trust.logged"
+      },
+      {
+        "en": "Manifest",
+        "at": "model.trust.manifest"
+      },
+      {
+        "en": "certificate from Sigstore",
+        "at": "model.trust.checks.chain"
+      },
+      {
+        "en": "valid when signed",
+        "at": "model.trust.checks.time"
+      },
+      {
+        "en": "in the transparency log",
+        "at": "model.trust.checks.log"
+      },
+      {
+        "en": "signed by this hub's workflow",
+        "at": "model.trust.checks.identity"
+      },
+      {
+        "en": "matches this manifest",
+        "at": "model.trust.checks.subject"
+      },
+      {
+        "en": "a witness statement",
+        "at": "model.trust.checks.predicate"
+      },
+      {
+        "en": "MIICGjCCAaGgAwIBAgIUALnViVfnU0brJasmRkHrn/UnfaQwCgYIKoZIzj0EAwMwKjEVMBMGA1UEChMMc2lnc3RvcmUuZGV2MREwDwYDVQQDEwhzaWdzdG9yZTAeFw0yMjA0MTMyMDA2MTVaFw0zMTEwMDUxMzU2NThaMDcxFTATBgNVBAoTDHNpZ3N0b3JlLmRldjEeMBwGA1UEAxMVc2lnc3RvcmUtaW50ZXJtZWRpYXRlMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE8RVS/ysH+NOvuDZyPIZtilgUF9NlarYpAd9HP1vBBH1U5CV77LSS7s0ZiH4nE7Hv7ptS6LvvR/STk798LVgMzLlJ4HeIfF3tHSaexLcYpSASr1kS0N/RgBJz/9jWCiXno3sweTAOBgNVHQ8BAf8EBAMCAQYwEwYDVR0lBAwwCgYIKwYBBQUHAwMwEgYDVR0TAQH/BAgwBgEB/wIBADAdBgNVHQ4EFgQU39Ppz1YkEZb5qNjpKFWixi4YZD8wHwYDVR0jBBgwFoAUWMAeX5FFpWapesyQoZMi0CrFxfowCgYIKoZIzj0EAwMDZwAwZAIwPCsQK4DYiZYDPIaDi5HFKnfxXx6ASSVmERfsynYBiX2X6SJRnZU84/9DZdnFvvxmAjBOt6QpBlc4J/0DxvkTCqpclvziL6BCCPnjdlIB3Pu3BxsPmygUY7Ii2zbdCdliiow=",
+        "at": "model.trust.policy.fulcioIntermediate"
+      },
+      {
+        "en": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2G2Y+2tabdTV5BcGiBIx0a9fAFwrkBbmLSGtks4L3qX6yYY0zufBnhC8Ur/iy55GhWP/9A/bY2LhC30M9+RYtw==",
+        "at": "model.trust.policy.rekorKey"
+      },
+      {
+        "en": "Tensors",
+        "at": "model.trust.tensorsTab"
+      },
+      {
+        "en": "{n} tensors, each named by the BLAKE3 hash of its bytes.",
+        "at": "model.trust.tensorsNote"
+      },
+      {
+        "en": "Tensor",
+        "at": "model.trust.tensorColumns.0"
+      },
+      {
+        "en": "Type",
+        "at": "model.trust.tensorColumns.1"
+      },
+      {
+        "en": "Shape",
+        "at": "model.trust.tensorColumns.2"
+      },
+      {
+        "en": "re-hashed by the witness",
+        "at": "model.trust.witnessed"
+      },
+      {
+        "en": "Canonical",
+        "at": "model.uor.tab"
+      },
+      {
+        "en": "{n} files carry a canonical UOR address, minted by {addresser} under canonical form {form}. A tensor's address is the BLAKE3 of its own bytes, so a reader can check one without the file.",
+        "at": "model.uor.note"
+      },
+      {
+        "en": "Bytes",
+        "at": "model.uor.columns.2"
+      },
+      {
+        "en": "Reading {size}",
+        "at": "model.uor.deriving"
+      },
+      {
+        "en": "these bytes have that address",
+        "at": "model.uor.accepted"
+      },
+      {
+        "en": "these bytes have a different address",
+        "at": "model.uor.refused"
+      },
+      {
+        "en": "the source did not answer",
+        "at": "model.uor.unreachable"
+      },
+      {
+        "en": "not checked here",
+        "at": "model.uor.unchecked"
+      },
+      {
+        "en": "This model has no canonical UOR address yet.",
+        "at": "model.uor.none"
+      },
+      {
+        "en": "The address shard is not the bytes the signed root names, so nothing from it is shown.",
+        "at": "model.uor.shardRefused"
+      },
+      {
+        "en": "Addresses",
+        "at": "model.witnesses.row"
+      },
+      {
+        "en": "{addressed} of {files} files carry an address a reader can check.",
+        "at": "model.witnesses.lead"
+      },
+      {
+        "en": "{n} agreed by {first} and {second}",
+        "at": "model.witnesses.both"
+      },
+      {
+        "en": "{n} from {source} alone",
+        "at": "model.witnesses.one"
+      },
+      {
+        "en": "{n} with no address",
+        "at": "model.witnesses.none"
+      },
+      {
+        "en": "{n} where the witnesses disagree, so the file has no address",
+        "at": "model.witnesses.conflict"
+      },
+      {
+        "en": "{source}, read {date}",
+        "at": "model.witnesses.read"
+      },
+      {
+        "en": "Verify",
+        "at": "model.verify.label"
+      },
+      {
+        "en": "Checking {file} from {n} sources",
+        "at": "model.verify.checking"
+      },
+      {
+        "en": "Verified in {ms} ms. Identical bytes from {sources}.",
+        "at": "model.verify.verdicts.1"
+      },
+      {
+        "en": "{sources} served different bytes. Do not use that copy.",
+        "at": "model.verify.verdicts.2"
+      },
+      {
+        "en": "No source could be reached.",
+        "at": "model.verify.verdicts.3"
+      },
+      {
+        "en": "The kernel refused the check.",
+        "at": "model.verify.verdicts.0"
+      },
+      {
+        "en": "matches its address",
+        "at": "model.verify.rows.20"
+      },
+      {
+        "en": "different bytes",
+        "at": "model.verify.rows.21"
+      },
+      {
+        "en": "Each copy is hashed in your browser and judged by the proved kernel.",
+        "at": "model.verify.note"
+      },
+      {
+        "en": "Set HF_ENDPOINT to the hub and every Hugging Face tool works unchanged. Below: how to start, how files are checked, and every route and answer.",
+        "at": "docs.lead"
+      },
+      {
+        "en": "Routes",
+        "at": "docs.endpointsTitle"
+      },
+      {
+        "en": "HEAD, GET",
+        "at": "docs.endpoints.0.0"
+      },
+      {
+        "en": "models, datasets, spaces",
+        "at": "docs.endpoints.0.2"
+      },
+      {
+        "en": "One file: a redirect to a source, with X-Repo-Commit, X-Linked-Etag and X-Linked-Size",
+        "at": "docs.endpoints.0.3"
+      },
+      {
+        "en": "GET",
+        "at": "docs.endpoints.1.0"
+      },
+      {
+        "en": "One file at a commit, as the resolve route answers it",
+        "at": "docs.endpoints.1.3"
+      },
+      {
+        "en": "Search and list; the next page is in the Link header",
+        "at": "docs.endpoints.2.3"
+      },
+      {
+        "en": "Repository information: sha, siblings, tags, card data",
+        "at": "docs.endpoints.3.3"
+      },
+      {
+        "en": "Repository information at a revision",
+        "at": "docs.endpoints.4.3"
+      },
+      {
+        "en": "Files and folders, with sizes and LFS addresses",
+        "at": "docs.endpoints.5.3"
+      },
+      {
+        "en": "POST",
+        "at": "docs.endpoints.6.0"
+      },
+      {
+        "en": "Information for named paths",
+        "at": "docs.endpoints.6.3"
+      },
+      {
+        "en": "Branches, tags, conversions and pull requests",
+        "at": "docs.endpoints.7.3"
+      },
+      {
+        "en": "Commits; from the index, partial, because it holds the release",
+        "at": "docs.endpoints.8.3"
+      },
+      {
+        "en": "The difference between two revisions",
+        "at": "docs.endpoints.9.3"
+      },
+      {
+        "en": "The size of a folder",
+        "at": "docs.endpoints.10.3"
+      },
+      {
+        "en": "Who liked the repository",
+        "at": "docs.endpoints.11.3"
+      },
+      {
+        "en": "The security scan",
+        "at": "docs.endpoints.12.3"
+      },
+      {
+        "en": "A notebook's URL",
+        "at": "docs.endpoints.13.3"
+      },
+      {
+        "en": "A Xet read token",
+        "at": "docs.endpoints.14.3"
+      },
+      {
+        "en": "A token for the repository's viewer",
+        "at": "docs.endpoints.15.3"
+      },
+      {
+        "en": "Large files; owner only",
+        "at": "docs.endpoints.16.3"
+      },
+      {
+        "en": "Resource group; owner only",
+        "at": "docs.endpoints.17.3"
+      },
+      {
+        "en": "Access requests; owner only",
+        "at": "docs.endpoints.18.3"
+      },
+      {
+        "en": "A Xet write token; owner only",
+        "at": "docs.endpoints.19.3"
+      },
+      {
+        "en": "Duplication status; owner only",
+        "at": "docs.endpoints.20.3"
+      },
+      {
+        "en": "Trusted publishers; owner only",
+        "at": "docs.endpoints.21.3"
+      },
+      {
+        "en": "models, datasets",
+        "at": "docs.endpoints.22.2"
+      },
+      {
+        "en": "Access report; owner only",
+        "at": "docs.endpoints.22.3"
+      },
+      {
+        "en": "Safetensors header of one file",
+        "at": "docs.endpoints.23.3"
+      },
+      {
+        "en": "The dataset's leaderboard",
+        "at": "docs.endpoints.24.3"
+      },
+      {
+        "en": "Parquet conversion files",
+        "at": "docs.endpoints.25.3"
+      },
+      {
+        "en": "Croissant metadata",
+        "at": "docs.endpoints.26.3"
+      },
+      {
+        "en": "The Space's runtime: stage and hardware",
+        "at": "docs.endpoints.27.3"
+      },
+      {
+        "en": "Events, as a stream",
+        "at": "docs.endpoints.28.3"
+      },
+      {
+        "en": "Metrics, as a stream",
+        "at": "docs.endpoints.29.3"
+      },
+      {
+        "en": "Logs; owner only",
+        "at": "docs.endpoints.30.3"
+      },
+      {
+        "en": "Secrets; owner only",
+        "at": "docs.endpoints.31.3"
+      },
+      {
+        "en": "Variables; owner only",
+        "at": "docs.endpoints.32.3"
+      },
+      {
+        "en": "Model tags by type",
+        "at": "docs.endpoints.33.3"
+      },
+      {
+        "en": "Dataset tags by type",
+        "at": "docs.endpoints.34.3"
+      },
+      {
+        "en": "Quick search across repositories",
+        "at": "docs.endpoints.35.3"
+      },
+      {
+        "en": "Full-text search",
+        "at": "docs.endpoints.36.3"
+      },
+      {
+        "en": "Trending repositories",
+        "at": "docs.endpoints.37.3"
+      },
+      {
+        "en": "Featured Spaces",
+        "at": "docs.endpoints.38.3"
+      },
+      {
+        "en": "Space hardware",
+        "at": "docs.endpoints.39.3"
+      },
+      {
+        "en": "Semantic search over Spaces",
+        "at": "docs.endpoints.40.3"
+      },
+      {
+        "en": "Space templates",
+        "at": "docs.endpoints.41.3"
+      },
+      {
+        "en": "ZeroGPU quota; owner only",
+        "at": "docs.endpoints.42.3"
+      },
+      {
+        "en": "Who the token belongs to; with no accounts, always refused",
+        "at": "docs.endpoints.43.3"
+      },
+      {
+        "en": "Discussions and pull requests",
+        "at": "docs.endpoints.44.3"
+      },
+      {
+        "en": "One discussion",
+        "at": "docs.endpoints.45.3"
+      },
+      {
+        "en": "A pull request's storage estimate",
+        "at": "docs.endpoints.46.3"
+      },
+      {
+        "en": "One file of a repository named without its namespace",
+        "at": "docs.endpoints.47.3"
+      },
+      {
+        "en": "Information, by a name without its namespace: a redirect to the full name",
+        "at": "docs.endpoints.48.3"
+      },
+      {
+        "en": "The same, at a revision",
+        "at": "docs.endpoints.49.3"
+      },
+      {
+        "en": "The same, for the file tree",
+        "at": "docs.endpoints.50.3"
+      },
+      {
+        "en": "The same, for branches and tags",
+        "at": "docs.endpoints.51.3"
+      },
+      {
+        "en": "The agent harnesses Hugging Face lists",
+        "at": "docs.endpoints.52.3"
+      },
+      {
+        "en": "A user or organization avatar",
+        "at": "docs.endpoints.53.3"
+      },
+      {
+        "en": "A user: name, organizations, counts",
+        "at": "docs.endpoints.54.3"
+      },
+      {
+        "en": "A user avatar",
+        "at": "docs.endpoints.55.3"
+      },
+      {
+        "en": "A user social handles",
+        "at": "docs.endpoints.56.3"
+      },
+      {
+        "en": "Who follows a user",
+        "at": "docs.endpoints.57.3"
+      },
+      {
+        "en": "Who a user follows",
+        "at": "docs.endpoints.58.3"
+      },
+      {
+        "en": "Organizations a user follows",
+        "at": "docs.endpoints.59.3"
+      },
+      {
+        "en": "What a user liked",
+        "at": "docs.endpoints.60.3"
+      },
+      {
+        "en": "An organization avatar",
+        "at": "docs.endpoints.61.3"
+      },
+      {
+        "en": "An organization members",
+        "at": "docs.endpoints.62.3"
+      },
+      {
+        "en": "An organization social handles",
+        "at": "docs.endpoints.63.3"
+      },
+      {
+        "en": "Collections, searched and listed",
+        "at": "docs.endpoints.64.3"
+      },
+      {
+        "en": "One collection and its items",
+        "at": "docs.endpoints.65.3"
+      },
+      {
+        "en": "Papers, listed",
+        "at": "docs.endpoints.66.3"
+      },
+      {
+        "en": "Papers, searched",
+        "at": "docs.endpoints.67.3"
+      },
+      {
+        "en": "One paper",
+        "at": "docs.endpoints.68.3"
+      },
+      {
+        "en": "The daily papers",
+        "at": "docs.endpoints.69.3"
+      },
+      {
+        "en": "The documentation Hugging Face publishes",
+        "at": "docs.endpoints.70.3"
+      },
+      {
+        "en": "The documentation, searched",
+        "at": "docs.endpoints.71.3"
+      },
+      {
+        "en": "The documentation, searched in full text",
+        "at": "docs.endpoints.72.3"
+      },
+      {
+        "en": "Kernels, listed",
+        "at": "docs.endpoints.73.3"
+      },
+      {
+        "en": "A namespace buckets",
+        "at": "docs.endpoints.74.3"
+      },
+      {
+        "en": "A namespace containers",
+        "at": "docs.endpoints.75.3"
+      },
+      {
+        "en": "The hardware jobs run on",
+        "at": "docs.endpoints.76.3"
+      },
+      {
+        "en": "An inference provider models",
+        "at": "docs.endpoints.77.3"
+      },
+      {
+        "en": "An organization: name, counts",
+        "at": "docs.endpoints.78.3"
+      },
+      {
+        "en": "Who follows an organization",
+        "at": "docs.endpoints.79.3"
+      },
+      {
+        "en": "The tasks models are tagged with",
+        "at": "docs.endpoints.80.3"
+      },
+      {
+        "en": "The repositories that cite a paper",
+        "at": "docs.endpoints.81.3"
+      },
+      {
+        "en": "A paper as Markdown, as read_paper reads it",
+        "at": "docs.endpoints.82.3"
+      },
+      {
+        "en": "The documentation as text: llms.txt and Markdown pages",
+        "at": "docs.endpoints.83.3"
+      },
+      {
+        "en": "One file, its bytes in the answer",
+        "at": "docs.endpoints.84.3"
+      },
+      {
+        "en": "POST, GET",
+        "at": "docs.endpoints.85.0"
+      },
+      {
+        "en": "The MCP server, over streamable HTTP, its session carried both ways (HK-73)",
+        "at": "docs.endpoints.85.3"
+      },
+      {
+        "en": "The registry manifest of a GGUF model for a tag, as Ollama and llama.cpp read it (HK-106)",
+        "at": "docs.endpoints.86.3"
+      },
+      {
+        "en": "A registry blob by its SHA-256: the model as a redirect to the resolve route, the rest as bytes (HK-106)",
+        "at": "docs.endpoints.87.3"
+      },
+      {
+        "en": "HEAD",
+        "at": "docs.surface.0.0.0"
+      },
+      {
+        "en": "Answers",
+        "at": "docs.answersTitle"
+      },
+      {
+        "en": "Redirect to the chosen source",
+        "at": "docs.answers.0.3"
+      },
+      {
+        "en": "Serve the verified bytes",
+        "at": "docs.answers.1.3"
+      },
+      {
+        "en": "RepoNotFound",
+        "at": "docs.answers.2.2"
+      },
+      {
+        "en": "Repository not found",
+        "at": "docs.answers.2.3"
+      },
+      {
+        "en": "RevisionNotFound",
+        "at": "docs.answers.3.2"
+      },
+      {
+        "en": "Revision not found",
+        "at": "docs.answers.3.3"
+      },
+      {
+        "en": "EntryNotFound",
+        "at": "docs.answers.4.2"
+      },
+      {
+        "en": "Entry not found",
+        "at": "docs.answers.4.3"
+      },
+      {
+        "en": "GatedRepo",
+        "at": "docs.answers.5.2"
+      },
+      {
+        "en": "Access to this repository is gated",
+        "at": "docs.answers.5.3"
+      },
+      {
+        "en": "DisabledRepo",
+        "at": "docs.answers.6.2"
+      },
+      {
+        "en": "Access to this resource is disabled.",
+        "at": "docs.answers.6.3"
+      },
+      {
+        "en": "UnknownSource",
+        "at": "docs.answers.7.2"
+      },
+      {
+        "en": "No source of that name",
+        "at": "docs.answers.7.3"
+      },
+      {
+        "en": "SourceHasNotGotIt",
+        "at": "docs.answers.8.2"
+      },
+      {
+        "en": "That source does not hold this file",
+        "at": "docs.answers.8.3"
+      },
+      {
+        "en": "NoSource",
+        "at": "docs.answers.9.2"
+      },
+      {
+        "en": "No source can serve this file now",
+        "at": "docs.answers.9.3"
+      },
+      {
+        "en": "Invalid username or password.",
+        "at": "docs.answers.10.3"
+      },
+      {
+        "en": "Deliver the received bytes",
+        "at": "docs.answers.11.3"
+      },
+      {
+        "en": "Quarantined",
+        "at": "docs.answers.12.2"
+      },
+      {
+        "en": "The source sent bytes that do not match the address",
+        "at": "docs.answers.12.3"
+      },
+      {
+        "en": "any other",
+        "at": "docs.answers.13.0"
+      },
+      {
+        "en": "BadRequest",
+        "at": "docs.answers.13.2"
+      },
+      {
+        "en": "The request is not one the hub understands",
+        "at": "docs.answers.13.3"
+      },
+      {
+        "en": "What a release record holds",
+        "at": "docs.record.title"
+      },
+      {
+        "en": "A record is complete when it holds every field below. The kernel decides what to do when one is missing: ask the source dialect if it can be reached, and otherwise answer from the index and say the answer is partial. An incomplete record is never served as though it were whole.",
+        "at": "docs.record.lead"
+      },
+      {
+        "en": "The commit this release names",
+        "at": "docs.record.fields.0.1"
+      },
+      {
+        "en": "Every file, with its size and address",
+        "at": "docs.record.fields.1.1"
+      },
+      {
+        "en": "The tags as the publisher wrote them",
+        "at": "docs.record.fields.2.1"
+      },
+      {
+        "en": "pipelineTag",
+        "at": "docs.record.fields.3.0"
+      },
+      {
+        "en": "The task",
+        "at": "docs.record.fields.3.1"
+      },
+      {
+        "en": "libraryName",
+        "at": "docs.record.fields.4.0"
+      },
+      {
+        "en": "The library that loads it",
+        "at": "docs.record.fields.4.1"
+      },
+      {
+        "en": "The model configuration",
+        "at": "docs.record.fields.5.1"
+      },
+      {
+        "en": "cardData",
+        "at": "docs.record.fields.6.0"
+      },
+      {
+        "en": "The card's front matter and its address",
+        "at": "docs.record.fields.6.1"
+      },
+      {
+        "en": "Parameter counts by type",
+        "at": "docs.record.fields.7.1"
+      },
+      {
+        "en": "lastModified",
+        "at": "docs.record.fields.8.0"
+      },
+      {
+        "en": "When the release was last changed",
+        "at": "docs.record.fields.8.1"
+      },
+      {
+        "en": "Whether the publisher gates access",
+        "at": "docs.record.fields.9.1"
+      },
+      {
+        "en": "Answer from the index",
+        "at": "docs.record.plans.0.1"
+      },
+      {
+        "en": "Ask the source dialect",
+        "at": "docs.record.plans.1.1"
+      },
+      {
+        "en": "Answer from the index, partial",
+        "at": "docs.record.plans.2.1"
+      },
+      {
+        "en": "X-Hub-Partial",
+        "at": "docs.record.partialHeader"
+      },
+      {
+        "en": "Listing models",
+        "at": "docs.listTitle"
+      },
+      {
+        "en": "The query /api/models takes, in Hugging Face's own names. A value the hub does not understand is a bad request, not a quiet default: an unknown sort, or a direction other than -1, is refused the way Hugging Face refuses it.",
+        "at": "docs.listLead"
+      },
+      {
+        "en": "Match the repository name",
+        "at": "docs.listQuery.0.1"
+      },
+      {
+        "en": "One owner",
+        "at": "docs.listQuery.1.1"
+      },
+      {
+        "en": "Every tag that must be present, comma separated",
+        "at": "docs.listQuery.2.1"
+      },
+      {
+        "en": "One of downloads, likes, createdAt, lastModified, trendingScore",
+        "at": "docs.listQuery.3.1"
+      },
+      {
+        "en": "-1, the only direction Hugging Face accepts",
+        "at": "docs.listQuery.4.1"
+      },
+      {
+        "en": "How many rows, at most 1000",
+        "at": "docs.listQuery.5.1"
+      },
+      {
+        "en": "The next page, from the Link header",
+        "at": "docs.listQuery.6.1"
+      },
+      {
+        "en": "true adds every field a record holds",
+        "at": "docs.listQuery.7.1"
+      },
+      {
+        "en": "true adds the model configuration",
+        "at": "docs.listQuery.8.1"
+      },
+      {
+        "en": "Name a field to add it; naming any field drops the rest",
+        "at": "docs.listQuery.9.1"
+      },
+      {
+        "en": "createdAt",
+        "at": "docs.listSorts.2"
+      },
+      {
+        "en": "trendingScore",
+        "at": "docs.listSorts.4"
+      },
+      {
+        "en": "Parameter",
+        "at": "docs.columnsQuery.0"
+      },
+      {
+        "en": "What it does",
+        "at": "docs.columnsQuery.1"
+      },
+      {
+        "en": "Method",
+        "at": "docs.columnsRoutes.0"
+      },
+      {
+        "en": "Repository types",
+        "at": "docs.columnsRoutes.2"
+      },
+      {
+        "en": "What it returns",
+        "at": "docs.columnsRoutes.3"
+      },
+      {
+        "en": "Kernel answer",
+        "at": "docs.columnsAnswers.0"
+      },
+      {
+        "en": "HTTP status",
+        "at": "docs.columnsAnswers.1"
+      },
+      {
+        "en": "X-Error-Code",
+        "at": "docs.columnsAnswers.2"
+      },
+      {
+        "en": "Meaning",
+        "at": "docs.columnsAnswers.3"
+      },
+      {
+        "en": "Quickstart",
+        "at": "docs.sections.0.title"
+      },
+      {
+        "en": "Point the tools you already use at the hub. Nothing else changes: the cache layout, revisions and errors are the ones Hugging Face tools expect.",
+        "at": "docs.sections.0.body.0"
+      },
+      {
+        "en": "vllm serve openai-community/gpt2",
+        "at": "docs.sections.0.commands.2"
+      },
+      {
+        "en": "MODEL_ENDPOINT=https://holohub.io/ llama-cli -hf bartowski/MiniCPM5-2B-GGUF:IQ2_M",
+        "at": "docs.sections.0.commands.3"
+      },
+      {
+        "en": "Verification",
+        "at": "docs.sections.1.title"
+      },
+      {
+        "en": "Every file has an address: the SHA-256 of its bytes. Verify on a model page fetches one file from each source that holds it, hashes each copy in your browser and asks the hub's kernel two questions: does this copy match its address, and what is the verdict across all copies.",
+        "at": "docs.sections.1.body.0"
+      },
+      {
+        "en": "Both answers are proved in Lean for every possible input: a copy is accepted exactly when its digest and size are the expected ones, and the page says Verified only when at least one source delivered and none sent other bytes.",
+        "at": "docs.sections.1.body.1"
+      },
+      {
+        "en": "Hugging Face clients check a download's length, not its content. A runner that carries the bytes can check every byte before a tool reads it; that is the hub's local runner, the next milestone that serves files.",
+        "at": "docs.sections.1.body.2"
+      },
+      {
+        "en": "Sources and failover",
+        "at": "docs.sections.2.title"
+      },
+      {
+        "en": "A file can come from Hugging Face, ModelScope or IPFS. The kernel chooses: never a source that does not hold the file or failed verification for it, a healthy one whenever a usable one exists, and only the source you pin when you pin one with /via/<source>.",
+        "at": "docs.sections.2.body.0"
+      },
+      {
+        "en": "On the edge the hub only redirects, and only to vetted sources. A local runner serves the bytes itself, after checking them.",
+        "at": "docs.sections.2.body.1"
+      },
+      {
+        "en": "Limits and scope",
+        "at": "docs.sections.3.title"
+      },
+      {
+        "en": "Open-weight models only: gated and private repositories are refused, and a missing repository and a private one get the same answer, so the hub never tells them apart.",
+        "at": "docs.sections.3.body.0"
+      },
+      {
+        "en": "Reads only for now. Uploads, discussions and inference are not part of the hub, and neither is publishing a Space: the Spaces it lists are re-hosted to run in your browser.",
+        "at": "docs.sections.3.body.1"
+      },
+      {
+        "en": "Browse models",
+        "at": "docs.back"
+      }
+    ],
+    "q": [
+      {
+        "en": "How can I help?",
+        "at": "q.view"
+      },
+      {
+        "en": "I know what's on this page and what's yours on this device. Ask, or ask me to do something.",
+        "at": "q.view"
+      },
+      {
+        "en": "Private to this device",
+        "at": "q.view"
+      },
+      {
+        "en": "Talk to Q",
+        "at": "q.view"
+      },
+      {
+        "en": "Listening",
+        "at": "q.view"
+      },
+      {
+        "en": "Thinking",
+        "at": "q.view"
+      },
+      {
+        "en": "Speaking",
+        "at": "q.view"
+      },
+      {
+        "en": "End",
+        "at": "q.view"
+      },
+      {
+        "en": "Speak naturally. Interrupt me any time.",
+        "at": "q.view"
+      },
+      {
+        "en": "Getting my voice ready",
+        "at": "q.view"
+      },
+      {
+        "en": "I hear and speak on this device. Nothing you say leaves it.",
+        "at": "q.view"
+      },
+      {
+        "en": "Get voice",
+        "at": "q.view"
+      },
+      {
+        "en": "Not now",
+        "at": "q.view"
+      },
+      {
+        "en": "Type instead",
+        "at": "q.view"
+      },
+      {
+        "en": "Reply",
+        "at": "q.view"
+      },
+      {
+        "en": "How can I help with this page?",
+        "at": "q.view"
+      },
+      {
+        "en": "Not signed in",
+        "at": "q.view"
+      },
+      {
+        "en": "Off",
+        "at": "q.view"
+      },
+      {
+        "en": "Read",
+        "at": "q.view"
+      },
+      {
+        "en": "Write",
+        "at": "q.view"
+      },
+      {
+        "en": "Own",
+        "at": "q.view"
+      },
+      {
+        "en": "What is HoloHub?",
+        "at": "q.view"
+      },
+      {
+        "en": "Explain this page",
+        "at": "q.view"
+      },
+      {
+        "en": "Explain this model",
+        "at": "q.view"
+      },
+      {
+        "en": "Run it",
+        "at": "q.view"
+      },
+      {
+        "en": "Make a new vault called research-notes",
+        "at": "q.view"
+      },
+      {
+        "en": "What is in my vaults?",
+        "at": "q.view"
+      },
+      {
+        "en": "Explain this vault",
+        "at": "q.view"
+      },
+      {
+        "en": "Delete this vault",
+        "at": "q.view"
+      },
+      {
+        "en": "Q answers nothing about your things.",
+        "at": "q.view"
+      },
+      {
+        "en": "Q reads and explains. It changes nothing.",
+        "at": "q.view"
+      },
+      {
+        "en": "Q drafts changes. You confirm each one.",
+        "at": "q.view"
+      },
+      {
+        "en": "Q acts on its own within your limits. Deleting still asks you.",
+        "at": "q.view"
+      }
+    ],
+    "words": [
+      {
+        "en": "Machine translation, not yet reviewed.",
+        "at": "words.draft"
+      }
+    ]
+  }
 }
