@@ -9,6 +9,7 @@ model and refuses the build on any difference, so a wrong prediction fails loudl
 Run from the repository root: python qhub/tools/gen_qhub.py
 """
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "app" / "src"
 HEAD = "\\useglossary{lexlean.std.bool@1.2.0}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\useglossary{prism.arch@1.0.0}\n"
@@ -125,62 +126,49 @@ MONEY_AFTER = object()
 # "- " at the start of a list line, and **bold**. Slots {0}..{5} and {8} are the page's own facts and the person's own
 # vault names, filled in by the panel as plain text after the markup is read, so a page's data can never add formatting.
 # {6} and {7} are money, which the kernel writes itself.
-LEVEL_PHRASE = ["nothing on your behalf yet", "read and explain only", "draft changes you confirm", "act on their own within the limits you set"]
-LEVEL_PHRASE_YOU = ["nothing on your behalf yet", "read and explain only", "draft changes you confirm", "act on my own within the limits you set"]
-NEED_PHRASE = {2: "drafting changes", 3: "drafting changes", 4: "acting on its own", 5: "reading your own things"}
-EXPLAIN = {
-    0: "**HoloHub** is where you find, use and share open AI models, storage and compute.\n\n- **Models:** open models, each checked on this device as you fetch it\n- **Storage:** vaults that hold your files with any provider you choose\n- **Compute:** run a model and pay per use, within the limit you set\n\nOpen any of them and ask me about it.",
-    1: "This is the list of **open models**. Each row is one model: its name, who made it, what it does and how often it is downloaded.\n\nType in the search field to narrow it, or open a model and ask me to explain it.",
-    2: "**{0}** is a model by {1} for {2}.\n\n- **Size:** {4}\n- **Licence:** {3}\n- **Downloads:** {5}\n\nEvery file of it you fetch is checked on this device against its fingerprint before it is used. Ask me to run it, and I will, within the limit you set.",
-    3: "This is **Storage**: vaults that hold your files with any provider you choose.\n\nEvery file is checked on this device when it is read back. Ask me to make you a new vault.",
-    4: "**{0}** is a vault owned by {1}.\n\nIt holds {4}. Every file in it is checked on this device as it is read.",
-    5: "This is **Compute**: run a model on a machine you choose and pay per use, within the limit you set.\n\nOpen a model and ask me to run it.",
-    6: "**HoloHub** is where you find, use and share open AI models, storage and compute. Ask me about any page.",
-}
-SAY = {  # (intent, answer) -> parts
-    (0, 0): ["I'm **Q**. I know what's on this page and what's yours on this device.\n\n- **Explain:** ask what anything here is\n- **Make:** ask me to set up a new vault\n- **Run:** ask me to run a model, within the limit you set\n\nAsk in your own words."],
-    (2, 1): ["Here is a draft of a new vault named **", NAME, "**.\n\nIt is private to you and holds no files yet. Nothing is created until you confirm."],
-    (2, 2): ["Done. Your vault **", NAME, "** is created and signed with your Prism ID on this device.\n\nYou can undo it below, or later from your changes."],
-    (3, 1): ["Running **{0}** once costs **", MONEY_AMOUNT, "**. Confirm and I will approve it."],
-    (3, 2): ["Approved: one run of **{0}** for **", MONEY_AMOUNT, "**. You have **", MONEY_AFTER, "** left today to spend without being asked.\n\nThe receipt is signed with your Prism ID and listed under your changes. Running models from this panel is not connected yet, so nothing was charged."],
-    (3, 5): ["Running **{0}** costs **", MONEY_AMOUNT, "**, more than the **", MONEY_LEFT, "** you have left today to spend without being asked.\n\nConfirm to approve it once, or raise your limit."],
-    (4, 1): ["Delete the vault **{0}**?\n\nI keep its earlier version, so you can undo this. Nothing is deleted until you confirm."],
-    (4, 2): ["Deleted **{0}**. Its earlier version is kept, so you can undo this from your changes."],
-    (5, 0): ["**Your vaults:** {8}."],
-}
-WRONG = {3: "Open a model or Compute first, then ask me to run it.", 4: "Open the vault you want to delete first, then ask me again."}
-SIGN_IN = "That needs your **Prism ID**. Sign in on this device first: your key never leaves it."
-INVALID = "Q could not read that request."
-DRAFT = "Here is a draft. Nothing changes until you confirm."
-DONE = "Done. It is signed with your Prism ID and listed under your changes."
-TITLE = {0: "Getting started", 1: "Page inquiry", 2: "New vault", 3: "Running a model", 4: "Deleting a vault", 5: "Your vaults"}
-STEPS = {0: "Read this page", 1: "Read this page, drafted a change", 2: "Checked your level, signed with your Prism ID", 3: "Looked for your Prism ID",
-         4: "Checked what you let me do", 5: "Checked your limit", 6: "Read this page", 7: "Could not read the request"}
+from qhub_texts import LANGS, T, LANG_WORDS, SCRIPT_BYTES
+EN = T["en"]
+LEVEL_PHRASE, LEVEL_PHRASE_YOU = EN["lp"], EN["lpy"]
+NEED_PHRASE = {k: v for k, v in EN["need"].items() if k != "more"}
+EXPLAIN, WRONG, TITLE, STEPS = EN["explain"], EN["wrong"], EN["title"], EN["steps"]
+SIGN_IN, INVALID, DRAFT, DONE = EN["sign_in"], EN["invalid"], EN["draft"], EN["done"]
+MARK = {"<NAME>": NAME, "<AMOUNT>": MONEY_AMOUNT, "<LEFT>": MONEY_LEFT, "<AFTER>": MONEY_AFTER}
+
+
+def parts_of(text):
+    return [MARK.get(x, x) for x in re.split(r"(<NAME>|<AMOUNT>|<LEFT>|<AFTER>)", text) if x]
+
+
+SAY = {k: parts_of(v) for k, v in EN["say"].items()}
 
 
 def parts_expr(parts):
     return app(*[("vname" if p is NAME else "(qMoney amount)" if p is MONEY_AMOUNT else "(qMoney limit)" if p is MONEY_LEFT else "(qMoney (prim subtract limit amount : Nat))" if p is MONEY_AFTER else hx(p)) for p in parts])
 
 
-say_pairs = []
-for (i, a), parts in SAY.items():
-    say_pairs.append((f"((intent =? {i}) && (answer =? {a}))", parts_expr(parts)))
-say_pairs.append(("(answer =? 1)", hx(DRAFT)))
-say_pairs.append(("(answer =? 2)", hx(DONE)))
-say_pairs.append(("(answer =? 3)", hx(SIGN_IN)))
-above_you = chain([(f"(level =? {l})", hx(p)) for l, p in enumerate(LEVEL_PHRASE_YOU)], hx(LEVEL_PHRASE_YOU[0]))
-above_agent = chain([(f"(level =? {l})", hx(p)) for l, p in enumerate(LEVEL_PHRASE)], hx(LEVEL_PHRASE[0]))
-need = chain([(f"(intent =? {i})", hx(p)) for i, p in NEED_PHRASE.items()], hx("more"))
-say_pairs.append(("((answer =? 4) && (principal =? 1))", app(hx("I can't do that for an agent. Agents have been let **"), above_agent, hx("**; this needs **"), need,
-                                       hx("**.\n\nOnly the person can change what agents may do, signed with their Prism ID."))))
-say_pairs.append(("(answer =? 4)", app(hx("I can't do that yet. You have let me **"), above_you, hx("**; this needs **"), need,
-                                       hx("**.\n\nYou can change that from the level under the message box, signed with your Prism ID."))))
-say_pairs.append(("((answer =? 6) && (intent =? 3))", hx(WRONG[3])))
-say_pairs.append(("(answer =? 6)", hx(WRONG[4])))
-say_pairs.append(("((answer =? 0) && (intent =? 1))", chain([(f"(page =? {p})", hx(t)) for p, t in EXPLAIN.items()], hx(EXPLAIN[6]))))
-SAY_BODY = chain(say_pairs, hx(INVALID))
-TITLE_BODY = chain([(f"(intent =? {i})", hx(t)) for i, t in TITLE.items()], hx(TITLE[0]))
-STEPS_BODY = chain([(f"(answer =? {a})", hx(t)) for a, t in STEPS.items()], hx(STEPS[7]))
+def say_body(t):
+    pairs = [(f"((intent =? {i}) && (answer =? {a}))", parts_expr(parts_of(text))) for (i, a), text in t["say"].items()]
+    pairs.append(("(answer =? 1)", hx(t["draft"])))
+    pairs.append(("(answer =? 2)", hx(t["done"])))
+    pairs.append(("(answer =? 3)", hx(t["sign_in"])))
+    above_you = chain([(f"(level =? {l})", hx(x)) for l, x in enumerate(t["lpy"])], hx(t["lpy"][0]))
+    above_agent = chain([(f"(level =? {l})", hx(x)) for l, x in enumerate(t["lp"])], hx(t["lp"][0]))
+    need = chain([(f"(intent =? {i})", hx(x)) for i, x in t["need"].items() if i != "more"], hx(t["need"]["more"]))
+    pairs.append(("((answer =? 4) && (principal =? 1))", app(hx(t["agent"][0]), above_agent, hx(t["agent"][1]), need, hx(t["agent"][2]))))
+    pairs.append(("(answer =? 4)", app(hx(t["you"][0]), above_you, hx(t["you"][1]), need, hx(t["you"][2]))))
+    pairs.append(("((answer =? 6) && (intent =? 3))", hx(t["wrong"][3])))
+    pairs.append(("(answer =? 6)", hx(t["wrong"][4])))
+    pairs.append(("((answer =? 0) && (intent =? 1))", chain([(f"(page =? {pg})", hx(x)) for pg, x in t["explain"].items()], hx(t["explain"][6]))))
+    return chain(pairs, hx(t["invalid"]))
+
+
+def by_lang(body):
+    return chain([(f"(lang =? {k})", body(T[l])) for k, l in enumerate(LANGS) if k], body(T["en"]))
+
+
+SAY_BODY = by_lang(say_body)
+TITLE_BODY = by_lang(lambda t: chain([(f"(intent =? {i})", hx(x)) for i, x in t["title"].items()], hx(t["title"][0])))
+STEPS_BODY = by_lang(lambda t: chain([(f"(answer =? {a})", hx(x)) for a, x in t["steps"].items()], hx(t["steps"][7])))
 
 # The panel's own words, for the state it is in: the view word. One "key text" line each; the panel draws them as they are.
 LEVEL_NAME = ["Off", "Read", "Write", "Own"]
@@ -270,11 +258,17 @@ for _, groups in RULES:
             GROUPS.append(g)
 GROUP_OF = lambda g: next(k for k, x in enumerate(GROUPS) if x is g)
 WEIGHT = lambda k: 65536 ** k
+LANG_AT = len(GROUPS)  # the tally's place of the first language
+LANG_NEEDLES = [[w.encode("utf-8") for w in LANG_WORDS.get(l, [])] + SCRIPT_BYTES.get(l, []) for l in LANGS]
 BY_FIRST = {}
 for k, g in enumerate(GROUPS):
     for w in g:
         b = w.encode("utf-8")
-        BY_FIRST.setdefault(b[0], []).append((b, k))
+        BY_FIRST.setdefault(b[0], []).append((b, 0, k))
+for k, needles in enumerate(LANG_NEEDLES):
+    for b in needles:
+        BY_FIRST.setdefault(b[0], []).append((b, 1 + k // 6, k % 6))
+JA = LANGS.index("ja")
 
 
 def seen(k):
@@ -286,8 +280,13 @@ def any_of(g):
 
 
 INTENT_BODY = chain([(fold("&&", [any_of(g) for g in groups]), str(i)) for i, groups in RULES], "0")
-HITS_BODY = chain([(f"(c =? {first})", fold("+", [f"(if (qMatchAt s i {hx(b)} 0 {len(b)}) then {WEIGHT(k)} else 0)" for b, k in words]))
-                   for first, words in sorted(BY_FIRST.items())], "0")
+def hits_body(tally):
+    rows = [(first, [(b, k) for b, t, k in words if t == tally]) for first, words in sorted(BY_FIRST.items())]
+    return chain([(f"(c =? {first})", fold("+", [f"(if (qMatchAt s i {hx(b)} 0 {len(b)}) then {WEIGHT(k)} else 0)" for b, k in ws]))
+                  for first, ws in rows if ws], "0")
+
+
+HITS_BODIES = [hits_body(t) for t in range(3)]
 
 FOUND = lambda needle: f"(qFindFrom s start {hx(needle)} (Foundation.Bytes::byteLength s))"
 VNAME_BODY = (f"(match {FOUND('called ')} | Option.some i => (qOrDefault (qNameRun s i 0 41)) | Option.none => "
@@ -478,23 +477,31 @@ definition{
 }
 
 """ % hx("new-vault")
-APP += f"definition{{\n  name: qHitsAt,\n  parameters: [s : Bytes, i : Nat, c : Nat],\n  result: Nat,\n  body: {HITS_BODY}\n}}\n\n"
+for _t in range(3):
+    APP += f"definition{{\n  name: qHitsAt{_t},\n  parameters: [s : Bytes, i : Nat, c : Nat],\n  result: Nat,\n  body: {HITS_BODIES[_t]}\n}}\n\n"
+APP += f"definition{{\n  name: qLangWeight,\n  parameters: [k : Nat],\n  result: Nat,\n  body: {chain([(f'(k =? {k})', str(WEIGHT(k % 6))) for k in range(len(LANGS))], '0')}\n}}\n\n"
 APP += """definition{
-  name: qTally,
-  parameters: [s : Bytes, i : Nat, fuel : Nat, m : Nat],
+  name: qLangCount,
+  parameters: [b : Nat, c : Nat, k : Nat],
+  result: Nat,
+  body: (prim remainder (prim quotient (if (k <? 6) then b else c) (qLangWeight k) 0 : Nat) 65536 0 : Nat),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qBestLang,
+  parameters: [b : Nat, c : Nat, k : Nat, best : Nat, most : Nat, fuel : Nat],
   result: Nat,
   body: (match fuel
-    | Nat.zero => m
-    | Nat.succ rest => (match (byteAt s i)
-      | Option.none => m
-      | Option.some c => (qTally s (i + 1) rest (m + (qHitsAt s i (lowerOf c)))))),
+    | Nat.zero => best
+    | Nat.succ rest => (if (most <? (qLangCount b c k)) then (qBestLang b c (k + 1) k (qLangCount b c k) rest) else (qBestLang b c (k + 1) best most rest))),
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
 }
 
 """
+APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [b : Nat, c : Nat],\n  result: Nat,\n  body: (if (0 <? (qLangCount b c {JA})) then {JA} else (qBestLang b c 0 0 0 {len(LANGS)})),\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qIntentOfTally,\n  parameters: [m : Nat],\n  result: Nat,\n  body: {INTENT_BODY}\n}}\n\n"
-APP += "definition{\n  name: qIntentOf,\n  parameters: [s : Bytes, start : Nat],\n  result: Nat,\n  body: (qIntentOfTally (qTally s start (Foundation.Bytes::byteLength s) 0)),\n  axioms: [Quot.sound, propext]\n}\n\n"
 APP += f"definition{{\n  name: qVaultName,\n  parameters: [s : Bytes, start : Nat],\n  result: Bytes,\n  body: {VNAME_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += """definition{
   name: qCents,
@@ -511,9 +518,9 @@ definition{
 }
 
 """
-APP += f"definition{{\n  name: qSay,\n  parameters: [answer : Nat, intent : Nat, page : Nat, level : Nat, principal : Nat, amount : Nat, limit : Nat, vname : Bytes],\n  result: Bytes,\n  body: {SAY_BODY}\n}}\n\n"
-APP += f"definition{{\n  name: qTitle,\n  parameters: [intent : Nat],\n  result: Bytes,\n  body: {TITLE_BODY}\n}}\n\n"
-APP += f"definition{{\n  name: qSteps,\n  parameters: [answer : Nat],\n  result: Bytes,\n  body: {STEPS_BODY}\n}}\n\n"
+APP += f"definition{{\n  name: qSay,\n  parameters: [lang : Nat, answer : Nat, intent : Nat, page : Nat, level : Nat, principal : Nat, amount : Nat, limit : Nat, vname : Bytes],\n  result: Bytes,\n  body: {SAY_BODY}\n}}\n\n"
+APP += f"definition{{\n  name: qTitle,\n  parameters: [lang : Nat, intent : Nat],\n  result: Bytes,\n  body: {TITLE_BODY}\n}}\n\n"
+APP += f"definition{{\n  name: qSteps,\n  parameters: [lang : Nat, answer : Nat],\n  result: Bytes,\n  body: {STEPS_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, signed : Nat, left : Nat, started : Nat],\n  result: Bytes,\n  body: {VIEW_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += """definition{
@@ -525,25 +532,38 @@ APP += """definition{
 
 definition{
   name: qAskWith,
-  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, v : Nat, n : Bytes],
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, l : Nat, i : Nat, v : Nat, n : Bytes],
   result: Bytes,
-  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (digitByte i) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle i) 0x0a : Bytes) (prim append (qSteps v) 0x0a : Bytes) : Bytes) (qSay v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
+  body: (prim append (prim append (prim append (prim append (digitByte v) 0x20 : Bytes) (digitByte i) : Bytes) (prim append 0x0a (prim append n 0x0a : Bytes) : Bytes) : Bytes) (prim append (prim append (prim append (qTitle l i) 0x0a : Bytes) (prim append (qSteps l v) 0x0a : Bytes) : Bytes) (qSay l v i (nthN ns 1) (nthN ns 2) (nthN ns 4) (nthN ns 6) (nthN ns 7) n) : Bytes) : Bytes),
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: qAskI,
-  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat],
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, l : Nat],
   result: Bytes,
-  body: (qAskWith s ns start i (QHub::qJudge (qRequestOf i ns)) (qVaultName s start)),
+  body: (qAskWith s ns start l i (QHub::qJudge (qRequestOf i ns)) (qVaultName s start)),
   axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qTally,
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, fuel : Nat, a : Nat, b : Nat, c : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c))
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c))
+      | Option.some x => (qTally s ns start (i + 1) rest (a + (qHitsAt0 s i (lowerOf x))) (b + (qHitsAt1 s i (lowerOf x))) (c + (qHitsAt2 s i (lowerOf x)))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
 }
 
 definition{
   name: qAsk,
   parameters: [s : Bytes, ns : (List Nat), start : Nat],
   result: Bytes,
-  body: (qAskI s ns start (qIntentOf s start)),
+  body: (qTally s ns start start (Foundation.Bytes::byteLength s) 0 0 0),
   axioms: [Quot.sound, propext]
 }
 
@@ -609,17 +629,35 @@ def predict_money(c):
     return f"${c // 100}.{c % 100:02d}"
 
 
-def predict_say(a, i, page, level, name, principal=0, amount=0, limit=0):
-    if (i, a) in SAY:
-        return "".join(name if p is NAME else predict_money(amount) if p is MONEY_AMOUNT else predict_money(limit) if p is MONEY_LEFT else predict_money(max(0, limit - amount)) if p is MONEY_AFTER else p for p in SAY[(i, a)])
-    if a == 1: return DRAFT
-    if a == 2: return DONE
-    if a == 3: return SIGN_IN
-    if a == 4 and principal == 1: return f"I can't do that for an agent. Agents have been let **{LEVEL_PHRASE[level]}**; this needs **{NEED_PHRASE.get(i, 'more')}**.\n\nOnly the person can change what agents may do, signed with their Prism ID."
-    if a == 4: return f"I can't do that yet. You have let me **{LEVEL_PHRASE_YOU[level]}**; this needs **{NEED_PHRASE.get(i, 'more')}**.\n\nYou can change that from the level under the message box, signed with your Prism ID."
-    if a == 6: return WRONG[3] if i == 3 else WRONG[4]
-    if a == 0 and i == 1: return EXPLAIN.get(page, EXPLAIN[6])
-    return INVALID
+def ascii_lower(b):
+    return bytes(c + 32 if 65 <= c <= 90 else c for c in b)
+
+
+def predict_lang(words):
+    b = ascii_lower(words.encode("utf-8"))
+    counts = [sum(b.count(n) if len(n) == 1 else sum(1 for x in range(len(b)) if b.startswith(n, x)) for n in needles) for needles in LANG_NEEDLES]
+    if counts[JA]: return JA
+    best, most = 0, 0
+    for k, c in enumerate(counts):
+        if most < c: best, most = k, c
+    return best
+
+
+def predict_say(a, i, page, level, name, principal=0, amount=0, limit=0, lang=0):
+    t = T[LANGS[lang]]
+    money = {NAME: name}
+    say = {k: parts_of(v) for k, v in t["say"].items()}
+    if (i, a) in say:
+        return "".join(name if p is NAME else predict_money(amount) if p is MONEY_AMOUNT else predict_money(limit) if p is MONEY_LEFT else predict_money(max(0, limit - amount)) if p is MONEY_AFTER else p for p in say[(i, a)])
+    if a == 1: return t["draft"]
+    if a == 2: return t["done"]
+    if a == 3: return t["sign_in"]
+    need = t["need"].get(i, t["need"]["more"])
+    if a == 4 and principal == 1: return t["agent"][0] + t["lp"][level] + t["agent"][1] + need + t["agent"][2]
+    if a == 4: return t["you"][0] + t["lpy"][level] + t["you"][1] + need + t["you"][2]
+    if a == 6: return t["wrong"][3] if i == 3 else t["wrong"][4]
+    if a == 0 and i == 1: return t["explain"].get(page, t["explain"][6])
+    return t["invalid"]
 
 
 ASKS = [  # page level signed principal consent amount limit tainted | words
@@ -650,6 +688,9 @@ ASKS = [  # page level signed principal consent amount limit tainted | words
     ((3, 1, 1, 0, 0, 0, 0, 0), "मेरे वॉल्ट दिखाओ"),
     ((2, 1, 1, 0, 0, 0, 0, 0), "اشرح هذا النموذج"),
     ((2, 3, 1, 0, 0, 2, 500, 0), "이 모델 실행해 줘"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "o que é este modelo?"),
+    ((2, 1, 1, 0, 0, 0, 0, 0), "spiega questo modello"),
+    ((2, 1, 1, 1, 0, 2, 500, 0), "запусти эту модель"),
 ]
 vectors = []
 for nums, words in ASKS:
@@ -658,7 +699,9 @@ for nums, words in ASKS:
     i = predict_intent(words)
     a = predict_judge(i, *nums)
     name = predict_name(words)
-    vectors.append((req, f"{a} {i}\n{name}\n{TITLE.get(i, TITLE[0])}\n{STEPS[a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit)))
+    lg = predict_lang(words)
+    t = T[LANGS[lg]]
+    vectors.append((req, f"{a} {i}\n{name}\n{t['title'].get(i, t['title'][0])}\n{t['steps'][a]}\n" + predict_say(a, i, page, level, name, principal, amount, limit, lg)))
 vectors.append(("2 0 0\nresearch-notes", "hologram.q-change/1\nact vault.new\nsubject research-notes\namount 0\n"))
 vectors.append(("2 1 250\nQwen/Qwen3-0.6B", "hologram.q-change/1\nact model.run\nsubject Qwen/Qwen3-0.6B\namount 250\n"))
 vectors.append(("2 1 250\nbad subject!", REFUSAL))

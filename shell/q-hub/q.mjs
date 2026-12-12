@@ -247,7 +247,8 @@ function inline(line, slots) {
   return out;
 }
 function drawMarkup(markup, slots) {
-  const box = h("div", { class: "q-prose" });
+  // An answer in a right-to-left script (Arabic, Hebrew) reads right to left even when it opens with a Latin name.
+  const box = h("div", { class: "q-prose", dir: /[\u0590-\u08ff]/.test(markup) ? "rtl" : "auto" });
   for (const block of markup.split("\n\n")) {
     const lines = block.split("\n");
     if (lines.every((l) => l.startsWith("- "))) box.append(h("ul", {}, lines.map((l) => h("li", {}, inline(l.slice(2), slots)))));
@@ -268,7 +269,7 @@ function scrollEnd() { requestAnimationFrame(() => { log.parentElement.scrollTo(
 
 function youSaid(words) {
   const t = Date.now();
-  const row = h("div", { class: "q-turn q-you" }, h("div", { class: "q-bubble" }, words),
+  const row = h("div", { class: "q-turn q-you" }, h("div", { class: "q-bubble", dir: "auto" }, words),
     h("div", { class: "q-meta" }, stamp(t),
       iconButton("edit", "Edit", () => { input.value = words; grow(); input.focus(); }, "q-mini"),
       iconButton("copy", "Copy", (e) => copyText(words, e.currentTarget), "q-mini")));
