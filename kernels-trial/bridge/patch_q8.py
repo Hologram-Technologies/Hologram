@@ -61,9 +61,13 @@ if not rows_only:
     found["NORMED"] = find(([L, L, "i64"], f"R<{L}>"), lambda n, b: any("4096i64" in body(c) for c in calls(b) if c != n))
     found["ROPE"] = find(([L, L, "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: "0i64, v3, v4)?" in b and b.count("0i64, v3, v4)?") == 2)
     found["FLOATS"] = find((["Bytes", "u64", "u64"], f"R<{L}>"), lambda n, b: ", 16u64)?" in b and f"{n}(" in b.split("{", 1)[1])
+    core = {k: v for k, v in found.items() if v}
+    # Optional kernels: their blocks in fast.rs are cut out where the function is not found exactly once.
+    found["PREP"] = find(([L, "u64", "u64", L, "i64", "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: f"{n}(" in b.split("{", 1)[1] and "List::<i64>::nil()" in b)
+    found["HEADSC"] = find(([LL, LL, LL, "u64", "u64", "u64", "i64", f"List<{LL}>", f"List<{LL}>"], f"R<{LL}>"), lambda n, b: f"{n}(" in b.split("{", 1)[1])
     found = {k: v for k, v in found.items() if v}
     assert len(set(found.values())) == len(found), found
-    if len(found) < 10:
+    if len(core) < 10:
         # fast.rs is all or nothing: without every kernel's function it is not added; only the product is.
         print("fast kernels left out, a function was not found exactly once:", skipped)
         found = {"ROWS": rows}
@@ -75,7 +79,11 @@ for name in found.values():
 q8 = (here / "q8.rs").read_text(encoding="utf-8")
 if not maplinear:
     q8 = q8[:q8.index("/// Quant.Forward::mapLinear")] + q8[q8.index("mod q8 {"):]
-add = q8 + ("" if rows_only else (here / "fast.rs").read_text(encoding="utf-8"))
+fast = (here / "fast.rs").read_text(encoding="utf-8")
+for key, block in (("PREP", "prepHeads"), ("HEADSC", "headsOutC")):
+    if key not in found:
+        fast = fast[:fast.index(f"// ---- {block} begins")] + fast[fast.index(f"// ---- {block} ends"):]
+add = q8 + ("" if rows_only else fast)
 # Longest placeholder first, so ROWS is not taken out of a longer word.
 for key in sorted(found, key=len, reverse=True):
     add = re.sub(rf"\b{key}(_generated)?\b", lambda m: found[key] + (m.group(1) or ""), add)

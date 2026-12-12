@@ -82,17 +82,104 @@ pub fn ROPE(v0: List<i64>, v1: List<i64>, v2: i64, v3: i64, v4: i64) -> R<List<i
     match made { Some(l) => Ok(l), None => ROPE_generated(v0, v1, v2, v3, v4) }
 }
 
+// ---- prepHeads begins (left out where the function is not found)
+/// Quant.Forward::prepHeads: each head's slice normed and turned by the position's angles, heads one after another.
+pub fn PREP(v0: List<i64>, v1: u64, v2: u64, v3: List<i64>, v4: i64, v5: i64, v6: i64, v7: i64) -> R<List<i64>> {
+    let t = fast::now();
+    let made = fast::prep_heads(&fast::items_of(&v0), v1, v2, &fast::items_of(&v3), v4, v5, v6, v7).map(fast::list_of);
+    fast::count(8, t, made.is_some());
+    match made { Some(l) => Ok(l), None => PREP_generated(v0, v1, v2, v3, v4, v5, v6, v7) }
+}
+#[cfg(test)]
+mod prep_test {
+    use super::*;
+    fn rng(seed: &mut u64) -> u64 { *seed ^= *seed << 13; *seed ^= *seed >> 7; *seed ^= *seed << 17; *seed }
+    fn list(v: &[i64]) -> List<i64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) }
+    fn lists(v: &[Vec<i64>]) -> List<List<i64>> { v.iter().rev().fold(List::nil(), |l, x| List::cons(list(x), l)) }
+    fn vector(seed: &mut u64, len: usize, shift: u32) -> Vec<i64> { (0..len).map(|_| (rng(seed) as i64) >> shift).collect() }
+    #[test]
+    fn prep_heads_equal_the_generated_code() {
+        let mut seed = 0x452821e638d01377u64;
+        let mut answered = 0;
+        for round in 0..600 {
+            let head = [8u64, 4, 6, 0, 3][round % 5];
+            let left = [1u64, 2, 3, 0][(round / 5) % 4];
+            let len = (head * left) as usize + [0usize, 0, 3, 1][round % 4];
+            let shift = [40u32, 44, 50, 2][(round / 3) % 4];
+            let v = vector(&mut seed, len, shift);
+            let gains = vector(&mut seed, head as usize + (round % 9 == 0) as usize, 46);
+            let (eps, position, width, spread) = ([1i64, 64, 0][round % 3], [0i64, 5, 300][(round / 2) % 3], [8i64, 4, 1, 0][round % 4], [29668583012i64, 1 << 20][round % 2]);
+            let mine = PREP(list(&v), left, head, list(&gains), eps, position, width, spread);
+            let theirs = PREP_generated(list(&v), left, head, list(&gains), eps, position, width, spread);
+            match (&mine, &theirs) { (Ok(a), Ok(b)) => { assert_eq!(a.items(), b.items(), "round {round}"); answered += 1; } (Err(_), Err(_)) => {} _ => panic!("round {round}: one failed") }
+        }
+        assert!(answered > 200, "prepHeads answered only {answered}");
+        println!("fast bridge: prepHeads equal on 600 random rounds ({answered} answered)");
+    }
+}
+// ---- prepHeads ends
+
+// ---- headsOutC begins (left out of crates without Quant.Batch)
+/// Quant.Batch::headsOutC: every head's attention for a run of positions, each position seeing the run's earlier
+/// positions and the cache.
+pub fn HEADSC(v0: List<List<i64>>, v1: List<List<i64>>, v2: List<List<i64>>, v3: u64, v4: u64, v5: u64, v6: i64, v7: List<List<List<i64>>>, v8: List<List<List<i64>>>) -> R<List<List<i64>>> {
+    let t = fast::now();
+    let vecs = |l: &List<List<i64>>| -> Vec<Vec<i64>> { fast::items_of(l).iter().map(fast::items_of).collect() };
+    let cache = |l: &List<List<List<i64>>>| -> Vec<Vec<Vec<i64>>> { fast::items_of(l).iter().map(|e| vecs(e)).collect() };
+    let made = fast::heads_out(&vecs(&v0), &vecs(&v1), &vecs(&v2), v3, v4, v5, v6, &cache(&v7), &cache(&v8))
+        .map(|rows| List::onto(rows.into_iter().map(fast::list_of).collect(), List::nil()));
+    fast::count(9, t, made.is_some());
+    match made { Some(l) => Ok(l), None => HEADSC_generated(v0, v1, v2, v3, v4, v5, v6, v7, v8) }
+}
+#[cfg(test)]
+mod heads_test {
+    use super::*;
+    fn rng(seed: &mut u64) -> u64 { *seed ^= *seed << 13; *seed ^= *seed >> 7; *seed ^= *seed << 17; *seed }
+    fn list(v: &[i64]) -> List<i64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) }
+    fn lists(v: &[Vec<i64>]) -> List<List<i64>> { v.iter().rev().fold(List::nil(), |l, x| List::cons(list(x), l)) }
+    fn vector(seed: &mut u64, len: usize, shift: u32) -> Vec<i64> { (0..len).map(|_| (rng(seed) as i64) >> shift).collect() }
+    #[test]
+    fn heads_out_equals_the_generated_code() {
+        let mut seed = 0xbe5466cf34e90c6cu64;
+        let mut answered = 0;
+        for round in 0..300 {
+            let head = [4u64, 2, 3][round % 3];
+            let left = [2u64, 4, 1, 0][(round / 3) % 4];
+            let group = [2u64, 1, 4, 0][(round / 2) % 4];
+            let n = [3usize, 1, 0, 2][round % 4];
+            let width = (head * left) as usize;
+            let shift = [44u32, 50, 3][round % 3];
+            let qs: Vec<Vec<i64>> = (0..n).map(|_| vector(&mut seed, width, shift)).collect();
+            let ks: Vec<Vec<i64>> = (0..n + (round % 7 == 0) as usize).map(|_| vector(&mut seed, width, shift)).collect();
+            let vs: Vec<Vec<i64>> = (0..n).map(|_| vector(&mut seed, width, shift)).collect();
+            let kv = (left / group.max(1)).max(1) as usize + (round % 5 == 0) as usize;
+            let cached = [2usize, 0, 1][round % 3];
+            let keys: Vec<Vec<Vec<i64>>> = (0..kv).map(|_| (0..cached).map(|_| vector(&mut seed, head as usize, shift)).collect()).collect();
+            let values: Vec<Vec<Vec<i64>>> = (0..kv - (round % 11 == 0 && kv > 1) as usize).map(|_| (0..cached).map(|_| vector(&mut seed, head as usize, shift)).collect()).collect();
+            let deep = |c: &[Vec<Vec<i64>>]| -> List<List<List<i64>>> { c.iter().rev().fold(List::nil(), |l, x| List::cons(lists(x), l)) };
+            let scale = [5793i64, 1 << 40][round % 2];
+            let mine = HEADSC(lists(&qs), lists(&ks), lists(&vs), left, group, head, scale, deep(&keys), deep(&values));
+            let theirs = HEADSC_generated(lists(&qs), lists(&ks), lists(&vs), left, group, head, scale, deep(&keys), deep(&values));
+            let flat = |l: &List<List<i64>>| -> Vec<Vec<i64>> { l.items().iter().map(|x| x.items()).collect() };
+            match (&mine, &theirs) { (Ok(a), Ok(b)) => { assert_eq!(flat(a), flat(b), "round {round}"); if n > 0 && left > 0 { answered += 1; } } (Err(_), Err(_)) => {} _ => panic!("round {round}: one failed") }
+        }
+        assert!(answered > 80, "headsOutC answered only {answered}");
+        println!("fast bridge: headsOutC equal on 300 random rounds ({answered} answered)");
+    }
+}
+// ---- headsOutC ends
+
 mod fast {
     use super::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::time::Instant;
 
-    const NAMES: [&str; 8] = ["addVectors", "multiplyEach", "siluEach", "joined", "attend", "normed", "floatsAt (kept)", "rope"];
-    struct Tally { calls: [Cell<u64>; 8], declined: [Cell<u64>; 8], secs: [Cell<f64>; 8] }
+    const NAMES: [&str; 10] = ["addVectors", "multiplyEach", "siluEach", "joined", "attend", "normed", "floatsAt (kept)", "rope", "prepHeads", "headsOutC"];
+    struct Tally { calls: [Cell<u64>; 10], declined: [Cell<u64>; 10], secs: [Cell<f64>; 10] }
     impl Tally {
         fn line(&self) -> String {
-            (0..8).map(|i| format!("{} {} calls {:.2} s{}", NAMES[i], self.calls[i].get(), self.secs[i].get(), if self.declined[i].get() > 0 { format!(" ({} to the generated code)", self.declined[i].get()) } else { String::new() })).collect::<Vec<_>>().join(", ")
+            (0..10).map(|i| format!("{} {} calls {:.2} s{}", NAMES[i], self.calls[i].get(), self.secs[i].get(), if self.declined[i].get() > 0 { format!(" ({} to the generated code)", self.declined[i].get()) } else { String::new() })).collect::<Vec<_>>().join(", ")
         }
     }
     impl Drop for Tally { fn drop(&mut self) { if self.calls.iter().any(|c| c.get() > 0) { println!("fast kernels: {}", self.line()); } } }
@@ -231,6 +318,52 @@ mod fast {
         for _ in x { count = plus(count, 1)?; }
         let root = square_root(plus(div(squares, count)?, eps)?)?;
         x.iter().zip(gains).map(|(&v, &g)| div(mul(div(mul(v, 4096)?, root)?, g)?, 65536)).collect()
+    }
+
+    /// Quant.Forward::take and drop on a slice.
+    fn take(n: u64, x: &[i64]) -> &[i64] { &x[..(n.min(x.len() as u64) as usize)] }
+    fn drop(n: u64, x: &[i64]) -> &[i64] { &x[(n.min(x.len() as u64) as usize)..] }
+
+    /// Quant.Forward::prepHeads v left headDim gains eps position width spread.
+    pub fn prep_heads(v: &[i64], left: u64, head: u64, gains: &[i64], eps: i64, position: i64, width: i64, spread: i64) -> Option<Vec<i64>> {
+        if left > 4096 { return None; }
+        let mut out = Vec::with_capacity(v.len());
+        let mut rest = v;
+        for _ in 0..left {
+            let h = normed(take(head, rest), gains, eps)?;
+            out.extend(rope(take(head / 2, &h), drop(head / 2, &h), position, width, spread)?);
+            rest = drop(head, rest);
+        }
+        Some(out)
+    }
+
+    /// Quant.Batch::headsOutC qs ks vs left group headDim scale keys values: for each position i and head h (group
+    /// g = h / group), attend with the query's slice h, the keys' slices g of positions i down to 0, then the cache's
+    /// keys of head g; the heads' answers joined in order for each position.
+    pub fn heads_out(qs: &[Vec<i64>], ks: &[Vec<i64>], vs: &[Vec<i64>], left: u64, group: u64, head: u64, scale: i64, keys: &[Vec<Vec<i64>>], values: &[Vec<Vec<i64>>]) -> Option<Vec<Vec<i64>>> {
+        if group == 0 || left > 4096 || head > 1 << 20 { return None; }
+        if left == 0 { return Some(Vec::new()); }
+        let n = qs.len().min(ks.len()).min(vs.len());
+        let slice = |x: &[i64], skip: u64| -> Vec<i64> { take(head, drop(skip, x)).to_vec() };
+        let mut out: Vec<Vec<i64>> = vec![Vec::new(); n];
+        let groups = ((left - 1) / group + 1) as usize;
+        // For each group: its slices of the run, newest first, then the cache's entries; position i sees the tail.
+        let seen = |all: &[Vec<i64>], cache: &[Vec<Vec<i64>>], g: usize| -> Vec<Vec<i64>> {
+            let mut v: Vec<Vec<i64>> = (0..n).rev().map(|i| slice(&all[i], g as u64 * head)).collect();
+            if let Some(c) = cache.get(g) { v.extend(c.iter().cloned()); }
+            v
+        };
+        let gk: Vec<Vec<Vec<i64>>> = (0..groups).map(|g| seen(ks, keys, g)).collect();
+        let gv: Vec<Vec<Vec<i64>>> = (0..groups).map(|g| seen(vs, values, g)).collect();
+        for h in 0..left {
+            let g = (h / group) as usize;
+            for i in 0..n {
+                let q = slice(&qs[i], h * head);
+                let a = attend(&q, &gk[g][n - 1 - i..], &gv[g][n - 1 - i..], scale)?;
+                out[i].extend(a);
+            }
+        }
+        Some(out)
     }
 
     // Kernel.Rope: sine and cosine of a turn by short series, angles by a fine exponential, all at 2^16 or 2^30.

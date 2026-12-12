@@ -1,7 +1,9 @@
 \begin{lexlean}{Quant.Batch}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Activation}
 \importmodule{Kernel.Attention}
+\importmodule{Kernel.Layer}
 \importmodule{Kernel.Rope}
 \importmodule{Number.Scaled}
 \importmodule{Quant.Forward}
@@ -43,10 +45,42 @@ definition{
 }
 
 definition{
+  name: zipGate,
+  parameters: [gates : (List (List Int)), ups : (List (List Int))],
+  result: (List (List Int)),
+  body: (match gates
+    | List.nil => (nil (List Int))
+    | List.cons g rg => (match ups
+      | List.nil => (nil (List Int))
+      | List.cons u ru => (cons (Kernel.Layer::multiplyEach (Kernel.Activation::siluEach g) u) (zipGate rg ru)))),
+  recursive_argument: gates,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: mlpOf,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), hs : (List (List Int))],
+  result: (List (List Int)),
+  body: (Quant.Forward::mapLinear w (Quant.Forward::nth layer 10) (Quant.Forward::nth dims 0) (Quant.Forward::nth dims 4) (zipGate (Quant.Forward::mapLinear w (Quant.Forward::nth layer 8) (Quant.Forward::nth dims 4) (Quant.Forward::nth dims 0) hs) (Quant.Forward::mapLinear w (Quant.Forward::nth layer 9) (Quant.Forward::nth dims 4) (Quant.Forward::nth dims 0) hs))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterMlp,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), eps : Int, xs : (List (List Int))],
+  result: (List (List Int)),
+  body: (Quant.Forward::zipAdd xs (mlpOf w layer dims (Quant.Forward::mapNormed xs (Quant.Forward::vectorAt w (Quant.Forward::nth layer 7) (Quant.Forward::nth dims 0)) eps))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: layerKept,
   parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, eps : Int, xs : (List (List Int)), qs : (List (List Int)), ks : (List (List Int)), vs : (List (List Int)), keys : (List (List (List Int))), values : (List (List (List Int)))],
   result: ((List (List Int)) * ((List (List (List Int))) * (List (List (List Int))))),
-  body: ((Quant.Forward::afterMlp w layer dims eps (Quant.Forward::zipAdd xs (Quant.Forward::mapLinear w (Quant.Forward::nth layer 4) (Quant.Forward::nth dims 0) (prim multiply (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) : Nat) (headsOutC qs ks vs (Quant.Forward::nth dims 1) (prim quotient (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 2) 0 : Nat) (Quant.Forward::nth dims 3) scale keys values)))), ((pushedHeads ks keys 0 (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)), (pushedHeads vs values 0 (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)))),
+  body: ((afterMlp w layer dims eps (Quant.Forward::zipAdd xs (Quant.Forward::mapLinear w (Quant.Forward::nth layer 4) (Quant.Forward::nth dims 0) (prim multiply (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) : Nat) (headsOutC qs ks vs (Quant.Forward::nth dims 1) (prim quotient (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 2) 0 : Nat) (Quant.Forward::nth dims 3) scale keys values)))), ((pushedHeads ks keys 0 (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)), (pushedHeads vs values 0 (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)))),
   axioms: [Quot.sound, propext],
   executable: true
 }
