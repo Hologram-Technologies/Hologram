@@ -50,6 +50,8 @@ definition{name: tAnswerNoCopy, parameters: [], result: Nat, body: 13}
 
 definition{name: tAnswerInvalid, parameters: [], result: Nat, body: 14}
 
+definition{name: tAnswerUnstated, parameters: [], result: Nat, body: 15}
+
 structure{
   name: Check,
   type_parameters: [],
@@ -76,7 +78,8 @@ structure{
     {name: allowShare, type: Nat},
     {name: allowTrack, type: Nat},
     {name: wantCopy, type: Nat},
-    {name: acceptPublished, type: Nat}
+    {name: acceptPublished, type: Nat},
+    {name: allowUnstated, type: Nat}
   ]
 }
 
@@ -84,14 +87,14 @@ definition{
   name: tInRange,
   parameters: [r : Check],
   result: Bool,
-  body: (((((((((((((((((((project r kind) <? 5) && ((project r basis) <? 3)) && ((project r withdrawn) <? 2)) && ((project r termsSigned) <? 2)) && ((project r valid) <? 2)) && ((project r keeps) <? 2)) && ((project r logs) <? 2)) && ((project r trains) <? 2)) && ((project r shares) <? 2)) && ((project r tracks) <? 2)) && ((project r copy) <? 2)) && ((project r allowKeep) <? 2)) && ((project r allowLog) <? 2)) && ((project r allowTrain) <? 2)) && ((project r allowShare) <? 2)) && ((project r allowTrack) <? 2)) && ((project r wantCopy) <? 2)) && ((project r acceptPublished) <? 2))
+  body: ((((((((((((((((((((project r kind) <? 5) && ((project r basis) <? 3)) && ((project r withdrawn) <? 2)) && ((project r termsSigned) <? 2)) && ((project r valid) <? 2)) && ((project r keeps) <? 2)) && ((project r logs) <? 2)) && ((project r trains) <? 2)) && ((project r shares) <? 2)) && ((project r tracks) <? 2)) && ((project r copy) <? 2)) && ((project r allowKeep) <? 2)) && ((project r allowLog) <? 2)) && ((project r allowTrain) <? 2)) && ((project r allowShare) <? 2)) && ((project r allowTrack) <? 2)) && ((project r wantCopy) <? 2)) && ((project r acceptPublished) <? 2)) && ((project r allowUnstated) <? 2))
 }
 
 definition{
   name: tJudgeIn,
   parameters: [r : Check],
   result: Nat,
-  body: (if ((project r withdrawn) =? 1) then (tAnswerWithdrawn) else (if ((project r termsSigned) =? 0) then (tAnswerUnsigned) else (if ((project r basis) =? (tBasisNone)) then (tAnswerNoAgreement) else (if ((project r valid) =? 0) then (tAnswerUnchecked) else (if ((project r agreedVersion) <? (project r version)) then (tAnswerOlder) else (if (((project r agreed) <? (project r current)) || ((project r current) <? (project r agreed))) then (tAnswerOther) else (if (((project r basis) =? (tBasisPublished)) && ((project r acceptPublished) =? 0)) then (tAnswerNotAccepted) else (if (((project r trains) =? 1) && ((project r allowTrain) =? 0)) then (tAnswerTrains) else (if (((project r keeps) =? 1) && ((project r allowKeep) =? 0)) then (tAnswerKeeps) else (if (((project r logs) =? 1) && ((project r allowLog) =? 0)) then (tAnswerLogs) else (if (((project r shares) =? 1) && ((project r allowShare) =? 0)) then (tAnswerShares) else (if (((project r tracks) =? 1) && ((project r allowTrack) =? 0)) then (tAnswerTracks) else (if (((project r wantCopy) =? 1) && ((project r copy) =? 0)) then (tAnswerNoCopy) else (tAnswerGo))))))))))))))
+  body: (if ((project r withdrawn) =? 1) then (tAnswerWithdrawn) else (if ((project r termsSigned) =? 0) then (tAnswerUnsigned) else (if ((project r basis) =? (tBasisNone)) then (if ((project r allowUnstated) =? 1) then (tAnswerUnstated) else (tAnswerNoAgreement)) else (if ((project r valid) =? 0) then (tAnswerUnchecked) else (if ((project r agreedVersion) <? (project r version)) then (tAnswerOlder) else (if (((project r agreed) <? (project r current)) || ((project r current) <? (project r agreed))) then (tAnswerOther) else (if (((project r basis) =? (tBasisPublished)) && ((project r acceptPublished) =? 0)) then (tAnswerNotAccepted) else (if (((project r trains) =? 1) && ((project r allowTrain) =? 0)) then (tAnswerTrains) else (if (((project r keeps) =? 1) && ((project r allowKeep) =? 0)) then (tAnswerKeeps) else (if (((project r logs) =? 1) && ((project r allowLog) =? 0)) then (tAnswerLogs) else (if (((project r shares) =? 1) && ((project r allowShare) =? 0)) then (tAnswerShares) else (if (((project r tracks) =? 1) && ((project r allowTrack) =? 0)) then (tAnswerTracks) else (if (((project r wantCopy) =? 1) && ((project r copy) =? 0)) then (tAnswerNoCopy) else (tAnswerGo))))))))))))))
 }
 
 definition{

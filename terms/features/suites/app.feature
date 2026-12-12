@@ -6,7 +6,7 @@ Feature: app
   @TERMS-01 @build
   Scenario: Nothing acts for a person without an agreement to their terms that checks
     Given the model in app/src/Terms.lex.tex
-    When prism-code check has Lean's kernel prove TermsProofs.nothing_acts_without_an_agreement, TermsProofs.nothing_acts_on_an_agreement_that_does_not_check
+    When prism-code check has Lean's kernel prove TermsProofs.nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms, TermsProofs.nothing_acts_on_an_agreement_that_does_not_check
     Then nothing acts for a person without an agreement to their terms that checks
 
   @TERMS-02 @build

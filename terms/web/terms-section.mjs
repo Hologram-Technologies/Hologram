@@ -24,7 +24,7 @@ const STYLE = `.t-sw{position:relative;display:inline-flex;align-items:center;ga
 .t-sw input:focus-visible{outline:2px solid var(--hh-accent,#e8603c);outline-offset:2px}
 .t-sw b{font-weight:500;min-width:26px;color:var(--hh-text)}
 .t-hint{display:block;margin-top:3px;font-size:13px;color:var(--hh-text-dim)}
-.t-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.t-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--hh-line)}
 .t-why{white-space:normal;color:var(--hh-text-dim);font-size:13px;max-width:420px}
 .d-table td.t-wrap{white-space:normal}
 .t-label{display:inline-flex;align-items:center;gap:8px;position:relative}
@@ -32,8 +32,23 @@ const STYLE = `.t-sw{position:relative;display:inline-flex;align-items:center;ga
 .t-info svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .t-info:hover,.t-info:focus-visible,.t-info[aria-expanded=true]{color:var(--hh-text);background:var(--hh-fill)}
 .t-info:focus-visible{outline:2px solid var(--hh-accent,#e8603c);outline-offset:1px}
-.t-tip{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:max-content;max-width:320px;padding:10px 12px;border-radius:10px;border:1px solid var(--hh-line);background:var(--hh-surface,#18181b);box-shadow:0 10px 30px #0008;font:400 13px/1.45 Barlow,system-ui,sans-serif;color:var(--hh-text);white-space:normal;opacity:0;transform:translateY(-3px);pointer-events:none;transition:opacity .12s,transform .12s}
-.t-label:hover .t-tip,.t-info:focus-visible+.t-tip,.t-info[aria-expanded=true]+.t-tip{opacity:1;transform:none}
+.t-tip{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:max-content;max-width:320px;padding:10px 12px;border-radius:10px;border:1px solid var(--hh-line);background:var(--hh-surface,#18181b);box-shadow:0 10px 30px #0008;font:400 13px/1.45 Barlow,system-ui,sans-serif;color:var(--hh-text);white-space:normal;display:none;pointer-events:none}
+@keyframes t-in{from{opacity:0;transform:translateY(-3px)}}
+.t-label:hover .t-tip,.t-info:focus-visible+.t-tip,.t-info[aria-expanded=true]+.t-tip{display:block;animation:t-in .12s ease-out}
+.t-wrap .t-tip{left:auto;right:0}
+/* A panel with an open note sits above the next panel, so the note is never covered. */
+.t-panel{position:relative;margin:16px 0 0}
+.t-panel:first-of-type{margin-top:24px}
+.t-panel:has(.t-label:hover),.t-panel:has(.t-info:focus-visible),.t-panel:has(.t-info[aria-expanded=true]){z-index:3}
+.t-panel .t-head{margin:0 0 6px}
+.t-panel .d-row{align-items:center;padding:12px 0}
+.t-panel .d-row+.d-row{border-top:1px solid var(--hh-line)}
+.t-panel .d-table{margin-top:4px}
+.t-panel .d-table td{vertical-align:middle;padding:14px 10px}
+.t-panel .d-table th:first-child,.t-panel .d-table td:first-child{padding-left:0}
+.t-panel .d-table th:last-child,.t-panel .d-table td:last-child{padding-right:0}
+.t-party{display:flex;flex-direction:column;gap:2px}
+.t-party .t-hint{margin:0}
 .t-status{display:inline-flex;align-items:center;gap:8px;font-size:14px}
 .t-head{display:flex;align-items:center;gap:8px}
 .t-head h2{margin:0}
@@ -54,10 +69,13 @@ addEventListener("click", () => document.querySelectorAll('.t-info[aria-expanded
 
 const date = (s) => (s ? new Date(s * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + new Date(s * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "—");
 
-export async function mount(el, { parties = [] } = {}) {
+// The Dashboard calls mount(el) after every draw of its page, with its own heading above el (class d-terms), so mount
+// is safe to call again: the unsaved choices and the last note live here, not in the element.
+let draft = null;
+let note = "";
+export async function mount(el, { parties, partiesUrl, heading = !el.classList?.contains("d-terms") } = {}) {
   const w = await say();
-  let draft = null;
-  let note = "";
+  if (!parties) parties = partiesUrl ? await fetch(partiesUrl).then((r) => (r.ok ? r.json() : []), () => []) : [];
   async function draw() {
     const t = await current();
     if (!draft) draft = { ...(t.set ? t.choices : DEFAULTS) };
@@ -84,17 +102,17 @@ export async function mount(el, { parties = [] } = {}) {
       const how = p.terms?.agreement ? w["how.signed"] : p.terms?.policy ? w["how.published"] : w["how.none"];
       const older = (r.code === 3 || r.code === 5) && p.reagree;
       lines.push(h("tr", {},
-        h("td", {}, h("div", {}, p.label ?? p.name), h("span", { class: "t-hint" }, p.role ?? "")),
+        h("td", {}, h("div", { class: "t-party" }, h("span", {}, p.label ?? p.name), p.role ? h("span", { class: "t-hint" }, p.role) : null)),
         h("td", {}, how),
         h("td", { class: "r" }, a ? date(a.at) : "—"),
-        h("td", { class: "t-wrap" }, h("span", { class: "t-status" }, h("span", { class: `d-dot ${r.go ? "ok" : "warn"}` }), more(r.go ? w["now.ok"] : w["now.no"], r.reason.replace(/\s+[^.]+\.$/, ""), w.more)),
-          older ? h("div", { style: "margin-top:8px" }, h("button", { class: "d-btn small", type: "button", on: { click: busy(async () => { await p.reagree(); }) } }, w.ask)) : null)));
+        h("td", { class: "t-wrap" }, h("span", { class: "t-status" }, h("span", { class: `d-dot ${r.unstated ? "" : r.go ? "ok" : "warn"}` }), more(r.unstated ? w["now.unstated"] : r.go ? w["now.ok"] : w["now.no"], r.reason.replace(/\s+[^.]+\.$/, ""), w.more)),
+          older ? h("div", { style: "margin-top:10px" }, h("button", { class: "d-btn small", type: "button", on: { click: busy(async () => { await p.reagree(); }) } }, w.ask)) : null)));
     }
     el.replaceChildren(
       h("style", {}, STYLE),
-      h("div", { class: "d-head" }, h("div", {}, h("h1", {}, w.title), h("p", { class: "d-sub" }, w.sub)), h("div", { class: "d-tools" })),
-      h("section", { class: "d-panel", style: "margin-top:20px" }, h("div", { class: "t-head", style: "margin-bottom:8px" }, more(h("h2", {}, w.group), w.intro, w.more)), ...rows, acts),
-      h("section", { class: "d-panel" }, h("div", { class: "t-head", style: "margin-bottom:8px" }, more(h("h2", {}, w.agreed), w["agreed.sub"], w.more)),
+      heading ? h("div", { class: "d-head" }, h("div", {}, h("h1", {}, w.title), h("p", { class: "d-sub" }, w.sub)), h("div", { class: "d-tools" })) : null,
+      h("section", { class: "d-panel t-panel" }, h("div", { class: "t-head" }, more(h("h2", {}, w.group), w.intro, w.more)), ...rows, acts),
+      h("section", { class: "d-panel t-panel" }, h("div", { class: "t-head" }, more(h("h2", {}, w.agreed), w["agreed.sub"], w.more)),
         parties.length ? h("table", { class: "d-table" }, h("thead", {}, h("tr", {}, h("th", {}, w["col.party"]), h("th", {}, w["col.how"]), h("th", { class: "r" }, w["col.when"]), h("th", {}, w["col.now"]))), h("tbody", {}, lines))
           : h("p", { class: "d-note" }, w.empty)),
       h("p", { class: "d-source" }, h("span", { class: "d-dot ok" }), " ", w.source));

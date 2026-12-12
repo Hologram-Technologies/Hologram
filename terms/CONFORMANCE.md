@@ -20,7 +20,7 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `TERMS-01` | `build` | Nothing acts for a person without an agreement to their terms that checks | `TermsProofs.nothing_acts_without_an_agreement`, `TermsProofs.nothing_acts_on_an_agreement_that_does_not_check` |
+| `TERMS-01` | `build` | Nothing acts for a person without an agreement to their terms that checks | `TermsProofs.nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms`, `TermsProofs.nothing_acts_on_an_agreement_that_does_not_check` |
 | `TERMS-02` | `build` | An agreement covers only the terms and the version it names; a changed term needs a new agreement | `TermsProofs.an_agreement_covers_only_the_terms_it_names`, `TermsProofs.an_agreement_to_an_older_version_never_covers_a_newer_one` |
 | `TERMS-03` | `build` | Withdrawn or unsigned terms stop every action | `TermsProofs.withdrawn_terms_stop_every_action`, `TermsProofs.nothing_acts_on_terms_the_person_did_not_sign` |
 | `TERMS-04` | `build` | An app or provider never does what the person's terms forbid, and a published policy counts only if the person accepts it | `TermsProofs.a_party_never_does_what_the_terms_forbid`, `TermsProofs.a_published_policy_counts_only_if_the_person_accepts_it` |

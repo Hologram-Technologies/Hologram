@@ -54,14 +54,14 @@ KINDS = ["Pay", "Store", "Infer", "QRead", "QAct"]
 # match); the party itself signed the person's terms.
 BASES = ["None", "Published", "Signed"]
 ANSWERS = ["Go", "Withdrawn", "Unsigned", "NoAgreement", "Unchecked", "Older", "Other", "NotAccepted",
-           "Trains", "Keeps", "Logs", "Shares", "Tracks", "NoCopy", "Invalid"]
+           "Trains", "Keeps", "Logs", "Shares", "Tracks", "NoCopy", "Invalid", "Unstated"]
 # The check's facts, in the order a request lists them. Practices are what the agreement says the party does;
 # allow* are the person's own choices in their current signed terms.
 FIELDS = ["kind", "withdrawn", "termsSigned", "version", "current", "basis", "valid", "agreedVersion", "agreed",
           "keeps", "logs", "trains", "shares", "tracks", "copy",
-          "allowKeep", "allowLog", "allowTrain", "allowShare", "allowTrack", "wantCopy", "acceptPublished"]
+          "allowKeep", "allowLog", "allowTrain", "allowShare", "allowTrack", "wantCopy", "acceptPublished", "allowUnstated"]
 FLAGS = ["withdrawn", "termsSigned", "valid", "keeps", "logs", "trains", "shares", "tracks", "copy",
-         "allowKeep", "allowLog", "allowTrain", "allowShare", "allowTrack", "wantCopy", "acceptPublished"]
+         "allowKeep", "allowLog", "allowTrain", "allowShare", "allowTrack", "wantCopy", "acceptPublished", "allowUnstated"]
 
 consts = []
 CONSTS_SRC = ""
@@ -82,7 +82,10 @@ SAME = f"({f('agreed')} =? {f('current')})"
 JUDGE_IN = chain([
     (f"({f('withdrawn')} =? 1)", "(tAnswerWithdrawn)"),
     (f"({f('termsSigned')} =? 0)", "(tAnswerUnsigned)"),
-    (f"({f('basis')} =? (tBasisNone))", "(tAnswerNoAgreement)"),
+    # The owner's word (2026-12-12, relayed by the Inference router): a provider that states no terms is "allowed and
+    # labelled until they state terms". Here that is the person's own choice, on by default, and the answer is its own
+    # (Unstated), never Go, so such a provider is never shown as having agreed.
+    (f"({f('basis')} =? (tBasisNone))", f"(if ({f('allowUnstated')} =? 1) then (tAnswerUnstated) else (tAnswerNoAgreement))"),
     (f"({f('valid')} =? 0)", "(tAnswerUnchecked)"),
     (f"({f('agreedVersion')} <? {f('version')})", "(tAnswerOlder)"),
     (f"(({f('agreed')} <? {f('current')}) || ({f('current')} <? {f('agreed')}))", "(tAnswerOther)"),
@@ -103,20 +106,21 @@ TERMS = ("\\begin{lexlean}{Terms}\n" + HEAD + "\\title{Text application model}\n
 
 # ------------------------------------------------------------------ the guarantees: TermsProofs
 J = "(Terms::tJudge r)"
-GOES = f"({J} =? 0)"
+GOES = f"(({J} =? 0) || ({J} =? 15))"  # acts: agreed (0) or allowed with no stated terms (15)
 fp = lambda name: f"(project r {name})"
 def forb(p, a):
     return f"(({fp(p)} =? 1) && ({fp(a)} =? 0))"
 BREAKS = {
     # T1..T8: each says a bad case never goes. The ninth says the good case always goes, so the check never
     # refuses a party that agreed to exactly the person's terms and does nothing they forbid.
-    "nothing_acts_without_an_agreement": [f"({fp('basis')} =? 0)", GOES],
-    "nothing_acts_on_an_agreement_that_does_not_check": [f"({fp('valid')} =? 0)", GOES],
-    "an_agreement_covers_only_the_terms_it_names": [f"(({fp('agreed')} <? {fp('current')}) || ({fp('current')} <? {fp('agreed')}))", GOES],
-    "an_agreement_to_an_older_version_never_covers_a_newer_one": [f"({fp('agreedVersion')} <? {fp('version')})", GOES],
+    "nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms": [f"({fp('basis')} =? 0)", f"({fp('allowUnstated')} =? 0)", GOES],
+    "a_party_with_no_stated_terms_is_never_shown_as_agreed": [f"({fp('basis')} =? 0)", f"({J} =? 0)"],
+    "nothing_acts_on_an_agreement_that_does_not_check": [f"(0 <? {fp('basis')})", f"({fp('valid')} =? 0)", GOES],
+    "an_agreement_covers_only_the_terms_it_names": [f"(0 <? {fp('basis')})", f"(({fp('agreed')} <? {fp('current')}) || ({fp('current')} <? {fp('agreed')}))", GOES],
+    "an_agreement_to_an_older_version_never_covers_a_newer_one": [f"(0 <? {fp('basis')})", f"({fp('agreedVersion')} <? {fp('version')})", GOES],
     "withdrawn_terms_stop_every_action": [f"({fp('withdrawn')} =? 1)", GOES],
     "nothing_acts_on_terms_the_person_did_not_sign": [f"({fp('termsSigned')} =? 0)", GOES],
-    "a_party_never_does_what_the_terms_forbid": [
+    "a_party_never_does_what_the_terms_forbid": [f"(0 <? {fp('basis')})",
         fold("||", [forb("trains", "allowTrain"), forb("keeps", "allowKeep"), forb("logs", "allowLog"),
                     forb("shares", "allowShare"), forb("tracks", "allowTrack"), f"(({fp('wantCopy')} =? 1) && ({fp('copy')} =? 0))"]),
         GOES],
@@ -162,15 +166,16 @@ SAY = {
     12: "{0} tracks you beyond this use. Your terms say it may not.",
     13: "{0} does not give you a copy of what it holds about you. Your terms ask that it does.",
     14: "That check could not be read.",
+    15: "{0} has not stated any terms. Your terms allow that, so it is marked as such.",
 }
 # What did not happen, by who was about to act.
 NOT_DONE = {0: "Nothing was paid.", 1: "Nothing was stored with it.", 2: "Your words were not sent to it.",
             3: "Q did not read it.", 4: "Q did not do it."}
 DONE = {0: "Paying is allowed.", 1: "Storing is allowed.", 2: "Sending your words is allowed.", 3: "Q may read it.", 4: "Q may do it."}
 
-say_body = chain([(f"(answer =? {a})", hx(s)) for a, s in SAY.items() if a != 14], hx(SAY[14]))
-next_body = chain([(f"(kind =? {k})", f"(if (answer =? 0) then {hx(DONE[k])} else {hx(NOT_DONE[k])})") for k in range(4)],
-                  f"(if (answer =? 0) then {hx(DONE[4])} else {hx(NOT_DONE[4])})")
+say_body = chain([(f"(answer =? {a})", hx(t)) for a, t in SAY.items() if a != 14], hx(SAY[14]))
+next_body = chain([(f"(kind =? {k})", f"(if ((answer =? 0) || (answer =? 15)) then {hx(DONE[k])} else {hx(NOT_DONE[k])})") for k in range(4)],
+                  f"(if ((answer =? 0) || (answer =? 15)) then {hx(DONE[4])} else {hx(NOT_DONE[4])})")
 
 # The person's terms as plain-language choices: name, the sentence shown, the record's word, and the default.
 CHOICES = [
@@ -181,6 +186,7 @@ CHOICES = [
     ("track", "Track me beyond what I asked for", 0),
     ("copy", "Give me a copy of what they hold about me, when I ask", 1),
     ("published", "Accept a provider's stated policy when it matches my terms", 1),
+    ("unstated", "Allow providers that have not stated any terms", 1),
 ]
 YN = lambda v: f"(if ({v} =? 1) then {hx('yes')} else {hx('no')})"
 
@@ -327,7 +333,7 @@ APP += ("definition{\n  name: tAnswer,\n  parameters: [ns : (List Nat)],\n  resu
 # Mode 2: the person's terms record. "2 version train keep log share track copy published at" -> canonical text.
 TERMS_REC = cat(hx("hologram.terms/1\nversion "), "(num (nthN ns 1))",
                 *[cat(hx(f"\n{name} "), YN(f"(nthN ns {i + 2})")) for i, (name, _, _) in enumerate(CHOICES)],
-                hx("\nat "), "(num (nthN ns 9))", "0x0a")
+                hx("\nat "), "(num (nthN ns 10))", "0x0a")
 APP += f"definition{{\n  name: tTermsRecord,\n  parameters: [ns : (List Nat)],\n  result: Bytes,\n  body: {TERMS_REC}\n}}\n\n"
 # Mode 3: withdrawing. "3 version at" -> canonical text.
 WD_REC = cat(hx("hologram.terms-withdrawn/1\nversion "), "(num (nthN ns 1))", hx("\nat "), "(num (nthN ns 2))", "0x0a")
@@ -352,6 +358,7 @@ VIEW = [
     ("hint.share", "Whether they may pass what you send to anyone else."),
     ("hint.track", "Whether they may build a profile of you across sites or apps."),
     ("hint.copy", "When on, they must give you what they hold about you if you ask."),
+    ("hint.unstated", "Some providers have not said what they do with your data. When on, they can still be used, and are marked so you can tell."),
     ("hint.published", "Most providers have not agreed to terms like these yet. Turn this off to allow only providers that agree to your terms directly."),
     ("yes", "Yes"),
     ("no", "No"),
@@ -370,9 +377,10 @@ VIEW = [
     ("col.now", "Right now"),
     ("how.signed", "Agreed directly"),
     ("how.published", "By its stated policy"),
-    ("how.none", "Has not agreed"),
+    ("how.none", "No terms stated"),
     ("now.ok", "Can act for you"),
     ("now.no", "Can't act for you"),
+    ("now.unstated", "Allowed, no terms stated"),
     ("more", "More about this"),
     ("ask", "Ask it to agree"),
     ("empty", "No app or provider has asked to act for you yet."),
@@ -386,7 +394,7 @@ ALL_FLAGS = lambda lo, hi: fold("&&", [f"((nthN ns {i}) <? 2)" for i in range(lo
 APP += ("definition{\n  name: tWord,\n  parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],\n  result: Bytes,\n  body: "
         + chain([
             (f"(((nthN ns 0) =? 1) && ((countN ns) =? {len(FIELDS) + 1}))", "(tAnswer ns)"),
-            (f"((((nthN ns 0) =? 2) && ((countN ns) =? 10)) && {ALL_FLAGS(2, 8)})", "(tTermsRecord ns)"),
+            (f"((((nthN ns 0) =? 2) && ((countN ns) =? 11)) && {ALL_FLAGS(2, 9)})", "(tTermsRecord ns)"),
             ("(((nthN ns 0) =? 3) && ((countN ns) =? 3))", "(tWithdrawRecord ns)"),
             ("(((nthN ns 0) =? 5) && ((countN ns) =? 1))", "(tView)"),
             (f"(((((nthN ns 0) =? 4) && ((countN ns) =? 10)) && (((nthN ns 1) =? 1) || ((nthN ns 1) =? 2))) && ({ALL_FLAGS(3, 8)} && ((start <? len) && (((prim subtract len start : Nat) <=? 160) && (wordOk s start len)))))",
@@ -411,7 +419,7 @@ def predict(v):
     if d["kind"] >= 5 or d["basis"] >= 3 or any(d[x] >= 2 for x in FLAGS): return 14
     if d["withdrawn"]: return 1
     if not d["termsSigned"]: return 2
-    if d["basis"] == 0: return 3
+    if d["basis"] == 0: return 15 if d["allowUnstated"] else 3
     if not d["valid"]: return 4
     if d["agreedVersion"] < d["version"]: return 5
     if d["agreed"] != d["current"]: return 6
@@ -425,27 +433,27 @@ def predict(v):
 def answer(v):
     a = predict(v)
     kind = v[0]
-    nxt = (DONE if a == 0 else NOT_DONE)[min(kind, 4)]
+    nxt = (DONE if a in (0, 15) else NOT_DONE)[min(kind, 4)]
     return f"{a}\n{SAY[a]} {nxt}"
 
 
 #            kind wd sg ver cur bas val av agreed | keeps logs trains shares tracks copy | aK aL aT aS aTr wC aP
 CUR = 734001122334455
-GOOD = [2, 0, 1, 3, CUR, 2, 1, 3, CUR, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1]
+GOOD = [2, 0, 1, 3, CUR, 2, 1, 3, CUR, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1]
 def vary(**kw):
     v = list(GOOD)
     for k, x in kw.items():
         v[FIELDS.index(k)] = x
     return v
 CHECKS = [GOOD, vary(kind=0), vary(kind=1), vary(kind=3), vary(kind=4),
-          vary(withdrawn=1), vary(termsSigned=0), vary(basis=0), vary(valid=0), vary(agreedVersion=2, agreed=CUR - 1),
+          vary(withdrawn=1), vary(termsSigned=0), vary(basis=0), vary(basis=0, allowUnstated=0), vary(basis=0, withdrawn=1), vary(valid=0), vary(agreedVersion=2, agreed=CUR - 1),
           vary(agreed=CUR - 1), vary(basis=1, acceptPublished=0), vary(basis=1), vary(trains=1), vary(trains=1, allowTrain=1),
           vary(keeps=1), vary(logs=1), vary(shares=1), vary(tracks=1), vary(copy=0), vary(copy=0, wantCopy=0),
           vary(keeps=1, allowKeep=1, logs=1, allowLog=1), vary(valid=2), vary(kind=5)]
 vectors = [("1 " + " ".join(map(str, v)), answer(v)) for v in CHECKS]
-vectors.append(("2 3 0 0 0 0 0 1 1 1765540800", "hologram.terms/1\nversion 3\ntrain no\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\npublished yes\nat 1765540800\n"))
-vectors.append(("2 4 1 0 0 0 0 1 0 1765540900", "hologram.terms/1\nversion 4\ntrain yes\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\npublished no\nat 1765540900\n"))
-vectors.append(("2 4 2 0 0 0 0 1 0 1765540900", REFUSAL))
+vectors.append(("2 3 0 0 0 0 0 1 1 1 1765540800", "hologram.terms/1\nversion 3\ntrain no\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\npublished yes\nunstated yes\nat 1765540800\n"))
+vectors.append(("2 4 1 0 0 0 0 1 0 0 1765540900", "hologram.terms/1\nversion 4\ntrain yes\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\npublished no\nunstated no\nat 1765540900\n"))
+vectors.append(("2 4 2 0 0 0 0 1 0 0 1765540900", REFUSAL))
 vectors.append(("3 4 1765541000", "hologram.terms-withdrawn/1\nversion 4\nat 1765541000\n"))
 vectors.append(("4 2 3 0 0 0 0 0 1 1765540860\nbafkr4ibterms feather.example", "hologram.terms-agreement/1\nterms and party bafkr4ibterms feather.example\nbasis signed\nversion 3\ntrain no\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\nat 1765540860\n"))
 vectors.append(("4 1 3 1 1 1 0 0 0 1765540860\nbafkr4ibterms bulk.example", "hologram.terms-agreement/1\nterms and party bafkr4ibterms bulk.example\nbasis published\nversion 3\ntrain yes\nkeep yes\nlog yes\nshare no\ntrack no\ncopy no\nat 1765540860\n"))

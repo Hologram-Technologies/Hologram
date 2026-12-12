@@ -37,7 +37,7 @@ id = "TERMS-01"
 level = "build"
 suite = "app"
 statement = "Nothing acts for a person without an agreement to their terms that checks"
-theorems = ["TermsProofs.nothing_acts_without_an_agreement", "TermsProofs.nothing_acts_on_an_agreement_that_does_not_check"]
+theorems = ["TermsProofs.nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms", "TermsProofs.nothing_acts_on_an_agreement_that_does_not_check"]
 
 [[id]]
 id = "TERMS-02"

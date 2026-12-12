@@ -18,8 +18,8 @@ import { createPrism, signAction, verifyAction, logFromRecords } from "./vendor/
 export const AUDIENCE = "holohub.io";
 const YEAR = 366 * 86400 * 1000;
 const KINDS = { pay: 0, store: 1, infer: 2, "q-read": 3, "q-act": 4 };
-export const CHOICES = ["train", "keep", "log", "share", "track", "copy", "published"];
-export const DEFAULTS = Object.freeze({ train: 0, keep: 0, log: 0, share: 0, track: 0, copy: 1, published: 1 });
+export const CHOICES = ["train", "keep", "log", "share", "track", "copy", "published", "unstated"];
+export const DEFAULTS = Object.freeze({ train: 0, keep: 0, log: 0, share: 0, track: 0, copy: 1, published: 1, unstated: 1 });
 const PRACTICES = ["train", "keep", "log", "share", "track", "copy"];
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -74,7 +74,8 @@ export async function current() {
   const p = kept.envelope.body.payload;
   const signed = ok.allowed && kept.envelope.body.action === "terms.set" && p.kappa === kappaOf(p.record) && p.record === kept.record;
   const f = fields(kept.record);
-  const choices = Object.fromEntries(CHOICES.map((c) => [c, bit(f[c])]));
+  // A record from before a choice existed takes that choice's default.
+  const choices = Object.fromEntries(CHOICES.map((c) => [c, f[c] === undefined ? DEFAULTS[c] : bit(f[c])]));
   let out = false;
   if (withdrawn) {
     const w = await verifyAction(s.prism, s.log, withdrawn.envelope, { audience: AUDIENCE, now: Date.now(), window: YEAR });
@@ -167,11 +168,12 @@ export async function check({ kind, party }) {
   const line = [1, KINDS[kind] ?? 9, terms.withdrawn ? 1 : 0, terms.set && terms.signed ? 1 : 0, terms.version, tagOf(terms.kappa),
     a.basis, a.valid, a.version, a.tag,
     ...["keep", "log", "train", "share", "track", "copy"].map((x) => a.practices[x] ?? 0),
-    c.keep, c.log, c.train, c.share, c.track, c.copy, c.published].join(" ");
+    c.keep, c.log, c.train, c.share, c.track, c.copy, c.published, c.unstated ?? 1].join(" ");
   const out = await ask(line);
   const [code, ...rest] = out.split("\n");
   const n = Number(code);
   const name = String(party?.label ?? party?.name ?? "This provider");
   const reason = rest.join("\n").replaceAll("{0}", name);
-  return { go: n === 0, code: Number.isInteger(n) ? n : 14, reason: Number.isInteger(n) ? reason : "That check could not be read." };
+  // 0: agreed. 15: no terms stated, and the person allows that; it acts, but is never shown as agreed.
+  return { go: n === 0 || n === 15, unstated: n === 15, code: Number.isInteger(n) ? n : 14, reason: Number.isInteger(n) ? reason : "That check could not be read." };
 }

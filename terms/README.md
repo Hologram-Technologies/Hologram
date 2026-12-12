@@ -18,12 +18,13 @@ Modelled on IEEE 7012-2025, machine-readable personal privacy terms, as MyTerms 
   - `hologram.terms-withdrawn/1`, a withdrawal;
   - `hologram.terms-agreement/1`, an agreement, signed by the party itself or matched from its stated policy.
 - The words on screen also come from the model (request `5`).
-- IDs TERMS-01 to TERMS-06 have 10 theorems, all proved by Lean's kernel, and 36 acceptance vectors pass.
+- IDs TERMS-01 to TERMS-06 have 11 theorems, all proved by Lean's kernel, and 38 acceptance vectors pass.
+- A provider that states no terms is allowed and labelled until it does (the owner's word, 2026-12-12). This is the person's choice "Allow providers that have not stated any terms", on by default. Such a provider gets its own answer (15) and is never shown as agreed.
 
 ## Planted defect (2026-12-12)
 - Defect: the withdrawn rule was removed from `tJudgeIn`, with `(if false then (tAnswerWithdrawn) ...`.
 - Result: `prism-code check` failed with 8 of 10 theorems proved. `withdrawn_terms_stop_every_action` was unproved (TERMS-03), and so was `a_party_that_agreed_to_exactly_these_terms_is_never_refused`.
-- Restored: check is ok, 10 of 10.
+- Restored: check is ok, 10 of 10 (before the rule for providers with no stated terms added an eleventh theorem).
 
 ## Use
 - `web/terms.mjs`: `check({ kind, party })` returns `{ go, code, reason }`. `kind` is one of pay, store, infer, q-read or q-act. Act only when `go` is true; otherwise show `reason`.
