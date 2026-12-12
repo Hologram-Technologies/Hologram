@@ -1,7 +1,8 @@
 // The page @holospace/sdk embeds and opens (sdk.mjs): one project, run in this tab by @holospace/api. Its files come
 // in the message that connects the page (embedProject, openProject), in the URL's fragment (openProject in this
 // tab), or from GitHub (?github=owner/repo, by importGitHub). A `node` project is run as StackBlitz runs one: npm
-// install, then its start scripts (`startScript`, or dev, or start), in jsh; any other template's files are mounted
+// install, then its start scripts (`startScript`, or dev, or start), in jsh; a repository with no package.json and an
+// index.html is served as a static site (static-server.mjs); any other template's files are mounted
 // and shown, with a note that this page does not bundle them.
 //
 // What it answers over the port it was given (holospace-sdk/1): the VM's calls, each { id, type, payload } answered
@@ -11,12 +12,22 @@
 import { WebContainer } from "./api.mjs";
 import { decodeProject, PROTOCOL, UI_THEMES, UI_VIEWS } from "./sdk.mjs";
 import { scriptURL } from "./trusted-types.mjs";
+import { rootOf, staticServerCode } from "./static-server.mjs";
+import { parseSource } from "./github.mjs";
+import { saved, unlockedHere } from "./account.mjs";
+import { freshOf, previewName, sourceSpace, spaceName, startClean } from "./space-source.mjs";
 
 const params = new URLSearchParams(location.search);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const body = document.body;
 
 // ---- the frame of the page ----
+// "Start clean" for a repository: the same page again with clean=1, which starts a new space for this person and source.
+function startClean0() {
+  const b = el("button", { type: "button", className: "clean", textContent: "Start clean", title: "Open this repository in a new, empty space: what it stored before stays in the old one" });
+  b.addEventListener("click", () => { const at = new URL(location.href); at.searchParams.set("clean", "1"); location.assign(at); });
+  return b;
+}
 const title = el("span", { className: "title", textContent: "Holospace project" });
 const status = el("span", { className: "status", textContent: "waiting for a project" });
 const nav = el("nav", { ariaLabel: "Files" });
@@ -26,7 +37,7 @@ const terminal = el("pre", { className: "terminal", ariaLabel: "Terminal" });
 const address = el("input", { ariaLabel: "Preview address", value: "" });
 const screen = el("div", { className: "screen" });
 body.append(
-  el("header", {}, title, status),
+  el("header", {}, title, status, ...(params.get("github") ? [startClean0()] : [])),
   el("main", {}, nav, el("section", { className: "editor" }, tabs, text, terminal), el("section", { className: "preview" }, el("div", { className: "bar" }, address), screen)),
 );
 screen.append(el("p", { textContent: "No server yet." }));
@@ -41,6 +52,8 @@ ui.theme = UI_THEMES.includes(params.get("theme")) ? params.get("theme") : "dark
 ui.view = UI_VIEWS.includes(params.get("view")) ? params.get("view") : "default";
 ui.sidebar = params.has("showSidebar") ? params.get("showSidebar") === "1" : params.get("hideExplorer") !== "1" && params.get("embed") !== "1";
 body.dataset.nav = params.get("hideNavigation") === "1" ? "0" : "1";
+// zenMode (the SDK passes it): once the app is drawn it has the whole page; the title line is there only until then.
+body.dataset.zen = params.get("zenMode") === "1" ? "1" : "0";
 if (params.has("terminalHeight")) body.style.setProperty("--term", `${Math.max(10, Math.min(90, Number(params.get("terminalHeight"))))}%`);
 applyUi();
 
@@ -112,8 +125,35 @@ async function describePreview() {
 }
 
 async function start(project, { github = null } = {}) {
-  const zones = (params.get("zones") ?? "").split(",").map((z) => z.trim()).filter(Boolean);
-  container = await WebContainer.boot(zones.length ? { preview: { zones } } : {});
+  let zones = (params.get("zones") ?? "").split(",").map((z) => z.trim()).filter(Boolean);
+  // On this machine the listener that serves the shell may be its own preview zone (dev-serve.mjs, the desktop app): every
+  // other name under localhost answers with the preview files. It is asked once; a listener that does not answer so
+  // (any plain static host) leaves the page as it was, with no zone. The files are still held to their pins before use.
+  if (!zones.length && location.protocol === "http:" && location.hostname === "localhost") {
+    const here = await fetch(`http://holospace-zone.${location.host}/__holospace-sw.js`, { cache: "no-cache", signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false);
+    if (here) zones = [location.host];
+  }
+  // Inside the desktop app the app itself answers every other name with the preview files: hologram://<name>.localhost
+  // on macOS and Linux, http://hologram.<name>.localhost on Windows and Android (desktop-tauri's hosts rule).
+  if (!zones.length && location.protocol === "hologram:" && location.hostname === "localhost") zones = [{ zone: "localhost", scheme: "hologram" }];
+  if (!zones.length && location.protocol === "http:" && location.host === "hologram.localhost") zones = [{ zone: "localhost", scheme: "http", prefix: "hologram." }];
+  // A repository's previews are named by its space (space-source.mjs): the source and the person signed in here (the
+  // session the shell already holds; none is a guest), never by its files. Inside the desktop app the name is opened
+  // first by the app's own list (window.hologramNames), which refuses any name it was not asked to open.
+  let space = null;
+  if (github) {
+    const { owner, repo } = parseSource(github);
+    const person = unlockedHere() ? String(saved()?.prism ?? "") || null : null, source = `github:${owner}/${repo}`.toLowerCase();
+    // "Start clean" (the catalogue's button): asked once by clean=1, which is then taken off the address so a reload does not ask again.
+    if (params.get("clean") === "1") { startClean(source, person); const at = new URL(location.href); at.searchParams.delete("clean"); history.replaceState(null, "", at); }
+    space = { ...sourceSpace({ source, person, fresh: freshOf(source, person) }), source, person };
+    if (zones.length && globalThis.hologramNames?.open) {
+      const name = spaceName(space.name);
+      await globalThis.hologramNames.open({ name });
+      addEventListener("pagehide", () => { globalThis.hologramNames.close?.({ name })?.catch?.(() => {}); }, { once: true });
+    }
+  }
+  container = await WebContainer.boot(zones.length ? { preview: space ? { zones, name: (part) => previewName(space.name, part) } : { zones } } : {});
   container.on("error", ({ message }) => say(`\n${message}\n`));
   container.on("server-ready", (port, url) => { ui.server = { port, url }; status.textContent = `server on port ${port}`; describePreview(); });
   container.on("port", (port, type) => { if (type === "close" && ui.server?.port === port) { ui.server = null; status.textContent = "server stopped"; } });
@@ -123,7 +163,9 @@ async function start(project, { github = null } = {}) {
     const report = await container.holospace.importGitHub(github);
     title.textContent = `${report.owner}/${report.repo}`;
     project = { title: title.textContent, template: "node", files: {} };
-    say(`imported ${report.files} files of ${report.owner}/${report.repo} at ${report.commit.slice(0, 7)}\n`);
+    if (space) say(`space ${space.label} (${space.source}, ${space.person ? "signed in" : "guest"})\n`);
+    if (report.content) say(`content ${report.content}\n`);
+    say(`imported ${report.files} files of ${report.owner}/${report.repo} at ${report.via === "jsdelivr" ? `${report.commit}, read from jsDelivr (GitHub's hourly limit is used up)` : report.commit.slice(0, 7)}\n`);
   } else {
     title.textContent = project.title || "Holospace project";
     await container.mount(asTree(project.files));
@@ -137,7 +179,19 @@ async function start(project, { github = null } = {}) {
   // npm install, then the start scripts, as StackBlitz starts a WebContainers project.
   let manifest = null;
   try { manifest = JSON.parse(await container.fs.readFile("package.json", "utf-8")); } catch { /* none */ }
-  if (!manifest) { status.textContent = "no package.json"; return; }
+  if (!manifest) {
+    // No package.json: a static site, when one of the usual folders holds an index.html. It is served from the
+    // project's own files by a small server run as a process here (static-server.mjs), and drawn like any other.
+    const dir = rootOf(filesOf());
+    if (dir === null) { screen.replaceChildren(el("p", { textContent: "Nothing to run here: this repository has no index.html and no package.json." })); status.textContent = "no package.json"; return; }
+    say(`❯ serve ${dir || "."}
+`);
+    status.textContent = "starting";
+    const served = await container.spawn("node", ["-e", staticServerCode(dir)]);
+    served.output.pipeTo(new WritableStream({ write: (chunk) => say(chunk) })).catch(() => {});
+    served.exit.then((code) => { if (!ui.server) status.textContent = `ended with ${code}`; });
+    return;
+  }
   const scripts = manifest.scripts ?? {};
   const wanted = (params.get("startScript") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const chosen = wanted.length ? wanted.filter((s) => typeof scripts[s] === "string") : ["dev", "start"].filter((s) => typeof scripts[s] === "string").slice(0, 1);
@@ -214,7 +268,7 @@ window.addEventListener("message", (event) => {
 const github = params.get("github");
 const fragment = new URLSearchParams(location.hash.slice(1)).get("project");
 const begin = () => {
-  if (github) { given = true; start(null, { github }).catch((error) => { status.textContent = "failed"; say(`\n${error.message}\n`); }); }
+  if (github) { given = true; start(null, { github }).catch((error) => { status.textContent = "failed"; say(`\n${error.message}\n`); if (!ui.server) screen.replaceChildren(el("p", { className: "bad", textContent: error.message })); }); }
   else if (held) take(held);
   else if (fragment) take(decodeProject(fragment));
   else if (window.opener && window.opener !== window) window.opener.postMessage({ protocol: PROTOCOL, type: "hello" }, "*");

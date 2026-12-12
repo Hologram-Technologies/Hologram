@@ -7,8 +7,9 @@
 //   CIDv1 bytes = varint(1) varint(codec) varint(0x1e BLAKE3) varint(32) digest; text = "b" + base32 (RFC 4648, lower,
 //   no padding).
 // Codecs: raw (0x55) for bytes kept as they are (a skill's LexLean text), dag-cbor (0x71) for a canonical DAG-CBOR block.
+// dag-pb (0x70) names the UnixFS nodes of an object.s gateway view (kappa-unixfs.mjs).
 
-export const CODEC = Object.freeze({ raw: 0x55, "dag-cbor": 0x71 });
+export const CODEC = Object.freeze({ raw: 0x55, "dag-cbor": 0x71, "dag-pb": 0x70 });
 const BLAKE3 = 0x1e;
 const LABEL = /^blake3:([0-9a-f]{64})$/;
 const B32 = "abcdefghijklmnopqrstuvwxyz234567";
@@ -17,7 +18,7 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
 const varint = (n) => { const out = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; out.push(b); } while (n); return out; };
 function readVarint(bytes, at) {
   let n = 0, shift = 0;
-  for (let i = at; i < bytes.length && i < at + 4; i += 1) { n |= (bytes[i] & 0x7f) << shift; if (!(bytes[i] & 0x80)) return [n >>> 0, i + 1]; shift += 7; }
+  for (let i = at; i < bytes.length && i < at + 4; i += 1) { n |= (bytes[i] & 0x7f) << shift; if (!(bytes[i] & 0x80)) { if (i > at && bytes[i] === 0) refuse("cid.varint", "a varint is in its shortest form"); return [n >>> 0, i + 1]; } shift += 7; }
   refuse("cid.varint", "a varint does not end");
 }
 function base32(bytes) {
@@ -37,7 +38,7 @@ function unbase32(text) {
 export function cidOf(label, codec = "raw") {
   const m = LABEL.exec(String(label));
   if (!m) refuse("cid.label", "a κ label is blake3:<64 hex>");
-  if (!Object.hasOwn(CODEC, codec)) refuse("cid.codec", "a codec is raw or dag-cbor");
+  if (!Object.hasOwn(CODEC, codec)) refuse("cid.codec", "a codec is raw, dag-cbor or dag-pb");
   const digest = m[1].match(/../g).map((h) => parseInt(h, 16));
   return `b${base32(Uint8Array.from([...varint(1), ...varint(CODEC[codec]), ...varint(BLAKE3), ...varint(32), ...digest]))}`;
 }
@@ -51,7 +52,7 @@ export function labelOfCid(cid) {
   if (version !== 1) refuse("cid.version", "only CIDv1");
   let codec; [codec, at] = readVarint(bytes, at);
   const name = Object.keys(CODEC).find((k) => CODEC[k] === codec);
-  if (!name) refuse("cid.codec", `codec 0x${codec.toString(16)} is not raw or dag-cbor`);
+  if (!name) refuse("cid.codec", `codec 0x${codec.toString(16)} is not raw, dag-cbor or dag-pb`);
   let hash; [hash, at] = readVarint(bytes, at);
   if (hash !== BLAKE3) refuse("cid.hash", "the multihash is not BLAKE3-256");
   let size; [size, at] = readVarint(bytes, at);
@@ -61,3 +62,6 @@ export function labelOfCid(cid) {
 
 /** Either spelling, as a κ label. */
 export const asLabel = (any) => (LABEL.test(String(any)) ? String(any) : labelOfCid(any).label);
+
+/** The binary form of a CIDv1 given as base32 text, after the same checks labelOfCid makes. */
+export function bytesOfCid(cid) { labelOfCid(cid); return unbase32(String(cid).slice(1)); }

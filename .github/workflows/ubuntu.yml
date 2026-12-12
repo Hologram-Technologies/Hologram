@@ -23,6 +23,11 @@ on:
     branches: ["ubuntu/**"]
     paths: ["shell/machine/ubuntu/**", "shell/machine/debian/net/**", ".github/workflows/ubuntu.yml"]
 # Writing is for the one step that makes a release, which runs only when asked for by hand.
+# A newer push to the same branch takes the place of the run before it. A run asked for by hand is never cut short.
+concurrency:
+  group: ubuntu-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 permissions:
   contents: write
 env:

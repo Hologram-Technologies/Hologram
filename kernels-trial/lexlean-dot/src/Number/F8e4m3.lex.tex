@@ -1,0 +1,55 @@
+\begin{lexlean}{Number.F8e4m3}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{name: isNegative, parameters: [bits : Nat], result: Bool, body: (127 <? bits), executable: true}
+
+definition{name: exponentField, parameters: [bits : Nat], result: Nat, body: (prim remainder (prim quotient bits 8 0 : Nat) 16 0 : Nat), executable: true}
+
+definition{name: fractionField, parameters: [bits : Nat], result: Nat, body: (prim remainder bits 8 0 : Nat), executable: true}
+
+definition{
+  name: mantissa,
+  parameters: [bits : Nat],
+  result: Nat,
+  body: (if ((exponentField bits) =? 0) then (fractionField bits) else (8 + (fractionField bits))),
+  executable: true
+}
+
+definition{
+  name: scale,
+  parameters: [bits : Nat],
+  result: Nat,
+  body: (if ((exponentField bits) =? 0) then 1 else (exponentField bits)),
+  executable: true
+}
+
+definition{
+  name: isFinite,
+  parameters: [bits : Nat],
+  result: Bool,
+  body: (if ((exponentField bits) =? 15) then ((fractionField bits) <? 7) else true),
+  executable: true
+}
+
+definition{
+  name: fixedOf,
+  parameters: [bits : Nat, q : Nat],
+  result: Int,
+  body: (if (isFinite bits) then (Number.Scaled::signed (isNegative bits) (Number.Scaled::scaled (mantissa bits) ((scale bits) + q) 10)) else (0 : Int)),
+  executable: true
+}
+
+definition{
+  name: fixedAt,
+  parameters: [b : Bytes, i : Nat, q : Nat],
+  result: Int,
+  body: (fixedOf (Number.Scaled::byteAt b i) q),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

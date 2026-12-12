@@ -1,0 +1,18 @@
+[package]
+name = "iroh-probe"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Is a κ (BLAKE3 of a block's bytes) the iroh-blobs hash, unchanged, and how fast does a verified stream move?"
+
+[dependencies]
+iroh = "1.7"
+iroh-blobs = "0.105"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+anyhow = "1"
+blake3 = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = 3
