@@ -1,0 +1,214 @@
+\begin{lexlean}{WordsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{App}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksSlots,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (slots =? 0))
+}
+
+theorem{
+  name: translation_keeps_slots,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  statement: ((breaksSlots lang hasRecord slots names glossary) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerGlossaryMissed,
+      App::answerNameChanged,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksSlots
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNames,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((names =? 0) || (glossary =? 0)))
+}
+
+theorem{
+  name: translation_keeps_names_and_glossary,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  statement: ((breaksNames lang hasRecord slots names glossary) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerGlossaryMissed,
+      App::answerNameChanged,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksNames
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRecord,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (hasRecord =? 0))
+}
+
+theorem{
+  name: translation_needs_a_record,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  statement: ((breaksRecord lang hasRecord slots names glossary) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerGlossaryMissed,
+      App::answerNameChanged,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksRecord
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknown,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  result: Bool,
+  body: (((App::langCount) <=? lang) && (not ((App::verdict lang hasRecord slots names glossary) =? (App::answerUnknownLanguage))))
+}
+
+theorem{
+  name: unknown_language_falls_back,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  statement: ((breaksUnknown lang hasRecord slots names glossary) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerGlossaryMissed,
+      App::answerNameChanged,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksUnknown
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTotal,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  result: Bool,
+  body: (not ((App::verdict lang hasRecord slots names glossary) <? (App::answerCount)))
+}
+
+theorem{
+  name: every_sentence_has_an_answer,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat],
+  statement: ((breaksTotal lang hasRecord slots names glossary) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerCount,
+      App::answerGlossaryMissed,
+      App::answerNameChanged,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksTotal
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRefused,
+  parameters: [answer : Nat, lang : Nat],
+  result: Bool,
+  body: (App::showsTranslation (answer + 1) lang)
+}
+
+theorem{
+  name: refused_translation_shows_english,
+  parameters: [answer : Nat, lang : Nat],
+  statement: ((breaksRefused answer lang) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerTranslated,
+      App::langEnglish,
+      App::showsTranslation,
+      breaksRefused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEnglish,
+  parameters: [answer : Nat],
+  result: Bool,
+  body: (App::showsTranslation answer (App::langEnglish))
+}
+
+theorem{
+  name: english_shows_english,
+  parameters: [answer : Nat],
+  statement: ((breaksEnglish answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerTranslated,
+      App::langEnglish,
+      App::showsTranslation,
+      breaksEnglish
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksDirection,
+  parameters: [lang : Nat],
+  result: Bool,
+  body: ((((App::directionOf lang) =? 1) && (not (lang =? (App::langArabic)))) || ((lang =? (App::langArabic)) && (not ((App::directionOf lang) =? 1))))
+}
+
+theorem{
+  name: right_to_left_exactly_arabic,
+  parameters: [lang : Nat],
+  statement: ((breaksDirection lang) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::directionOf,
+      App::langArabic,
+      breaksDirection
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
