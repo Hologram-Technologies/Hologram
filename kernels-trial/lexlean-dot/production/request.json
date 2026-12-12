@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:dd40976981f3efcbd9bde210ce43b97fe3bc3cf6368f3c1305c7acb4b0b16bc1",
-    "semantic_id": "blake3:78fe4da7fc9d6f45208db569691cac839319a33f04b17e48aabef6c1747830cc",
-    "source_id": "blake3:098802de001c3755a38b3dba1e6da500a53833aafb57645e85a011babe14c518"
+    "lock_kappa": "blake3:023bfb10a1744c60eb5171bd75b244995ca1c8d4c0120347fff581bc682cdea0",
+    "semantic_id": "blake3:e7c457982f05a0ea9e6cf0dc68cd54d0c1accffe03745968910a47b55bc69d74",
+    "source_id": "blake3:a3e3d02d3908406a887326af306c996a6a08e1a1e23182c6485c3edbf15a946d"
   },
   "roots": [
     {
@@ -215,6 +215,32 @@
     },
     {
       "package": {
+        "name": "uor_resume",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Model.Resume.continued",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_save",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Model.Resume.savedAfter",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
         "name": "uor_bf16",
         "version": "0.1.0"
       },
@@ -271,6 +297,32 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Quant.Cached.generate",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_resume_q8",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Quant.Resume.continued",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_save_q8",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Quant.Resume.savedAfter",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
