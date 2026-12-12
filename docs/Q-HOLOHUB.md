@@ -82,7 +82,7 @@ What it feels like, after ElevenLabs' agent widget (studied in the built-in brow
 
 Speed: Q's answer takes milliseconds, so the waits are the voice's own: Hologram measured 50 to 100 ms from the end of speech to the words, and 2.0 to 2.2 s to first sound in Chrome on a GPU (5.6 s or more in WebKit, 7 s or more in Firefox); ElevenLabs aims for under 0.7 s. holohub's pages are not cross-origin isolated, so the voice runs on one thread there, slower than in Hologram; isolating holohub (COOP and COEP) would give it threads.
 
-Not tried end to end here: it needs the one-time download (about 140 MB at first, more for the better voice) and a microphone, and neither was done in this test.
+Measured here (2026-12-12, built-in browser, a machine with a GPU, one thread): the one-time download took about two minutes with the pane hidden; after it, the voice opens from the device in 6 to 7 s. Kokoro runs on the GPU in a worker and Moonshine Base on the CPU, with Smart Turn judging the end of a turn. The first spoken piece ("Qwen3-0.6B is a model", 3.1 s of sound) is ready in 0.9 s and the next (2.2 s of sound) in 0.7 s, so after the first piece the voice is made faster than it is spoken; a piece said before comes back at once. Moonshine wrote down 10.9 s of Q's own voice in 1.2 s, all words right but "Qwen" (heard as "when"). Not tried: a spoken turn from a microphone, which the built-in browser refuses (the panel then says the voice did not open and offers typing).
 
 ## 6. What the hub needs to take it
 
