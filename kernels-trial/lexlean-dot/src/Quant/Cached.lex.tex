@@ -1,0 +1,333 @@
+\begin{lexlean}{Quant.Cached}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Attention}
+\importmodule{Kernel.Rope}
+\importmodule{Quant.Forward}
+\importmodule{Number.Scaled}
+\importmodule{Kernel.BlockDot}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: takeC,
+  parameters: [count : Nat, cache : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (match count
+    | Nat.zero => (nil (List (List Int)))
+    | Nat.succ k => (match cache
+      | List.nil => (nil (List (List Int)))
+      | List.cons x rest => (cons x (takeC k rest)))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: dropC,
+  parameters: [count : Nat, cache : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (match count
+    | Nat.zero => cache
+    | Nat.succ k => (match cache
+      | List.nil => (nil (List (List Int)))
+      | List.cons x rest => (dropC k rest))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: firstOf,
+  parameters: [heads : (List (List (List Int)))],
+  result: (List (List Int)),
+  body: (match heads
+    | List.nil => (nil (List Int))
+    | List.cons h rest => h),
+  executable: true
+}
+
+definition{
+  name: tailOf,
+  parameters: [heads : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (match heads
+    | List.nil => (nil (List (List Int)))
+    | List.cons h rest => rest),
+  executable: true
+}
+
+definition{
+  name: nthC,
+  parameters: [heads : (List (List (List Int))), i : Nat],
+  result: (List (List Int)),
+  body: (match heads
+    | List.nil => (nil (List Int))
+    | List.cons h rest => (match i
+      | Nat.zero => h
+      | Nat.succ j => (nthC rest j))),
+  recursive_argument: heads,
+  executable: true
+}
+
+definition{
+  name: pushHeads,
+  parameters: [v : (List Int), heads : (List (List (List Int))), left : Nat, headDim : Nat],
+  result: (List (List (List Int))),
+  body: (match left
+    | Nat.zero => (nil (List (List Int)))
+    | Nat.succ r => (cons (cons (Quant.Forward::take headDim v) (firstOf heads)) (pushHeads (Quant.Forward::drop headDim v) (tailOf heads) r headDim))),
+  recursive_argument: left,
+  executable: true
+}
+
+definition{
+  name: revOnto,
+  parameters: [items : (List (List (List Int))), onto : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (prim list_fold (fun [] (acc : (List (List (List Int)))) (e : (List (List Int))) => (cons e acc)) onto items : (List (List (List Int)))),
+  executable: true
+}
+
+definition{
+  name: reversed,
+  parameters: [cache : (List (List (List Int)))],
+  result: (List (List (List Int))),
+  body: (prim list_fold (fun [] (acc : (List (List (List Int)))) (e : (List (List Int))) => (cons e acc)) (nil (List (List Int))) cache : (List (List (List Int)))),
+  executable: true
+}
+
+definition{
+  name: headsOne,
+  parameters: [q : (List Int), keys : (List (List (List Int))), values : (List (List (List Int))), left : Nat, group : Nat, headDim : Nat, scale : Int],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => (nil Int)
+    | Nat.succ h => (Kernel.Rope::joined (headsOne q keys values h group headDim scale) (Kernel.Attention::attend (Quant.Forward::take headDim (Quant.Forward::drop (prim multiply h headDim : Nat) q)) (nthC keys (prim quotient h group 0 : Nat)) (nthC values (prim quotient h group 0 : Nat)) scale))),
+  recursive_argument: left,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: afterAttention,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, x : (List Int), q : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: (List Int),
+  body: (Kernel.Attention::addVectors x (Quant.Forward::rowsAt w (prim multiply (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) : Nat) (headsOne q keys values (Quant.Forward::nth dims 1) (prim quotient (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 2) 0 : Nat) (Quant.Forward::nth dims 3) scale) (Quant.Forward::nth layer 4) (Quant.Forward::nth dims 0))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterMlp,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), eps : Int, x : (List Int)],
+  result: (List Int),
+  body: (Kernel.Attention::addVectors x (Quant.Forward::gated w layer dims (Quant.Forward::normed x (Quant.Forward::vectorAt w (Quant.Forward::nth layer 7) (Quant.Forward::nth dims 0)) eps))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: queryOf,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, h : (List Int)],
+  result: (List Int),
+  body: (Quant.Forward::prepHeads (Quant.Forward::rowsAt w (Quant.Forward::nth dims 0) h (Quant.Forward::nth layer 1) (prim multiply (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) : Nat)) (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) (Quant.Forward::vectorAt w (Quant.Forward::nth layer 5) (Quant.Forward::nth dims 3)) eps position (Number.Scaled::toInt (Quant.Forward::nth dims 3) 64) spread),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: keyOf,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, h : (List Int)],
+  result: (List Int),
+  body: (Quant.Forward::prepHeads (Quant.Forward::rowsAt w (Quant.Forward::nth dims 0) h (Quant.Forward::nth layer 2) (prim multiply (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) : Nat)) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) (Quant.Forward::vectorAt w (Quant.Forward::nth layer 6) (Quant.Forward::nth dims 3)) eps position (Number.Scaled::toInt (Quant.Forward::nth dims 3) 64) spread),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: valueOf,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), h : (List Int)],
+  result: (List Int),
+  body: (Quant.Forward::rowsAt w (Quant.Forward::nth dims 0) h (Quant.Forward::nth layer 3) (prim multiply (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) : Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: kept,
+  parameters: [hidden : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (hidden, (keys, values)),
+  executable: true
+}
+
+definition{
+  name: layerKept,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, eps : Int, x : (List Int), q : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (kept (afterMlp w layer dims eps (afterAttention w layer dims scale x q keys values)) keys values),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layerNormed,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), h : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (layerKept w layer dims scale eps x (queryOf w layer dims scale spread eps position h) (pushHeads (keyOf w layer dims scale spread eps position h) keys (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) (pushHeads (valueOf w layer dims h) values (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layerOne,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (layerNormed w layer dims scale spread eps position x (Quant.Forward::normed x (Quant.Forward::vectorAt w (Quant.Forward::nth layer 0) (Quant.Forward::nth dims 0)) eps) keys values),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: merged,
+  parameters: [state : ((List Int) * ((List (List (List Int))) * (List (List (List Int))))), r : ((List Int) * ((List (List (List Int))) * (List (List (List Int))))), heads : Nat],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: ((first r), ((dropC (heads + heads) (first (second state))), (revOnto (second (second r)) (revOnto (first (second r)) (second (second state)))))),
+  executable: true
+}
+
+definition{
+  name: stepState,
+  parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, state : ((List Int) * ((List (List (List Int))) * (List (List (List Int)))))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (merged state (layerOne w layer dims scale spread eps position (first state) (takeC (Quant.Forward::nth dims 2) (first (second state))) (takeC (Quant.Forward::nth dims 2) (dropC (Quant.Forward::nth dims 2) (first (second state))))) (Quant.Forward::nth dims 2)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: finished,
+  parameters: [state : ((List Int) * ((List (List (List Int))) * (List (List (List Int)))))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: ((first state), (reversed (second (second state)))),
+  executable: true
+}
+
+definition{
+  name: started,
+  parameters: [x : (List Int), cache : (List (List (List Int)))],
+  result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
+  body: (x, (cache, (nil (List (List Int))))),
+  executable: true
+}
+
+definition{
+  name: walked,
+  parameters: [w : Bytes, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, state : ((List Int) * ((List (List (List Int))) * (List (List (List Int)))))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: (match layers
+    | List.nil => (finished state)
+    | List.cons layer rest => (walked w rest dims scale spread eps position (stepState w layer dims scale spread eps position state))),
+  recursive_argument: layers,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layersStep,
+  parameters: [w : Bytes, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), cache : (List (List (List Int)))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: (walked w layers dims scale spread eps position (started x cache)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: paired,
+  parameters: [token : Nat, cache : (List (List (List Int)))],
+  result: (Nat * (List (List (List Int)))),
+  body: (token, cache),
+  executable: true
+}
+
+definition{
+  name: picked,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, dims : (List Nat), eps : Int, state : ((List Int) * (List (List (List Int))))],
+  result: (Nat * (List (List (List Int)))),
+  body: (paired (Quant.Forward::pickOf (Quant.Forward::rowsAt w (Quant.Forward::nth dims 0) (Quant.Forward::normed (first state) (Quant.Forward::vectorAt w finalNorm (Quant.Forward::nth dims 0)) eps) embed (Quant.Forward::nth dims 5))) (second state)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: hiddenStep,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, token : Nat, position : Int, cache : (List (List (List Int)))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: (layersStep w layers dims scale spread eps position (Kernel.BlockDot::rowValues w (embed + (prim multiply token (Kernel.BlockDot::rowBytes (Quant.Forward::nth dims 0)) : Nat)) (prim quotient (Quant.Forward::nth dims 0) 32 0 : Nat)) cache),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tokenStep,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, token : Nat, position : Int, cache : (List (List (List Int)))],
+  result: (Nat * (List (List (List Int)))),
+  body: (picked w embed finalNorm dims eps (hiddenStep w embed finalNorm layers dims scale spread eps token position cache)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: empty,
+  parameters: [unused : Nat],
+  result: ((List Int) * (List (List (List Int)))),
+  body: ((nil Int), (nil (List (List Int)))),
+  executable: true
+}
+
+definition{
+  name: fed,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), position : Int, state : ((List Int) * (List (List (List Int))))],
+  result: ((List Int) * (List (List (List Int)))),
+  body: (match tokens
+    | List.nil => state
+    | List.cons t rest => (fed w embed finalNorm layers dims scale spread eps rest (Number.Scaled::plus position (1 : Int)) (hiddenStep w embed finalNorm layers dims scale spread eps t position (second state)))),
+  recursive_argument: tokens,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: produce,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, left : Nat, state : (Nat * (List (List (List Int)))), position : Int],
+  result: (List Nat),
+  body: (match left
+    | Nat.zero => (nil Nat)
+    | Nat.succ c => (cons (first state) (match c
+      | Nat.zero => (nil Nat)
+      | Nat.succ e => (produce w embed finalNorm layers dims scale spread eps c (tokenStep w embed finalNorm layers dims scale spread eps (first state) position (second state)) (Number.Scaled::plus position (1 : Int)))))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: lengthOf,
+  parameters: [tokens : (List Nat)],
+  result: Int,
+  body: (match tokens
+    | List.nil => (0 : Int)
+    | List.cons t rest => (Number.Scaled::plus (1 : Int) (lengthOf rest))),
+  recursive_argument: tokens,
+  executable: true
+}
+
+definition{
+  name: generate,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (produce w embed finalNorm layers dims scale spread eps count (picked w embed finalNorm dims eps (fed w embed finalNorm layers dims scale spread eps tokens (0 : Int) (empty 0))) (lengthOf tokens)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

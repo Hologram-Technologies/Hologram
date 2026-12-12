@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:1a9154e49cd8ec0414ca4b44e61bc34ee15dcd0dcc2b842ad58c495858c69deb",
-    "semantic_id": "blake3:2f7c7e389e4f97478ba8a751c62dfe3c0609693dd89d06d972cfc4cdf1ba437f",
-    "source_id": "blake3:c618806db21699bebb7656fb1b3e444815f8ea3c7cf13fc55a916e98c402b6d6"
+    "lock_kappa": "blake3:dd40976981f3efcbd9bde210ce43b97fe3bc3cf6368f3c1305c7acb4b0b16bc1",
+    "semantic_id": "blake3:78fe4da7fc9d6f45208db569691cac839319a33f04b17e48aabef6c1747830cc",
+    "source_id": "blake3:098802de001c3755a38b3dba1e6da500a53833aafb57645e85a011babe14c518"
   },
   "roots": [
     {
@@ -258,6 +258,19 @@
         "version": "0.1.0"
       },
       "root": "R4Dot.Number.F8e4m3.fixedAt",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_generate_q8",
+        "version": "0.1.0"
+      },
+      "root": "R4Dot.Quant.Cached.generate",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
