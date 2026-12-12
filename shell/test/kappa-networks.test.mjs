@@ -124,7 +124,7 @@ test("a host of plain files: blocks are rebuilt from byte ranges and match the c
 });
 
 test("order by kind: a network with its own ids is asked after IPFS and before anything that bills", () => {
-  assert.deepEqual([...KIND_ORDER], ["held", "iroh", "mainline-dht", "ipfs-gateway", "ipfs-dht", "mapped", "kappa-registry", "s3"]);
+  assert.deepEqual([...KIND_ORDER], ["held", "iroh", "mainline-dht", "ipfs-gateway", "ipfs-routing", "mapped", "kappa-registry", "s3"]);
   const mk = (name, kind) => ({ name, kind, get: async () => null });
   assert.deepEqual(arrange([mk("s", "s3"), mk("m", "mapped"), mk("g", "ipfs-gateway"), mk("h", "held")]).map((s) => s.name), ["h", "g", "m", "s"]);
   labelOfCid("bafyr4ighifwjc7giouazkum5672lgxkscst5lthbhqfiuturoxhr4ywkzy");

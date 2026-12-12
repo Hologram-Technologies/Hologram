@@ -14,7 +14,7 @@
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
 
-export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "ipfs-dht", "mapped", "kappa-registry", "s3"]);
+export const KIND_ORDER = Object.freeze(["held", "iroh", "mainline-dht", "ipfs-gateway", "ipfs-routing", "mapped", "kappa-registry", "s3"]);
 const kindOf = (s) => s.kind ?? "other";
 
 /** Sources in asking order. `only` and `ignore` are lists of names or kinds; `order` puts the named ones first. */
@@ -72,21 +72,29 @@ export const gatewaySource = (name, base, fetcher = fetch) => ({
   },
 });
 
-/** The HTTPS base a provider record's multiaddr names for a trustless gateway, or null: /dns4|dns6|dns/<host>/tcp/<port>/https and /tls/http forms. */
+// A host a router names is never this machine or a private network: no IP literal, no single-label name, and none of
+// the names reserved for local use. A public name that resolves to a private address cannot be seen from a page; the
+// block is still checked against its κ, so such a host can only waste one request.
+const NOT_PUBLIC = /^(localhost|.*\.(localhost|local|internal|home\.arpa|lan))$|^[^.]+$|^[0-9.]+$/i;
+
+/** The HTTPS base a provider record's multiaddr names for a trustless gateway, or null: /dns4|dns6|dns/<host>/tcp/<port>/https and /tls/http forms, on a public name only. */
 export function httpsBaseOf(addr) {
   const m = /^\/dns[46]?\/([a-z0-9.-]+)\/tcp\/(\d+)\/(?:https|tls\/http)$/i.exec(String(addr));
-  if (!m) return null;
+  if (!m || NOT_PUBLIC.test(m[1])) return null;
   return m[2] === "443" ? `https://${m[1]}` : `https://${m[1]}:${m[2]}`;
 }
 
 /**
- * A source over the IPFS DHT, read through a Delegated Routing V1 HTTP router (GET <router>/routing/v1/providers/<cid>),
- * which a browser can reach where it cannot reach the DHT itself. Of the holders the router names, those that serve a
+ * A source over the IPFS DHT and its indexers, read through a Delegated Routing V1 HTTP router (GET
+ * <router>/routing/v1/providers/<cid>), which a browser can reach where it cannot reach the DHT itself. Every lookup tells
+ * the router which CID is being read, so this source is for public objects only: a caller reading a private vault leaves
+ * it out (a sealed block's bytes stay sealed, but which blocks a person reads would not). At most `limit` holders of one
+ * lookup are tried, each over HTTPS on a public name. Of the holders the router names, those that serve a
  * trustless gateway over HTTPS are asked for the block. A holder that answered once is asked first for the next block,
  * so one lookup serves a whole object; the router is asked again only when none of them holds it. Which holder answers
  * is never trusted: openSources checks every block against its κ.
  */
-export const routingSource = (name, router, fetcher = fetch, { limit = 8 } = {}) => {
+export const routingSource = (name, router, fetcher = fetch, { limit = 5 } = {}) => {
   const known = [];
   const ask = async (base, cid, signal) => {
     const r = await fetcher(`${base}/ipfs/${cid}?format=raw`, { headers: { accept: "application/vnd.ipld.raw" }, signal });
@@ -99,7 +107,7 @@ export const routingSource = (name, router, fetcher = fetch, { limit = 8 } = {})
     return null;
   };
   return {
-    name, kind: "ipfs-dht",
+    name, kind: "ipfs-routing",
     async get(cid, signal) {
       const hit = await first(known, cid, signal);
       if (hit) return hit.bytes;

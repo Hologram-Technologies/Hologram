@@ -63,6 +63,9 @@ test("the DHT source finds a holder through a router, asks it, and asks the rout
   assert.equal(httpsBaseOf("/dns4/holohub.io/tcp/443/https"), "https://holohub.io");
   assert.equal(httpsBaseOf("/dns/gw.example/tcp/8443/tls/http"), "https://gw.example:8443");
   assert.equal(httpsBaseOf("/ip4/1.2.3.4/udp/4001/quic-v1"), null);
+  for (const host of ["localhost", "x.localhost", "nas.local", "db.internal", "router.home.arpa", "printer", "10.0.0.1"]) {
+    assert.equal(httpsBaseOf(`/dns4/${host}/tcp/443/https`), null, `${host} is not a public name`);
+  }
   let lookups = 0;
   const fetcher = async (url) => {
     if (url.startsWith("https://router.test/routing/v1/providers/")) {
@@ -91,4 +94,18 @@ test("a DHT holder that lies is struck with its source; a router that names no h
   assert.deepEqual(s.struck(), ["dht"]);
   const none = async () => new Response(JSON.stringify({ Providers: [] }));
   assert.equal(await openSources([routingSource("dht", "https://router.test", none)], { hedge: 5 }).get(cids[0]), null);
+});
+
+test("a router cannot aim the device at more than five holders for one lookup", async () => {
+  const { routingSource } = await import("../kappa-sources.mjs");
+  const asked = new Set();
+  const many = async (url) => {
+    if (url.includes("/routing/v1/providers/")) {
+      return new Response(JSON.stringify({ Providers: Array.from({ length: 40 }, (_, i) => ({ Addrs: [`/dns4/h${i}.example/tcp/443/https`] })) }));
+    }
+    asked.add(new URL(url).hostname);
+    return new Response("no", { status: 404 });
+  };
+  assert.equal(await routingSource("dht", "https://router.test", many).get(cids[0]), null);
+  assert.equal(asked.size, 5);
 });
