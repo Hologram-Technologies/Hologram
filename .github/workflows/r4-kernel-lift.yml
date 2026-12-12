@@ -494,8 +494,15 @@ jobs:
           python3 "$b/patch.py" "$RUNNER_TEMP/forward/uor_choose_fast" "$b/exact.rs" 2>&1 | tail -3
           cd "$RUNNER_TEMP/forward/uor_choose_fast"
           QWEN_CHOICE="$RUNNER_TEMP/qwen/choice.txt" cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow|test result" | sed 's/^forward/patched forward/' | head -16
+          # The same patched crate with the product taken from hologram-compute's exact wide kernel (its PR 246).
+          cp -r "$RUNNER_TEMP/forward/uor_generate_fast" "$RUNNER_TEMP/forward/uor_generate_compute"
+          cd "$RUNNER_TEMP/forward/uor_generate_compute" && rm -rf target
+          sed -i 's/exact::product(/wide::product(/' src/lib.rs && cat "$b/compute.rs" >> src/lib.rs
+          rustup toolchain install 1.97.1 --profile minimal > /dev/null 2>&1
+          cargo +1.97.1 add hologram-compute --git https://github.com/Hologram-Technologies/hologram-compute --rev 56c1c2526ee9612bcd75e4d3f342dde370435c41 --no-default-features --features std,cpu 2>&1 | tail -2
+          QWEN_COUNT=24 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 24 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
           cd "$RUNNER_TEMP/forward/uor_generate_fast"
-          QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|forward|panicked|overflow" | sed 's/^forward/patched forward, 24 tokens/' | head -6
+          QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|forward|bridge time|panicked|overflow" | sed 's/^forward/patched forward, 24 tokens/' | head -6
           exit 0
 
   vtensor:
