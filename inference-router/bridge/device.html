@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Device engine test</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #1c1c1c; }
+  h1 { font-size: 18px; margin: 0 0 4px; } p.note { color: #555; margin: 0 0 16px; }
+  button, select { font: inherit; padding: 6px 12px; margin-right: 8px; }
+  #reply { min-height: 110px; border: 1px solid #ccc; border-radius: 6px; padding: 12px; margin: 14px 0; white-space: pre-wrap; }
+  .provider { color: #1c1c1c; } .device { color: #0b6b3a; }
+  table { border-collapse: collapse; width: 100%; } td { border-top: 1px solid #e4e4e4; padding: 5px 8px; } td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #legend span { margin-right: 16px; }
+</style>
+<h1>Device engine test</h1>
+<p class="note">The integer-only engine generated from the LexLean model, on real Qwen3-0.6B weights, on this machine. The "provider" here is this same engine's recorded reply played back at a set rate; no second machine is involved.</p>
+<p>Question: <b id="question"></b></p>
+<button id="record">1. Record a reply</button>
+<select id="rate"><option value="2">provider at 2 tokens a second</option><option value="5">provider at 5</option><option value="10">provider at 10</option><option value="30">provider at 30</option></select>
+<button id="play" disabled>2. Play: follow, then lead</button>
+<div id="reply"></div>
+<p id="legend"><span class="provider">black: from the provider</span><span class="device">green: from the device</span></p>
+<table id="facts"></table>
+<script>
+const $ = id => document.getElementById(id);
+const get = path => fetch(path).then(r => r.json());
+const RULES = "http://127.0.0.1:8787/__test/rule/";
+const median = v => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+let prompt, recorded = null;
+window.result = null;
+function show(rows) { $("facts").innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join(""); }
+function put(text, who) { const s = document.createElement("span"); s.className = who; s.textContent = text; $("reply").appendChild(s); }
+
+// Feed the prompt; the answer to the last feed is the device's first reply token.
+async function feedPrompt() {
+  await get("/reset");
+  const ms = []; let last;
+  for (const id of prompt.ids) { last = await get("/feed/" + id); if (last.error) throw new Error(last.error); ms.push(last.ms); }
+  return { last, ms };
+}
+
+async function record(limit = 48) {
+  $("reply").textContent = ""; $("record").disabled = $("play").disabled = true;
+  const t0 = performance.now();
+  const fed = await feedPrompt();
+  const first = performance.now() - t0;
+  const reply = [], ms = [];
+  let next = fed.last;
+  while (reply.length < limit && next.next !== prompt.end) {
+    reply.push({ id: next.next, text: next.text }); put(next.text, "device");
+    next = await get("/feed/" + next.next); if (next.error) throw new Error(next.error); ms.push(next.ms);
+  }
+  recorded = reply;
+  const out = { prompt_tokens: prompt.ids.length, prompt_ms: Math.round(first), first_prompt_token_ms: Math.round(fed.ms[0]), prompt_token_ms: Math.round(median(fed.ms.slice(1))),
+    reply_tokens: reply.length, ended: next.next === prompt.end, reply_token_ms: Math.round(median(ms)), slowest_reply_token_ms: Math.round(Math.max(...ms)),
+    tokens_a_second: +(1000 / median(ms)).toFixed(2), text: reply.map(r => r.text).join("") };
+  show([["Prompt tokens", out.prompt_tokens], ["Time to first word (whole prompt read)", out.prompt_ms + " ms"], ["First prompt token (weights decoded on first use)", out.first_prompt_token_ms + " ms"],
+    ["Each later prompt token, median", out.prompt_token_ms + " ms"], ["Reply tokens", out.reply_tokens + (out.ended ? " (the model ended the reply)" : " (stopped at the limit)")],
+    ["Each reply token, median", out.reply_token_ms + " ms"], ["Slowest reply token", out.slowest_reply_token_ms + " ms"], ["Tokens a second", out.tokens_a_second]]);
+  $("record").disabled = $("play").disabled = false;
+  return window.result = { record: out };
+}
+
+async function play(rate = +$("rate").value) {
+  if (!recorded) return;
+  $("reply").textContent = ""; $("record").disabled = $("play").disabled = true;
+  const t0 = performance.now();
+  // The provider: the recorded reply, one token every 1/rate seconds, shown as it arrives until the device leads.
+  let delivered = 0, shown = 0, lead = false, lastProvider = 0;
+  const timer = setInterval(() => {
+    if (delivered < recorded.length) delivered++;
+    while (!lead && shown < delivered) { put(recorded[shown].text, "provider"); shown++; lastProvider = performance.now(); }
+    if (delivered >= recorded.length) clearInterval(timer);
+  }, 1000 / rate);
+  const fed = await feedPrompt();
+  const ready = performance.now() - t0;
+  let predicted = fed.last.next, k = 0, agree = 0, differ = 0, asked = 0, askMs = 0, step = "follow", followMs = [], leadMs = [], pause = null, took = null;
+  while (true) {
+    const over = delivered >= recorded.length && k >= recorded.length;
+    const caught = k >= delivered;
+    const a0 = performance.now();
+    const rule = await get(RULES + "d1" + (differ ? 2 : agree ? 1 : 0) + (caught ? 1 : 0) + (over ? 1 : 0)); asked++; askMs += performance.now() - a0;
+    step = rule.answer;
+    if (!step) { step = "stopped: no rule answer"; break; }
+    if (step === "lead" || step === "ready" || step === "stay") break;
+    if (k < delivered) {
+      // Follow: compare the device's prediction with what the provider sent, then read the provider's token.
+      if (predicted === recorded[k].id) agree++; else differ++;
+      const r = await get("/feed/" + recorded[k].id); followMs.push(r.ms); predicted = r.next; k++;
+    } else await new Promise(r => setTimeout(r, 5));
+  }
+  if (step === "lead") {
+    // The device writes from token k on; the provider's stream is no longer shown.
+    lead = true; clearInterval(timer); took = k;
+    let next = { next: predicted, text: null };
+    for (let i = k; i < recorded.length && next.next !== prompt.end; i++) {
+      const text = next.text ?? recorded[i].text;
+      if (i >= shown) { put(text, "device"); if (pause === null) pause = performance.now() - lastProvider; }
+      if (next.next !== recorded[i].id) differ++;
+      next = await get("/feed/" + next.next); leadMs.push(next.ms);
+    }
+  }
+  clearInterval(timer);
+  const out = { rate, device_ready_ms: Math.round(ready), step, compared: agree + differ, agreed: agree, differed: differ, took_over_at_token: took, of_tokens: recorded.length,
+    handoff_pause_ms: pause === null ? null : Math.round(pause), follow_token_ms: Math.round(median(followMs)), lead_token_ms: Math.round(median(leadMs)), rule_questions: asked, rule_ms_each: +(askMs / Math.max(asked, 1)).toFixed(1) };
+  show([["Provider rate", rate + " tokens a second"], ["Device had read the prompt after", out.device_ready_ms + " ms"], ["Tokens compared while following", out.compared], ["Agreed", out.agreed], ["Differed", out.differed],
+    ["Rule's last answer", out.step], ["Device took over at token", took === null ? "never" : took + " of " + recorded.length], ["Pause at the handoff", pause === null ? "none" : out.handoff_pause_ms + " ms"],
+    ["Each token while following, median", out.follow_token_ms + " ms"], ["Each token while leading, median", out.lead_token_ms + " ms"], ["Rule questions asked", out.rule_questions + ", " + out.rule_ms_each + " ms each"]]);
+  $("record").disabled = $("play").disabled = false;
+  return window.result = { ...window.result, play: out };
+}
+window.record = record; window.play = play;
+$("record").onclick = () => record().catch(e => show([["Error", e.message]]));
+$("play").onclick = () => play().catch(e => show([["Error", e.message]]));
+get("/prompt").then(p => { prompt = p; $("question").textContent = p.text; });
+</script>
