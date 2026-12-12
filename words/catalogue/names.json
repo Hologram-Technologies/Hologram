@@ -1,0 +1,4 @@
+{
+ "_about": "Sentences in the catalogue that are names or code: shown as they are in every language and never marked as untranslated.",
+ "names": ["HoloHub", "IPFS", "Hugging Face", "Cloudflare R2", "Backblaze B2", "Google Cloud", "Wasabi", "DigitalOcean", "Hetzner", "MinIO", "Unsplash", "GitHub", "Ctrl K", "Civitai", "Zenodo", "Internet Archive", "BitTorrent", "Pirate Face", "ModelScope", "OpenCSG", "Kaggle", "NVIDIA NGC", "Docker Hub", "Ollama", "PyTorch Hub", "blake3:... or sha256:...", "# any agent with the hf CLI or huggingface_hub", "HF_ENDPOINT=http://{host} hf download {id}", "Browse: https://holohub.io", "Qwen 3.8 27B", "GLM 5.3"]
+}
