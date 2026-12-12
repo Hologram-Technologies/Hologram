@@ -16,7 +16,12 @@ export const CATALOGUES = {
   modelscope: {
     source: { name: "ModelScope", kind: "catalogue", address: "https://www.modelscope.cn/openapi/v1/models", hash: "sha256" },
     perPage: 50,
-    page: (n) => `https://www.modelscope.cn/openapi/v1/models?page_number=${n}&page_size=50`,
+    // The open API answers at most 3,000 models of one query (page number times page size; past it, 403
+    // "QuotaLimitExceed"), a limit ModelScope sets: the hub reads its two longest orders to that limit and lists what
+    // they hold, short of the total it states.
+    pages: 60,
+    slices: ["downloads", "last_modified"],
+    page: (n, next, sort) => `https://www.modelscope.cn/openapi/v1/models?page_number=${n}&page_size=50&sort=${sort}`,
     // { success, data: { models: [{ id, last_modified, ... }], total_count } }
     read(body) {
       if (body?.success !== true || !Array.isArray(body.data?.models)) return null;
@@ -111,6 +116,9 @@ export const CATALOGUES = {
     // One file per model in the hub's own repository, named <owner>_<repository>_<model>.md.
     perPage: Infinity,
     page: () => "https://api.github.com/repos/pytorch/hub/contents/",
+    // GitHub answers 60 requests an hour to a reader with no token, shared by every job on a hosted runner's address;
+    // the workflow's own token, when given, is a reader of its own.
+    headers: () => (process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
     read(body) {
       if (!Array.isArray(body)) return null;
       const claims = body.filter((f) => f.type === "file" && /^[a-z0-9][\w.-]*_[\w.-]+\.md$/.test(f.name ?? ""))

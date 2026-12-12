@@ -77,6 +77,21 @@ const followed = await readAll({ ...CATALOGUES.kaggle, slices: ["hotness"] }, { 
 assert.deepEqual(followed.claims.map((c) => c.model), ["a/one", "b/two"]);
 ok("a capped catalogue is read as overlapping slices whose union is one listing, a cursor is followed to its end, and a union short of a whole catalogue is refused");
 
+// ModelScope answers 403 past 3,000 models of one query: no page past its cap is quotaAsked for, and each order is read to it.
+const quotaAsked = [];
+const quota = async (url) => {
+  const u = new URL(url), n = Number(u.searchParams.get("page_number"));
+  quotaAsked.push(`${u.searchParams.get("sort")}:${n}`);
+  if (n > 60) return { ok: false, status: 403 };
+  return { ok: true, json: async () => ({ success: true, data: { total_count: 306708, models: [{ id: `${u.searchParams.get("sort")}/m${n}` }] } }) };
+};
+const capped = await readAll(CATALOGUES.modelscope, { fetchImpl: quota, pause: 0 });
+assert.equal(quotaAsked.length, 120);
+assert.ok(quotaAsked.every((a) => Number(a.split(":")[1]) <= 60), "no page past the quota is asked for");
+assert.equal(capped.claims.length, 120);
+assert.equal(capped.total, 306708);
+ok("ModelScope is read in two orders to the 3,000 models its open API answers, and no page past it is asked for");
+
 // The kernel decides.
 const holo = process.argv[2];
 if (holo) {
