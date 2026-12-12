@@ -76,3 +76,10 @@ test('a check that cannot run refuses', async () => {
   const g = createTermsGate({ pid, kappaOf, askTerms: async () => { throw new Error('no app'); }, storage: { get: () => null, set() {} }, listing: async () => ({}) });
   assert.equal(await g.allow('/none', 'x'), 'terms: the check could not run');
 });
+
+test('with the device\'s own Prism ID known, terms by any other are refused even first', async () => {
+  let kept = null;
+  const g = createTermsGate({ pid, kappaOf, askTerms, storage: { get: () => kept, set: v => { kept = v; } }, listing: async b => listings[b], own: person.prism });
+  assert.equal(await g.take(await terms(1, [0, 0, 0, 0, 0, 1, 1, 1], stranger)), "terms: not this person's Prism ID");
+  assert.equal(await g.take(await terms(1, [0, 0, 0, 0, 0, 1, 1, 1])), 'terms: kept');
+});

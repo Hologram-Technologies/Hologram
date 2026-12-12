@@ -25,3 +25,12 @@ test('a session closes after exactly half an hour idle', async () => {
   assert.equal(await ask(await app(), idleQuestion({ now: 1_801_799, used: 1_800_000 })), 'session: keep');
   assert.equal(await ask(await app(), idleQuestion({ now: 1_801_800, used: 1_800_000 })), 'session: close');
 });
+
+test('the device key signs only listed actions, for holohub, after the person\'s yes', async () => {
+  const { signQuestion } = await import('./question.mjs');
+  const a = q => ask(holo, signQuestion(q));
+  assert.equal(await a({ parent: true, action: 1, yes: false }), 'sign: ask the person');
+  assert.equal(await a({ parent: true, action: 1, yes: true }), 'sign: do');
+  assert.equal(await a({ parent: false, action: 1, yes: true }), 'sign: not a holohub page');
+  assert.equal(await a({ parent: true, action: 0, yes: true }), 'sign: not an action this key signs');
+});

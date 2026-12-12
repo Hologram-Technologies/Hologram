@@ -90,6 +90,14 @@ The three honesty levels (R2):
 | `MET-02` | `build` | Nothing is priced past the seller's largest size | `Accounts.Meter.nothing_is_priced_past_the_largest_size`, refuses with `meter: past the largest size` |
 | `MET-03` | `build` | An empty request is never priced | `Accounts.Meter.an_empty_request_is_never_priced`, refuses with `meter: nothing to price` |
 
+## sign
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
+| `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
+| `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

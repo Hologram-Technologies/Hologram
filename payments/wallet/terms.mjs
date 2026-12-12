@@ -15,8 +15,9 @@ const PRACTICES = ['keep', 'log', 'train', 'share', 'track', 'copy'];
  * @param askTerms  async line => the terms app's answer text
  * @param storage   { get(), set(value) }: where the person's verified terms are kept
  * @param listing   async base => the seller's listing ({ name, label, terms })
+ * @param own       the device's own Prism ID: when given, only terms signed by it are taken
  */
-export function createTermsGate({ pid, kappaOf, askTerms, storage, listing }) {
+export function createTermsGate({ pid, kappaOf, askTerms, storage, listing, own }) {
   const textKappa = t => kappaOf(new TextEncoder().encode(String(t)));
   const tagOf = k => (/^blake3:[0-9a-f]{64}$/.test(k) ? parseInt(k.slice(7, 19), 16) : 0);
   const fieldsOf = r => Object.fromEntries(String(r).split('\n').filter(Boolean).map(l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; }));
@@ -31,7 +32,8 @@ export function createTermsGate({ pid, kappaOf, askTerms, storage, listing }) {
   // version never replaces a newer one, so the page can withhold news but never undo it.
   let personTerms = storage.get();
   async function takeTerms({ prism, log, terms, withdrawn }) {
-    if (personTerms && prism !== personTerms.prism) return 'terms: not this person\'s Prism ID';
+    // With the device's own Prism ID known, only terms it signed count; without it, the first Prism ID seen is kept.
+    if (own ? prism !== own : (personTerms && prism !== personTerms.prism)) return 'terms: not this person\'s Prism ID';
     if (!(await verified(prism, log, terms?.envelope, 'terms.set')) || terms.envelope.body.payload.record !== terms.record || terms.kappa !== textKappa(terms.record)) return 'terms: signature does not check';
     const f = fieldsOf(terms.record), version = Number(f.version);
     if (!Number.isSafeInteger(version) || version < 1) return 'terms: no version';

@@ -8,7 +8,7 @@ import * as pid from '/shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '/shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
-import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
+import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
 import { createTermsGate, TERMS_KAPPA } from '/payments/wallet/terms.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
@@ -332,7 +332,7 @@ async function closeSessions(which = () => true) {
 // --- Your terms (MyTerms, hologram.terms/1): before any money moves, the person's own terms must allow this seller.
 const termsGate = createTermsGate({ pid, kappaOf, askTerms: async line => new TextDecoder().decode(await (await termsHolo()).dispatch(new TextEncoder().encode(line))),
   storage: { get: () => JSON.parse(localStorage.getItem('terms') ?? 'null'), set: v => localStorage.setItem('terms', JSON.stringify(v)) },
-  listing: base => fetch(`${base}/info`).then(r => (r.ok ? r.json() : {})).catch(() => ({})) });
+  listing: base => fetch(`${base}/info`).then(r => (r.ok ? r.json() : {})).catch(() => ({})), own: session.prism });
 let termsApp = null;
 function termsHolo() { return (termsApp ??= load(`/terms/${TERMS_KAPPA.slice(7)}.holo`).catch(e => { termsApp = null; throw e; })); }
 const takeTerms = body => termsGate.take(body);
@@ -413,6 +413,35 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
   return done({ ...a, opened: true, asked: opened.asked });
 }
 
+// --- The device's one Prism ID (hologram.id/1): this origin holds the key, and signs for holohub's pages only listed
+// actions, each after the person's yes on this frame's own sheet. Accounts.Sign decides; this lays out the question.
+const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4 };
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function describe(action, payload) {
+  const lines = String(payload?.record ?? '').split('\n').filter(l => /^(train|keep|log|share|track|copy|published|unstated|version) /.test(l));
+  if (action === 'terms.set') return `Save your terms?<div class="muted">${lines.map(escapeHtml).join(' · ')}</div>`;
+  if (action === 'terms.withdraw') return 'Withdraw your terms? Nothing will act for you until you save new ones.';
+  if (action === 'terms.match') return `Record that a provider's published policy matches your terms?<div class="muted">${escapeHtml(String(payload?.record ?? '').split('\n').slice(-2).join(' '))}</div>`;
+  if (action === 'q.grant.person') return `Let Q act for you?<div class="muted">Level ${escapeHtml(payload?.level)} · up to ${escapeHtml((Number(payload?.limit) / 100).toFixed(2))} USD a day</div>`;
+  return escapeHtml(action);
+}
+let lastTerms = JSON.parse(localStorage.getItem('signedTerms') ?? 'null');
+const ownBody = (terms, withdrawn = null) => ({ prism: session.prism, log: [...session.log.values()], terms, withdrawn });
+async function signFor(origin, action, payload) {
+  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action] ?? 0, yes }));
+  let answer = await q(false);
+  if (answer === 'sign: ask the person') {
+    if (!(await confirmWith(describe(action, payload)))) return { refused: 'sign: the person said no' };
+    answer = await q(true);
+  }
+  if (answer !== 'sign: do') return { refused: answer };
+  const envelope = await pid.signAction(session, action, payload, { now: Date.now(), audience: 'holohub.io' });
+  // Terms this key signs are kept here, where the wallet's check reads them: no page can withhold or replace them.
+  if (action === 'terms.set') { lastTerms = { record: payload.record, kappa: payload.kappa, envelope }; localStorage.setItem('signedTerms', JSON.stringify(lastTerms)); await takeTerms(ownBody(lastTerms)); }
+  if (action === 'terms.withdraw' && lastTerms) await takeTerms(ownBody(lastTerms, { record: payload.record, envelope }));
+  return { envelope };
+}
+
 addEventListener('message', async e => {
   if (e.origin !== parentOrigin || e.source !== parent) return;
   const m = e.data ?? {};
@@ -423,6 +452,13 @@ addEventListener('message', async e => {
   else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
   // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
   else if (m.type === 'hologram.terms/1') tell({ type: 'hologram.terms/1', id: m.id, answer: await takeTerms(m) });
+  else if (m.type === 'hologram.id/1') {
+    const out = m.op === 'state' ? { prism: session.prism, log: ownBody(null).log, unlocked: false }
+      : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
+      : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
+      : { refused: 'id: unknown op' };
+    tell({ type: 'hologram.id/1', id: m.id, op: m.op, ...out });
+  }
   else if (m.type === 'hologram.close/1') tell({ type: 'hologram.close/1', id: m.id, closed: await closeSessions() });
   else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
   else if (m.type === 'hologram.open/1') {

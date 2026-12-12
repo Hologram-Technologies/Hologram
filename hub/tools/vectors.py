@@ -129,6 +129,9 @@ def walletq(hasCap=0, mustAsk=0, price=10_000, cap=0, balance=1_000_000, cost=10
 def meter(units, rate, price, most):
     return b"m" + u64(units) + u64(rate) + u64(price) + u64(most)
 
+def signq(parent, action, yes):
+    return b"g" + bytes([parent, action, yes])
+
 def idle(now, used):
     return b"i" + u64(now) + u64(used)
 
@@ -188,6 +191,12 @@ def expected_card(b):
         u, r, p, m = w(1), w(9), w(17), w(25)
         if 0 < u <= m and p == u * r: return "meter: priced"
         return "meter: nothing to price" if u == 0 else ("meter: past the largest size" if m < u else "meter: not the rate")
+    if len(b) == 4 and b[0:1] == b"g":
+        parent, action, yes = b[1], b[2], b[3]
+        listed = 0 < action <= 4
+        if parent == 1 and listed and yes == 1: return "sign: do"
+        if parent == 1 and listed: return "sign: ask the person"
+        return "sign: not an action this key signs" if parent == 1 else "sign: not a holohub page"
     if len(b) == 17 and b[0:1] == b"i":
         return "session: close" if w(9) + 1800 <= w(1) else "session: keep"
     if len(b) == 10 and b[0:1] == b"z":
@@ -238,6 +247,12 @@ cases += [
     ("refuses one byte past the largest size", meter(1_000_001, 2, 2_000_002, 1_000_000)),
     ("prices one byte", meter(1, 2, 2, 1_000_000)),
     ("refuses an empty request", meter(0, 2, 0, 1_000_000)),
+    ("signs terms.set with the person's yes", signq(1, 1, 1)),
+    ("asks the person before signing terms.set", signq(1, 1, 0)),
+    ("signs q.grant.person with the person's yes", signq(1, 4, 1)),
+    ("refuses to sign for a page that is not holohub", signq(0, 1, 1)),
+    ("refuses an unlisted action", signq(1, 5, 1)),
+    ("refuses action zero", signq(1, 0, 1)),
     ("a call that failed is billed nothing", billing(0, 10_000)),
     ("a call that completed is billed its price", billing(1, 10_000)),
     ("refuses an unsigned voucher", voucher(signed=0)),

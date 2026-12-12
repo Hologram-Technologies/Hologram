@@ -1,0 +1,84 @@
+\begin{lexlean}{Accounts.Sign}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: signDo, parameters: [], result: Nat, body: 1}
+
+definition{name: signAsk, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: signListed,
+  parameters: [action : Nat],
+  result: Bool,
+  body: ((0 <? action) && (action <=? 4))
+}
+
+definition{
+  name: signFits,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  result: Bool,
+  body: ((parent =? 1) && ((signListed action) && (yes =? 1)))
+}
+
+definition{
+  name: signWhy,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  result: Nat,
+  body: (if (parent =? 1) then 1 else 0)
+}
+
+definition{
+  name: signAnswer,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  result: Nat,
+  body: (if (signFits parent action yes) then (signDo) else (if ((parent =? 1) && (signListed action)) then (signAsk) else (3 + (signWhy parent action yes))))
+}
+
+definition{
+  name: breaks_nothing_is_signed_without_the_persons_yes,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  result: Bool,
+  body: (((signAnswer parent action yes) =? (signDo)) && (not (yes =? 1)))
+}
+
+theorem{
+  name: nothing_is_signed_without_the_persons_yes,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  statement: ((breaks_nothing_is_signed_without_the_persons_yes parent action yes) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_is_signed_without_the_persons_yes, signAnswer, signAsk, signDo, signFits, signListed]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_nothing_is_signed_for_a_page_that_is_not_holohub,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  result: Bool,
+  body: (((signAnswer parent action yes) =? (signDo)) && (not (parent =? 1)))
+}
+
+theorem{
+  name: nothing_is_signed_for_a_page_that_is_not_holohub,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  statement: ((breaks_nothing_is_signed_for_a_page_that_is_not_holohub parent action yes) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_is_signed_for_a_page_that_is_not_holohub, signAnswer, signAsk, signDo, signFits, signListed]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_action_not_listed_is_never_signed,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  result: Bool,
+  body: (((signAnswer parent action yes) =? (signDo)) && (not (signListed action)))
+}
+
+theorem{
+  name: an_action_not_listed_is_never_signed,
+  parameters: [parent : Nat, action : Nat, yes : Nat],
+  statement: ((breaks_an_action_not_listed_is_never_signed parent action yes) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_action_not_listed_is_never_signed, signAnswer, signAsk, signDo, signFits, signListed]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
