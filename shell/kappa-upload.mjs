@@ -16,6 +16,7 @@
 // ID's signAction, one approval of exactly this action); `submit({ head, envelope })` is the host's. The envelope is
 // Prism ID's own JSON and stays beside the blocks, not inside one: the version's address does not depend on who signed.
 import { putObject, writeBucket } from "./kappa-bucket.mjs";
+import * as decide from "./kappa-decide.mjs";
 import { place } from "./kappa-providers.mjs";
 
 export const HEAD_ACTION = "hologram/bucket-head/1";
@@ -77,8 +78,12 @@ export async function admit({ head, envelope }, { verify, prior = null, measure 
   return { admitted: true, reason: "ok" };
 }
 
-/** Whether a head may be signed after a placement: at least `need` stores hold every block (kappa-rules maySign). */
-export const holders = (rows) => rows.filter((r) => r.failed.length === 0 && r.placed > 0).map((r) => r.name);
+/** The stores that hold every block after a placement, as the storage rules app judges each row (Rules.holds). */
+export async function holders(rows) {
+  const out = [];
+  for (const r of rows) if (await decide.holds({ takesWrites: r.writes ?? true, failed: r.failed.length, placed: r.placed, total: r.total ?? r.placed + r.failed.length })) out.push(r.name);
+  return out;
+}
 
 /**
  * files: Map of key -> Uint8Array | { bytes, type }. targets: sources with put. after: { version, seq } of the head
@@ -98,15 +103,16 @@ export async function upload({ bucket, files, after = null, targets, need = 1, s
   for (const [c, b] of made.blocks) all.set(c, b);
   const head = headOf({ bucket, version: made.version, prev: after?.version ?? null, seq: after ? after.seq + 1 : 0, count: entries.size, size, log });
   const rows = await place(all, targets, { parallel, terms, request: made.version, receipts });
-  const held = holders(rows);
-  if (held.length < need) {
-    // Why the stores did not hold it, in the order a caller can act on: pay, then the person's terms, then anything else.
-    const payments = rows.filter((r) => r.payment).map((r) => ({ name: r.name, ...r.payment }));
-    if (payments.length) refuse("providers.payment", `${payments.map((p) => p.name).join(", ")} asks to be paid before holding the blocks; nothing was signed`, { offer: payments[0].offer, request: made.version, bytes: [...all.values()].reduce((n, b) => n + b.length, 0), payments, rows });
-    const unmet = rows.filter((r) => r.terms).map((r) => ({ name: r.name, reason: r.terms }));
-    if (unmet.length && held.length + unmet.length >= need) refuse("providers.terms", `${unmet.map((u) => u.name).join(", ")} has not agreed to the person's terms (${unmet[0].reason}); nothing was sent to it and nothing was signed`, { reason: unmet[0].reason, unmet, rows });
+  const held = await holders(rows);
+  // Whether to sign, or why not, is the storage rules app's answer (Rules.refusal); this only lays out the facts.
+  const payments = rows.filter((r) => r.payment).map((r) => ({ name: r.name, ...r.payment }));
+  const unmet = rows.filter((r) => r.terms).map((r) => ({ name: r.name, reason: r.terms }));
+  const answer = await decide.refusal({ held: held.length, need, asking: payments.length, unmet: unmet.length });
+  if (answer !== "sign") {
+    if (answer === "refuse: payment") refuse("providers.payment", `${payments.map((p) => p.name).join(", ")} asks to be paid before holding the blocks; nothing was signed`, { offer: payments[0].offer, request: made.version, bytes: [...all.values()].reduce((n, b) => n + b.length, 0), payments, rows });
+    if (answer === "refuse: terms") refuse("providers.terms", `${unmet.map((u) => u.name).join(", ")} has not agreed to the person's terms (${unmet[0].reason}); nothing was sent to it and nothing was signed`, { reason: unmet[0].reason, unmet, rows });
+    refuse("upload.unheld", `${held.length} of the ${need} stores needed hold every block; nothing was signed`, { rows });
   }
-  if (held.length < need) refuse("upload.unheld", `${held.length} of the ${need} stores needed hold every block; nothing was signed`, { rows });
   const envelope = await sign(HEAD_ACTION, head);
   const admitted = await submit({ head, envelope });
   if (!admitted) refuse("upload.refused", "the host did not admit the head; the blocks are placed but the bucket is unchanged", { rows, head, envelope });
