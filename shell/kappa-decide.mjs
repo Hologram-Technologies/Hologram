@@ -38,3 +38,14 @@ export const link = (facts) => ask(join(Uint8Array.of(0x61), Uint8Array.from(LIN
 export const chosen = ({ live, ends }) => ask(join(Uint8Array.of(0x63), u64(live), u64(ends)));
 /** Whether a head at seqB is later than one at seqA (Rules.laterWins). */
 export const later = async (seqA, seqB) => (await ask(join(Uint8Array.of(0x6c), u64(seqA), u64(seqB)))) === "later";
+
+const bits = (...b) => Uint8Array.from(b.map((x) => (x === true ? 1 : 0)));
+/** Whether a pointer is taken (Rules.pointerFails): "ok" or the code of the first fact that fails, in the model's order. */
+export const pointer = ({ keyOk, sigOk, sizeOk, formKnown, signed }) => ask(join(Uint8Array.of(0x70), bits(keyOk, sigOk, sizeOk, formKnown, signed)));
+/** Whether a checked pointer replaces the one kept (Rules.pointerKept): "keep", "pointer.untrusted", "already kept" or "older than the one kept". */
+export const kept = ({ trusted, haveKept, keptSeq, seq }) => ask(join(Uint8Array.of(0x6b), bits(trusted, haveKept), u64(keptSeq), u64(seq)));
+/** The step one channel promotion meets (ChannelStep.stepOf): moved, already, older, conflict, untrusted, missing or signature. */
+export const step = ({ held, signed, trusted, hasNow, nowSeq, topSeq, same, descends }) =>
+  ask(join(Uint8Array.of(0x73), bits(held, signed, trusted, hasNow, same, descends), u64(nowSeq), u64(topSeq)));
+/** Enough valid signatures for a signer set (ChannelStep.quorum). */
+export const quorum = async (valid, need) => (await ask(join(Uint8Array.of(0x71), u64(valid), u64(need)))) === "enough";

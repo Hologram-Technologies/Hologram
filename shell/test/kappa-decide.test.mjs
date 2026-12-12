@@ -42,3 +42,20 @@ test("which link refuses, and which head counts, are the app's answers", async (
   assert.equal(await chosen({ live: 2, ends: 2 }), "fork");
   assert.equal(await later(1, 2), true); assert.equal(await later(2, 2), false);
 });
+
+test("whether a pointer is taken or kept, and a channel step and quorum, are the app's answers", async () => {
+  const d = await import("../kappa-decide.mjs");
+  const good = { keyOk: true, sigOk: true, sizeOk: true, formKnown: true, signed: true };
+  assert.equal(await d.pointer(good), "ok");
+  assert.equal(await d.pointer({ ...good, signed: false }), "pointer.signature");
+  assert.equal(await d.pointer({}), "pointer.key");
+  assert.equal(await d.kept({ trusted: false, haveKept: true, keptSeq: 0, seq: 9 }), "pointer.untrusted");
+  assert.equal(await d.kept({ trusted: true, haveKept: true, keptSeq: 3, seq: 4 }), "keep");
+  assert.equal(await d.kept({ trusted: true, haveKept: true, keptSeq: 4, seq: 4 }), "already kept");
+  assert.equal(await d.kept({ trusted: true, haveKept: true, keptSeq: 5, seq: 4 }), "older than the one kept");
+  const flags = { held: true, signed: true, trusted: true, hasNow: true, nowSeq: 1, topSeq: 2, same: false, descends: true };
+  assert.equal(await d.step(flags), "moved");
+  assert.equal(await d.step({ ...flags, descends: false }), "conflict");
+  assert.equal(await d.step({ ...flags, signed: false }), "signature");
+  assert.equal(await d.quorum(2, 2), true); assert.equal(await d.quorum(1, 2), false); assert.equal(await d.quorum(5, 0), false);
+});
