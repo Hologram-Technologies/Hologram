@@ -13,6 +13,9 @@
 const ERRNO = { ENOENT: -2, EEXIST: -17, ENOTDIR: -20, EISDIR: -21, EINVAL: -22, ENOTEMPTY: -39, ELOOP: -40, EPERM: -1, EXDEV: -18 };
 const MESSAGE = { ENOENT: "no such file or directory", EEXIST: "file already exists", ENOTDIR: "not a directory", EISDIR: "illegal operation on a directory", EINVAL: "invalid argument", ENOTEMPTY: "directory not empty", ELOOP: "too many symbolic links encountered", EPERM: "operation not permitted", EXDEV: "cross-device link not permitted" };
 /** As Linux: at most this many symbolic links followed while resolving one path. */
+// Taken when this module loads, before any process has put its own in the global's place.
+const PLATFORM_MICROTASK = globalThis.queueMicrotask.bind(globalThis);
+
 export const SYMLOOP_MAX = 40;
 
 export function fsError(code, syscall, path, dest) {
@@ -41,6 +44,10 @@ export function createVfs({ now = () => Date.now() } = {}) {
   const node = (type, mode) => { const t = now(); return { ino: (inodes += 1), type, mode, nlink: type === "dir" ? 2 : 1, atime: t, mtime: t, ctime: t, birthtime: t, ...(type === "dir" ? { children: new Map() } : type === "file" ? { data: new Uint8Array(0) } : { target: "" }) }; };
   let root = node("dir", 0o755);
   const watchers = new Set();
+  // The platform's own microtask queue, taken when the tree is made. A Node process puts its own queueMicrotask in the
+  // global's place, and that one runs nothing once the process has ended: a change written just before process.exit()
+  // was then never announced, so it never left the process's copy of the tree (tsc ends that way after every build).
+  const announce = PLATFORM_MICROTASK;
 
   // Resolve a path to { parent, name, node }: every component but the last always followed; the last only when
   // `follow`. `node` is null when the last component does not exist (its parent does).
@@ -80,7 +87,7 @@ export function createVfs({ now = () => Date.now() } = {}) {
         const rest = path.slice(base === "/" ? 1 : base.length + 1);
         if (watcher.recursive || !rest.includes("/")) relative = rest;
       }
-      if (relative !== null) queueMicrotask(() => { if (!watcher.closed) watcher.listener(event, relative); });
+      if (relative !== null) announce(() => { if (!watcher.closed) watcher.listener(event, relative); });
     }
   }
   const touch = (n) => { const t = now(); n.mtime = t; n.ctime = t; };

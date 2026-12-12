@@ -50,6 +50,21 @@ function theirs(files, argv, env = {}) {
 }
 
 const CORPUS = {
+  "buffer: Blob, File, atob and btoa are the module's too": { "main.js": `
+const { Blob, File, atob, btoa, Buffer: B } = require("buffer");
+console.log(typeof Blob, typeof File, btoa("hi"), atob("aGk="), new Blob(["ab"]).size, B === Buffer, new File(["x"], "n.txt").name);
+` },
+  "child_process.spawnSync: a command that cannot be started is an ENOENT in the result, not a throw": { "main.js": `
+const r = require("child_process").spawnSync("no-such-command-anywhere", ["x"]);
+console.log(r.status, r.error && r.error.code, typeof r.pid);
+` },
+  "repl is a module a program may name": { "main.js": `
+const repl = require("repl");
+console.log(typeof repl.start, typeof repl.REPLServer, Array.isArray(repl.builtinModules), require("module").builtinModules.includes("repl"));
+` },
+  "a SyntaxError in a required file names the file": { "main.js": `
+try { require("./bad.js"); } catch (error) { console.log(error.name, String(error.stack).includes("bad.js")); }
+`, "bad.js": `const a = ;` },
   "console and util.format": { "main.js": `
 const util = require("util");
 console.log("plain", 1, true, null, undefined);
@@ -860,6 +875,32 @@ test("@holospace/api: a server in a process announces its port (port, server-rea
   } finally { c.teardown(); }
 });
 
+test("a static site is served from the project's own files: its page, its assets, a folder's index, and nothing outside it", async () => {
+  const { WebContainer } = await import("../api.mjs");
+  const { rootOf, staticServerCode, STATIC_PORT } = await import("../static-server.mjs");
+  assert.equal(rootOf(["README.md", "index.html", "js/app.js"]), "");
+  assert.equal(rootOf(["README.md", "docs/index.html", "public/index.html"]), "docs");
+  assert.equal(rootOf(["README.md", "src/index.html"]), null);
+  assert.throws(() => staticServerCode("../up"), { code: "static.root" });
+  assert.throws(() => staticServerCode("", 0), { code: "static.port" });
+  const c = await WebContainer.boot({ kernels, warm: false });
+  try {
+    await c.mount({ "secret.txt": { file: { contents: "above the served folder" } }, docs: { directory: { "index.html": { file: { contents: "<!doctype html><title>t</title><script src=js/app.js></script>" } }, js: { directory: { "app.js": { file: { contents: "console.log(1)" } } } }, sub: { directory: { "index.html": { file: { contents: "sub" } } } } } } });
+    const ready = new Promise((resolve) => c.on("server-ready", (port) => resolve(port)));
+    const server = await c.spawn("node", ["-e", staticServerCode("docs")]);
+    assert.equal(await ready, STATIC_PORT);
+    const page = await c.holospace.fetch(STATIC_PORT, "/");
+    assert.equal(page.status, 200); assert.equal(page.headers.get("content-type"), "text/html; charset=utf-8"); assert.match(await page.text(), /^<!doctype html>/);
+    const script = await c.holospace.fetch(STATIC_PORT, "/js/app.js?v=2");
+    assert.equal(script.headers.get("content-type"), "text/javascript; charset=utf-8"); assert.equal(await script.text(), "console.log(1)");
+    assert.equal(await (await c.holospace.fetch(STATIC_PORT, "/sub/")).text(), "sub");
+    assert.equal((await c.holospace.fetch(STATIC_PORT, "/missing.png")).status, 404);
+    for (const out of ["/../secret.txt", "/%2e%2e/secret.txt", "/sub/../../secret.txt"]) { const got = await c.holospace.fetch(STATIC_PORT, out); assert.notEqual(got.status, 200, out); assert.doesNotMatch(await got.text(), /above the served folder/, out); }
+    assert.equal((await c.holospace.fetch(STATIC_PORT, "/", { method: "POST", body: "x" })).status, 405);
+    server.kill();
+  } finally { c.teardown(); }
+});
+
 test("the Node version is configurable: what a process reports, never what it does", async () => {
   const run = async (version) => {
     const vfs = createVfs(); vfs.fs.mkdir("/w", { recursive: true });
@@ -960,4 +1001,45 @@ test("stream: a Transform given its own final still ends its readable side, as N
   const code = `const { PassThrough } = require("stream"); const order = []; const p = new PassThrough({ final(cb) { order.push("final"); cb(); } }); p.on("data", (d) => order.push("data:" + d)); p.on("end", () => console.log(order.join(" "))); p.write("a"); p.end("b");`;
   const { out } = await ours({ "main.js": code }, ["main.js"]);
   assert.equal(out, "data:a data:b final\n");
+});
+
+test("node's own options before the script: --env-file fills the environment, a missing file ends with 9, others are passed over", async () => {
+  const files = { ".env": "A=1\nB=\"two words\"\n# a comment\nGREETING=from-file\n", "main.js": `console.log(process.env.A, process.env.B, process.env.GREETING, process.argv.slice(2).join());` };
+  for (const argv of [["--env-file=.env", "main.js", "x"], ["--env-file", ".env", "main.js"], ["--no-warnings", "--env-file-if-exists=none.env", "main.js"], ["--env-file=none.env", "main.js"]]) {
+    const mine = await ours(files, argv, { GREETING: "hi" });
+    const node = theirs(files, argv, { GREETING: "hi" });
+    assert.deepEqual([mine.out, mine.code], [node.out, node.code], argv.join(" "));
+  }
+});
+
+test("what a program writes just before process.exit() reaches the live tree", async () => {
+  const { code, vfs } = await ours({ "main.js": `const fs = require("fs");\nfs.mkdirSync("out");\nfs.writeFileSync("out/a.txt", "kept");\nprocess.exit(0);` }, ["main.js"]);
+  assert.equal(code, 0);
+  assert.equal(vfs.fs.readFile("/w/out/a.txt", "utf8"), "kept");
+});
+
+test("child_process: a sent message's callback comes before the child's exit, however soon the child ends", async () => {
+  const { childProcessModule } = await import("../node/child_process.mjs");
+  const { EventEmitter } = await import("node:events");
+  const stream = await import("node:stream");
+  // A child that ends in the same turn it is disconnected, before any timer of the parent can run: the order a busy
+  // machine gave once in a while (pages run 48400115077, test 1128), made certain here.
+  let ends;
+  const made = childProcessModule({ EventEmitter, stream, cwd: () => "/", env: {}, keepAlive: () => () => {}, parent: () => ({ stdout: { write() {} }, stderr: { write() {} } }),
+    spawnChild: (what, on) => { ends = () => on.exit(0); return { send() {}, disconnect() { ends(); }, input() {}, end() {}, kill() {} }; } });
+  const kid = made.fork("kid.js"), seen = [];
+  kid.on("exit", (code) => seen.push("exit " + code));
+  kid.send({ step: 1 }, (error) => seen.push("sent " + error));
+  kid.send({ step: 2 }, (error) => seen.push("sent again " + error));
+  kid.disconnect();
+  assert.deepEqual(seen, ["sent null", "sent again null", "exit 0"]);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(seen, ["sent null", "sent again null", "exit 0"], "each callback is called once");
+  // With a child that lives on, the callback still comes in a later turn, after a disconnect asked for in the same one.
+  const slow = childProcessModule({ EventEmitter, stream, cwd: () => "/", env: {}, keepAlive: () => () => {}, parent: () => ({}), spawnChild: () => ({ send() {}, disconnect() {}, input() {}, end() {}, kill() {} }) });
+  const other = slow.fork("kid.js"), later = [];
+  other.on("disconnect", () => later.push("disconnect")); other.send({ step: 1 }, (error) => later.push("sent " + error)); other.disconnect();
+  assert.deepEqual(later, []);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(later, ["disconnect", "sent null"]);
 });

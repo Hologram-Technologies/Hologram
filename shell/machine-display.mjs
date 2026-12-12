@@ -43,6 +43,37 @@ const CODE_OF_KEY = {
   Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Escape", Shift: "ShiftLeft", Control: "ControlLeft", Alt: "AltLeft",
 };
 
+const SHIFTED = new Set([..."_+{}:\"~|<>?!@#$%^&*()"]);
+const codeOfKey = (key) => CODE_OF_KEY[key] ?? (/^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : /^[A-Z][A-Za-z0-9]+$/.test(key) ? key : "");
+/**
+ * Keys from a keyboard that is not the canvas's (a phone's on-screen keyboard relayed from an input): items of
+ * { key, code, text, down }. An item with `text` is typed whole, each character a press and release, with Shift held
+ * where a US keyboard needs it; any other is one key going down or up, by its `code` or else its `key`. Gives
+ * { events, skipped }: the machine's key events, and the characters a US keyboard cannot type (left out, never guessed).
+ */
+export function keyEventsOf(items = []) {
+  const events = [];
+  let skipped = "";
+  const press = (code, shift) => {
+    if (shift) events.push({ kind: "key", code: KEYCODES.ShiftLeft, down: true });
+    events.push({ kind: "key", code, down: true }, { kind: "key", code, down: false });
+    if (shift) events.push({ kind: "key", code: KEYCODES.ShiftLeft, down: false });
+  };
+  for (const item of items) {
+    if (typeof item?.text === "string" && item.text) {
+      for (const ch of item.text) {
+        const code = KEYCODES[codeOfKey(ch === "\n" ? "Enter" : ch === "\t" ? "Tab" : ch)];
+        if (code === undefined) { skipped += ch; continue; }
+        press(code, SHIFTED.has(ch) || /^[A-Z]$/.test(ch));
+      }
+      continue;
+    }
+    const code = KEYCODES[item?.code] ?? KEYCODES[codeOfKey(item?.key ?? "")];
+    if (code !== undefined && typeof item.down === "boolean") events.push({ kind: "key", code, down: item.down });
+  }
+  return { events, skipped };
+}
+
 // One triangle that covers the canvas. The canvas has the device's own pixels for the box it is shown in (its CSS size
 // times devicePixelRatio, the guest's shape kept), so nothing is stretched after this: each pixel is the guest's screen
 // scaled "sharp bilinear", by the largest whole factor as whole pixels and only the rest blended between neighbours,
@@ -89,7 +120,8 @@ function toRgba(words) {
 
 /** Drawing with WebGPU, or null where it cannot. `lost()` is called if the device is lost or fails after this. */
 async function gpuDrawer(canvas, lost) {
-  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+  // A device with two graphics processors gives its weaker one unless asked; the browser may still decide otherwise.
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
   const device = await adapter?.requestDevice().catch(() => null);
   if (!device) return null;
   try {
@@ -221,7 +253,9 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   let backend = null;
   // The next frame asked for is the whole screen: the first, and the first after the way of drawing changed.
   let whole = true;
-  const stats = { frames: 0, bytes: 0, requests: 0 };
+  const stats = { frames: 0, bytes: 0, requests: 0, failures: 0, error: "" };
+  // A frame that could not be had or drawn is dropped, and counted with its reason, for a page with no console.
+  const lost = (error) => { stats.failures++; stats.error = String(error?.message ?? error).slice(0, 200); return null; };
   const flat = () => {
     drawer?.destroy();
     drawer = flatDrawer(canvas);
@@ -251,6 +285,10 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   // Once a display refresh, a frame is asked for, unless one asked for has not come yet; it is drawn as it comes.
   let tick = 0;
   let waiting = false;
+  // The machine's screen as its frames give it: what the canvas shows, whatever size the drawer gives the canvas
+  // itself (the WebGPU one sizes it from its box). Told to each `onScreen` when it changes.
+  let screen = null;
+  const screenWatchers = new Set();
   const ask = () => {
     tick = 0;
     if (stopped) return;
@@ -259,13 +297,18 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
       stats.requests++;
       const full = whole;
       whole = false;
-      display.frame(full ? { full } : undefined).catch(() => null).then((frame) => {
+      display.frame(full ? { full } : undefined).catch(lost).then((frame) => {
         waiting = false;
         if (!frame || stopped) return;
+        if (!screen || screen.width !== frame.width || screen.height !== frame.height) {
+          screen = Object.freeze({ width: frame.width, height: frame.height });
+          for (const fn of screenWatchers) { try { fn(screen); } catch { /* a watcher's own */ } }
+        }
         if (!drawer.sizesCanvas && (canvas.width !== frame.width || canvas.height !== frame.height)) [canvas.width, canvas.height] = [frame.width, frame.height];
         try {
           drawer.draw(frame);
-        } catch {
+        } catch (error) {
+          lost(error);
           // What this frame changed is drawn by the whole screen the 2D canvas asks for first.
           if (backend === "webgpu") flat();
           return;
@@ -288,8 +331,14 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     get frames() { return stats.frames; },
     get bytes() { return stats.bytes; },
     get requests() { return stats.requests; },
+    get failures() { return stats.failures; },
+    get error() { return stats.error; },
     get bytesPerFrame() { return stats.frames ? Math.round(stats.bytes / stats.frames) : 0; },
     get canvas() { return canvas; },
+    /** The machine's screen, { width, height }, from the last frame; null before the first. */
+    get screen() { return screen; },
+    /** `fn(screen)` each time the screen's size changes; gives back the call that stops it. */
+    onScreen(fn) { screenWatchers.add(fn); return () => screenWatchers.delete(fn); },
     stop() {
       stopped = true;
       cancelAnimationFrame(tick);

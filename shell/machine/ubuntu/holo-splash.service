@@ -9,6 +9,9 @@
 # leaves the last frame up until KWin draws.
 # plymouthd writes what it did to /run/plymouth-debug.log (memory, gone at power-off): whether it found the screen and
 # showed the theme is then one file to read, for a person or an agent, with no rebuild.
+# Asked for a file alone, plymouthd also writes every line to /dev/tty1 as it goes ("redirecting debug output to
+# /dev/tty1"), which is the machine's screen: a person saw a page of its log before the mark (measured on Windows,
+# 2026-12-09). It is told a stream as well, and the stream is /dev/null, so the screen shows the mark and nothing else.
 [Unit]
 Description=Hologram: the boot splash on the machine's screen
 DefaultDependencies=no
@@ -22,7 +25,7 @@ RemainAfterExit=yes
 KillMode=mixed
 SendSIGKILL=no
 ExecStartPre=-/usr/sbin/modprobe virtio-gpu
-ExecStart=/usr/sbin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session --kernel-command-line="quiet splash plymouth.ignore-serial-consoles plymouth.debug=file:/run/plymouth-debug.log"
+ExecStart=/usr/sbin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session --kernel-command-line="quiet splash plymouth.ignore-serial-consoles plymouth.debug=file:/run/plymouth-debug.log plymouth.debug=stream:/dev/null"
 ExecStartPost=-/usr/bin/plymouth show-splash
 
 [Install]

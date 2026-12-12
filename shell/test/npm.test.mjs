@@ -179,3 +179,18 @@ test("the page's package cache: a second container's install takes every tarball
     assert.deepEqual([(await off.holospace.install()).fetched], [1], "cache: false keeps none and uses none");
   } finally { off.teardown(); }
 });
+
+test("npm run with npm's own options before the script's name: -s, --silent, --if-present", async () => {
+  const c = await WebContainer.boot({ kernels, warm: false, install: await registry() });
+  try {
+    await c.mount({ "package.json": { file: { contents: JSON.stringify({ name: "app", version: "1.0.0", scripts: { hello: "echo hello" } }) } } });
+    for (const options of [["-s"], ["--silent"], ["--if-present"]]) {
+      const ran = await run(c, "npm", ["run", ...options, "hello"]);
+      assert.equal(ran.code, 0, `${options}: ${ran.out}`);
+      assert.match(ran.out, /hello\n/, String(options));
+    }
+    const absent = await run(c, "npm", ["run", "--if-present", "nothing-by-this-name"]);
+    assert.deepEqual([absent.code, absent.out], [0, ""], "a missing script is no failure when --if-present is given");
+    assert.notEqual((await run(c, "npm", ["run", "nothing-by-this-name"])).code, 0, "and is one without it");
+  } finally { c.teardown(); }
+});

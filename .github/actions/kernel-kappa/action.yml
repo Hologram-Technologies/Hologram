@@ -1,0 +1,62 @@
+# A kernel's verified build in the Actions cache, under its κ (tools/derive.mjs --kappa): its app/.prism, where the
+# holo, the site's copy of it and the record of the build that proved it (kernel-pass.json) are, and its session.json.
+# pages.yml keeps it from main only, once every gate passed; any branch fetches it. When no build of this κ is kept, the
+# nearest earlier one is fetched instead, for prism-code's own build cache, which decides by content address what is
+# built already. Only a build whose record names this κ and whose holo is the bytes of its label is reused
+# (tools/derive.mjs --reused), and only where the workflow asks.
+name: kernel kappa
+description: Fetch or keep a kernel's verified build under its κ.
+inputs:
+  kernel:
+    description: The kernel's name in tools/derive.mjs KERNELS.
+    required: true
+  kappa:
+    description: Its κ, the hex tools/derive.mjs --kappa gives.
+    required: true
+  keep:
+    description: true to keep the build (main only) instead of fetching it.
+    required: false
+    default: "false"
+  reuse:
+    description: true to say whether the fetched build is one of this κ, to skip building it.
+    required: false
+    default: "false"
+outputs:
+  hit:
+    description: true when a build of exactly this κ was fetched.
+    value: ${{ steps.fetch.outputs.cache-hit }}
+  reused:
+    description: true when the fetched build is a verified build of this κ (asked with reuse).
+    value: ${{ steps.reused.outputs.reused }}
+runs:
+  using: composite
+  steps:
+    - id: at
+      shell: bash
+      env:
+        KERNEL: ${{ inputs.kernel }}
+        KAPPA: ${{ inputs.kappa }}
+      run: |
+        set -euo pipefail
+        [[ "$KAPPA" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::$KERNEL: '$KAPPA' is no κ"; exit 1; }
+        dir=$(node --input-type=module -e 'const { pathToFileURL } = await import("node:url"); const { KERNELS } = await import(pathToFileURL("tools/derive.mjs").href); const k = KERNELS.find((k) => k.name === process.argv[1]); if (!k) throw new Error(`${process.argv[1]} is no kernel`); process.stdout.write(k.dir === "." ? "" : `${k.dir}/`)' "$KERNEL")
+        { echo "paths<<EOF"; echo "${dir}app/.prism"; echo "${dir}app/session.json"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+    - id: fetch
+      if: inputs.keep != 'true'
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ steps.at.outputs.paths }}
+        key: kernel-kappa-${{ inputs.kernel }}-${{ inputs.kappa }}
+        restore-keys: kernel-kappa-${{ inputs.kernel }}-
+    - id: reused
+      if: inputs.keep != 'true' && inputs.reuse == 'true'
+      shell: bash
+      env:
+        KERNEL: ${{ inputs.kernel }}
+        KAPPA: ${{ inputs.kappa }}
+      run: node tools/derive.mjs --reused "$KERNEL" "$KAPPA" >> "$GITHUB_OUTPUT"
+    - if: inputs.keep == 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ steps.at.outputs.paths }}
+        key: kernel-kappa-${{ inputs.kernel }}-${{ inputs.kappa }}

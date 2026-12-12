@@ -1,0 +1,11 @@
+[application]
+name = "holospace-skill-kernel"
+version = "0.1.0"
+description = "The Holospace skill kernel: whether a skill record is admitted, given the tool table and fixed phrases; opened when a record is checked."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

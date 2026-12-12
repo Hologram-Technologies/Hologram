@@ -1,0 +1,31 @@
+{
+ "kind": "minus",
+ "note": "z is a token hole that find does not hold, so nothing can bind it",
+ "skill": {
+  "module": "RefusedMinusRepairSkill",
+  "when": "LexLean's diagnostics hold the words llp2001, operator, operand",
+  "words": [
+   "llp2001",
+   "operator",
+   "operand"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"body: (({{?a}}) - {{?b}}),\",\"replace\":\"body: (prim subtract ({{?a}}) {{?z}} : Nat),\",\"holes\":{\"a\":\"token\",\"b\":\"token\",\"z\":\"token\"}}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llp2001 operator operand here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "refuse": "skill.holes",
+ "when": "written"
+}

@@ -1,0 +1,42 @@
+/* The boot animation page (boot-splash.html): one screen, nothing to scroll. The preview, the groups, the tiles. */
+:root { color-scheme: dark; --ink: #f5f5f7; --dim: #8e8e93; --line: rgba(255, 255, 255, 0.1); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+#boot-picker { height: 100dvh; box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 1.25fr) auto minmax(0, 1fr); gap: 14px; padding: 16px 20px 18px; }
+#boot-top { position: relative; min-height: 0; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+#boot-stage { display: block; width: 100%; height: 100%; transition: opacity 0.18s ease; }
+.loading #boot-stage { opacity: 0.35; }
+#boot-caption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 18px 20px; background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0)); }
+#boot-title { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+#boot-facts { margin: 2px 0 0; color: var(--dim); font-size: 12.5px; }
+.boot-row { display: flex; gap: 8px; flex: none; }
+#boot-picker button { font: inherit; color: inherit; cursor: pointer; }
+#boot-use, #boot-default { padding: 9px 18px; border-radius: 999px; border: 1px solid transparent; font-weight: 550; transition: background 0.15s ease, opacity 0.15s ease; }
+#boot-picker #boot-use { background: var(--ink); color: #000; }
+#boot-picker #boot-use:disabled { background: rgba(255, 255, 255, 0.14); color: var(--ink); cursor: default; }
+#boot-picker #boot-default { background: none; border-color: var(--line); color: var(--dim); }
+#boot-default[hidden] { display: none; }
+#boot-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+#boot-tabs { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.boot-tab { padding: 7px 13px; border: 0; border-radius: 999px; background: none; color: var(--dim); white-space: nowrap; transition: background 0.15s ease, color 0.15s ease; }
+.boot-tab:hover { color: var(--ink); }
+.boot-tab[aria-selected="true"] { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
+#boot-find { flex: none; width: 180px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; outline: none; }
+#boot-find:focus { border-color: rgba(255, 255, 255, 0.4); }
+#boot-grid { min-height: 0; display: grid; gap: 8px; justify-content: center; align-content: center; overflow: hidden; }
+.boot-card { padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #000; overflow: hidden; transition: border-color 0.15s ease, transform 0.15s ease; }
+.boot-card[hidden] { display: none; }
+.boot-card canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s ease; }
+.boot-card.seen canvas { opacity: 1; }
+.boot-card:hover, .boot-card:focus-visible { border-color: rgba(255, 255, 255, 0.45); transform: scale(1.03); outline: none; }
+.boot-card.showing { border-color: var(--ink); }
+.boot-card.chosen { box-shadow: 0 0 0 2px var(--ink); }
+.boot-tab:focus-visible, #boot-use:focus-visible, #boot-default:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+@media (max-width: 720px) {
+  #boot-picker { padding: 10px 12px 12px; gap: 10px; }
+  #boot-bar { flex-direction: column; align-items: stretch; }
+  #boot-tabs { overflow-x: auto; scrollbar-width: none; }
+  #boot-find { width: auto; }
+  #boot-caption { padding: 12px 14px; }
+  #boot-title { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

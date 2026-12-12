@@ -14,6 +14,8 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 export const API = "https://api.github.com";
 export const RAW = "https://raw.githubusercontent.com";
+/** Where a repository is read from when GitHub's API refuses for its hourly limit: jsDelivr's listing of its paths. */
+export const MIRROR = Object.freeze({ data: "https://data.jsdelivr.com/v1/packages/gh" });
 /** At most this many files, and this many bytes, in one import. */
 export const LIMITS = Object.freeze({ files: 20000, bytes: 512 * 1024 * 1024 });
 
@@ -55,7 +57,7 @@ export async function gitBlobId(bytes) {
  * caches files by their git ids. Gives { owner, repo, ref, commit, files: [[path, bytes, mode]], links: [[path,
  * target]], skipped: [{ path, reason }], fetched, fromStore, bytes, ms }; paths are relative to `path`.
  */
-export async function readRepository(source, { ref, path, token = null, store = null, fetch: f = globalThis.fetch.bind(globalThis), api = API, raw = RAW, concurrency = 16, limits = LIMITS, keep = null } = {}) {
+export async function readRepository(source, { ref, path, token = null, store = null, fetch: f = globalThis.fetch.bind(globalThis), api = API, raw = RAW, concurrency = 16, limits = LIMITS, keep = null, mirror = MIRROR } = {}) {
   const started = Date.now();
   const named = parseSource(source);
   const where = { ...named, ref: ref ?? named.ref, path: String(path ?? named.path).replace(/^\/+|\/+$/g, "") };
@@ -70,10 +72,17 @@ export async function readRepository(source, { ref, path, token = null, store = 
   };
   const repoUrl = `${api}/repos/${where.owner}/${where.repo}`;
   // The ref, then the one commit it names now: every file is read at that commit, so the import is one snapshot.
-  const branch = where.ref ?? (await get(repoUrl)).default_branch;
-  const commit = String(await get(`${repoUrl}/commits/${encodeURIComponent(branch)}`, "text", { accept: "application/vnd.github.sha" })).trim();
+  let branch, commit, tree;
+  try {
+  branch = where.ref ?? (await get(repoUrl)).default_branch;
+  commit = String(await get(`${repoUrl}/commits/${encodeURIComponent(branch)}`, "text", { accept: "application/vnd.github.sha" })).trim();
   if (!/^[0-9a-f]{40}$/.test(commit)) refuse("github.http", `GitHub named no commit for ${branch}`);
-  const tree = await get(`${repoUrl}/git/trees/${commit}?recursive=1`);
+  tree = await get(`${repoUrl}/git/trees/${commit}?recursive=1`);
+  } catch (error) {
+    // GitHub's hourly limit for this address is used up and no token was given: the same repository from jsDelivr.
+    if (error?.code !== "github.limited" || token || !mirror) throw error;
+    return readMirror(where, { f, raw, store, concurrency, limits, keep, started, mirror });
+  }
   if (tree.truncated) refuse("github.large", `${where.owner}/${where.repo} has more entries than GitHub lists in one tree; import a folder of it (path)`);
   const prefix = where.path ? `${where.path}/` : "";
   const files = [], links = [], skipped = [];
@@ -113,6 +122,57 @@ export async function readRepository(source, { ref, path, token = null, store = 
   files.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   links.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   return { owner: where.owner, repo: where.repo, ref: branch, path: where.path, commit, files, links, skipped, fetched, fromStore, bytes: total, ms: Date.now() - started };
+}
+
+/**
+ * The same read from jsDelivr (MIRROR), used only when GitHub's API answered that its limit is used up. jsDelivr lists a
+ * repository's files at a ref with the SHA-256 of each, and names no commit and no git ids. Only the list of paths is
+ * taken from it: each file's bytes come from GitHub itself (raw.githubusercontent.com, at the same ref), since
+ * jsDelivr's listing of a branch was measured to lag the branch. So the bytes are GitHub's, read over TLS and held to
+ * no id; a file whose bytes do hash to the SHA-256 listed is kept in the store under it, one that changed since is
+ * used and not kept, and one listed but gone is skipped. The result says `via: "jsdelivr"` with the ref in
+ * place of a commit. File modes and links are not told: every file is a plain file.
+ */
+async function readMirror(where, { f, raw, store, concurrency, limits, keep, started, mirror }) {
+  const ref = where.ref ?? "HEAD", name = `${where.owner}/${where.repo}`;
+  const listed = await f(`${mirror.data}/${name}@${encodeURIComponent(ref)}?structure=flat`, { cache: "no-cache" });
+  if (listed.status === 404) refuse("github.notfound", `${name}@${ref}: GitHub's limit is used up and jsDelivr answered 404 (no such repository or ref, or it is private)`);
+  if (!listed.ok) refuse("github.limited", `GitHub's hourly limit for this address is used up, and jsDelivr answered ${listed.status} for ${name}; give a token, or wait`);
+  const prefix = where.path ? `${where.path}/` : "";
+  const queue = [];
+  let total = 0;
+  for (const entry of (await listed.json()).files ?? []) {
+    const full = String(entry.name).replace(/^\/+/, "");
+    if (prefix && !full.startsWith(prefix)) continue;
+    const at = full.slice(prefix.length);
+    if (at.split("/").some((p) => p === "" || p === "." || p === "..")) refuse("github.tree", `${full} is not a path`);
+    if (keep && !keep(at, entry.size ?? 0)) continue;
+    total += entry.size ?? 0;
+    queue.push({ at, full, hash: String(entry.hash), size: entry.size ?? 0 });
+  }
+  if (queue.length === 0) refuse("github.notfound", `${where.path || name} holds no file at ${ref} on jsDelivr`);
+  if (queue.length > limits.files) refuse("github.large", `${queue.length} files is more than ${limits.files} in one import`);
+  if (total > limits.bytes) refuse("github.large", `${total} bytes is more than ${limits.bytes} in one import`);
+  const sha256 = async (bytes) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))));
+  const files = [], skipped = [];
+  let fetched = 0, fromStore = 0, next = 0;
+  const one = async (file) => {
+    let bytes = null;
+    if (store) { try { const label = await store.getTag("jsdelivr/sha256", file.hash); if (label) bytes = await store.getBlob(label); } catch { bytes = null; } }
+    if (bytes && (await sha256(bytes)) === file.hash) fromStore += 1;
+    else {
+      const response = await f(`${raw}/${name}/${encodeURIComponent(ref)}/${file.full.split("/").map(encodeURIComponent).join("/")}`);
+      if (response.status === 404) { skipped.push({ path: file.at, reason: "listed by jsDelivr, not in the repository now" }); return; }
+      if (!response.ok) refuse("github.http", `GitHub answered ${response.status} for ${file.full}`);
+      bytes = new Uint8Array(await response.arrayBuffer());
+      fetched += 1;
+      if (store && (await sha256(bytes)) === file.hash) { try { const { label } = await store.putBlob(bytes); await store.setTag("jsdelivr/sha256", file.hash, label); } catch { /* the cache is best kept */ } }
+    }
+    files.push([file.at, bytes, 0o644]);
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, queue.length)) }, async () => { while (next < queue.length) await one(queue[next++]); }));
+  files.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return { owner: where.owner, repo: where.repo, ref, path: where.path, commit: ref, via: "jsdelivr", files, links: [], skipped, fetched, fromStore, bytes: total, ms: Date.now() - started };
 }
 
 /** The files and links read as a FileSystemTree, as @holospace/api's mount takes it. */

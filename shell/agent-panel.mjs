@@ -310,7 +310,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   const bridgePort = el("input", { id: "agent-bridge-port", type: "number", min: "1024", max: "65535", value: String(BRIDGE_PORT) });
   const bridgeStatus = el("p", { id: "agent-bridge-status", role: "status" });
   const bridgePair = el("div", { id: "agent-bridge-pair", hidden: true });
-  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => bridge.close() } });
+  const bridgeOff = el("button", { id: "agent-bridge-disconnect", type: "button", text: "Disconnect", hidden: true, on: { click: () => { const fp = bridge.state().bridge; if (fp && bridge.forget?.(fp)) return; bridge.close(); } } });
   let bridgeAnswer = null;
   const answerBridge = (value) => { const settle = bridgeAnswer; bridgeAnswer = null; bridgePair.hidden = true; bridgePair.replaceChildren(); settle?.(value); };
   const askBridge = (fp) => new Promise((resolve) => {

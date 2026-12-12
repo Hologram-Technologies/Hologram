@@ -291,7 +291,8 @@ function bufferModule() {
   }
   for (const name of ["UIntBE", "UIntLE"]) { Buffer.prototype[`read${name.replace("UInt", "Uint")}`] = Buffer.prototype[`read${name}`]; Buffer.prototype[`write${name.replace("UInt", "Uint")}`] = Buffer.prototype[`write${name}`]; }
   Object.defineProperty(Buffer.prototype, "parent", { get() { return this.buffer; } });
-  return { Buffer, kMaxLength: 2 ** 32, constants: { MAX_LENGTH: 2 ** 32, MAX_STRING_LENGTH: 2 ** 29 - 24 }, isUtf8: (b) => { try { new TextDecoder("utf-8", { fatal: true }).decode(b); return true; } catch { return false; } } };
+  // Node's buffer module also gives Blob and File (the platform's own), atob and btoa, and SlowBuffer: undici reads Blob and File from here.
+  return { Buffer, SlowBuffer: Buffer, Blob: globalThis.Blob, File: globalThis.File, atob: globalThis.atob?.bind(globalThis), btoa: globalThis.btoa?.bind(globalThis), INSPECT_MAX_BYTES: 50, kStringMaxLength: 2 ** 29 - 24, kMaxLength: 2 ** 32, constants: { MAX_LENGTH: 2 ** 32, MAX_STRING_LENGTH: 2 ** 29 - 24 }, isUtf8: (b) => { try { new TextDecoder("utf-8", { fatal: true }).decode(b); return true; } catch { return false; } } };
 }
 
 // ---- util ----
@@ -771,7 +772,7 @@ function asyncHooksModule() {
 }
 
 /** The core modules this runtime provides, by name (without `node:`). */
-export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "constants", "crypto", "diagnostics_channel", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "stream", "stream/promises", "stream/web", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
+export const PROVIDED = Object.freeze(["assert", "assert/strict", "async_hooks", "buffer", "child_process", "console", "constants", "crypto", "diagnostics_channel", "dns", "dns/promises", "events", "fs", "fs/promises", "http", "http2", "https", "inspector", "module", "net", "os", "path", "path/posix", "perf_hooks", "process", "querystring", "readline", "readline/promises", "repl", "stream", "stream/promises", "stream/web", "string_decoder", "timers", "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm", "worker_threads", "zlib"]);
 
 /** Makes the provided core modules for one process: name -> exports, built when first required. */
 export function coreModules(context) {
@@ -831,6 +832,8 @@ export function coreModules(context) {
       case "assert": case "assert/strict": value = assertModule(get("util")); break;
       case "os": value = osModule(); break;
       case "tty": value = ttyModule(); break;
+      // repl: the module loads (a program may only name it); starting an interactive loop is refused at the call.
+      case "repl": { const refuse = () => { throw Object.assign(new Error("repl.start is not provided here"), { code: "ERR_NOT_PROVIDED" }); }; value = { start: refuse, REPLServer: class REPLServer { constructor() { refuse(); } }, REPL_MODE_SLOPPY: Symbol("repl-sloppy"), REPL_MODE_STRICT: Symbol("repl-strict"), builtinModules: [...PROVIDED], _builtinLibs: [...PROVIDED] }; break; }
       case "url": value = urlModule(); break;
       case "string_decoder": value = stringDecoderModule(get("buffer")); break;
       case "crypto": value = cryptoModule(get("buffer")); break;

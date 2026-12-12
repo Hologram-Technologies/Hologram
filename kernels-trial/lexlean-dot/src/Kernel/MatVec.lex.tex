@@ -1,0 +1,39 @@
+\begin{lexlean}{Kernel.MatVec}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Bf16}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: rowDotBf16,
+  parameters: [w : Bytes, start : Nat, q : Nat, x : (List Int)],
+  result: Int,
+  body: (second (prim list_fold (fun [q, w] (state : (Nat * Int)) (xj : Int) => (((first state) + 1), (Number.Scaled::plus (second state) (prim multiply (Number.Bf16::fixedAt w (first state) q) xj : Int)))) (start, (0 : Int)) x : (Nat * Int))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowsBf16,
+  parameters: [w : Bytes, cols : Nat, q : Nat, x : (List Int), row : Nat, left : Nat],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => (nil Int)
+    | Nat.succ r => (cons (rowDotBf16 w (prim multiply row cols : Nat) q x) (rowsBf16 w cols q x (row + 1) r))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: matVecBf16,
+  parameters: [w : Bytes, rows : Nat, cols : Nat, q : Nat, x : (List Int)],
+  result: (List Int),
+  body: (rowsBf16 w cols q x 0 rows),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

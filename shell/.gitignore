@@ -33,3 +33,7 @@ machine/release-kept/
 
 # Hologram's own model, published by content (self.mjs): derived from git at each build.
 /self/
+agent-page.bundle.mjs
+agent-panel.bundle.mjs
+agent-tab.bundle.mjs
+secret-worker.bundle.mjs

@@ -17,13 +17,17 @@
 const EV_KEY = 1, EV_REL = 2, EV_ABS = 3;
 const KEYBOARD = 0;
 const REL_WHEEL = 8;
+import { isScene, sceneReader } from "./linux-scene.mjs";
+
 const HEADER = 52;
 
 /** A look as the bytes it is. The app hands an ArrayBuffer; where its channel to the page has fallen back to passing
  * text (a page whose policy does not admit the app's own address), the same bytes come as a list of numbers, which is
  * read too, slower. Anything else is refused by name. */
 export function bytesOf(given) {
-  if (given instanceof ArrayBuffer) return given;
+  // By its tag as well as by instanceof: a buffer made in another realm (the window's top page handing a page it frames
+  // the machine's answers) is no instance of this page's ArrayBuffer, and its tag is the same in every realm.
+  if (given instanceof ArrayBuffer || Object.prototype.toString.call(given) === "[object ArrayBuffer]") return given;
   if (ArrayBuffer.isView(given)) return given.buffer.slice(given.byteOffset, given.byteOffset + given.byteLength);
   if (Array.isArray(given)) return Uint8Array.from(given).buffer;
   throw new Error("the screen came in a form this page cannot read");
@@ -84,6 +88,11 @@ export function eventsOf(tuples, at = { x: 0, y: 0 }) {
   return out;
 }
 
+/** A mark in the page's performance record (read it with performance.getEntriesByType("mark")). Never throws. */
+export function timed(name, detail) {
+  try { return globalThis.performance?.mark?.(name, { detail }) ?? null; } catch { return null; }
+}
+
 // A look that cannot be read (not bytes, or short) is told to `onFail`, once, and left: the page that draws this
 // display asks for frames and drops what fails, so without it a screen that cannot be read is only a black box.
 export function nativeDisplay(machine, id, { onFail = null } = {}) {
@@ -97,14 +106,44 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // comes with a size first is only what changed, so it is left and the watch begun anew (`renew`).
   let blank = false, renew = false, pushed = false;
   let failed = false;
-  const take = (buffer) => {
-    let look;
-    try { look = readLook(buffer); } catch (error) {
+  let seen = false;
+  // What this display has been given, for a page with no console to read: looks taken, how many of them were pushed,
+  // how many were asked for because a watch sent nothing, and the last thing that went wrong, in words.
+  const counts = { looks: 0, pushed: 0, askedLate: 0, error: "" };
+  // A screen pushed as a scene of names (linux-scene.mjs), where the app can (`machine.scenes === 1`): every tile is
+  // held to its BLAKE3 name and the screen to its root before anything of the frame is drawn. A frame that fails is
+  // refused whole, said in counts.error, and the watch is begun anew, so the whole screen comes again. A plain look
+  // (the late-watch fallback asks one) is read as before; the two are never put into one frame, since a refusal or
+  // a new watch empties what waits.
+  // A refusal that repeats must end: after `GIVE_UP` refused frames in a row, with none accepted between, the cause
+  // is lasting (an app and a page that disagree), and this display stops asking for scenes. The person then sees the
+  // machine by plain looks, and counts says it is unchecked and why (`scenesGivenUp`, `scene.error`).
+  // A refused frame adds nothing to the kept screen. (Pixels from plain looks, the late fallback's or after giving
+  // up, were never checked.)
+  // Not covered, here or before scenes: a plain look asked late and still in flight when a watch's first push lands
+  // can arrive second and draw older pixels over newer; the next changed tile repairs it.
+  const GIVE_UP = 3;
+  let scenes = machine.scenes === 1, refusedInRow = 0;
+  const scene = scenes ? sceneReader() : null;
+  const take = (given) => {
+    let look, buffer = given;
+    if (scenes) try { buffer = bytesOf(given); } catch { /* readLook says it below */ }
+    if (scenes && isScene(buffer)) {
+      try { look = scene.take(buffer); refusedInRow = 0; } catch (error) {
+        counts.error = scene.counts.error;
+        if (++refusedInRow >= GIVE_UP) { scenes = false; counts.scenesGivenUp = `after ${refusedInRow} refused frames in a row`; }
+        [renew, seen, tiles, top, bottom, last, waiting] = [true, false, new Map(), Infinity, -1, null, 0];
+        return;
+      }
+    } else try { look = readLook(buffer); } catch (error) {
+      counts.error = String(error?.message ?? error).slice(0, 200);
       if (!failed) { failed = true; onFail?.(error); }
       return;
     }
+    counts.looks++;
+    if (pushed) counts.pushed++;
     if (!look.width) { blank = true; return; }
-    if (blank && pushed) { renew = true; return; }
+    if (blank && pushed) { renew = true; seen = false; return; } // a watch begun anew marks its own first pixels
     blank = false;
     if (look.width !== width || look.height !== height) {
       [width, height] = [look.width, look.height];
@@ -114,6 +153,8 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
     }
     const band = patch(screen, width, look);
     if (!band) return;
+    // On a wake this is the screen as it slept, arriving: the look's cost, not the desktop redrawn or usable.
+    if (!seen) { seen = true; timed("holo:linux:first-pixels", { id }); }
     // Kept in the order they came. A look's pieces are runs of tiles of any width, so one may lie over part of
     // another: only a piece of the very same place and size takes an earlier one's place (and moves to the end), and
     // drawn in this order the later always lands on top. A page that is not drawing (a hidden tab) still takes looks:
@@ -151,10 +192,21 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // watch's beginning would end the new one, and the page would wait on a watch that sends nothing. A look of a watch
   // that is no longer this display's (`turn`) is left.
   let unwatch = null, given = false, stopped = false, turn = 0;
+  // A watch's first look is the whole screen and comes at once. One that has sent nothing after `LATE` ms is not
+  // feeding this display (the app keeps one watch a machine, and a later one elsewhere ends this one without a word):
+  // the whole screen is then asked for, so the page shows the machine and not an empty box.
+  const LATE = 3000;
+  let began = 0, came = false, askedAt = 0;
   const watch = () => {
     if (typeof machine.watch !== "function") return Promise.resolve(false);
     const mine = ++turn;
-    return machine.watch({ id }, (buffer) => { if (mine !== turn) return; pushed = true; take(buffer); })
+    [began, came] = [Date.now(), false];
+    // What goes wrong in here would be lost in the app's own callback: it is kept in words.
+    return machine.watch(scenes ? { id, scene: 1 } : { id }, (buffer) => {
+      if (mine !== turn) return;
+      [pushed, came] = [true, true];
+      try { take(buffer); } catch (error) { counts.error = String(error?.message ?? error).slice(0, 200); }
+    })
       .then((off) => { if (stopped) off(); else unwatch = off; return !stopped; }, () => false);
   };
   const anew = () => {
@@ -173,12 +225,19 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
         [given, tiles, top, bottom, last, blank, renew, waiting] = [false, new Map(), Infinity, -1, null, false, false, 0];
         watching = anew();
         if (!(await watching)) { pushed = false; take(await machine.look({ id, whole: true })); }
+      } else if (!came && Date.now() - Math.max(began, askedAt) > LATE) {
+        askedAt = Date.now();
+        counts.askedLate++;
+        pushed = false;
+        take(await machine.look({ id, whole: true }));
       }
       const frame = give();
       if (frame) given = true;
       return frame;
     },
     stop() { stopped = true; unwatch?.(); unwatch = null; },
+    // With a scene: frames checked against their names, tiles checked, frames refused, the screen's name.
+    get counts() { return scene ? { ...counts, scene: { ...scene.counts } } : { ...counts }; },
     async send(tuples) {
       const events = eventsOf(tuples, at);
       if (events.length) await machine.input({ id, events });
@@ -249,12 +308,18 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
   try {
     // `memory` (MiB) and `vcpus`, when given, are the machine's size at its first boot; left out, the engine's own.
     const sized = { ...(Number.isSafeInteger(memory) ? { memory } : {}), ...(Number.isSafeInteger(vcpus) ? { vcpus } : {}) };
+    timed("holo:linux:wake-asked", { id });
     woke = await machine.wake({ id, base, allow, width: w, height: h, ...sized });
+    // The engine's own time for the wake (`ms`) beside the page's clock, so a start can be judged from the page's
+    // record with no stopwatch: wake-asked to wake-answered is the call as the page saw it, first-pixels is the
+    // first picture of the screen arriving, and `engineMs` says how much of that was the engine restoring or booting.
+    timed("holo:linux:wake-answered", { id, restored: woke.restored === true, engineMs: Number.isFinite(woke.ms) ? woke.ms : null });
   } catch (error) {
     unhear?.();
     throw error;
   }
   const display = nativeDisplay(machine, id, { onFail });
+  let lastLook = null;
   // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so
   // the snapshot every later start wakes carries it.
   const warmCommand = !woke.restored && manifest ? WARM_UPS[manifest.parts?.disk] : null;
@@ -287,6 +352,13 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
       };
     },
     display,
-    stop: async () => { unhear?.(); display.stop(); await warmed; return machine.sleep({ id }).catch(() => null); },
+    // The screen as it is left, read whole once the display has stopped and before the sleep: linux-last-frame.mjs
+    // keeps it to show the moment this machine's tab opens again. A look that fails leaves none.
+    frame: () => lastLook,
+    stop: async () => {
+      unhear?.(); display.stop(); await warmed;
+      lastLook = await Promise.resolve().then(() => machine.look({ id, whole: true })).catch(() => null);
+      return machine.sleep({ id }).catch(() => null);
+    },
   };
 }

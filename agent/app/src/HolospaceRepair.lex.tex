@@ -1,0 +1,304 @@
+\begin{lexlean}{HolospaceRepair}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: repairOriginOwn, parameters: [], result: Nat, body: 0}
+
+definition{name: repairOriginPeer, parameters: [], result: Nat, body: 1}
+
+definition{name: repairOriginRegistry, parameters: [], result: Nat, body: 2}
+
+definition{name: repairChecksPassed, parameters: [], result: Nat, body: 0}
+
+definition{name: repairChecksFailed, parameters: [], result: Nat, body: 1}
+
+definition{name: repairClaimsProved, parameters: [], result: Nat, body: 0}
+
+definition{name: repairClaimsFailed, parameters: [], result: Nat, body: 1}
+
+definition{name: repairClaimsNone, parameters: [], result: Nat, body: 2}
+
+definition{name: repairHarmNone, parameters: [], result: Nat, body: 0}
+
+definition{name: repairHarmSeen, parameters: [], result: Nat, body: 1}
+
+definition{name: repairPrincipalPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: repairPrincipalAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: repairPrincipalOutside, parameters: [], result: Nat, body: 2}
+
+definition{name: repairTaintedNo, parameters: [], result: Nat, body: 0}
+
+definition{name: repairTaintedYes, parameters: [], result: Nat, body: 1}
+
+definition{name: repairConsentNone, parameters: [], result: Nat, body: 0}
+
+definition{name: repairConsentFresh, parameters: [], result: Nat, body: 1}
+
+definition{name: repairAnswerKeep, parameters: [], result: Nat, body: 0}
+
+definition{name: repairAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: repairAnswerDrop, parameters: [], result: Nat, body: 2}
+
+definition{name: repairAnswerWithdraw, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: RepairRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: origin, type: Nat},
+    {name: checks, type: Nat},
+    {name: claims, type: Nat},
+    {name: harm, type: Nat},
+    {name: principal, type: Nat},
+    {name: tainted, type: Nat},
+    {name: consent, type: Nat}
+  ]
+}
+
+definition{
+  name: repairByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairParseOrigin,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (repairOriginOwn)) else (if (prim equal value 0x70656572 : Bool) then (ctor Option.some [Nat] (repairOriginPeer)) else (if (prim equal value 0x7265676973747279 : Bool) then (ctor Option.some [Nat] (repairOriginRegistry)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: repairParseChecks,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706173736564 : Bool) then (ctor Option.some [Nat] (repairChecksPassed)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (repairChecksFailed)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: repairParseClaims,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70726f766564 : Bool) then (ctor Option.some [Nat] (repairClaimsProved)) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] (repairClaimsFailed)) else (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (repairClaimsNone)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: repairParseHarm,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (repairHarmNone)) else (if (prim equal value 0x7365656e : Bool) then (ctor Option.some [Nat] (repairHarmSeen)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: repairParsePrincipal,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (repairPrincipalPerson)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (repairPrincipalAgent)) else (if (prim equal value 0x6f757473696465 : Bool) then (ctor Option.some [Nat] (repairPrincipalOutside)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: repairParseTainted,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (repairTaintedNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (repairTaintedYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: repairParseConsent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] (repairConsentNone)) else (if (prim equal value 0x6672657368 : Bool) then (ctor Option.some [Nat] (repairConsentFresh)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: repairSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: repairFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (repairByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (repairFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: repairDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParseConsent (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [RepairRequest] (record RepairRequest {origin := v1, checks := v2, claims := v3, harm := v4, principal := v5, tainted := v6, consent := v7})) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParseTainted (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (repairDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParsePrincipal (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (repairDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParseHarm (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (repairDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParseClaims (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (repairDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParseChecks (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (repairDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option RepairRequest),
+  body: (let e : Nat := (repairFieldEnd s start (Foundation.Bytes::byteLength s)); (match (repairParseOrigin (repairSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [RepairRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (repairDecodeField2 s (e + 1) v1) else (ctor Option.none [RepairRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairRule1,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: ((project request checks) =? (repairChecksFailed))
+}
+
+definition{
+  name: repairRule2,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: ((project request harm) =? (repairHarmSeen))
+}
+
+definition{
+  name: repairRule3,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: (((project request origin) =? (repairOriginPeer)) && ((project request claims) =? (repairClaimsFailed)))
+}
+
+definition{
+  name: repairRule4,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: (((project request origin) =? (repairOriginRegistry)) && ((project request claims) =? (repairClaimsFailed)))
+}
+
+definition{
+  name: repairRule5,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: ((project request claims) =? (repairClaimsFailed))
+}
+
+definition{
+  name: repairRule6,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: (((project request principal) =? (repairPrincipalOutside)) && ((project request consent) =? (repairConsentNone)))
+}
+
+definition{
+  name: repairRule7,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: (((project request tainted) =? (repairTaintedYes)) && ((project request consent) =? (repairConsentNone)))
+}
+
+definition{
+  name: repairRule8,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: ((((project request origin) =? (repairOriginPeer)) && ((project request claims) =? (repairClaimsNone))) && ((project request consent) =? (repairConsentNone)))
+}
+
+definition{
+  name: repairRule9,
+  parameters: [request : RepairRequest],
+  result: Bool,
+  body: ((((project request origin) =? (repairOriginRegistry)) && ((project request claims) =? (repairClaimsNone))) && ((project request consent) =? (repairConsentNone)))
+}
+
+definition{
+  name: repairJudge,
+  parameters: [request : RepairRequest],
+  result: Nat,
+  body: (if (repairRule1 request) then (repairAnswerDrop) else (if (repairRule2 request) then (repairAnswerDrop) else (if (repairRule3 request) then (repairAnswerWithdraw) else (if (repairRule4 request) then (repairAnswerWithdraw) else (if (repairRule5 request) then (repairAnswerDrop) else (if (repairRule6 request) then (repairAnswerAsk) else (if (repairRule7 request) then (repairAnswerAsk) else (if (repairRule8 request) then (repairAnswerAsk) else (if (repairRule9 request) then (repairAnswerAsk) else (repairAnswerKeep))))))))))
+}
+
+definition{
+  name: repairEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (repairAnswerKeep)) then 0x6b656570 else (if (code =? (repairAnswerAsk)) then 0x61736b else (if (code =? (repairAnswerDrop)) then 0x64726f70 else (if (code =? (repairAnswerWithdraw)) then 0x7769746864726177 else 0x696e76616c6964))))
+}
+
+definition{
+  name: repairDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (repairDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (repairEncodeAnswer (repairJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

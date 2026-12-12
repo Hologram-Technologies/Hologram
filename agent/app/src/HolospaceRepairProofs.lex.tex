@@ -1,0 +1,659 @@
+\begin{lexlean}{HolospaceRepairProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceRepair}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: repairBreaksInv001,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request checks) =? (HolospaceRepair::repairChecksFailed))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv001Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv002,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request claims) =? (HolospaceRepair::repairClaimsFailed))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv002Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv003,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request harm) =? (HolospaceRepair::repairHarmSeen))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv003Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv004,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceRepair::repairOriginOwn))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerWithdraw)))
+}
+
+theorem{
+  name: repairInv004Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv005,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request checks) =? (HolospaceRepair::repairChecksFailed))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerWithdraw)))
+}
+
+theorem{
+  name: repairInv005Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv006,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: (((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request principal) =? (HolospaceRepair::repairPrincipalOutside))) && ((project request consent) =? (HolospaceRepair::repairConsentNone))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv006Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv007,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: (((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request tainted) =? (HolospaceRepair::repairTaintedYes))) && ((project request consent) =? (HolospaceRepair::repairConsentNone))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv007Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv008,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceRepair::repairOriginPeer))) && ((project request claims) =? (HolospaceRepair::repairClaimsNone))) && ((project request consent) =? (HolospaceRepair::repairConsentNone))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv008Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv009,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: ((((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceRepair::repairOriginRegistry))) && ((project request claims) =? (HolospaceRepair::repairClaimsNone))) && ((project request consent) =? (HolospaceRepair::repairConsentNone))) && ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep)))
+}
+
+theorem{
+  name: repairInv009Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv010,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: (((((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceRepair::repairOriginPeer))) && ((project request checks) =? (HolospaceRepair::repairChecksPassed))) && ((project request claims) =? (HolospaceRepair::repairClaimsFailed))) && ((project request harm) =? (HolospaceRepair::repairHarmNone))) && (not ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerWithdraw))))
+}
+
+theorem{
+  name: repairInv010Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv011,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: (((((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceRepair::repairOriginRegistry))) && ((project request checks) =? (HolospaceRepair::repairChecksPassed))) && ((project request claims) =? (HolospaceRepair::repairClaimsFailed))) && ((project request harm) =? (HolospaceRepair::repairHarmNone))) && (not ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerWithdraw))))
+}
+
+theorem{
+  name: repairInv011Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv012,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: (((((((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request origin) =? (HolospaceRepair::repairOriginOwn))) && ((project request checks) =? (HolospaceRepair::repairChecksPassed))) && ((project request claims) =? (HolospaceRepair::repairClaimsProved))) && ((project request harm) =? (HolospaceRepair::repairHarmNone))) && ((project request principal) =? (HolospaceRepair::repairPrincipalAgent))) && ((project request tainted) =? (HolospaceRepair::repairTaintedNo))) && (not ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep))))
+}
+
+theorem{
+  name: repairInv012Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: repairBreaksInv013,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  result: Bool,
+  body: (((((((((((((project request origin) <? 3) && ((project request checks) <? 2)) && ((project request claims) <? 3)) && ((project request harm) <? 2)) && ((project request principal) <? 3)) && ((project request tainted) <? 2)) && ((project request consent) <? 2)) && ((project request checks) =? (HolospaceRepair::repairChecksPassed))) && ((project request claims) =? (HolospaceRepair::repairClaimsProved))) && ((project request harm) =? (HolospaceRepair::repairHarmNone))) && ((project request consent) =? (HolospaceRepair::repairConsentFresh))) && (not ((HolospaceRepair::repairJudge request) =? (HolospaceRepair::repairAnswerKeep))))
+}
+
+theorem{
+  name: repairInv013Holds,
+  parameters: [request : HolospaceRepair::RepairRequest],
+  statement: ((repairBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceRepair::repairAnswerAsk,
+      HolospaceRepair::repairAnswerDrop,
+      HolospaceRepair::repairAnswerKeep,
+      HolospaceRepair::repairAnswerWithdraw,
+      HolospaceRepair::repairChecksFailed,
+      HolospaceRepair::repairChecksPassed,
+      HolospaceRepair::repairClaimsFailed,
+      HolospaceRepair::repairClaimsNone,
+      HolospaceRepair::repairClaimsProved,
+      HolospaceRepair::repairConsentFresh,
+      HolospaceRepair::repairConsentNone,
+      HolospaceRepair::repairHarmNone,
+      HolospaceRepair::repairHarmSeen,
+      HolospaceRepair::repairJudge,
+      HolospaceRepair::repairOriginOwn,
+      HolospaceRepair::repairOriginPeer,
+      HolospaceRepair::repairOriginRegistry,
+      HolospaceRepair::repairPrincipalAgent,
+      HolospaceRepair::repairPrincipalOutside,
+      HolospaceRepair::repairPrincipalPerson,
+      HolospaceRepair::repairRule1,
+      HolospaceRepair::repairRule2,
+      HolospaceRepair::repairRule3,
+      HolospaceRepair::repairRule4,
+      HolospaceRepair::repairRule5,
+      HolospaceRepair::repairRule6,
+      HolospaceRepair::repairRule7,
+      HolospaceRepair::repairRule8,
+      HolospaceRepair::repairRule9,
+      HolospaceRepair::repairTaintedNo,
+      HolospaceRepair::repairTaintedYes,
+      repairBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,42 @@
+{
+ "kind": "measure",
+ "note": "two kinds share code and words. The ctor skill tried on a measure mistake rewrites the recursive call; that module does not check (afterChecks), so a repair with it is dropped and the measure skill is tried next. `after` here is that text.",
+ "skill": {
+  "module": "CtorRepairSkill",
+  "when": "LexLean's diagnostics hold the words llt4001, forward, missing",
+  "words": [
+   "llt4001",
+   "forward",
+   "missing"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"({{?c}} \",\"replace\":\"(ctor {{?c}} \",\"holes\":{\"c\":\"diagnostic\"},\"at\":{\"c\":\"missing function `{{?c}}`\"}}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llt4001 forward missing here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "before": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Crate,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: row, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: crateCap,\n  parameters: [],\n  result: Nat,\n  body: 21,\n  executable: true\n}\n\ndefinition{\n  name: gatherOf,\n  parameters: [items : (List Crate)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Crate.row amount tag => (amount + (gatherOf tail)))),\n  executable: true\n}\n\ndefinition{\n  name: crateLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (crateCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: crateFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (crateLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: crateSample,\n  parameters: [],\n  result: (List Crate),\n  body: (cons (ctor Crate.row 7 3) (cons (ctor Crate.row 3 4) (nil Crate))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "diagnostics": [
+  {
+   "code": "LLT4001",
+   "message": "phase link: forward or missing function `gatherOf`",
+   "primary": {
+    "path": "src/App.lex.tex",
+    "line_start": 5
+   }
+  }
+ ],
+ "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Crate,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: row, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: crateCap,\n  parameters: [],\n  result: Nat,\n  body: 21,\n  executable: true\n}\n\ndefinition{\n  name: gatherOf,\n  parameters: [items : (List Crate)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Crate.row amount tag => (amount + (ctor gatherOf tail)))),\n  executable: true\n}\n\ndefinition{\n  name: crateLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (crateCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: crateFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (crateLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: crateSample,\n  parameters: [],\n  result: (List Crate),\n  body: (cons (ctor Crate.row 7 3) (cons (ctor Crate.row 3 4) (nil Crate))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "afterChecks": false
+}

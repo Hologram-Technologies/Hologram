@@ -1,0 +1,35 @@
+\begin{lexlean}{Messenger.Column}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Boolean}
+\begin{semanticmodule}
+definition{name: sectionInvitations, parameters: [], result: Nat, body: 0}
+
+definition{name: sectionFavourites, parameters: [], result: Nat, body: 1}
+
+definition{name: sectionGroups, parameters: [], result: Nat, body: 2}
+
+definition{name: sectionPeople, parameters: [], result: Nat, body: 3}
+
+definition{
+  name: sectionOf,
+  parameters: [invite : Nat, favourite : Nat, group : Nat],
+  result: Nat,
+  body: (if (1 <=? invite) then 0 else (if (1 <=? favourite) then 1 else (if (1 <=? group) then 2 else 3)))
+}
+
+definition{
+  name: inSection,
+  parameters: [section : Nat, invite : Nat, favourite : Nat, group : Nat],
+  result: Nat,
+  body: (if (section =? (if (1 <=? invite) then 0 else (if (1 <=? favourite) then 1 else (if (1 <=? group) then 2 else 3)))) then 1 else 0)
+}
+
+definition{
+  name: sectionCount,
+  parameters: [before : Nat, unread : Nat, muted : Nat],
+  result: Nat,
+  body: (if (1 <=? muted) then before else (before + unread))
+}
+\end{semanticmodule}
+\end{lexlean}

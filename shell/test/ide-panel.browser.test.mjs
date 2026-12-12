@@ -26,6 +26,7 @@ window.acquireVsCodeApi = () => ({
     window.posted.push(m);
     const reply = (x) => setTimeout(() => window.postMessage(x, "*"), 30);
     if (m.type === "ready") reply({ type: "history", chats: [{ note: "Telegram bot getAllQuotes command", at: Date.now() - 51 * 60000 }, { note: "Prove moves are legal", at: Date.now() - 55 * 60000 }] });
+    if (m.type === "call") reply({ type: "answer", id: m.id, result: { answer: m.tool + " ran.", calls: [{ id: "direct-1", name: m.tool, answer: "ok", result: { report: { ok: true, diagnostics: [] } } }] } });
     if (m.type === "files") reply({ type: "files", files: ["app/src/Game.lex.tex", "app/prism.toml", "README.md"] });
     if (m.type === "send" && /stream/.test(m.text)) {
       const ev = (x, at) => setTimeout(() => { window.sentAt = performance.now(); window.postMessage({ type: "stream", stream: m.id, ...x }, "*"); }, at);
@@ -135,10 +136,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await p.keyboard.press("Enter");
         await p.waitForSelector(`.chip >> text=${chip}`);
       }
-      // / opens Prism's commands.
+      // / opens Prism's commands (chosen, /check runs prism.check directly: its own test below). Asked in words:
       await p.fill("textarea", ""); await p.keyboard.type("/ch");
       await p.waitForSelector(".menu .item >> text=/check");
-      await p.keyboard.press("Enter");
+      await p.fill("textarea", "Run prism.check on the app and fix what it reports until every theorem is proved.");
       assert.match(await p.inputValue("textarea"), /prism\.check/);
       // Send: the user's message, then tool cards, the answer and the change summary.
       await p.keyboard.press("Enter");
@@ -579,6 +580,31 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.evaluate(() => window.postMessage({ type: "extensions", skills: [], agents: [], asked: 0, servers: 1 }, "*"));
       await p.waitForSelector('[data-loose="trust"]');
       assert.match(await p.textContent('[data-loose="trust"]'), /MCP servers\?.*carry 1 MCP server \(\.cursor\/mcp\.json\), added with none of their tools allowed/);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
+// A command that names a tool (/check, /build, /verify, /vectors, /init) calls that tool directly: no model, judged by
+// the tool word in the holospace (agent-session direct). Chosen from the menu or typed exactly, it is sent as a call.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: /check chosen or typed runs prism.check directly, with no model`, { timeout: 120_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const p = await browser.newPage({ viewport: { width: 440, height: 820 } });
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(url);
+      await p.waitForSelector(".past >> text=Telegram bot getAllQuotes command");
+      await p.click("textarea");
+      await p.keyboard.type("/ch");
+      await p.waitForSelector(".menu .item >> text=/check");
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(".msg.assistant >> text=prism.check ran.");
+      await p.fill("textarea", "/build"); await p.keyboard.press("Escape"); await p.keyboard.press("Enter");
+      await p.waitForSelector(".msg.assistant >> text=prism.build ran.");
+      const posted = await p.evaluate(() => window.posted.filter((m) => m.type === "call" || m.type === "send").map((m) => [m.type, m.tool ?? null]));
+      assert.deepEqual(posted, [["call", "prism.check"], ["call", "prism.build"]], "sent as calls, never to a model");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

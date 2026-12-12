@@ -64,8 +64,8 @@ theorems = ["HolospaceContextProofs.contextInv001Holds", "HolospaceContextProofs
 id = "HK-27"
 level = "build"
 suite = "holospace"
-statement = "A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, and a tainted session reaches the network only with the person's yes"
-theorems = ["HolospaceToolProofs.toolInv001Holds", "HolospaceToolProofs.toolInv002Holds", "HolospaceToolProofs.toolInv003Holds", "HolospaceToolProofs.toolInv004Holds", "HolospaceToolProofs.toolInv005Holds", "HolospaceToolProofs.toolInv006Holds", "HolospaceToolProofs.toolInv007Holds", "HolospaceToolProofs.toolInv008Holds", "HolospaceToolProofs.toolInv009Holds", "HolospaceToolProofs.toolInv010Holds", "HolospaceToolProofs.toolInv011Holds", "HolospaceToolProofs.toolInv012Holds", "HolospaceToolProofs.toolInv013Holds"]
+statement = "A tool call runs only when granted, while the grant is live, signed, by the bound key and in scope, never beyond its grant's effect class (0 read, 1 workspace write, 2 network; class 3 never), never on the network while offline, a tainted session reaches the network only with the person's yes or when the person lets the caller act without asking, and control (class 4: typing, keys and pointing in a machine) only when the grant gives it on its own"
+theorems = ["HolospaceToolProofs.toolInv001Holds", "HolospaceToolProofs.toolInv002Holds", "HolospaceToolProofs.toolInv003Holds", "HolospaceToolProofs.toolInv004Holds", "HolospaceToolProofs.toolInv005Holds", "HolospaceToolProofs.toolInv006Holds", "HolospaceToolProofs.toolInv007Holds", "HolospaceToolProofs.toolInv008Holds", "HolospaceToolProofs.toolInv009Holds", "HolospaceToolProofs.toolInv010Holds", "HolospaceToolProofs.toolInv011Holds", "HolospaceToolProofs.toolInv012Holds", "HolospaceToolProofs.toolInv013Holds", "HolospaceToolProofs.toolInv014Holds"]
 
 [[id]]
 id = "HK-28"
@@ -120,8 +120,8 @@ theorems = ["HolospaceInstructProofs.instructInv001Holds", "HolospaceInstructPro
 id = "HK-30"
 level = "build"
 suite = "holospace"
-statement = "An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, or in auto mode when it stays off the network; never on the network after untrusted content without the person's yes; otherwise it waits for the person"
-theorems = ["HolospaceExecProofs.execInv001Holds", "HolospaceExecProofs.execInv002Holds", "HolospaceExecProofs.execInv003Holds", "HolospaceExecProofs.execInv004Holds", "HolospaceExecProofs.execInv005Holds", "HolospaceExecProofs.execInv006Holds", "HolospaceExecProofs.execInv007Holds"]
+statement = "An agent's command runs only inside the workspace: at once when the person said Run, when its name is allowlisted, when the person runs everything, when an agent paired at Own acts (untrusted content or not), or in auto mode when it stays off the network; otherwise never on the network after untrusted content without the person's yes; otherwise it waits for the person"
+theorems = ["HolospaceExecProofs.execInv001Holds", "HolospaceExecProofs.execInv002Holds", "HolospaceExecProofs.execInv003Holds", "HolospaceExecProofs.execInv004Holds", "HolospaceExecProofs.execInv005Holds", "HolospaceExecProofs.execInv006Holds", "HolospaceExecProofs.execInv007Holds", "HolospaceExecProofs.execInv008Holds", "HolospaceExecProofs.execInv009Holds", "HolospaceExecProofs.execInv010Holds", "HolospaceExecProofs.execInv011Holds", "HolospaceExecProofs.execInv012Holds", "HolospaceExecProofs.execInv013Holds", "HolospaceExecProofs.execInv014Holds"]
 
 [[id]]
 id = "HK-31"
@@ -248,6 +248,13 @@ level = "build"
 suite = "holospace"
 statement = "A change to the agent's harness is kept only once checked and built, never when its proposer could see the held-out tasks it is measured on, never when it measured worse, never when the agent or an outside agent changes the improver, and without the person's yes only when self-improvement is on, it measured better, the session is not tainted and it was not proposed for an outside agent"
 theorems = ["HolospaceImproveProofs.improveInv001Holds", "HolospaceImproveProofs.improveInv002Holds", "HolospaceImproveProofs.improveInv003Holds", "HolospaceImproveProofs.improveInv004Holds", "HolospaceImproveProofs.improveInv005Holds", "HolospaceImproveProofs.improveInv006Holds", "HolospaceImproveProofs.improveInv007Holds", "HolospaceImproveProofs.improveInv008Holds", "HolospaceImproveProofs.improveInv009Holds", "HolospaceImproveProofs.improveInv010Holds", "HolospaceImproveProofs.improveInv011Holds", "HolospaceImproveProofs.improveInv012Holds"]
+
+[[id]]
+id = "HK-1033"
+level = "build"
+suite = "holospace"
+statement = "A skill's rewrite at a failed check is kept only when the module then checks and every theorem the project stated before the rewrite is still stated as it was and proved; never for an outside agent or in a tainted session without the person's yes; a peer's or a registry skill unasked only where those theorems are proved, and withdrawn on its first harm; the agent never withdraws the person's own skill"
+theorems = ["HolospaceRepairProofs.repairInv001Holds", "HolospaceRepairProofs.repairInv002Holds", "HolospaceRepairProofs.repairInv003Holds", "HolospaceRepairProofs.repairInv004Holds", "HolospaceRepairProofs.repairInv005Holds", "HolospaceRepairProofs.repairInv006Holds", "HolospaceRepairProofs.repairInv007Holds", "HolospaceRepairProofs.repairInv008Holds", "HolospaceRepairProofs.repairInv009Holds", "HolospaceRepairProofs.repairInv010Holds", "HolospaceRepairProofs.repairInv011Holds", "HolospaceRepairProofs.repairInv012Holds", "HolospaceRepairProofs.repairInv013Holds"]
 
 [[id]]
 id = "HK-96"

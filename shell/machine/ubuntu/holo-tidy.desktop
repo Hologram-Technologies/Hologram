@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hologram: tidy the desktop once
+Exec=/usr/local/bin/holo-tidy
+NoDisplay=true
+X-KDE-autostart-phase=2

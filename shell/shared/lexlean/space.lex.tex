@@ -1,0 +1,550 @@
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+definition{
+  name: upto2,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 1 (nil Nat))),
+  executable: true
+}
+
+definition{
+  name: upto3,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 1 (cons 2 (nil Nat)))),
+  executable: true
+}
+
+definition{
+  name: upto4,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 1 (cons 2 (cons 3 (nil Nat))))),
+  executable: true
+}
+
+definition{
+  name: upto8,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (nil Nat))))))))),
+  executable: true
+}
+
+definition{
+  name: may,
+  parameters: [standing : Nat, actor : Nat, kind : Nat, holds : Nat, lent : Nat, named : Nat],
+  result: Nat,
+  body: (if (7 <? kind) then 1 else (if (standing =? 0) then 1 else (if (standing =? 1) then 1 else (if ((actor =? 0) && (2 <? kind)) then 1 else (if (holds =? 0) then 1 else (if ((actor =? 0) && (lent =? 0)) then 1 else (if ((kind =? 5) && (named =? 0)) then 1 else (if (standing =? 2) then 0 else 1)))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: holds_may,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, kind : Nat, holds : Nat, lent : Nat, named : Nat],
+  result: Bool,
+  body: (if (prop =? 1) then (if (standing =? 0) then ((may standing actor kind holds lent named) =? 1) else true) else (if (prop =? 2) then (if (standing =? 1) then ((may standing actor kind holds lent named) =? 1) else true) else (if (prop =? 3) then (if (holds =? 0) then ((may standing actor kind holds lent named) =? 1) else true) else (if (prop =? 4) then (if ((actor =? 0) && (lent =? 0)) then ((may standing actor kind holds lent named) =? 1) else true) else (if (prop =? 5) then (if ((actor =? 0) && (2 <? kind)) then ((may standing actor kind holds lent named) =? 1) else true) else (if (prop =? 6) then (if ((kind =? 5) && (named =? 0)) then ((may standing actor kind holds lent named) =? 1) else true) else (if (prop =? 7) then (if ((standing =? 2) && ((actor =? 1) && ((holds =? 1) && (kind =? 1)))) then ((may standing actor kind holds lent named) =? 0) else true) else (if (prop =? 8) then (if ((standing =? 2) && ((actor =? 0) && ((holds =? 1) && ((lent =? 1) && (kind =? 1))))) then ((may standing actor kind holds lent named) =? 0) else true) else true)))))))),
+  executable: true
+}
+
+definition{
+  name: sweep_may_5,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, kind : Nat, holds : Nat, lent : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((holds_may prop standing actor kind holds lent head) && (sweep_may_5 prop standing actor kind holds lent tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_may_4,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, kind : Nat, holds : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_may_5 prop standing actor kind holds head (upto2)) && (sweep_may_4 prop standing actor kind holds tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_may_3,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, kind : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_may_4 prop standing actor kind head (upto2)) && (sweep_may_3 prop standing actor kind tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_may_2,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_may_3 prop standing actor head (upto2)) && (sweep_may_2 prop standing actor tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_may_1,
+  parameters: [prop : Nat, standing : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_may_2 prop standing head (upto8)) && (sweep_may_1 prop standing tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_may_0,
+  parameters: [prop : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_may_1 prop head (upto2)) && (sweep_may_0 prop tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: land,
+  parameters: [label : Nat, proof : Nat, sealed : Nat, parents : Nat, standing : Nat, mayx : Nat],
+  result: Nat,
+  body: (if (label =? 1) then 3 else (if (proof =? 1) then 3 else (if (proof =? 0) then 3 else (if (sealed =? 0) then 3 else (if (proof =? 2) then 1 else (if (parents =? 0) then 1 else (if (standing =? 0) then 3 else (if (mayx =? 1) then 2 else (if ((mayx =? 0) && ((proof =? 3) && (standing <? 3))) then 0 else 3))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: holds_land,
+  parameters: [prop : Nat, label : Nat, proof : Nat, sealed : Nat, parents : Nat, standing : Nat, mayx : Nat],
+  result: Bool,
+  body: (if (prop =? 1) then (if (label =? 1) then ((land label proof sealed parents standing mayx) =? 3) else true) else (if (prop =? 2) then (if (proof <? 2) then (0 <? (land label proof sealed parents standing mayx)) else true) else (if (prop =? 3) then (if (sealed =? 0) then (0 <? (land label proof sealed parents standing mayx)) else true) else (if (prop =? 4) then (if (parents =? 0) then (0 <? (land label proof sealed parents standing mayx)) else true) else (if (prop =? 5) then (if (mayx =? 1) then (0 <? (land label proof sealed parents standing mayx)) else true) else (if (prop =? 6) then (if (proof =? 2) then (if ((land label proof sealed parents standing mayx) =? 1) then true else ((land label proof sealed parents standing mayx) =? 3)) else true) else (if (prop =? 7) then (if (standing =? 0) then (if ((land label proof sealed parents standing mayx) =? 1) then true else ((land label proof sealed parents standing mayx) =? 3)) else true) else (if (prop =? 8) then (if ((label =? 0) && ((proof =? 3) && ((sealed =? 1) && ((parents =? 1) && ((standing =? 2) && (mayx =? 0)))))) then ((land label proof sealed parents standing mayx) =? 0) else true) else (if (prop =? 9) then (if ((label =? 0) && ((proof =? 2) && (sealed =? 1))) then ((land label proof sealed parents standing mayx) =? 1) else true) else true))))))))),
+  executable: true
+}
+
+definition{
+  name: sweep_land_5,
+  parameters: [prop : Nat, label : Nat, proof : Nat, sealed : Nat, parents : Nat, standing : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((holds_land prop label proof sealed parents standing head) && (sweep_land_5 prop label proof sealed parents standing tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_land_4,
+  parameters: [prop : Nat, label : Nat, proof : Nat, sealed : Nat, parents : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_land_5 prop label proof sealed parents head (upto2)) && (sweep_land_4 prop label proof sealed parents tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_land_3,
+  parameters: [prop : Nat, label : Nat, proof : Nat, sealed : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_land_4 prop label proof sealed head (upto3)) && (sweep_land_3 prop label proof sealed tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_land_2,
+  parameters: [prop : Nat, label : Nat, proof : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_land_3 prop label proof head (upto2)) && (sweep_land_2 prop label proof tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_land_1,
+  parameters: [prop : Nat, label : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_land_2 prop label head (upto2)) && (sweep_land_1 prop label tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_land_0,
+  parameters: [prop : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_land_1 prop head (upto4)) && (sweep_land_0 prop tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: seat,
+  parameters: [act : Nat, held : Nat, drive : Nat, host : Nat],
+  result: Nat,
+  body: (if ((drive =? 0) && (host =? 0)) then 3 else (if ((act =? 0) && (held =? 0)) then 0 else (if ((act =? 0) && (held =? 1)) then 1 else (if ((act =? 0) && (host =? 1)) then 0 else (if (act =? 0) then 3 else (if ((act =? 1) && (held =? 1)) then 2 else (if ((act =? 1) && (held =? 0)) then 1 else (if ((act =? 1) && (host =? 1)) then 2 else 3)))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: holds_seat,
+  parameters: [prop : Nat, act : Nat, held : Nat, drive : Nat, host : Nat],
+  result: Bool,
+  body: (if (prop =? 1) then (if ((drive =? 0) && (host =? 0)) then ((seat act held drive host) =? 3) else true) else (if (prop =? 2) then (if ((held =? 2) && (host =? 0)) then (if ((seat act held drive host) =? 1) then true else ((seat act held drive host) =? 3)) else true) else (if (prop =? 3) then (if ((act =? 0) && ((held =? 0) && (drive =? 1))) then ((seat act held drive host) =? 0) else true) else (if (prop =? 4) then (if ((act =? 0) && (host =? 1)) then ((seat act held drive host) <? 2) else true) else true)))),
+  executable: true
+}
+
+definition{
+  name: sweep_seat_3,
+  parameters: [prop : Nat, act : Nat, held : Nat, drive : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((holds_seat prop act held drive head) && (sweep_seat_3 prop act held drive tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_seat_2,
+  parameters: [prop : Nat, act : Nat, held : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_seat_3 prop act held head (upto2)) && (sweep_seat_2 prop act held tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_seat_1,
+  parameters: [prop : Nat, act : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_seat_2 prop act head (upto2)) && (sweep_seat_1 prop act tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_seat_0,
+  parameters: [prop : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_seat_1 prop head (upto3)) && (sweep_seat_0 prop tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: give,
+  parameters: [standing : Nat, actor : Nat, audience : Nat, see : Nat],
+  result: Nat,
+  body: (if (2 <? audience) then 1 else (if (standing =? 2) then (if (audience =? 2) then 1 else (if ((actor =? 0) && (see =? 0)) then 1 else 0)) else 1)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: holds_give,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, audience : Nat, see : Nat],
+  result: Bool,
+  body: (if (prop =? 1) then (if (standing <? 2) then ((give standing actor audience see) =? 1) else true) else (if (prop =? 2) then (if ((actor =? 0) && (see =? 0)) then ((give standing actor audience see) =? 1) else true) else (if (prop =? 3) then (if (audience =? 2) then ((give standing actor audience see) =? 1) else true) else (if (prop =? 4) then (if (actor =? 0) then (if ((give standing actor audience see) =? 0) then ((give standing 1 audience see) =? 0) else true) else true) else (if (prop =? 5) then (if ((standing =? 2) && ((actor =? 1) && (audience <? 2))) then ((give standing actor audience see) =? 0) else true) else true))))),
+  executable: true
+}
+
+definition{
+  name: sweep_give_3,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, audience : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((holds_give prop standing actor audience head) && (sweep_give_3 prop standing actor audience tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_give_2,
+  parameters: [prop : Nat, standing : Nat, actor : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_give_3 prop standing actor head (upto2)) && (sweep_give_2 prop standing actor tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_give_1,
+  parameters: [prop : Nat, standing : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_give_2 prop standing head (upto3)) && (sweep_give_1 prop standing tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: sweep_give_0,
+  parameters: [prop : Nat, items : (List Nat)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => ((sweep_give_1 prop head (upto2)) && (sweep_give_0 prop tail))),
+  executable: true,
+  recursive_argument: items
+}
+
+theorem{
+  name: no_stranger_writes_anything,
+  parameters: [],
+  statement: ((sweep_may_0 1 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: no_removed_party_writes_anything,
+  parameters: [],
+  statement: ((sweep_may_0 2 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nobody_acts_beyond_the_rights_they_hold,
+  parameters: [],
+  statement: ((sweep_may_0 3 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_holds_only_what_it_was_lent,
+  parameters: [],
+  statement: ((sweep_may_0 4 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_never_admits_lends_answers_names_or_spends,
+  parameters: [],
+  statement: ((sweep_may_0 5 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: only_the_person_a_proposal_names_answers_it,
+  parameters: [],
+  statement: ((sweep_may_0 6 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_members_own_edit_within_their_rights_counts,
+  parameters: [],
+  statement: ((sweep_may_0 7 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_agents_edit_counts_when_its_person_holds_and_lent_it,
+  parameters: [],
+  statement: ((sweep_may_0 8 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_unknown_kind_of_entry_is_refused,
+  parameters: [],
+  statement: ((may 2 1 9 1 1 1) = 1),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: no_altered_entry_is_applied_kept_or_held,
+  parameters: [],
+  statement: ((sweep_land_0 1 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: no_unsigned_or_badly_signed_entry_is_applied,
+  parameters: [],
+  statement: ((sweep_land_0 2 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_that_travelled_unsealed_is_applied,
+  parameters: [],
+  statement: ((sweep_land_0 3 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_is_applied_before_what_it_cites,
+  parameters: [],
+  statement: ((sweep_land_0 4 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_beyond_its_authors_rights_is_applied,
+  parameters: [],
+  statement: ((sweep_land_0 5 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_is_settled_before_its_authors_key_is_known,
+  parameters: [],
+  statement: ((sweep_land_0 6 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_strangers_entry_is_never_applied_or_kept,
+  parameters: [],
+  statement: ((sweep_land_0 7 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_whole_signed_sealed_rightful_entry_is_applied,
+  parameters: [],
+  statement: ((sweep_land_0 8 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_entry_before_its_authors_key_is_not_lost,
+  parameters: [],
+  statement: ((sweep_land_0 9 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nobody_without_the_right_takes_or_frees_a_seat,
+  parameters: [],
+  statement: ((sweep_seat_0 1 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_held_seat_is_never_taken_or_freed_by_another,
+  parameters: [],
+  statement: ((sweep_seat_0 2 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_driver_takes_a_free_seat,
+  parameters: [],
+  statement: ((sweep_seat_0 3 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: the_host_can_always_drive,
+  parameters: [],
+  statement: ((sweep_seat_0 4 (upto2)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nobody_who_was_not_a_member_there_is_given_it,
+  parameters: [],
+  statement: ((sweep_give_0 1 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_is_given_nothing_its_person_did_not_lend_it_to_see,
+  parameters: [],
+  statement: ((sweep_give_0 2 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: nobody_is_given_what_was_shared_with_others,
+  parameters: [],
+  statement: ((sweep_give_0 3 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_is_never_given_more_than_its_person,
+  parameters: [],
+  statement: ((sweep_give_0 4 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_member_sees_what_was_shared_with_them,
+  parameters: [],
+  statement: ((sweep_give_0 5 (upto3)) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_unknown_audience_is_withheld,
+  parameters: [],
+  statement: ((give 2 1 7 1) = 1),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

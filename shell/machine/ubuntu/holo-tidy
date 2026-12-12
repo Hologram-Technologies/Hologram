@@ -1,0 +1,10 @@
+#!/bin/sh
+# Once per person, at login: takes away what earlier images left on a desktop that this image no longer adds. Now
+# only the large clock on the desktop, which was placed once at the first screen's middle and drifted off centre when
+# the screen took its view's size; the bar's clock is the one clock. Plasma's own script call does it; a login where
+# the shell is not answering yet leaves the mark unset, so the next login tries again.
+mark="${XDG_STATE_HOME:-$HOME/.local/state}/holo/tidy-1"
+[ -e "$mark" ] && exit 0
+dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+  string:'desktops().forEach(function (d) { d.widgets("org.kde.plasma.digitalclock").forEach(function (w) { w.remove() }) })' >/dev/null 2>&1 \
+  && mkdir -p "${mark%/*}" && touch "$mark"

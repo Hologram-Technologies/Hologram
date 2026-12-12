@@ -5,7 +5,7 @@
 // It is a process the person runs on their own machine, not a server of Holospace's: MCP over stdio on one side, and
 // on the other a WebSocket on loopback only (127.0.0.1) that the person's holospace tab connects to. It refuses a
 // WebSocket from any page origin not named (--origin), so another site in the browser cannot reach it. It holds a P-256
-// key, prints its full fingerprint for the person to compare with what the tab shows, signs every call (Foundry FA-97's
+// key, prints its fingerprint (the first 16 hex characters in fours, then the whole) for the person to compare with what the tab shows, signs every call (Foundry FA-97's
 // framing, mcp-frame.mjs), and takes only answers signed by the tab key it pinned at pairing. It decides nothing.
 //
 //   holospace-mcp-bridge [--port 7358] [--origin https://gethologram.ai] [--key <file>]
@@ -45,28 +45,43 @@ export async function loadKey(file) {
   }
 }
 
-/** A minimal RFC 6455 server end: text frames only, client frames masked, no extensions. */
-function wsAccept(req, socket, onText, onClose) {
+/** The most a message from the tab may hold, whole: a screen's picture fits far under it (machine-driver.mjs). */
+export const MESSAGE_MAX = 16 * 1024 * 1024;
+/**
+ * A minimal RFC 6455 server end: text messages only, client frames masked, no extensions. A message may come in
+ * pieces (a first frame without FIN, then continuation frames), as a browser may send a long one; the pieces are
+ * joined before it is read. One over MESSAGE_MAX, or a frame not masked, closes the socket, and `log` says why.
+ */
+export function wsAccept(req, socket, onText, onClose, log = () => {}) {
   const key = req.headers["sec-websocket-key"];
   const accept = createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
   let buf = Buffer.alloc(0);
+  let pieces = null, held = 0; // a text message still coming in pieces, and its length so far
+  const drop = (why) => { log(`the tab's connection was closed: ${why}`); socket.destroy(); onClose(); };
   socket.on("data", (chunk) => {
     buf = Buffer.concat([buf, chunk]);
     for (;;) {
       if (buf.length < 2) return;
-      const op = buf[0] & 0x0f, masked = buf[1] & 0x80;
+      const fin = buf[0] & 0x80, op = buf[0] & 0x0f, masked = buf[1] & 0x80;
       let len = buf[1] & 0x7f, at = 2;
       if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); at = 4; }
       else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); at = 10; }
-      if (!masked || len > 16 * 1024 * 1024) { socket.destroy(); return; }
+      if (!masked) return drop("a frame was not masked");
+      if (len > MESSAGE_MAX || held + len > MESSAGE_MAX) return drop(`a message was over ${MESSAGE_MAX} bytes`);
       if (buf.length < at + 4 + len) return;
       const mask = buf.subarray(at, at + 4), data = Buffer.from(buf.subarray(at + 4, at + 4 + len));
       for (let i = 0; i < data.length; i += 1) data[i] ^= mask[i % 4];
       buf = buf.subarray(at + 4 + len);
       if (op === 8) { socket.end(); onClose(); return; }
       if (op === 9) { send(socket, data, 10); continue; }
-      if (op === 1) onText(data.toString("utf8"));
+      if (op === 1 || (op === 0 && pieces)) {
+        if (op === 1 && pieces) return drop("a new message began before the last one ended");
+        if (!fin) { pieces = [...(pieces ?? []), data]; held += data.length; continue; }
+        const whole = pieces ? Buffer.concat([...pieces, data]) : data;
+        pieces = null; held = 0;
+        onText(whole.toString("utf8"));
+      }
     }
   });
   socket.on("close", onClose);
@@ -83,20 +98,39 @@ function send(socket, data, op) {
  * answers one JSON-RPC message. Gives { onTabText, handleMcp, fingerprint }.
  * `account`, when the bridge's key belongs to an agent account, is what it shows the tab with its key.
  */
-export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(), account = null }) {
+export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(), account = null, answerMs = 120000 }) {
   const fp = await fingerprint(await rawPublic(keys.publicKey));
-  let tab = null, tabKey = null, waiting = new Map(), next = 1;
+  let tab = null, tabKey = null, tabOrigin = "", waiting = new Map(), next = 1;
+  // The paired tab's tool list, asked once per pairing and again only when a name is not in it (mcp-serve.mjs).
+  let listed = null, listedFor = null;
   const ready = { resolve: null }; let readyP = new Promise((r) => { ready.resolve = r; });
-  log(`holospace-mcp-bridge key ${fp}: compare it with the fingerprint your holospace shows before you say yes`);
+  // Its first 16 hex characters in fours first, as the pairing card shows them (64 bits, far past what a key could be
+  // ground to match), then the whole of it, which the card shows on Show all.
+  const short = fp.slice(0, 16).match(/.{4}/g).join(" ");
+  log(`holospace-mcp-bridge key ${short}: compare it with the fingerprint your holospace shows before you say yes (whole: ${fp})`);
 
-  async function attachTab(socket) {
-    tab = socket; tabKey = null;
+  /**
+   * A tab from another origin that connects while one is paired is refused and closed: one bridge serves one
+   * holospace, so the tool list an agent is shown and the calls it makes are always the same tab's. A tab from the
+   * paired one's own origin replaces it (a reload can connect before the old connection has closed). Gives false for
+   * a refused tab.
+   */
+  async function attachTab(socket, origin = "") {
+    if (tab && tabKey && tab !== socket && origin !== tabOrigin) {
+      log(`a holospace tab from ${origin || "no origin"} was refused: one from ${tabOrigin || "no origin"} is paired; disconnect it first`);
+      try { socket.send(JSON.stringify({ t: "busy", reason: "another holospace tab is paired with this bridge" })); socket.close?.(); } catch { /* gone */ }
+      return false;
+    }
+    tab = socket; tabKey = null; tabOrigin = origin;
     // With an account (agent-account.mjs): `account(fp)` gives { proof, records?, delegation?, allowed? }, the
     // account's proof that names this key, and the class it asks for. The tab's arrive word decides the pairing.
     const shown = account ? await account(fp) : null;
     socket.send(JSON.stringify({ t: "key", key: b64(await rawPublic(keys.publicKey)), ...(shown ? { account: { proof: shown.proof, records: shown.records, delegation: shown.delegation }, allowed: shown.allowed } : {}) }));
+    return true;
   }
-  async function onTabText(text) {
+  /** `from`: the socket the text came on; text from any but the current tab is not heard. */
+  async function onTabText(text, from = tab) {
+    if (from !== tab) return log("text from a tab that is not the paired one was dropped");
     let msg; try { msg = JSON.parse(text); } catch { return; }
     if (msg.t === "hello") {
       const key = await importPublic(unb64(msg.body?.tab ?? "")).catch(() => null);
@@ -105,24 +139,46 @@ export async function bridgeCore({ keys, log = () => {}, now = () => Date.now(),
     }
     if (msg.t === "refused") return log(`the holospace refused the bridge: ${msg.body?.reason}`);
     if (!tabKey || !(await verify(tabKey, msg.t, msg.body, msg.sig))) return log("an answer not signed by the paired tab was dropped");
-    const w = waiting.get(msg.body?.id); if (w) { waiting.delete(msg.body.id); w(msg); }
+    const w = waiting.get(msg.body?.id); if (w) { waiting.delete(msg.body.id); w.answer(msg); }
   }
+  // Every frame sent to the tab is answered: by the tab, or by the bridge when the tab has not answered in time or its
+  // connection ended first. A call is given its own time (timeout_ms) and half a minute more; anything else answerMs.
+  const timeFor = (kind, body) => (kind === "call" && Number.isInteger(body?.args?.timeout_ms) && body.args.timeout_ms > 0 ? body.args.timeout_ms + 30000 : answerMs);
   async function toTab(kind, body) {
     await Promise.race([readyP, new Promise((_, no) => setTimeout(() => no(new Error("no holospace tab is paired")), 30000))]);
     const id = next++; const full = { ...body, id, nonce: nonce(crypto), at: now() };
-    const answer = new Promise((resolve) => waiting.set(id, resolve));
-    tab.send(JSON.stringify({ t: kind, body: full, sig: await sign(keys.privateKey, kind, full, crypto) }));
+    const sentTo = tab;
+    const answer = new Promise((resolve, reject) => {
+      const ms = timeFor(kind, body);
+      const timer = setTimeout(() => { if (waiting.delete(id)) reject(new Error(`the holospace tab did not answer within ${Math.round(ms / 1000)} s`)); }, ms);
+      timer.unref?.();
+      const settle = (how) => (value) => { clearTimeout(timer); how(value); };
+      waiting.set(id, { tab: sentTo, answer: settle(resolve), fail: settle(reject) });
+    });
+    sentTo.send(JSON.stringify({ t: kind, body: full, sig: await sign(keys.privateKey, kind, full, crypto) }));
     return answer;
+  }
+  /** The tab's connection ended: what was sent to it is answered with that, and the bridge waits for a tab again. */
+  function detach(socket = tab) {
+    for (const [id, w] of waiting) if (w.tab === socket) { waiting.delete(id); w.fail(new Error("the holospace tab's connection ended before it answered")); }
+    if (socket !== tab) return; // an older connection closing late does not end the one paired since
+    tab = null; tabKey = null; readyP = new Promise((r) => { ready.resolve = r; });
   }
   // The methods are mcp-serve.mjs's, the same for every way Hologram is reached; here each one is a frame to the tab.
   const refusal = (e) => ({ body: { answer: "refused", reason: e.message } });
   const handleMcp = mcpServe({
     name: "holospace-mcp-bridge", instructions: INSTRUCTIONS,
-    list: async () => { const a = await toTab("list", {}).catch(refusal); if (!a.body?.tools) throw new Error(`the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`); return a.body.tools; },
+    list: async (fresh = false) => {
+      if (!fresh && listed && listedFor === tabKey) return listed;
+      const a = await toTab("list", {}).catch(refusal);
+      if (!a.body?.tools) throw new Error(`the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`);
+      listed = a.body.tools; listedFor = tabKey;
+      return listed;
+    },
     call: async (tool, args) => (await toTab("call", { tool, args }).catch(refusal)).body ?? {},
     skill: async () => { const a = await toTab("skill", {}).catch(refusal); if (a.t !== "skill") throw new Error(`the holospace answered ${a.body?.answer}: ${a.body?.reason ?? ""}`); return a.body?.skill ?? null; },
   });
-  return { attachTab, onTabText, handleMcp, fingerprint: fp, detach: () => { tab = null; tabKey = null; readyP = new Promise((r) => { ready.resolve = r; }); } };
+  return { attachTab, onTabText, handleMcp, fingerprint: fp, detach };
 }
 
 async function main() {
@@ -138,8 +194,8 @@ async function main() {
     const origin = req.headers.origin ?? "";
     const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (!(allowed.includes(origin) || (local && allowed.includes("http://localhost")))) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return log(`refused a connection from ${origin || "no origin"}`); }
-    const ws = wsAccept(req, socket, (text) => core.onTabText(text), () => core.detach());
-    core.attachTab(ws);
+    const ws = wsAccept(req, socket, (text) => core.onTabText(text, ws), () => core.detach(ws), log);
+    core.attachTab(ws, origin);
   });
   server.listen(port, "127.0.0.1", () => log(`waiting for your holospace on ws://127.0.0.1:${port} (origins: ${allowed.join(", ")})`));
   let pending = "";

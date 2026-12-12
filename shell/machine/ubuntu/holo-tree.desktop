@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Hologram screen structure
+Comment=Keeps what is on the screen ready for holo-tree, so an agent's act is judged at once
+Exec=/usr/local/bin/holo-tree serve
+X-KDE-autostart-phase=2
+NoDisplay=true

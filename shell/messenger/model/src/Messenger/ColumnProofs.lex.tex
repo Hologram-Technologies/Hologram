@@ -1,0 +1,55 @@
+\begin{lexlean}{Messenger.ColumnProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Messenger.Column}
+\title{Boolean}
+\begin{semanticmodule}
+theorem{
+  name: sectionInRange,
+  parameters: [invite : Nat, favourite : Nat, group : Nat],
+  statement: (((Messenger.Column::sectionOf invite favourite group) <=? 3) = true),
+  proof: linear_arithmetic{definitions: [Messenger.Column::sectionOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: exactlyOneSection,
+  parameters: [invite : Nat, favourite : Nat, group : Nat],
+  statement: (((((Messenger.Column::inSection 0 invite favourite group) + (Messenger.Column::inSection 1 invite favourite group)) + (Messenger.Column::inSection 2 invite favourite group)) + (Messenger.Column::inSection 3 invite favourite group)) = 1),
+  proof: linear_arithmetic{definitions: [Messenger.Column::inSection]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: noFifthSection,
+  parameters: [section : Nat, invite : Nat, favourite : Nat, group : Nat],
+  statement: (((4 <=? section) && (1 <=? (Messenger.Column::inSection section invite favourite group))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Column::inSection]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: invitationStaysApart,
+  parameters: [favourite : Nat, group : Nat],
+  statement: ((Messenger.Column::sectionOf 1 favourite group) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Column::sectionOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: mutedAddsNothing,
+  parameters: [before : Nat, unread : Nat],
+  statement: ((Messenger.Column::sectionCount before unread 1) = before),
+  proof: linear_arithmetic{definitions: [Messenger.Column::sectionCount]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: countNeverFalls,
+  parameters: [before : Nat, unread : Nat, muted : Nat],
+  statement: ((before <=? (Messenger.Column::sectionCount before unread muted)) = true),
+  proof: linear_arithmetic{definitions: [Messenger.Column::sectionCount]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

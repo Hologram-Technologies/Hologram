@@ -211,7 +211,7 @@ export class WebContainer {
     if (zones.length && typeof document !== "undefined") {
       const errors = () => ({ true: "all", "exceptions-only": "exceptions" })[String(this.#options.forwardPreviewErrors)] ?? "none";
       this.#previewsReady = import("./preview-host.mjs").then(({ createPreviewHost }) => {
-        this.#previews = createPreviewHost({ zones, fetchPort: (port, path, init) => this.holospace.fetch(port, path, init), connectPort: (port, h) => { const peer = this.#network.connect(port, h); return peer ? { write: (b) => peer.data(b), end: () => peer.end(), destroy: () => peer.close() } : null; }, script: () => this.#previewScript, errors, onPassedOver: (zone, error) => this.#emit("error", { message: `preview zone ${zone.zone} passed over: ${error.message}` }) });
+        this.#previews = createPreviewHost({ zones, id: () => this.#previewId(), nameOf: typeof options.preview?.name === "function" ? options.preview.name : null, fetchPort: (port, path, init) => this.holospace.fetch(port, path, init), connectPort: (port, h) => { const peer = this.#network.connect(port, h); return peer ? { write: (b) => peer.data(b), end: () => peer.end(), destroy: () => peer.close() } : null; }, script: () => this.#previewScript, errors, onPassedOver: (zone, error) => this.#emit("error", { message: `preview zone ${zone.zone} passed over: ${error.message}` }) });
         // What a preview's page says went wrong, from its own origin only.
         this.#onPreviewMessage = (event) => { if (this.#previews?.isPreviewOrigin(event.origin) && isPreviewMessage(event.data)) this.#emit("preview-message", event.data); };
         globalThis.addEventListener?.("message", this.#onPreviewMessage);
@@ -285,7 +285,10 @@ export class WebContainer {
       importGitHub: async (source, { ref, path, into = ".", token } = {}) => {
         this.#alive();
         const { readRepository, toFileSystemTree } = await import("./github.mjs");
-        const read = await readRepository(source, { ref, path, token, store: this.#keeper?.store ?? null, ...this.#githubFrom });
+        // Each file is kept by its BLAKE3 label under its git blob id: in the kept tree's store when booted with persist,
+        // else in the page's package cache, so a repository opened again fetches only the files that changed.
+        const store = this.#keeper?.store ?? (await packageCache(await (this.#kernels ??= openPinnedKernels())));
+        const read = await readRepository(source, { ref, path, token, store, ...this.#githubFrom });
         const base = this.#at(into);
         const tree = toFileSystemTree(read);
         // The tree word admits it before the folder it goes in is made: a refused import leaves nothing behind.
@@ -294,8 +297,21 @@ export class WebContainer {
         this.#vfs.fs.mkdir(base, { recursive: true });
         await this.mount(tree, { mountPoint: into });
         for (const [file, , mode] of read.files) if (mode === 0o755) { try { this.#vfs.fs.chmod(`${base}/${file}`, 0o755); } catch { /* left as written */ } }
-        const { owner, repo, ref: named, commit, fetched, fromStore, skipped, bytes, ms } = read;
-        return { owner, repo, ref: named, commit, files: read.files.length + read.links.length, fetched, fromStore, skipped, bytes, ms };
+        // A content label of what was imported (kind content, schema holospace/app-files/1): the BLAKE3 label of the list
+        // of its paths, each with its file's own label and mode. It says which bytes these are; it is not the app's
+        // identity and names no origin (a preview is named by its space: boot's preview.name).
+        let content = null;
+        if (store) {
+          try {
+            const listing = [];
+            for (const [file, bytes, mode] of read.files) listing.push([file, (await store.putBlob(bytes)).label, mode]);
+            for (const [file, target] of read.links) listing.push([file, `link:${target}`, 0]);
+            listing.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+            content = (await store.putBlob(new TextEncoder().encode(JSON.stringify({ schema: "holospace/app-files/1", files: listing })))).label;
+          } catch { content = null; }
+        }
+        const { owner, repo, ref: named, commit, via = "github", fetched, fromStore, skipped, bytes, ms } = read;
+        return { owner, repo, ref: named, commit, via, content, files: read.files.length + read.links.length, fetched, fromStore, skipped, bytes, ms };
       },
       /** The ports listened on in this container now. */
       ports: () => this.#network.ports(),
@@ -318,6 +334,10 @@ export class WebContainer {
     const names = store ? await import("./names.mjs").then(({ openNames }) => openNames({ store, kernels })).catch(() => null) : null;
     return install({ names, fs: this.#vfs.fs, cwd: at, semver: semverResolver((line) => kernels.semver.decide(line)), decide: (line) => kernels.install.decide(line), substitute: (line) => kernels.substitute.decide(line), tree: (line) => kernels.tree.decide(line), store, ...rest });
   }
+
+  // A preview's id when boot gives no preview.name: one made for this container.
+  #randomId = null;
+  #previewId() { return (this.#randomId ??= Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("")); }
 
   get workdir() { this.#alive(); return this.#workdir; }
   /**

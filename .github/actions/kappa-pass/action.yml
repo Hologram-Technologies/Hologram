@@ -1,0 +1,59 @@
+# Whether a job's exact inputs already passed: the κ of the paths its workflow's own pull_request filter names
+# (.github/ci-kappa.mjs --workflow), and the run that kept the mark of a whole pass on that κ, an artifact named
+# <scope>-pass-<κ hex>. The same mark shell-test.yml keeps for the whole tree, cut to the paths one workflow reads.
+# Needs a checkout and `actions: read`.
+#
+# A mark counts only when the run that kept it ran this repository's own code: a pull request from a fork runs its own
+# copy of the workflow and could otherwise upload a mark for any κ, which anyone can compute, without building.
+name: kappa pass
+description: The scoped κ of a workflow's inputs, and the run that already passed them whole, if any.
+inputs:
+  workflow:
+    description: The workflow file whose pull_request paths are the inputs.
+    required: true
+  scope:
+    description: The name in the mark (lower case, digits, hyphens).
+    required: true
+  without:
+    description: Paths of the filter this scope leaves out, space separated.
+    required: false
+    default: ""
+outputs:
+  kappa:
+    description: blake3:<hex>
+    value: ${{ steps.k.outputs.kappa }}
+  mark:
+    description: The artifact name a whole pass keeps, <scope>-pass-<hex>.
+    value: ${{ steps.k.outputs.mark }}
+  passed:
+    description: The id of the run that kept the mark, or empty.
+    value: ${{ steps.k.outputs.passed }}
+  skip:
+    description: true when the inputs passed and this event may skip (a pull request, or a push to main); never on a request or a tag.
+    value: ${{ steps.k.outputs.skip }}
+runs:
+  using: composite
+  steps:
+    - id: k
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        WORKFLOW: ${{ inputs.workflow }}
+        SCOPE: ${{ inputs.scope }}
+        WITHOUT: ${{ inputs.without }}
+        REPO: ${{ github.repository }}
+        REPO_ID: ${{ github.repository_id }}
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+      run: |
+        set -euo pipefail
+        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" --without $WITHOUT)
+        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE"); fi
+        mark="$SCOPE-pass-${kappa#blake3:}"
+        passed=$(gh api "repos/$REPO/actions/artifacts?name=$mark&per_page=20" \
+          --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $REPO_ID)][0].workflow_run.id // empty" || true)
+        skip=false
+        if [ -n "$passed" ] && { [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; }; then skip=true; fi
+        printf 'kappa=%s\nmark=%s\npassed=%s\nskip=%s\n' "$kappa" "$mark" "$passed" "$skip" >> "$GITHUB_OUTPUT"
+        if [ "$skip" = true ]; then echo "$SCOPE: these inputs ($kappa) passed whole in run $passed; nothing is run again."
+        else echo "$SCOPE: κ $kappa${passed:+, passed in run $passed, but a $EVENT always runs}${passed:-, not yet passed}."; fi | tee -a "$GITHUB_STEP_SUMMARY"

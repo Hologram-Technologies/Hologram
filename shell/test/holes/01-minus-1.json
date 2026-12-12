@@ -1,0 +1,41 @@
+{
+ "kind": "minus",
+ "note": "bound: {\"a\":\"queueCap\",\"b\":\"used\"}; found 1 time(s)",
+ "skill": {
+  "module": "MinusRepairSkill",
+  "when": "LexLean's diagnostics hold the words llp2001, operator, operand",
+  "words": [
+   "llp2001",
+   "operator",
+   "operand"
+  ],
+  "steps": [
+   {
+    "tool": "rewrite",
+    "input": "{\"path\":\"{{path}}\",\"find\":\"body: (({{?a}}) - {{?b}}),\",\"replace\":\"body: (prim subtract ({{?a}}) {{?b}} : Nat),\",\"holes\":{\"a\":\"token\",\"b\":\"token\"}}"
+   }
+  ],
+  "examples": [
+   {
+    "goal": "llp2001 operator operand here",
+    "applies": true
+   },
+   {
+    "goal": "something else",
+    "applies": false
+   }
+  ]
+ },
+ "before": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Queue,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: slot, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: queueCap,\n  parameters: [],\n  result: Nat,\n  body: 42,\n  executable: true\n}\n\ndefinition{\n  name: gatherOf,\n  parameters: [items : (List Queue)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Queue.slot amount tag => (amount + (gatherOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: queueLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: ((queueCap) - used),\n  executable: true\n}\n\ndefinition{\n  name: queueFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (queueLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: queueSample,\n  parameters: [],\n  result: (List Queue),\n  body: (cons (ctor Queue.slot 2 4) (cons (ctor Queue.slot 3 3) (cons (ctor Queue.slot 2 4) (cons (ctor Queue.slot 9 0) (nil Queue))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n",
+ "diagnostics": [
+  {
+   "code": "LLP2001",
+   "message": "phase link: semantic notation: expected an operator or `,` after the first operand",
+   "primary": {
+    "path": "src/App.lex.tex",
+    "line_start": 36
+   }
+  }
+ ],
+ "after": "\\begin{lexlean}{Model}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\title{Natural number addition}\n\\begin{semanticmodule}\ninductive{\n  name: Queue,\n  type_parameters: [],\n  parameters: [],\n  constructors: [{name: slot, fields: [Nat, Nat]}]\n}\n\ndefinition{\n  name: queueCap,\n  parameters: [],\n  result: Nat,\n  body: 42,\n  executable: true\n}\n\ndefinition{\n  name: gatherOf,\n  parameters: [items : (List Queue)],\n  result: Nat,\n  body: (match items\n    | List.nil => 0\n    | List.cons head tail => (match head\n      | Queue.slot amount tag => (amount + (gatherOf tail)))),\n  executable: true,\n  recursive_argument: items\n}\n\ndefinition{\n  name: queueLeft,\n  parameters: [used : Nat],\n  result: Nat,\n  body: (prim subtract (queueCap) used : Nat),\n  executable: true\n}\n\ndefinition{\n  name: queueFits,\n  parameters: [used : Nat, want : Nat],\n  result: Bool,\n  body: (if (want =? 0) then true else (want <=? (queueLeft used))),\n  executable: true\n}\n\ndefinition{\n  name: queueSample,\n  parameters: [],\n  result: (List Queue),\n  body: (cons (ctor Queue.slot 2 4) (cons (ctor Queue.slot 3 3) (cons (ctor Queue.slot 2 4) (cons (ctor Queue.slot 9 0) (nil Queue))))),\n  executable: true\n}\n\\end{semanticmodule}\n\\end{lexlean}\n"
+}

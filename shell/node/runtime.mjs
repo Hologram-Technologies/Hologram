@@ -274,7 +274,9 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   };
   const compile = (module, source, filename = module.filename) => {
     const text = rewriteDynamicImports(source.startsWith("#!") ? `//${source}` : source, filename);
-    const wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${filename}`);
+    let wrapper;
+    try { wrapper = new Function("exports", "require", "module", "__filename", "__dirname", `${text}\n//# sourceURL=${filename}`); }
+    catch (error) { if (error instanceof SyntaxError && !String(error.message).includes(filename)) { try { error.message = `${error.message} (in ${filename})`; error.stack = `SyntaxError: ${error.message}` + String(error.stack ?? "").slice(String(error.stack ?? "").indexOf(String.fromCharCode(10))); } catch { /* kept as it is */ } } throw error; }
     return wrapper.call(module.exports, module.exports, module.require, module, filename, filename.includes("/") ? filename.slice(0, filename.lastIndexOf("/")) || "/" : ".");
   };
   const readSource = (filename) => { const text = vfs.fs.readFile(filename, "utf8"); return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text; };
@@ -417,6 +419,8 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   };
   scope.addEventListener?.("unhandledrejection", (event) => { event.preventDefault?.(); unhandled(event.reason, event.promise); });
   scope.addEventListener?.("error", (event) => { event.preventDefault?.(); fatal(event.error ?? event.message); });
+  // Node's performance has markResourceTiming (undici calls it as a fetch ends); the platform's has not. Nothing is recorded.
+  try { if (scope.performance && typeof scope.performance.markResourceTiming !== "function") scope.performance.markResourceTiming = () => undefined; } catch { /* a performance that cannot be added to is left */ }
 
   // ES modules: an import resolves by the same table, a CommonJS module imported is run by the same loader.
   const esm = esmLoader({ resolver, core, keepAlive, requireFile: (path) => Module._load(path, { filename: path, children: [] }), readFile: (path) => vfs.fs.readFile(path, "utf8") });
@@ -457,7 +461,29 @@ export function runNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, wri
   // A lexer that cannot start is the process's failure, said on stderr with exit 1: the program does not run, and the
   // process does not end as if it had run to its end (it once did, with 0 and nothing said).
   lexerReady().then(() => { handles -= 1; return true; }, (error) => { handles -= 1; fatal(error); return false; }).then((ready) => ready && guard(() => {
-    const [first, ...rest] = argv;
+    // Node's own options before the script. --env-file reads NAME=value lines into the environment (a name already set
+    // is kept, a missing file ends with 9 as Node does; --env-file-if-exists passes over one). Options that change
+    // nothing a program can see here are passed over: --watch (no file changes under a started app), warnings, source
+    // maps, memory sizes, --experimental-*.
+    const args = [...argv];
+    const envFile = (name, must) => {
+      let text; try { text = core("fs").readFileSync(normalize(name, current), "utf8"); } catch { if (!must) return true; write(2, `node: ${name}: not found\n`); end(9); return false; }
+      for (const line of String(text).split(/\r?\n/)) {
+        const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.*)$/.exec(line); if (!m || /^\s*#/.test(line)) continue;
+        let value = m[2].trim(); const q = value[0];
+        if ((q === '"' || q === "'" || q === "`") && value.lastIndexOf(q) > 0) { value = value.slice(1, value.lastIndexOf(q)); if (q === '"') value = value.replace(/\\n/g, "\n"); } else value = value.replace(/\s+#.*$/, "");
+        if (!(m[1] in process.env)) process.env[m[1]] = value;
+      }
+      return true;
+    };
+    const PASSED = /^--(watch|watch-preserve-output|no-warnings|no-deprecation|trace-warnings|trace-deprecation|enable-source-maps|preserve-symlinks|preserve-symlinks-main|experimental-[a-z-]+|no-experimental-[a-z-]+|max-old-space-size=.*|max-http-header-size=.*|stack-size=.*|title=.*|disable-warning=.*|watch-path=.*)$/;
+    while (args.length && args[0].startsWith("--")) {
+      const flag = args[0], m = /^--env-file(-if-exists)?(?:=(.*))?$/.exec(flag);
+      if (m) { args.shift(); const name = m[2] ?? args.shift(); if (name === undefined || !envFile(name, !m[1])) { if (name === undefined) { write(2, `node: ${flag} requires an argument\n`); end(9); } return; } continue; }
+      if (PASSED.test(flag)) { args.shift(); continue; }
+      break;
+    }
+    const [first, ...rest] = args;
     if (first === "-v" || first === "--version") { write(1, `${version}\n`); end(0); return; }
     if (first === "-e" || first === "--eval" || first === "-p" || first === "--print") {
       const code = rest.shift() ?? "";

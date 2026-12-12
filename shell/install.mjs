@@ -64,8 +64,17 @@ export async function integrityOf(bytes, integrity, shasum = null) {
 }
 
 export async function gunzip(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  // Read piece by piece: some published tarballs carry bytes after the end of their gzip data. A browser's
+  // decompressor gives every decompressed byte and then fails on those; Node's passes over them. What was decompressed
+  // before that failure is kept; an archive that gave nothing is refused (install.tarball). The caller has already held
+  // the compressed bytes to the registry's hash (integrityOf, before this is called), so they are what was published.
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const parts = []; let total = 0;
+  try { for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); total += value.length; } }
+  catch (error) { if (total === 0) refuse("install.tarball", `the tarball is not a gzip archive: ${error?.message ?? error}`); }
+  const out = new Uint8Array(total); let at = 0;
+  for (const part of parts) { out.set(part, at); at += part.length; }
+  return out;
 }
 
 /**
@@ -121,10 +130,17 @@ export function aliasOf(spec) {
   return m ? { name: m[1], range: (m[2] ?? "").trim() } : null;
 }
 /** A registry range as semver.mjs reads it; null for a spec that is not one. */
+/** A dist-tag's shape: a name, not a version or a comparison. */
+const TAG = /^[A-Za-z][A-Za-z0-9._-]*$/;
+
 function rangeOf(_name, spec) {
   if (specKind(spec) !== "range") return null;
   const value = aliasOf(spec)?.range ?? String(spec ?? "").trim();
-  return value === "" || value === "latest" ? "*" : value;
+  // In "a || b" an alternative that is a bare tag (">=3 || insiders") is one no numbered version meets: it is left out.
+  const parts = value.split("||").map((part) => part.trim());
+  const kept = parts.filter((part) => !TAG.test(part) || /^[xX*]$/.test(part) || part === "latest");
+  const read = parts.length > 1 && kept.length > 0 && kept.length < parts.length ? kept.join(" || ") : value;
+  return read === "" || read === "latest" ? "*" : read;
 }
 /**
  * Packages whose native binaries no tab can run, each with its WebAssembly build of the same version and the same API.
@@ -318,12 +334,18 @@ export async function resolveTree(manifest, { semver, decide, registry = REGISTR
     }
     return childOf(from, name);
   };
+  // A spec's range; a tag the registry lists for the package ("next", "insiders") is the one version it names, as npm takes it.
+  const rangeFor = async (name, spec) => {
+    const range = rangeOf(name, spec);
+    if (range === null || !TAG.test(range) || /^[xX]$/.test(range)) return range;
+    return (await reg.packument(aliasOf(spec)?.name ?? name).catch(() => null))?.["dist-tags"]?.[range] ?? range;
+  };
   const peersFit = async (chosen, scope) => {
     const meta = chosen.peerDependenciesMeta ?? {};
     for (const [peer, range] of Object.entries(chosen.peerDependencies ?? {})) {
       if (meta[peer]?.optional || (chosen.dependencies ?? {})[peer] !== undefined) continue;
       const at = found(scope, peer);
-      const wanted = rangeOf(peer, range);
+      const wanted = await rangeFor(peer, range);
       if (at !== null && wanted !== null && !(await satisfiesOrEqual(tree.get(at).version, wanted))) return false;
     }
     return true;
@@ -338,7 +360,7 @@ export async function resolveTree(manifest, { semver, decide, registry = REGISTR
       // A package that finds `name` at or below this scope keeps finding it; one that finds it above, or not at all,
       // would find the new one instead, which must then satisfy it.
       if (now !== null && (scope === "" || parentOf(now) === scope || parentOf(now).startsWith(`${scope}/`))) continue;
-      const wanted = rangeOf(name, range);
+      const wanted = await rangeFor(name, range);
       if (wanted !== null && !(await satisfiesOrEqual(version, wanted))) return false;
     }
     return true;
@@ -359,7 +381,7 @@ export async function resolveTree(manifest, { semver, decide, registry = REGISTR
           if (answer === "skip") { skipped.push({ name: want.name, spec: want.spec, reason: "not a registry range" }); continue; }
           refuse("install.spec", `${want.name}@${want.spec} is not a version range from the registry; the runtime kernel answered ${answer}`, { answer });
         }
-        const range = rangeOf(want.name, want.spec);
+        const range = await rangeFor(want.name, want.spec);
         // A peer is met where its dependent is found from: the dependent's parent.
         const from = want.peer ? parentOf(location) : location;
         const existing = found(from, want.name);

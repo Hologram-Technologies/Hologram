@@ -1,0 +1,122 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: keep,
+  parameters: [inTime : Nat, byWho : Nat, inChat : Nat, allWords : Nat, leftOut : Nat],
+  result: Nat,
+  body: (if (1 <=? inTime) then (if (1 <=? byWho) then (if (1 <=? inChat) then (if (1 <=? allWords) then (if (1 <=? leftOut) then 0 else 1) else 0) else 0) else 0) else 0)
+}
+
+definition{
+  name: low,
+  parameters: [weight : Nat, code : Nat],
+  result: Nat,
+  body: (if (weight <=? code) then (prim subtract code weight : Nat) else code)
+}
+
+definition{
+  name: has,
+  parameters: [weight : Nat, code : Nat],
+  result: Nat,
+  body: (if (weight <=? code) then 1 else 0)
+}
+
+definition{
+  name: answer,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (keep (has 1 (low 2 (low 4 (low 8 (low 16 code))))) (has 2 (low 4 (low 8 (low 16 code)))) (has 4 (low 8 (low 16 code))) (has 8 (low 16 code)) (has 16 code))
+}
+
+definition{
+  name: admitted,
+  parameters: [length : Nat],
+  result: Nat,
+  body: (if (length =? 0) then 0 else (if (32 <? length) then 0 else 1))
+}
+
+theorem{
+  name: anEmptyRequestIsRefused,
+  parameters: [],
+  statement: ((admitted 0) = 0),
+  proof: linear_arithmetic{definitions: [admitted]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aRequestOverThirtyTwoBytesIsRefused,
+  parameters: [extra : Nat],
+  statement: ((admitted (extra + 33)) = 0),
+  proof: linear_arithmetic{definitions: [admitted]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: dispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if ((admitted (Foundation.Bytes::byteLength value)) =? 0) then 0x696e76616c6964 else (if ((answer (prim subtract (Foundation.Bytes::byteLength value) 1 : Nat)) =? 1) then 0x31 else 0x30))
+}
+
+theorem{
+  name: aLeftOutWordAlwaysDrops,
+  parameters: [inTime : Nat, byWho : Nat, inChat : Nat, allWords : Nat, leftOut : Nat],
+  statement: ((keep inTime byWho inChat allWords (leftOut + 1)) = 0),
+  proof: linear_arithmetic{definitions: [keep]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: outsideTheTimeWindowIsDropped,
+  parameters: [byWho : Nat, inChat : Nat, allWords : Nat, leftOut : Nat],
+  statement: ((keep 0 byWho inChat allWords leftOut) = 0),
+  proof: linear_arithmetic{definitions: [keep]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anotherSenderIsDropped,
+  parameters: [inTime : Nat, inChat : Nat, allWords : Nat, leftOut : Nat],
+  statement: ((keep inTime 0 inChat allWords leftOut) = 0),
+  proof: linear_arithmetic{definitions: [keep]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anotherChatIsDropped,
+  parameters: [inTime : Nat, byWho : Nat, allWords : Nat, leftOut : Nat],
+  statement: ((keep inTime byWho 0 allWords leftOut) = 0),
+  proof: linear_arithmetic{definitions: [keep]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aMissingWordIsDropped,
+  parameters: [inTime : Nat, byWho : Nat, inChat : Nat, leftOut : Nat],
+  statement: ((keep inTime byWho inChat 0 leftOut) = 0),
+  proof: linear_arithmetic{definitions: [keep]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: keptWhenEveryFactHolds,
+  parameters: [inTime : Nat, byWho : Nat, inChat : Nat, allWords : Nat],
+  statement: ((keep (inTime + 1) (byWho + 1) (inChat + 1) (allWords + 1) 0) = 1),
+  proof: linear_arithmetic{definitions: [keep]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "messengersearch", cargoName := "prism-messengersearch", cargoVersion := "0.1.0", cargoDescription := "Search keep-or-drop rule.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismMessengersearch.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x31}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x30}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x, response := 0x696e76616c6964}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e, response := 0x696e76616c6964}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))))))))))))))))), entryRoot := "PrismMessengersearch.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (64 : UInt32), responseMaximum := (128 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "messengersearch", heading := "messengersearch", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

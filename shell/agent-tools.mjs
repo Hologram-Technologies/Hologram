@@ -15,8 +15,9 @@ import { rulesFor, rulesOf } from "./agent-rules.mjs";
 import { openIndex } from "./agent-index.mjs";
 import { CATALOG, applyPatch, readSurface, treeOf, writeSurface } from "./surface.mjs";
 import { reachOf } from "./agent-plugins.mjs";
-import { stepsWith } from "./skill.mjs";
+import { applies, rewriteText, stepsWith } from "./skill.mjs";
 import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
+import { fetches } from "./agent-always.mjs";
 import { fleetKernel } from "./fleet.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
@@ -25,6 +26,8 @@ const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) =>
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const CLASS = Object.freeze(["read", "write", "network", "other"]);
+// Class 4: typing, keys and pointing in a machine. Not on the ladder above: a grant gives it on its own (caller.controls).
+const EFFECTS = Object.freeze(["read", "write", "network", "control"]);
 /** lexlean-mcp's selection of modules (its TOOLS.md): the project, and either the files named or all of them. */
 const SELECTION = {
   project: { type: "string", description: "the project folder, the one that holds prism.toml" },
@@ -121,7 +124,9 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
  * (`verb`: the line is a prism-code verb of these tools, whose writes are the toolchain's, not the agent's);
  * `store` keeps results. `session` is { tainted, offline } for the tool word.
  * `call(calls, caller)` decides and runs a turn's calls: calls [{ id, name, input }]; caller { granted, live, signed,
- * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to }.
+ * bound, scope: Set | "all", allowed: "read" | "write" | "network", consent: Set of call ids the person said yes to,
+ * controls?: true when the grant also gives control (typing, keys and pointing in a machine), mode?: the run mode for
+ * this caller's commands and control, in place of the person's own (a pairing's "without asking" is "everything") }.
  * Gives one { id, name, answer, result?, label? } per call, in order: answer "ok" ran, "ask" waits for the person, any
  * other answer is the tool word's refusal by name.
  */
@@ -136,6 +141,112 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   // The skills this session may run (agent-session.mjs gives them): [{ name, skill }], loaded by the extend word.
   let skillsNow = async () => [];
   const useSkills = (fn) => { skillsNow = fn; };
+  // Repair at a failed check (docs/Q-HARNESS.md; the repair word, HK-1033). A skill whose every step is a `rewrite`
+  // (find and replace in one module) is tried when lexlean_check or prism.check fails on that one module and the skill's
+  // words are all in the diagnostics. Each rewrite is a write_file call the tool word decides as any other, on the
+  // branch; the check is run again; the repair word then says keep, ask, drop or withdraw. Anything but keep puts the
+  // module back as it was. Which skills did harm in this project is the host's to keep where an agent cannot write it
+  // (`harms`); with none given it is kept for this session only.
+  const REPAIR_TRIES = 3;
+  const REPAIRED = ["lexlean_check", "prism.check"];
+  const harmed = new Set();
+  let harms = { seen: async (name) => harmed.has(name), note: async (name) => { harmed.add(name); } };
+  const useHarms = (kept) => { harms = kept; };
+  /**
+   * A rewrite step as the write it is: the module's new text, or why not. `diagnostics` are the failed check's for
+   * this module, which a hole may bind from (skill.mjs); a rewrite the model runs itself has none.
+   */
+  const asWrite = (step, diagnostics = []) => {
+    const path = rel(step.input?.path), find = step.input?.find, replace = step.input?.replace;
+    if (typeof find !== "string" || !find || typeof replace !== "string") return { error: "rewrite.form", message: "a rewrite names a path, the text to find and its replacement" };
+    const at = `${root}/${path}`;
+    if (!path.endsWith(".lex.tex") || !branch.vfs.fs.exists(at)) return { error: "rewrite.path", message: `${path} is no LexLean module of the branch` };
+    const held = branch.vfs.fs.readFile(at);
+    const text = typeof held === "string" ? held : dec.decode(held);
+    const made = rewriteText(step.input, text, diagnostics);
+    if (made.error) return { error: made.error, message: `${path}: ${made.message}` };
+    return { name: "write_file", input: { path, content: made.content } };
+  };
+  /** Every theorem the project's modules state on the branch: "<path>#<name>" -> its parameters and statement, spaces joined. */
+  const theoremsOf = (project) => {
+    const stated = new Map();
+    for (const [path, bytes] of filesOf(branch.vfs, root)) {
+      if (!path.endsWith(".lex.tex") || path.split("/").includes(".prism") || (project !== "" && !path.startsWith(`${project}/`))) continue;
+      const text = typeof bytes === "string" ? bytes : dec.decode(bytes);
+      for (const m of text.matchAll(/theorem\{\s*name:\s*([A-Za-z_][\w']*)\s*,([\s\S]*?)\n\s*proof:/g)) stated.set(`${path}#${m[1]}`, m[2].replace(/\s+/g, " ").trim());
+    }
+    return stated;
+  };
+  /**
+   * Tries the fitting repair skills at a failed check `c` (its result `failed`). Gives the check's result after a
+   * kept repair, the failed result with what was tried, or null when no skill fits. `sub` takes every call made, each
+   * marked as the harness's and as within `c`.
+   */
+  async function repairAfter(c, failed, caller, sub) {
+    const project = rel(String(c.input?.project ?? c.input?.dir ?? "")).replace(/^\.$/, "").replace(/\/+$/, "");
+    const diagnostics = Array.isArray(failed.report?.diagnostics) ? failed.report.diagnostics : [];
+    const paths = [...new Set([
+      ...diagnostics.map((d) => d?.primary?.path).filter((p) => typeof p === "string").map((p) => [project, "app", p].filter(Boolean).join("/")),
+      ...(failed.places ?? []).map((p) => p.file)])].filter((p) => typeof p === "string" && p.endsWith(".lex.tex") && branch.vfs.fs.exists(`${root}/${p}`));
+    if (paths.length !== 1) return null;
+    const path = paths[0];
+    const said = diagnostics.map((d) => `${d?.code ?? ""} ${d?.message ?? ""}`).join(" ");
+    const fits = (await skillsNow()).filter((k) => k.skill.steps.every((s) => s.tool === "rewrite") && applies(k.skill, said)).slice(0, REPAIR_TRIES);
+    if (!fits.length) return null;
+    const inner = { ...caller, repairing: true, consent: new Set() };
+    const facts = { origin: "own", principal: session.principal === "outside" ? "outside" : "agent", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" };
+    const judge = async (more) => (await askAll(kernels, [["repair", { ...facts, ...more }]]))[0];
+    const held = branch.vfs.fs.readFile(`${root}/${path}`);
+    const before = typeof held === "string" ? held : dec.decode(held);
+    const stated = theoremsOf(project);
+    const back = async () => {
+      await branch.write(path, before);
+      const now = branch.vfs.fs.readFile(`${root}/${path}`);
+      if ((typeof now === "string" ? now : dec.decode(now)) !== before) throw Object.assign(new Error(`${path} could not be put back as it was before the repair`), { code: "repair.rollback" });
+    };
+    const tried = [];
+    for (const [n, k] of fits.entries()) {
+      const harm = (await harms.seen(k.name)) ? "seen" : "none";
+      // Before anything is written: would the word keep this skill's rewrite here even if it checked and proved?
+      const best = await judge({ checks: "passed", claims: "proved", harm });
+      if (best !== "keep" && best !== "ask") { tried.push({ skill: k.name, answer: best }); continue; }
+      let steps;
+      try { steps = stepsWith(k.skill, { path }); } catch (error) { tried.push({ skill: k.name, answer: "drop", error: error?.code ?? "failed" }); continue; }
+      let ok = true;
+      for (const step of steps) {
+        const write = asWrite(step, diagnostics.filter((d) => [project, "app", d?.primary?.path].filter(Boolean).join("/") === path || d?.primary?.path === undefined));
+        if (write.error || write.input.path !== path) { tried.push({ skill: k.name, answer: "drop", error: write.error ?? "rewrite.path" }); ok = false; break; }
+        const [w] = await call([{ id: `${c.id}-repair-${n + 1}-${step.id}`, ...write }], inner);
+        sub.push({ ...w, input: { path, skill: k.name }, within: c.id, by: "harness" });
+        if (w.answer !== "ok" || (w.result && typeof w.result === "object" && "error" in w.result)) { tried.push({ skill: k.name, answer: w.answer === "ok" ? "drop" : w.answer, ...(w.result?.error ? { error: w.result.error } : {}) }); ok = false; break; }
+      }
+      if (!ok) { await back(); continue; }
+      const [again] = await call([{ id: `${c.id}-repair-${n + 1}-check`, name: c.name, input: c.input ?? {} }], inner);
+      sub.push({ ...again, input: c.input ?? {}, within: c.id, by: "harness" });
+      const checks = again.answer === "ok" && again.result?.status === 0 ? "passed" : "failed";
+      let claims = "none";
+      if (checks === "passed") {
+        const after = theoremsOf(project);
+        if ([...stated].some(([name, statement]) => after.get(name) !== statement)) claims = "failed";
+        else if (stated.size > 0 && c.name === "prism.check") claims = "proved";
+        else if (stated.size > 0) {
+          const [proved] = await call([{ id: `${c.id}-repair-${n + 1}-prove`, name: "prism.check", input: { dir: project || "." } }], inner);
+          sub.push({ ...proved, input: { dir: project || "." }, within: c.id, by: "harness" });
+          claims = proved.answer === "ok" && proved.result?.status === 0 ? "proved" : "failed";
+        }
+      }
+      const answer = await judge({ checks, claims, harm });
+      tried.push({ skill: k.name, answer });
+      if (answer === "keep") {
+        return { ...again.result, repaired: { skill: k.name, path, failed: { status: failed.status, diagnostics: diagnostics.slice(0, 8).map((d) => ({ code: d?.code ?? null, message: String(d?.message ?? "").slice(0, 300), line: d?.primary?.line_start ?? null })) },
+          note: `The check failed. The learned skill ${k.name} rewrote ${path} and the check then passed${claims === "proved" ? ", with every theorem the project stated still stated and proved" : ""}. The file is no longer what you wrote: read it before you change it again.` } };
+      }
+      await back();
+      if (claims === "failed") await harms.note(k.name);
+      if (answer === "ask") break;
+    }
+    return { ...failed, repair: { tried, ...(tried.at(-1)?.answer === "ask" ? { waiting: `The learned skill ${tried.at(-1).skill} repairs this, and it waits for the person's yes; the module is as you left it.` } : {}) } };
+  }
   // The helpers this session may start (agent-session.mjs gives them).
   let helpers = null;
   const useHelpers = (h) => { helpers = h; };
@@ -190,7 +301,13 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     return candidates.get(path);
   };
-  async function runOne(name, input) {
+  // yes: the person said yes to this very call (its id in caller.consent); a machine's own judge may let an act it
+  // would ask about go then, never one it refuses.
+  // The exec word's consent for a call: the person's yes to it just now; else a kind of call they always allow for this
+  // pairing (caller.standing, the ids a rule of theirs covers); else none. The word decides what a standing yes may do.
+  const standingOf = (caller, c) => (caller.consent?.has?.(c.id) ? "fresh" : caller.standing?.has?.(c.id) ? "standing" : "none");
+
+  async function runOne(name, input, yes = false) {
     const own = pluginTools.get(name);
     if (own) {
       const answer = await plugins.call(own.plugin, name, input);
@@ -216,7 +333,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     }
     const far = remote().get(name);
     if (far) { const out = await far.server.call(name, input); await taintBy("thirdparty"); return out; }
-    if (!TOOLS[name] && Object.hasOwn(machineRows, name)) return machine.run(name, input);
+    if (!TOOLS[name] && Object.hasOwn(machineRows, name)) return machine.run(name, input, { yes });
     if (!TOOLS[name] && Object.hasOwn(UNSUPPORTED, name)) return { error: "notsupported", message: UNSUPPORTED[name] };
     const t = TOOLS[name];
     if (name === "read_file") { const at = `${root}/${rel(input.path)}`; return branch.vfs.fs.exists(at) ? dec.decode(branch.vfs.fs.readFile(at)) : { error: "not found" }; }
@@ -329,9 +446,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       return ["tool", {
         granted: caller.granted ? "yes" : "no", live: caller.live ? "yes" : "no", signed: caller.signed ? "yes" : "no", bound: caller.bound ? "yes" : "no",
         scoped: caller.scope === "all" || caller.scope?.has?.(c.name) ? "yes" : "no",
-        effect: ["read", "write", "network"].includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
+        effect: EFFECTS.includes(effectOf(c.name)) ? effectOf(c.name) : "other", allowed: CLASS.includes(caller.allowed) && caller.allowed !== "other" ? caller.allowed : "?",
         offline: session.offline ? "yes" : "no", tainted: session.tainted ? "yes" : "no",
-        consent: caller.consent?.has?.(c.id) ? "fresh" : "none",
+        // Own with asking off (the pairing runs everything): untrusted content read earlier does not bring back the card.
+        consent: caller.consent?.has?.(c.id) ? "fresh" : caller.mode === "everything" ? "own" : "none", controls: caller.controls === true ? "yes" : "no",
       }];
     });
     const answers = await askAll(kernels, facts);
@@ -352,9 +470,18 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         answers[i] = said === "load" ? "ok" : said === "ask" ? "ask" : `extend ${said}`;
         continue;
       }
+      // Control in a machine is, like a command, the exec word's too: it acts inside the machine, which has a network.
+      // An outside agent paired at Own with asking off carries mode everything (agent-mcp.mjs grantOf): to the exec word
+      // that is own, which untrusted content does not stop; the person's own Run everything still asks after it.
+      const mode = caller.mode === "everything" ? "own" : ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
+      if (answers[i] === "ok" && effectOf(c.name) === "control") {
+        const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+        answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
+        continue;
+      }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything"].includes(runMode) ? runMode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: caller.consent?.has?.(c.id) ? "fresh" : "none" }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];
@@ -378,7 +505,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
             const steps = stepsWith(found.skill, c.input?.vars ?? {});
             const ran = [];
             for (const step of steps) {
-              const [r] = await call([{ ...step, id: `${c.id}-${step.id}` }], caller);
+              const write = step.name === "rewrite" ? asWrite(step) : step;
+              const [r] = write.error ? [{ id: `${c.id}-${step.id}`, name: "rewrite", answer: "ok", result: write }] : await call([{ ...write, id: `${c.id}-${step.id}` }], caller);
               ran.push(r);
               if (r.answer !== "ok" || (r.result && typeof r.result === "object" && "error" in r.result)) break;
             }
@@ -391,9 +519,18 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         continue;
       }
       let result;
-      try { result = await runOne(c.name, c.input ?? {}); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+      try { result = await runOne(c.name, c.input ?? {}, caller.consent?.has?.(c.id) === true); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+      // A check that failed: the fitting repair skills are tried before the result goes back (never inside a repair).
+      if (REPAIRED.includes(c.name) && !caller.repairing && result && typeof result === "object" && Number.isInteger(result.status) && result.status !== 0) {
+        const sub = [];
+        const repaired = await repairAfter(c, result, caller, sub);
+        if (repaired) { result = repaired; out.push(...sub); }
+      }
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
-      if (effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")))) await taintBy("remote");
+      // What may bring in outside text marks the session: a network tool, a project command that fetches, and a command
+      // in a Linux machine only when it fetches (agent-always.mjs fetches), never echo, ls or a click.
+      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")));
+      if (brought) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer, result, label });
     }
     return out;
@@ -403,5 +540,5 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   const grounding = async (answer) => (hits.length && base ? { ...(await base.cite(answer, hits)), sources: hits.map((h) => ({ n: h.n, path: h.path, ...(h.page ? { page: h.page } : {}), ...(h.line ? { line: h.line } : {}), ...(h.marked ? { marked: h.marked } : {}) })) } : null);
   const sourcesReset = () => { hits.length = 0; candidates.clear(); };
   const all = () => [...toolList(), ...Object.entries(machineRows).map(([name, t]) => ({ name, description: t.description, schema: t.schema })), ...[...pluginTools.values()].map(({ name, description, schema }) => ({ name, description, schema })), ...[...remote().values()].map(({ name, description, schema }) => ({ name, description, schema }))];
-  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session });
+  return Object.freeze({ call, taintBy, grounding, sourcesReset, knowledge: known, refresh, useSkills, useHelpers, list: all, effectOf, session, useHarms });
 }

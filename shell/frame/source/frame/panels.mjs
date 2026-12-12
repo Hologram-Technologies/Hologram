@@ -23,6 +23,7 @@ sheet?.replaceSync(CSS);
 const UNSPLASH = "utm_source=prism&utm_medium=referral";
 const UNSPLASH_PROXY = "https://prism-unsplash.trinity-03d.workers.dev/";
 const FRAME_HOST = "https://uor-foundation.github.io/template/frame/";
+const FRAME_BASE = new URL(FRAME_HOST, typeof document === "undefined" ? FRAME_HOST : document.baseURI);   // read against the page, as in frame.mjs
 const BACKDROPS = [
   {
     id: "E0AHdsENmDg",
@@ -169,7 +170,7 @@ const builtIn = (photo) => BACKDROPS.some((p) => p.id === photo.id);
 const pictureOf = (photo, thumb = false) =>
   picture(
     builtIn(photo)
-      ? new URL(`backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg`, FRAME_HOST).href
+      ? new URL(`backdrops/${photo.id}${thumb ? "-thumb" : ""}.jpg`, FRAME_BASE).href
       : `${UNSPLASH_PROXY}image?${new URLSearchParams(thumb ? { src: photo.image, w: "240", h: "150" } : { src: photo.image, w: "2400" })}`,
     { thumb },
   );
@@ -389,7 +390,7 @@ let prismModule = null;
 export const prismId = () =>
   (prismModule ??= (async () => {
     if (!/^[0-9a-f]{64}$/.test(PRISM_ID)) return import("../identity/prism-id.mjs");
-    const bytes = await (await fetch(new URL(`${PRISM_ID}/prism-id.mjs`, FRAME_HOST))).arrayBuffer();
+    const bytes = await (await fetch(new URL(`${PRISM_ID}/prism-id.mjs`, FRAME_BASE))).arrayBuffer();
     const hex = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
     if (hex !== PRISM_ID) throw new Error("Prism id is not the module this frame names");
     const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
@@ -409,13 +410,19 @@ export const prismId = () =>
 // window in which it must be checked after signing (Prism id's actionFresh);
 // anyone checking a kept session later checks it as of its own signing
 // (fresh: 0), and its expiry bounds it.
-export async function verifySession(session, { now = Date.now(), fresh = 60000, hear = true } = {}) {
+// A session may name a scope (`payload.scope`, a short name such as "device-sync"): a page without the frame signs
+// one that way (front-session.mjs), and it is good only where the checker asks for that scope. A checker that names
+// none (sharing, grants, settling, the frame's own uses) refuses every scoped session; an unscoped session, the
+// frame's own, is good everywhere as before.
+export async function verifySession(session, { now = Date.now(), fresh = 60000, hear = true, scope = null } = {}) {
   const Prism = await prismId();
   const { app, envelope, records } = session ?? {};
   const body = envelope?.body;
   if (typeof app !== "string" || !/^https?:\/\/[^/]+$/.test(app)) deny("app", "The session names no app");
   if (body?.action !== SESSION_ACTION) deny("action", "The signature is not a session");
   const { sessionKey, expires } = body.payload ?? {};
+  const named = body.payload?.scope;
+  if (named !== undefined && (typeof named !== "string" || named !== scope)) deny("scope", "The session is not for this use");
   if (typeof sessionKey !== "string" || !/^[\w-]{87}$/.test(sessionKey)) deny("key", "The session key is malformed");
   if (!Number.isSafeInteger(expires) || expires <= now) deny("expired", "The session has expired");
   if (expires > body.at + MAX_SESSION_MS) deny("expired", "The session lasts too long");

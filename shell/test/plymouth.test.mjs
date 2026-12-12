@@ -78,3 +78,17 @@ test("the committed frames are the builder's output, byte for byte, and the last
   }
   assert.ok(marks.every((dot) => pose(dot, 0).alpha === 0 || !dot.big), "no H dot shows before the boot starts");
 });
+
+test("the circle_hud theme is the script theme hologram-os boots on: 156 frames, all there, read by the page's own loader", async () => {
+  const file = parseKeyFile(await text("plymouth/circle_hud/circle_hud.plymouth"));
+  assert.equal(file["Plymouth Theme"].ModuleName, "script");
+  assert.equal(file.script.ImageDir, "/usr/share/plymouth/themes/circle_hud");
+  assert.match(await text("plymouth/circle_hud/circle_hud.script"), /for \(i = 0; i < 156; i\+\+\)\s+flyingman_image\[i\] = Image\("progress-" \+ i \+ "\.png"\);/);
+  assert.match(await text("plymouth/circle_hud/LICENSE"), /GNU GENERAL PUBLIC LICENSE\s+Version 3/);
+  const frames = (await readdir(here("plymouth/circle_hud"))).filter((name) => name.endsWith(".png"));
+  assert.deepEqual(frames.sort(), Array.from({ length: 156 }, (_, i) => `progress-${i}.png`).sort());
+  // A frame that is not there answers 404, as a site does, so the loader's search for the numbering ends.
+  const fetch = async (url) => readFile(new URL(url)).then((bytes) => new Response(bytes), () => new Response(null, { status: 404 }));
+  const theme = await loadTheme(here("plymouth/circle_hud/circle_hud.plymouth"), { fetch, decode: async (blob) => (await blob.arrayBuffer()).byteLength });
+  assert.deepEqual([theme.module, theme.loop.length, theme.fps, theme.scale, theme.progress.length], ["script", 156, 25, 2, 0]);
+});

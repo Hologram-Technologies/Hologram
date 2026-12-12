@@ -1,0 +1,28 @@
+{
+ "schema": "qortara.repository-governance-owner-action/v1",
+ "id": "ci-streamline-decisions",
+ "status": "OWNER_ACCEPTED",
+ "opened": "2026-12-10",
+ "file": ".github/workflows/desktop-tauri.yml",
+ "acceptance_verified": false,
+ "host_authority_verified": false,
+ "owner_role": "repository owner or authorized administrator",
+ "context": "Pull request 285 skips desktop and mobile builds whose scoped κ already passed whole. In an agent session on 2026-12-10, the GitHub account the session's gh CLI was signed in as, humuhumu33 (the accountable owner GOVERNANCE.md names), answered both questions below by choosing the offered option. GOVERNANCE.md leaves the approval process NOT_ESTABLISHED, so these answers are recorded as owner-directed proposals, not as verified approvals.",
+ "proposed_decisions": [
+  {
+   "id": "C1",
+   "answer": "A pull request whose native desktop inputs (desktop-tauri/, the window model, the workflow) were already built whole on all five platforms builds the desktop app on Linux x86-64 alone. Windows, macOS and the arm64 targets are built when it lands on main. A tag or a request always builds all five.",
+   "given": "directly by the owner: \"Yes, Linux-only\""
+  },
+  {
+   "id": "C2",
+   "answer": "A change confined to .github/ may be merged by the owner once its required checks pass, without a second reviewer.",
+   "given": "directly by the owner: \"Owner merges after green CI\""
+  }
+ ],
+ "still_open": [
+  "The Qortara runtime was not available in the session (no CLI on npm or in the plugin catalogue), so qortara check repository-documents, architecture-index and all have not run on pull request 285.",
+  "C2 covers .github/ only. The review process for every other path stays NOT_ESTABLISHED in GOVERNANCE.md."
+ ],
+ "verification_note": "Neither the acceptance nor the host's authority was verified by the Qortara runtime. This record is a statement made in a session, not an approval through a governed process."
+}

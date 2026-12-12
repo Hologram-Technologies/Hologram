@@ -1,0 +1,233 @@
+\begin{lexlean}{HolospaceMachine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: machinePartyDevice, parameters: [], result: Nat, body: 0}
+
+definition{name: machinePartyGuest, parameters: [], result: Nat, body: 1}
+
+definition{name: machinePartyGranted, parameters: [], result: Nat, body: 2}
+
+definition{name: machinePartyAgent, parameters: [], result: Nat, body: 3}
+
+definition{name: machineProofValid, parameters: [], result: Nat, body: 0}
+
+definition{name: machineProofInvalid, parameters: [], result: Nat, body: 1}
+
+definition{name: machinePortView, parameters: [], result: Nat, body: 0}
+
+definition{name: machinePortInput, parameters: [], result: Nat, body: 1}
+
+definition{name: machineOfferedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: machineOfferedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: machineControlYes, parameters: [], result: Nat, body: 0}
+
+definition{name: machineControlNo, parameters: [], result: Nat, body: 1}
+
+definition{name: machineAnswerGive, parameters: [], result: Nat, body: 0}
+
+definition{name: machineAnswerRefuse, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: MachineRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: party, type: Nat},
+    {name: proof, type: Nat},
+    {name: port, type: Nat},
+    {name: offered, type: Nat},
+    {name: control, type: Nat}
+  ]
+}
+
+definition{
+  name: machineByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineParseParty,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x646576696365 : Bool) then (ctor Option.some [Nat] (machinePartyDevice)) else (if (prim equal value 0x6775657374 : Bool) then (ctor Option.some [Nat] (machinePartyGuest)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (machinePartyGranted)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (machinePartyAgent)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: machineParseProof,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76616c6964 : Bool) then (ctor Option.some [Nat] (machineProofValid)) else (if (prim equal value 0x696e76616c6964 : Bool) then (ctor Option.some [Nat] (machineProofInvalid)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: machineParsePort,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76696577 : Bool) then (ctor Option.some [Nat] (machinePortView)) else (if (prim equal value 0x696e707574 : Bool) then (ctor Option.some [Nat] (machinePortInput)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: machineParseOffered,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (machineOfferedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (machineOfferedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: machineParseControl,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (machineControlYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (machineControlNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: machineSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: machineFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (machineByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (machineFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: machineDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option MachineRequest),
+  body: (let e : Nat := (machineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (machineParseControl (machineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MachineRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [MachineRequest] (record MachineRequest {party := v1, proof := v2, port := v3, offered := v4, control := v5})) else (ctor Option.none [MachineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option MachineRequest),
+  body: (let e : Nat := (machineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (machineParseOffered (machineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MachineRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (machineDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [MachineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option MachineRequest),
+  body: (let e : Nat := (machineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (machineParsePort (machineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MachineRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (machineDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [MachineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option MachineRequest),
+  body: (let e : Nat := (machineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (machineParseProof (machineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MachineRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (machineDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [MachineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option MachineRequest),
+  body: (let e : Nat := (machineFieldEnd s start (Foundation.Bytes::byteLength s)); (match (machineParseParty (machineSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [MachineRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (machineDecodeField2 s (e + 1) v1) else (ctor Option.none [MachineRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineRule1,
+  parameters: [request : MachineRequest],
+  result: Bool,
+  body: ((project request party) =? (machinePartyGuest))
+}
+
+definition{
+  name: machineRule2,
+  parameters: [request : MachineRequest],
+  result: Bool,
+  body: ((project request party) =? (machinePartyGranted))
+}
+
+definition{
+  name: machineRule3,
+  parameters: [request : MachineRequest],
+  result: Bool,
+  body: ((project request party) =? (machinePartyAgent))
+}
+
+definition{
+  name: machineRule4,
+  parameters: [request : MachineRequest],
+  result: Bool,
+  body: ((project request proof) =? (machineProofInvalid))
+}
+
+definition{
+  name: machineRule5,
+  parameters: [request : MachineRequest],
+  result: Bool,
+  body: ((project request offered) =? (machineOfferedNo))
+}
+
+definition{
+  name: machineRule6,
+  parameters: [request : MachineRequest],
+  result: Bool,
+  body: (((project request port) =? (machinePortInput)) && ((project request control) =? (machineControlNo)))
+}
+
+definition{
+  name: machineJudge,
+  parameters: [request : MachineRequest],
+  result: Nat,
+  body: (if (machineRule1 request) then (machineAnswerRefuse) else (if (machineRule2 request) then (machineAnswerRefuse) else (if (machineRule3 request) then (machineAnswerRefuse) else (if (machineRule4 request) then (machineAnswerRefuse) else (if (machineRule5 request) then (machineAnswerRefuse) else (if (machineRule6 request) then (machineAnswerRefuse) else (machineAnswerGive)))))))
+}
+
+definition{
+  name: machineEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (machineAnswerGive)) then 0x67697665 else (if (code =? (machineAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964))
+}
+
+definition{
+  name: machineDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (machineDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (machineEncodeAnswer (machineJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
