@@ -574,6 +574,17 @@ jobs:
           t = Tokenizer.from_file(os.path.join(os.environ["RUNNER_TEMP"], "q8", "tokenizer.json"))
           print("for reading: llama.cpp's tokens as text:", repr(t.decode([int(x) for x in open(os.environ["QWEN_EXPECT"]).read().split()])))
           PY
+          # Where the native 8-bit run spends its time, by generated function (perf), with each function's
+          # signature so it can be matched to its LexLean definition.
+          sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1
+          sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          test_bin=$(ls -t target/release/deps/uor_generate_q8-* | grep -v '\.d$' | head -1)
+          QWEN_COUNT=24 perf record -q -F 499 -o "$RUNNER_TEMP/perf.data" -- "$test_bin" forward --nocapture > /dev/null 2>&1
+          perf report -q -i "$RUNNER_TEMP/perf.data" --no-children --sort symbol --percent-limit 1 2>/dev/null | head -30 | while read -r pct _ sym rest; do
+            f=$(echo "$sym $rest" | grep -oE '\bf[0-9]+\b' | head -1)
+            sig=""; [ -n "$f" ] && sig=$(grep -m1 -E "fn $f\(" src/lib.rs | cut -c1-200)
+            echo "profile: $pct $sym $rest | $sig"
+          done
           # A saved state: the prompt but its last token is fed and written as bytes (State.Saved), then read back
           # to continue; the tokens must equal generating from the whole prompt. Both crates take the fast product.
           for c in uor_save_q8 uor_resume_q8; do
@@ -595,10 +606,12 @@ jobs:
           mkdir -p src/bin && echo 'fn main() { uor_generate_q8::bench_main() }' > src/bin/bench.rs
           RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=1073741824" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
           ls -l target/wasm32-wasip1/release/bench.wasm
-          for stack in 4000 1; do
-            echo "--- worker stack $stack MB"
-            timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" $stack /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-600 | head -12
-          done
+          node --version
+          echo "--- V8 with its default stack, as a browser tab has"
+          timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+          echo "exit $?"
+          echo "--- V8 with a large stack"
+          (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14)
           # The generated code alone, two tokens, to see the same two tokens without the fast product (slow).
           cd "$RUNNER_TEMP/forward/uor_generate_q8"
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
