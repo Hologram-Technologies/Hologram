@@ -94,9 +94,10 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
+| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes, given now or as their own standing grant | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
 | `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
 | `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
+| `SIG-04` | `build` | A standing grant signs only Q's own vault changes, never terms or a new grant | `Accounts.Sign.a_standing_grant_signs_only_qs_own_changes` |
 
 ## storage
 

@@ -375,7 +375,7 @@ negative = "MET-03"
 id = "SIG-01"
 level = "build"
 suite = "sign"
-statement = "Nothing is signed with the device key without the person's yes"
+statement = "Nothing is signed with the device key without the person's yes, given now or as their own standing grant"
 theorems = ["Accounts.Sign.nothing_is_signed_without_the_persons_yes"]
 
 [[id]]
@@ -395,6 +395,13 @@ statement = "An action not on the list is never signed"
 theorems = ["Accounts.Sign.an_action_not_listed_is_never_signed"]
 failure = "sign: not an action this key signs"
 negative = "SIG-03"
+
+[[id]]
+id = "SIG-04"
+level = "build"
+suite = "sign"
+statement = "A standing grant signs only Q's own vault changes, never terms or a new grant"
+theorems = ["Accounts.Sign.a_standing_grant_signs_only_qs_own_changes"]
 
 [[id]]
 id = "STO-01"
