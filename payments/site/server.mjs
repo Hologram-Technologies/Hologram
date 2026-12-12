@@ -27,25 +27,25 @@ const settle = createSettler({ appId: env.PRIVY_APP_ID, appSecret: env.PRIVY_APP
 const text = s => new TextEncoder().encode(s);
 
 /** How a provider joins: a Prism ID, a wallet only that Prism ID can move, and a priced offer. Nothing else. */
-async function joinAsSeller({ name, price, serve }) {
+async function joinAsSeller({ name, price, serve, deposit }) {
   const session = await pid.createPrism({});
   const made = await relay.handle({ method: 'POST', url: '/privy/wallets', body: text(JSON.stringify(await createWalletRequest(session.device.signingKey, { appId: env.PRIVY_APP_ID, jwk: session.device.record.sign }))) });
   if (made.status !== 200) throw new Error(`${name}: no wallet: ${made.body}`);
   const wallet = JSON.parse(made.body);
-  const seller = await createSeller({ pid, session, app, serve, name, payTo: wallet.address, price, ttl: 24 * 3600,
+  const seller = await createSeller({ pid, session, app, serve, name, deposit, payTo: wallet.address, price, ttl: 24 * 3600,
     facilitator: async (path, body) => { const v = await settle(path, body); console.log(new Date().toISOString().slice(11, 19), name, path, JSON.stringify(v).slice(0, 160)); return v; } });
-  return { name, price, prism: session.prism, payTo: wallet.address, seller };
+  return { name, price, deposit, prism: session.prism, payTo: wallet.address, seller };
 }
 
 const providers = {
-  compute: await joinAsSeller({ name: 'Stand-in compute · small model', price: 10_000, serve: async b => text(`(stand-in compute) You asked: “${new TextDecoder().decode(b)}”. A real provider would answer here.`) }),
+  compute: await joinAsSeller({ name: 'Stand-in compute · small model', price: 10_000, deposit: 100_000, serve: async b => text(`(stand-in compute) You asked: “${new TextDecoder().decode(b)}”. A real provider would answer here.`) }),
   model: await joinAsSeller({ name: 'Stand-in compute · large model', price: 250_000, serve: async b => text(`(stand-in large model) A longer, pricier answer to: “${new TextDecoder().decode(b)}”.`) }),
-  storage: await joinAsSeller({ name: 'Stand-in storage · hold one bucket version', price: 20_000, serve: async b => text(`(stand-in holder) Holding bucket version ${new TextDecoder().decode(b)} for 30 days.`) }),
+  storage: await joinAsSeller({ name: 'Stand-in storage · hold one bucket version', price: 20_000, deposit: 100_000, serve: async b => text(`(stand-in holder) Holding bucket version ${new TextDecoder().decode(b)} for 30 days.`) }),
 };
 for (const [k, p] of Object.entries(providers)) console.log(k, p.payTo, p.prism.slice(0, 24));
 
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'PAYMENT-SIGNATURE, content-type',
-  'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT' };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'PAYMENT-SIGNATURE, content-type, HOLOGRAM-VOUCHER',
+  'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT, HOLOGRAM-VOUCHER-RESPONSE' };
 createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = new Uint8Array(Buffer.concat(chunks));
@@ -53,7 +53,7 @@ createServer(async (req, res) => {
   const m = /^\/([a-z]+)(\/.*)$/.exec(new URL(req.url, 'http://x').pathname);
   const p = m && providers[m[1]];
   if (!p) { res.writeHead(404, cors).end(); return; }
-  if (m[2] === '/info') { res.writeHead(200, { ...cors, 'content-type': 'application/json' }).end(JSON.stringify({ name: p.name, price: p.price, prism: p.prism, payTo: p.payTo, url: `http://localhost:8806/${m[1]}/blocks/${p.seller.resource}` })); return; }
+  if (m[2] === '/info') { res.writeHead(200, { ...cors, 'content-type': 'application/json' }).end(JSON.stringify({ name: p.name, price: p.price, deposit: p.seller.sessions ? p.deposit : undefined, prism: p.prism, payTo: p.payTo, url: `http://localhost:8806/${m[1]}/blocks/${p.seller.resource}` })); return; }
   try {
     const r = await p.seller.handle({ method: req.method, url: m[2], headers: req.headers, body });
     res.writeHead(r.status, { ...cors, ...r.headers }).end(r.body ? Buffer.from(r.body) : '');
@@ -62,7 +62,7 @@ createServer(async (req, res) => {
 
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
-  const file = { '/': 'index.html', '/hub.mjs': 'hub.mjs' }[path];
+  const file = { '/': 'index.html', '/hub.mjs': 'hub.mjs', '/dashboard': 'dashboard.html' }[path];
   if (!file) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript', 'cache-control': 'no-store' })
     .end(await readFile(new URL(file, import.meta.url)));

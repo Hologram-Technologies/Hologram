@@ -18,7 +18,7 @@ import { createOnramp } from '../stripe/onramp.mjs';
 import { createConnect } from '../stripe/connect.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { sign } from '../host/objects.mjs';
-import { ask } from '../host/question.mjs';
+import { ask, fundingQuestion, platformFee, RAIL } from '../host/question.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PORT = Number(process.argv[2] ?? 8793);
@@ -106,6 +106,22 @@ createServer(async (req, res) => {
       const r = await connect.checkout({ seller: sellerSession.prism, requestKappa, resource: seller.resource, price: PRICE,
         successUrl: `http://localhost:${PORT}/?card_session={CHECKOUT_SESSION_ID}`, cancelUrl: `http://localhost:${PORT}/?card_cancelled=1` });
       return json(res, r.status, r.value);
+    }
+    // The platform fee, paid once when a session opens, as OpenRouter charges it when credits are bought: a separate
+    // transfer from the person's own wallet to the platform's. The rules app decides that it is exactly the fee.
+    if (url.pathname === '/fee/info') return json(res, 200, { payTo: live.seller.address });
+    if (url.pathname === '/fee' && req.method === 'POST') {
+      const { deposit, payload } = JSON.parse(new TextDecoder().decode(body));
+      const a = payload?.authorization ?? {};
+      const fee = platformFee({ rail: RAIL.usdc, amount: Number(deposit) });
+      const verdict = await ask(app, fundingQuestion({ rail: RAIL.usdc, amount: Number(deposit), fee: Number(a.value) }));
+      if (verdict !== 'fee: exact' || Number(a.value) !== fee || String(a.to).toLowerCase() !== live.seller.address.toLowerCase()) return json(res, 400, { error: verdict === 'fee: exact' ? 'fee: not to the platform' : verdict });
+      const requirements = { scheme: 'exact', network: 'eip155:84532', amount: String(fee), asset: USDC_BASE_SEPOLIA, payTo: live.seller.address, maxTimeoutSeconds: 300, extra: { name: 'USDC', version: '2' } };
+      const body2 = { paymentPayload: { x402Version: 2, accepted: requirements, payload }, paymentRequirements: requirements };
+      const v = await facilitator('/verify', body2);
+      if (!v.isValid) return json(res, 402, { error: v.invalidReason });
+      const s = await facilitator('/settle', body2);
+      return json(res, s.success ? 200 : 402, { ...s, fee });
     }
     if (url.pathname === '/stripe/config') return json(res, 200, onramp.config());
     if (url.pathname === '/stripe/session' && req.method === 'POST') { const { walletId, amount } = JSON.parse(new TextDecoder().decode(body)); const r = await onramp.handle({ walletId, amount, ip: req.socket.remoteAddress === '127.0.0.1' ? undefined : req.socket.remoteAddress }); return json(res, r.status, r.value); }

@@ -7,7 +7,7 @@ import { blake3, toHex } from '../../shell/hash.mjs';
 
 export const USDC_BASE_SEPOLIA = '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
 export const BASE_SEPOLIA = 'eip155:84532';
-export const KIND = Object.freeze({ offer: 'hologram.offer/1', request: 'hologram.payrequest/1', receipt: 'hologram.receipt/1' });
+export const KIND = Object.freeze({ offer: 'hologram.offer/1', request: 'hologram.payrequest/1', receipt: 'hologram.receipt/1', session: 'hologram.session/1', voucher: 'hologram.voucher/1' });
 
 /** The block and its κ ("blake3:" and 64 hex digits). */
 export function block(value) {

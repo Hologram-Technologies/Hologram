@@ -9,7 +9,7 @@
   header .brand { font-weight: 700; letter-spacing: .02em; }
   header nav a { color: #bbb; text-decoration: none; margin-right: 1rem; font-size: .92rem; }
   header nav a.on { color: #fff; }
-  #walletFrame { position: absolute; right: 1rem; top: .35rem; width: 380px; height: 44px; border: 0; z-index: 10; }
+  #walletFrame { position: fixed; right: 1rem; top: 3.4rem; width: 380px; height: 0; border: 0; z-index: 10; }
   main { max-width: 860px; margin: 1.6rem auto; padding: 0 1.2rem; }
   h1 { font-size: 1.5rem; margin: .2rem 0; }
   .label { font: 11px ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: #9a9aa2; margin: 1.6rem 0 .5rem; }
@@ -28,13 +28,13 @@
 </style>
 <header>
   <span class="brand">holohub</span>
-  <nav><a href="#">Models</a><a href="#" class="on">Compute</a><a href="#">Buckets</a><a href="#">Spaces</a><a href="#">Docs</a></nav>
-  <iframe id="walletFrame" title="Your wallet" src="http://127.0.0.1:8793/payments/wallet/wallet.html" allow="clipboard-write; payment"></iframe>
+  <nav><a href="#">Models</a><a href="#" class="on">Compute</a><a href="#">Buckets</a><a href="#">Spaces</a><a href="/dashboard">Dashboard</a><a href="#">Docs</a></nav>
+  <iframe id="walletFrame" title="Your wallet" src="http://127.0.0.1:8793/payments/wallet/wallet.html?view=pay" allow="clipboard-write; payment"></iframe>
 </header>
 <main>
   <div class="muted">Local copy of holohub.io · Base Sepolia test USDC · stand-in providers on loopback</div>
   <h1>Run anything. Pay from one balance.</h1>
-  <p class="muted">Every provider below is paid from your own wallet, owned by this device's Prism ID. Your limits decide; small calls need no tap.</p>
+  <p class="muted">Every provider below is paid from your own balance. Add funds and set limits in the <a href="/dashboard" style="color:#ff6a2b">Dashboard</a>; small calls need no tap.</p>
 
   <div class="label">Compute</div>
   <div id="compute"></div>

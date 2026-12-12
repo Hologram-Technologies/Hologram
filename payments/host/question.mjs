@@ -62,6 +62,31 @@ export const checkoutQuestion = ({ enabled, price }) =>
 /** 65 bytes: does this payment's request name this call. `service` is the request's service κ; `called` the κ of the body sent. (CRD-07) */
 export const callQuestion = ({ service, called }) => join([Uint8Array.of(0x76), word32(service), word32(called)]);
 
+/** 35 bytes: may this voucher pay this call. Running totals, deposit and unit price in USDC base units. (SES-01..04) */
+export const voucherQuestion = ({ known, signed, cumulative, previous, deposit, unit }) =>
+  join([Uint8Array.of(0x75, known ? 1 : 0, signed ? 1 : 0), ...[cumulative, previous, deposit, unit].map(u64)]);
+
+/** Funding rails the platform fee knows. */
+export const RAIL = Object.freeze({ card: 1, usdc: 2, byok: 3 });
+
+/** 26 bytes: is this the platform fee for funding `amount` on `rail`, with `used` own-key use this month. (FEE-01..04) */
+export const fundingQuestion = ({ rail, used = 0, amount, fee }) => join([Uint8Array.of(0x66, rail), ...[used, amount, fee].map(u64)]);
+
+/** 10 bytes: what a call is billed, by whether it completed. (FEE-05) */
+export const billingQuestion = ({ completed, price }) => join([Uint8Array.of(0x7a, completed ? 1 : 0), u64(price)]);
+
+/**
+ * The platform fee as a number to propose; the rules app decides whether it is the fee (fundingQuestion). Rounded up
+ * to a base unit. Card: 5.5%, never below 0.80. USDC: 5%. Own keys: free to 25,000 a month, 5% of the part above.
+ */
+export function platformFee({ rail, amount, used = 0 }) {
+  const up = (n, perMille) => Number((BigInt(n) * BigInt(perMille) + 999n) / 1000n);
+  if (rail === RAIL.card) return Math.max(800_000, up(amount, 55));
+  if (rail === RAIL.usdc) return up(amount, 50);
+  if (rail === RAIL.byok) { const A = 25_000_000_000; return used + amount <= A ? 0 : up(used >= A ? amount : used + amount - A, 50); }
+  throw new Error('unknown rail');
+}
+
 /** Ask the loaded rules app. Its answer is the decision; no answer is a refusal. */
 export async function ask(app, bytes) {
   try { return new TextDecoder().decode(await app.dispatch(bytes)); }

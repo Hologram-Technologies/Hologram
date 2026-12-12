@@ -114,6 +114,15 @@ def call(named=None, called=None):
     named = named or k("call")
     return b"v" + named + (called or named)
 
+def voucher(known=1, signed=1, cumulative=20_000, previous=10_000, deposit=250_000, unit=10_000):
+    return b"u" + bytes([known, signed]) + b"".join(u64(x) for x in (cumulative, previous, deposit, unit))
+
+def funding(rail, used, amount, fee):
+    return b"f" + bytes([rail]) + b"".join(u64(v) for v in (used, amount, fee))
+
+def billing(completed, price):
+    return b"z" + bytes([completed]) + u64(price)
+
 def expected_card(b):
     w = lambda i: struct.unpack(">Q", b[i:i+8])[0]
     if len(b) == 87 and b[0:1] == b"c":
@@ -130,11 +139,56 @@ def expected_card(b):
         if cents * 10_000 != price: return "card: amount not whole cents"
         if cents < 50: return "card: below minimum"
         return "card: open"
+    if len(b) == 35 and b[0:1] == b"u":
+        known, signed, cu, pr, de, un = b[1], b[2], w(3), w(11), w(19), w(27)
+        if known == 1 and signed == 1 and un > 0 and pr + un == cu and cu <= de: return "voucher: accept"
+        if known != 1: return "voucher: session unknown"
+        if signed != 1: return "voucher: unsigned"
+        if un == 0: return "voucher: no price"
+        if cu <= pr: return "voucher: not above the last"
+        if cu < pr + un: return "voucher: short of the price"
+        if pr + un < cu: return "voucher: more than the price"
+        return "voucher: past the deposit"
+    if len(b) == 26 and b[0:1] == b"f":
+        rail, used, amount, fee = b[1], w(2), w(10), w(18)
+        up = lambda n: -(-n // 1000)
+        if rail == 1: ok = fee == (800_000 if amount * 55 <= 800_000_000 else up(amount * 55))
+        elif rail == 2: ok = fee == up(amount * 50)
+        elif rail == 3:
+            A = 25_000_000_000
+            ok = fee == (0 if used + amount <= A else up(amount * 50) if used >= A else up((used + amount - A) * 50))
+        else: return "fee: unknown rail"
+        return "fee: exact" if ok else "fee: not the platform fee"
+    if len(b) == 10 and b[0:1] == b"z":
+        return "bill: the price" if b[1] == 1 and w(2) > 0 else "bill: nothing"
     if len(b) == 65 and b[0:1] == b"v":
         return "call: serve" if b[1:33] == b[33:65] else "refuse: request names another call"
     return None
 
 cases += [
+    ("accepts the next voucher of a session", voucher()),
+    ("accepts a voucher that spends the deposit exactly", voucher(cumulative=250_000, previous=240_000)),
+    ("refuses a voucher past the deposit", voucher(cumulative=260_000, previous=250_000)),
+    ("refuses the same running total again", voucher(cumulative=10_000, previous=10_000)),
+    ("refuses a running total short of the price", voucher(cumulative=19_999)),
+    ("refuses a running total above the price: no markup", voucher(cumulative=20_001)),
+    ("refuses a voucher with no price", voucher(unit=0, cumulative=10_000)),
+    ("a card top-up of 10.00 pays the 0.80 minimum", funding(1, 0, 10_000_000, 800_000)),
+    ("refuses 0.79 on a 10.00 card top-up", funding(1, 0, 10_000_000, 790_000)),
+    ("a card top-up of 100.00 pays 5.50", funding(1, 0, 100_000_000, 5_500_000)),
+    ("refuses 5.49 on a 100.00 card top-up", funding(1, 0, 100_000_000, 5_490_000)),
+    ("a USDC top-up of 100.00 pays 5.00", funding(2, 0, 100_000_000, 5_000_000)),
+    ("refuses 5.000001 on a 100.00 USDC top-up", funding(2, 0, 100_000_000, 5_000_001)),
+    ("a USDC top-up of 0.000001 pays one base unit", funding(2, 0, 1, 1)),
+    ("own keys within the allowance pay nothing", funding(3, 24_000_000_000, 100_000_000, 0)),
+    ("refuses a fee on own keys within the allowance", funding(3, 24_000_000_000, 100_000_000, 10_000)),
+    ("own keys crossing the allowance pay 5% of the part above it", funding(3, 24_950_000_000, 100_000_000, 2_500_000)),
+    ("own keys past the allowance pay 5%", funding(3, 30_000_000_000, 100_000_000, 5_000_000)),
+    ("refuses an unknown rail", funding(4, 0, 100_000_000, 5_000_000)),
+    ("a call that failed is billed nothing", billing(0, 10_000)),
+    ("a call that completed is billed its price", billing(1, 10_000)),
+    ("refuses an unsigned voucher", voucher(signed=0)),
+    ("refuses a voucher for an unknown session", voucher(known=0)),
     ("serves the call the request names", call()),
     ("refuses a call the request does not name", call(called=k("another call"))),
     ("delivers a paid card session for this request at the offer price", card()),

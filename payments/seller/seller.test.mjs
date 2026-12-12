@@ -8,7 +8,7 @@ import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '../../shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { createSeller } from './seller.mjs';
-import { request as makeRequest, sign, nonceOf, envelopeObject, KIND } from '../host/objects.mjs';
+import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '../host/objects.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
 const app = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
@@ -230,4 +230,77 @@ test('a seller of calls serves the paid call, and a payment for one call never p
   const swapped = await send(other);
   assert.equal(swapped.status, 402);
   assert.equal(unb64(swapped.headers['PAYMENT-REQUIRED']).error, 'refuse: request names another call');
+});
+
+test('a session: one deposit on chain, then vouchers pay each call; replays, overspends and other payers are refused', async () => {
+  const sellerSession = await pid.createPrism({}), payerSession = await pid.createPrism({}), thief = await pid.createPrism({});
+  let settled = 0;
+  const facilitator = async path => (path === '/verify' ? { isValid: true, payer: PAYER } : (settled++, { success: true, transaction: '0x' + 'ef'.repeat(32) }));
+  const serve = async body => new TextEncoder().encode('echo:' + new TextDecoder().decode(body));
+  const seller = await createSeller({ pid, session: sellerSession, app, serve, name: 'A call', payTo: PAY_TO, price: 10_000, deposit: 30_000, facilitator, clock: () => T });
+  const url = `/blocks/${seller.resource}`;
+  const offeredSession = unb64((await seller.handle({ method: 'POST', url, headers: {}, body: new Uint8Array() })).headers['PAYMENT-REQUIRED']).extensions[KIND.session];
+  assert.equal(kappaOf(new TextEncoder().encode(offeredSession.terms)), unwrap(new Uint8Array(Buffer.from(offeredSession.block, 'base64'))).resource, 'the terms are what the signed deposit offer names');
+  const terms = new TextEncoder().encode(offeredSession.terms);
+  const depositRequired = unb64((await seller.handle({ method: 'POST', url: offeredSession.url, headers: {}, body: terms })).headers['PAYMENT-REQUIRED']);
+  const depositOffer = unwrap(new Uint8Array(Buffer.from(offeredSession.block, 'base64')));
+  const req = makeRequest({ offer: kappaOf(new Uint8Array(Buffer.from(offeredSession.block, 'base64'))), service: kappaOf(terms), payer: PAYER, amount: depositOffer.price, expires: T / 1000 + 300 });
+  const putSigned = async (who, kind, k) => {
+    const e = await sign(pid, who, kind, k, sellerSession.prism, T);
+    await seller.handle({ method: 'PUT', url: `/records/${e.body.payload.log}`, headers: {}, body: new TextEncoder().encode(JSON.stringify([...who.log.values()])) });
+    return e;
+  };
+  const e = await putSigned(payerSession, KIND.request, req.kappa);
+  const o = envelopeObject(e);
+  await seller.handle({ method: 'PUT', url: `/objects/${o.kappa}`, headers: {}, body: o.bytes });
+  const authorization = { from: PAYER, to: PAY_TO, value: String(depositOffer.price), validAfter: '0', validBefore: String(T / 1000 + 300), nonce: nonceOf(req.kappa) };
+  const sent = { x402Version: 2, resource: depositRequired.resource, accepted: depositRequired.accepts[0], payload: { signature: '0x' + '00'.repeat(65), authorization },
+    extensions: { [KIND.request]: { block: Buffer.from(req.bytes).toString('base64'), signature: o.kappa } } };
+  const opened = await seller.handle({ method: 'POST', url: offeredSession.url, headers: { 'payment-signature': b64(sent) }, body: terms });
+  assert.equal(opened.status, 200);
+  const id = new TextDecoder().decode(opened.body);
+  assert.equal(id, req.kappa, 'the session is named by its deposit request');
+
+  const voucher = async (who, cumulative, text = 'hi') => {
+    const body = new TextEncoder().encode(text), call = kappaOf(body);
+    const made = block({ kind: KIND.voucher, session: id, cumulative, call });
+    const envelope = await putSigned(who, KIND.voucher, made.kappa);
+    return seller.handle({ method: 'POST', url, headers: { 'hologram-voucher': b64({ session: id, cumulative, call, envelope }) }, body });
+  };
+  const why = r => unb64(r.headers['PAYMENT-REQUIRED']).error;
+  const one = await voucher(payerSession, 10_000);
+  assert.equal(one.status, 200, one.status === 402 ? why(one) : "");
+  assert.equal(new TextDecoder().decode(one.body), 'echo:hi');
+  assert.equal(why(await voucher(payerSession, 10_000)), 'voucher: not above the last');
+  assert.equal(why(await voucher(payerSession, 15_000)), 'voucher: short of the price');
+  assert.equal(why(await voucher(thief, 20_000)), 'voucher: unsigned');
+  assert.equal((await voucher(payerSession, 20_000)).status, 200);
+  assert.equal((await voucher(payerSession, 30_000)).status, 200);
+  assert.equal(why(await voucher(payerSession, 40_000)), 'voucher: past the deposit');
+  assert.equal(settled, 1, 'the chain settled once, for the deposit');
+});
+
+test('a session call that fails is billed nothing: the running total stays, and the same voucher total pays the retry', async () => {
+  const sellerSession = await pid.createPrism({}), payerSession = await pid.createPrism({});
+  const facilitator = async path => (path === '/verify' ? { isValid: true, payer: PAYER } : { success: true, transaction: '0x' + 'ef'.repeat(32) });
+  let fail = true;
+  const serve = async () => { if (fail) throw new Error('provider down'); return new TextEncoder().encode('ok'); };
+  const seller = await createSeller({ pid, session: sellerSession, app, serve, name: 'A call', payTo: PAY_TO, price: 10_000, deposit: 30_000, facilitator, clock: () => T });
+  const id = 'blake3:' + 'ab'.repeat(32);
+  seller.sessions.set(id, { payer: payerSession.prism, deposit: 30_000, unit: 10_000, last: 0 });
+  const url = `/blocks/${seller.resource}`;
+  const voucher = async cumulative => {
+    const body = new TextEncoder().encode('x'), call = kappaOf(body);
+    const made = block({ kind: KIND.voucher, session: id, cumulative, call });
+    const e = await sign(pid, payerSession, KIND.voucher, made.kappa, sellerSession.prism, T);
+    await seller.handle({ method: 'PUT', url: `/records/${e.body.payload.log}`, headers: {}, body: new TextEncoder().encode(JSON.stringify([...payerSession.log.values()])) });
+    return seller.handle({ method: 'POST', url, headers: { 'hologram-voucher': b64({ session: id, cumulative, call, envelope: e }) }, body });
+  };
+  const failed = await voucher(10_000);
+  assert.equal(failed.status, 502);
+  assert.equal(failed.headers['HOLOGRAM-BILL'], 'bill: nothing');
+  assert.equal(seller.sessions.get(id).last, 0);
+  fail = false;
+  assert.equal((await voucher(10_000)).status, 200, 'the retry pays with the same total');
+  assert.equal(seller.sessions.get(id).last, 10_000);
 });

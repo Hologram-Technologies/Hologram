@@ -205,3 +205,82 @@ statement = "A payment serves only the call its request names"
 theorems = ["Accounts.Card.a_payment_serves_only_the_call_it_names"]
 failure = "refuse: request names another call"
 negative = "CRD-07"
+
+[[id]]
+id = "SES-01"
+level = "build"
+suite = "session"
+statement = "A payment session never spends past its deposit"
+theorems = ["Accounts.Session.a_session_never_spends_past_its_deposit"]
+failure = "voucher: past the deposit"
+negative = "SES-01"
+
+[[id]]
+id = "SES-02"
+level = "build"
+suite = "session"
+statement = "A voucher is never accepted twice"
+theorems = ["Accounts.Session.a_voucher_is_never_accepted_twice"]
+failure = "voucher: not above the last"
+negative = "SES-02"
+
+[[id]]
+id = "SES-03"
+level = "build"
+suite = "session"
+statement = "Every accepted voucher pays exactly the call's price, with no markup"
+theorems = ["Accounts.Session.every_accepted_voucher_pays_exactly_the_calls_price"]
+failure = "voucher: short of the price"
+negative = "SES-03"
+
+[[id]]
+id = "SES-04"
+level = "build"
+suite = "session"
+statement = "Only a voucher signed by the session's payer, for a session the seller opened, is accepted"
+theorems = ["Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted"]
+failure = "voucher: unsigned"
+negative = "SES-04"
+
+[[id]]
+id = "FEE-01"
+level = "build"
+suite = "fees"
+statement = "A card top-up's platform fee is 5.5% rounded up, never below 0.80"
+theorems = ["Accounts.Fees.a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents"]
+failure = "fee: not the platform fee"
+negative = "FEE-01"
+
+[[id]]
+id = "FEE-02"
+level = "build"
+suite = "fees"
+statement = "A USDC top-up's platform fee is 5% rounded up, with no minimum"
+theorems = ["Accounts.Fees.a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum"]
+failure = "fee: not the platform fee"
+negative = "FEE-02"
+
+[[id]]
+id = "FEE-03"
+level = "build"
+suite = "fees"
+statement = "Calls on the person's own provider keys are free within the monthly allowance of 25,000"
+theorems = ["Accounts.Fees.own_keys_are_free_within_the_monthly_allowance"]
+failure = "fee: not the platform fee"
+negative = "FEE-03"
+
+[[id]]
+id = "FEE-04"
+level = "build"
+suite = "fees"
+statement = "A fee is charged only on a known rail"
+theorems = ["Accounts.Fees.a_fee_is_charged_only_on_a_known_rail"]
+failure = "fee: unknown rail"
+negative = "FEE-04"
+
+[[id]]
+id = "FEE-05"
+level = "build"
+suite = "fees"
+statement = "A call that did not complete is never billed"
+theorems = ["Accounts.Fees.a_call_that_did_not_complete_is_never_billed"]

@@ -5,7 +5,7 @@
 import { unwrap } from '../../shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '../../shell/hash.mjs';
 import { offer as makeOffer, receipt as makeReceipt, block, sign, envelopeObject, nonceOf, KIND, BASE_SEPOLIA, USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { question, cardQuestion, callQuestion, ask } from '../host/question.mjs';
+import { question, cardQuestion, callQuestion, voucherQuestion, billingQuestion, ask } from '../host/question.mjs';
 
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'));
@@ -27,9 +27,13 @@ const AUDIENCE = 'holohub.payments';
  *                  request must name the body it pays for (request.service = κ of the body), so a payment for one
  *                  call never pays for another; the receipt's result is the κ of the reply.
  * @param name      what the offer is for, in words
+ * @param deposit   optional, with `serve`: also sell a payment session. One deposit of this many base units settles on
+ *                  chain once; then each call is paid by a voucher, a running total the payer signs on its device, and
+ *                  checked with the rules app's voucher rules (SES-01..04). No chain and no Privy per call.
  */
-export async function createSeller({ pid, session, app, file, payTo, price, facilitator, card, serve, name = 'A κ-named file', clock = Date.now, ttl = 600 }) {
-  const resource = kappaOf(serve ? new TextEncoder().encode(`service:${name}:${session.prism}`) : file);
+export async function createSeller({ pid, session, app, file, payTo, price, facilitator, card, serve, name = 'A κ-named file', clock = Date.now, ttl = 600, deposit, shared, terms }) {
+  const named = terms ?? (serve ? `service:${name}:${session.prism}` : null);
+  const resource = kappaOf(named === null ? file : new TextEncoder().encode(named));
   const now0 = Math.floor(clock() / 1000);
   const offered = makeOffer({ seller: session.prism, payTo, price, validUntil: now0 + ttl, resource });
   const offerEnvelope = await sign(pid, session, KIND.offer, offered.kappa, AUDIENCE, clock());
@@ -38,15 +42,26 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
     maxTimeoutSeconds: 300, extra: { name: 'USDC', version: '2' } };
   // A Prism ID log travels as an object named by its own root (logRoot), uploaded once and kept by that name, so
   // headers carry only the root. The root inside a signed payload names exactly which records were in force.
-  const records = new Map([[await pid.logRoot(session.log), [...session.log.values()]]]);
+  const records = shared?.records ?? new Map();
+  records.set(await pid.logRoot(session.log), [...session.log.values()]);
   // Signature envelopes are objects named by their BLAKE3 κ, kept here and checked against that name on the way in.
-  const objects = new Map();
+  const objects = shared?.objects ?? new Map();
   const keep = envelope => { const o = envelopeObject(envelope); objects.set(o.kappa, o.bytes); return o.kappa; };
   const offerSignature = keep(offerEnvelope);
 
+  // A session's terms are text whose κ is the deposit offer's resource, so the payer checks the unit price and deposit
+  // against the seller's signed offer without trusting this header.
+  const sessions = new Map();
+  const sessionTerms = deposit ? `session:${price}:${deposit}:${session.prism}` : null;
+  const depositSeller = deposit ? await createSeller({ pid, session, app, payTo, price: deposit, facilitator, clock, ttl, name: `${name} · session of ${deposit / price} calls`,
+    shared: { records, objects }, terms: sessionTerms,
+    serve: async (body, paid) => { sessions.set(paid.requestKappa, { payer: paid.payer, deposit, unit: price, last: 0 }); return new TextEncoder().encode(paid.requestKappa); } }) : null;
+  const sessionOffer = depositSeller && { terms: sessionTerms, url: `/blocks/${depositSeller.resource}`, ...depositSeller.offerSent };
+
   const paymentRequired = (url, error) => ({ status: 402, headers: { 'PAYMENT-REQUIRED': b64({
     x402Version: 2, error, resource: { url, description: name, mimeType: 'application/octet-stream' }, accepts: [requirements],
-    extensions: { [KIND.offer]: { block: Buffer.from(offered.bytes).toString('base64'), signature: offerSignature, log: offerEnvelope.body.payload.log } },
+    extensions: { [KIND.offer]: { block: Buffer.from(offered.bytes).toString('base64'), signature: offerSignature, log: offerEnvelope.body.payload.log },
+      ...(sessionOffer ? { [KIND.session]: sessionOffer } : {}) },
   }) }, body: '' });
 
   /** One request: { method, url, headers, body } in, { status, headers, body } out. */
@@ -68,9 +83,11 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
       objects.set(named, sentBody);
       return { status: 201, headers: {}, body: '' };
     }
+    if (depositSeller && url === `/blocks/${depositSeller.resource}`) return depositSeller.handle({ method, url, headers, body: sentBody });
     if (url !== `/blocks/${resource}`) return { status: 404, headers: {}, body: '' };
     if (serve && method !== 'POST') return { status: 405, headers: {}, body: 'POST the call' };
     const called = serve ? (sentBody ?? new Uint8Array()) : null;
+    if (depositSeller && headers['hologram-voucher']) return payByVoucher(url, headers['hologram-voucher'], called);
     const cardHeader = headers['hologram-card'];
     if (cardHeader && card) return payByCard(url, cardHeader, called);
     const signature = headers['payment-signature'];
@@ -138,7 +155,7 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
 
   /** The file, with a receipt signed to the payer that names the request and how it was paid. */
   async function deliver({ requestKappa, fields, envelope }, transaction, response, called) {
-    const reply = called ? await serve(called) : file;
+    const reply = called ? await serve(called, { requestKappa, payer: envelope.body.prism, amount: fields.amount }) : file;
     const made = makeReceipt({ request: requestKappa, offer: offered.kappa, service: fields.service, result: kappaOf(reply),
       seller: session.prism, amount: fields.amount, transaction });
     const receiptEnvelope = await sign(pid, session, KIND.receipt, made.kappa, envelope.body.prism, clock());
@@ -173,7 +190,42 @@ export async function createSeller({ pid, session, app, file, payTo, price, faci
     usedSessions.add(sessionId);
     return deliver(r, `stripe:${charged.payment}`, { name: 'HOLOGRAM-CARD-RESPONSE', value: { success: true, payment: charged.payment } }, called);
   }
-  return { handle, resource, offer: offered, requirements };
+  /**
+   * The session rail. HOLOGRAM-VOUCHER carries { session, cumulative, call, envelope }: the payer's signed running total
+   * for the session its deposit opened, naming the call it pays for. The rules app answers whether it covers this call.
+   */
+  async function payByVoucher(url, header, called) {
+    let sent;
+    try { sent = unb64(header); } catch { return { status: 400, headers: {}, body: 'malformed voucher' }; }
+    const open = sessions.get(String(sent.session));
+    const made = block({ kind: KIND.voucher, session: String(sent.session), cumulative: Number(sent.cumulative), call: String(sent.call) });
+    let signed = false;
+    try {
+      const e = sent.envelope, held = records.get(e?.body?.payload?.log);
+      if (open && held && e.body.prism === open.payer) {
+        const checked = await pid.verifyAction(e.body.prism, await pid.logFromRecords(held), e, { audience: session.prism, now: clock() });
+        signed = checked.allowed && e.body.action === KIND.voucher && e.body.payload.kappa === made.kappa;
+      }
+    } catch { signed = false; }
+    const fits = await ask(app, callQuestion({ service: String(sent.call), called: kappaOf(called) })).catch(() => 'refuse: malformed');
+    if (fits !== 'call: serve') return paymentRequired(url, fits);
+    const verdict = await ask(app, voucherQuestion({ known: Boolean(open), signed, cumulative: Number(sent.cumulative), previous: open?.last ?? 0, deposit: open?.deposit ?? 0, unit: price }));
+    if (verdict !== 'voucher: accept') return paymentRequired(url, verdict);
+    // Zero completion: the running total moves only once the call has completed. A call that fails costs nothing, and the
+    // payer's next voucher repeats the same total.
+    let served;
+    try {
+      served = await deliver({ requestKappa: made.kappa, fields: { service: String(sent.call), amount: price }, envelope: sent.envelope },
+      `session:${sent.session}:${sent.cumulative}`, { name: 'HOLOGRAM-VOUCHER-RESPONSE', value: { success: true, cumulative: Number(sent.cumulative), deposit: open.deposit } }, called);
+    } catch {
+      const bill = await ask(app, billingQuestion({ completed: false, price }));
+      return { status: 502, headers: { 'HOLOGRAM-BILL': bill }, body: `call failed: ${bill}` };
+    }
+    if ((await ask(app, billingQuestion({ completed: true, price }))) === 'bill: the price') open.last = Number(sent.cumulative);
+    return served;
+  }
+  const offerSent = { block: Buffer.from(offered.bytes).toString('base64'), signature: offerSignature, log: offerEnvelope.body.payload.log };
+  return { handle, resource, offer: offered, requirements, offerSent, sessions };
 }
 
 export { block };

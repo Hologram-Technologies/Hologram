@@ -13,7 +13,8 @@ const waiting = new Map(); let next = 1;
 addEventListener('message', e => {
   if (e.origin !== ACCOUNTS || e.source !== frame.contentWindow) return;
   const m = e.data ?? {};
-  if (m.type === 'hologram.frame/1') frame.style.height = Math.max(44, m.height) + 'px';
+  if (m.type === 'hologram.frame/1') frame.style.height = m.height + 'px';
+  if (m.type === 'hologram.open/1') location.href = '/dashboard#credits';
   if (m.type === 'hologram.ready/1') { metrics.pageToWallet = Math.round(performance.now() - t0) + (m.firstVisit ? ' (first visit: Prism ID and wallet made)' : ''); showMetrics(); ready(m); }
   if (m.type === 'hologram.payanswer/1') { waiting.get(m.id)?.(m); waiting.delete(m.id); }
 });
@@ -37,7 +38,7 @@ async function row(where, key, placeholder, pill) {
     const a = await payask(info.url, input.value || placeholder, info.price);
     if (a.ok && !metrics.firstPaid) { metrics.firstPaid = Math.round(performance.now() - t0); showMetrics(); }
     out.innerHTML = a.ok
-      ? `${a.reply}<div class="muted">Paid ${usdc(info.price)} USDC from your wallet in ${(a.ms / 1000).toFixed(1)} s${a.asked ? ' (you confirmed)' : ' (no tap: under your limit)'} · receipt ${a.valid ? 'checked' : 'NOT checked'} <code>${a.receipt.slice(0, 23)}…</code> · <a target="_blank" href="https://base-sepolia.blockscout.com/tx/${a.transaction}">settlement</a></div>`
+      ? `${a.reply}<div class="muted">Paid ${usdc(info.price)} USDC ${a.paidBy === 'session' ? 'by voucher' : 'on chain'} in ${a.ms < 1000 ? a.ms + ' ms' : (a.ms / 1000).toFixed(1) + ' s'}${a.opened ? ' (opened a session' + (a.asked ? ', you confirmed' : '') + ')' : a.asked ? ' (you confirmed)' : ' (no tap)'} · receipt ${a.valid ? 'checked' : 'NOT checked'} · <span title="steps">${(a.steps ?? []).map(([n, ms]) => n + ' ' + ms).join(' · ')}</span> <code>${a.receipt.slice(0, 23)}…</code> ${a.paidBy === 'session' ? '' : `· <a target="_blank" href="https://base-sepolia.blockscout.com/tx/${a.transaction}">settlement</a>`}</div>`
       : `<span style="color:#ff8a7a">Not paid: ${a.why}</span>`;
     button.disabled = false;
   };
