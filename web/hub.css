@@ -1273,6 +1273,13 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 .hl-links a { display: inline-flex; align-items: center; gap: var(--space-1); height: 1.75rem; padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--foreground) 20%, transparent); border-radius: var(--look-row-radius); background: color-mix(in srgb, var(--foreground) 4%, transparent); color: var(--hh-text); font-family: var(--font-mono); font-size: var(--look-row-meta); transition: border-color 120ms ease; }
 .hl-links a:hover { border-color: color-mix(in srgb, var(--foreground) 40%, transparent); }
 .hl-links .i { width: 0.75rem; height: 0.75rem; }
+/* On a phone the word can sit near either edge, so the panel spans the line it is in rather than centring on the word. */
+@media (max-width: 720px) {
+  .land-sub { position: relative; }
+  .hl-wrap { position: static; }
+  .hl-note { left: 0; right: 0; width: auto; transform: translate(0, 4px); }
+  .hl-wrap:hover .hl-note, .hl-wrap:focus-within .hl-note { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) { .hl-note { transition: none; } }
 
 /* Rows on their way: the list keeps its shape from the first frame. */
