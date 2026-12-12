@@ -502,6 +502,15 @@ jobs:
           cargo +1.97.1 add hologram-compute --git https://github.com/Hologram-Technologies/hologram-compute --rev 56c1c2526ee9612bcd75e4d3f342dde370435c41 --no-default-features --features std,cpu 2>&1 | tail -2
           QWEN_COUNT=24 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 24 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
           QWEN_COUNT=64 cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|panicked|overflow" | sed 's/^forward/hologram-compute forward, 64 tokens/; s/^bridge time/hologram-compute bridge time/' | head -8
+          # The same exact product from 16-bit planes and 11-bit limbs (kernels-trial/bridge/planes.rs), built for
+          # a processor with AVX2 so the compiler can do sixteen 16-bit products at a time.
+          cp -r "$RUNNER_TEMP/forward/uor_generate_compute" "$RUNNER_TEMP/forward/uor_generate_planes"
+          cd "$RUNNER_TEMP/forward/uor_generate_planes" && rm -rf target
+          sed -i 's/wide::product(/planes::product(/' src/lib.rs && cat "$b/planes.rs" >> src/lib.rs
+          export RUSTFLAGS="-C target-cpu=x86-64-v3"
+          cargo +1.97.1 test --release planes_test -- --nocapture 2>&1 | grep -E "^error|^ +--> |planes:|panicked|test result: F" | head -8
+          for n in 24 64; do QWEN_COUNT=$n cargo +1.97.1 test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|bridge time|planes:|panicked|overflow" | sed "s/^forward/planes forward, $n tokens/; s/^bridge time/planes bridge time/" | head -8; done
+          unset RUSTFLAGS
           cd "$RUNNER_TEMP/forward/uor_generate_fast"
           QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|forward|bridge time|panicked|overflow" | sed 's/^forward/patched forward, 24 tokens/' | head -6
           exit 0
