@@ -85,8 +85,8 @@ theorems = ["WordsProofs.english_shows_english"]
 id = "WORDS-08"
 level = "build"
 suite = "words"
-statement = "Arabic, and only Arabic of the shipped languages, is laid out right to left"
-theorems = ["WordsProofs.right_to_left_exactly_arabic"]
+statement = "Arabic, Urdu, Persian and Hebrew, and only they, are laid out right to left"
+theorems = ["WordsProofs.right_to_left_exactly_the_right_to_left_scripts"]
 
 [[id]]
 id = "WORDS-09"
@@ -152,3 +152,17 @@ level = "build"
 suite = "words"
 statement = "A reader of Traditional Chinese is never given the Simplified table"
 theorems = ["WordsProofs.traditional_chinese_is_not_given_simplified"]
+
+[[id]]
+id = "WORDS-18"
+level = "build"
+suite = "words"
+statement = "A reader of Traditional Chinese gets the Traditional table when it ships"
+theorems = ["WordsProofs.traditional_chinese_gets_the_traditional_table"]
+
+[[id]]
+id = "WORDS-19"
+level = "build"
+suite = "words"
+statement = "With no choice and no usable preference, the device's own time zone picks the language when it ships, else English"
+theorems = ["WordsProofs.an_unknown_place_gives_english", "WordsProofs.a_known_place_gives_its_language"]

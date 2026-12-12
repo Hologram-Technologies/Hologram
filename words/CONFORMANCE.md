@@ -27,7 +27,7 @@ The three honesty levels (R2):
 | `WORDS-05` | `build` | Every sentence gets one of the seven answers | `WordsProofs.every_sentence_has_an_answer` |
 | `WORDS-06` | `build` | When a translation is refused, the English is what is shown | `WordsProofs.refused_translation_shows_english` |
 | `WORDS-07` | `build` | In English the English is shown, whatever the table holds | `WordsProofs.english_shows_english` |
-| `WORDS-08` | `build` | Arabic, and only Arabic of the shipped languages, is laid out right to left | `WordsProofs.right_to_left_exactly_arabic` |
+| `WORDS-08` | `build` | Arabic, Urdu, Persian and Hebrew, and only they, are laid out right to left | `WordsProofs.right_to_left_exactly_the_right_to_left_scripts` |
 | `WORDS-09` | `build` | A request that is not a language, a length and the sentences is refused | `WordsProofs.every_sentence_has_an_answer`, refuses with `6 0 ` |
 | `WORDS-10` | `build` | A translation is shown only when it keeps every figure of the English and asks only when the English asks | `WordsProofs.translation_keeps_figures_and_sentence_kind` |
 | `WORDS-11` | `build` | A translation of a sentence that says not, no, never or without is shown only when it says so too | `WordsProofs.translation_keeps_negation` |
@@ -37,6 +37,8 @@ The three honesty levels (R2):
 | `WORDS-15` | `build` | Every sentence on the page is in the chosen language or in English, marked; never a third language | `WordsProofs.one_language_at_a_time` |
 | `WORDS-16` | `build` | The model picks the page's language: a stored choice wins, else the first preferred language that ships, else English | `WordsProofs.a_stored_choice_wins`, `WordsProofs.an_english_preference_gives_english`, `WordsProofs.an_unshipped_language_is_passed_over`, `WordsProofs.a_shipped_preference_is_taken` |
 | `WORDS-17` | `build` | A reader of Traditional Chinese is never given the Simplified table | `WordsProofs.traditional_chinese_is_not_given_simplified` |
+| `WORDS-18` | `build` | A reader of Traditional Chinese gets the Traditional table when it ships | `WordsProofs.traditional_chinese_gets_the_traditional_table` |
+| `WORDS-19` | `build` | With no choice and no usable preference, the device's own time zone picks the language when it ships, else English | `WordsProofs.an_unknown_place_gives_english`, `WordsProofs.a_known_place_gives_its_language` |
 
 ## Cited authorities
 

@@ -12,7 +12,7 @@ import { blake3Hex } from "../../shell/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);
-const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"];
+const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht", "id", "tr", "bn", "vi", "ur", "fa", "th", "ta", "te", "mr", "fil", "pl", "nl", "sv", "el", "cs", "ro", "hu", "sw", "ha", "am", "he", "zh-Hant"];
 const ANSWERS = ["admitted", "no translation", "a placeholder or mark changed", "a fixed name changed", "the glossary word is missing", "language not shipped", "invalid request", "a figure changed", "question or statement changed", "the negation is lost", "not in the language's script", "length out of bounds"];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const holo = new Uint8Array(await readFile(at("app/.prism/build/holohub-words.holo")));
@@ -20,7 +20,7 @@ const kernelKappa = `blake3:${blake3Hex(holo)}`;
 const kernel = await loadArchive(holo, {});
 async function judge(lang, src, tgt) {
   const s = enc.encode(src), t = enc.encode(tgt);
-  const out = dec.decode(await kernel.dispatch(new Uint8Array([...enc.encode(`${lang} ${s.length}\n`), ...s, ...t])));
+  const out = dec.decode(await kernel.dispatch(new Uint8Array([74, ...enc.encode(`${lang} ${s.length}\n`), ...s, ...t])));
   return Number(out.slice(0, out.indexOf(" ")));
 }
 const hex = (s) => `0x${Buffer.from(s, "utf8").toString("hex")}`;

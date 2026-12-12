@@ -13,11 +13,11 @@ const KEY = "holohub.lang";
 const MARK = "⁣";
 
 // The order the words kernel and Q count languages in.
-const ORDER = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"];
+const ORDER = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht", "id", "tr", "bn", "vi", "ur", "fa", "th", "ta", "te", "mr", "fil", "pl", "nl", "sv", "el", "cs", "ro", "hu", "sw", "ha", "am", "he", "zh-Hant"];
 
-/** The language to show. The words kernel decides (chosenLanguage, proved: a stored choice wins, the first preferred
- *  language that ships is taken, Traditional Chinese is not given Simplified, else English); this only reports to it
- *  what the browser says and what is stored, and reads its answer. */
+/** The language to show. The words kernel decides (chosenLanguage, proved: a stored choice wins, then the first
+ *  preferred language that ships, then the machine's own language, then the device's time zone, else English;
+ *  Traditional Chinese is never given Simplified). This only reports to it what the device says, and reads its answer. */
 export async function negotiate(kernel, preferred, shipped, stored) {
   const at = (code) => { const i = ORDER.indexOf(code); return i < 0 ? 255 : i; };
   const tags = [];
@@ -25,7 +25,17 @@ export async function negotiate(kernel, preferred, shipped, stored) {
     try { const l = new Intl.Locale(tag).maximize(); tags.push(at(l.language), l.language === "zh" && l.script !== "Hans" ? 1 : 0); } catch {}
   }
   const ship = shipped.map(at).filter((i) => i < 255);
-  const req = new Uint8Array([78, stored ? at(stored) : 255, ship.length, ...ship, tags.length / 2, ...tags]);
+  // The machine's own language and its time zone, both read on the device and sent nowhere; the kernel weighs them
+  // after the browser's list, and English when none of them names a table that ships.
+  const system = [255, 0];
+  let zone = new Uint8Array();
+  try {
+    const o = Intl.DateTimeFormat().resolvedOptions();
+    const l = new Intl.Locale(o.locale).maximize();
+    system[0] = at(l.language); system[1] = l.language === "zh" && l.script !== "Hans" ? 1 : 0;
+    zone = new TextEncoder().encode(o.timeZone ?? "").slice(0, 64);
+  } catch {}
+  const req = new Uint8Array([78, stored ? at(stored) : 255, ship.length, ...ship, tags.length / 2, ...tags, ...system, zone.length, ...zone]);
   const answer = Number(new TextDecoder().decode(await kernel.dispatch(req)).trim());
   return ORDER[answer] ?? "en";
 }

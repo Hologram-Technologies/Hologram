@@ -47,9 +47,9 @@ Feature: words
     Then the shown sentence is the English
 
   @WORDS-08 @build
-  Scenario: Arabic, and only Arabic of the shipped languages, is laid out right to left
+  Scenario: Arabic, Urdu, Persian and Hebrew, and only they, are laid out right to left
     Given language 11
-    When prism-code check has Lean's kernel prove WordsProofs.right_to_left_exactly_arabic
+    When prism-code check has Lean's kernel prove WordsProofs.right_to_left_exactly_the_right_to_left_scripts
     Then the answer's direction is 1
 
   @WORDS-09 @build @rejects
@@ -105,3 +105,15 @@ Feature: words
     Given a browser that prefers zh-HK
     When prism-code check has Lean's kernel prove WordsProofs.traditional_chinese_is_not_given_simplified
     Then the page is English
+
+  @WORDS-18 @build
+  Scenario: A reader of Traditional Chinese gets the Traditional table when it ships
+    Given a browser that prefers zh-TW and a shipped zh-Hant table
+    When prism-code check has Lean's kernel prove WordsProofs.traditional_chinese_gets_the_traditional_table
+    Then the page is in Traditional Chinese
+
+  @WORDS-19 @build
+  Scenario: With no choice and no usable preference, the device's own time zone picks the language when it ships, else English
+    Given a browser with no language preference in time zone Asia/Tokyo
+    When prism-code check has Lean's kernel prove the location theorems
+    Then the page is Japanese; in America/New_York it is English

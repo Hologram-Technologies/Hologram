@@ -318,17 +318,16 @@ definition{
   name: breaksDirection,
   parameters: [lang : Nat],
   result: Bool,
-  body: ((((App::directionOf lang) =? 1) && (not (lang =? (App::langArabic)))) || ((lang =? (App::langArabic)) && (not ((App::directionOf lang) =? 1))))
+  body: ((((App::directionOf lang) =? 1) && (not ((lang =? 11) || ((lang =? 20) || ((lang =? 21) || (lang =? 37)))))) || (((lang =? 11) || ((lang =? 20) || ((lang =? 21) || (lang =? 37)))) && (not ((App::directionOf lang) =? 1))))
 }
 
 theorem{
-  name: right_to_left_exactly_arabic,
+  name: right_to_left_exactly_the_right_to_left_scripts,
   parameters: [lang : Nat],
   statement: ((breaksDirection lang) = false),
   proof: linear_arithmetic{
     definitions: [
       App::directionOf,
-      App::langArabic,
       breaksDirection
     ]
   },
@@ -422,18 +421,19 @@ theorem{
 
 definition{
   name: breaksEnglishPref,
-  parameters: [shipped : Nat, traditional : Nat, rest : Nat],
+  parameters: [shipped : Nat, traditional : Nat, hant : Nat, rest : Nat],
   result: Bool,
-  body: (not ((App::tagStep (App::langEnglish) shipped traditional rest) =? (App::langEnglish)))
+  body: (not ((App::tagStep (App::langEnglish) shipped traditional hant rest) =? (App::langEnglish)))
 }
 
 theorem{
   name: an_english_preference_gives_english,
-  parameters: [shipped : Nat, traditional : Nat, rest : Nat],
-  statement: ((breaksEnglishPref shipped traditional rest) = false),
+  parameters: [shipped : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksEnglishPref shipped traditional hant rest) = false),
   proof: linear_arithmetic{
     definitions: [
       App::langEnglish,
+      App::langHant,
       App::tagStep,
       breaksEnglishPref
     ]
@@ -443,18 +443,19 @@ theorem{
 
 definition{
   name: breaksHant,
-  parameters: [shipped : Nat, rest : Nat],
+  parameters: [shipped : Nat, hant : Nat, rest : Nat],
   result: Bool,
-  body: (not ((App::tagStep 7 shipped 1 rest) =? rest))
+  body: (not (((App::tagStep 7 shipped 1 hant rest) =? rest) || ((App::tagStep 7 shipped 1 hant rest) =? (App::langHant))))
 }
 
 theorem{
   name: traditional_chinese_is_not_given_simplified,
-  parameters: [shipped : Nat, rest : Nat],
-  statement: ((breaksHant shipped rest) = false),
+  parameters: [shipped : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksHant shipped hant rest) = false),
   proof: linear_arithmetic{
     definitions: [
       App::langEnglish,
+      App::langHant,
       App::tagStep,
       breaksHant
     ]
@@ -463,19 +464,42 @@ theorem{
 }
 
 definition{
-  name: breaksUnshipped,
-  parameters: [lang : Nat, traditional : Nat, rest : Nat],
+  name: breaksHantShipped,
+  parameters: [shipped : Nat, rest : Nat],
   result: Bool,
-  body: ((not (lang =? (App::langEnglish))) && (not ((App::tagStep lang 0 traditional rest) =? rest)))
+  body: (not ((App::tagStep 7 shipped 1 1 rest) =? (App::langHant)))
+}
+
+theorem{
+  name: traditional_chinese_gets_the_traditional_table,
+  parameters: [shipped : Nat, rest : Nat],
+  statement: ((breaksHantShipped shipped rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::tagStep,
+      breaksHantShipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnshipped,
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  result: Bool,
+  body: ((not (lang =? (App::langEnglish))) && ((not ((lang =? 7) && (traditional =? 1))) && (not ((App::tagStep lang 0 traditional hant rest) =? rest))))
 }
 
 theorem{
   name: an_unshipped_language_is_passed_over,
-  parameters: [lang : Nat, traditional : Nat, rest : Nat],
-  statement: ((breaksUnshipped lang traditional rest) = false),
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksUnshipped lang traditional hant rest) = false),
   proof: linear_arithmetic{
     definitions: [
       App::langEnglish,
+      App::langHant,
       App::tagStep,
       breaksUnshipped
     ]
@@ -485,20 +509,67 @@ theorem{
 
 definition{
   name: breaksShipped,
-  parameters: [lang : Nat, traditional : Nat, rest : Nat],
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
   result: Bool,
-  body: ((not (lang =? (App::langEnglish))) && ((not ((lang =? 7) && (traditional =? 1))) && (not ((App::tagStep lang 1 traditional rest) =? lang))))
+  body: ((not (lang =? (App::langEnglish))) && ((not ((lang =? 7) && (traditional =? 1))) && (not ((App::tagStep lang 1 traditional hant rest) =? lang))))
 }
 
 theorem{
   name: a_shipped_preference_is_taken,
-  parameters: [lang : Nat, traditional : Nat, rest : Nat],
-  statement: ((breaksShipped lang traditional rest) = false),
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksShipped lang traditional hant rest) = false),
   proof: linear_arithmetic{
     definitions: [
       App::langEnglish,
+      App::langHant,
       App::tagStep,
       breaksShipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPlace,
+  parameters: [loc : Nat, hant : Nat],
+  result: Bool,
+  body: (not ((App::locationStep loc 0 hant) =? (App::langEnglish)))
+}
+
+theorem{
+  name: an_unknown_place_gives_english,
+  parameters: [loc : Nat, hant : Nat],
+  statement: ((breaksPlace loc hant) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::locationStep,
+      App::tagStep,
+      breaksPlace
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPlaceKnown,
+  parameters: [loc : Nat, hant : Nat],
+  result: Bool,
+  body: ((not (loc =? 7)) && (not ((App::locationStep loc 1 hant) =? loc)))
+}
+
+theorem{
+  name: a_known_place_gives_its_language,
+  parameters: [loc : Nat, hant : Nat],
+  statement: ((breaksPlaceKnown loc hant) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::locationStep,
+      App::tagStep,
+      breaksPlaceKnown
     ]
   },
   axioms: [Quot.sound, propext]

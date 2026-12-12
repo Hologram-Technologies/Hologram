@@ -11,7 +11,7 @@ import { blake3Hex } from "../../shell/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);
-const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"];
+const LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht", "id", "tr", "bn", "vi", "ur", "fa", "th", "ta", "te", "mr", "fil", "pl", "nl", "sv", "el", "cs", "ro", "hu", "sw", "ha", "am", "he", "zh-Hant"];
 const ANSWERS = ["admitted", "no translation", "a placeholder or mark changed", "a fixed name changed", "the glossary word is missing", "language not shipped", "invalid request", "a figure changed", "question or statement changed", "the negation is lost", "not in the language's script", "length out of bounds"];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const holo = new Uint8Array(await readFile(at("app/.prism/build/holohub-words.holo")));
@@ -19,7 +19,7 @@ const kernelKappa = `blake3:${blake3Hex(holo)}`;
 const kernel = await loadArchive(holo, {});
 async function judge(lang, src, tgt) {
   const s = enc.encode(src), t = enc.encode(tgt);
-  const req = new Uint8Array([...enc.encode(`${lang} ${s.length}\n`), ...s, ...t]);
+  const req = new Uint8Array([74, ...enc.encode(`${lang} ${s.length}\n`), ...s, ...t]);
   const out = dec.decode(await kernel.dispatch(req));
   const nl = out.indexOf("\n");
   const [answer, dir] = out.slice(0, nl).split(" ").map(Number);
@@ -32,7 +32,7 @@ const cat = JSON.parse(await readFile(at("catalogue/en.json"), "utf8"));
 const names = new Set(JSON.parse(await readFile(at("catalogue/names.json"), "utf8")).names);
 const english = [...new Set(Object.values(cat.sources).flat().map((r) => r.en))];
 const index = { spec: "holohub.words.index/1", kernel: kernelKappa, catalogue: english.length, sentences: english.map(kappa).sort(), names: [...names].map(kappa).sort(), languages: {} };
-for (const code of ["es", "fr", "de", "pt", "ru", "zh", "ja", "hi", "ar", "uk", "ht", "tlh", "haw"].filter((c) => existsSync(at("drafts", `${c}.json`)))) {
+for (const code of LANGS.slice(1).filter((c) => existsSync(at("drafts", `${c}.json`)))) {
   const lang = LANGS.indexOf(code);
   const draft = JSON.parse(await readFile(at("drafts", `${code}.json`), "utf8"));
   const entries = {}, plurals = {}, refused = [];
