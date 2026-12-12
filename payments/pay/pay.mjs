@@ -1,0 +1,122 @@
+// The payer page. This device's Prism ID key (non-extractable, kept by the browser in IndexedDB) owns a Privy wallet;
+// the rules app on this device decides pay, ask or refuse against the person's own limits before anything is signed.
+import { load } from '/vendor/prism-code/src/browser.mjs';
+import * as pid from '/shell/frame/source/identity/prism-id.mjs';
+import { unwrap } from '/shell/kappa-blocks.mjs';
+import { kappa as kappaOf } from '/shell/hash.mjs';
+import { request as makeRequest, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
+import { question, ask } from '/payments/host/question.mjs';
+import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
+
+const $ = id => document.getElementById(id);
+const usdc = n => (Number(n) / 1e6).toFixed(2) + ' USDC';
+const b64 = v => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v))));
+const unb64 = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0))));
+const say = (text, ok = true) => { $('status').textContent = text; $('status').style.color = ok ? '' : '#b00'; };
+const post = async (url, value) => { const r = await fetch(url, { method: 'POST', body: JSON.stringify(value) }); return { status: r.status, value: await r.json() }; };
+
+// --- What this device keeps: its Prism ID session and its wallet (IndexedDB), its limits and spending (localStorage).
+const db = await new Promise((ok, fail) => { const r = indexedDB.open('hologram-pay', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
+const get = k => new Promise((ok, fail) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
+const put = (k, v) => new Promise((ok, fail) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => fail(t.error); });
+
+const LIMITS = { perPayment: 0.05, perDay: 0.20, askAbove: 0.02 };
+const limits = { ...LIMITS, ...JSON.parse(localStorage.getItem('limits') ?? '{}') };
+for (const k of Object.keys(LIMITS)) { $(k).value = limits[k]; $(k).onchange = () => { limits[k] = Number($(k).value); localStorage.setItem('limits', JSON.stringify(limits)); }; }
+const today = () => new Date().toISOString().slice(0, 10);
+const spentToday = () => { const s = JSON.parse(localStorage.getItem('spent') ?? '{}'); return s.day === today() ? s : { day: today(), total: 0, bySeller: {} }; };
+const showSpent = () => { $('spent').textContent = usdc(spentToday().total); };
+
+let session = await get('session');
+if (!session) { session = await pid.createPrism({}); await put('session', session); }
+const appId = (await (await fetch('/privy/config')).json()).appId;
+let wallet = await get('wallet');
+if (!wallet) {
+  const r = await post('/privy/wallets', await createWalletRequest(session.device.signingKey, { appId, jwk: session.device.record.sign }));
+  if (r.status !== 200) { say('Could not make a wallet: ' + JSON.stringify(r.value), false); throw new Error('no wallet'); }
+  wallet = r.value; await put('wallet', wallet);
+}
+$('address').textContent = wallet.address;
+const refresh = async () => { const b = BigInt((await (await fetch(`/chain/usdc/${wallet.address}`)).json()).balance); $('balance').textContent = usdc(b); $('fund').hidden = b >= 10_000n; return b; };
+showSpent(); await refresh();
+$('fund').onclick = async () => { $('fund').disabled = true; say('Adding 1 test USDC…'); const r = await post('/dev/fund', { address: wallet.address }); say(r.status === 200 ? 'Sent; it lands in a few seconds.' : 'Funding failed: ' + JSON.stringify(r.value), r.status === 200); for (let i = 0; i < 15 && (await refresh()) < 10_000n; i++) await new Promise(r => setTimeout(r, 2000)); $('fund').disabled = false; };
+
+// --- The rules app, loaded and checked by its κ identities before it decides anything.
+const app = await load('/payments/app/.prism/build/payments.holo');
+if (!app.identities.verified) { say('The rules app did not verify; nothing will be paid.', false); throw new Error('unverified'); }
+const info = await (await fetch('/seller/info')).json();
+$('price').textContent = usdc(info.price);
+$('buy').disabled = false;
+
+const getObject = async k => { const bytes = new Uint8Array(await (await fetch(`/seller/objects/${k}`)).arrayBuffer()); if (kappaOf(bytes) !== k) throw new Error('object does not match its κ'); return JSON.parse(new TextDecoder().decode(bytes)); };
+
+let pending = null;
+async function prepare() {
+  const t0 = performance.now();
+  const url = `/seller/blocks/${info.resource}`;
+  const required = unb64((await fetch(url)).headers.get('PAYMENT-REQUIRED'));
+  const offered = required.extensions[KIND.offer];
+  const offerBytes = Uint8Array.from(atob(offered.block), c => c.charCodeAt(0));
+  const offerEnvelope = await getObject(offered.signature);
+  const sellerRecords = await (await fetch(`/seller/records/${offered.log}`)).json();
+  const offer = unwrap(offerBytes);
+  // An offer is a standing object, not a one-off action: its signature counts until the validUntil written inside it
+  // (the rules app refuses it after that), not only for Prism ID's 60-second action window.
+  const lifetime = Math.max(60_000, offer.validUntil * 1000 - offerEnvelope.body.at);
+  const offerChecked = await pid.verifyAction(info.seller, await pid.logFromRecords(sellerRecords), offerEnvelope, { audience: 'holohub.payments', now: Date.now(), window: lifetime });
+  const offerSigned = offerChecked.allowed && offerEnvelope.body.payload.kappa === kappaOf(offerBytes);
+  const now = Math.floor(Date.now() / 1000);
+  const req = makeRequest({ offer: kappaOf(offerBytes), service: offer.resource, payer: wallet.address, amount: offer.price, expires: now + 300 });
+  const authorization = { from: wallet.address, to: offer.payTo, value: String(offer.price), validAfter: '0', validBefore: String(now + 300), nonce: nonceOf(req.kappa) };
+  const spent = spentToday(), base = x => Math.round(x * 1e6);
+  const answer = await ask(app, question({ signed: { offer: offerSigned, request: true },
+    policy: { perPayment: base(limits.perPayment), perDay: base(limits.perDay), perSeller: base(limits.perDay), askAbove: base(limits.askAbove), active: true },
+    spent: { today: spent.total, seller: spent.bySeller[info.seller] ?? 0 }, now,
+    offer: { seller: offer.seller, payTo: offer.payTo, price: offer.price, validUntil: offer.validUntil }, offerKappa: kappaOf(offerBytes),
+    request: { offer: kappaOf(offerBytes), service: offer.resource, payer: wallet.address, amount: offer.price, expires: now + 300 }, requestKappa: req.kappa,
+    authorization: { to: offer.payTo, value: offer.price, nonce: authorization.nonce, validBefore: now + 300 } }));
+  return { t0, url, required, req, authorization, answer, price: offer.price };
+}
+
+async function pay(p) {
+  say('Paying…');
+  const envelope = await sign(pid, session, KIND.request, p.req.kappa, info.seller, Date.now());
+  await fetch(`/seller/records/${envelope.body.payload.log}`, { method: 'PUT', body: JSON.stringify([...session.log.values()]) });
+  const o = envelopeObject(envelope);
+  await fetch(`/seller/objects/${o.kappa}`, { method: 'PUT', body: o.bytes });
+  const signed = await post(`/privy/wallets/${wallet.id}/rpc`, await signTypedDataRequest(session.device.signingKey, { appId, walletId: wallet.id, typedData: transferTypedData(p.authorization), expiry: Date.now() + 60_000 }));
+  if (signed.status !== 200) return say('Privy refused: ' + JSON.stringify(signed.value), false);
+  const sent = { x402Version: 2, resource: p.required.resource, accepted: p.required.accepts[0], payload: { signature: signed.value.signature, authorization: p.authorization },
+    extensions: { [KIND.request]: { block: btoa(String.fromCharCode(...p.req.bytes)), signature: o.kappa } } };
+  const paid = await fetch(p.url, { headers: { 'PAYMENT-SIGNATURE': b64(sent) } });
+  if (paid.status !== 200) {
+    const why = paid.headers.get('PAYMENT-REQUIRED') ? unb64(paid.headers.get('PAYMENT-REQUIRED')).error : paid.headers.get('PAYMENT-RESPONSE') ? unb64(paid.headers.get('PAYMENT-RESPONSE')).errorReason : `HTTP ${paid.status}`;
+    return say('Not paid: ' + why, false);
+  }
+  const fileText = await paid.text();
+  const settled = unb64(paid.headers.get('PAYMENT-RESPONSE'));
+  const receiptSent = unb64(paid.headers.get('HOLOGRAM-RECEIPT'));
+  const receiptBytes = Uint8Array.from(atob(receiptSent.block), c => c.charCodeAt(0));
+  const receipt = unwrap(receiptBytes);
+  const receiptEnvelope = await getObject(receiptSent.signature);
+  const sellerRecords = await (await fetch(`/seller/records/${receiptSent.log}`)).json();
+  const checked = await pid.verifyAction(info.seller, await pid.logFromRecords(sellerRecords), receiptEnvelope, { audience: session.prism, now: Date.now() });
+  const valid = checked.allowed && receiptEnvelope.body.payload.kappa === kappaOf(receiptBytes) && receipt.request === p.req.kappa && receipt.transaction === settled.transaction;
+  const s = spentToday(); s.total += p.price; s.bySeller[info.seller] = (s.bySeller[info.seller] ?? 0) + p.price; localStorage.setItem('spent', JSON.stringify(s)); showSpent();
+  const receipts = (await get('receipts')) ?? []; receipts.push({ kappa: kappaOf(receiptBytes), transaction: settled.transaction, at: Date.now() }); await put('receipts', receipts);
+  say(`Paid in ${((performance.now() - p.t0) / 1000).toFixed(1)} s. Receipt ${valid ? 'verified' : 'NOT verified'}.`, valid);
+  $('result').innerHTML = `<p>${fileText}</p><p class="muted">Receipt <code>${kappaOf(receiptBytes)}</code><br>Transaction <a target="_blank" href="https://base-sepolia.blockscout.com/tx/${settled.transaction}"><code>${settled.transaction}</code></a></p>`;
+  refresh();
+}
+
+$('buy').onclick = async () => {
+  $('buy').disabled = true; $('confirm').hidden = true; $('result').textContent = '';
+  try {
+    const p = await prepare();
+    if (p.answer === 'pay') await pay(p);
+    else if (p.answer === 'ask') { pending = p; say(`This is above your "ask me" limit. Confirm to pay ${usdc(p.price)}.`); $('confirm').hidden = false; }
+    else say(`Not paid. Your rules answered: ${p.answer}`, false);
+  } catch (e) { say(String(e?.message ?? e), false); }
+  $('buy').disabled = false;
+};
+$('confirm').onclick = async () => { $('confirm').hidden = true; const p = pending; pending = null; if (p) await pay(p); };
