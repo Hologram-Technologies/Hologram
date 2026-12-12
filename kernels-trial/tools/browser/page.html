@@ -26,6 +26,6 @@ else {
     if (data.say) say(data.say);
     if (data.list) { say(`wasm: the block list names ${data.list.count} blocks, ${data.list.size} bytes`); start({ stream: { shared, ring, ...data.list } }); }
   };
-  loader.postMessage({ root, base: "blocks/", shared, ring, parallel: 16 });
+  loader.postMessage({ root, base: q.get("nodes") || "blocks/", bytes: q.get("bytes"), shared, ring, parallel: 16 });
 }
 </script></body></html>
