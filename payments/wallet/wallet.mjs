@@ -13,7 +13,7 @@ import { createTermsGate, TERMS_KAPPA } from '/payments/wallet/terms.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
 // Pages allowed to ask. A message from any other origin is ignored, so no other site can spend from here.
-const PARENTS = ['http://localhost:8805', 'http://127.0.0.1:8790', 'https://holohub.io'];
+const PARENTS = ['http://localhost:8805', 'http://localhost:8811', 'http://127.0.0.1:8790', 'https://holohub.io'];
 const parentOrigin = PARENTS.find(o => document.referrer.startsWith(o)) ?? null;
 const started = performance.now();
 // Two views of one wallet. 'dashboard': everything (balance, add funds, limits, activity), embedded by the Dashboard.

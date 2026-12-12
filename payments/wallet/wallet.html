@@ -54,7 +54,7 @@
 <script>
   // If the wallet cannot start, the page that embeds it hears so instead of waiting; only an allowed parent hears it.
   for (const kind of ['error', 'unhandledrejection']) addEventListener(kind, e => {
-    const to = ['http://localhost:8805', 'http://127.0.0.1:8790', 'https://holohub.io'].find(o => document.referrer.startsWith(o));
+    const to = ['http://localhost:8805', 'http://localhost:8811', 'http://127.0.0.1:8790', 'https://holohub.io'].find(o => document.referrer.startsWith(o));
     if (to && parent !== window) parent.postMessage({ type: 'hologram.error/1', message: String(e.reason?.message ?? e.message ?? e.reason).slice(0, 300) }, to);
   });
 </script>
