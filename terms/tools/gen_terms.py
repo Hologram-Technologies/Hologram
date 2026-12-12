@@ -149,12 +149,12 @@ proofs += "\\end{semanticmodule}\n\\end{lexlean}\n"
 SAY = {
     0: "{0} agreed to your terms.",
     1: "You withdrew your terms, so nothing acts for you until you set them again.",
-    2: "Your terms are not signed with your Prism ID yet, so nothing acts for you.",
+    2: "Your terms are not saved yet, so nothing acts for you.",
     3: "{0} has not agreed to your terms.",
-    4: "{0}'s agreement to your terms could not be checked.",
+    4: "{0}'s agreement to your terms could not be confirmed.",
     5: "{0} agreed to an earlier version of your terms, not the one you have now.",
     6: "{0} agreed to different terms from yours.",
-    7: "{0} only publishes a policy that matches your terms, and you asked for a signed agreement.",
+    7: "{0} has only a stated policy that matches your terms, and you asked for providers that agree to them directly.",
     8: "{0} trains AI on what you send it. Your terms say it may not.",
     9: "{0} keeps what you send it after the job is done. Your terms say it may not.",
     10: "{0} keeps a log of what you send it. Your terms say it may not.",
@@ -180,7 +180,7 @@ CHOICES = [
     ("share", "Share what I send with anyone else", 0),
     ("track", "Track me beyond what I asked for", 0),
     ("copy", "Give me a copy of what they hold about me, when I ask", 1),
-    ("published", "Accept a provider's published policy when it matches my terms", 1),
+    ("published", "Accept a provider's stated policy when it matches my terms", 1),
 ]
 YN = lambda v: f"(if ({v} =? 1) then {hx('yes')} else {hx('no')})"
 
@@ -339,6 +339,45 @@ AG_REC = cat(hx("hologram.terms-agreement/1\nterms and party "), "words", hx("\n
              *[cat(hx(f"\n{p} "), YN(f"(nthN ns {i + 3})")) for i, p in enumerate(PRACTICES)],
              hx("\nat "), "(num (nthN ns 9))", "0x0a")
 APP += f"definition{{\n  name: tAgreementRecord,\n  parameters: [ns : (List Nat), words : Bytes],\n  result: Bytes,\n  body: {AG_REC}\n}}\n\n"
+# Mode 5: the words of the "Your terms" section, one "key text" per line. {0} is filled by the page as plain text.
+VIEW = [
+    ("title", "Your terms"),
+    ("sub", "What every app and provider must agree to before it acts for you"),
+    ("intro", "Apps and providers on holohub act for you only after they agree to these terms. Change them any time: the next request follows the new terms."),
+    ("group", "What they may do with what you send"),
+] + [(f"choice.{n}", t) for n, t, _ in CHOICES] + [
+    ("hint.train", "Your prompts, files and replies never become training data."),
+    ("hint.keep", "Deleted once your request is done."),
+    ("hint.log", "No record of what you sent is kept, even for a short time."),
+    ("hint.share", "Not passed on to anyone, for any reason."),
+    ("hint.track", "No profile of you across sites or apps."),
+    ("hint.copy", "They must give you what they hold about you."),
+    ("hint.published", "Most providers have not agreed to terms like these yet. Turn this off to allow only providers that agree to your terms directly."),
+    ("yes", "Yes"),
+    ("no", "No"),
+    ("defaults", "Defaults: nothing is kept, logged, trained on, shared or tracked, and you can ask for a copy."),
+    ("save", "Save"),
+    ("saved", "Saved. Version {0}, confirmed by you on this device."),
+    ("unsaved", "You have changes that are not saved yet."),
+    ("withdraw", "Withdraw my terms"),
+    ("withdrawn", "You withdrew your terms. Nothing acts for you until you set them again."),
+    ("restore", "Set my terms again"),
+    ("agreed", "Who agreed"),
+    ("agreed.sub", "Every app and provider that can act for you, and whether it may right now"),
+    ("col.party", "App or provider"),
+    ("col.how", "How it agreed"),
+    ("col.when", "When"),
+    ("col.now", "Right now"),
+    ("how.signed", "Agreed to your terms"),
+    ("how.published", "Its stated policy matches"),
+    ("how.none", "Has not agreed"),
+    ("now.ok", "Can act for you"),
+    ("ask", "Ask it to agree"),
+    ("empty", "No app or provider has asked to act for you yet."),
+    ("source", "Checked on this device before every request. You and each provider keep the same record of what was agreed."),
+]
+VIEW_TEXT = "".join(f"{k} {t}\n" for k, t in VIEW)
+APP += f"definition{{name: tView, parameters: [], result: Bytes, body: {hx(VIEW_TEXT)}, executable: true}}\n\n"
 APP += f"definition{{name: refusal, parameters: [], result: Bytes, body: {hx('refused: a request to Your terms is a line of numbers, then for an agreement a new line with its words')}, executable: true}}\n\n"
 
 ALL_FLAGS = lambda lo, hi: fold("&&", [f"((nthN ns {i}) <? 2)" for i in range(lo, hi + 1)])
@@ -347,6 +386,7 @@ APP += ("definition{\n  name: tWord,\n  parameters: [s : Bytes, ns : (List Nat),
             (f"(((nthN ns 0) =? 1) && ((countN ns) =? {len(FIELDS) + 1}))", "(tAnswer ns)"),
             (f"((((nthN ns 0) =? 2) && ((countN ns) =? 10)) && {ALL_FLAGS(2, 8)})", "(tTermsRecord ns)"),
             ("(((nthN ns 0) =? 3) && ((countN ns) =? 3))", "(tWithdrawRecord ns)"),
+            ("(((nthN ns 0) =? 5) && ((countN ns) =? 1))", "(tView)"),
             (f"(((((nthN ns 0) =? 4) && ((countN ns) =? 10)) && (((nthN ns 1) =? 1) || ((nthN ns 1) =? 2))) && ({ALL_FLAGS(3, 8)} && ((start <? len) && (((prim subtract len start : Nat) <=? 160) && (wordOk s start len)))))",
              "(tAgreementRecord ns (copyRun s start len))"),
         ], "(refusal)")
@@ -409,6 +449,7 @@ vectors.append(("4 2 3 0 0 0 0 0 1 1765540860\nbafkr4ibterms feather.example", "
 vectors.append(("4 1 3 1 1 1 0 0 0 1765540860\nbafkr4ibterms bulk.example", "hologram.terms-agreement/1\nterms and party bafkr4ibterms bulk.example\nbasis published\nversion 3\ntrain yes\nkeep yes\nlog yes\nshare no\ntrack no\ncopy no\nat 1765540860\n"))
 vectors.append(("4 2 3 0 0 0 0 0 1 1765540860\n<script>", REFUSAL))
 vectors.append(("4 0 3 0 0 0 0 0 1 1765540860\nbafkr4ibterms x", REFUSAL))
+vectors.append(("5", VIEW_TEXT))
 vectors.append(("1 2 0 1", REFUSAL))
 vectors.append(("x", REFUSAL))
 vectors.append(("1 " + "9" * 17, REFUSAL))

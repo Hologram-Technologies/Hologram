@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" data-theme="immersive">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://holohub.io/tokens.css">
+<link rel="stylesheet" href="https://holohub.io/hub.css">
+<title>Run a model | holohub (test)</title>
+<style>
+body{margin:0;font:15px Barlow,system-ui,sans-serif;background:#0d0d0f;color:var(--hh-text,#f4f4f5)}
+main{max-width:720px;margin:48px auto;padding:0 20px}
+h1{font-weight:500;font-size:28px;margin:0 0 6px}
+.sub{color:var(--hh-text-dim,#a1a1aa);margin:0 0 24px}
+.card{border:1px solid var(--hh-line,#ffffff1f);border-radius:14px;padding:20px;background:#ffffff08}
+label{display:grid;gap:6px;font-size:13px;color:var(--hh-text-dim,#a1a1aa);margin-bottom:14px}
+select,textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--hh-line,#ffffff1f);background:#ffffff0a;color:inherit;font:inherit}
+button{height:40px;padding:0 18px;border-radius:10px;border:0;background:var(--hh-accent,#e8603c);color:#fff;font:500 14px Barlow,system-ui,sans-serif;cursor:pointer}
+.out{margin-top:18px;padding:14px 16px;border-radius:10px;font-size:14px;line-height:1.5}
+.ok{background:#3ecf8e14;border:1px solid #3ecf8e44}
+.no{background:#f0a35e14;border:1px solid #f0a35e55}
+a{color:var(--hh-accent,#e8603c)}
+.dim{color:var(--hh-text-dim,#a1a1aa);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Run a model</h1>
+<p class="sub">Test page: each request is checked against <a href="/dashboard/#/terms">your terms</a> before anything is sent.</p>
+<div class="card">
+<label>Provider<select id="provider"></select></label>
+<label>Your message<textarea id="prompt" rows="3">Summarise my notes from today.</textarea></label>
+<button id="run" type="button">Run</button>
+<div id="out" role="status"></div>
+</div>
+<p class="dim" id="got"></p>
+</main>
+<script type="module" src="./try.mjs"></script>
+</body>
+</html>
