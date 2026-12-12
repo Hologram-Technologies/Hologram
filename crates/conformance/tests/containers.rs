@@ -1113,3 +1113,89 @@ fn containers_hk_113() {
         "the publish must build the routes from the published rows"
     );
 }
+
+/// `HK-114`: Whatever catalogue says a model has a file with a hash, the index takes the claim only as far as it was checked: a bad signature, an unadmitted source or bytes that say otherwise refuse it; bytes read with the claimed hash, or two agreeing witnesses, make it hold; one witness makes it derived; and a valid claim nobody checked is listed and shown as unchecked; the kernel itself answers every claim, and the indexer asks it rather than restating the rule
+#[test]
+fn containers_hk_114() {
+    word_is_its_table_run_by("hubClaim", "HK-114", "node tests/sources/claim.mjs");
+    assert!(
+        read(".github/workflows/edge.yml")
+            .contains("run: node tests/sources/claim.mjs http://127.0.0.1:8790/app.holo"),
+        "the edge must ask the built kernel every claim"
+    );
+    holds(
+        "tools/sources/claim.mjs",
+        &[
+            (
+                "const answer = await kernel.dispatch(request);",
+                "ask the kernel how far a claim is taken",
+            ),
+            (
+                "if (answer.length !== 1 || answer[0] >= OUTCOMES.length) refuse(\"index.kernel\", `the kernel answered ${[...answer]} to a claim`);",
+                "refuse any answer that is not one of the word's outcomes",
+            ),
+        ],
+    );
+    assert!(
+        read("app/src/Kernel.lex.tex").contains("HolospaceHubClaim::hubClaimJudge"),
+        "the kernel answers operation 10 with the hubClaim word itself"
+    );
+}
+
+/// `HK-115`: Every catalogue the hub reads by itself is read whole each night and written as κ objects: a source, a listing of its claims in one order cut into pages that each fit one block, every block named by the BLAKE3 κ of its bytes; the same claims give the same listing whatever order they came in, a block that is not its κ is refused, a catalogue that cannot be read to its last page keeps its last whole listing, a catalogue that caps paging is read as overlapping slices whose union is one listing and refused when that union is short of a whole catalogue's stated total, and the signed listings are published under data/sources/ from IPFS only
+#[test]
+fn containers_hk_115() {
+    runs_on_every_change("node tests/sources/claim.mjs");
+    holds(
+        "tools/sources/read.mjs",
+        &[(
+            "if (page === null) throw Object.assign(new Error(`page ${n} of ${cat.source.name} could not be read`), { code: \"index.page\" });",
+            "never publish part of a catalogue as the whole",
+        ), (
+            "if (cat.whole && total !== null && new Set(claims.map((c) => c.model)).size < total) {",
+            "refuse slices that do not reach a whole catalogue's total",
+        )],
+    );
+    holds(
+        "web/sources.mjs",
+        &[(
+            "if (kappaOf(block) !== kappa) throw Object.assign(new Error(`this block is not ${kappa}`), { code: \"index.kappa\" });",
+            "refuse a block that is not its κ",
+        )],
+    );
+    let pages = read(".github/workflows/pages.yml");
+    assert!(
+        pages.contains("node tests/sources/root.mjs"),
+        "the publish must check every listing it signs"
+    );
+    assert!(
+        pages.contains("rm -rf \"$RUNNER_TEMP/pages/data/sources\""),
+        "the listings stay off the Pages mirror"
+    );
+}
+
+/// `HK-116`: A catalogue the hub reads each night is browsed on the Models page from its own published listing: choosing it in Sources pages through its claims in model order and finds a model by the start of its name, every block checked by its κ before a row is drawn; a model only a catalogue lists opens where that catalogue shows it, one this hub has checked keeps its checked answer, a tampered or missing block or a listing of another source is refused, and where no listing is published the page says so
+#[test]
+fn containers_hk_116() {
+    runs_on_every_change("node tests/sources/reader.mjs");
+    holds(
+        "web/sources.mjs",
+        &[(
+            "if (p.claims.length !== top.counts[i] || p.claims[0]?.model !== top.firsts[i]) throw",
+            "refuse a page that is not the page its listing describes",
+        )],
+    );
+    holds(
+        "web/hub.mjs",
+        &[
+            (
+                "got = await catalogueRows(published, st, s.pageSize);",
+                "read a chosen catalogue from its own published listing",
+            ),
+            (
+                "const card = (m) => `<a class=\"card\"${m.at ? ` href=\"${esc(m.at)}\" rel=\"noopener\"` : ` data-in href=\"${href(`models/${m.id}/`)}\"`}",
+                "open a model only a catalogue lists where that catalogue shows it",
+            ),
+        ],
+    );
+}

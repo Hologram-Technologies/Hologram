@@ -12,6 +12,7 @@ import { openBrowse } from "./browse.mjs";
 import { deviceStore } from "./kept.mjs";
 import { shortCount } from "./count.mjs";
 import { ICON, LOGO, art } from "./icons.mjs";
+import { openSources } from "./sources.mjs";
 import { loading } from "./mark.mjs";
 import { found, skillOf, skillsIn } from "./skill.mjs";
 import { swarmKeyOf } from "./swarmkey.mjs";
@@ -100,6 +101,54 @@ function catalog() {
   return catalogRequest;
 }
 const indexUrl = (path) => new URL(`data/index/${path}`, root);
+
+// ------------------------------------------------------------ the catalogues
+// The catalogues the hub reads by itself each night, published as κ listings beside the page (HK-116). Asked for
+// once; a page served where none are published (the Pages mirror) has none, and says so when one is chosen.
+let cataloguesRequest;
+const catalogues = () => (cataloguesRequest ??= openSources(new URL("data/sources/", root)).catch(() => null));
+// A Sources value that names a catalogue, and the catalogue it names.
+const catalogueOf = (value) => Object.fromEntries(screens.models.catalogues ?? [])[value] ?? null;
+// One claim as a card's row: a model the catalogue lists, nothing more, linking to where the catalogue shows it.
+function fromClaim(c, value) {
+  const org = c.model.slice(0, c.model.indexOf("/"));
+  return {
+    id: c.model, org, author: org, name: c.model.slice(org.length + 1), revision: null, at: c.at,
+    manifest: null, sources: [value], files: 0, weightBytes: 0, gated: false, created: null, modified: null,
+    task: null, library: null, license: null, languages: [], params: 0, likes: 0, downloads: 0, trending: 0,
+    modality: null, arch: null, family: null, format: null, bucket: null, state: "listed",
+  };
+}
+// One page of the chosen catalogues, one after another in each one's own order, or the models whose name begins with
+// what was typed. Every block behind it was checked by its κ before a row is drawn.
+async function catalogueRows(values, st, size) {
+  const book = await catalogues();
+  const open = [];
+  for (const value of values) {
+    const listing = book && await book.open(catalogueOf(value));
+    if (listing) open.push([value, listing]);
+  }
+  if (st.q) {
+    const rows = [];
+    for (const [value, listing] of open) {
+      if (rows.length >= size) break;
+      rows.push(...(await listing.startingWith(st.q, size - rows.length)).map((c) => fromClaim(c, value)));
+    }
+    return { rows, total: rows.length, pages: 1, page: 1, missing: open.length < values.length };
+  }
+  const total = open.reduce((a, [, l]) => a + l.total, 0);
+  const pages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(st.page, pages);
+  let skip = (page - 1) * size;
+  const rows = [];
+  for (const [value, listing] of open) {
+    if (rows.length >= size) break;
+    if (skip >= listing.total) { skip -= listing.total; continue; }
+    rows.push(...(await listing.slice(skip, size - rows.length)).map((c) => fromClaim(c, value)));
+    skip = 0;
+  }
+  return { rows, total, pages, page, missing: open.length < values.length };
+}
 
 // ---------------------------------------------------------------- the swarm
 // Models the swarm lists that this hub does not index. There are far more of
@@ -1088,12 +1137,15 @@ function tags(m, { full = false } = {}) {
 }
 function meta(m) {
   const s = screens.models;
+  // A catalogue that states no likes or downloads is not shown as having none: its row says where it is listed.
+  if (m.at) return `<span>${ICON.nodes}${esc(sourceName(m.sources[0]))}</span>`;
   const spans = [`<span>${ICON.heart}${count(m.likes)}</span>`, `<span>${ICON.down}${count(m.downloads)}</span>`];
   if ((m.sources?.length ?? 0) > 1) spans.push(`<span title="${esc(fill(s.held, { sources: m.sources.map(sourceName).join(" and ") }))}">${ICON.nodes}${m.sources.length}</span>`);
   if (m.created) spans.push(`<span>${ICON.calendar}${esc(month(m.created))}</span>`);
   return spans.join("");
 }
-const card = (m) => `<a class="card" data-in href="${href(`models/${m.id}/`)}" title="${esc(m.id)}">${art(m.manifest || m.id)}
+// A model only a catalogue lists opens where that catalogue shows it; every other opens its page here.
+const card = (m) => `<a class="card"${m.at ? ` href="${esc(m.at)}" rel="noopener"` : ` data-in href="${href(`models/${m.id}/`)}"`} title="${esc(m.id)}">${art(m.manifest || m.id)}
   <span class="tags">${tags(m)}</span><span class="title">${esc(m.name)}</span><span class="meta">${meta(m)}</span>${avatar(m)}</a>`;
 
 // A section's opening, the same on every page that has one: a heading, one line, a button for people and, beside it,
@@ -1193,7 +1245,28 @@ async function drawModels(main) {
     // this hub has checked them, so asking either question asks that index
     // rather than the roll. A chip that cannot be acted on is not offered.
     const byHub = HUB_FACETS.some((k) => (st.f[k]?.length ?? 0) > 0);
-    if (source && !byHub) {
+    // A catalogue chosen in Sources is read from its own listing where it is published here. ModelScope is both a
+    // catalogue and a host of Hugging Face's bytes, so where its listing is not published it is answered as a host.
+    const chosen = (st.f.sources ?? []).filter(catalogueOf);
+    const book = chosen.length ? await catalogues() : null;
+    const published = chosen.filter((v) => book?.names.includes(catalogueOf(v)));
+    const unpublished = chosen.length > 0 && !published.length && (st.f.sources ?? []).every((v) => catalogueOf(v) && v !== "modelscope.cn");
+    if (unpublished) {
+      shown = null; total = 0; pages = 1; st.page = 1;
+    } else if (published.length) {
+      let got;
+      try {
+        got = await catalogueRows(published, st, s.pageSize);
+      } catch {
+        got = { rows: [], total: 0, pages: 1, page: 1, missing: true };
+      }
+      st.page = got.page;
+      total = got.total;
+      pages = got.pages;
+      // Where this hub has checked the same model, its answer wins, as on every other path.
+      shown = got.rows.map((row) => { const known = addressed.get(row.id.toLowerCase()); return known ?? row; });
+      if (got.missing && !shown.length) shown = null;
+    } else if (source && !byHub) {
       const filters = {};
       for (const [key, facet] of Object.entries(ROLL_FACET)) {
         const codes = codesOf(key, st.f[key]);
@@ -1257,7 +1330,8 @@ async function drawModels(main) {
     $("#show").textContent = fill(s.show, { n: whole === null ? "" : count(whole) }).replace(/\s+/g, " ");
     $("#filters-body").innerHTML = filtersHtml(list, st, order, pre);
     clampChips();
-    $("#cards").innerHTML = shown.length ? shown.map(card).join("")
+    $("#cards").innerHTML = shown === null ? `<div class="empty"><p>${esc(s.notPublished)}</p><button type="button" class="link" data-clear>${esc(s.clear)}</button></div>`
+      : shown.length ? shown.map(card).join("")
       : `<div class="empty"><p>${esc(s.empty)}</p><button type="button" class="link" data-clear>${esc(s.clear)}</button></div>`;
     $("#pager").innerHTML = pagerHtml(st.page, pages, s);
     showPartial(st);

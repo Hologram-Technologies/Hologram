@@ -403,8 +403,46 @@ jobs:
           predicate-type: https://hologram.foundation/hub/swarm/v1
           predicate: '{"addresses":"https://huggingface.co","catalog":"https://pirateface.co","tool":"tools/swarm-index.mjs"}'
           show-summary: false
+      - name: Take the catalogue listings the nightly read left (HK-115)
+        # Written by `.github/workflows/sources.yml`, not here: about 8,000 polite requests must not sit in front of
+        # a deploy. A deploy that finds none publishes none.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/sources
+          key: sources-${{ hashFiles('tools/sources/*.mjs') }}-
+          restore-keys: sources-${{ hashFiles('tools/sources/*.mjs') }}-
+      - name: Every listing is whole and every block its κ, and one file names them all
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/sources/claim.mjs
+          mkdir -p "$RUNNER_TEMP/sources"
+          for root in "$RUNNER_TEMP"/sources/*/root.json; do
+            [ -f "$root" ] || continue
+            node tests/sources/root.mjs "$(dirname "$root")"
+          done
+          # The one file the publish signs: each catalogue's root, so a reader checks one signature and then every
+          # block by its κ.
+          node -e '
+            const fs = require("fs"), path = require("path"), dir = process.argv[1], roots = {};
+            for (const name of fs.readdirSync(dir).sort()) {
+              const at = path.join(dir, name, "root.json");
+              if (fs.existsSync(at)) roots[name] = JSON.parse(fs.readFileSync(at, "utf8"));
+            }
+            fs.writeFileSync(path.join(dir, "sources.json"), JSON.stringify({ format: "hologram.index.sources/1", roots }));
+            console.log(`sources: ${Object.keys(roots).length} catalogues`);
+          ' "$RUNNER_TEMP/sources"
+      - name: Sign the catalogue listings as this repository's workflow
+        id: sourcessig
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/sources/sources.json
+          predicate-type: https://hologram.foundation/hub/sources/v1
+          predicate: '{"tool":"tools/sources/read.mjs","catalogues":"tools/sources/catalogues.mjs"}'
+          show-summary: false
       - name: Put the hub at the root and the proof page under app/
         env:
+          SOURCES_BUNDLE: ${{ steps.sourcessig.outputs.bundle-path }}
           WITNESS_BUNDLE: ${{ steps.witness.outputs.bundle-path }}
           INDEX_BUNDLE: ${{ steps.indexsig.outputs.bundle-path }}
           SWARM_BUNDLE: ${{ steps.swarmsig.outputs.bundle-path }}
@@ -452,6 +490,14 @@ jobs:
             try { bundle = JSON.parse(text); } catch { bundle = JSON.parse(text.split("\n")[0]); }
             writeFileSync(process.argv[2], JSON.stringify(bundle));
           ' "$INDEX_BUNDLE" "$RUNNER_TEMP/pages/data/index/index.sigstore.json"
+          cp -r "$RUNNER_TEMP/sources" "$RUNNER_TEMP/pages/data/sources"
+          node -e '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const text = readFileSync(process.argv[1], "utf8").trim();
+            let bundle;
+            try { bundle = JSON.parse(text); } catch { bundle = JSON.parse(text.split("\n")[0]); }
+            writeFileSync(process.argv[2], JSON.stringify(bundle));
+          ' "$SOURCES_BUNDLE" "$RUNNER_TEMP/pages/data/sources/sources.sigstore.json"
           if [ -f "$RUNNER_TEMP/swarm/root.json" ]; then
             cp -r "$RUNNER_TEMP/swarm" "$RUNNER_TEMP/pages/data/swarm"
             node -e '
@@ -534,6 +580,8 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$RUNNER_TEMP/pages/data/uor"
+          # Nor the catalogue listings (HK-115), tens of MB of κ blocks: holohub.io serves them from IPFS.
+          rm -rf "$RUNNER_TEMP/pages/data/sources"
           # Nor the places beside the search postings (HK-99, 141 MB measured 2026-12-11): the mirror's index says
           # it has none, so a search there reads each row's place from the order file, as before HK-99.
           node -e '
