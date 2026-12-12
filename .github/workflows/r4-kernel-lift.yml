@@ -116,7 +116,7 @@ jobs:
         working-directory: kernels-trial/lexlean-dot
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -589,15 +589,17 @@ jobs:
           done
           # A saved state: the prompt but its last token is fed and written as bytes (State.Saved), then read back
           # to continue; the tokens must equal generating from the whole prompt. Both crates take the fast product.
-          for c in uor_save_q8 uor_resume_q8; do
+          for c in uor_save_q8 uor_resume_q8 uor_extend_q8; do
             cd "$RUNNER_TEMP/forward/$c"
-            cat "$t/forward_test.rs" "$t/$( [ $c = uor_save_q8 ] && echo forward_save.rs || echo forward_resume.rs )" >> src/lib.rs
+            f=${c#uor_}; cat "$t/forward_test.rs" "$t/forward_${f%_q8}.rs" >> src/lib.rs
             python3 "$b/patch_q8.py" . 2>&1 | tail -1
             done
           export QWEN_SAVE="$RUNNER_TEMP/q8/state.bin"
           cd "$RUNNER_TEMP/forward/uor_save_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |save:|panicked|overflow" | cut -c1-400 | head -8
           ls -l "$QWEN_SAVE"
           cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
+          # Appending: the same tokens fed to an empty state in two pieces must give the bytes saved above in one.
+          cd "$RUNNER_TEMP/forward/uor_extend_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |extend:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
           # The same patched engine built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
           # time to the first token and per token after it, as a browser tab would see them on this processor.
           rustup target add wasm32-wasip1 > /dev/null 2>&1
@@ -644,7 +646,7 @@ jobs:
           path: ${{ runner.temp }}/forward
       - name: Print the generated code
         run: |
-          for c in uor_save_q8 uor_resume_q8; do
+          for c in uor_save_q8 uor_resume_q8 uor_extend_q8; do
             echo "===== $c"; wc -l "$RUNNER_TEMP/forward/$c/src/lib.rs"
             grep -n "" "$RUNNER_TEMP/forward/$c/src/lib.rs"
           done
