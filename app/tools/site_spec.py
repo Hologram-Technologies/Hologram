@@ -617,6 +617,24 @@ SCREENS = {
     },
     "models": {
         "title": "Models",
+        # The page opens as Storage does (owner, 2026-12-12: "update Models page UX to match Storage so that holohub is
+        # consistent throughout"): a heading, one line, a button for people and the commands for agents, then where
+        # the models come from, each a link to the list filtered by that source.
+        "heading": "Open Models",
+        "lead": "Discover, compare, and run self-verifying open models from any source. All in one content-addressable index that works with your existing tools.",
+        "find": "Find a model",
+        "agents": "For agents",
+        "agentHint": "# any agent with the hf CLI or huggingface_hub",
+        "agentCommands": [f"export HF_ENDPOINT={API}", "hf download openai-community/gpt2"],
+        "copy": "Copy",
+        "heroSources": [["huggingface.co", "huggingface"], ["modelscope.cn", "modelscope"], ["ipfs", "ipfs"], ["pirateface", ""]],
+        # Catalogues the index reads or is adding, shown beside the ones it serves now; none is a link until it is.
+        "heroSoon": [["OpenCSG", ""], ["Kaggle", "kaggle"], ["Ollama", "ollama"], ["GitHub", "github"],
+                     ["NVIDIA NGC", "nvidia"], ["Docker Hub", "docker"], ["PyTorch Hub", "pytorch"], ["Civitai", ""],
+                     ["Zenodo", "zenodo"], ["Internet Archive", "internetarchive"], ["BitTorrent", "bittorrent"]],
+        "heroLive": "Serving now", "heroSoonHint": "Being indexed",
+        # Nine chips fill two rows, as on Storage; the last chip shows the rest.
+        "heroShown": 9, "heroAll": "All {n} sources",
         "command": f"curl {API}/api/models?search=gpt2",
         "search": "Search models",
         "filters": "Filters",
