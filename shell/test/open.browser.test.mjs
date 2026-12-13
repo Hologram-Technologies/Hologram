@@ -70,6 +70,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       t.diagnostic(`${name}: first screen ${drawnAt - started} ms after the root was asked for (kernel ${marks.kernel}, verdict ${marks.verdict}, view ${marks.view} ms into space.html); ${before.length} requests, ${kb} KB before it; budget ${BUDGET_KB} KB`);
       t.diagnostic(`${name}: the largest before it: ${[...before].sort((a, b) => b[2] - a[2]).slice(0, 5).map(([, path, bytes]) => `${path} ${Math.round(bytes / 1024)} KB`).join(", ")}`);
       assert.deepEqual(heldBack, [], "nothing held back for later was asked for before the first screen");
+      assert.equal(before.filter(([, path]) => path === "/starter/app.holo").length, 1, "the starter is fetched once: its bytes, already held, are not asked for again");
       assert.ok(kb <= BUDGET_KB, `${kb} KB before the first screen, over the budget of ${BUDGET_KB} KB`);
       // After it: the release is kept, and the worker comes to control the page.
       await page.evaluate(() => navigator.serviceWorker.ready);
