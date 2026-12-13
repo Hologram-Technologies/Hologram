@@ -101,7 +101,7 @@ for (const [w, h] of [[320, 568], [360, 740], [375, 812], [390, 844], [412, 915]
   const where = `${new URL("", base).href} at ${w}x${h}`;
   try {
     await page.goto(new URL("", base).href, { waitUntil: "domcontentloaded" });
-    await page.waitForSelector(".land-second", { timeout: 30000 });
+    await page.waitForSelector(".land-actions [data-agents]", { timeout: 30000 });
     const over = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(".land-copy, .land-copy *")]
       .map((el) => [el, el === document.documentElement ? { left: 0, right: el.scrollWidth, width: 1 } : el.getBoundingClientRect()])
       .filter(([, r]) => r.width > 0 && (r.left < -0.5 || r.right > innerWidth + 0.5))
