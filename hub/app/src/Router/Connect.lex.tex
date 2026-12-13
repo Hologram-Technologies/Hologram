@@ -61,15 +61,6 @@ definition{
 }
 
 definition{
-  name: connectAnswer,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
-  result: Nat,
-  body: (if ((hasOwn =? 1) && (ownFor =? provider)) then (answerOwn) else (if (keyState =? (keyActive)) then (answerMinted) else (if (not (personYes =? 1)) then (answerAsk) else (if (((canMint =? 1) && (keyState =? (keyNone))) && ((keysActive <? keysMax) && (mintsNow <? mintsMax))) then (answerMint) else (answerShared))))),
-  executable: true,
-  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
-}
-
-definition{
   name: mintLimit,
   parameters: [cap : Nat, providerMax : Nat],
   result: Nat,
@@ -79,62 +70,86 @@ definition{
 }
 
 definition{
+  name: connectAnswer,
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  result: Nat,
+  body: (if ((hasOwn =? 1) && (ownFor =? provider)) then (answerOwn) else (if (keyState =? (keyActive)) then (answerMinted) else (if (not (personYes =? 1)) then (answerAsk) else (if (((canMint =? 1) && (keyState =? (keyNone))) && ((keysActive <? keysMax) && ((mintsNow <? mintsMax) && (not ((mintLimit cap providerMax) <? floor))))) then (answerMint) else (answerShared))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
   name: breaksOwnElsewhere,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
   result: Bool,
-  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) =? (answerOwn)) && (not (ownFor =? provider)))
+  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) =? (answerOwn)) && (not (ownFor =? provider)))
 }
 
 theorem{
   name: a_persons_own_key_is_never_sent_to_another_provider,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
-  statement: ((breaksOwnElsewhere provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) = false),
-  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksOwnElsewhere, connectAnswer, keyActive, keyNone]},
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  statement: ((breaksOwnElsewhere provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksOwnElsewhere, connectAnswer, keyActive, keyNone, mintLimit]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksDeadKeyUsed,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
   result: Bool,
-  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) =? (answerMinted)) && (not (keyState =? (keyActive))))
+  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) =? (answerMinted)) && (not (keyState =? (keyActive))))
 }
 
 theorem{
   name: an_expired_or_revoked_key_is_never_used,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
-  statement: ((breaksDeadKeyUsed provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) = false),
-  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksDeadKeyUsed, connectAnswer, keyActive, keyNone]},
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  statement: ((breaksDeadKeyUsed provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksDeadKeyUsed, connectAnswer, keyActive, keyNone, mintLimit]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksNoYes,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
   result: Bool,
-  body: ((((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) =? (answerMint)) || ((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) =? (answerShared))) && (not (personYes =? 1)))
+  body: ((((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) =? (answerMint)) || ((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) =? (answerShared))) && (not (personYes =? 1)))
 }
 
 theorem{
   name: nothing_is_made_or_shared_without_the_persons_yes,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
-  statement: ((breaksNoYes provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) = false),
-  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksNoYes, connectAnswer, keyActive, keyNone]},
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  statement: ((breaksNoYes provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksNoYes, connectAnswer, keyActive, keyNone, mintLimit]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 
 definition{
   name: breaksProviderLimits,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
   result: Bool,
-  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) =? (answerMint)) && ((not (keysActive <? keysMax)) || (not (mintsNow <? mintsMax))))
+  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) =? (answerMint)) && ((not (keysActive <? keysMax)) || (not (mintsNow <? mintsMax))))
 }
 
 theorem{
   name: a_key_is_never_made_past_the_providers_limits,
-  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat],
-  statement: ((breaksProviderLimits provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes) = false),
-  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksProviderLimits, connectAnswer, keyActive, keyNone]},
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  statement: ((breaksProviderLimits provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksProviderLimits, connectAnswer, keyActive, keyNone, mintLimit]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksBelowFloor,
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  result: Bool,
+  body: (((connectAnswer provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) =? (answerMint)) && ((mintLimit cap providerMax) <? floor))
+}
+
+theorem{
+  name: a_key_is_never_made_below_the_providers_floor,
+  parameters: [provider : Nat, ownFor : Nat, hasOwn : Nat, keyState : Nat, canMint : Nat, keysActive : Nat, keysMax : Nat, mintsNow : Nat, mintsMax : Nat, personYes : Nat, cap : Nat, providerMax : Nat, floor : Nat],
+  statement: ((breaksBelowFloor provider ownFor hasOwn keyState canMint keysActive keysMax mintsNow mintsMax personYes cap providerMax floor) = false),
+  proof: linear_arithmetic{definitions: [answerAsk, answerMint, answerMinted, answerOwn, answerShared, breaksBelowFloor, connectAnswer, keyActive, keyNone, mintLimit]},
   axioms: [Quot.sound, propext]
 }
 

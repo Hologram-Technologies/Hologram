@@ -12,8 +12,10 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// A provider the hub has an account with: its row in Router.Connect (veniceField) and its limits on made keys.
-pub struct Row { pub name: &'static str, pub base: &'static str, pub keys_max: u64, pub mints_per_minute: u64 }
-pub const ROWS: [Row; 1] = [Row { name: "venice", base: "https://api.venice.ai/api/v1", keys_max: 500, mints_per_minute: 20 }];
+/// `floor`: the least cap, in millionths, a key needs before the provider runs a call on it (measured, see
+/// compute-providers.md); below it no key is made and the hub's shared, metered key is used.
+pub struct Row { pub name: &'static str, pub base: &'static str, pub keys_max: u64, pub mints_per_minute: u64, pub floor: u64 }
+pub const ROWS: [Row; 1] = [Row { name: "venice", base: "https://api.venice.ai/api/v1", keys_max: 500, mints_per_minute: 20, floor: 100_000 }];
 
 /// Router.Connect's answers.
 pub const OWN: u64 = 0;
@@ -63,20 +65,20 @@ fn persist(all: &[Made]) {
 fn dollars(m: u64) -> String { format!("{}.{:06}", m / 1_000_000, m % 1_000_000) }
 
 /// What Router.Connect answers for this person and provider, with the facts it decides on.
-pub fn answer(person: &str, provider: &str, own: bool, yes: bool) -> u64 {
+pub fn answer(person: &str, provider: &str, own: bool, yes: bool, cap: u64, hub_max: u64) -> u64 {
     let Some(row) = ROWS.iter().find(|r| r.name == provider) else { return ASK };
     let state = with(|all| match all.iter().find(|m| m.person == person && m.provider == provider) {
         None => 0, Some(m) if m.expires > now() => 1, Some(_) => 2,
     });
     let active = with(|all| all.iter().filter(|m| m.provider == provider && m.expires > now()).count() as u64);
     let minute = { let mut t = MINTS.lock().unwrap(); t.retain(|at| now() - at < 60); t.len() as u64 };
-    uor_router_connect::run(0, 0, own as u64, state, admin(provider).is_some() as u64, active, row.keys_max, minute, row.mints_per_minute, yes as u64)
+    uor_router_connect::run(0, 0, own as u64, state, admin(provider).is_some() as u64, active, row.keys_max, minute, row.mints_per_minute, yes as u64, cap, hub_max, row.floor)
 }
 
 /// The key this person's call to the provider uses, making one capped at `cap` millionths when Router.Connect says to.
 /// `None` means: use the hub's shared key (metered per person), or ask the person first, as `answer` says.
 pub fn key_for(person: &str, provider: &str, own: bool, yes: bool, cap: u64, hub_max: u64) -> (u64, Option<String>) {
-    match answer(person, provider, own, yes) {
+    match answer(person, provider, own, yes, cap, hub_max) {
         MINTED => (MINTED, with(|all| all.iter().find(|m| m.person == person && m.provider == provider).map(|m| m.key.clone()))),
         MINT => match mint(person, provider, uor_router_mint_limit::run(cap, hub_max)) { Some(k) => (MINT, Some(k)), None => (SHARED, None) },
         other => (other, None),

@@ -51,3 +51,20 @@ fn a_person_without_a_venice_account_reaches_venice() {
     assert_eq!(inference_router_host::connect::forget(&person), 1, "the made key is deleted at Venice");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+#[ignore]
+fn a_person_below_the_providers_floor_uses_the_shared_key() {
+    let dir = std::env::temp_dir().join(format!("hh-venice-floor-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::env::set_var("HUB_KEYS", dir.join("keys.json"));
+    std::env::set_var("HUB_PROVIDER_KEYS", dir.join("provider-keys.json"));
+    let at = serve_with(Setup { providers: vec![], added: vec![], table: false });
+    // Five cents left: below Venice's floor, so no key is made (Router.Connect) and the shared key answers.
+    let (key, _) = inference_router_host::keys::create(&serde_json::json!({"name": "venice floor person", "limit": 0.05})).unwrap();
+    let (code, who, _) = chat(at, &key, true);
+    println!("below the floor: {code} from {who}");
+    assert_eq!((code, who.as_str()), (200, "venice"));
+    assert!(!dir.join("provider-keys.json").exists(), "no key was made");
+    let _ = std::fs::remove_dir_all(&dir);
+}
