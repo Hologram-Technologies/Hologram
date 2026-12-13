@@ -58,6 +58,13 @@ id = "BD-04"
 level = "build"
 suite = "backdrop"
 statement = "A clip whose bytes do not hash to its kappa is refused"
-theorems = ["Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted", "Hub.Backdrop.BD_09_bytes_that_hash_to_any_other_kappa_are_refused", "Hub.Backdrop.BD_10_the_default_rendition_refuses_a_one_off_kappa"]
+theorems = ["Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted", "Hub.Backdrop.BD_09_bytes_that_hash_to_any_other_kappa_are_refused", "Hub.Backdrop.BD_10_the_default_stream_refuses_a_one_off_kappa"]
 failure = "refuse"
 negative = "BD-04"
+
+[[id]]
+id = "BD-05"
+level = "build"
+suite = "backdrop"
+statement = "Every stream of the default clip runs at sixty frames a second"
+theorems = ["Hub.Backdrop.BD_11_every_default_stream_runs_at_the_stream_rate", "Hub.Backdrop.BD_12_the_stream_rate_is_sixty"]

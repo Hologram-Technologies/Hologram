@@ -34,16 +34,24 @@ structure{
 }
 
 structure{
-  name: Rendition,
+  name: Segment,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: file, type: String}, {name: kappa, type: Kappa}, {name: bytes, type: Nat}]
+}
+
+structure{
+  name: Stream,
   type_parameters: [],
   parameters: [],
   fields: [
     {name: codec, type: String},
     {name: width, type: Nat},
     {name: height, type: Nat},
-    {name: file, type: String},
-    {name: kappa, type: Kappa},
-    {name: bytes, type: Nat}
+    {name: fps, type: Nat},
+    {name: frames, type: Nat},
+    {name: init, type: Segment},
+    {name: segments, type: (List Segment)}
   ]
 }
 
@@ -75,6 +83,8 @@ definition{
 }
 
 definition{name: dec, parameters: [value : Nat], result: Bytes, body: (digitsOf value 20)}
+
+definition{name: milli, parameters: [value : Nat], result: Bytes, body: (cat5 (dec (prim quotient value 1000 0 : Nat)) (t ".") (digit (prim quotient (prim remainder value 1000 0 : Nat) 100 0 : Nat)) (digit (prim quotient (prim remainder value 100 0 : Nat) 10 0 : Nat)) (digit (prim remainder value 10 0 : Nat)))}
 
 definition{
   name: hexDigit,
@@ -116,13 +126,27 @@ definition{name: pct, parameters: [], result: Bytes, body: 0x25}
 
 definition{name: crossFadeMs, parameters: [], result: Nat, body: 1000}
 
+definition{name: aheadMs, parameters: [], result: Nat, body: 8000}
+
+definition{name: behindMs, parameters: [], result: Nat, body: 10000}
+
+definition{name: shadeTopPermille, parameters: [], result: Nat, body: 280}
+
+definition{name: shadeMidPermille, parameters: [], result: Nat, body: 80}
+
+definition{name: shadeBottomPermille, parameters: [], result: Nat, body: 420}
+
+definition{name: shadeAtPermille, parameters: [], result: Nat, body: 400}
+
+definition{name: streamFps, parameters: [], result: Nat, body: 60}
+
 definition{name: defaultId, parameters: [], result: String, body: "mixkit-4148"}
 
 definition{name: noneId, parameters: [], result: String, body: "none"}
 
 definition{name: storageKey, parameters: [], result: String, body: "hologram-hub.backdrop"}
 
-definition{name: av1Type, parameters: [], result: String, body: "video/mp4; codecs=av01.0.12M.10"}
+definition{name: av1Type, parameters: [], result: String, body: "video/mp4; codecs=av01.0.13M.10"}
 
 definition{name: splitPixels, parameters: [], result: Nat, body: 2560}
 
@@ -153,7 +177,7 @@ definition{
   body: ((if av1 then 0 else 2) + (if ((splitPixels) <? pixels) then 0 else 1))
 }
 
-definition{name: renditions, parameters: [], result: (List Rendition), body: (cons (record Rendition {codec := "video/mp4; codecs=av01.0.12M.10", width := 3840, height := 2160, file := "media/93c5d62d14554b502a02c23dff90c015cccb6efc5a4310ea7a01de050396e3e8.mp4", kappa := (record Kappa {w0 := 2479216173, w1 := 341134160, w2 := 704823869, w3 := 4287676437, w4 := 3435884284, w5 := 1514344682, w6 := 2046942725, w7 := 60220392}), bytes := 59291501}) (cons (record Rendition {codec := "video/mp4; codecs=av01.0.08M.10", width := 2560, height := 1440, file := "media/59fb095580957f0e1b9df4ebc2363e3a92f98154e8ccd92d773e41be4b4eed59.mp4", kappa := (record Kappa {w0 := 1509624149, w1 := 2157281038, w2 := 463336683, w3 := 3258334778, w4 := 2465825108, w5 := 3905739053, w6 := 2000568766, w7 := 1263463769}), bytes := 20703112}) (cons (record Rendition {codec := "video/mp4; codecs=avc1.640033", width := 3840, height := 2160, file := "media/2404751a190b9718f88421d0f0ade18f1b9a1f361287030848301bdb99068800.mp4", kappa := (record Kappa {w0 := 604271898, w1 := 420189976, w2 := 4169408976, w3 := 4037927311, w4 := 463085366, w5 := 310838024, w6 := 1211112411, w7 := 2567342080}), bytes := 99485017}) (cons (record Rendition {codec := "video/mp4; codecs=avc1.640032", width := 2560, height := 1440, file := "media/08e446233e6f0fe0e3cd51b522e6cf30bef472acc12c0d387a1101c883b95961.mp4", kappa := (record Kappa {w0 := 149177891, w1 := 1047465952, w2 := 3821883829, w3 := 585551664, w4 := 3203691180, w5 := 3240889656, w6 := 2047934920, w7 := 2209962337}), bytes := 35168483}) (nil Rendition)))))}
+definition{name: streams, parameters: [], result: (List Stream), body: (cons (record Stream {codec := "video/mp4; codecs=av01.0.13M.10", width := 3840, height := 2160, fps := 60, frames := 730, init := (record Segment {file := "media/da415ff9b00a64817d4c42fc7adc3bcf44b6188429e0947abec893cadef92e44.mp4", kappa := (record Kappa {w0 := 3661717497, w1 := 2953471105, w2 := 2102149884, w3 := 2061253583, w4 := 1152784516, w5 := 702583930, w6 := 3200816074, w7 := 3740872260}), bytes := 823}), segments := (cons (record Segment {file := "media/0900c2d59746129362c712697815141c7993466da646169e2885a917edc4bcae.m4s", kappa := (record Kappa {w0 := 151044821, w1 := 2537951891, w2 := 1657213545, w3 := 2014647324, w4 := 2039694957, w5 := 2789611166, w6 := 679848215, w7 := 3989093550}), bytes := 15250443}) (cons (record Segment {file := "media/b739cc60ca2d3dc658b76b534f4f7340b9b54deea67e28799ef1011992671976.m4s", kappa := (record Kappa {w0 := 3074018400, w1 := 3391962566, w2 := 1488415571, w3 := 1330606912, w4 := 3115666926, w5 := 2793285753, w6 := 2666594585, w7 := 2456230262}), bytes := 15873942}) (cons (record Segment {file := "media/c7530e0c3546b320597d2f3774d2b3c3c4223c321f50ca329b712bfcaa9b7437.m4s", kappa := (record Kappa {w0 := 3344109068, w1 := 893825824, w2 := 1501376311, w3 := 1959965635, w4 := 3290577970, w5 := 525388338, w6 := 2607885308, w7 := 2862314551}), bytes := 15948492}) (cons (record Segment {file := "media/9fdef10dab504f98cd45b63286528e949561a1209b099b7c41167648f4633696.m4s", kappa := (record Kappa {w0 := 2682188045, w1 := 2874167192, w2 := 3443897906, w3 := 2253557396, w4 := 2506203424, w5 := 2601098108, w6 := 1091991112, w7 := 4100142742}), bytes := 15575668}) (cons (record Segment {file := "media/c425819a7d9a1c60fca4864d2ffd659ee8809f5a19da30356a526a1f93b216a1.m4s", kappa := (record Kappa {w0 := 3290792346, w1 := 2107251808, w2 := 4238640717, w3 := 805135774, w4 := 3900743514, w5 := 433729589, w6 := 1783786015, w7 := 2477921953}), bytes := 12074219}) (cons (record Segment {file := "media/0ae51bc5019bb8f29e89d33c3eef9fdf7432769af71aea3027c70efbb5103d05.m4s", kappa := (record Kappa {w0 := 182787013, w1 := 26982642, w2 := 2659832636, w3 := 1055891423, w4 := 1949464218, w5 := 4145736240, w6 := 667356923, w7 := 3037740293}), bytes := 12448055}) (cons (record Segment {file := "media/b12cdaf6f09f18e1412932dfd3e6f45074d843b212c57c2b4d88cc380e479fb6.m4s", kappa := (record Kappa {w0 := 2972506870, w1 := 4036958433, w2 := 1093219039, w3 := 3555128400, w4 := 1960330162, w5 := 314932267, w6 := 1300810808, w7 := 239574966}), bytes := 1698811}) (nil Segment))))))))}) (cons (record Stream {codec := "video/mp4; codecs=av01.0.12M.10", width := 2560, height := 1440, fps := 60, frames := 730, init := (record Segment {file := "media/83193fe2331d48fa81260b84e9d43aa5bc692efcd954cea20c495f9453c4639a.mp4", kappa := (record Kappa {w0 := 2199470050, w1 := 857557242, w2 := 2166754180, w3 := 3922999973, w4 := 3161009916, w5 := 3646213794, w6 := 206135188, w7 := 1405379482}), bytes := 823}), segments := (cons (record Segment {file := "media/f21149ff20be566d10e38af09196eb451408fbc54a72a6cb12fdba9f38492998.m4s", kappa := (record Kappa {w0 := 4061219327, w1 := 549344877, w2 := 283347696, w3 := 2442586949, w4 := 336133061, w5 := 1249027787, w6 := 318618271, w7 := 944318872}), bytes := 6502292}) (cons (record Segment {file := "media/19be94aef4371fcbc23551d5361f03c393c20651de96a86cc2748995ece4a94b.m4s", kappa := (record Kappa {w0 := 431920302, w1 := 4097253323, w2 := 3258274261, w3 := 908002243, w4 := 2478966353, w5 := 3734415468, w6 := 3262417301, w7 := 3974408523}), bytes := 6983984}) (cons (record Segment {file := "media/65f28f0f9b1caa88c4c8d79b8bceb4ba92de4f0e7d21c85099092f31e2f74416.m4s", kappa := (record Kappa {w0 := 1710395151, w1 := 2602347144, w2 := 3301496731, w3 := 2345579706, w4 := 2464042766, w5 := 2099365968, w6 := 2567515953, w7 := 3807855638}), bytes := 6998836}) (cons (record Segment {file := "media/cfb58fd730b305e9900e627150d6fbda2d8a6aa981cf0570dd012691179cdb34.m4s", kappa := (record Kappa {w0 := 3484782551, w1 := 817038825, w2 := 2416861809, w3 := 1356266458, w4 := 764045993, w5 := 2177828208, w6 := 3707840145, w7 := 396155700}), bytes := 6818696}) (cons (record Segment {file := "media/53fe1065f149551488a0f30d8659c8776690f2f0b948f534889d7f364bc08411.m4s", kappa := (record Kappa {w0 := 1409159269, w1 := 4048114964, w2 := 2292249357, w3 := 2254030967, w4 := 1720775408, w5 := 3108566324, w6 := 2292023094, w7 := 1270907921}), bytes := 5399103}) (cons (record Segment {file := "media/72669764b31405b6517e94cca86acb25dfc4cf14d0d39dcf3268579457d12eb4.m4s", kappa := (record Kappa {w0 := 1919326052, w1 := 3004433846, w2 := 1367250124, w3 := 2825571109, w4 := 3754217236, w5 := 3503529423, w6 := 845698964, w7 := 1473326772}), bytes := 4988328}) (cons (record Segment {file := "media/ec90b7230603eff93e0e124bf19042f518b7a73211296a9cc98161ae64c24646.m4s", kappa := (record Kappa {w0 := 3968907043, w1 := 100921337, w2 := 1041109579, w3 := 4052763381, w4 := 414689074, w5 := 287926940, w6 := 3380699566, w7 := 1690453574}), bytes := 795716}) (nil Segment))))))))}) (cons (record Stream {codec := "video/mp4; codecs=avc1.640034", width := 3840, height := 2160, fps := 60, frames := 730, init := (record Segment {file := "media/ce20d047842b35b6be3a09306d3d46f23ea0cbc8098b9ec90f7ac843a4bcedef.mp4", kappa := (record Kappa {w0 := 3458256967, w1 := 2217424310, w2 := 3191474480, w3 := 1832732402, w4 := 1050725320, w5 := 160145097, w6 := 259704899, w7 := 2763845103}), bytes := 851}), segments := (cons (record Segment {file := "media/2d021f34ec2adcc5650d22618729a2308e6733c6f807aaf2411a82cd97cd555a.m4s", kappa := (record Kappa {w0 := 755113780, w1 := 3962232005, w2 := 1695359585, w3 := 2267652656, w4 := 2389128134, w5 := 4161252082, w6 := 1092256461, w7 := 2546816346}), bytes := 18454274}) (cons (record Segment {file := "media/43ee1e73fb04deb156e97570ef528434f885b9343c7b4ab4d1086baf7d521302.m4s", kappa := (record Kappa {w0 := 1139678835, w1 := 4211400369, w2 := 1458140528, w3 := 4015162420, w4 := 4169513268, w5 := 1014713012, w6 := 3506989999, w7 := 2102530818}), bytes := 18617745}) (cons (record Segment {file := "media/263c07f2012901bc89a1914ca576a33845086a2b60b9c233254f2cdd07f1783f.m4s", kappa := (record Kappa {w0 := 641468402, w1 := 19464636, w2 := 2309067084, w3 := 2776015672, w4 := 1158179371, w5 := 1622786611, w6 := 625945821, w7 := 133265471}), bytes := 18720229}) (cons (record Segment {file := "media/81488085dd785ac7d5d5bd86b70464bacd0ada3379972b8b3b72dbdbd0122f10.m4s", kappa := (record Kappa {w0 := 2169012357, w1 := 3715652295, w2 := 3587554694, w3 := 3070518458, w4 := 3440040499, w5 := 2039950219, w6 := 997383131, w7 := 3490852624}), bytes := 18026386}) (cons (record Segment {file := "media/20afe411bcaf991b574bb7835380b6f149b28927ce9edd6c52e220006590fd57.m4s", kappa := (record Kappa {w0 := 548398097, w1 := 3165624603, w2 := 1464579971, w3 := 1400944369, w4 := 1236437287, w5 := 3466517868, w6 := 1390551040, w7 := 1704000855}), bytes := 15379664}) (cons (record Segment {file := "media/6387154164b3bcf7caf19b875a2da5b60f9e19a43e8010f7453f5bf1e83a9c4c.m4s", kappa := (record Kappa {w0 := 1669797185, w1 := 1689500919, w2 := 3404831623, w3 := 1512940982, w4 := 262019492, w5 := 1048580343, w6 := 1161780209, w7 := 3896155212}), bytes := 15954229}) (cons (record Segment {file := "media/21e68290bdf8c09bf76c151cea4cd01b43f6f410ea08486075b5c0b256c33bc1.m4s", kappa := (record Kappa {w0 := 568754832, w1 := 3187196059, w2 := 4151055644, w3 := 3930902555, w4 := 1140257808, w5 := 3926411360, w6 := 1974845618, w7 := 1455635393}), bytes := 1923369}) (nil Segment))))))))}) (cons (record Stream {codec := "video/mp4; codecs=avc1.640033", width := 2560, height := 1440, fps := 60, frames := 730, init := (record Segment {file := "media/759e6239174c31bc5a6aa1c19ed3b14704885eec45d7a9df4c03a77bb96fb567.mp4", kappa := (record Kappa {w0 := 1973314105, w1 := 390869436, w2 := 1516937665, w3 := 2664673607, w4 := 76046060, w5 := 1171761631, w6 := 1275307899, w7 := 3111105895}), bytes := 851}), segments := (cons (record Segment {file := "media/aa3842f0ee48cafea55d8e243cc14b9286dddcabfae32b69c8893fe58d9b7f73.m4s", kappa := (record Kappa {w0 := 2855813872, w1 := 3997747966, w2 := 2774371876, w3 := 1019300754, w4 := 2262686891, w5 := 4209191785, w6 := 3364437989, w7 := 2375778163}), bytes := 5606612}) (cons (record Segment {file := "media/3bb931312fbaf2c49e8017866e235aaf854e145847ccb34bd89fe9257d3ebbbc.m4s", kappa := (record Kappa {w0 := 1001992497, w1 := 800780996, w2 := 2659194758, w3 := 1847810735, w4 := 2236486744, w5 := 1204597579, w6 := 3634358565, w7 := 2101263292}), bytes := 6313552}) (cons (record Segment {file := "media/f982576fab6763dd649b67a0172ff6cec521ac70d15c312a9ec3057cfa8233ee.m4s", kappa := (record Kappa {w0 := 4186068847, w1 := 2875679709, w2 := 1687906208, w3 := 389019342, w4 := 3307318384, w5 := 3512480042, w6 := 2663581052, w7 := 4202836974}), bytes := 6354470}) (cons (record Segment {file := "media/21bd57a6233a25e98b5482f79ff40274fa1d81f9088076fd040ede9a56b400f3.m4s", kappa := (record Kappa {w0 := 566056870, w1 := 591013353, w2 := 2337571575, w3 := 2683568756, w4 := 4196237817, w5 := 142636797, w6 := 68083354, w7 := 1454637299}), bytes := 6055715}) (cons (record Segment {file := "media/50e1ee6629375dd130e743d03d1dd46b27f44b49da697a8fe8e0c56576e07c82.m4s", kappa := (record Kappa {w0 := 1356983910, w1 := 691494353, w2 := 820462544, w3 := 1025365099, w4 := 670321481, w5 := 3664345743, w6 := 3907044709, w7 := 1994423426}), bytes := 4776712}) (cons (record Segment {file := "media/21b426c1f3629268a9fe6cc3baee1c2e0546eded68750234d67a13b220e88d7c.m4s", kappa := (record Kappa {w0 := 565454529, w1 := 4083323496, w2 := 2852023491, w3 := 3136166958, w4 := 88534509, w5 := 1752498740, w6 := 3598324658, w7 := 552111484}), bytes := 4061245}) (cons (record Segment {file := "media/c09873d1b5b872ad399769fbedc0eda31ea9a2ba4fbd2206b35f6e9c968002b3.m4s", kappa := (record Kappa {w0 := 3231216593, w1 := 3048764077, w2 := 966224379, w3 := 3988843939, w4 := 514433722, w5 := 1337795078, w6 := 3009375900, w7 := 2524971699}), bytes := 621445}) (nil Segment))))))))}) (nil Stream)))))}
 
 definition{name: posterFile, parameters: [], result: String, body: "media/d815980787a8f5fba73807d4eb5393353285e8edc74bde2ffc1ddf2c7495ffda.webp"}
 
@@ -171,21 +195,40 @@ definition{
 }
 
 definition{
-  name: renditionJson,
-  parameters: [r : Rendition],
+  name: segmentJson,
+  parameters: [x : Segment],
   result: Bytes,
-  body: (cat5 (t "{") (cat5 (kv "codec" (q (project r codec))) (t ",") (kv "width" (dec (project r width))) (t ",") (kv "height" (dec (project r height)))) (cat5 (t ",") (kv "file" (q (project r file))) (t ",") (kv "kappa" (qb (kappaText (project r kappa)))) (t ",")) (kv "bytes" (dec (project r bytes))) (t "}"))
+  body: (cat5 (t "{") (kv "file" (q (project x file))) (t ",") (cat3 (kv "kappa" (qb (kappaText (project x kappa)))) (t ",") (kv "bytes" (dec (project x bytes)))) (t "}"))
 }
 
 definition{
-  name: renditionsJson,
-  parameters: [items : (List Rendition)],
+  name: segmentsJson,
+  parameters: [items : (List Segment)],
   result: Bytes,
   body: (match items
     | List.nil => (t "")
     | List.cons head tail => (match tail
-      | List.nil => (renditionJson head)
-      | List.cons next more => (cat3 (renditionJson head) (t ",") (renditionsJson tail)))),
+      | List.nil => (segmentJson head)
+      | List.cons next more => (cat3 (segmentJson head) (t ",") (segmentsJson tail)))),
+  recursive_argument: items
+}
+
+definition{
+  name: streamJson,
+  parameters: [r : Stream],
+  result: Bytes,
+  body: (cat5 (t "{") (cat5 (kv "codec" (q (project r codec))) (t ",") (kv "width" (dec (project r width))) (t ",") (kv "height" (dec (project r height)))) (cat5 (t ",") (kv "fps" (dec (project r fps))) (t ",") (kv "frames" (dec (project r frames))) (t ",")) (cat3 (kv "init" (segmentJson (project r init))) (t ",") (kv "segments" (cat3 (t "[") (segmentsJson (project r segments)) (t "]")))) (t "}"))
+}
+
+definition{
+  name: streamsJson,
+  parameters: [items : (List Stream)],
+  result: Bytes,
+  body: (match items
+    | List.nil => (t "")
+    | List.cons head tail => (match tail
+      | List.nil => (streamJson head)
+      | List.cons next more => (cat3 (streamJson head) (t ",") (streamsJson tail)))),
   recursive_argument: items
 }
 
@@ -193,7 +236,7 @@ definition{
   name: defaultExtra,
   parameters: [],
   result: Bytes,
-  body: (cat5 (t ",") (kv "renditions" (cat3 (t "[") (renditionsJson (renditions)) (t "]"))) (t ",") (kv "poster" (q (posterFile))) (cat3 (t ",") (kv "posterKappa" (q (posterKappa))) (cat (t ",") (kv "poster720" (q (poster720File))))))
+  body: (cat5 (t ",") (kv "streams" (cat3 (t "[") (streamsJson (streams)) (t "]"))) (t ",") (kv "poster" (q (posterFile))) (cat3 (t ",") (kv "posterKappa" (q (posterKappa))) (cat (t ",") (kv "poster720" (q (poster720File))))))
 }
 
 definition{
@@ -236,25 +279,29 @@ definition{
 
 definition{name: grade, parameters: [], result: Bytes, body: (cat5 (t "saturate(") (dec (prim quotient (saturatePermille) 10 0 : Nat)) (cat (pct) (t ") contrast(")) (dec (prim quotient (contrastPermille) 10 0 : Nat)) (cat (pct) (t ")")))}
 
+definition{name: rgbaShade, parameters: [p : Nat], result: Bytes, body: (cat3 (t "rgb(0 0 0 / ") (milli p) (t ")"))}
+
+definition{name: shade, parameters: [], result: Bytes, body: (cat5 (rgbaShade (shadeTopPermille)) (t ", ") (rgbaShade (shadeMidPermille)) (cat3 (t " ") (dec (prim quotient (shadeAtPermille) 10 0 : Nat)) (cat (pct) (t ", "))) (rgbaShade (shadeBottomPermille)))}
+
 definition{
   name: catalogue,
   parameters: [],
   result: Bytes,
-  body: (cat5 (t "{") (cat5 (kv "default" (q (defaultId))) (t ",") (kv "none" (q (noneId))) (t ",") (kv "key" (q (storageKey)))) (cat5 (t ",") (kv "fade" (dec (crossFadeMs))) (t ",") (kv "av1" (q (av1Type))) (t ",")) (cat5 (kv "split" (dec (splitPixels))) (t ",") (kv "memory" (dec (minimumMemoryGb))) (t ",") (kv "label" (q "Moving"))) (cat5 (t ",") (kv "clips" (cat5 (t "[") (clipsJson (defaultFirst (clips)) true true) (t ",") (clipsJson (othersOf (clips)) true true) (t "]"))) (t ",") (kv "held" (cat3 (t "[") (clipsJson (clips) false true) (t "]"))) (t "}")))
+  body: (cat5 (t "{") (cat5 (kv "default" (q (defaultId))) (t ",") (kv "none" (q (noneId))) (t ",") (kv "key" (q (storageKey)))) (cat5 (t ",") (kv "fade" (dec (crossFadeMs))) (t ",") (kv "av1" (q (av1Type))) (t ",")) (cat5 (kv "split" (dec (splitPixels))) (t ",") (kv "memory" (dec (minimumMemoryGb))) (t ",") (kv "label" (q "Moving"))) (cat5 (cat5 (t ",") (kv "ahead" (dec (aheadMs))) (t ",") (kv "behind" (dec (behindMs))) (t ",")) (cat5 (kv "saturate" (dec (saturatePermille))) (t ",") (kv "contrast" (dec (contrastPermille))) (t ",") (kv "shadeTop" (dec (shadeTopPermille)))) (cat5 (t ",") (kv "shadeMid" (dec (shadeMidPermille))) (t ",") (kv "shadeBottom" (dec (shadeBottomPermille))) (t ",")) (cat3 (kv "shadeAt" (dec (shadeAtPermille))) (t ",") (kv "clips" (cat5 (t "[") (clipsJson (defaultFirst (clips)) true true) (t ",") (clipsJson (othersOf (clips)) true true) (t "]")))) (cat3 (t ",") (kv "held" (cat3 (t "[") (clipsJson (clips) false true) (t "]"))) (t "}"))))
 }
 
 definition{
   name: css,
   parameters: [],
   result: Bytes,
-  body: (cat5 (cat (t "#bd { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; background: #05060a center / cover no-repeat; }\n:root[data-theme='immersive'][data-backdrop] #bd { display: block; }\n#bd video { position: absolute; inset: 0; width: 100") (cat (pct) (cat (t "; height: 100") (cat (pct) (t "; object-fit: cover; opacity: 0; transition: opacity "))))) (dec (crossFadeMs)) (t "ms linear; filter: ") (grade) (cat (t "; }\n#bd video.on { opacity: 1; }\n#bd .shade { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .28), rgb(0 0 0 / .08) 40") (cat (pct) (t ", rgb(0 0 0 / .42)); }\n@media (prefers-reduced-motion: reduce) { #bd video { display: none; } }\n.moving-label { margin: .75rem 0 .375rem; font-size: .75rem; opacity: .7; }\n#moving { max-height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; }\n#moving .photo { background-size: cover; background-position: center; }\n:root[data-backdrop] #credit { display: none; }\n:root[data-backdrop] #photos .photo[aria-selected='true'] { outline: none; box-shadow: none; }\n"))))
+  body: (cat5 (cat (t "#bd { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; background: #05060a center / cover no-repeat; }\n:root[data-theme='immersive'][data-backdrop] #bd { display: block; }\n#bd video { position: absolute; inset: 0; width: 100") (cat (pct) (cat (t "; height: 100") (cat (pct) (t "; object-fit: cover; opacity: 0; transition: opacity "))))) (dec (crossFadeMs)) (t "ms linear; filter: ") (grade) (cat (t "; }\n#bd video.on { opacity: 1; }\n#bd .shade { position: absolute; inset: 0; background: linear-gradient(") (cat (shade) (cat (t "); }\n@media (prefers-reduced-motion: reduce) { #bd video { display: none; } }\n.moving-label { margin: .75rem 0 .375rem; font-size: .75rem; opacity: .7; }\n#moving { max-height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; }\n#moving .photo { background-size: cover; background-position: center; }\n:root[data-backdrop] #credit { display: none; }\n:root[data-backdrop] #photos .photo[aria-selected='true'] { outline: none; box-shadow: none; }\n#bd canvas { position: absolute; inset: 0; width: 100") (cat (pct) (cat (t "; height: 100") (cat (pct) (t "; display: none; }\n#bd.gpu canvas { display: block; }\n#bd.gpu video { opacity: 0 !important; transition: none; }\n#bd.gpu .shade { display: none; }\n"))))))))
 }
 
 definition{
   name: js,
   parameters: [hashName : Bytes, cssName : Bytes],
   result: Bytes,
-  body: (cat5 (t "// Generated by Hub.Backdrop (prism-code). Do not edit: change the model.\nimport { blake3Hex } from './") hashName (t "';\nconst CSS = './") cssName (cat3 (t "';\nconst C = ") (catalogue) (t ";\nconst d = document, h = d.documentElement, base = import.meta.url;\nconst at = (f) => new URL(f, base).href;\nconst link = d.createElement('link');\nlink.rel = 'stylesheet'; link.href = at(CSS); d.head.append(link);\nconst bd = d.createElement('div');\nbd.id = 'bd'; bd.setAttribute('aria-hidden', 'true');\nbd.innerHTML = '<video muted playsinline disablepictureinpicture preload=none></video><video muted playsinline disablepictureinpicture preload=none></video><i class=shade></i>';\nconst [va, vb] = bd.querySelectorAll('video');\nconst rm = matchMedia('(prefers-reduced-motion: reduce)');\nconst plays = () => !(rm.matches || navigator.connection?.saveData === true || (navigator.deviceMemory ?? 8) < C.memory);\nconst store = { get() { try { return localStorage.getItem(C.key) ?? C.default; } catch { return C.default; } }, set(v) { try { localStorage.setItem(C.key, v); } catch {} } };\nconst clip = (id) => C.clips.find((c) => c.id === id);\nconst seen = new Map();\nasync function verified(file, kappa) {\n  if (seen.has(file)) return seen.get(file);\n  const r = await fetch(file, { mode: 'cors' });\n  if (!r.ok) throw new Error('backdrop: ' + r.status);\n  const bytes = new Uint8Array(await r.arrayBuffer());\n  const k = 'blake3:' + blake3Hex(bytes);\n  if (k !== kappa) { console.warn('backdrop refused', file, k, 'expected', kappa); throw new Error('backdrop: wrong kappa'); }\n  const url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));\n  seen.set(file, url);\n  return url;\n}\nfunction rendition(c) {\n  if (!c.renditions) return { file: c.file, kappa: c.kappa };\n  const av1 = va.canPlayType(C.av1) !== '';\n  const px = Math.max(screen.width, screen.height) * Math.min(Math.max(devicePixelRatio || 1, 1), 3);\n  const r = c.renditions[(av1 ? 0 : 2) + (px > C.split ? 0 : 1)];\n  return { file: at(r.file), kappa: r.kappa };\n}\nlet gen = 0, now = '', timer = 0, front = va, back = vb;\nfunction stop() {\n  gen++; now = ''; clearInterval(timer);\n  for (const v of [va, vb]) { v.pause(); v.classList.remove('on'); }\n  delete h.dataset.backdrop; bd.style.backgroundImage = '';\n}\nasync function start(id) {\n  const c = clip(id);\n  stop();\n  if (!c) return;\n  const g = gen; now = id;\n  h.dataset.backdrop = id;\n  bd.style.backgroundImage = 'url(' + JSON.stringify(c.renditions ? at(c.poster) : c.thumb) + ')';\n  mark();\n  if (!plays()) return;\n  bd.classList.add('checking');\n  let url;\n  try { url = await verified(...Object.values(rendition(c))); } catch (e) { console.warn(e); return; } finally { bd.classList.remove('checking'); }\n  if (g !== gen) return;\n  front = va; back = vb;\n  for (const v of [va, vb]) v.src = url;\n  front.currentTime = c.start / 1000;\n  await front.play().catch(() => {});\n  front.classList.add('on');\n  timer = setInterval(() => {\n    if (g !== gen || d.hidden || front.paused) return;\n    const end = (c.stop ? c.stop / 1000 : front.duration) - C.fade / 1000;\n    if (front.currentTime < end) return;\n    back.currentTime = c.start / 1000;\n    back.play().catch(() => {});\n    back.classList.add('on'); front.classList.remove('on');\n    const old = front; setTimeout(() => { if (g === gen) old.pause(); }, C.fade);\n    [front, back] = [back, front];\n  }, 50);\n}\nfunction apply() {\n  const id = h.dataset.theme === 'immersive' ? store.get() : C.none;\n  if (id === C.none || !clip(id)) { if (now) stop(); mark(); return; }\n  if (id !== now) start(id);\n}\nd.addEventListener('visibilitychange', () => { if (!now) return; if (d.hidden) { va.pause(); vb.pause(); } else if (plays()) front.play().catch(() => {}); });\nrm.addEventListener('change', () => { if (now) { const id = now; now = ''; start(id); } });\nfunction mark() {\n  for (const b of d.querySelectorAll('#moving .photo')) b.setAttribute('aria-selected', String(b.dataset.clip === now));\n  const line = d.getElementById('moving-credit');\n  const c = clip(now);\n  if (!line) return;\n  line.hidden = !c;\n  if (c) { line.textContent = c.name + ' · ' + c.source + ' · ' + c.licence + ' '; const a = d.createElement('a'); a.href = c.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Source'; line.append(a); }\n}\nfunction picker() {\n  const part = d.getElementById('photos-part');\n  if (!part || d.getElementById('moving')) return;\n  const label = d.createElement('p'); label.className = 'moving-label'; label.textContent = C.label;\n  const grid = d.createElement('div');\n  grid.className = 'photos moving'; grid.id = 'moving'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', C.label);\n  for (const c of C.clips) {\n    const b = d.createElement('button');\n    b.type = 'button'; b.className = 'photo'; b.dataset.clip = c.id; b.title = c.name; b.setAttribute('role', 'option'); b.setAttribute('aria-label', c.name);\n    b.style.backgroundImage = 'url(' + JSON.stringify(c.renditions ? at(c.poster720) : c.thumb) + ')';\n    b.addEventListener('click', () => { store.set(c.id); apply(); });\n    grid.append(b);\n  }\n  const credit = d.createElement('p'); credit.className = 'credit'; credit.id = 'moving-credit'; credit.hidden = true;\n  part.append(label, grid, credit);\n  mark();\n}\nd.addEventListener('click', (e) => { if (e.target.closest?.('#photos .photo')) { store.set(C.none); apply(); } }, true);\nnew MutationObserver(apply).observe(h, { attributes: true, attributeFilter: ['data-theme'] });\nnew MutationObserver(picker).observe(d.body, { childList: true, subtree: true });\nd.body.prepend(bd);\npicker();\napply();\n")))
+  body: (cat5 (t "// Generated by Hub.Backdrop (prism-code). Do not edit: change the model.\nimport { blake3Hex } from './") hashName (t "';\nconst CSS = './") cssName (cat5 (t "';\nconst WGSL = `") (t "struct U { cover: vec4f, phase: f32, saturate: f32, contrast: f32, seed: f32, top: f32, mid: f32, bottom: f32, at: f32 };\n@group(0) @binding(0) var smp: sampler;\n@group(0) @binding(1) var older: texture_2d<f32>;\n@group(0) @binding(2) var newer: texture_2d<f32>;\n@group(0) @binding(3) var<uniform> u: U;\nstruct V { @builtin(position) p: vec4f, @location(0) uv: vec2f };\n@vertex fn vs(@builtin(vertex_index) i: u32) -> V {\n  let x = f32((i << 1u) & 2u);\n  let y = f32(i & 2u);\n  var o: V;\n  o.p = vec4f(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);\n  o.uv = vec2f(x, y);\n  return o;\n}\n@fragment fn fs(v: V) -> @location(0) vec4f {\n  let uv = u.cover.xy + v.uv * u.cover.zw;\n  var c = mix(textureSampleLevel(older, smp, uv, 0.0).rgb, textureSampleLevel(newer, smp, uv, 0.0).rgb, u.phase);\n  let l = dot(c, vec3f(0.2126, 0.7152, 0.0722));\n  c = mix(vec3f(l), c, u.saturate);\n  c = (c - vec3f(0.5)) * u.contrast + vec3f(0.5);\n  let y = v.uv.y;\n  let shade = select(mix(u.mid, u.bottom, (y - u.at) / (1.0 - u.at)), mix(u.top, u.mid, y / u.at), y < u.at);\n  c = c * (1.0 - shade);\n  let n = fract(sin(dot(v.p.xy + vec2f(u.seed * 131.0), vec2f(12.9898, 78.233))) * 43758.5453) - 0.5;\n  return vec4f(clamp(c + vec3f(n / 255.0), vec3f(0.0), vec3f(1.0)), 1.0);\n}\n") (t "`;\nconst C = ") (catalogue) (cat (t ";\nconst d = document, h = d.documentElement, base = import.meta.url;\nconst at = (f) => new URL(f, base).href;\nconst link = d.createElement('link');\nlink.rel = 'stylesheet'; link.href = at(CSS); d.head.append(link);\nconst bd = d.createElement('div');\nbd.id = 'bd'; bd.setAttribute('aria-hidden', 'true');\nbd.innerHTML = '<video muted playsinline disablepictureinpicture preload=none></video><video muted playsinline disablepictureinpicture preload=none></video><canvas></canvas><i class=shade></i>';\nconst [va, vb] = bd.querySelectorAll('video');\nconst canvas = bd.querySelector('canvas');\nconst rm = matchMedia('(prefers-reduced-motion: reduce)');\nconst plays = () => !(rm.matches || navigator.connection?.saveData === true || (navigator.deviceMemory ?? 8) < C.memory);\nconst store = { get() { try { return localStorage.getItem(C.key) ?? C.default; } catch { return C.default; } }, set(v) { try { localStorage.setItem(C.key, v); } catch {} } };\nconst clip = (id) => C.clips.find((c) => c.id === id);\nconst kept = new Map();\nasync function verified(file, kappa) {\n  if (kept.has(file)) return kept.get(file);\n  const r = await fetch(file, { mode: 'cors' });\n  if (!r.ok) throw new Error('backdrop: ' + r.status);\n  const bytes = new Uint8Array(await r.arrayBuffer());\n  const k = 'blake3:' + blake3Hex(bytes);\n  if (k !== kappa) { console.warn('backdrop refused', file, k, 'expected', kappa); throw new Error('backdrop: wrong kappa'); }\n  kept.set(file, bytes);\n  return bytes;\n}\nconst screenPixels = () => Math.max(screen.width, screen.height) * Math.min(Math.max(devicePixelRatio || 1, 1), 3);\nfunction stream(c) {\n  const av1 = globalThis.MediaSource?.isTypeSupported(c.streams[0].codec) === true;\n  const s = c.streams[(av1 ? 0 : 2) + (screenPixels() > C.split ? 0 : 1)];\n  return MediaSource.isTypeSupported(s.codec) ? s : null;\n}\nconst done = (sb) => new Promise((ok, no) => { sb.addEventListener('updateend', ok, { once: true }); sb.addEventListener('error', no, { once: true }); });\nlet gen = 0, now = '', timer = 0, front = va, back = vb;\nfunction stop() {\n  gen++; now = ''; clearInterval(timer); gpuStop();\n  for (const v of [va, vb]) { v.pause(); v.classList.remove('on'); v.removeAttribute('src'); v.load(); }\n  delete h.dataset.backdrop; bd.style.backgroundImage = ''; bd.classList.remove('gpu');\n}\nasync function streamed(c, s, g) {\n  const ms = new MediaSource();\n  va.src = URL.createObjectURL(ms);\n  await new Promise((ok) => ms.addEventListener('sourceopen', ok, { once: true }));\n  const sb = ms.addSourceBuffer(s.codec);\n  sb.mode = 'segments';\n  const lap = s.frames / s.fps;\n  const add = async (seg, offset) => { const bytes = await verified(at(seg.file), seg.kappa); if (g !== gen) return; sb.timestampOffset = offset; sb.appendBuffer(bytes); await done(sb); };\n  await add(s.init, 0);\n  let started = false;\n  for (let turn = 0; g === gen; turn++) {\n    for (const seg of s.segments) {\n      if (g !== gen) return;\n      while (g === gen && sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - va.currentTime > C.ahead / 1000) await new Promise((ok) => setTimeout(ok, 250));\n      if (g !== gen) return;\n      if (va.currentTime > C.behind / 1000 && !sb.updating) { sb.remove(0, va.currentTime - C.behind / 1000); await done(sb); }\n      await add(seg, turn * lap);\n      if (!started) { started = true; await va.play().catch(() => {}); va.classList.add('on'); gpuStart(va, s.fps); }\n    }\n  }\n}\nasync function blended(c, g) {\n  const bytes = await verified(c.file, c.kappa);\n  if (g !== gen) return;\n  const url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));\n  front = va; back = vb;\n  for (const v of [va, vb]) v.src = url;\n  front.currentTime = c.start / 1000;\n  await front.play().catch(() => {});\n  front.classList.add('on');\n  timer = setInterval(() => {\n    if (g !== gen || d.hidden || front.paused) return;\n    const end = (c.stop ? c.stop / 1000 : front.duration) - C.fade / 1000;\n    if (front.currentTime < end) return;\n    back.currentTime = c.start / 1000;\n    back.play().catch(() => {});\n    back.classList.add('on'); front.classList.remove('on');\n    const old = front; setTimeout(() => { if (g === gen) old.pause(); }, C.fade);\n    [front, back] = [back, front];\n  }, 16);\n}\nasync function start(id) {\n  const c = clip(id);\n  stop();\n  if (!c) return;\n  const g = gen; now = id;\n  h.dataset.backdrop = id;\n  bd.style.backgroundImage = 'url(' + JSON.stringify(c.streams ? at(c.poster) : c.thumb) + ')';\n  mark();\n  if (!plays()) return;\n  bd.classList.add('checking');\n  try {\n    const s = c.streams ? stream(c) : null;\n    if (s) await streamed(c, s, g); else await blended(c, g);\n  } catch (e) { console.warn(e); } finally { bd.classList.remove('checking'); }\n}\nlet G = null, raf = 0;\nasync function gpu() {\n  if (G !== null) return G;\n  G = false;\n  try {\n    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });\n    if (!adapter) return G;\n    const device = await adapter.requestDevice();\n    const ctx = canvas.getContext('webgpu');\n    const format = navigator.gpu.getPreferredCanvasFormat();\n    ctx.configure({ device, format, alphaMode: 'opaque' });\n    const module = device.createShaderModule({ code: WGSL });\n    const pipeline = device.createRenderPipeline({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format }] }, primitive: { topology: 'triangle-list' } });\n    const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });\n    const uniforms = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });\n    G = { device, ctx, pipeline, sampler, uniforms, tex: [], binds: [], cur: 0, at: 0, dt: 1 / 60, last: -1, video: null };\n    device.lost.then(() => { G = null; bd.classList.remove('gpu'); });\n  } catch (e) { console.warn('backdrop: no WebGPU', e); }\n  return G;\n}\nfunction textures(w, hgt) {\n  if (G.tex[0]?.width === w && G.tex[0]?.height === hgt) return;\n  for (const t of G.tex) t.destroy();\n  G.tex = [0, 1].map(() => G.device.createTexture({ size: [w, hgt], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT }));\n  G.binds = [0, 1].map((i) => G.device.createBindGroup({ layout: G.pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: G.sampler }, { binding: 1, resource: G.tex[1 - i].createView() }, { binding: 2, resource: G.tex[i].createView() }, { binding: 3, resource: { buffer: G.uniforms } }] }));\n}\nasync function gpuStart(video, fps) {\n  if (!(await gpu()) || G.video === video) return;\n  G.video = video; G.dt = 1 / fps;\n  const frame = (t, m) => {\n    if (!G || G.video !== video) return;\n    textures(video.videoWidth, video.videoHeight);\n    G.cur ^= 1;\n    G.device.queue.copyExternalImageToTexture({ source: video }, { texture: G.tex[G.cur] }, [video.videoWidth, video.videoHeight]);\n    if (G.last >= 0 && m.mediaTime > G.last) G.dt = Math.min(Math.max(m.mediaTime - G.last, 1 / 240), 1 / 12);\n    G.last = m.mediaTime; G.at = t;\n    if (!bd.classList.contains('gpu') && G.cur === 0) { bd.classList.add('gpu'); }\n    video.requestVideoFrameCallback(frame);\n  };\n  video.requestVideoFrameCallback(frame);\n  const draw = (t) => {\n    if (!G || G.video !== video) return;\n    raf = requestAnimationFrame(draw);\n    if (!G.tex.length || d.hidden) return;\n    const dpr = Math.min(devicePixelRatio || 1, 3);\n    const w = Math.min(Math.round(canvas.clientWidth * dpr), video.videoWidth * 2), hgt = Math.min(Math.round(canvas.clientHeight * dpr), video.videoHeight * 2);\n    if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }\n    const ca = w / hgt, vr = video.videoWidth / video.videoHeight;\n    const cover = ca > vr ? [0, (1 - vr / ca) / 2, 1, vr / ca] : [(1 - ca / vr) / 2, 0, ca / vr, 1];\n    const phase = Math.min(Math.max((t - G.at) / (G.dt * 1000), 0), 1);\n    G.device.queue.writeBuffer(G.uniforms, 0, new Float32Array([...cover, phase, C.saturate / 1000, C.contrast / 1000, (t ") (cat (pct) (t " 997) / 997, C.shadeTop / 1000, C.shadeMid / 1000, C.shadeBottom / 1000, C.shadeAt / 1000]));\n    const enc = G.device.createCommandEncoder();\n    const pass = enc.beginRenderPass({ colorAttachments: [{ view: G.ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });\n    pass.setPipeline(G.pipeline); pass.setBindGroup(0, G.binds[G.cur]); pass.draw(3); pass.end();\n    G.device.queue.submit([enc.finish()]);\n  };\n  cancelAnimationFrame(raf);\n  raf = requestAnimationFrame(draw);\n}\nfunction gpuStop() { cancelAnimationFrame(raf); if (G) { G.video = null; G.last = -1; } }\nfunction apply() {\n  const id = h.dataset.theme === 'immersive' ? store.get() : C.none;\n  if (id === C.none || !clip(id)) { if (now) stop(); mark(); return; }\n  if (id !== now) start(id);\n}\nd.addEventListener('visibilitychange', () => { if (!now) return; if (d.hidden) { va.pause(); vb.pause(); } else if (plays()) front.play().catch(() => {}); });\nrm.addEventListener('change', () => { if (now) { const id = now; now = ''; start(id); } });\nfunction mark() {\n  for (const b of d.querySelectorAll('#moving .photo')) b.setAttribute('aria-selected', String(b.dataset.clip === now));\n  const line = d.getElementById('moving-credit');\n  const c = clip(now);\n  if (!line) return;\n  line.hidden = !c;\n  if (c) { line.textContent = c.name + ' · ' + c.source + ' · ' + c.licence + ' '; const a = d.createElement('a'); a.href = c.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Source'; line.append(a); }\n}\nfunction picker() {\n  const part = d.getElementById('photos-part');\n  if (!part || d.getElementById('moving')) return;\n  const label = d.createElement('p'); label.className = 'moving-label'; label.textContent = C.label;\n  const grid = d.createElement('div');\n  grid.className = 'photos moving'; grid.id = 'moving'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', C.label);\n  for (const c of C.clips) {\n    const b = d.createElement('button');\n    b.type = 'button'; b.className = 'photo'; b.dataset.clip = c.id; b.title = c.name; b.setAttribute('role', 'option'); b.setAttribute('aria-label', c.name);\n    b.style.backgroundImage = 'url(' + JSON.stringify(c.streams ? at(c.poster720) : c.thumb) + ')';\n    b.addEventListener('click', () => { store.set(c.id); apply(); });\n    grid.append(b);\n  }\n  const credit = d.createElement('p'); credit.className = 'credit'; credit.id = 'moving-credit'; credit.hidden = true;\n  part.append(label, grid, credit);\n  mark();\n}\nd.addEventListener('click', (e) => { if (e.target.closest?.('#photos .photo')) { store.set(C.none); apply(); } }, true);\nnew MutationObserver(apply).observe(h, { attributes: true, attributeFilter: ['data-theme'] });\nnew MutationObserver(picker).observe(d.body, { childList: true, subtree: true });\nd.body.prepend(bd);\npicker();\napply();\n")))))
 }
 
 definition{
@@ -263,6 +310,28 @@ definition{
   result: Bytes,
   body: (cat3 (t "// Generated by Hub.Backdrop. The one fixed name: it points at the backdrop's current kappa.\nimport './") jsName (t "';\n"))
 }
+
+definition{
+  name: segmentFiles,
+  parameters: [items : (List Segment)],
+  result: Bytes,
+  body: (match items
+    | List.nil => (t "")
+    | List.cons head tail => (cat3 (t (project head file)) (t "\n") (segmentFiles tail))),
+  recursive_argument: items
+}
+
+definition{
+  name: streamFiles,
+  parameters: [items : (List Stream)],
+  result: Bytes,
+  body: (match items
+    | List.nil => (t "")
+    | List.cons head tail => (cat5 (t (project (project head init) file)) (t "\n") (segmentFiles (project head segments)) (streamFiles tail) (t ""))),
+  recursive_argument: items
+}
+
+definition{name: mediaList, parameters: [], result: Bytes, body: (cat5 (streamFiles (streams)) (t (posterFile)) (t "\n") (t (poster720File)) (t ""))}
 
 definition{
   name: byteAt,
@@ -320,18 +389,18 @@ definition{
   name: dispatch,
   parameters: [request : Bytes],
   result: Bytes,
-  body: (let op : Nat := (byteAt request 0); (if (op =? 77) then (t "C\nL") else (if (op =? 67) then (css) else (if (op =? 76) then (catalogue) else (if (op =? 74) then (js (sliceOr request 1 68) (sliceOr request 69 68)) else (if (op =? 83) then (loader (afterOp request)) else (if (op =? 65) then (verdict request) else (t "invalid request"))))))))
+  body: (let op : Nat := (byteAt request 0); (if (op =? 77) then (t "C\nL") else (if (op =? 67) then (css) else (if (op =? 76) then (catalogue) else (if (op =? 74) then (js (sliceOr request 1 68) (sliceOr request 69 68)) else (if (op =? 83) then (loader (afterOp request)) else (if (op =? 65) then (verdict request) else (if (op =? 78) then (mediaList) else (t "invalid request")))))))))
 }
 
 definition{
-  name: renditionAt,
-  parameters: [items : (List Rendition), i : Nat],
-  result: Rendition,
+  name: streamAt,
+  parameters: [items : (List Stream), i : Nat],
+  result: Stream,
   body: (match items
-    | List.nil => (record Rendition {codec := "", width := 0, height := 0, file := "", kappa := (record Kappa {w0 := 0, w1 := 0, w2 := 0, w3 := 0, w4 := 0, w5 := 0, w6 := 0, w7 := 0}), bytes := 0})
+    | List.nil => (record Stream {codec := "", width := 0, height := 0, fps := 0, frames := 0, init := (record Segment {file := "", kappa := (record Kappa {w0 := 0, w1 := 0, w2 := 0, w3 := 0, w4 := 0, w5 := 0, w6 := 0, w7 := 0}), bytes := 0}), segments := (nil Segment)})
     | List.cons head tail => (match i
       | Nat.zero => head
-      | Nat.succ j => (renditionAt tail j))),
+      | Nat.succ j => (streamAt tail j))),
   recursive_argument: items
 }
 
@@ -385,7 +454,7 @@ theorem{
 theorem{
   name: BD_06_a_4k_screen_with_av1_gets_the_2160_rendition,
   parameters: [],
-  statement: ((project (renditionAt (renditions) (pick true 3840)) height) = 2160),
+  statement: ((project (streamAt (streams) (pick true 3840)) height) = 2160),
   proof: reflexivity{},
   axioms: []
 }
@@ -393,7 +462,7 @@ theorem{
 theorem{
   name: BD_07_a_4k_screen_without_av1_still_gets_2160,
   parameters: [],
-  statement: ((project (renditionAt (renditions) (pick false 3840)) height) = 2160),
+  statement: ((project (streamAt (streams) (pick false 3840)) height) = 2160),
   proof: reflexivity{},
   axioms: []
 }
@@ -415,9 +484,24 @@ theorem{
 }
 
 theorem{
-  name: BD_10_the_default_rendition_refuses_a_one_off_kappa,
+  name: BD_10_the_default_stream_refuses_a_one_off_kappa,
   parameters: [],
-  statement: ((accepts (project (renditionAt (renditions) 0) kappa) (altered (project (renditionAt (renditions) 0) kappa))) = false),
+  statement: ((accepts (project (project (streamAt (streams) 0) init) kappa) (altered (project (project (streamAt (streams) 0) init) kappa))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+theorem{
+  name: BD_11_every_default_stream_runs_at_the_stream_rate,
+  parameters: [],
+  statement: (((((project (streamAt (streams) 0) fps) =? (streamFps)) && ((project (streamAt (streams) 1) fps) =? (streamFps))) && (((project (streamAt (streams) 2) fps) =? (streamFps)) && ((project (streamAt (streams) 3) fps) =? (streamFps)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_12_the_stream_rate_is_sixty,
+  parameters: [],
+  statement: ((streamFps) = 60),
   proof: reflexivity{},
   axioms: []
 }

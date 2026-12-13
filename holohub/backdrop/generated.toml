@@ -1,0 +1,52 @@
+# Files in holohub/web/backdrop printed by the model Hub.Backdrop (holohub/backdrop), each with its BLAKE3 kappa.
+# .github/workflows/holohub-backdrop.yml prints them again from a fresh build and fails on any byte difference.
+# The hand-written host files this feature adds are listed below as debt, with the LexLean capabilities that
+# would let them be generated (the closed list is [[capability]] in hub/model/hosts.toml).
+
+[[generated]]
+file = "holohub/web/backdrop/28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb.mjs"
+kappa = "blake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb"
+from = "prism-code 0.11.14 src/blake3.mjs (copied byte for byte)"
+checked_by = "holohub-backdrop.yml"
+
+[[generated]]
+file = "holohub/web/backdrop/backdrop.mjs"
+kappa = "blake3:a8dc9e7af54edef7dae79bba34f579a722899a395c18eded899f9ba536cc1669"
+from = "Hub.Backdrop (request S: the loader)"
+checked_by = "holohub-backdrop.yml"
+
+[[generated]]
+file = "holohub/web/backdrop/c20d5dad01fc2a88c8a3c05a8c7cc8b609c97b6969d6c590c2560a087913c8a3.mjs"
+kappa = "blake3:c20d5dad01fc2a88c8a3c05a8c7cc8b609c97b6969d6c590c2560a087913c8a3"
+from = "Hub.Backdrop (request J: the page module, catalogue and WebGPU shader)"
+checked_by = "holohub-backdrop.yml"
+
+[[generated]]
+file = "holohub/web/backdrop/f110f151491b0b60d2b13224dec72eefc3ff971084c04c4b7dbd817d89f23e65.css"
+kappa = "blake3:f110f151491b0b60d2b13224dec72eefc3ff971084c04c4b7dbd817d89f23e65"
+from = "Hub.Backdrop (request C: the stylesheet)"
+checked_by = "holohub-backdrop.yml"
+
+[[host]]
+file = "holohub/backdrop/tools/publish.mjs"
+branches = 0
+needs = ["js-projection", "io-files"]
+why = "Hashes and writes what the model prints."
+
+[[host]]
+file = "holohub/backdrop/tools/media.mjs"
+branches = 0
+needs = ["js-projection", "io-files"]
+why = "Copies the media files the model names."
+
+[[host]]
+file = "holohub/web/index.html"
+branches = 0
+needs = ["browser-dom"]
+why = "One script tag loads backdrop/backdrop.mjs (the rest of the file is Holohub's)."
+
+# Hand-written branches in host files this feature adds: 0.
+# Model-held text: the page module's JavaScript is written as text inside Hub.Backdrop and printed with the model's
+# constants and data spliced in. hosts.py counts it as generated, but its 79 branches were authored by hand, not
+# derived from the model's definitions. They go when LexLean can project to JavaScript (js-projection) and model the
+# DOM, Media Source, storage and WebGPU APIs (browser-dom, io-storage, io-http-client).

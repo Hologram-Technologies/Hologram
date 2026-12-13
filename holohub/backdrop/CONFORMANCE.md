@@ -23,7 +23,8 @@ The three honesty levels (R2):
 | `BD-01` | `build` | The backdrop cross-fades its two videos over one second | `Hub.Backdrop.BD_01_the_cross_fade_is_one_second` |
 | `BD-02` | `build` | Reduced motion, save-data and low memory show the poster and never play | `Hub.Backdrop.BD_02_reduced_motion_never_plays`, `Hub.Backdrop.BD_03_save_data_never_plays`, `Hub.Backdrop.BD_04_low_memory_shows_the_poster`, `Hub.Backdrop.BD_05_motion_plays_when_nothing_holds_it` |
 | `BD-03` | `build` | A 4K screen gets the 2160 rendition with or without AV1 | `Hub.Backdrop.BD_06_a_4k_screen_with_av1_gets_the_2160_rendition`, `Hub.Backdrop.BD_07_a_4k_screen_without_av1_still_gets_2160` |
-| `BD-04` | `build` | A clip whose bytes do not hash to its kappa is refused | `Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted`, `Hub.Backdrop.BD_09_bytes_that_hash_to_any_other_kappa_are_refused`, `Hub.Backdrop.BD_10_the_default_rendition_refuses_a_one_off_kappa`, refuses with `refuse` |
+| `BD-04` | `build` | A clip whose bytes do not hash to its kappa is refused | `Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted`, `Hub.Backdrop.BD_09_bytes_that_hash_to_any_other_kappa_are_refused`, `Hub.Backdrop.BD_10_the_default_stream_refuses_a_one_off_kappa`, refuses with `refuse` |
+| `BD-05` | `build` | Every stream of the default clip runs at sixty frames a second | `Hub.Backdrop.BD_11_every_default_stream_runs_at_the_stream_rate`, `Hub.Backdrop.BD_12_the_stream_rate_is_sixty` |
 
 ## Cited authorities
 
