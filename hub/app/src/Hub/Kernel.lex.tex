@@ -483,12 +483,12 @@ structure{
 }
 
 definition{
-  name: holds,
+  name: inList,
   parameters: [x : Nat, xs : (List Nat)],
   result: Bool,
   body: (match xs
     | List.nil => false
-    | List.cons head tail => ((head =? x) || (holds x tail))),
+    | List.cons head tail => ((head =? x) || (inList x tail))),
   executable: true,
   recursive_argument: xs
 }
@@ -499,7 +499,7 @@ definition{
   result: Nat,
   body: (match rows
     | List.nil => 0
-    | List.cons row rest => (if ((((project row op) =? op) && (holds kind (project row kinds))) && (holds method (project row methods))) then (project row answer) else (lookup rest method kind op))),
+    | List.cons row rest => (if ((((project row op) =? op) && (inList kind (project row kinds))) && (inList method (project row methods))) then (project row answer) else (lookup rest method kind op))),
   executable: true,
   recursive_argument: rows
 }
