@@ -42,24 +42,21 @@ jobs:
         run: |
           lexlean lock --diagnostic-format json | tail -c 600; echo
           lexlean check --diagnostic-format json > "$RUNNER_TEMP/check.json" || { cat "$RUNNER_TEMP/check.json" | head -c 4000; exit 1; }
-          lexlean production targets 2>&1 | tee "$RUNNER_TEMP/targets.txt" | head -20
+          lexlean production targets > "$RUNNER_TEMP/targets.json"
+          python3 -m pip install --quiet blake3
           # The request's expected ids and target digest follow this LexLean: they are recomputed here, not hand-written.
           python3 - <<'PY'
           import json, os, re, hashlib, subprocess
           t = os.environ["RUNNER_TEMP"]
           c = open(f"{t}/check.json").read(); c = json.loads(c[c.find("{"):])
           r = json.load(open("production/request.json"))
-          lock = subprocess.run(["b3sum", "--no-names", "lexlean.lock"], capture_output=True, text=True).stdout.strip() if subprocess.run(["which", "b3sum"], capture_output=True).returncode == 0 else None
-          if lock is None:
-              subprocess.run(["pip", "install", "--quiet", "blake3"], check=True)
-              import blake3; lock = blake3.blake3(open("lexlean.lock", "rb").read()).hexdigest()
+          import blake3; lock = blake3.blake3(open("lexlean.lock", "rb").read()).hexdigest()
           r["expect"] = {"lock_kappa": "blake3:" + lock, "semantic_id": c["semantic_id"], "source_id": c["source_id"]}
-          digest = re.search(r"rust-std\S*\s+(blake3:[0-9a-f]{64})", open(f"{t}/targets.txt").read())
-          if digest:
-              for root in r["roots"]:
-                  for target in root["targets"]: target["digest"] = digest.group(1)
+          digest = next(x["digest"] for x in json.load(open(f"{t}/targets.json"))["targets"] if x["id"] == "rust-std")
+          for root in r["roots"]:
+              for target in root["targets"]: target["digest"] = digest
           json.dump(r, open("production/request.json", "w"), indent=2)
-          print("request:", r["expect"], "rust-std digest:", digest.group(1) if digest else "(unchanged)")
+          print("request:", r["expect"], "rust-std digest:", digest)
           PY
           start=$(date +%s)
           lexlean verify --diagnostic-format json > "$RUNNER_TEMP/verify.json" || true
