@@ -123,6 +123,26 @@ The three honesty levels (R2):
 | `DSH-05` | `build` | A sign-in code is good once, only if this page issued it, for five minutes | `Dashboard.Entry.a_code_we_did_not_issue_is_refused`, `Dashboard.Entry.a_used_code_is_refused`, `Dashboard.Entry.a_code_older_than_five_minutes_is_refused`, refuses with `refuse: this_sign_in_code_was_already` |
 | `DSH-06` | `build` | A wallet reaches a Prism ID, never in place of one | `Dashboard.Entry.no_entry_without_the_wallet_signature`, `Dashboard.Entry.no_entry_with_a_refused_message`, `Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard`, `Dashboard.Entry.a_wallet_never_makes_a_second_id_here`, `Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to`, refuses with `refuse: the_signature_is_not_from_the` |
 
+## kappa-session
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KSN-01` | `build` | A step is taken only on the current head, so a replayed or forked step is refused | `Hub.Session.a_step_not_extending_the_head_is_never_accepted`, refuses with `step: does not extend the head` |
+| `KSN-02` | `build` | An accepted step is exactly the next sequence after the head | `Hub.Session.an_accepted_step_is_exactly_one_above_the_head`, refuses with `step: not the next sequence` |
+| `KSN-03` | `build` | A step runs only on its session's runtime | `Hub.Session.a_step_of_another_runtime_is_never_accepted`, refuses with `step: another runtime` |
+| `KSN-04` | `build` | Every accepted step is signed | `Hub.Session.an_unsigned_step_is_never_accepted`, refuses with `step: unsigned` |
+| `KSN-05` | `build` | Revoking a grant refuses that key's next step, whatever keys it can still derive | `Hub.Session.a_step_without_a_live_grant_is_never_accepted`, `Hub.Session.a_revoked_key_takes_no_next_step`, refuses with `step: grant revoked` |
+| `KSN-06` | `build` | Downgrading a grant refuses any next step that needs more, so Q moved from Own to Read cannot write | `Hub.Session.a_step_needing_more_than_its_grant_is_never_accepted`, `Hub.Session.q_downgraded_from_own_to_read_cannot_write`, refuses with `step: grant too low` |
+| `KSN-07` | `build` | Only a signed owner changes a grant | `Hub.Session.only_a_signed_owner_changes_a_grant`, refuses with `grant: only an owner changes grants` |
+| `KSN-08` | `build` | Only a signed pointer at a higher sequence, naming an accepted step, replaces the agreed head (Storage's pointer rule) | `Hub.Session.only_a_higher_signed_head_replaces_the_agreed_head`, `Hub.Session.storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq`, `Hub.Session.storage_rule_only_a_higher_seq_replaces_the_kept_pointer`, `Hub.Session.storage_rule_the_first_trusted_pointer_is_kept`, refuses with `head: fork at the same sequence` |
+| `KSN-09` | `build` | A private block is addressed only by the kappa of its sealed bytes, never of its plaintext | `Hub.Session.a_private_block_is_addressed_only_by_its_sealed_bytes`, refuses with `private: addressed by its plaintext` |
+| `KSN-10` | `build` | A private block is 4, 16 or 64 KiB, padded to the smallest size that holds it | `Hub.Session.a_private_block_is_one_of_the_fixed_sizes`, `Hub.Session.a_padded_block_is_a_bucket_that_holds_its_plaintext`, `Hub.Session.a_padded_block_takes_the_smallest_bucket`, refuses with `private: not a fixed size` |
+| `KSN-11` | `build` | Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret | `Hub.Session.a_device_never_holds_a_chain_key_older_than_the_head`, `Hub.Session.a_leaked_later_key_protects_only_earlier_steps`, `Hub.Session.a_leaked_start_secret_protects_no_step` |
+| `KSN-12` | `build` | Order comes from the chain, never a clock; the daily limit reads the time it is handed | `Hub.Session.order_comes_from_the_chain_never_the_clock`, `Hub.Session.no_step_passes_the_daily_limit`, refuses with `daily: past the daily limit` |
+| `KSN-13` | `build` | Only a step in the chain is undone, and a payment is refunded rather than undone | `Hub.Session.only_a_step_in_the_chain_is_undone_and_never_a_payment`, refuses with `undo: a payment is refunded, not undone` |
+| `KSN-14` | `build` | A Payments voucher is a session step, so a replayed voucher never charges twice | `Hub.Session.a_replayed_voucher_step_never_charges_twice` |
+| `KSN-15` | `build` | A MyTerms step needs an Own grant and live terms | `Hub.Session.expired_terms_take_no_step`, refuses with `step: terms expired` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

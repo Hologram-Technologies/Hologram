@@ -1,0 +1,569 @@
+\begin{lexlean}{Hub.Session}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Accounts.Session}
+\importmodule{Foundation.Text}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: levelNone, parameters: [], result: Nat, body: 0}
+
+definition{name: levelRead, parameters: [], result: Nat, body: 1}
+
+definition{name: levelWrite, parameters: [], result: Nat, body: 2}
+
+definition{name: levelOwn, parameters: [], result: Nat, body: 3}
+
+definition{name: stepAccept, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: stepFits,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: ((runtimeOk =? 1) && ((extendsHead =? 1) && (((headSeq + 1) =? stepSeq) && ((signed =? 1) && ((keyGranted =? 1) && ((1 <=? level) && (need <=? level)))))))
+}
+
+definition{
+  name: stepWhy,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Nat,
+  body: (if (not (runtimeOk =? 1)) then 2 else (if (not (extendsHead =? 1)) then 3 else (if (not ((headSeq + 1) =? stepSeq)) then 4 else (if (not (signed =? 1)) then 5 else (if (not (keyGranted =? 1)) then 6 else (if (level =? 0) then 7 else 8))))))
+}
+
+definition{
+  name: stepAnswer,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Nat,
+  body: (if (stepFits runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) then (stepAccept) else (stepWhy runtimeOk extendsHead headSeq stepSeq signed keyGranted level need))
+}
+
+definition{
+  name: breaks_a_step_of_another_runtime_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: (((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) && (not (runtimeOk =? 1)))
+}
+
+theorem{
+  name: a_step_of_another_runtime_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  statement: ((breaks_a_step_of_another_runtime_is_never_accepted runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_of_another_runtime_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_step_not_extending_the_head_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: (((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) && (not (extendsHead =? 1)))
+}
+
+theorem{
+  name: a_step_not_extending_the_head_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  statement: ((breaks_a_step_not_extending_the_head_is_never_accepted runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_not_extending_the_head_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_accepted_step_is_exactly_one_above_the_head,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: (((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) && (not (stepSeq =? (headSeq + 1))))
+}
+
+theorem{
+  name: an_accepted_step_is_exactly_one_above_the_head,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  statement: ((breaks_an_accepted_step_is_exactly_one_above_the_head runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_accepted_step_is_exactly_one_above_the_head, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_unsigned_step_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: (((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) && (not (signed =? 1)))
+}
+
+theorem{
+  name: an_unsigned_step_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  statement: ((breaks_an_unsigned_step_is_never_accepted runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_unsigned_step_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_step_without_a_live_grant_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: (((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) && ((not (keyGranted =? 1)) || (level =? (levelNone))))
+}
+
+theorem{
+  name: a_step_without_a_live_grant_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  statement: ((breaks_a_step_without_a_live_grant_is_never_accepted runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_without_a_live_grant_is_never_accepted, levelNone, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_step_needing_more_than_its_grant_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  result: Bool,
+  body: (((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) && (level <? need))
+}
+
+theorem{
+  name: a_step_needing_more_than_its_grant_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat],
+  statement: ((breaks_a_step_needing_more_than_its_grant_is_never_accepted runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_needing_more_than_its_grant_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: grantChanged, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: grantAnswer,
+  parameters: [signed : Nat, signerLevel : Nat, newLevel : Nat],
+  result: Nat,
+  body: (if (not (signed =? 1)) then 2 else (if (not (signerLevel =? (levelOwn))) then 3 else (if ((levelOwn) <? newLevel) then 4 else (grantChanged))))
+}
+
+definition{
+  name: levelAfter,
+  parameters: [signed : Nat, signerLevel : Nat, oldLevel : Nat, newLevel : Nat],
+  result: Nat,
+  body: (if ((grantAnswer signed signerLevel newLevel) =? (grantChanged)) then newLevel else oldLevel)
+}
+
+definition{
+  name: breaks_only_a_signed_owner_changes_a_grant,
+  parameters: [signed : Nat, signerLevel : Nat, newLevel : Nat],
+  result: Bool,
+  body: (((grantAnswer signed signerLevel newLevel) =? (grantChanged)) && ((not (signed =? 1)) || (not (signerLevel =? (levelOwn)))))
+}
+
+theorem{
+  name: only_a_signed_owner_changes_a_grant,
+  parameters: [signed : Nat, signerLevel : Nat, newLevel : Nat],
+  statement: ((breaks_only_a_signed_owner_changes_a_grant signed signerLevel newLevel) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_a_signed_owner_changes_a_grant, grantAnswer, grantChanged, levelOwn]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_revoked_key_takes_no_next_step,
+  parameters: [ownerSigned : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, oldLevel : Nat, need : Nat],
+  result: Bool,
+  body: (((grantAnswer ownerSigned (levelOwn) (levelNone)) =? (grantChanged)) && ((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted (levelAfter ownerSigned (levelOwn) oldLevel (levelNone)) need) =? (stepAccept)))
+}
+
+theorem{
+  name: a_revoked_key_takes_no_next_step,
+  parameters: [ownerSigned : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, oldLevel : Nat, need : Nat],
+  statement: ((breaks_a_revoked_key_takes_no_next_step ownerSigned runtimeOk extendsHead headSeq stepSeq signed keyGranted oldLevel need) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_revoked_key_takes_no_next_step, grantAnswer, grantChanged, levelAfter, levelNone, levelOwn, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: q_downgraded_from_own_to_read_cannot_write,
+  parameters: [],
+  statement: ((stepAnswer 1 1 7 8 1 1 (levelAfter 1 (levelOwn) (levelOwn) (levelRead)) (levelWrite)) = 8),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: pointerKept,
+  parameters: [trusted : Bool, haveKept : Bool, keptSeq : Nat, seq : Nat],
+  result: Nat,
+  body: (if trusted then (if haveKept then (if (keptSeq <? seq) then 0 else (if (keptSeq =? seq) then 2 else 3)) else 0) else 1)
+}
+
+theorem{name: storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq, parameters: [h : Bool, a : Nat, b : Nat], statement: ((pointerKept false h a b) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: storage_rule_only_a_higher_seq_replaces_the_kept_pointer, parameters: [], statement: (((((pointerKept true true 3 4) =? 0) && ((pointerKept true true 4 4) =? 2)) && ((pointerKept true true 5 4) =? 3)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: storage_rule_the_first_trusted_pointer_is_kept, parameters: [a : Nat, b : Nat], statement: ((pointerKept true false a b) = 0), proof: reflexivity{}, axioms: []}
+
+definition{
+  name: headAnswer,
+  parameters: [signed : Nat, namesStep : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat],
+  result: Nat,
+  body: (if (not (namesStep =? 1)) then 5 else (pointerKept (signed =? 1) (haveKept =? 1) keptSeq seq))
+}
+
+definition{
+  name: breaks_only_a_higher_signed_head_replaces_the_agreed_head,
+  parameters: [signed : Nat, namesStep : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat],
+  result: Bool,
+  body: (((headAnswer signed namesStep haveKept keptSeq seq) =? 0) && ((not (signed =? 1)) || ((not (namesStep =? 1)) || ((haveKept =? 1) && (seq <=? keptSeq)))))
+}
+
+theorem{
+  name: only_a_higher_signed_head_replaces_the_agreed_head,
+  parameters: [signed : Nat, namesStep : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat],
+  statement: ((breaks_only_a_higher_signed_head_replaces_the_agreed_head signed namesStep haveKept keptSeq seq) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_a_higher_signed_head_replaces_the_agreed_head, headAnswer, pointerKept]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: sealOverhead, parameters: [], result: Nat, body: 28}
+
+definition{name: isBucket, parameters: [n : Nat], result: Bool, body: ((n =? 4096) || ((n =? 16384) || (n =? 65536)))}
+
+definition{
+  name: bucketFor,
+  parameters: [plainLen : Nat],
+  result: Nat,
+  body: (if ((plainLen + (sealOverhead)) <=? 4096) then 4096 else (if ((plainLen + (sealOverhead)) <=? 16384) then 16384 else (if ((plainLen + (sealOverhead)) <=? 65536) then 65536 else 0)))
+}
+
+definition{
+  name: breaks_a_padded_block_is_a_bucket_that_holds_its_plaintext,
+  parameters: [plainLen : Nat],
+  result: Bool,
+  body: (((plainLen + (sealOverhead)) <=? 65536) && ((not (isBucket (bucketFor plainLen))) || ((bucketFor plainLen) <? (plainLen + (sealOverhead)))))
+}
+
+theorem{
+  name: a_padded_block_is_a_bucket_that_holds_its_plaintext,
+  parameters: [plainLen : Nat],
+  statement: ((breaks_a_padded_block_is_a_bucket_that_holds_its_plaintext plainLen) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_padded_block_is_a_bucket_that_holds_its_plaintext, bucketFor, isBucket, sealOverhead]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_padded_block_takes_the_smallest_bucket,
+  parameters: [plainLen : Nat],
+  result: Bool,
+  body: ((((plainLen + (sealOverhead)) <=? 4096) && (not ((bucketFor plainLen) =? 4096))) || ((((plainLen + (sealOverhead)) <=? 16384) && (not ((bucketFor plainLen) <=? 16384))) || ((65536 <? (plainLen + (sealOverhead))) && (not ((bucketFor plainLen) =? 0)))))
+}
+
+theorem{
+  name: a_padded_block_takes_the_smallest_bucket,
+  parameters: [plainLen : Nat],
+  statement: ((breaks_a_padded_block_takes_the_smallest_bucket plainLen) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_padded_block_takes_the_smallest_bucket, bucketFor, sealOverhead]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: privateAccept, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: privateAnswer,
+  parameters: [sealedLen : Nat, addressIsSealed : Nat, addressIsPlain : Nat],
+  result: Nat,
+  body: (if (addressIsPlain =? 1) then 2 else (if (not (addressIsSealed =? 1)) then 3 else (if (not (isBucket sealedLen)) then 4 else (privateAccept))))
+}
+
+definition{
+  name: breaks_a_private_block_is_addressed_only_by_its_sealed_bytes,
+  parameters: [sealedLen : Nat, addressIsSealed : Nat, addressIsPlain : Nat],
+  result: Bool,
+  body: (((privateAnswer sealedLen addressIsSealed addressIsPlain) =? (privateAccept)) && ((addressIsPlain =? 1) || (not (addressIsSealed =? 1))))
+}
+
+theorem{
+  name: a_private_block_is_addressed_only_by_its_sealed_bytes,
+  parameters: [sealedLen : Nat, addressIsSealed : Nat, addressIsPlain : Nat],
+  statement: ((breaks_a_private_block_is_addressed_only_by_its_sealed_bytes sealedLen addressIsSealed addressIsPlain) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_private_block_is_addressed_only_by_its_sealed_bytes, isBucket, privateAccept, privateAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_private_block_is_one_of_the_fixed_sizes,
+  parameters: [sealedLen : Nat, addressIsSealed : Nat, addressIsPlain : Nat],
+  result: Bool,
+  body: (((privateAnswer sealedLen addressIsSealed addressIsPlain) =? (privateAccept)) && (not (isBucket sealedLen)))
+}
+
+theorem{
+  name: a_private_block_is_one_of_the_fixed_sizes,
+  parameters: [sealedLen : Nat, addressIsSealed : Nat, addressIsPlain : Nat],
+  statement: ((breaks_a_private_block_is_one_of_the_fixed_sizes sealedLen addressIsSealed addressIsPlain) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_private_block_is_one_of_the_fixed_sizes, isBucket, privateAccept, privateAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: text, parameters: [t : String], result: Bytes, body: (prim utf8_encode t : Bytes)}
+
+definition{name: chainKeyContext, parameters: [], result: String, body: "hologram.session/1 chain key"}
+
+definition{name: stepKeyContext, parameters: [], result: String, body: "hologram.session/1 step key"}
+
+definition{name: blockKeyContext, parameters: [], result: String, body: "hologram.session/1 block key"}
+
+definition{name: mayHoldChainKey, parameters: [keyIndex : Nat, headSeq : Nat], result: Bool, body: (headSeq <=? keyIndex)}
+
+definition{
+  name: breaks_a_device_never_holds_a_chain_key_older_than_the_head,
+  parameters: [keyIndex : Nat, headSeq : Nat],
+  result: Bool,
+  body: ((mayHoldChainKey keyIndex headSeq) && (keyIndex <? headSeq))
+}
+
+theorem{
+  name: a_device_never_holds_a_chain_key_older_than_the_head,
+  parameters: [keyIndex : Nat, headSeq : Nat],
+  statement: ((breaks_a_device_never_holds_a_chain_key_older_than_the_head keyIndex headSeq) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_device_never_holds_a_chain_key_older_than_the_head, mayHoldChainKey]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: leakOfStart, parameters: [], result: Nat, body: 0}
+
+definition{
+  name: stepStaysPrivate,
+  parameters: [leakKind : Nat, leakIndex : Nat, step : Nat],
+  result: Bool,
+  body: ((not (leakKind =? (leakOfStart))) && (step <? leakIndex))
+}
+
+definition{
+  name: breaks_a_leaked_start_secret_protects_no_step,
+  parameters: [leakIndex : Nat, step : Nat],
+  result: Bool,
+  body: (stepStaysPrivate (leakOfStart) leakIndex step)
+}
+
+theorem{
+  name: a_leaked_start_secret_protects_no_step,
+  parameters: [leakIndex : Nat, step : Nat],
+  statement: ((breaks_a_leaked_start_secret_protects_no_step leakIndex step) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_leaked_start_secret_protects_no_step, leakOfStart, stepStaysPrivate]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_leaked_later_key_protects_only_earlier_steps,
+  parameters: [leakIndex : Nat, step : Nat],
+  result: Bool,
+  body: ((stepStaysPrivate 1 leakIndex step) && (leakIndex <=? step))
+}
+
+theorem{
+  name: a_leaked_later_key_protects_only_earlier_steps,
+  parameters: [leakIndex : Nat, step : Nat],
+  statement: ((breaks_a_leaked_later_key_protects_only_earlier_steps leakIndex step) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_leaked_later_key_protects_only_earlier_steps, leakOfStart, stepStaysPrivate]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: stepBefore, parameters: [seqA : Nat, seqB : Nat, clockA : Nat, clockB : Nat], result: Bool, body: (seqA <? seqB)}
+
+definition{
+  name: breaks_order_comes_from_the_chain_never_the_clock,
+  parameters: [seqA : Nat, seqB : Nat, clockA : Nat, clockB : Nat],
+  result: Bool,
+  body: (((stepBefore seqA seqB clockA clockB) && (not (seqA <? seqB))) || ((seqA <? seqB) && (not (stepBefore seqA seqB clockA clockB))))
+}
+
+theorem{
+  name: order_comes_from_the_chain_never_the_clock,
+  parameters: [seqA : Nat, seqB : Nat, clockA : Nat, clockB : Nat],
+  statement: ((breaks_order_comes_from_the_chain_never_the_clock seqA seqB clockA clockB) = false),
+  proof: linear_arithmetic{definitions: [breaks_order_comes_from_the_chain_never_the_clock, stepBefore]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: daySeconds, parameters: [], result: Nat, body: 86400}
+
+definition{
+  name: dailyAllows,
+  parameters: [now : Nat, dayStart : Nat, spentToday : Nat, amount : Nat, limit : Nat],
+  result: Bool,
+  body: ((((dayStart + (daySeconds)) <=? now) && (amount <=? limit)) || ((now <? (dayStart + (daySeconds))) && ((spentToday + amount) <=? limit)))
+}
+
+definition{
+  name: breaks_no_step_passes_the_daily_limit,
+  parameters: [now : Nat, dayStart : Nat, spentToday : Nat, amount : Nat, limit : Nat],
+  result: Bool,
+  body: ((dailyAllows now dayStart spentToday amount limit) && ((now <? (dayStart + (daySeconds))) && (limit <? (spentToday + amount))))
+}
+
+theorem{
+  name: no_step_passes_the_daily_limit,
+  parameters: [now : Nat, dayStart : Nat, spentToday : Nat, amount : Nat, limit : Nat],
+  statement: ((breaks_no_step_passes_the_daily_limit now dayStart spentToday amount limit) = false),
+  proof: linear_arithmetic{definitions: [breaks_no_step_passes_the_daily_limit, dailyAllows, daySeconds]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: termsLive, parameters: [now : Nat, expires : Nat], result: Bool, body: (now <? expires)}
+
+definition{name: undoAccept, parameters: [], result: Nat, body: 1}
+
+definition{name: kindPayment, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: undoAnswer,
+  parameters: [targetSeq : Nat, headSeq : Nat, kind : Nat],
+  result: Nat,
+  body: (if ((targetSeq =? 0) || (headSeq <? targetSeq)) then 2 else (if (kind =? (kindPayment)) then 3 else (undoAccept)))
+}
+
+definition{
+  name: breaks_only_a_step_in_the_chain_is_undone_and_never_a_payment,
+  parameters: [targetSeq : Nat, headSeq : Nat, kind : Nat],
+  result: Bool,
+  body: (((undoAnswer targetSeq headSeq kind) =? (undoAccept)) && ((targetSeq =? 0) || ((headSeq <? targetSeq) || (kind =? (kindPayment)))))
+}
+
+theorem{
+  name: only_a_step_in_the_chain_is_undone_and_never_a_payment,
+  parameters: [targetSeq : Nat, headSeq : Nat, kind : Nat],
+  statement: ((breaks_only_a_step_in_the_chain_is_undone_and_never_a_payment targetSeq headSeq kind) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_a_step_in_the_chain_is_undone_and_never_a_payment, kindPayment, undoAccept, undoAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: voucherStepAnswer,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, known : Nat, cumulative : Nat, previous : Nat, deposit : Nat, unit : Nat],
+  result: Nat,
+  body: (if ((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (levelWrite)) =? (stepAccept)) then (if ((Accounts.Session::voucherAnswer known signed cumulative previous deposit unit) =? (Accounts.Session::voucherAccept)) then (stepAccept) else 9) else (stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (levelWrite)))
+}
+
+definition{
+  name: breaks_a_replayed_voucher_step_never_charges_twice,
+  parameters: [runtimeOk : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, known : Nat, cumulative : Nat, previous : Nat, deposit : Nat, unit : Nat],
+  result: Bool,
+  body: ((voucherStepAnswer runtimeOk 0 headSeq stepSeq signed keyGranted level known cumulative previous deposit unit) =? (stepAccept))
+}
+
+theorem{
+  name: a_replayed_voucher_step_never_charges_twice,
+  parameters: [runtimeOk : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, known : Nat, cumulative : Nat, previous : Nat, deposit : Nat, unit : Nat],
+  statement: ((breaks_a_replayed_voucher_step_never_charges_twice runtimeOk headSeq stepSeq signed keyGranted level known cumulative previous deposit unit) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_replayed_voucher_step_never_charges_twice, levelWrite, stepAccept, stepAnswer, stepFits, stepWhy, voucherStepAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: termsStepAnswer,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, now : Nat, expires : Nat],
+  result: Nat,
+  body: (if ((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (levelOwn)) =? (stepAccept)) then (if (termsLive now expires) then (stepAccept) else 10) else (stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (levelOwn)))
+}
+
+definition{
+  name: breaks_expired_terms_take_no_step,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, now : Nat, expires : Nat],
+  result: Bool,
+  body: (((termsStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level now expires) =? (stepAccept)) && (expires <=? now))
+}
+
+theorem{
+  name: expired_terms_take_no_step,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, now : Nat, expires : Nat],
+  statement: ((breaks_expired_terms_take_no_step runtimeOk extendsHead headSeq stepSeq signed keyGranted level now expires) = false),
+  proof: linear_arithmetic{definitions: [breaks_expired_terms_take_no_step, levelOwn, stepAccept, stepAnswer, stepFits, stepWhy, termsLive, termsStepAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: byteAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (Foundation.Text::at s i)}
+
+definition{name: wordAt, parameters: [s : Bytes, i : Nat], result: Nat, body: ((prim multiply ((prim multiply ((prim multiply ((prim multiply ((prim multiply ((prim multiply ((prim multiply (byteAt s i) 256 : Nat) + (byteAt s (i + 1))) 256 : Nat) + (byteAt s (i + 2))) 256 : Nat) + (byteAt s (i + 3))) 256 : Nat) + (byteAt s (i + 4))) 256 : Nat) + (byteAt s (i + 5))) 256 : Nat) + (byteAt s (i + 6))) 256 : Nat) + (byteAt s (i + 7)))}
+
+definition{name: kappa, parameters: [s : Bytes, i : Nat], result: Bytes, body: (Foundation.Text::cut s i 32)}
+
+definition{name: sameKappa, parameters: [a : Bytes, i : Nat, b : Bytes, j : Nat], result: Nat, body: (if (((Foundation.Text::len (kappa a i)) =? 32) && (Foundation.Text::same (kappa a i) (kappa b j))) then 1 else 0)}
+
+definition{
+  name: stepText,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? 1) then (text "step: accept") else (if (answer =? 2) then (text "step: another runtime") else (if (answer =? 3) then (text "step: does not extend the head") else (if (answer =? 4) then (text "step: not the next sequence") else (if (answer =? 5) then (text "step: unsigned") else (if (answer =? 6) then (text "step: no grant for this key") else (if (answer =? 7) then (text "step: grant revoked") else (if (answer =? 8) then (text "step: grant too low") else (if (answer =? 9) then (text "step: voucher refused") else (text "step: terms expired"))))))))))
+}
+
+definition{
+  name: headText,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? 0) then (text "head: replace") else (if (answer =? 1) then (text "head: unsigned") else (if (answer =? 2) then (text "head: fork at the same sequence") else (if (answer =? 3) then (text "head: older than the agreed head") else (text "head: names no accepted step")))))
+}
+
+definition{
+  name: grantText,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? 1) then (text "grant: changed") else (if (answer =? 2) then (text "grant: unsigned") else (if (answer =? 3) then (text "grant: only an owner changes grants") else (text "grant: no such level"))))
+}
+
+definition{
+  name: privateText,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? 1) then (text "private: keep") else (if (answer =? 2) then (text "private: addressed by its plaintext") else (if (answer =? 3) then (text "private: address is not its sealed bytes") else (text "private: not a fixed size"))))
+}
+
+definition{
+  name: bucketText,
+  parameters: [bucket : Nat],
+  result: Bytes,
+  body: (if (bucket =? 4096) then (text "bucket: 4 KiB") else (if (bucket =? 16384) then (text "bucket: 16 KiB") else (if (bucket =? 65536) then (text "bucket: 64 KiB") else (text "bucket: split first"))))
+}
+
+definition{
+  name: undoText,
+  parameters: [answer : Nat],
+  result: Bytes,
+  body: (if (answer =? 1) then (text "undo: accept") else (if (answer =? 2) then (text "undo: not in this chain") else (text "undo: a payment is refunded, not undone")))
+}
+
+definition{
+  name: stepBytes,
+  parameters: [runtime : Bytes, head : Bytes, seq : Bytes, input : Bytes],
+  result: Bytes,
+  body: (Foundation.Text::cat (text "hologram.session/1 step") (Foundation.Text::cat runtime (Foundation.Text::cat head (Foundation.Text::cat seq input))))
+}
+
+definition{
+  name: stepFor,
+  parameters: [r : Bytes],
+  result: Nat,
+  body: (stepAnswer (sameKappa r 2 r 34) (sameKappa r 66 r 98) (wordAt r 197) (wordAt r 205) (byteAt r 196) (sameKappa r 130 r 162) (byteAt r 194) (byteAt r 195))
+}
+
+definition{
+  name: sizeOf,
+  parameters: [sub : Nat],
+  result: Nat,
+  body: (if (sub =? 115) then 213 else (if (sub =? 118) then 246 else (if (sub =? 116) then 229 else (if (sub =? 104) then 21 else (if (sub =? 103) then 5 else (if (sub =? 112) then 106 else (if (sub =? 117) then 19 else (if (sub =? 98) then 10 else (if (sub =? 100) then 42 else (if (sub =? 111) then 34 else (if (sub =? 107) then 106 else 0)))))))))))
+}
+
+definition{
+  name: answerOf,
+  parameters: [r : Bytes, sub : Nat],
+  result: Bytes,
+  body: (if (sub =? 115) then (stepText (stepFor r)) else (if (sub =? 118) then (stepText (voucherStepAnswer (sameKappa r 2 r 34) (sameKappa r 66 r 98) (wordAt r 197) (wordAt r 205) (byteAt r 196) (sameKappa r 130 r 162) (byteAt r 194) (byteAt r 213) (wordAt r 214) (wordAt r 222) (wordAt r 230) (wordAt r 238))) else (if (sub =? 116) then (stepText (termsStepAnswer (sameKappa r 2 r 34) (sameKappa r 66 r 98) (wordAt r 197) (wordAt r 205) (byteAt r 196) (sameKappa r 130 r 162) (byteAt r 194) (wordAt r 213) (wordAt r 221))) else (if (sub =? 104) then (headText (headAnswer (byteAt r 2) (byteAt r 3) (byteAt r 4) (wordAt r 5) (wordAt r 13))) else (if (sub =? 103) then (grantText (grantAnswer (byteAt r 2) (byteAt r 3) (byteAt r 4))) else (if (sub =? 112) then (privateText (privateAnswer (wordAt r 98) (sameKappa r 2 r 34) (sameKappa r 2 r 66))) else (if (sub =? 117) then (undoText (undoAnswer (wordAt r 2) (wordAt r 10) (byteAt r 18))) else (if (sub =? 98) then (bucketText (bucketFor (wordAt r 2))) else (if (sub =? 107) then (stepBytes (kappa r 2) (kappa r 34) (Foundation.Text::cut r 66 8) (kappa r 74)) else (if (sub =? 100) then (if (dailyAllows (wordAt r 2) (wordAt r 10) (wordAt r 18) (wordAt r 26) (wordAt r 34)) then (text "daily: pay") else (text "daily: past the daily limit")) else (if (stepBefore (wordAt r 2) (wordAt r 10) (wordAt r 18) (wordAt r 26)) then (text "order: first before second") else (if (stepBefore (wordAt r 10) (wordAt r 2) (wordAt r 26) (wordAt r 18)) then (text "order: second before first") else (text "order: same step")))))))))))))
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (((Foundation.Text::len request) =? (sizeOf (byteAt request 1))) && (0 <? (sizeOf (byteAt request 1)))) then (answerOf request (byteAt request 1)) else (text "session: malformed"))
+}
+
+definition{
+  name: vectors,
+  parameters: [],
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
+  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000008, response := 0x737465703a20616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212120202020202020202020202020202020202020202020202020202020202020203131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000007, response := 0x737465703a20646f6573206e6f7420657874656e64207468652068656164}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212120202020202020202020202020202020202020202020202020202020202020203131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000008, response := 0x737465703a20646f6573206e6f7420657874656e64207468652068656164}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000008, response := 0x737465703a20616e6f746865722072756e74696d65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000009, response := 0x737465703a206e6f7420746865206e6578742073657175656e6365}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020000000000000000070000000000000008, response := 0x737465703a20756e7369676e6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131323232323232323232323232323232323232323232323232323232323232323202020100000000000000070000000000000008, response := 0x737465703a206e6f206772616e7420666f722074686973206b6579}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313100020100000000000000070000000000000008, response := 0x737465703a206772616e74207265766f6b6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7311111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313101020100000000000000070000000000000008, response := 0x737465703a206772616e7420746f6f206c6f77}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e67010300, response := 0x6772616e743a206368616e676564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e67010200, response := 0x6772616e743a206f6e6c7920616e206f776e6572206368616e676573206772616e7473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e67000300, response := 0x6772616e743a20756e7369676e6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e67010304, response := 0x6772616e743a206e6f2073756368206c6576656c}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6801010100000000000000040000000000000005, response := 0x686561643a207265706c616365}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6801010000000000000000000000000000000001, response := 0x686561643a207265706c616365}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6801010100000000000000050000000000000005, response := 0x686561643a20666f726b206174207468652073616d652073657175656e6365}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6801010100000000000000050000000000000004, response := 0x686561643a206f6c646572207468616e20746865206167726565642068656164}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6800010100000000000000040000000000000005, response := 0x686561643a20756e7369676e6564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6801000100000000000000040000000000000005, response := 0x686561643a206e616d6573206e6f2061636365707465642073746570}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e704141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414142424242424242424242424242424242424242424242424242424242424242420000000000004000, response := 0x707269766174653a206b656570}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e704141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414142424242424242424242424242424242424242424242424242424242424242420000000000001000, response := 0x707269766174653a206b656570}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e704242424242424242424242424242424242424242424242424242424242424242414141414141414141414141414141414141414141414141414141414141414142424242424242424242424242424242424242424242424242424242424242420000000000004000, response := 0x707269766174653a206164647265737365642062792069747320706c61696e74657874}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e704343434343434343434343434343434343434343434343434343434343434343414141414141414141414141414141414141414141414141414141414141414142424242424242424242424242424242424242424242424242424242424242420000000000004000, response := 0x707269766174653a2061646472657373206973206e6f7420697473207365616c6564206279746573}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e704141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414142424242424242424242424242424242424242424242424242424242424242420000000000011170, response := 0x707269766174653a206e6f7420612066697865642073697a65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e704141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414142424242424242424242424242424242424242424242424242424242424242420000000000001388, response := 0x707269766174653a206e6f7420612066697865642073697a65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e620000000000000064, response := 0x6275636b65743a2034204b6942}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e620000000000000fe4, response := 0x6275636b65743a2034204b6942}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e620000000000000fe5, response := 0x6275636b65743a203136204b6942}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e62000000000000ffe4, response := 0x6275636b65743a203634204b6942}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e62000000000000ffe5, response := 0x6275636b65743a2073706c6974206669727374}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e750000000000000003000000000000000700, response := 0x756e646f3a20616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e750000000000000008000000000000000700, response := 0x756e646f3a206e6f7420696e207468697320636861696e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e750000000000000003000000000000000701, response := 0x756e646f3a2061207061796d656e7420697320726566756e6465642c206e6f7420756e646f6e65}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6400000000000003e80000000000000000000000000000005a00000000000000140000000000000064, response := 0x6461696c793a207061737420746865206461696c79206c696d6974}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e640000000000015f900000000000000000000000000000005a00000000000000140000000000000064, response := 0x6461696c793a20706179}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6f0000000000000003000000000000000500000000000003840000000000000064, response := 0x6f726465723a206669727374206265666f7265207365636f6e64}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6f0000000000000005000000000000000300000000000000640000000000000384, response := 0x6f726465723a207365636f6e64206265666f7265206669727374}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6f0000000000000004000000000000000400000000000000010000000000000002, response := 0x6f726465723a2073616d652073746570}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e6b1111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212100000000000000084343434343434343434343434343434343434343434343434343434343434343, response := 0x686f6c6f6772616d2e73657373696f6e2f3120737465701111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212100000000000000084343434343434343434343434343434343434343434343434343434343434343}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7611111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000008010000000000000019000000000000000000000000000000190000000000000019, response := 0x737465703a20616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7611111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212120202020202020202020202020202020202020202020202020202020202020203131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102020100000000000000070000000000000008010000000000000019000000000000000000000000000000190000000000000019, response := 0x737465703a20646f6573206e6f7420657874656e64207468652068656164}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e761111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310202010000000000000007000000000000000801000000000000001a000000000000000000000000000000190000000000000019, response := 0x737465703a20766f75636865722072656675736564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313103000100000000000000070000000000000008000000000000006400000000000000c8, response := 0x737465703a20616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e741111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131310300010000000000000007000000000000000800000000000000c800000000000000c8, response := 0x737465703a207465726d732065787069726564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121213131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313131313102000100000000000000070000000000000008000000000000006400000000000000c8, response := 0x737465703a206772616e7420746f6f206c6f77}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x6e7300, response := 0x73657373696f6e3a206d616c666f726d6564}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))))))))))))))))))))))))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
