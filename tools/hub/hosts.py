@@ -14,11 +14,15 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
     project already keeps (record, parts). One edited byte and the file is hand-written again. A changed hash under an
     unchanged revision is refused, so a record cannot be rewritten around an edit. Imported files and branches are
     reported apart; outside code new since the base is refused.
-  - allowance: a one-time [[allowance]] the owner named, listing files by path and BLAKE3 as they are in a source
-    repository at one pinned commit. It applies only in the change that adds it, and only to files new in that change
-    whose bytes match: those are left out of the head's counts. A listed file that differs counts as hand-written; a
-    listed file missing, or already in the base, fails. Once merged it is spent: its row may never change or go, so its
-    name cannot be used again, and the baseline it set may only fall. Only code from outside Hologram's own organisations
+  - allowance: a one-time [[allowance]] the owner named, listing files by path and BLAKE3. It names a [[source]]
+    already in the base (a name and a git URL) and a pinned rev: when it lands, every listed file is fetched from that
+    source at that rev (its path there is its path here less `prefix`) and must have the BLAKE3 the row claims, so a
+    row cannot vouch for itself. `approved` records the owner's words; the gate cannot check a quotation, and the
+    owner's review and merge of the change that adds the row is the approval. It lands alone first, in a change that
+    adds none of its files, so the row is reviewed on its own and is in the base before it applies. Then, in the change that brings its files, every
+    listed file not yet in the base must arrive (else MISSING), and each whose bytes match is left out of the head's
+    counts; one that differs counts as hand-written. Its row may never change or go, so its name cannot be used again,
+    and a file already in the base is counted like any other: the baseline it set may only fall. Only code from outside Hologram's own organisations
     (afflom, UOR-Foundation, Hologram-Technologies) is ever cited: our own carried code counts until it is generated. A generated row may name a file outside the scope too;
   - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
     regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
@@ -148,6 +152,15 @@ def kappas_at(ref, paths):
     out = json.loads(subprocess.run(["node", "-e", js, lib.as_uri()], input=payload, capture_output=True, text=True, check=True).stdout)
     return {p: out.get(p) for p in paths}
 
+def sources_at(ref):
+    return {s["name"]: s.get("url") for s in ledger_at(ref).get("source", [])}
+
+def source_kappas(url, rev, paths):
+    """BLAKE3 of each path as it is in url at rev, fetched now; None for the whole when it cannot be fetched."""
+    r = subprocess.run(["git", "fetch", "-q", "--depth", "1", "--no-tags", url, rev], cwd=ROOT, capture_output=True)
+    if r.returncode != 0: return None
+    return kappas_at(rev, paths)
+
 def allowances_at(ref):
     return {a["name"]: a for a in ledger_at(ref).get("allowance", [])}
 
@@ -227,17 +240,31 @@ def main():
             else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
             allowed, was_a, is_a = set(), allowances_at(ref), allowances_at(None)
             for name, a in was_a.items():
-                if is_a.get(name) != a: print(f"ALLOWANCE {name}: a spent allowance stays exactly as it was merged, so it is never used again"); bad += 1
+                if is_a.get(name) != a: print(f"ALLOWANCE {name}: a landed allowance stays exactly as it was merged, so it is never used again"); bad += 1
             for name in sorted(set(is_a) - set(was_a)):
                 a = is_a[name]; listed = {r["file"]: r.get("kappa") for r in a.get("file", [])}
                 if not (a.get("source") and a.get("rev") and a.get("approved") and listed):
                     print(f"ALLOWANCE {name}: names its source, pinned rev, the owner's words (approved) and its files"); bad += 1
-                print(f"ALLOWANCE {name}: new here, once, {len(listed)} files from {a.get('source')}@{a.get('rev')}; {a.get('approved')}")
-                now_k, then_k = kappas_at(None, list(listed)), kappas_at(ref, list(listed))
+                print(f"ALLOWANCE {name}: new here, {len(listed)} files from {a.get('source')}@{a.get('rev')}; {a.get('approved')}; it applies once it is in the base")
+                for f in sorted(f for f in listed if raw_at(None, f) is not None):
+                    print(f"ALLOWANCE {f}: lands with its own allowance; the allowance lands alone first, so no change allows itself"); bad += 1
+                url, prefix = sources_at(ref).get(a.get("source")), a.get("prefix", "")
+                if not url: print(f"SOURCE   {name}: {a.get('source')} is not a [[source]] in {ref}; a source is named before an allowance uses it"); bad += 1; continue
+                if any(not f.startswith(prefix) for f in listed): print(f"SOURCE   {name}: every file sits under its prefix {prefix!r}"); bad += 1; continue
+                there = source_kappas(url, str(a.get("rev")), [f[len(prefix):] for f in listed])
+                if there is None: print(f"SOURCE   {name}: {a.get('rev')} could not be fetched from {url}; an allowance is proved against its source or refused"); bad += 1; continue
                 for f, k in sorted(listed.items()):
-                    if then_k[f] is not None: print(f"ALLOWED  {f}: already in {ref}; an allowance covers only files new in its change"); bad += 1
-                    elif now_k[f] is None: print(f"MISSING  {f}: listed in allowance {name}, not here"); bad += 1
-                    elif now_k[f] != k: print(f"EDITED   {f}: not the bytes at {a.get('rev')}, so it counts as hand-written")
+                    if there[f[len(prefix):]] != k: print(f"SOURCE   {f}: {url}@{a.get('rev')} has {there[f[len(prefix):]]}, the row claims {k}"); bad += 1
+            for name in sorted(set(is_a) & set(was_a)):
+                listed = {r["file"]: r.get("kappa") for r in is_a[name].get("file", [])}
+                due = [f for f in listed if raw_at(ref, f) is None]
+                arriving = [f for f in due if raw_at(None, f) is not None]
+                if not arriving: continue
+                print(f"ALLOWANCE {name}: {len(arriving)} of its files arrive here")
+                now_k = kappas_at(None, arriving)
+                for f in sorted(due):
+                    if f not in arriving: print(f"MISSING  {f}: listed in allowance {name}; its files arrive together"); bad += 1
+                    elif now_k[f] != listed[f]: print(f"EDITED   {f}: not the bytes allowance {name} names, so it counts as hand-written")
                     else: allowed.add(f)
             edited, held = [], held_at(None, imported_at(None)[0])
             for f in sorted(held - held_at(ref, imported_at(ref)[0])):

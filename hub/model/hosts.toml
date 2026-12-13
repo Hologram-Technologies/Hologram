@@ -533,8 +533,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 95
-lines = 264
+branches = 102
+lines = 291
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
@@ -573,3 +573,12 @@ source = "cure53/DOMPurify"
 rev = "3.5.1"
 sha256 = "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
 
+
+# Sources an allowance may name: an allowance is proved against its source's bytes at its pinned rev when it lands.
+[[source]]
+name = "hub"
+url = "https://github.com/Hologram-Technologies/hub"
+
+[[source]]
+name = "Hologram"
+url = "https://github.com/Hologram-Technologies/Hologram"
