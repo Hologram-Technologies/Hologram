@@ -6,11 +6,16 @@ in LexLean. This counts those places in every host file in scope and holds them 
   - each row's `branches` and `lines` are exactly what this counts now (the ledger is true);
   - each hand-written row names in `needs` the LexLean capabilities that would let it be generated, from [[capability]];
   - with --base REF, no total rises above the ledger at REF (the share only falls); the gate's own file is outside the total.
+The target is 0 (owner: "all code must be a real time generation or projection from canonical model"), and every
+report says how far there is to go. Two counts reach past the hub's scope, over all of Hologram's tracked source:
+  - outside: host files and branches not yet in the ledger, so the whole repository is measured, not a part of it;
+  - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
+    regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
 are not counted. Hand-written Rust is counted like any host file. Exits 1 on any failure.
-Usage: python tools/hub/hosts.py [--base REF] [--write]"""
+Usage: python tools/hub/hosts.py [--base REF] [--write] [--repo]"""
 import os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -18,10 +23,33 @@ LEDGER = ROOT / "hub" / "model" / "hosts.toml"
 SCOPE = ("dashboard/", "hub/", "payments/", "tools/hub/")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
+TARGET = 0
+# Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
+IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
+SHIPPED = HOST + (".json", ".toml")
+STORED = re.compile(r"(?:blake3|sha256):[0-9a-f]{64}")
 
 def in_scope():
     out = subprocess.run(["git", "ls-files", *SCOPE], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     return sorted(p for p in out.split() if p.endswith(HOST) and "/node_modules/" not in p and "/.prism/" not in p)
+
+def files_at(ref):
+    """Tracked paths and a reader of their text, at a commit or (ref None) in the working tree."""
+    if ref is None:
+        names = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        return names, lambda p: (ROOT / p).read_text(encoding="utf-8", errors="replace")
+    names = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    return names, lambda p: subprocess.run(["git", "show", f"{ref}:{p}"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8", "replace")
+
+def repo_counts(ref=None):
+    """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
+    and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
+    names, read = files_at(ref)
+    mine = lambda p: not any(s in "/" + p for s in IMPORTED) and not is_test(p)
+    outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE)]
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock")]
+    return {"outside_files": len(outside), "outside_branches": sum(count_text(read(p), p) for p in outside),
+            "stored_kappa": sum(len(STORED.findall(read(p))) for p in shipped)}
 
 def is_test(path):
     return path.endswith((".test.mjs", ".test.js")) or "/test/" in path
@@ -55,9 +83,12 @@ JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", 
 RS = [r"\bif\b", r"\bwhile\b", r"=>", r"&&", r"\|\|", r"\?(?=[;.)\s])", r"\.filter\(", r"\.find\(", r"\.unwrap_or"]
 PY = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\bexcept\b", r"\band\b", r"\bor\b"]
 
-def branches(path):
-    code = code_of((ROOT / path).read_text(encoding="utf-8"), path)
+def count_text(text, path):
+    code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
+
+def branches(path):
+    return count_text((ROOT / path).read_text(encoding="utf-8"), path)
 
 def ledger(text):
     return {r["file"]: r for r in tomllib.loads(text).get("host", [])}
@@ -76,6 +107,8 @@ def main():
         if not r.get("from"): print(f"SOURCE   {f}: a generated file names the LexLean module it is projected from"); bad += 1
     if "--write" in sys.argv:
         print("\n".join(f"{counted[f]:5d} {f}" for f in files)); return 0
+    if "--repo" in sys.argv:
+        print("\n".join(f"{v:7d} {k}" for k, v in repo_counts().items())); return 0
     for f in files:
         if f not in rows: print(f"MISSING  {f}: no row in hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
@@ -102,7 +135,11 @@ def main():
             was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF)
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
-            else: print(f"total    {now} host branches ({was} at {ref})")
+            else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
+            now_repo, then = repo_counts(), repo_counts(ref)
+            for k, v in now_repo.items():
+                if v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
+                else: print(f"repo     {k} {v} ({then[k]} at {ref}; target {TARGET})")
     total = sum(counted.values())
     print(f"{'FAILED' if bad else 'ok'}     {len(files)} host files, {total} branches")
     return 1 if bad else 0
