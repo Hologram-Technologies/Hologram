@@ -40,8 +40,12 @@ addEventListener("message", hold);
 // worker.mjs and its imports as they are; a published site loads nothing more to run it. A checker that cannot be
 // loaded (offline, say) judges nothing, and the bundle is run as it was before there was one.
 const checkout = location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+// A worker has no service worker controller of its own to ask, so the page that starts it names it "controlled" when
+// the service worker serves that page (shell.mjs): then it runs the kept release and loads no checker, which offline
+// the worker would not have, and whose failed load WebKit reports as the page's own error.
+const controlled = self.name === "controlled";
 try {
-  if (!checkout || (await import("./bundle-fresh.mjs").then((m) => m.freshOrModules("./worker.bundle.mjs", import.meta.url)).catch(() => true))) await import("./worker.bundle.mjs");
+  if (!checkout || controlled || (await import("./bundle-fresh.mjs").then((m) => m.freshOrModules("./worker.bundle.mjs", import.meta.url)).catch(() => true))) await import("./worker.bundle.mjs");
   else await import("./worker.mjs");
 } finally {
   removeEventListener("message", hold);
