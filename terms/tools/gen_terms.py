@@ -640,7 +640,7 @@ for req, resp in vectors[len(CHECKS):]:
         hub_vectors.append((text_req(req), (HUB_MALFORMED if resp == REFUSAL else resp).encode()))
 hub_vectors += [(hub_check(hub_fit(GOOD))[:-1], HUB_MALFORMED.encode()), (hub_check(hub_fit(GOOD)) + b"\x00", HUB_MALFORMED.encode()),
                 (b"t", HUB_MALFORMED.encode()), (b"t\x06", HUB_MALFORMED.encode()), (b"t\x00" + hub_check(hub_fit(GOOD))[2:], HUB_MALFORMED.encode()),
-                (b"t\x02x", HUB_MALFORMED.encode()), (b"u\x05", HUB_MALFORMED.encode())]
+                (b"t\x02x", HUB_MALFORMED.encode()), (b"t\x09", HUB_MALFORMED.encode())]
 hv = "(nil Foundation.View.Text.V1.Model::AcceptanceVector)"
 for req, resp in reversed(hub_vectors):
     hv = f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := {hx(req)}, response := {hx(resp)}}}) {hv})"
