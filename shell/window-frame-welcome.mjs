@@ -139,7 +139,9 @@ function backdrop() {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!still) video.play().catch(() => {});
   const photo = () => { try { return Boolean(localStorage.getItem("holo.wallpaper")); } catch { return false; } };
-  const on = () => (html.dataset.theme ?? "immersive") === "immersive" && !photo();
+  // The welcome is the front door, the same for everyone: it always opens on the moving picture. Inside, a look or a
+  // photo the person chose on this device is theirs, and the picture shows only in Immersive with no photo chosen.
+  const on = () => html.classList.contains("wl-on") || ((html.dataset.theme ?? "immersive") === "immersive" && !photo());
   const cover = (source, w, h) => {
     const sw = source.videoWidth || source.naturalWidth, sh = source.videoHeight || source.naturalHeight;
     if (!sw || !sh) return;
