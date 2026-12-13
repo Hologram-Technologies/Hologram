@@ -3,7 +3,7 @@
 // The page carries the person's signed terms; it cannot forge them, swap in another Prism ID once one is seen, or bring
 // back an older version. The most it can do is withhold the newest, which is why terms should later live where this
 // frame reads them itself.
-export const TERMS_KAPPA = 'blake3:e744423eb564fd9d0af95b7084c440f3d3bd52615f9d90ae384bd1f7f2b0d0a3';
+export const TERMS_KAPPA = 'blake3:678172a7daf7af638cf548714dd6f0f8f49f4206f12742004d587c203a644b7e';
 const TERMS_AUDIENCE = 'holohub.io', TERMS_WINDOW = 366 * 86400 * 1000;
 const CHOICES = ['train', 'keep', 'log', 'share', 'track', 'copy', 'published', 'unstated'];
 const DEFAULTS = { train: 0, keep: 0, log: 0, share: 0, track: 0, copy: 1, published: 1, unstated: 1 };
