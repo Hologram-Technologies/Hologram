@@ -1,18 +1,15 @@
-# The decisions holohub Storage makes about its sources, as a LexLean model (shell/kappa-rules/src/Rules.lex.tex):
-#   asked    whether a source is asked at all, from a person's only and ignore lists (shell/kappa-sources.mjs arrange)
-#   rankOf   where it stands in the asking order: a person's own order first, then the fixed order of kinds
-#   holds    whether a store holds an object after a placement (shell/kappa-providers.mjs place)
-#   mayShow  whether a page may show a provider's price (shell/kappa-provider-facts.mjs)
-# This job proves the model's theorems with a pinned LexLean. The JavaScript beside it is written by hand to the same
-# rules; nothing here proves the two equal.
+# The decisions Hologram's storage makes, as a LexLean app (shell/kappa-rules): the model in src/, built by prism-code
+# into kappa-storage.holo, which shell/kappa-decide.mjs loads and asks. The JavaScript beside it fetches, hash-checks
+# and stores; where it must choose, it asks the app. This job proves every theorem with Lean's kernel, replays the
+# app's acceptance vectors, and requires the committed kappa-storage.holo to be exactly the build of the model.
 name: kappa storage rules
 
 on:
   pull_request:
-    paths: [shell/kappa-rules/**, .github/workflows/kappa-storage-rules.yml]
+    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, .github/workflows/kappa-storage-rules.yml]
   push:
     branches: [main]
-    paths: [shell/kappa-rules/**, .github/workflows/kappa-storage-rules.yml]
+    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, .github/workflows/kappa-storage-rules.yml]
 
 permissions:
   contents: read
@@ -27,22 +24,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Lean (elan) and LexLean 0.4.6, checked against its checksums
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
-          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.6
-          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
-          curl -fsSLO "$base/lexlean-0.4.6-binaries.tar.gz" && curl -fsSLO "$base/checksums.txt"
-          grep ' lexlean-0.4.6-binaries.tar.gz$' checksums.txt | sha256sum -c -
-          tar xzf lexlean-0.4.6-binaries.tar.gz
-          bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
-          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
-          "$bin" --version
-      - name: Verify the rules
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prove, build and replay (prism-code 0.11.14, the single gate)
         working-directory: shell/kappa-rules
         run: |
-          lexlean lock --check
-          lexlean verify --diagnostic-format json | tee "$RUNNER_TEMP/verify.json"
+          npx --yes prism-code@0.11.14 build --json | tee "$RUNNER_TEMP/build.json"
+          npx --yes prism-code@0.11.14 verify --json | tee "$RUNNER_TEMP/verify.json"
+      - name: The committed app is the build of the model
+        working-directory: shell/kappa-rules
+        run: cmp .prism/build/kappa-storage.holo kappa-storage.holo

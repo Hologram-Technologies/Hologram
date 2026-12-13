@@ -194,7 +194,7 @@ export async function place(blocks, targets, { parallel = 8, verify = true, term
   }
   const todo = [...blocks];
   return Promise.all(targets.map(async (t) => {
-    const row = { name: t.name, kind: t.kind ?? "other", placed: 0, failed: [] };
+    const row = { name: t.name, kind: t.kind ?? "other", placed: 0, failed: [], total: todo.length, writes: typeof t.put === "function" };
     if (typeof t.put !== "function") { row.failed = todo.map(([cid]) => ({ cid, why: "this source takes no writes" })); return row; }
     if (terms) {
       let said; try { said = await terms(t); } catch (e) { said = { go: false, reason: String(e?.message ?? e) }; }

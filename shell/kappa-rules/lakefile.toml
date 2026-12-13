@@ -1,6 +1,6 @@
-name = "kappa_storage_rules_host"
+name = "KappaStorage"
 version = "0.1.0"
-defaultTargets = ["KappaStorageHost"]
+defaultTargets = ["KappaStorage"]
 
 [[lean_lib]]
-name = "KappaStorageHost"
+name = "KappaStorage"

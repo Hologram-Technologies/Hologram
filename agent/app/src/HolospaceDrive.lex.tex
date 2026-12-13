@@ -1,0 +1,299 @@
+\begin{lexlean}{HolospaceDrive}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: driveTargetView, parameters: [], result: Nat, body: 0}
+
+definition{name: driveTargetPreview, parameters: [], result: Nat, body: 1}
+
+definition{name: driveTargetOther, parameters: [], result: Nat, body: 2}
+
+definition{name: driveActionRead, parameters: [], result: Nat, body: 0}
+
+definition{name: driveActionAct, parameters: [], result: Nat, body: 1}
+
+definition{name: driveActionNavigate, parameters: [], result: Nat, body: 2}
+
+definition{name: driveDestinationOwn, parameters: [], result: Nat, body: 0}
+
+definition{name: driveDestinationGranted, parameters: [], result: Nat, body: 1}
+
+definition{name: driveDestinationOther, parameters: [], result: Nat, body: 2}
+
+definition{name: driveModeManual, parameters: [], result: Nat, body: 0}
+
+definition{name: driveModeAllowlist, parameters: [], result: Nat, body: 1}
+
+definition{name: driveModeAuto, parameters: [], result: Nat, body: 2}
+
+definition{name: driveModeOwn, parameters: [], result: Nat, body: 3}
+
+definition{name: driveListedYes, parameters: [], result: Nat, body: 0}
+
+definition{name: driveListedNo, parameters: [], result: Nat, body: 1}
+
+definition{name: driveSessionClean, parameters: [], result: Nat, body: 0}
+
+definition{name: driveSessionTainted, parameters: [], result: Nat, body: 1}
+
+definition{name: driveSecretNo, parameters: [], result: Nat, body: 0}
+
+definition{name: driveSecretYes, parameters: [], result: Nat, body: 1}
+
+definition{name: driveAnswerDo, parameters: [], result: Nat, body: 0}
+
+definition{name: driveAnswerAsk, parameters: [], result: Nat, body: 1}
+
+definition{name: driveAnswerRefuse, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: DriveRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: target, type: Nat},
+    {name: action, type: Nat},
+    {name: destination, type: Nat},
+    {name: mode, type: Nat},
+    {name: listed, type: Nat},
+    {name: session, type: Nat},
+    {name: secret, type: Nat}
+  ]
+}
+
+definition{
+  name: driveByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveParseTarget,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x76696577 : Bool) then (ctor Option.some [Nat] (driveTargetView)) else (if (prim equal value 0x70726576696577 : Bool) then (ctor Option.some [Nat] (driveTargetPreview)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (driveTargetOther)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: driveParseAction,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72656164 : Bool) then (ctor Option.some [Nat] (driveActionRead)) else (if (prim equal value 0x616374 : Bool) then (ctor Option.some [Nat] (driveActionAct)) else (if (prim equal value 0x6e61766967617465 : Bool) then (ctor Option.some [Nat] (driveActionNavigate)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: driveParseDestination,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (driveDestinationOwn)) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] (driveDestinationGranted)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (driveDestinationOther)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: driveParseMode,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6d616e75616c : Bool) then (ctor Option.some [Nat] (driveModeManual)) else (if (prim equal value 0x616c6c6f776c697374 : Bool) then (ctor Option.some [Nat] (driveModeAllowlist)) else (if (prim equal value 0x6175746f : Bool) then (ctor Option.some [Nat] (driveModeAuto)) else (if (prim equal value 0x6f776e : Bool) then (ctor Option.some [Nat] (driveModeOwn)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: driveParseListed,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (driveListedYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (driveListedNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: driveParseSession,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x636c65616e : Bool) then (ctor Option.some [Nat] (driveSessionClean)) else (if (prim equal value 0x7461696e746564 : Bool) then (ctor Option.some [Nat] (driveSessionTainted)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: driveParseSecret,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (driveSecretNo)) else (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (driveSecretYes)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: driveSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: driveFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (driveByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (driveFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: driveDecodeField7,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat, v6 : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseSecret (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v7 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [DriveRequest] (record DriveRequest {target := v1, action := v2, destination := v3, mode := v4, listed := v5, session := v6, secret := v7})) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveDecodeField6,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat, v5 : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseSession (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v6 => (if (e <? (Foundation.Bytes::byteLength s)) then (driveDecodeField7 s (e + 1) v1 v2 v3 v4 v5 v6) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseListed (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v5 => (if (e <? (Foundation.Bytes::byteLength s)) then (driveDecodeField6 s (e + 1) v1 v2 v3 v4 v5) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseMode (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (driveDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseDestination (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (driveDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseAction (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (driveDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option DriveRequest),
+  body: (let e : Nat := (driveFieldEnd s start (Foundation.Bytes::byteLength s)); (match (driveParseTarget (driveSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [DriveRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (driveDecodeField2 s (e + 1) v1) else (ctor Option.none [DriveRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveRule1,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: ((project request target) =? (driveTargetOther))
+}
+
+definition{
+  name: driveRule2,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: ((project request secret) =? (driveSecretYes))
+}
+
+definition{
+  name: driveRule3,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: ((((project request mode) =? (driveModeOwn)) && ((project request action) =? (driveActionNavigate))) && ((project request session) =? (driveSessionTainted)))
+}
+
+definition{
+  name: driveRule4,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: ((project request mode) =? (driveModeOwn))
+}
+
+definition{
+  name: driveRule5,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: (((project request action) =? (driveActionNavigate)) && ((project request destination) =? (driveDestinationOther)))
+}
+
+definition{
+  name: driveRule6,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: ((((project request action) =? (driveActionNavigate)) && ((project request destination) =? (driveDestinationGranted))) && ((project request session) =? (driveSessionTainted)))
+}
+
+definition{
+  name: driveRule7,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: ((project request mode) =? (driveModeManual))
+}
+
+definition{
+  name: driveRule8,
+  parameters: [request : DriveRequest],
+  result: Bool,
+  body: (((project request mode) =? (driveModeAllowlist)) && ((project request listed) =? (driveListedNo)))
+}
+
+definition{
+  name: driveJudge,
+  parameters: [request : DriveRequest],
+  result: Nat,
+  body: (if (driveRule1 request) then (driveAnswerRefuse) else (if (driveRule2 request) then (driveAnswerRefuse) else (if (driveRule3 request) then (driveAnswerAsk) else (if (driveRule4 request) then (driveAnswerDo) else (if (driveRule5 request) then (driveAnswerRefuse) else (if (driveRule6 request) then (driveAnswerAsk) else (if (driveRule7 request) then (driveAnswerAsk) else (if (driveRule8 request) then (driveAnswerAsk) else (driveAnswerDo)))))))))
+}
+
+definition{
+  name: driveEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (driveAnswerDo)) then 0x646f else (if (code =? (driveAnswerAsk)) then 0x61736b else (if (code =? (driveAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))
+}
+
+definition{
+  name: driveDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (driveDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (driveEncodeAnswer (driveJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

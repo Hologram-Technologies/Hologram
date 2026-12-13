@@ -23,8 +23,9 @@ addEventListener("online", showOffline);
 addEventListener("offline", showOffline);
 showOffline();
 
-// worker-start.mjs asks for the kernel at once, then loads the worker's bundle (worker.bundle.mjs).
-const worker = new Worker(scriptURL("./worker-start.mjs"), { type: "module" });
+// worker-start.mjs asks for the kernel at once, then loads the worker's bundle (worker.bundle.mjs). Its name says whether
+// the service worker serves this page, which a worker cannot ask for itself (worker-start.mjs: no bundle check then).
+const worker = new Worker(scriptURL("./worker-start.mjs"), { type: "module", name: navigator.serviceWorker?.controller ? "controlled" : "" });
 let next = 0;
 const waiting = new Map();
 worker.onmessage = ({ data }) => {

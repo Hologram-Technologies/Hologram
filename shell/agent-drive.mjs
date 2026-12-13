@@ -5,7 +5,7 @@
 // tool to go to an address: a View has no address bar.
 //
 // The decision is not made here. `decide({ target, action, destination, mode, listed, session, secret })` gives do,
-// ask or refuse: the `drive` word's answer (HK-80, provisional; its rule table is written and waits to be placed in
+// ask or refuse: the `drive` word's answer (HK-80), which the agent kernel decides; `driveTable` below only asks it,
 // the agent kernel, and `driveTable` below is that table until it is). This file is the body:
 //   view_read    the page's title, its text and its controls, each with a number
 //   view_press   presses a control by its number from the last read
@@ -21,20 +21,10 @@ export const DRIVE_TOOLS = Object.freeze({
   view_type: { action: "act", description: "Put text into a field of the app's View by its number from the last view_read. Never a password or a key.", schema: { type: "object", properties: { n: { type: "integer", minimum: 0 }, text: { type: "string", maxLength: 4000 } }, required: ["n", "text"], additionalProperties: false } },
 });
 
-/** The drive word's rule table as written (HK-80, provisional): eight rules in order, otherwise do. Mode own is a
- * caller the person lets act without asking (Own): it goes to any site with no card, except that after untrusted
- * content a navigation still asks (the owner's choice: a page read must not steer the next open); a secret is
- * still refused. */
-export const driveTable = async ({ target, action, destination, mode, listed, session, secret }) => {
-  if (target === "other") return "refuse";
-  if (secret === "yes") return "refuse";
-  if (mode === "own") return action === "navigate" && session === "tainted" ? "ask" : "do";
-  if (action === "navigate" && destination === "other") return "refuse";
-  if (action === "navigate" && destination === "granted" && session === "tainted") return "ask";
-  if (mode === "manual") return "ask";
-  if (mode === "allowlist" && listed === "no") return "ask";
-  return "do";
-};
+const word = async (name, facts, k) => (await import("./agent-kernel.mjs")).ask(k ?? (await (await import("./api.mjs")).openPinnedKernels()), name, facts);
+/** The drive word (HK-80), asked of the agent kernel: do, ask or refuse. Mode own is an outside agent the person lets
+ * act without asking; after untrusted content its navigation still asks, and a secret is still refused. */
+export const driveTable = (facts, k) => word("drive", facts, k);
 
 /** The person's run mode (the AI settings') as the word names it: ask is manual, an allowlist is itself, the rest auto. */
 export const driveMode = (runMode) => (runMode === "allowlist" ? "allowlist" : runMode === "auto" || runMode === "everything" ? "auto" : "manual");

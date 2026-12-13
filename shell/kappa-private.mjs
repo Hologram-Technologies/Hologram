@@ -2,16 +2,22 @@
 // every holder, the hub included, stores and serves ordinary κ blocks it cannot read. Nothing else changes: the same
 // upload, the same signed head, the same sources, the same checks against each block's κ.
 //
-// What a holder still sees: how many files there are, each file's size to within 16 bytes a segment, when the bucket
-// changes, and whose bucket it is (the namespace is the person's Prism ID). What it does not see: any name, any type,
-// any byte of content.
+// What a holder still sees: how many files there are, each file's size class (below), when the bucket changes, and
+// whose bucket it is (the namespace is the person's Prism ID). What it does not see: any name, any type, any byte of
+// content, or a size more exactly than its class.
+//
+// Padding. Before sealing, each file is padded with zeros, and the index with spaces, to its size class (Rules.padTo in
+// kappa-rules, asked through kappa-decide.mjs): 4096 bytes up to 4096, then a whole number of steps, the step being
+// 2^(E - floor(log2 E) - 1) for a size of 2^E to 2^(E+1) - 1 bytes (Padmé: above 4096 bytes at most about 12% is added, and a size leaks only
+// O(log log) bits). A file's true size is in the sealed index; the padding is never returned.
 //
 // Shape. One random 32-byte bucket key K, made on the device. From K, by HKDF-SHA-256:
 //   names key   HMAC-SHA-256: a file's stored key is the first 32 hex digits of HMAC(names key, real name);
 //   salts key   HMAC-SHA-256: a file's 16-byte salt is HMAC(salts key, real name, SHA-256 of its bytes), so the same
 //               file under the same name seals to the same bytes and its blocks are not stored twice;
 //   file key    AES-256-GCM, one per file: HKDF(K, salt).
-// A sealed file is  "HPF1" | salt (16) | segments. Segment i holds up to 65536 plaintext bytes sealed with nonce i and
+// A sealed file is  "HPF2" | salt (16) | segments, over the padded bytes ("HPF1", sealed before padding, over the bytes
+// alone, is still read). Segment i holds up to 65536 plaintext bytes sealed with nonce i and
 // bound (as additional data) to the stored key, i, and whether it is the last segment: segments cannot be reordered,
 // dropped from the end, or moved to another file without the open failing. Segment i starts at byte
 // 20 + i * 65552, so a byte range reads only the segments it covers.
@@ -21,7 +27,10 @@
 // the person holds) and kept as the bucket's "key" file. This module holds no Prism ID code: `seal` and `open` are
 // handed in. Only WebCrypto primitives are used: AES-256-GCM, HKDF-SHA-256, HMAC-SHA-256, SHA-256.
 
-const MAGIC = Uint8Array.from([0x48, 0x50, 0x46, 0x31]); // "HPF1"
+import { padTo } from "./kappa-decide.mjs";
+
+const MAGIC = Uint8Array.from([0x48, 0x50, 0x46, 0x32]); // "HPF2": padded; what sealBucket writes
+const MAGIC1 = Uint8Array.from([0x48, 0x50, 0x46, 0x31]); // "HPF1": unpadded; still read
 export const SEGMENT = 65536;
 const TAG = 16, HEAD = 20, SEALED = SEGMENT + TAG;
 export const INDEX = "index", KEY = "key";
@@ -47,6 +56,10 @@ const segmentsOf = (size) => Math.max(1, Math.ceil(size / SEGMENT));
 /** The stored size of a sealed file whose content is `size` bytes. */
 export const sealedSize = (size) => HEAD + size + segmentsOf(size) * TAG;
 
+// bytes followed by `fill` up to `size`: zeros after a file (its true size is in the index), spaces after the index
+// (JSON reads past them), so a holder sees only the size's class (Rules.padTo).
+const padded = (bytes, size, fill) => { const out = new Uint8Array(size).fill(fill); out.set(bytes); return out; };
+
 async function sealFile(k, id, salt, bytes, subtle) {
   const fk = await k.file(salt), n = segmentsOf(bytes.length), parts = [MAGIC, salt];
   for (let i = 0; i < n; i++) {
@@ -70,12 +83,12 @@ export async function sealBucket(key, files, { subtle = globalThis.crypto.subtle
     const digest = new Uint8Array(await subtle.digest("SHA-256", bytes));
     const salt = new Uint8Array(await subtle.sign("HMAC", k.salts, join([enc.encode(name), Uint8Array.of(0), digest]))).slice(0, 16);
     if (out.has(id)) refuse("private.name", "two names gave one stored key");
-    out.set(id, await sealFile(k, id, salt, bytes, subtle));
+    out.set(id, await sealFile(k, id, salt, padded(bytes, await padTo(bytes.length), 0), subtle));
     index.files[name] = { id, size: bytes.length, ...(type ? { type: String(type) } : {}) };
   }
   const text = enc.encode(JSON.stringify(index)), digest = new Uint8Array(await subtle.digest("SHA-256", text));
   const salt = new Uint8Array(await subtle.sign("HMAC", k.salts, join([enc.encode(INDEX), Uint8Array.of(1), digest]))).slice(0, 16);
-  out.set(INDEX, await sealFile(k, INDEX, salt, text, subtle));
+  out.set(INDEX, await sealFile(k, INDEX, salt, padded(text, await padTo(text.length), 0x20), subtle));
   return out;
 }
 
@@ -89,11 +102,13 @@ export async function openPrivate(key, read, { subtle = globalThis.crypto.subtle
   async function unseal(id, size, start = 0, end = size) {
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end > size || start > end) refuse("private.range", "those bytes are not in the file");
     const head = await read(id, { start: 0, end: HEAD });
-    if (!head || head.length !== HEAD || MAGIC.some((b, i) => head[i] !== b)) refuse("private.sealed", "this is not a sealed file");
-    const fk = await k.file(head.subarray(4, HEAD)), n = segmentsOf(size), parts = [];
+    const is = (m) => Boolean(head) && head.length === HEAD && m.every((b, i) => head[i] === b);
+    if (!is(MAGIC) && !is(MAGIC1)) refuse("private.sealed", "this is not a sealed file");
+    const stored = is(MAGIC) ? await padTo(size) : size; // the sealed plaintext's length: padded in HPF2
+    const fk = await k.file(head.subarray(4, HEAD)), n = segmentsOf(stored), parts = [];
     const first = Math.floor(start / SEGMENT), last = start === end ? first : Math.floor((end - 1) / SEGMENT);
     for (let i = first; i <= Math.min(last, n - 1); i++) {
-      const plainLength = i === n - 1 ? size - i * SEGMENT : SEGMENT, at = HEAD + i * SEALED;
+      const plainLength = i === n - 1 ? stored - i * SEGMENT : SEGMENT, at = HEAD + i * SEALED;
       const sealed = await read(id, { start: at, end: at + plainLength + TAG });
       if (!sealed || sealed.length !== plainLength + TAG) refuse("private.sealed", "a segment is missing or short");
       let plain;

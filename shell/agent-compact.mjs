@@ -2,8 +2,7 @@
 // may be replaced by a summary when it fills.
 //
 // The decision is not made here. `decide({ item, fill, original, call })` gives keep or summarise: the `compact`
-// word's answer (HK-77, provisional; its rule table is written and waits to be placed in the agent kernel, and
-// `compactTable` below is that table until it is). This file is the body:
+// word's answer (HK-77), which the agent kernel decides; `compactTable` below only asks it. This file is the body:
 //   - only whole past steps are ever put to it (a model's turn and the tools' results that answered it). What the
 //     person said, the first message and every later one, is `pinned`: it is carried over word for word, never
 //     summarised. Rules and memories are not in the conversation at all.
@@ -17,8 +16,9 @@ const dec = new TextDecoder();
 /** Tokens, estimated: a quarter of the UTF-8 bytes. The provider's own count of a request is the measured one. */
 export const estimate = (value) => Math.ceil(enc.encode(typeof value === "string" ? value : JSON.stringify(value ?? "")).length / 4);
 
-/** The compact word's rule table as written (HK-77, provisional): two rules, otherwise keep. */
-export const compactTable = async ({ item, fill, original, call }) => ((item === "turn" || item === "result") && fill === "over" && original === "kept" && call === "allowed" ? "summarise" : "keep");
+const word = async (name, facts, k) => (await import("./agent-kernel.mjs")).ask(k ?? (await (await import("./api.mjs")).openPinnedKernels()), name, facts);
+/** The compact word (HK-77), asked of the agent kernel: keep or summarise. `k`: kernels already open, else the pinned ones. */
+export const compactTable = (facts, k) => word("compact", facts, k);
 
 /** What a summary's text is fenced with, in the message that carries it. */
 export const FENCE = Object.freeze(["<earlier-steps-summary>", "</earlier-steps-summary>"]);
