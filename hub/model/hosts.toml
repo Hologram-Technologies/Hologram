@@ -539,3 +539,27 @@ class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
 removed_by = "The gate's rules (what counts as a branch, the totals, the κ check) stated as a LexLean model the checker is generated from."
+
+[[host]]
+file = "hub/test/kappa-session-browser/index.html"
+branches = 0
+lines = 4
+class = "test"
+why = "The page the κ-session browser stress test runs in."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "hub/test/kappa-session-browser/run.mjs"
+branches = 0
+lines = 36
+class = "test"
+why = "Serves the κ-session stress page and the built holo, drives headless Chromium and fails CI on any failing check."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "hub/test/kappa-session-browser/stress.mjs"
+branches = 0
+lines = 76
+class = "test"
+why = "Runs Kappa.Session from the built holo under load and attack, against an oracle of the published rule order."
+removed_by = "Stays: tests check, they do not implement."
