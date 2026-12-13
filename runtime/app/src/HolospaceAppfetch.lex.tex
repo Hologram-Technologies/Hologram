@@ -29,6 +29,14 @@ structure{
 }
 
 definition{
+  name: appfetchLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appfetchByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -75,9 +83,9 @@ definition{
   name: appfetchDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppfetchRequest),
-  body: (let e : Nat := (appfetchFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appfetchParseOrigin (appfetchSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appfetchFieldEnd s start (appfetchLength s)); (match (appfetchParseOrigin (appfetchSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppfetchRequest])
-    | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppfetchRequest] (record AppfetchRequest {origin := v1})) else (ctor Option.none [AppfetchRequest])))),
+    | Option.some v1 => (if (e =? (appfetchLength s)) then (ctor Option.some [AppfetchRequest] (record AppfetchRequest {origin := v1})) else (ctor Option.none [AppfetchRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -111,7 +119,7 @@ definition{
   name: appfetchDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appfetchDecodeField1 value 0)
+  body: (if (112 <? (appfetchLength value)) then 0x696e76616c6964 else (match (appfetchDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appfetchEncodeAnswer (appfetchJudge request)))),
   axioms: [Quot.sound, propext],

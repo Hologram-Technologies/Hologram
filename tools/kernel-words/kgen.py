@@ -42,6 +42,7 @@ class K:
             defs.append(f"definition{{name: {self.a(o)}, parameters: [], result: Nat, body: {code}}}")
         fl = ",\n".join(f"    {{name: {f['name']}, type: Nat}}" for f in self.fields)
         defs.append(f"structure{{\n  name: {R},\n  type_parameters: [],\n  parameters: [],\n  fields: [\n{fl}\n  ]\n}}")
+        at = len(defs)
         defs.append(f"definition{{\n  name: {p}ByteAt,\n  parameters: [s : Bytes, i : Nat],\n  result: (Option Nat),\n  body: (match (prim index s i : (Option UInt8))\n    | Option.none => (ctor Option.none [Nat])\n    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),\n  axioms: [Quot.sound, propext]\n}}")
         for f in self.fields:
             body = "(ctor Option.none [Nat])"
@@ -80,8 +81,13 @@ class K:
         defs.append(f"definition{{\n  name: {p}EncodeAnswer,\n  parameters: [code : Nat],\n  result: Bytes,\n  body: {body}\n}}")
         lim = self.s.get("limits", {}).get("request", 112)
         defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]{root('dispatch')}\n}}")
+        # A production word measures its request with its own length, so what it marks executable stays in its own
+        # kernel and Foundation is the one shared copy (no kernel edits Foundation to make a root reach it).
         # A root runs only what is itself executable, so a production word's every definition is (LLT4001).
-        if prod: defs = [d if "executable: true" in d or not d.startswith("definition{") else (d[:-1] + ", executable: true}" if "\n" not in d else d[:-2] + ",\n  executable: true\n}") for d in defs]
+        if prod:
+            defs = [d.replace("(Foundation.Bytes::byteLength ", f"({p}Length ") for d in defs]
+            defs.insert(at, f"definition{{\n  name: {p}Length,\n  parameters: [value : Bytes],\n  result: Nat,\n  body: (prim length value : Nat)\n}}")
+            defs = [d if "executable: true" in d or not d.startswith("definition{") else (d[:-1] + ", executable: true}" if "\n" not in d else d[:-2] + ",\n  executable: true\n}") for d in defs]
         return out[0] + "\n\n".join(defs) + "\n" + TAIL
 
     def proofs(self):

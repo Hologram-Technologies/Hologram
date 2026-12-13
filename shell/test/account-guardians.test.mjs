@@ -105,9 +105,12 @@ test("your details are kept sealed to the id, and a field cleared is gone", asyn
   const network = { Prism, bus: Prism.createMemoryBus() };
   const a = new Map();
   await newId(a);
-  await on(a, () => account.saveDetails({ name: "Ada", email: "ada@example.com", unknown: "dropped" }, { network }));
-  assert.deepEqual(await on(a, () => account.details({ network })), { name: "Ada", email: "ada@example.com" });
-  assert.ok(!JSON.stringify(a.get("details")).includes("Ada"), "the stored record is sealed, not plain");
+  // Details long enough that sealed bytes cannot spell them by chance (a 3-letter name did, about 1 run in 170).
+  const name = "Ada Lovelace of the Analytical Engine", email = "ada.lovelace.analytical@example.com";
+  await on(a, () => account.saveDetails({ name, email, unknown: "dropped" }, { network }));
+  assert.deepEqual(await on(a, () => account.details({ network })), { name, email });
+  const stored = JSON.stringify(a.get("details"));
+  assert.ok(!stored.includes(name) && !stored.includes(email), "the stored record is sealed, not plain");
   await on(a, () => account.saveDetails({ email: "" }, { network }));
-  assert.deepEqual(await on(a, () => account.details({ network })), { name: "Ada" });
+  assert.deepEqual(await on(a, () => account.details({ network })), { name });
 });
