@@ -68,29 +68,34 @@ pub fn op_of(root: &Path, methods: &[&str], path: &str) -> usize {
         .unwrap_or_else(|| panic!("the surface has no {methods:?} {path}"))
 }
 
-/// Every answer the kernel's readAnswer can give operation `op`, over every method and kind (1 resolve, 2 index,
-/// 3 relay, 4 owner; 0 is no such route).
-pub fn dispositions(root: &Path, op: usize) -> BTreeSet<u64> {
-    let b = body(&hub(root, "Kernel"), "readAnswer");
-    let key = format!("(if (op =? {op}) then ");
-    let at = b.find(&key).unwrap_or_else(|| panic!("readAnswer has no operation {op}")) + key.len();
-    // The operation's subtree is the balanced expression after `then`.
-    let mut depth = 0i32;
-    let mut end = at;
-    for (i, c) in b[at..].char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            _ => {}
-        }
-        if depth == 0 {
-            end = at + i + 1;
-            break;
-        }
-    }
-    b[at..end]
-        .split("then ")
+/// The kernel's route table, `routeRows`: each row is an operation, the repository kinds and methods it covers, and
+/// its answer (1 resolve, 2 index, 3 relay); `readAnswer` gives 0, no such route, to anything no row covers.
+pub fn route_rows(root: &Path) -> Vec<(usize, Vec<usize>, Vec<usize>, usize)> {
+    let b = body(&hub(root, "Kernel"), "routeRows");
+    let nats = |field: &str, row: &str| -> Vec<usize> {
+        let at = row.find(&format!("{field} := ")).unwrap_or_else(|| panic!("a row has no {field}")) + field.len() + 4;
+        let list = &row[at..row[at..].find("(nil Nat)").unwrap() + at];
+        list.split("(cons ").skip(1).map(|n| n.trim().parse().unwrap()).collect()
+    };
+    let one = |field: &str, row: &str| -> usize {
+        let at = row.find(&format!("{field} := ")).unwrap_or_else(|| panic!("a row has no {field}")) + field.len() + 4;
+        row[at..].split(|c: char| !c.is_ascii_digit()).next().unwrap().parse().unwrap()
+    };
+    let rows: Vec<_> = b
+        .split("(record RouteRow {")
         .skip(1)
-        .filter_map(|s| s.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok())
-        .collect()
+        .map(|r| {
+            let r = &r[..r.find('}').unwrap()];
+            (one("op", r), nats("kinds", r), nats("methods", r), one("answer", r))
+        })
+        .collect();
+    assert!(!rows.is_empty(), "the route table has no rows");
+    rows
+}
+
+/// Every answer the route table gives operation `op`, over every method and kind (1 resolve, 2 index, 3 relay).
+pub fn dispositions(root: &Path, op: usize) -> BTreeSet<u64> {
+    let answers: BTreeSet<u64> = route_rows(root).into_iter().filter(|r| r.0 == op).map(|r| r.3 as u64).collect();
+    assert!(!answers.is_empty(), "the route table has no operation {op}");
+    answers
 }

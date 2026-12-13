@@ -141,59 +141,17 @@ fn declared() -> BTreeMap<(String, String), (usize, usize, usize)> {
     out
 }
 
-fn numbers(text: &str, n: usize) -> Vec<usize> {
-    text.split(|c: char| !c.is_ascii_digit())
-        .filter(|s| !s.is_empty())
-        .take(n)
-        .map(|s| s.parse().unwrap())
-        .collect()
-}
-
-/// A definition nested by operation, then kind, then method, as
-/// (operation, kind, method) -> the value it gives: each `(if (method =? m)
-/// then v` belongs to the nearest operation and kind before it.
-fn table(model: &str, name: &str) -> BTreeMap<(usize, usize, usize), String> {
-    let start = model
-        .find(&format!("name: {name},"))
-        .unwrap_or_else(|| panic!("the kernel defines {name}"));
-    let body = &model[start
-        ..start
-            + model[start..]
-                .find(
-                    "
-}
-",
-                )
-                .unwrap()];
+/// The (operation, kind, method) the kernel's route table answers, with the answer: `readAnswer` is the lookup over it.
+fn read_answers() -> BTreeMap<(usize, usize, usize), usize> {
     let mut out = BTreeMap::new();
-    let (mut op, mut kind) = (usize::MAX, usize::MAX);
-    let mut rest = body;
-    while let Some(at) = rest.find("(if (") {
-        rest = &rest[at + 5..];
-        let n = numbers(rest, 1);
-        if rest.starts_with("op =? ") {
-            op = n[0];
-        } else if rest.starts_with("kind =? ") {
-            kind = n[0];
-        } else if rest.starts_with("method =? ") {
-            let then = &rest[rest.find(" then ").unwrap() + 6..];
-            let value: String = then
-                .chars()
-                .take_while(|c| c.is_ascii_alphanumeric())
-                .collect();
-            out.insert((op, kind, n[0]), value);
+    for (op, kinds, methods, answer) in site::route_rows(&repo_model::repo_root()) {
+        for &kind in &kinds {
+            for &method in &methods {
+                assert!(out.insert((op, kind, method), answer).is_none(), "two rows answer ({op}, {kind}, {method})");
+            }
         }
     }
     out
-}
-
-/// The (operation, kind, method) the kernel's `readAnswer` answers, with the answer.
-fn read_answers() -> BTreeMap<(usize, usize, usize), usize> {
-    table(&read("../hub/app/src/Hub/Kernel.lex.tex"), "readAnswer")
-        .into_iter()
-        .map(|(c, v)| (c, v.parse().unwrap()))
-        .filter(|(_, v)| *v != 0)
-        .collect()
 }
 
 fn public_cases() -> BTreeSet<(usize, usize, usize)> {
