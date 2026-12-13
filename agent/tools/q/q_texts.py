@@ -16,7 +16,10 @@ REVIEWED = ["en"]
 # The label both hosts show on an answer in an unreviewed language, worded as the words kernel words it.
 MACHINE_LABEL = "Machine translation, not yet reviewed."
 
-LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht"]
+# The words kernel's languages, in its order (holohub's words/tools/admit.mjs). Q matches a language by its code, so
+# the order only has to be one; it is the site's so both read the same.
+LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht", "id", "tr", "bn", "vi", "ur",
+         "fa", "th", "ta", "te", "mr", "fil", "pl", "nl", "sv", "el", "cs", "ro", "hu", "sw", "ha", "am", "he", "zh-Hant"]
 # Klingon and Hawaiian have no texts of Q's own: a row is only written in a language from its published words, and
 # none of Q's could be (the words session's drafts kept 44 and 127 of 183 rows, none of them Q's). Q reads both and
 # answers them in English, which is reviewed, so those answers are not marked. A language with texts of its own here
@@ -573,3 +576,22 @@ SCRIPT_BYTES = {
     "ja": [b"\xe3\x81", b"\xe3\x82", b"\xe3\x83"],
     "zh": [b"\xe4", b"\xe5", b"\xe6", b"\xe7", b"\xe8", b"\xe9"],
 }
+
+
+# Each further language is one file, langs/<code>.py: its answers (T), its words (WORDS), any script of its own
+# (SCRIPT), whether its words decide it alone (DECISIVE, in the order below), and its words for each intent (INTENT,
+# read by gen_q.py). The panel's words (UI) are read by ui_texts.py.
+import importlib.util as _iu, pathlib as _pl
+LANG_FILES = {}
+for _f in sorted((_pl.Path(__file__).parent / "langs").glob("*.py")):
+    _spec = _iu.spec_from_file_location(f"qlang_{_f.stem}", _f)
+    _m = _iu.module_from_spec(_spec); _spec.loader.exec_module(_m)
+    _code = _m.CODE
+    assert _code in LANGS, _code
+    LANG_FILES[_code] = _m
+    T[_code] = _m.T
+    LANG_WORDS[_code] = list(_m.WORDS)
+    if getattr(_m, "SCRIPT", None): SCRIPT_BYTES[_code] = list(_m.SCRIPT)
+# Decided first, in this order: kana; Ukrainian's own letters; Traditional characters; Vietnamese letters; Urdu's
+# own letters before Persian's (Urdu writes Persian's too); Marathi's own words before Hindi is counted.
+DECISIVE = [l for l in ["ja", "uk", "zh-Hant", "vi", "ur", "fa", "mr"] if l in ("ja", "uk") or getattr(LANG_FILES.get(l), "DECISIVE", False)]

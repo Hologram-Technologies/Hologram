@@ -97,9 +97,9 @@
     "compact",
     "drive"
    ],
-   "blake3": "blake3:4e8624dcda4fcfa4a45cdbc792a78843799c5b86b9832b8ad236668588536a31",
-   "sha256": "sha256:bb2ea20824c8b0b1552d232cd0af61c14d96f696cd841bc4a3a261fae6e12c47",
-   "vectors": 734,
+   "blake3": "blake3:4fa545664e202ba5866674a848317446671590a3e7f3eb647212eeccd70d2fd5",
+   "sha256": "sha256:b61825d90642946b7b6087d35857f4d7dd8d6861bd9226d90bdd1e19d8a83583",
+   "vectors": 819,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
@@ -113,11 +113,13 @@
     "hear",
     "speak",
     "end",
-    "manner"
+    "manner",
+    "tongue",
+    "utter"
    ],
-   "blake3": "blake3:70858f594b5377cbdfb8cda9a9470d4b0ff160e2534efc79c0997fd56706b499",
-   "sha256": "sha256:91e665d20504c596d238e10afac3d40642ee8ad0bf0560a22b523f4a19314b7a",
-   "vectors": 98,
+   "blake3": "blake3:2abaf7bf8896f0eca45ed74d1bd55704fe2ee89945b5ec4d57fd158e1ebf9494",
+   "sha256": "sha256:1e284658d0422ea1b0c1c925484af447351217b434a7a2251f86845b59737665",
+   "vectors": 124,
    "source": "https://gethologram.ai/voice/app.holo"
   },
   {

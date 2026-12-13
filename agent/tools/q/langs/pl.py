@@ -1,0 +1,67 @@
+CODE = "pl"
+DECISIVE = False
+SCRIPT = []
+WORDS = ["ł", "ż", "ś", "ć", "ń", "ą", "ę", "ź", "co to", "jest", "wyjaśnij", "utwórz", "usuń", "sejf", "uruchom", "nowy", "moich", "mój", "proszę", "czym "]
+INTENT = {
+    "delete": ["usuń", "usun"],
+    "vault": ["sejf"],
+    "this": ["ten ", "tę ", "tego ", "tej "],
+    "new": ["nowy", "nową", "utwórz", "stwórz"],
+    "mine": ["moich sejf", "mój sejf", "moje sejf"],
+    "run": ["uruchom"],
+    "explain": ["co to", "wyjaśnij", "objaśnij"],
+}
+T = dict(
+    lp=["na razie nic w Twoim imieniu", "tylko czytać i wyjaśniać", "przygotowywać zmiany, które zatwierdzasz", "działać samodzielnie w ustalonych przez Ciebie granicach"],
+    lpy=["na razie nic w Twoim imieniu", "tylko czytać i wyjaśniać", "przygotowywać zmiany, które zatwierdzasz", "działać samodzielnie w ustalonych przez Ciebie granicach"],
+    need={2: "przygotowywanie zmian", 3: "przygotowywanie zmian", 4: "samodzielne działanie", 5: "czytanie Twoich własnych rzeczy", "more": "więcej"},
+    explain={
+        0: "**HoloHub** to miejsce, w którym znajdziesz, użyjesz i udostępnisz otwarte modele AI, przestrzeń na dane i moc obliczeniową.\n\n- **Modele:** otwarte modele, każdy sprawdzany na tym urządzeniu podczas pobierania\n- **Przechowywanie:** sejfy, które trzymają Twoje pliki u wybranego przez Ciebie dostawcy\n- **Obliczenia:** uruchom model i płać za użycie, w ustalonym przez Ciebie limicie\n\nOtwórz dowolny z nich i zapytaj mnie o niego.",
+        1: "To jest lista **otwartych modeli**. Każdy wiersz to jeden model: jego nazwa, autor, do czego służy i jak często jest pobierany.\n\nWpisz coś w polu wyszukiwania, aby zawęzić listę, albo otwórz model i poproś mnie o wyjaśnienie.",
+        2: "**{0}** to model od {1} do {2}.\n\n- **Rozmiar:** {4}\n- **Licencja:** {3}\n- **Pobrania:** {5}\n\nKażdy pobrany plik jest sprawdzany na tym urządzeniu z jego odciskiem, zanim zostanie użyty. Poproś mnie, a uruchomię go w ustalonym przez Ciebie limicie.",
+        3: "To jest **Przechowywanie**: sejfy, które trzymają Twoje pliki u wybranego przez Ciebie dostawcy.\n\nKażdy plik jest sprawdzany na tym urządzeniu przy odczycie. Poproś mnie, a utworzę Ci nowy sejf.",
+        4: "**{0}** to sejf należący do {1}.\n\nZawiera {4}. Każdy plik w nim jest sprawdzany na tym urządzeniu przy odczycie.",
+        5: "To są **Obliczenia**: uruchom model na wybranej maszynie i płać za użycie, w ustalonym przez Ciebie limicie.\n\nOtwórz model i poproś mnie, abym go uruchomił.",
+        6: "**HoloHub** to miejsce, w którym znajdziesz, użyjesz i udostępnisz otwarte modele AI, przestrzeń na dane i moc obliczeniową. Zapytaj mnie o dowolną stronę.",
+        7: "Jesteś w **Hologram**, swoim własnym komputerze w tej przeglądarce. Jestem Q, ten sam Q co na holohub.io: zapytaj mnie, czym coś jest albo co możesz tu zrobić.",
+    },
+    say={
+        (0, 0): "Jestem **Q**. Wiem, co jest na tej stronie i co należy do Ciebie na tym urządzeniu.\n\n- **Wyjaśnij:** zapytaj, czym jest cokolwiek tutaj\n- **Utwórz:** poproś mnie o nowy sejf\n- **Uruchom:** poproś mnie o uruchomienie modelu, w ustalonym przez Ciebie limicie\n\nPytaj własnymi słowami.",
+        (2, 1): "Oto szkic nowego sejfu o nazwie **<NAME>**.\n\nJest prywatny i nie ma jeszcze żadnych plików. Nic nie zostanie utworzone, dopóki nie potwierdzisz.",
+        (2, 2): "Gotowe. Twój sejf **<NAME>** został utworzony i podpisany Twoim Prism ID na tym urządzeniu.\n\nMożesz to cofnąć poniżej albo później w swoich zmianach.",
+        (3, 1): "Jedno uruchomienie **{0}** kosztuje **<AMOUNT>**. Potwierdź, a zatwierdzę je.",
+        (3, 2): "Zatwierdzone: jedno uruchomienie **{0}** za **<AMOUNT>**. Na dziś zostało Ci **<AFTER>** do wydania bez pytania.\n\nTwój portfel płaci teraz sprzedawcy, także w ramach własnych limitów, i najpierw pyta Cię, jeśli płatność przekracza kwotę, którą pozwalasz wydać bez pytania.",
+        (3, 5): "Uruchomienie **{0}** kosztuje **<AMOUNT>**, więcej niż **<LEFT>**, które zostało Ci na dziś do wydania bez pytania.\n\nPotwierdź, aby zatwierdzić je jednorazowo, albo podnieś swój limit.",
+        (4, 1): "Usunąć sejf **{0}**?\n\nZachowuję jego poprzednią wersję, więc możesz to cofnąć. Nic nie zostanie usunięte, dopóki nie potwierdzisz.",
+        (4, 2): "Usunięto **{0}**. Jego poprzednia wersja jest zachowana, więc możesz to cofnąć w swoich zmianach.",
+        (5, 0): "**Twoje sejfy:** {8}.",
+    },
+    wrong={3: "Najpierw otwórz model lub Obliczenia, a potem poproś mnie o uruchomienie.", 4: "Najpierw otwórz sejf, który chcesz usunąć, a potem zapytaj mnie ponownie."},
+    sign_in="Do tego potrzebny jest Twój **Prism ID**. Najpierw zaloguj się na tym urządzeniu: Twój klucz nigdy go nie opuszcza.",
+    invalid="Q nie mógł odczytać tej prośby.",
+    draft="Oto szkic. Nic się nie zmieni, dopóki nie potwierdzisz.",
+    done="Gotowe. Podpisano Twoim Prism ID i dodano do Twoich zmian.",
+    title={0: "Na początek", 1: "Pytanie o stronę", 2: "Nowy sejf", 3: "Uruchamianie modelu", 4: "Usuwanie sejfu", 5: "Twoje sejfy"},
+    steps={0: "Przeczytano tę stronę", 1: "Przeczytano tę stronę, przygotowano zmianę", 2: "Sprawdzono Twój poziom, podpisano Twoim Prism ID", 3: "Szukano Twojego Prism ID",
+           4: "Sprawdzono, na co mi pozwalasz", 5: "Sprawdzono Twój limit", 6: "Przeczytano tę stronę", 7: "Nie udało się odczytać prośby"},
+    agent=("Nie mogę tego zrobić dla agenta. Agenci mogą: **", "**. To wymaga: **", "**.\n\nTylko człowiek może zmienić, co mogą agenci, podpisując to swoim Prism ID."),
+    you=("Jeszcze nie mogę tego zrobić. Pozwalasz mi: **", "**. To wymaga: **", "**.\n\nMożesz to zmienić poziomem pod polem wiadomości, podpisując swoim Prism ID."),
+)
+UI = dict(
+    machine="Tłumaczenie maszynowe, jeszcze niesprawdzone.", none="jeszcze brak",
+    placeholder="Jak mogę pomóc z tą stroną?", reply="Odpowiedz", levels=["Wyłączony", "Odczyt", "Zapis", "Działanie"], notsigned="Niezalogowany",
+    left=" zostało na dziś", empty="Jak mogę pomóc?", emptytext="Wiem, co jest na tej stronie i co należy do Ciebie na tym urządzeniu. Zapytaj albo poproś mnie, żebym coś zrobił.",
+    private="Prywatne na tym urządzeniu", voice="Porozmawiaj z Q", newchat="Nowa rozmowa", changes="Twoje zmiany", close="Zamknij", send="Wyślij", ask="Zapytaj Q",
+    whatmay="Co Q może robić",
+    listening="Słucham", heard="Myślę", speaking="Mówię", voiceend="Zakończ", voicehint="Mów naturalnie. Możesz mi przerwać w każdej chwili.",
+    voiceloading="Przygotowuję głos", voicelocal="Słyszę i mówię na tym urządzeniu. Nic, co mówisz, go nie opuszcza.",
+    voiceinstall="Mój głos działa na tym urządzeniu. Wymaga jednorazowego pobrania **{0} MB**, sprawdzanego kawałek po kawałku, a potem działa offline.",
+    voiceinstallyes="Pobierz głos", voicenotnow="Nie teraz", voicetype="Wolę pisać",
+    novoice="Mój głos nie uruchomił się na tym urządzeniu, a Twojego głosu nigdy nigdzie nie wysyłam. Napisz zamiast tego.",
+    voicetyped="Na tym urządzeniu nie słyszę jeszcze tego języka. Napisz poniżej, a odpowiedzi powiem na głos.",
+    voiceshown="To urządzenie nie ma głosu dla tego języka, więc moja odpowiedź jest pokazana, nie wypowiedziana.",
+    levelsay=["Q nie odpowiada na nic o Twoich rzeczach.", "Q czyta i wyjaśnia. Niczego nie zmienia.", "Q przygotowuje zmiany. Każdą zatwierdzasz Ty.",
+              "Q działa samodzielnie w Twoich limitach. Przed usunięciem i tak zapyta."],
+    chips={0: ["Co to jest HoloHub?"], 1: ["Wyjaśnij tę stronę"], 2: ["Wyjaśnij ten model", "Uruchom go"], 3: ["Utwórz nowy sejf", "Co jest w moich sejfach?"],
+           4: ["Wyjaśnij ten sejf", "Usuń ten sejf"]},
+)

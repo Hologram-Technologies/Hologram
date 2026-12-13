@@ -1,0 +1,67 @@
+CODE = "nl"
+DECISIVE = False
+SCRIPT = []
+WORDS = ["wat is", "wat ", "dit ", "deze ", "leg uit", "leg ", "maak", "nieuwe", "verwijder", "kluis", "kluiz", "mijn", "voer ", "het ", "een "]
+INTENT = {
+    "delete": ["verwijder"],
+    "vault": ["kluis", "kluiz", "opslag"],
+    "this": ["deze ", "dit "],
+    "new": ["maak", "nieuw", "aanmaken"],
+    "mine": ["mijn kluis", "mijn kluiz", "wat heb ik"],
+    "run": ["voer ", "uitvoer", "probeer"],
+    "explain": ["leg uit", "leg ", "uitleg", "wat is", "vertel"],
+}
+T = dict(
+    lp=["nog niets namens jou", "alleen lezen en uitleggen", "wijzigingen voorbereiden die jij bevestigt", "zelf handelen binnen de grenzen die jij stelt"],
+    lpy=["nog niets namens jou", "alleen lezen en uitleggen", "wijzigingen voorbereiden die jij bevestigt", "zelf handelen binnen de grenzen die jij stelt"],
+    need={2: "wijzigingen voorbereiden", 3: "wijzigingen voorbereiden", 4: "zelf handelen", 5: "je eigen dingen lezen", "more": "meer"},
+    explain={
+        0: "**HoloHub** is de plek waar je open AI-modellen, opslag en rekenkracht vindt, gebruikt en deelt.\n\n- **Modellen:** open modellen, elk gecontroleerd op dit apparaat wanneer je het ophaalt\n- **Opslag:** kluizen die je bestanden bewaren bij elke aanbieder die je kiest\n- **Rekenkracht:** voer een model uit en betaal per gebruik, binnen de grens die jij stelt\n\nOpen er een en vraag me erover.",
+        1: "Dit is de lijst met **open modellen**. Elke rij is één model: de naam, wie het maakte, wat het doet en hoe vaak het wordt gedownload.\n\nTyp in het zoekveld om de lijst te verkleinen, of open een model en vraag me het uit te leggen.",
+        2: "**{0}** is een model van {1} voor {2}.\n\n- **Grootte:** {4}\n- **Licentie:** {3}\n- **Downloads:** {5}\n\nElk bestand dat je ervan ophaalt, wordt op dit apparaat met zijn vingerafdruk vergeleken voordat het wordt gebruikt. Vraag me het uit te voeren, en dat doe ik, binnen de grens die jij stelt.",
+        3: "Dit is **Opslag**: kluizen die je bestanden bewaren bij elke aanbieder die je kiest.\n\nElk bestand wordt op dit apparaat gecontroleerd wanneer het wordt teruggelezen. Vraag me een nieuwe kluis voor je te maken.",
+        4: "**{0}** is een kluis van {1}.\n\nHij bevat {4}. Elk bestand erin wordt op dit apparaat gecontroleerd wanneer het wordt gelezen.",
+        5: "Dit is **Rekenkracht**: voer een model uit op een machine die je kiest en betaal per gebruik, binnen de grens die jij stelt.\n\nOpen een model en vraag me het uit te voeren.",
+        6: "**HoloHub** is de plek waar je open AI-modellen, opslag en rekenkracht vindt, gebruikt en deelt. Vraag me naar elke pagina.",
+        7: "Je bent op **Hologram**, je eigen computer in deze browser. Ik ben Q, dezelfde Q als op holohub.io: vraag me wat iets is, of wat je hier kunt doen.",
+    },
+    say={
+        (0, 0): "Ik ben **Q**. Ik weet wat er op deze pagina staat en wat van jou is op dit apparaat.\n\n- **Uitleggen:** vraag wat iets hier is\n- **Maken:** vraag me een nieuwe kluis klaar te zetten\n- **Uitvoeren:** vraag me een model uit te voeren, binnen de grens die jij stelt\n\nVraag het in je eigen woorden.",
+        (2, 1): "Hier is een concept voor een nieuwe kluis met de naam **<NAME>**.\n\nHij is privé voor jou en bevat nog geen bestanden. Er wordt niets gemaakt tot je bevestigt.",
+        (2, 2): "Klaar. Je kluis **<NAME>** is gemaakt en ondertekend met je Prism ID op dit apparaat.\n\nJe kunt dit hieronder ongedaan maken, of later via je wijzigingen.",
+        (3, 1): "**{0}** één keer uitvoeren kost **<AMOUNT>**. Bevestig en ik keur het goed.",
+        (3, 2): "Goedgekeurd: één keer **{0}** voor **<AMOUNT>**. Je hebt vandaag nog **<AFTER>** om uit te geven zonder dat het je wordt gevraagd.\n\nJe portemonnee betaalt de verkoper nu, ook binnen zijn eigen grenzen, en vraagt het je eerst als de betaling hoger is dan wat je zonder vragen laat gaan.",
+        (3, 5): "**{0}** uitvoeren kost **<AMOUNT>**, meer dan de **<LEFT>** die je vandaag nog hebt om uit te geven zonder dat het je wordt gevraagd.\n\nBevestig om het één keer goed te keuren, of verhoog je grens.",
+        (4, 1): "De kluis **{0}** verwijderen?\n\nIk bewaar de vorige versie, dus je kunt dit ongedaan maken. Er wordt niets verwijderd tot je bevestigt.",
+        (4, 2): "**{0}** is verwijderd. De vorige versie is bewaard, dus je kunt dit ongedaan maken via je wijzigingen.",
+        (5, 0): "**Je kluizen:** {8}.",
+    },
+    wrong={3: "Open eerst een model of Rekenkracht, en vraag me dan het uit te voeren.", 4: "Open eerst de kluis die je wilt verwijderen, en vraag het me dan opnieuw."},
+    sign_in="Daarvoor is je **Prism ID** nodig. Meld je eerst aan op dit apparaat: je sleutel verlaat het nooit.",
+    invalid="Q kon dat verzoek niet lezen.",
+    draft="Hier is een concept. Er verandert niets tot je bevestigt.",
+    done="Klaar. Het is ondertekend met je Prism ID en staat bij je wijzigingen.",
+    title={0: "Aan de slag", 1: "Vraag over de pagina", 2: "Nieuwe kluis", 3: "Een model uitvoeren", 4: "Een kluis verwijderen", 5: "Je kluizen"},
+    steps={0: "Deze pagina gelezen", 1: "Deze pagina gelezen, een wijziging voorbereid", 2: "Je niveau gecontroleerd, ondertekend met je Prism ID", 3: "Je Prism ID gezocht",
+           4: "Gecontroleerd wat je me laat doen", 5: "Je grens gecontroleerd", 6: "Deze pagina gelezen", 7: "Kon het verzoek niet lezen"},
+    agent=("Dat kan ik niet doen voor een agent. Agents mogen: **", "**. Hiervoor is nodig: **", "**.\n\nAlleen de persoon kan veranderen wat agents mogen doen, ondertekend met diens Prism ID."),
+    you=("Dat kan ik nog niet doen. Je laat me: **", "**. Hiervoor is nodig: **", "**.\n\nJe kunt dat veranderen via het niveau onder het berichtvak, ondertekend met je Prism ID."),
+)
+UI = dict(
+    machine="Machinevertaling, nog niet nagekeken.", none="nog geen",
+    placeholder="Hoe kan ik helpen met deze pagina?", reply="Antwoorden", levels=["Uit", "Lezen", "Schrijven", "Handelen"], notsigned="Niet aangemeld",
+    left=" over vandaag", empty="Hoe kan ik helpen?", emptytext="Ik weet wat er op deze pagina staat en wat van jou is op dit apparaat. Stel een vraag, of vraag me iets te doen.",
+    private="Privé op dit apparaat", voice="Praat met Q", newchat="Nieuw gesprek", changes="Je wijzigingen", close="Sluiten", send="Versturen", ask="Vraag Q",
+    whatmay="Wat Q mag doen",
+    listening="Ik luister", heard="Ik denk na", speaking="Ik spreek", voiceend="Stoppen", voicehint="Praat gewoon natuurlijk. Onderbreek me wanneer je wilt.",
+    voiceloading="Mijn stem wordt klaargezet", voicelocal="Ik luister en spreek op dit apparaat. Niets van wat je zegt verlaat het.",
+    voiceinstall="Mijn stem draait op dit apparaat. Er is één download van **{0} MB** nodig, stuk voor stuk gecontroleerd, en daarna werkt hij offline.",
+    voiceinstallyes="Stem ophalen", voicenotnow="Niet nu", voicetype="Liever typen",
+    novoice="Mijn stem kon niet openen op dit apparaat, en ik stuur je stem nooit ergens heen. Typ liever.",
+    voicetyped="Ik kan deze taal op dit apparaat nog niet horen. Typ hieronder, dan spreek ik mijn antwoorden uit.",
+    voiceshown="Dit apparaat heeft geen stem voor deze taal, dus mijn antwoord wordt getoond, niet uitgesproken.",
+    levelsay=["Q zegt niets over je dingen.", "Q leest en legt uit. Er verandert niets.", "Q bereidt wijzigingen voor. Jij bevestigt elke wijziging.",
+              "Q handelt zelf binnen je grenzen. Voor verwijderen vraagt Q het je altijd."],
+    chips={0: ["Wat is HoloHub?"], 1: ["Leg deze pagina uit"], 2: ["Leg dit model uit", "Voer het uit"], 3: ["Maak een nieuwe kluis", "Wat zit er in mijn kluizen?"],
+           4: ["Leg deze kluis uit", "Verwijder deze kluis"]},
+)

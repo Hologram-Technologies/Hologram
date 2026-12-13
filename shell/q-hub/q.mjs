@@ -269,7 +269,7 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
   if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
   // `machine` is 1 when the answer's language has not been read by a native speaker yet (the kernel says which).
-  return { answer, intent, machine: machine === 1, machineNote: machine === 1 ? own.machine : null, lang: langs[said] ?? "en", title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
+  return { answer, intent, machine: machine === 1, machineNote: machine === 1 ? own.machine : null, lang: langs[said] ?? "en", said, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
 }
 
 // ---------------------------------------------------------------- the panel
@@ -335,7 +335,7 @@ function youSaid(words) {
 function qSaid(r, words) {
   // What Q checked is shown only when it drafted, acted or declined: a plain answer needs no account of itself.
   const steps = r.answer === 0 ? null : h("details", { class: "q-steps" },
-    h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps), svg(ICON.right, 14)),
+    h("summary", {}, h("span", { class: "q-steps-text" }, r.steps), svg(ICON.right, 14)),
     h("ul", {}, h("li", {}, "Read what is on this page and what is yours on this device"),
       h("li", {}, `${r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"}, in ${r.ms < 1 ? "under 1" : Math.round(r.ms)} ms`),
       h("li", {}, "Sent nothing off this device")));
@@ -376,6 +376,8 @@ async function send(words, confirm = false) {
   qSaid(r, words);
   scrollEnd();
   await refresh();
+  // With the voice on for a language no engine here hears, a typed question's answer is still spoken.
+  if (voice?.typed) voice.read({ text: r.text, lang: r.said });
   return r;
 }
 
@@ -403,6 +405,8 @@ async function startVoice() {
   const signal = () => orb?.signal?.({ mode, ...(mode === "listening" || mode === "speaking" ? { level } : {}) });
   const label = { listening: v.listening, hearing: v.listening, heard: v.listening, thinking: v.heard, speaking: v.speaking, loading: v.voiceloading };
   voice = new Voice({
+    // The words of a language (the site's when none is named): its family and its device-voice tags, from Q's kernel.
+    wordsOf: (l) => wordsOf(l ?? lang),
     onLevel: (l) => { level = Number(l) || 0; signal(); },
     // The one-time download, on the person's yes: the size is the voice's own, the words the kernel's.
     onAsk: (mb) => new Promise((resolve) => {
@@ -413,6 +417,8 @@ async function startVoice() {
     onState: (st, detail) => {
       if (!stage) return;
       if (st === "ended") return endVoice();
+      if (st === "typed") { stage.dataset.state = "typed"; state.textContent = ""; you.textContent = v.voicetyped; mode = "idle"; signal(); input.focus({ preventScroll: true }); return; }
+      if (st === "shown") { state.textContent = v.voiceshown; mode = "idle"; signal(); return; }
       if (st === "error") { qline.textContent = detail ?? ""; return; }
       stage.dataset.state = st;
       state.textContent = label[st] ?? "";
@@ -422,7 +428,7 @@ async function startVoice() {
       if (st === "listening" && !you.dataset.said) you.textContent = v.voicehint;
       if (st === "heard" && detail) { you.textContent = detail; you.dataset.said = "1"; qline.textContent = ""; }
     },
-    onTurn: async (words) => { const r = await send(words); if (r) qline.replaceChildren(drawMarkup(r.markup, r.slots)); return r ? r.text : null; },
+    onTurn: async (words) => { const r = await send(words); if (r) qline.replaceChildren(drawMarkup(r.markup, r.slots)); return r ? { text: r.text, lang: r.said } : null; },
   });
   stage.stopOrb = () => orb?.stop?.();
   try { await voice.start(); } catch (error) { const vv = voice; await vv?.stop("failed"); note(`${v.novoice} (${String(error?.message ?? error).slice(0, 120)})`); }
@@ -543,8 +549,9 @@ function mount() {
     h("div", { class: "q-body" }, log),
     h("div", { class: "q-dock" }, walletHome, chips,
       h("form", { class: "q-composer", on: { submit: (e) => { e.preventDefault(); submit(); } } }, input,
-        h("div", { class: "q-composer-row" }, levelButton, h("span", { class: "q-private" }, h("span", { class: "q-private-text" })),
-          named(iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), "voice"), sendButton))));
+        h("div", { class: "q-composer-row" }, named(iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), "voice"), sendButton)),
+      // Under the box, quietly: what Q may do, and that this stays on the device.
+      h("div", { class: "q-under" }, levelButton, h("span", { class: "q-private" }, h("span", { class: "q-private-text" })))));
   log.append(empty);
   document.body.append(panel);
   refresh();

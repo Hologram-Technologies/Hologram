@@ -1,0 +1,67 @@
+CODE = "hu"
+DECISIVE = False
+SCRIPT = []
+WORDS = ["ő", "ű", "mi az", "mi ez", "magyaráz", "hozz létre", "töröld", "széf", "futtas", "ezt ", "ezt a", "egy ", "oldal", "kérlek", "új ", "mi van"]
+INTENT = {
+    "delete": ["töröl"],
+    "vault": ["széf"],
+    "this": ["ezt ", "ez a", "ezt a"],
+    "new": ["új ", "hozz létre", "létrehoz", "készíts"],
+    "mine": ["széfjeim", "széfem"],
+    "run": ["futtas"],
+    "explain": ["mi az", "mi ez", "magyaráz"],
+}
+T = dict(
+    lp=["egyelőre semmit a nevedben", "csak olvasni és magyarázni", "általad jóváhagyott változtatásokat előkészíteni", "önállóan cselekedni az általad megadott korlátokon belül"],
+    lpy=["egyelőre semmit a nevedben", "csak olvasni és magyarázni", "általad jóváhagyott változtatásokat előkészíteni", "önállóan cselekedni az általad megadott korlátokon belül"],
+    need={2: "változtatások előkészítése", 3: "változtatások előkészítése", 4: "önálló cselekvés", 5: "a saját dolgaid olvasása", "more": "több"},
+    explain={
+        0: "A **HoloHub** az a hely, ahol nyílt MI-modelleket, tárhelyet és számítási kapacitást találhatsz, használhatsz és oszthatsz meg.\n\n- **Modellek:** nyílt modellek, mindegyik ellenőrizve ezen az eszközön letöltéskor\n- **Tárhely:** széfek, amelyek a fájljaidat bármelyik általad választott szolgáltatónál tárolják\n- **Számítás:** futtass egy modellt és fizess használat szerint, az általad megadott korláton belül\n\nNyisd meg bármelyiket, és kérdezz róla.",
+        1: "Ez a **nyílt modellek** listája. Minden sor egy modell: a neve, a készítője, hogy mire való és milyen gyakran töltik le.\n\nGépelj a keresőmezőbe a szűkítéshez, vagy nyiss meg egy modellt, és kérd, hogy magyarázzam el.",
+        2: "A(z) **{0}** egy modell, készítője {1}, célja: {2}.\n\n- **Méret:** {4}\n- **Licenc:** {3}\n- **Letöltések:** {5}\n\nMinden fájlját, amit letöltesz, használat előtt ezen az eszközön ellenőrzöm az ujjlenyomata alapján. Kérd, hogy futtassam, és futtatom, az általad megadott korláton belül.",
+        3: "Ez a **Tárhely**: széfek, amelyek a fájljaidat bármelyik általad választott szolgáltatónál tárolják.\n\nMinden fájlt ezen az eszközön ellenőrzök, amikor visszaolvasod. Kérd, hogy hozzak létre neked egy új széfet.",
+        4: "A(z) **{0}** egy széf, tulajdonosa: {1}.\n\nTartalma: {4}. Minden fájlját ezen az eszközön ellenőrzöm olvasáskor.",
+        5: "Ez a **Számítás**: futtass egy modellt egy általad választott gépen, és fizess használat szerint, az általad megadott korláton belül.\n\nNyiss meg egy modellt, és kérd, hogy futtassam.",
+        6: "A **HoloHub** az a hely, ahol nyílt MI-modelleket, tárhelyet és számítási kapacitást találhatsz, használhatsz és oszthatsz meg. Kérdezz bármelyik oldalról.",
+        7: "A **Hologram** felületén vagy, a saját számítógépeden ebben a böngészőben. Én Q vagyok, ugyanaz a Q, mint a holohub.io-n: kérdezd meg, mi valami, vagy mit tehetsz itt.",
+    },
+    say={
+        (0, 0): "**Q** vagyok. Tudom, mi van ezen az oldalon, és mi a tiéd ezen az eszközön.\n\n- **Magyarázat:** kérdezd meg, mi itt bármi\n- **Létrehozás:** kérj tőlem egy új széfet\n- **Futtatás:** kérd, hogy futtassak egy modellt, az általad megadott korláton belül\n\nKérdezz a saját szavaiddal.",
+        (2, 1): "Itt egy új széf vázlata **<NAME>** néven.\n\nCsak a tiéd, és még nincsenek benne fájlok. Semmi sem jön létre, amíg meg nem erősíted.",
+        (2, 2): "Kész. A(z) **<NAME>** széfed létrejött, ezen az eszközön aláírva a Prism ID-ddel.\n\nAlább visszavonhatod, vagy később a változtatásaid között.",
+        (3, 1): "A(z) **{0}** egyszeri futtatása **<AMOUNT>**. Erősítsd meg, és jóváhagyom.",
+        (3, 2): "Jóváhagyva: a(z) **{0}** egy futtatása **<AMOUNT>** áron. Ma még **<AFTER>** költhető el kérdezés nélkül.\n\nA pénztárcád most kifizeti az eladót, a saját korlátai szerint is, és előbb megkérdez, ha a fizetés meghaladja azt, amit kérdezés nélkül engedsz.",
+        (3, 5): "A(z) **{0}** futtatása **<AMOUNT>**, több, mint a ma kérdezés nélkül még elkölthető **<LEFT>**.\n\nErősítsd meg egyszeri jóváhagyáshoz, vagy emeld a korlátodat.",
+        (4, 1): "Törlöd a(z) **{0}** széfet?\n\nMegőrzöm a korábbi változatát, így visszavonhatod. Semmi sem törlődik, amíg meg nem erősíted.",
+        (4, 2): "**{0}** törölve. A korábbi változata megmaradt, így a változtatásaid között visszavonhatod.",
+        (5, 0): "**A széfjeid:** {8}.",
+    },
+    wrong={3: "Előbb nyiss meg egy modellt vagy a Számítást, aztán kérd, hogy futtassam.", 4: "Előbb nyisd meg a törlendő széfet, aztán kérdezz újra."},
+    sign_in="Ehhez a **Prism ID**-dre van szükség. Előbb jelentkezz be ezen az eszközön: a kulcsod sosem hagyja el.",
+    invalid="Q nem tudta értelmezni ezt a kérést.",
+    draft="Itt egy vázlat. Semmi sem változik, amíg meg nem erősíted.",
+    done="Kész. Aláírva a Prism ID-ddel, és felkerült a változtatásaid közé.",
+    title={0: "Első lépések", 1: "Kérdés az oldalról", 2: "Új széf", 3: "Modell futtatása", 4: "Széf törlése", 5: "A széfjeid"},
+    steps={0: "Elolvastam ezt az oldalt", 1: "Elolvastam ezt az oldalt, előkészítettem egy változtatást", 2: "Ellenőriztem a szintedet, aláírtam a Prism ID-ddel", 3: "Kerestem a Prism ID-det",
+           4: "Ellenőriztem, mit engedsz meg nekem", 5: "Ellenőriztem a korlátodat", 6: "Elolvastam ezt az oldalt", 7: "Nem tudtam értelmezni a kérést"},
+    agent=("Ezt nem tehetem meg egy ügynöknek. Az ügynököknek engedett: **", "**. Ehhez ez kell: **", "**.\n\nCsak az ember változtathatja meg, mit tehetnek az ügynökök, a Prism ID-jével aláírva."),
+    you=("Ezt még nem tehetem meg. Nekem engedett: **", "**. Ehhez ez kell: **", "**.\n\nEzt az üzenetmező alatti szinttel változtathatod meg, a Prism ID-ddel aláírva."),
+)
+UI = dict(
+    machine="Gépi fordítás, még nincs ellenőrizve.", none="még nincs",
+    placeholder="Miben segíthetek ezzel az oldallal?", reply="Válasz", levels=["Ki", "Olvasás", "Írás", "Cselekvés"], notsigned="Nincs bejelentkezve",
+    left=" maradt ma", empty="Miben segíthetek?", emptytext="Tudom, mi van ezen az oldalon, és mi a tiéd ezen az eszközön. Kérdezz, vagy kérd, hogy tegyek valamit.",
+    private="Csak ezen az eszközön", voice="Beszélj Q-val", newchat="Új csevegés", changes="A változtatásaid", close="Bezárás", send="Küldés", ask="Kérdezd Q-t",
+    whatmay="Mit tehet Q",
+    listening="Figyelek", heard="Gondolkodom", speaking="Beszélek", voiceend="Befejezés", voicehint="Beszélj természetesen. Bármikor félbeszakíthatsz.",
+    voiceloading="Készítem a hangomat", voicelocal="Ezen az eszközön hallok és beszélek. Semmi, amit mondasz, nem hagyja el.",
+    voiceinstall="A hangom ezen az eszközön fut. Egyszeri **{0} MB** letöltést igényel, darabonként ellenőrizve, utána offline is működik.",
+    voiceinstallyes="Hang letöltése", voicenotnow="Most nem", voicetype="Inkább írj",
+    novoice="A hangom nem indult el ezen az eszközön, és a hangodat soha nem küldöm sehova. Írj inkább.",
+    voicetyped="Ezt a nyelvet ezen az eszközön még nem hallom. Írj lent, és a válaszaimat hangosan elmondom.",
+    voiceshown="Ennek az eszköznek nincs hangja ehhez a nyelvhez, ezért a válaszom megjelenik, nem hangzik el.",
+    levelsay=["Q semmit sem válaszol a dolgaidról.", "Q olvas és magyaráz. Semmit sem változtat.", "Q változtatásokat készít elő. Mindegyiket te erősíted meg.",
+              "Q önállóan cselekszik a korlátaidon belül. Törlés előtt mindig megkérdez."],
+    chips={0: ["Mi az a HoloHub?"], 1: ["Magyarázd el ezt az oldalt"], 2: ["Magyarázd el ezt a modellt", "Futtasd"], 3: ["Hozz létre egy új széfet", "Mi van a széfjeimben?"],
+           4: ["Magyarázd el ezt a széfet", "Töröld ezt a széfet"]},
+)

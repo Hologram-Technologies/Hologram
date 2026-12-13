@@ -13,6 +13,7 @@ Run from the repository root: python agent/tools/q/gen_q.py, then build agent/ a
 """
 import pathlib
 import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "app" / "src"
 HEAD = "\\useglossary{lexlean.std.bool@1.2.0}\n\\useglossary{lexlean.std.nat@1.2.0}\n\\useglossary{prism.arch@1.0.0}\n"
@@ -126,7 +127,7 @@ MONEY_AFTER = object()
 # "- " at the start of a list line, and **bold**. Slots {0}..{5} and {8} are the page's own facts and the person's own
 # vault names, filled in by the panel as plain text after the markup is read, so a page's data can never add formatting.
 # {6} and {7} are money, which the kernel writes itself.
-from q_texts import LANGS, T as OWN, LANG_WORDS, SCRIPT_BYTES, REVIEWED
+from q_texts import LANGS, T as OWN, LANG_WORDS, SCRIPT_BYTES, REVIEWED, DECISIVE
 
 
 def _full(l):
@@ -139,6 +140,25 @@ def _full(l):
     return out
 
 
+def _check_texts(l, own, en, path=""):
+    """A language's texts keep every slot of the English ones ({0}..{8}, <NAME>, <AMOUNT>, <LEFT>, <AFTER>) and its shape."""
+    slots = lambda x: sorted(re.findall(r"\{\d\}|<NAME>|<AMOUNT>|<LEFT>|<AFTER>", x))
+    if isinstance(en, dict):
+        assert isinstance(own, dict), (l, path, "must be a dict")
+        for k, v in own.items():
+            assert k in en, (l, path, k, "is not an English key")
+            _check_texts(l, v, en[k], f"{path}.{k}")
+    elif isinstance(en, (list, tuple)):
+        assert isinstance(own, (list, tuple)) and len(own) == len(en), (l, path, "needs", len(en), "items")
+        for k, (a, b) in enumerate(zip(own, en)): _check_texts(l, a, b, f"{path}[{k}]")
+    else:
+        assert isinstance(own, str) and own.strip(), (l, path, "must be text")
+        assert slots(own) == slots(en), (l, path, "slots", slots(own), "must be", slots(en))
+        assert "\n\n\n" not in own and not own.startswith(" "), (l, path, "markup")
+
+
+for _l in LANGS:
+    if _l != "en" and _l in OWN: _check_texts(_l, OWN[_l], OWN["en"])
 T = {l: _full(l) for l in LANGS}
 # An answer is marked machine-translated when its language has texts of its own and no native speaker has read them.
 MACHINE = [l for l in LANGS if l in OWN and l not in REVIEWED]
@@ -187,7 +207,16 @@ STEPS_BODY = by_lang(lambda t: chain([(f"(answer =? {a})", hx(x)) for a, x in t[
 
 # The panel's own words, for the state it is in: the view word. One "key text" line each; the panel draws them as they are.
 from ui_texts import UI as UI_OWN
-VIEW_KEYS = ["empty", "emptytext", "private", "voice", "newchat", "changes", "close", "send", "ask", "whatmay", "machine", "none"]
+VIEW_KEYS = ["empty", "emptytext", "private", "voice", "newchat", "changes", "close", "send", "ask", "whatmay", "machine", "none",
+             "family", "speech"]
+# What the voice kernel is told of each language (its tongue word): English; one of the European languages Parakeet
+# hears (NVIDIA's parakeet-tdt-0.6b-v3 model card); any other spoken one; or one no transcriber was made for.
+EUROPEAN = ["es", "fr", "de", "pt", "it", "ru", "uk", "pl", "nl", "sv", "el", "cs", "ro", "hu"]
+UNHEARD = ["tlh"]
+FAMILY = {l: "english" if l == "en" else "european" if l in EUROPEAN else "unheard" if l in UNHEARD else "other" for l in LANGS}
+# The language tags a device's own voice is named by (BCP 47), most usual first: a voice whose tag starts with one speaks.
+SPEECH = {l: l for l in LANGS}
+SPEECH.update({"zh": "zh-CN zh", "zh-Hant": "zh-TW zh-HK", "fil": "fil tl", "he": "he iw", "id": "id in", "tlh": "tlh", "pt": "pt-BR pt"})
 
 
 def ui_of(l):
@@ -195,17 +224,16 @@ def ui_of(l):
     en, own = UI_OWN["en"], UI_OWN.get(l, {})
     out = {k: own.get(k, v) for k, v in en.items()}
     out["chips"] = {**en["chips"], **own.get("chips", {})}
+    out["family"], out["speech"] = FAMILY[l], SPEECH[l]
     return out
 
 
 UI = {l: ui_of(l) for l in LANGS}
 LEVEL_NAME = UI["en"]["levels"]
-# English only, for now: the voice's own words, until each language's voice is drafted.
-VOICE_FIXED = ("listening Listening\nheard Thinking\nspeaking Speaking\nvoiceend End\nvoicehint Speak naturally. Interrupt me any time.\n"
-               "voiceloading Getting my voice ready\n"
-               "voicelocal I hear and speak on this device. Nothing you say leaves it.\n"
-               "voiceinstall My voice runs on this device. It needs a one-time download of **{0} MB**, checked piece by piece, and then works offline.\nvoiceinstallyes Get voice\nvoicenotnow Not now\nvoicetype Type instead\n"
-               "novoice My voice didn't open on this device, and I never send your voice anywhere. Type instead.\n")
+# The voice's own words are rows of the panel's words (VOICE_KEYS), English where a language has none yet.
+VOICE_KEYS = ["listening", "heard", "speaking", "voiceend", "voicehint", "voiceloading", "voicelocal", "voiceinstall", "voiceinstallyes",
+              "voicenotnow", "voicetype", "novoice", "voicetyped", "voiceshown"]
+VOICE_FIXED = ""
 # The languages, by index, so a host can say which the site is shown in: the same list the kernel reads.
 LANGS_LINE = "langs " + " ".join(LANGS) + "\n"
 CHIP_PAGES = {p: p for p in range(5)}
@@ -216,7 +244,7 @@ def chips_of(u, page):
 
 
 def fixed_of(u):
-    return ("".join(f"{k} {u[k]}\n" for k in VIEW_KEYS) + VOICE_FIXED + "".join(f"levelsay{i} {t}\n" for i, t in enumerate(u["levelsay"])) + LANGS_LINE)
+    return ("".join(f"{k} {u[k]}\n" for k in VIEW_KEYS + VOICE_KEYS) + "".join(f"levelsay{i} {t}\n" for i, t in enumerate(u["levelsay"])) + LANGS_LINE)
 
 
 def view_lines(page, level, signed, left, started, lang=0):
@@ -277,6 +305,11 @@ W_EXPLAIN = ["explain", "what", "tell me", "about", "summar", "describe", "how",
            "o que é", "descrev", "spiega", "cos'è", "cosa è", "descrivi", "объясни", "что это", "что такое", "расскажи", "поясни", "що це", "що таке", "розкажи", "опиши", "nuq", "yiqij", "he aha", "wehewehe",
            "опиши", "解释", "解釋", "是什么", "是什麼", "介绍", "介紹", "説明", "とは", "何", "설명", "뭐", "무엇", "समझा",
            "क्या है", "बताओ", "बताइए", "اشرح", "ما هو", "ما هي", "？", "¿", "؟", "eksplike", "kisa"]
+# Each further language's words for each intent, from its file.
+from q_texts import LANG_FILES
+for _m in LANG_FILES.values():
+    for _key, _list in (("delete", W_DELETE), ("vault", W_VAULT), ("this", W_THIS), ("new", W_NEW), ("mine", W_MINE), ("run", W_RUN), ("explain", W_EXPLAIN)):
+        _list.extend(w for w in _m.INTENT.get(_key, []) if w not in _list)
 RULES = [
     (4, [W_DELETE, W_VAULT + W_THIS]),
     (2, [W_VAULT, W_NEW]),
@@ -306,8 +339,13 @@ for k, g in enumerate(GROUPS):
 for k, needles in enumerate(LANG_NEEDLES):
     for b in needles:
         BY_FIRST.setdefault(b[0], []).append((b, 1 + k // 6, k % 6))
-JA = LANGS.index("ja")
-UK = LANGS.index("uk")
+# Languages decided by any one of their words, in this order, before counting: each of their words is one no other
+# language here writes (kana; Ukrainian's own letters; Traditional characters; Urdu's and Persian's own letters...).
+FIRST = [LANGS.index(l) for l in DECISIVE]
+K = TALLIES_OF = (len(LANGS) + 5) // 6     # language tallies, six languages each
+TS = [f"t{k}" for k in range(1, K + 1)]
+TP = ", ".join(f"{t} : Nat" for t in TS)
+TA = " ".join(TS)
 
 
 def seen(k):
@@ -326,6 +364,7 @@ def hits_body(tally):
 
 
 TALLIES = 1 + (len(LANGS) + 5) // 6
+assert TALLIES == 1 + K
 HITS_BODIES = [hits_body(t) for t in range(TALLIES)]
 
 FOUND = lambda needle: f"(qFindFrom s start {hx(needle)} (Foundation.Bytes::byteLength s))"
@@ -520,27 +559,33 @@ definition{
 for _t in range(TALLIES):
     APP += f"definition{{\n  name: qHitsAt{_t},\n  parameters: [s : Bytes, i : Nat, c : Nat],\n  result: Nat,\n  body: {HITS_BODIES[_t]}\n}}\n\n"
 APP += f"definition{{\n  name: qLangWeight,\n  parameters: [k : Nat],\n  result: Nat,\n  body: {chain([(f'(k =? {k})', str(WEIGHT(k % 6))) for k in range(len(LANGS))], '0')}\n}}\n\n"
-APP += """definition{
-  name: qLangCount,
-  parameters: [b : Nat, c : Nat, d : Nat, k : Nat],
-  result: Nat,
-  body: (prim remainder (prim quotient (if (k <? 6) then b else (if (k <? 12) then c else d)) (qLangWeight k) 0 : Nat) 65536 0 : Nat),
-  axioms: [Quot.sound, propext]
-}
+def _pick(k=0):
+    return TS[-1] if k == K - 1 else f"(if (k <? {6 * (k + 1)}) then {TS[k]} else {_pick(k + 1)})"
 
-definition{
+
+APP += f"""definition{{
+  name: qLangCount,
+  parameters: [{TP}, k : Nat],
+  result: Nat,
+  body: (prim remainder (prim quotient {_pick()} (qLangWeight k) 0 : Nat) 65536 0 : Nat),
+  axioms: [Quot.sound, propext]
+}}
+
+definition{{
   name: qBestLang,
-  parameters: [b : Nat, c : Nat, d : Nat, k : Nat, best : Nat, most : Nat, fuel : Nat],
+  parameters: [{TP}, k : Nat, best : Nat, most : Nat, fuel : Nat],
   result: Nat,
   body: (match fuel
     | Nat.zero => best
-    | Nat.succ rest => (if (most <? (qLangCount b c d k)) then (qBestLang b c d (k + 1) k (qLangCount b c d k) rest) else (qBestLang b c d (k + 1) best most rest))),
+    | Nat.succ rest => (if (most <? (qLangCount {TA} k)) then (qBestLang {TA} (k + 1) k (qLangCount {TA} k) rest) else (qBestLang {TA} (k + 1) best most rest))),
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
-}
+}}
 
 """
-APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [b : Nat, c : Nat, d : Nat, hint : Nat],\n  result: Nat,\n  body: (if (0 <? ((b + c) + d)) then (if (0 <? (qLangCount b c d {JA})) then {JA} else (if (0 <? (qLangCount b c d {UK})) then {UK} else (qBestLang b c d 0 0 0 {len(LANGS)}))) else (if (hint <? {len(LANGS)}) then hint else 0)),\n  axioms: [Quot.sound, propext]\n}}\n\n"
+_any = fold("+", TS)
+_first = chain([(f"(0 <? (qLangCount {TA} {k}))", str(k)) for k in FIRST], f"(qBestLang {TA} 0 0 0 {len(LANGS)})")
+APP += f"definition{{\n  name: qLangOfTally,\n  parameters: [{TP}, hint : Nat],\n  result: Nat,\n  body: (if (0 <? {_any}) then {_first} else (if (hint <? {len(LANGS)}) then hint else 0)),\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qIntentOfTally,\n  parameters: [m : Nat],\n  result: Nat,\n  body: {INTENT_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qVaultName,\n  parameters: [s : Bytes, start : Nat],\n  result: Bytes,\n  body: {VNAME_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += """definition{
@@ -562,6 +607,9 @@ APP += f"definition{{\n  name: qSay,\n  parameters: [lang : Nat, answer : Nat, i
 APP += f"definition{{\n  name: qTitle,\n  parameters: [lang : Nat, intent : Nat],\n  result: Bytes,\n  body: {TITLE_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qSteps,\n  parameters: [lang : Nat, answer : Nat],\n  result: Bytes,\n  body: {STEPS_BODY}\n}}\n\n"
 APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, signed : Nat, left : Nat, started : Nat, lang : Nat],\n  result: Bytes,\n  body: {VIEW_BODY}\n}}\n\n"
+import style_q
+APP += f"definition{{\n  name: qStyle,\n  parameters: [mode : Nat],\n  result: Bytes,\n  body: {chain([(f'(mode =? {k})', hx(style_q.lines(k))) for k in range(1, len(style_q.MODES))], hx(style_q.lines(0)))}\n}}\n\n"
+APP += f"definition{{\n  name: qSheet,\n  parameters: [part : Nat],\n  result: Bytes,\n  body: {chain([(f'(part =? {k})', hx(t)) for k, t in enumerate(style_q.parts()) if k], hx(style_q.parts()[0]))}\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '1') for x in MACHINE], '0')}\n}}\n\n"
 APP += """definition{
@@ -589,13 +637,13 @@ definition{
 
 definition{
   name: qTally,
-  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, fuel : Nat, a : Nat, b : Nat, c : Nat, d : Nat],
+  parameters: [s : Bytes, ns : (List Nat), start : Nat, i : Nat, fuel : Nat, a : Nat, %s],
   result: Bytes,
   body: (match fuel
-    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d (nthN ns 9)))
+    | Nat.zero => (qAskI s ns start (qIntentOfTally a) (qLangOfTally %s (nthN ns 9)))
     | Nat.succ rest => (match (byteAt s i)
-      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally b c d (nthN ns 9)))
-      | Option.some x => (qTally s ns start (i + 1) rest (a + (qHitsAt0 s i (lowerOf x))) (b + (qHitsAt1 s i (lowerOf x))) (c + (qHitsAt2 s i (lowerOf x))) (d + (qHitsAt3 s i (lowerOf x)))))),
+      | Option.none => (qAskI s ns start (qIntentOfTally a) (qLangOfTally %s (nthN ns 9)))
+      | Option.some x => (qTally s ns start (i + 1) rest (a + (qHitsAt0 s i (lowerOf x))) %s))),
   axioms: [Quot.sound, propext],
   recursive_argument: fuel
 }
@@ -604,7 +652,7 @@ definition{
   name: qAsk,
   parameters: [s : Bytes, ns : (List Nat), start : Nat],
   result: Bytes,
-  body: (qTally s ns start start (Foundation.Bytes::byteLength s) 0 0 0 0),
+  body: (qTally s ns start start (Foundation.Bytes::byteLength s) 0 %s),
   axioms: [Quot.sound, propext]
 }
 
@@ -614,7 +662,7 @@ definition{
   name: qWord,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],
   result: Bytes,
-  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? 16)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? 16)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (refusal)))),
+  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (refusal)))))),
   axioms: [Quot.sound, propext]
 }
 
@@ -626,7 +674,8 @@ definition{
   axioms: [Quot.sound, propext]
 }
 
-""" % hx("refused: a request to Q is a line of numbers, a new line, then the words")
+""" % (", ".join(f"{t} : Nat" for t in TS), TA, TA, " ".join(f"({t} + (qHitsAt{k + 1} s i (lowerOf x)))" for k, t in enumerate(TS)), " ".join("0" for _ in TS),
+       hx("refused: a request to Q is a line of numbers, a new line, then the words"), len(LANGS), len(LANGS), len(style_q.MODES), len(style_q.parts()))
 
 # ------------------------------------------------------------------ acceptance vectors: predicted here, decided by the model
 REFUSAL = "refused: a request to Q is a line of numbers, a new line, then the words"
@@ -676,8 +725,8 @@ def predict_lang(words, hint=0):
     b = ascii_lower(words.encode("utf-8"))
     counts = [sum(b.count(n) if len(n) == 1 else sum(1 for x in range(len(b)) if b.startswith(n, x)) for n in needles) for needles in LANG_NEEDLES]
     if not any(counts): return hint
-    if counts[JA]: return JA
-    if counts[UK]: return UK
+    for k in FIRST:
+        if counts[k]: return k
     best, most = 0, 0
     for k, c in enumerate(counts):
         if most < c: best, most = k, c
@@ -764,6 +813,12 @@ for l in LANGS:
             assert predict_intent(chip.lower()) == predict_intent(en.lower()), (l, chip)
             if l in OWN:
                 assert predict_lang(chip.lower()) == LANGS.index(l), (l, chip, LANGS[predict_lang(chip.lower())])
+# Every language with texts of its own, asked its own "explain this model" and "what is in my vaults?": the kernel
+# reads each as that request, in that language, and answers in it.
+for _l in LANGS:
+    if _l != "en" and _l in OWN:
+        ASKS.append(((2, 1, 1, 0, 0, 0, 0, 0), UI[_l]["chips"][2][0].lower()))
+        ASKS.append(((3, 1, 1, 0, 0, 0, 0, 0), UI[_l]["chips"][3][1].lower()))
 vectors = []
 for nums, words, *hint in ASKS:
     page, level, signed, principal, consent, amount, limit, tainted = nums
@@ -784,8 +839,16 @@ for v in ((2, 3, 1, 98, 0), (3, 1, 1, 0, 1), (0, 0, 0, 0, 0), (2, 3, 1, 5, 1), (
     vectors.append(("3 " + " ".join(map(str, v)) + "\n", view_lines(*v)))
 for v in ((2, 3, 1, 98, 0, 2), (3, 1, 1, 0, 1, 11), (4, 2, 0, 0, 0, 15), (2, 3, 1, 500, 0, 7)):
     vectors.append(("3 " + " ".join(map(str, v)) + "\n", view_lines(*v)))
-vectors.append(("3 2 1 1 0 0 16\n", REFUSAL))
-vectors.append(("1 2 1 1 0 0 0 0 0 16\nexplain", REFUSAL))
+vectors.append((f"3 2 1 1 0 0 {len(LANGS)}\n", REFUSAL))
+# Q's look, in each mode; a mode it has not is refused.
+for _k in range(len(style_q.MODES)):
+    vectors.append((f"4 {_k}\n", style_q.lines(_k)))
+vectors.append((f"4 {len(style_q.MODES)}\n", REFUSAL))
+vectors.append(("4\n", REFUSAL))
+for _k, _t in enumerate(style_q.parts()):
+    vectors.append((f"5 {_k}\n", _t))
+vectors.append((f"5 {len(style_q.parts())}\n", REFUSAL))
+vectors.append((f"1 2 1 1 0 0 0 0 0 {len(LANGS)}\nexplain", REFUSAL))
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))
 
@@ -811,6 +874,14 @@ APP += """definition{
 """
 APP += "\\end{semanticmodule}\n\\end{lexlean}\n"
 
+# Every view, in every language, fits the agent kernel's 4,096-byte answer.
+for _k, _l in enumerate(LANGS):
+    for _page in range(8):
+        _n = len(view_lines(_page, 3, 1, 123456789, 0, _k).encode("utf-8"))
+        assert _n <= 4096, (_l, "view is", _n, "bytes; at most 4096")
+if "--check" in sys.argv:
+    print("checked", len(vectors), "vectors; languages with texts:", ", ".join(l for l in LANGS if l in OWN))
+    raise SystemExit(0)
 for name, text in (("HolospaceQ", QHUB), ("HolospaceQProofs", proofs), ("HolospaceQText", APP)):
     (ROOT / f"{name}.lex.tex").write_text(text, encoding="utf-8", newline="\n")
 print("wrote", len(vectors), "vectors")

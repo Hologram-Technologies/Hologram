@@ -1,0 +1,68 @@
+CODE = "fil"
+DECISIVE = False
+SCRIPT = []
+WORDS = ["ano ", "ang ", " ito", "ipaliwanag", "gumawa", "burahin", "patakbuhin", "imbakan", " ko ", " ko?", " ng ", "mga ", "bago", "paano",
+         "pahina", "laman", "pakiusap"]
+INTENT = {
+    "delete": ["burahin", "tanggalin"],
+    "vault": ["imbakan"],
+    "this": [" ito"],
+    "new": ["gumawa", "bago"],
+    "mine": ["imbakan ko", "mga imbakan ko", "ano ang mayroon ako"],
+    "run": ["patakbuhin", "subukan", "gamitin ito"],
+    "explain": ["ipaliwanag", "ano ang", "sabihin mo", "ilarawan"],
+}
+T = dict(
+    lp=["wala pang ginagawa para sa iyo", "magbasa at magpaliwanag lang", "gumawa ng draft ng mga pagbabagong kukumpirmahin mo", "kumilos nang mag-isa sa loob ng limitasyong itinakda mo"],
+    lpy=["wala pang ginagawa para sa iyo", "magbasa at magpaliwanag lang", "gumawa ng draft ng mga pagbabagong kukumpirmahin mo", "kumilos nang mag-isa sa loob ng limitasyong itinakda mo"],
+    need={2: "gumawa ng draft ng mga pagbabago", 3: "gumawa ng draft ng mga pagbabago", 4: "kumilos nang mag-isa", 5: "basahin ang sarili mong mga gamit", "more": "higit pang pahintulot"},
+    explain={
+        0: "Ang **HoloHub** ay kung saan ka naghahanap, gumagamit at nagbabahagi ng mga bukas na AI model, imbakan at compute.\n\n- **Mga model:** mga bukas na model, bawat isa ay sinusuri sa device na ito habang kinukuha mo\n- **Imbakan:** mga imbakan na nag-iingat ng mga file mo sa kahit anong provider na pipiliin mo\n- **Compute:** magpatakbo ng model at magbayad sa bawat gamit, sa loob ng limitasyong itinakda mo\n\nBuksan ang alinman sa mga ito at tanungin ako tungkol dito.",
+        1: "Ito ang listahan ng mga **bukas na model**. Bawat hanay ay isang model: ang pangalan nito, sino ang gumawa, ano ang ginagawa nito at gaano kadalas itong i-download.\n\nMag-type sa search field para paliitin ito, o magbukas ng model at ipapaliwanag ko ito.",
+        2: "Ang **{0}** ay isang model ng {1} para sa {2}.\n\n- **Laki:** {4}\n- **Lisensya:** {3}\n- **Mga download:** {5}\n\nBawat file nito na kinukuha mo ay sinusuri sa device na ito laban sa fingerprint nito bago gamitin. Sabihin mong patakbuhin ko ito, at gagawin ko, sa loob ng limitasyong itinakda mo.",
+        3: "Ito ang **Imbakan**: mga imbakan na nag-iingat ng mga file mo sa kahit anong provider na pipiliin mo.\n\nBawat file ay sinusuri sa device na ito kapag binabasa ulit. Sabihin mong gumawa ako ng bagong imbakan para sa iyo.",
+        4: "Ang **{0}** ay imbakan na pag-aari ni {1}.\n\nLaman nito ang {4}. Bawat file dito ay sinusuri sa device na ito habang binabasa.",
+        5: "Ito ang **Compute**: magpatakbo ng model sa makinang pipiliin mo at magbayad sa bawat gamit, sa loob ng limitasyong itinakda mo.\n\nMagbukas ng model at sabihin mong patakbuhin ko ito.",
+        6: "Ang **HoloHub** ay kung saan ka naghahanap, gumagamit at nagbabahagi ng mga bukas na AI model, imbakan at compute. Tanungin mo ako tungkol sa kahit anong pahina.",
+        7: "Nasa **Hologram** ka, ang sarili mong computer sa browser na ito. Ako si Q, ang parehong Q sa holohub.io: tanungin mo ako kung ano ang isang bagay, o kung ano ang magagawa mo rito.",
+    },
+    say={
+        (0, 0): "Ako si **Q**. Alam ko kung ano ang nasa pahinang ito at kung ano ang sa iyo sa device na ito.\n\n- **Ipaliwanag:** itanong kung ano ang kahit ano rito\n- **Gumawa:** sabihin mong maghanda ako ng bagong imbakan\n- **Patakbuhin:** sabihin mong magpatakbo ako ng model, sa loob ng limitasyong itinakda mo\n\nMagtanong sa sarili mong mga salita.",
+        (2, 1): "Narito ang draft ng bagong imbakan na **<NAME>**.\n\nPribado ito sa iyo at wala pang file. Walang malilikha hangga't hindi mo kinukumpirma.",
+        (2, 2): "Tapos na. Nalikha na ang imbakan mong **<NAME>** at nilagdaan gamit ang Prism ID mo sa device na ito.\n\nMaaari mo itong bawiin sa ibaba, o mamaya mula sa mga pagbabago mo.",
+        (3, 1): "Ang pagpapatakbo ng **{0}** nang isang beses ay nagkakahalaga ng **<AMOUNT>**. Kumpirmahin at aaprubahan ko ito.",
+        (3, 2): "Naaprubahan: isang pagpapatakbo ng **{0}** sa halagang **<AMOUNT>**. May natitira kang **<AFTER>** ngayong araw na magagastos nang hindi tinatanong.\n\nNagbabayad na ngayon ang wallet mo sa nagbebenta, sa ilalim din ng sarili nitong mga limitasyon, at magtatanong muna sa iyo kung lampas ang bayad sa pinapayagan mong walang tanong.",
+        (3, 5): "Ang pagpapatakbo ng **{0}** ay nagkakahalaga ng **<AMOUNT>**, higit sa **<LEFT>** na natitira sa iyo ngayong araw na magagastos nang hindi tinatanong.\n\nKumpirmahin para aprubahan ito nang isang beses, o taasan ang limitasyon mo.",
+        (4, 1): "Burahin ang imbakang **{0}**?\n\nItatago ko ang naunang bersyon nito, kaya maaari mo itong bawiin. Walang mabubura hangga't hindi mo kinukumpirma.",
+        (4, 2): "Nabura na ang **{0}**. Nakatago ang naunang bersyon nito, kaya maaari mo itong bawiin mula sa mga pagbabago mo.",
+        (5, 0): "**Mga imbakan mo:** {8}.",
+    },
+    wrong={3: "Magbukas muna ng model o ng Compute, saka mo sabihing patakbuhin ko ito.", 4: "Buksan muna ang imbakang gusto mong burahin, saka magtanong ulit."},
+    sign_in="Kailangan diyan ang **Prism ID** mo. Mag-sign in muna sa device na ito: hindi kailanman umaalis dito ang susi mo.",
+    invalid="Hindi mabasa ni Q ang hiling na iyon.",
+    draft="Narito ang draft. Walang magbabago hangga't hindi mo kinukumpirma.",
+    done="Tapos na. Nilagdaan ito gamit ang Prism ID mo at nakalista sa mga pagbabago mo.",
+    title={0: "Pagsisimula", 1: "Tanong tungkol sa pahina", 2: "Bagong imbakan", 3: "Pagpapatakbo ng model", 4: "Pagbura ng imbakan", 5: "Mga imbakan mo"},
+    steps={0: "Binasa ang pahinang ito", 1: "Binasa ang pahinang ito, gumawa ng draft ng pagbabago", 2: "Sinuri ang antas mo, nilagdaan gamit ang Prism ID mo", 3: "Hinanap ang Prism ID mo",
+           4: "Sinuri kung ano ang pinapayagan mong gawin ko", 5: "Sinuri ang limitasyon mo", 6: "Binasa ang pahinang ito", 7: "Hindi mabasa ang hiling"},
+    agent=("Hindi ko iyan magagawa para sa isang agent. Pinapayagan ang mga agent na: **", "**. Kailangan nito: **", "**.\n\nAng tao lang ang makapagbabago kung ano ang magagawa ng mga agent, nilagdaan gamit ang Prism ID niya."),
+    you=("Hindi ko pa iyan magagawa. Pinayagan mo akong: **", "**. Kailangan nito: **", "**.\n\nMaaari mo itong baguhin mula sa antas sa ilalim ng message box, nilagdaan gamit ang Prism ID mo."),
+)
+UI = dict(
+    machine="Machine translation, hindi pa nasusuri.", none="wala pa",
+    placeholder="Paano kita matutulungan sa pahinang ito?", reply="Sumagot", levels=["Patay", "Basa", "Sulat", "Kilos"], notsigned="Hindi naka-sign in",
+    left=" natitira ngayong araw", empty="Paano kita matutulungan?", emptytext="Alam ko kung ano ang nasa pahinang ito at kung ano ang sa iyo sa device na ito. Magtanong, o sabihin mong may gawin ako.",
+    private="Pribado sa device na ito", voice="Kausapin si Q", newchat="Bagong chat", changes="Mga pagbabago mo", close="Isara", send="Ipadala", ask="Tanungin si Q",
+    whatmay="Ang maaaring gawin ni Q",
+    listening="Nakikinig", heard="Nag-iisip", speaking="Nagsasalita", voiceend="Tapusin", voicehint="Magsalita nang natural. Puwede mo akong putulin kahit kailan.",
+    voiceloading="Inihahanda ang boses ko", voicelocal="Nakikinig at nagsasalita ako sa device na ito. Walang lumalabas dito sa anumang sinasabi mo.",
+    voiceinstall="Tumatakbo ang boses ko sa device na ito. Kailangan nito ng isang beses na download na **{0} MB**, sinusuri bawat piraso, at gagana na ito offline.",
+    voiceinstallyes="Kunin ang boses", voicenotnow="Hindi muna", voicetype="Mag-type na lang",
+    novoice="Hindi nabuksan ang boses ko sa device na ito, at hindi ko kailanman ipinapadala kahit saan ang boses mo. Mag-type na lang.",
+    voicetyped="Hindi ko pa kayang marinig ang wikang ito sa device na ito. Mag-type sa ibaba, at sasabihin ko nang malakas ang mga sagot ko.",
+    voiceshown="Walang boses ang device na ito para sa wikang ito, kaya ipinapakita ang sagot ko, hindi sinasabi.",
+    levelsay=["Walang sinasagot si Q tungkol sa mga gamit mo.", "Nagbabasa at nagpapaliwanag si Q. Wala itong binabago.", "Gumagawa si Q ng draft ng mga pagbabago. Kinukumpirma mo ang bawat isa.",
+              "Kumikilos si Q nang mag-isa sa loob ng mga limitasyon mo. Sa pagbura, nagtatanong pa rin ito sa iyo."],
+    chips={0: ["Ano ang HoloHub?"], 1: ["Ipaliwanag ang pahinang ito"], 2: ["Ipaliwanag ang modelong ito", "Patakbuhin ito"], 3: ["Gumawa ng bagong imbakan", "Ano ang laman ng mga imbakan ko?"],
+           4: ["Ipaliwanag ang imbakang ito", "Burahin ang imbakang ito"]},
+)

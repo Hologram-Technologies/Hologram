@@ -1,0 +1,67 @@
+CODE = "cs"
+DECISIVE = False
+SCRIPT = []
+WORDS = ["ř", "ě", "ů", "ť", "ň", "ď", "č", "š", "ž", "co je", "vysvětli", "vytvoř", "smaž", "trezor", "spusť", "tento", "tuto", "mých", "nový", "prosím"]
+INTENT = {
+    "delete": ["smaž", "smaz", "odstraň"],
+    "vault": ["trezor"],
+    "this": ["tento", "tuto", "toto"],
+    "new": ["nový", "novou", "vytvoř"],
+    "mine": ["mých trezor", "můj trezor", "moje trezor"],
+    "run": ["spusť", "spust"],
+    "explain": ["co je", "vysvětli"],
+}
+T = dict(
+    lp=["zatím nic vaším jménem", "jen číst a vysvětlovat", "připravovat změny, které potvrdíte", "jednat samostatně v mezích, které nastavíte"],
+    lpy=["zatím nic vaším jménem", "jen číst a vysvětlovat", "připravovat změny, které potvrdíte", "jednat samostatně v mezích, které nastavíte"],
+    need={2: "příprava změn", 3: "příprava změn", 4: "samostatné jednání", 5: "čtení vašich vlastních věcí", "more": "více"},
+    explain={
+        0: "**HoloHub** je místo, kde najdete, použijete a sdílíte otevřené modely AI, úložiště a výpočetní výkon.\n\n- **Modely:** otevřené modely, každý ověřený na tomto zařízení při stažení\n- **Úložiště:** trezory, které uchovávají vaše soubory u poskytovatele, kterého si vyberete\n- **Výpočty:** spusťte model a plaťte za použití, v limitu, který nastavíte\n\nOtevřete kterýkoli z nich a zeptejte se mě na něj.",
+        1: "Toto je seznam **otevřených modelů**. Každý řádek je jeden model: jeho název, kdo ho vytvořil, co dělá a jak často se stahuje.\n\nPište do vyhledávacího pole pro zúžení, nebo otevřete model a požádejte mě, ať ho vysvětlím.",
+        2: "**{0}** je model od {1} pro {2}.\n\n- **Velikost:** {4}\n- **Licence:** {3}\n- **Stažení:** {5}\n\nKaždý jeho soubor, který stáhnete, se před použitím ověří na tomto zařízení podle jeho otisku. Požádejte mě o spuštění a spustím ho, v limitu, který nastavíte.",
+        3: "Toto je **Úložiště**: trezory, které uchovávají vaše soubory u poskytovatele, kterého si vyberete.\n\nKaždý soubor se při zpětném čtení ověří na tomto zařízení. Požádejte mě, ať vám vytvořím nový trezor.",
+        4: "**{0}** je trezor, jehož vlastníkem je {1}.\n\nObsahuje {4}. Každý soubor v něm se při čtení ověří na tomto zařízení.",
+        5: "Toto jsou **Výpočty**: spusťte model na stroji, který si vyberete, a plaťte za použití, v limitu, který nastavíte.\n\nOtevřete model a požádejte mě o jeho spuštění.",
+        6: "**HoloHub** je místo, kde najdete, použijete a sdílíte otevřené modely AI, úložiště a výpočetní výkon. Zeptejte se mě na kteroukoli stránku.",
+        7: "Jste v **Hologram**, svém vlastním počítači v tomto prohlížeči. Jsem Q, stejný Q jako na holohub.io: zeptejte se mě, co něco je, nebo co tu můžete dělat.",
+    },
+    say={
+        (0, 0): "Jsem **Q**. Vím, co je na této stránce a co je vaše na tomto zařízení.\n\n- **Vysvětlit:** zeptejte se, co tu cokoli je\n- **Vytvořit:** požádejte mě o nový trezor\n- **Spustit:** požádejte mě o spuštění modelu, v limitu, který nastavíte\n\nPtejte se vlastními slovy.",
+        (2, 1): "Tady je návrh nového trezoru s názvem **<NAME>**.\n\nJe soukromý a zatím neobsahuje žádné soubory. Nic se nevytvoří, dokud to nepotvrdíte.",
+        (2, 2): "Hotovo. Váš trezor **<NAME>** je vytvořen a podepsán vaším Prism ID na tomto zařízení.\n\nMůžete to vrátit níže nebo později ve svých změnách.",
+        (3, 1): "Jedno spuštění **{0}** stojí **<AMOUNT>**. Potvrďte a já ho schválím.",
+        (3, 2): "Schváleno: jedno spuštění **{0}** za **<AMOUNT>**. Dnes vám zbývá **<AFTER>** k utracení bez ptaní.\n\nVaše peněženka teď zaplatí prodejci, i v rámci svých vlastních limitů, a nejdřív se vás zeptá, pokud platba přesáhne částku, kterou necháváte projít bez ptaní.",
+        (3, 5): "Spuštění **{0}** stojí **<AMOUNT>**, víc než **<LEFT>**, které vám dnes zbývá k utracení bez ptaní.\n\nPotvrďte pro jednorázové schválení, nebo zvyšte svůj limit.",
+        (4, 1): "Smazat trezor **{0}**?\n\nUchovám jeho předchozí verzi, takže to můžete vrátit. Nic se nesmaže, dokud to nepotvrdíte.",
+        (4, 2): "**{0}** smazán. Jeho předchozí verze je uchována, takže to můžete vrátit ve svých změnách.",
+        (5, 0): "**Vaše trezory:** {8}.",
+    },
+    wrong={3: "Nejdřív otevřete model nebo Výpočty, pak mě požádejte o spuštění.", 4: "Nejdřív otevřete trezor, který chcete smazat, pak se mě zeptejte znovu."},
+    sign_in="K tomu potřebujete své **Prism ID**. Nejdřív se přihlaste na tomto zařízení: váš klíč ho nikdy neopustí.",
+    invalid="Q tento požadavek nedokázal přečíst.",
+    draft="Tady je návrh. Nic se nezmění, dokud to nepotvrdíte.",
+    done="Hotovo. Je to podepsáno vaším Prism ID a uvedeno ve vašich změnách.",
+    title={0: "Začínáme", 1: "Dotaz na stránku", 2: "Nový trezor", 3: "Spuštění modelu", 4: "Smazání trezoru", 5: "Vaše trezory"},
+    steps={0: "Přečetl jsem tuto stránku", 1: "Přečetl jsem tuto stránku, připravil změnu", 2: "Ověřil jsem vaši úroveň, podepsal vaším Prism ID", 3: "Hledal jsem vaše Prism ID",
+           4: "Ověřil jsem, co mi dovolujete", 5: "Ověřil jsem váš limit", 6: "Přečetl jsem tuto stránku", 7: "Požadavek nešlo přečíst"},
+    agent=("To pro agenta udělat nemohu. Agenti smějí: **", "**. Tohle vyžaduje: **", "**.\n\nJen člověk může změnit, co agenti smějí, podepsáno jeho Prism ID."),
+    you=("To zatím udělat nemohu. Dovolujete mi: **", "**. Tohle vyžaduje: **", "**.\n\nMůžete to změnit úrovní pod polem zprávy, podepsáno vaším Prism ID."),
+)
+UI = dict(
+    machine="Strojový překlad, zatím nezkontrolovaný.", none="zatím žádné",
+    placeholder="Jak vám mohu pomoci s touto stránkou?", reply="Odpovědět", levels=["Vypnuto", "Čtení", "Zápis", "Jednání"], notsigned="Nepřihlášeno",
+    left=" zbývá dnes", empty="Jak vám mohu pomoci?", emptytext="Vím, co je na této stránce a co je vaše na tomto zařízení. Zeptejte se, nebo mě požádejte, ať něco udělám.",
+    private="Soukromé na tomto zařízení", voice="Mluvit s Q", newchat="Nový chat", changes="Vaše změny", close="Zavřít", send="Odeslat", ask="Zeptat se Q",
+    whatmay="Co Q smí dělat",
+    listening="Poslouchám", heard="Přemýšlím", speaking="Mluvím", voiceend="Ukončit", voicehint="Mluvte přirozeně. Kdykoli mě můžete přerušit.",
+    voiceloading="Připravuji svůj hlas", voicelocal="Slyším a mluvím na tomto zařízení. Nic z toho, co řeknete, ho neopustí.",
+    voiceinstall="Můj hlas běží na tomto zařízení. Potřebuje jednorázové stažení **{0} MB**, ověřené kus po kusu, a pak funguje offline.",
+    voiceinstallyes="Získat hlas", voicenotnow="Teď ne", voicetype="Raději psát",
+    novoice="Můj hlas se na tomto zařízení nespustil a váš hlas nikdy nikam neposílám. Napište mi raději.",
+    voicetyped="Tento jazyk na tomto zařízení zatím neslyším. Pište níže a své odpovědi řeknu nahlas.",
+    voiceshown="Toto zařízení nemá hlas pro tento jazyk, takže moje odpověď se zobrazí, nevysloví.",
+    levelsay=["Q neodpovídá nic o vašich věcech.", "Q čte a vysvětluje. Nic nemění.", "Q připravuje změny. Každou potvrdíte vy.",
+              "Q jedná samostatně ve vašich limitech. Před smazáním se vás vždy zeptá."],
+    chips={0: ["Co je HoloHub?"], 1: ["Vysvětli tuto stránku"], 2: ["Vysvětli tento model", "Spusť ho"], 3: ["Vytvoř nový trezor", "Co je v mých trezorech?"],
+           4: ["Vysvětli tento trezor", "Smaž tento trezor"]},
+)

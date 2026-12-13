@@ -1186,5 +1186,50 @@ spec("drive", "HK-80", "Whether an agent's browser action runs",
  "An agent drives only the app's View and this holospace's previews, never types a sealed secret, and after untrusted content opens no granted page unasked, nor any page at Own; outside Own, it opens no page the person did not grant, and in manual mode or off the list it asks")
 
 
+# Voice in every language Q reads (owner, 2026-12-13: "make sure Q works with all hologram native languages, including
+# voice to voice"). Which engine hears a language, and which voice speaks it, are words like hear and speak; what each
+# language is (its family) is Q's kernel's to say, in its view. Every engine named here runs on the device: there is
+# no outcome that sends sound anywhere.
+spec("tongue", "HK-101", "Which engine hears a language",
+ "decide which on-device transcriber hears the person in the language they speak, or that none can yet",
+ [("family", ["english", "european", "other", "unheard"], "the language: English; one of the European languages Parakeet hears; any other spoken one; or one no transcriber was made for (Klingon)"),
+  ("large", ["yes", "no"], "the hear word's answer for this machine: whether it is given the larger transcriber (Parakeet)"),
+  ("whisper", ["pinned", "absent"], "whether a multilingual transcriber (Whisper) is pinned in this build")],
+ ["moonshine", "parakeet", "whisper", "none"],
+ [([("family", "unheard")], "none", "no transcriber was made for it"),
+  ([("family", "english"), ("large", "yes")], "parakeet", "the more accurate one where the machine holds it"),
+  ([("family", "english")], "moonshine", "the smaller one hears English everywhere else"),
+  ([("family", "european"), ("large", "yes")], "parakeet", "Parakeet hears the European languages it was made for"),
+  ([("whisper", "pinned")], "whisper", "a multilingual transcriber hears every other language it was made for")],
+ "none", "a language no transcriber here hears is typed, and its answers are still spoken",
+ [("never", [("family", "unheard")], "moonshine", "a language no transcriber knows is never guessed at"),
+  ("never", [("family", "unheard")], "whisper", "not by the multilingual one either"),
+  ("never", [("family", "european")], "moonshine", "the English-only transcriber never hears another language"),
+  ("never", [("family", "other")], "moonshine", "nor any language outside English"),
+  ("never", [("family", "other")], "parakeet", "Parakeet never hears a language it was not made for"),
+  ("never", [("whisper", "absent")], "whisper", "a transcriber that is not pinned never hears"),
+  ("never", [("large", "no")], "parakeet", "Parakeet never hears where the machine is not given it"),
+  ("always", [("family", "english"), ("large", "no")], "moonshine", "English is always heard")],
+ [("english yes absent", "parakeet"), ("english no absent", "moonshine"), ("european yes absent", "parakeet"), ("european no absent", "none"),
+  ("european no pinned", "whisper"), ("other yes absent", "none"), ("other no pinned", "whisper"), ("unheard yes pinned", "none")],
+ "Each language is heard only by an on-device transcriber made for it: English always, Parakeet's European languages where the machine holds Parakeet, every other one only once a multilingual transcriber is pinned, and a language none was made for never")
+
+spec("utter", "HK-102", "Which voice speaks a language",
+ "decide which on-device voice speaks Q's answer in its language, or that it is shown and not spoken",
+ [("family", ["english", "other"], "the answer's language: English, or any other"),
+  ("kokoro", ["yes", "no"], "whether Hologram's own voice (Kokoro, English) opened"),
+  ("system", ["yes", "no"], "whether this device has a voice of its own for the language that runs on the device (never one that sends text away)")],
+ ["kokoro", "system", "text"],
+ [([("family", "english"), ("kokoro", "yes")], "kokoro", "Hologram's own voice speaks English"),
+  ([("system", "yes")], "system", "the device's own voice for the language speaks it")],
+ "text", "an answer no voice here speaks is shown, and said to be shown",
+ [("never", [("family", "other")], "kokoro", "Hologram's English voice never reads another language"),
+  ("never", [("system", "no")], "system", "a voice the device does not have, or that would send the words away, never speaks"),
+  ("never", [("kokoro", "no")], "kokoro", "a voice that did not open never speaks"),
+  ("always", [("family", "english"), ("kokoro", "yes")], "kokoro", "English is spoken in Hologram's own voice wherever it opened"),
+  ("always", [("family", "other"), ("system", "yes")], "system", "every other language the device can speak is spoken")],
+ [("english yes no", "kokoro"), ("english no yes", "system"), ("english no no", "text"), ("other yes yes", "system"), ("other yes no", "text"), ("other no yes", "system")],
+ "Q's answer is spoken in its own language by an on-device voice wherever one exists for it, in Hologram's own voice for English, and shown, never sent away to be spoken, everywhere else")
+
 if __name__ == "__main__":
     for d in SPECS: write(sys.argv[1], d)
