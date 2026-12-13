@@ -44,7 +44,6 @@ const showLang = (dir) => { document.documentElement.lang = lang(); document.doc
 showLang();
 // A Prism ID step in progress (the app draws it): its kind, then its values, separated by 0x1f.
 let flow = "";
-let offer = null;
 // A guardian step that waits on another device runs on its own; Cancel stops it.
 let pending = null;
 let helping = null;
@@ -83,14 +82,10 @@ async function get(url) {
   } catch { return null; }
 }
 
-const kept = (which) => {
-  const id = account.saved()?.prism ?? "";
-  try { return localStorage.getItem(`holohub.dashboard/${id}/${which}`); } catch { return null; }
-};
-const keep = (which, body) => {
-  const id = account.saved()?.prism ?? "";
-  localStorage.setItem(`holohub.dashboard/${id}/${which}`, body);
-};
+// This device's own settings, kept per Prism ID.
+const keptAt = (which) => { const id = account.saved()?.prism ?? ""; return `holohub.dashboard/${id}/${which}`; };
+const kept = (which) => { try { return localStorage.getItem(keptAt(which)); } catch { return null; } };
+const keep = (which, body) => localStorage.setItem(keptAt(which), body);
 const keptPart = (which) => { const v = kept(which); return v === null ? "-" : `0\n${v}${v.endsWith("\n") ? "" : "\n"}`; };
 
 async function accessNow() {
@@ -119,8 +114,9 @@ async function records(open) {
   if (usage) deliver(usage);
   const l = wallet?.limits;
   const limits = l ? `0\n${json({ per_payment: Number(l.per_payment) || 0, per_day: Number(l.per_day) || 0, ask_above: Number(l.ask_above) || 0 })}\n` : "-";
-  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
-  const devices = me ? [json({ name: "This device", kind: "browser", added: Math.floor((me.created ?? 0) / 1000), this: 1 })] : [];
+  // The devices on the person's Prism ID, as the accounts frame keeps them ({id, role, class, this}).
+  // Asked only of a frame that has answered hologram.id/1, so a silent frame never slows the page.
+  const devices = ((await idFrame.state())?.prism ? (await idFrame.devices())?.devices ?? [] : []).map(json);
   const services = json({ router: sites || apiKeys ? 1 : 0, pay: wallet ? 1 : 0, storage: buckets ? 1 : 0 });
   return [
     part(usage ? [...usage].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(usageLine) : null), part(keys), part(providers), part(walletLines), part(buckets ? buckets.map(bucketLine) : null),
@@ -236,7 +232,33 @@ const idFrame = {
   },
   unlock: () => askWallet("hologram.id/1", { op: "unlock" }, 120000),
   sign: (action, payload) => askWallet("hologram.id/1", { op: "sign", action, payload }, 120000),
+  devices: () => askWallet("hologram.id/1", { op: "device.list" }),
+  // Linking a device: the existing device starts and confirms (its sheet shows the code), the new one joins and completes.
+  linkStart: () => askWallet("hologram.id/1", { op: "link.start" }),
+  linkJoin: (uri) => askWallet("hologram.id/1", { op: "link.join", uri }),
+  linkConfirm: (request) => askWallet("hologram.id/1", { op: "link.confirm", request }, 120000),
+  linkComplete: (response) => askWallet("hologram.id/1", { op: "link.complete", response }),
+  // The frame asks the person on its own sheet before removing, and refuses this device and the last one.
+  remove: (device) => askWallet("hologram.id/1", { op: "device.remove", device }, 120000),
 };
+// Where the two devices meet (κ-sessions): a relay topic only holders of the link's secret can derive. Both messages
+// are safe on an untrusted relay. firstOf gives the first message of a kind, or null when the link expires; the live
+// stream and what the relay holds every ten seconds, so a dropped stream loses nothing.
+async function rendezvous(uri) {
+  const { Prism, bus } = await account.network();
+  const offer = Prism.parseLinkUri(uri);
+  const topic = await Prism.rendezvousTopic(offer.secret);
+  const send = (value) => bus.publish(topic, new TextEncoder().encode(json(value)));
+  const firstOf = (kind) => new Promise((done) => {
+    const heard = (bytes) => { const m = readJson(bytes); if (m?.kind === Prism.KIND[kind]) finish(m); };
+    const live = bus.subscribe(topic, heard);
+    const poll = setInterval(() => bus.retained(topic).then((list) => list.forEach(heard), () => {}), 10_000);
+    const late = setTimeout(() => finish(null), Math.max(0, offer.expires - Date.now()));
+    const finish = (m) => { live(); clearInterval(poll); clearTimeout(late); done(m); };
+  });
+  return { send, firstOf };
+}
+const readJson = (bytes) => { try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return null; } };
 let lastWallet = "";
 let frameOpen = null;   // the frame's state once it has unlocked here
 let idState = null;
@@ -373,9 +395,10 @@ function reasonOf(error) {
 const formText = (form) => [...new FormData(form)].map(([k, v]) => `${k}=${String(v).replace(/[\n\r\x1e]/g, " ")}`).join("\n");
 
 async function act(form, submitter) {
-  if ((submitter?.dataset.act ?? form.dataset.act) === "wallet") return walletEntry(form);
+  const named = submitter?.dataset.act ?? form.dataset.act;
+  if (named === "wallet") return walletEntry(form);
   const access = await accessNow();
-  const answer = await ask(`A${[submitter?.dataset.act ?? form.dataset.act, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
+  const answer = await ask(`A${[named, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
   let steps = answer.split(RS);
   if (steps[0] === "passkey") { await account.unlock(); steps = steps.slice(1); }
   if (steps[0].startsWith("refuse:")) { notice = whyOf(steps[0]); return; }
@@ -388,10 +411,19 @@ async function act(form, submitter) {
     else await account.unlock();
   }
   else if (kind === "create") await account.create(field("name"));
+  // The new device: the accounts frame asks to join the Prism ID the link names, this page shows the code and carries
+  // the request and the answer over the relay.
   else if (kind === "join") {
-    try { await account.join(field("link"), field("name") || account.saved()?.name || "", { onCode: (digits) => setFlow("code", digits) }); }
-    finally { flow = ""; }
-    location.hash = "#/activity";
+    const uri = account.linkOf(field("link"));
+    const asked = await idFrame.linkJoin(uri);
+    if (!asked?.request) { notice = `device:${json(asked)}`; return; }
+    const meet = await rendezvous(uri);
+    await meet.send(asked.request);
+    setFlow("code", asked.code);
+    const answer = await meet.firstOf("response");
+    const completed = answer && (await idFrame.linkComplete(answer));
+    notice = `device:${json(completed)}`;
+    flow = "";
   }
   else if (kind === "restore") {
     const file = form.querySelector("input[type=file]")?.files?.[0];
@@ -400,19 +432,23 @@ async function act(form, submitter) {
     finally { flow = ""; }
     location.hash = "#/activity";
   }
+  // The existing device: the accounts frame makes the link, the QR shows it, and when the new device's request
+  // arrives the frame's own sheet asks the person to compare the code before it answers.
   else if (kind === "pair") {
-    offer?.stop?.();
-    let link = "";
-    offer = await account.offerDevice({ onRequest: () => setFlow("pair-ask", ...qrParts(link)) });
-    link = `${location.origin}${location.pathname}#join=${encodeURIComponent(offer.link)}`;
-    flow = ["pair", ...qrParts(link)].join(US);
+    const made = await idFrame.linkStart();
+    if (!made?.uri) { notice = `device:${json(made)}`; return; }
+    const link = `${location.origin}${location.pathname}#join=${encodeURIComponent(made.uri)}`;
+    flow = ["pair", ...qrParts(link), String(seconds(made.expires))].join(US);
+    rendezvous(made.uri).then(async (meet) => {
+      const request = await meet.firstOf("request");
+      setFlow("pair-confirm");
+      const answer = request && (await idFrame.linkConfirm(request));
+      if (answer?.response) await meet.send(answer.response);
+      notice = `device:${json(answer)}`;
+      setFlow("");
+    });
   }
-  else if (kind === "pair-code") {
-    await offer.accept(rest[0]);
-    offer = null;
-    flow = "paired";
-  }
-  else if (kind === "pair-stop") { offer?.stop?.(); offer = null; stopWaiting(); flow = ""; }
+  else if (kind === "pair-stop") { stopWaiting(); flow = ""; }
   else if (kind === "details") {
     await account.saveDetails(Object.fromEntries(["name", "birthDate", "address", "email", "phone"].map((k) => [k, field(k)])));
     notice = say("details_saved");
@@ -468,6 +504,7 @@ async function act(form, submitter) {
     notice = said;
     if (which === "destinations" && route().startsWith("observability/")) location.hash = "#/observability";
   }
+  else if (kind === "device-remove") notice = `device:${json(await idFrame.remove(rest[0]))}`;
   else if (kind === "unlink") {
     (await walletSignIn()).unlink(rest[0], account.saved()?.prism);
     notice = say("wallet_unlinked");
@@ -516,7 +553,8 @@ addEventListener("storage", (event) => { if (event.key === "holohub.lang" || eve
 
 // Search: one box for every model, Space and bucket holohub indexes, and every page here (Search.lex.tex draws it).
 // The shell only gathers the index, keeps the text the person types, and moves the highlight with the arrow keys.
-const OS = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") ? "mac" : /linux/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "") && !/android/i.test(navigator.userAgent) ? "linux" : "win";
+const platform = navigator.userAgentData?.platform ?? navigator.platform ?? "";
+const OS = /mac|iphone|ipad/i.test(platform) ? "mac" : /linux/i.test(platform) && !/android/i.test(navigator.userAgent) ? "linux" : "win";
 const HUB = "https://holohub.io/";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const monthOf = (date) => { const [y, m] = String(date ?? "").split("-"); return y && m ? `${MONTHS[Number(m) - 1]} ${y}` : "Earlier"; };

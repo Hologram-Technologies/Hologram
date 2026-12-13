@@ -5,7 +5,7 @@
 // caller did not give, or gave as something the kernel does not know, is not guessed: the line goes to the kernel as
 // it is and the kernel answers `invalid`, which every caller here treats as a refusal (fail closed).
 //
-// The field order is the wire format of HK-23 to HK-29, HK-34 to HK-39, HK-60 to HK-68, HK-71, HK-79, HK-92, HK-93, HK-94, HK-95, HK-96, HK-97 and HK-1033 (test/specs/<word>.json); the rules are only
+// The field order is the wire format of HK-23 to HK-29, HK-34 to HK-39, HK-60 to HK-68, HK-71, HK-75, HK-76, HK-77, HK-79, HK-80, HK-92, HK-93, HK-94, HK-95, HK-96, HK-97 and HK-1033 (test/specs/<word>.json); the rules are only
 // in the kernel.
 
 export const FIELDS = Object.freeze({
@@ -36,6 +36,10 @@ export const FIELDS = Object.freeze({
   cite: ["refs", "held", "quote", "base"],
   publish: ["host", "privacy", "sealed", "consent"],
   curate: ["principal", "consent", "action"],
+  project: ["kind", "writer", "app", "bytes", "target", "certificate"],
+  steer: ["sender", "run", "kind"],
+  compact: ["item", "fill", "original", "call"],
+  drive: ["target", "action", "destination", "mode", "listed", "session", "secret"],
   source: ["path", "principal", "mode"],
   door: ["reversible", "core", "principal", "consent", "checks", "alternative"],
   extend: ["kind", "origin", "pin", "trust", "reach", "proof", "consent"],
@@ -51,12 +55,14 @@ export const FIELDS = Object.freeze({
   place: ["engine", "gpu", "canary"],
   hear: ["device", "opened"],
   speak: ["threads", "check"],
+  tongue: ["family", "large", "whisper"],
+  utter: ["family", "kokoro", "system"],
   end: ["quiet", "sounds"],
   manner: ["cue", "loaded"],
 });
 
 /** What each word answers when the call may go ahead. Anything else is not "go ahead". */
-export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"] });
+export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], project: ["projected", "intact", "bindings"], steer: ["start", "hold", "interrupt", "stop"], compact: ["summarise"], drive: ["do"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"], tongue: ["moonshine", "parakeet", "whisper"], utter: ["kokoro", "system"] });
 
 const WORD = /^[a-z]+$/;
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };

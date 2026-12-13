@@ -1,6 +1,6 @@
 // What a derived file may be called (docs/HOLO-BUILD-PLAN.md, step 3.1), the body: agent-project.mjs gives the label
 // the `project` word answers, and "not projected" where nothing was established. The word is not in the agent kernel
-// yet, so the decision is its rule table as written (HK-75, provisional).
+// yet, so the decision was its rule table; it is now the agent kernel's word (HK-75, provisional).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isDerived, projectTable, projectionOf } from "../agent-project.mjs";
@@ -15,7 +15,7 @@ test("the project word's table holds its guarantees on every request", async () 
   assert.equal(all.length, 192);
   let projected = 0;
   for (const r of all) {
-    const said = await projectTable(r);
+    const said = await projectTable(r, kernels);
     const sound = r.writer === "toolchain" && r.app === "proved" && r.bytes === "same";
     const want = !sound ? "refuse" : r.kind === "bindings" ? "bindings" : r.target === "ungated" ? "refuse" : r.certificate === "checked" ? "projected" : r.certificate === "intact" ? "intact" : "refuse";
     assert.equal(said, want, JSON.stringify(r));

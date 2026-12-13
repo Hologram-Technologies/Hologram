@@ -82,8 +82,14 @@ export async function openPinnedKernels() {
     }
     const { openKernels, onDemandOf } = await import("./kernel.mjs");
     const base = new URL("./", import.meta.url);
-    const bytes = async (path) => new Uint8Array(await (await fetch(new URL(path, base))).arrayBuffer());
-    const pinned = await (await fetch(new URL("kernels/kernel.json", base))).json();
+    // On a page, by fetch; in Node, where fetch reads no file: address, from disk.
+    const read = async (url) => {
+      if (url.protocol !== "file:") return new Uint8Array(await (await fetch(url)).arrayBuffer());
+      const fs = "node:fs/promises";
+      return new Uint8Array(await (await import(/* @vite-ignore */ fs)).readFile(url));
+    };
+    const bytes = (path) => read(new URL(path, base));
+    const pinned = JSON.parse(new TextDecoder().decode(await read(new URL("kernels/kernel.json", base))));
     return openKernels({ holoBytes: await bytes(pinned.holo), pin: pinned.blake3, sha256: pinned.sha256, onDemand: onDemandOf(pinned, bytes) });
   })();
   // A failed open is not kept: the next spawn tries again.

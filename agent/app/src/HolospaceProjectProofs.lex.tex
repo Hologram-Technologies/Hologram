@@ -1,0 +1,667 @@
+\begin{lexlean}{HolospaceProjectProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceProject}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: projectBreaksInv001,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request writer) =? (HolospaceProject::projectWriterAgent))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv001Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv002,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request writer) =? (HolospaceProject::projectWriterAgent))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerBindings)))
+}
+
+theorem{
+  name: projectInv002Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv003,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request writer) =? (HolospaceProject::projectWriterPerson))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv003Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv004,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request app) =? (HolospaceProject::projectAppUnproved))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv004Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv005,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request app) =? (HolospaceProject::projectAppUnproved))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerBindings)))
+}
+
+theorem{
+  name: projectInv005Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv006,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request bytes) =? (HolospaceProject::projectBytesDiffer))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv006Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv007,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request kind) =? (HolospaceProject::projectKindBindings))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv007Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv008,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request target) =? (HolospaceProject::projectTargetUngated))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv008Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv009,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request certificate) =? (HolospaceProject::projectCertificateFailed))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv009Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv009 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv009
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv010,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request certificate) =? (HolospaceProject::projectCertificateAbsent))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv010Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv010 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv010
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv011,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request certificate) =? (HolospaceProject::projectCertificateIntact))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected)))
+}
+
+theorem{
+  name: projectInv011Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv011 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv011
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv012,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: (((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request certificate) =? (HolospaceProject::projectCertificateFailed))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerIntact)))
+}
+
+theorem{
+  name: projectInv012Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv012 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv012
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv013,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: ((((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request target) =? (HolospaceProject::projectTargetUngated))) && ((project request kind) =? (HolospaceProject::projectKindCertified))) && ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerIntact)))
+}
+
+theorem{
+  name: projectInv013Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv013 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv013
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectBreaksInv014,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  result: Bool,
+  body: ((((((((((((((project request kind) <? 2) && ((project request writer) <? 3)) && ((project request app) <? 2)) && ((project request bytes) <? 2)) && ((project request target) <? 2)) && ((project request certificate) <? 4)) && ((project request kind) =? (HolospaceProject::projectKindCertified))) && ((project request writer) =? (HolospaceProject::projectWriterToolchain))) && ((project request app) =? (HolospaceProject::projectAppProved))) && ((project request bytes) =? (HolospaceProject::projectBytesSame))) && ((project request target) =? (HolospaceProject::projectTargetGated))) && ((project request certificate) =? (HolospaceProject::projectCertificateChecked))) && (not ((HolospaceProject::projectJudge request) =? (HolospaceProject::projectAnswerProjected))))
+}
+
+theorem{
+  name: projectInv014Holds,
+  parameters: [request : HolospaceProject::ProjectRequest],
+  statement: ((projectBreaksInv014 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceProject::projectAnswerBindings,
+      HolospaceProject::projectAnswerIntact,
+      HolospaceProject::projectAnswerProjected,
+      HolospaceProject::projectAnswerRefuse,
+      HolospaceProject::projectAppProved,
+      HolospaceProject::projectAppUnproved,
+      HolospaceProject::projectBytesDiffer,
+      HolospaceProject::projectBytesSame,
+      HolospaceProject::projectCertificateAbsent,
+      HolospaceProject::projectCertificateChecked,
+      HolospaceProject::projectCertificateFailed,
+      HolospaceProject::projectCertificateIntact,
+      HolospaceProject::projectJudge,
+      HolospaceProject::projectKindBindings,
+      HolospaceProject::projectKindCertified,
+      HolospaceProject::projectRule1,
+      HolospaceProject::projectRule2,
+      HolospaceProject::projectRule3,
+      HolospaceProject::projectRule4,
+      HolospaceProject::projectRule5,
+      HolospaceProject::projectRule6,
+      HolospaceProject::projectRule7,
+      HolospaceProject::projectRule8,
+      HolospaceProject::projectTargetGated,
+      HolospaceProject::projectTargetUngated,
+      HolospaceProject::projectWriterAgent,
+      HolospaceProject::projectWriterPerson,
+      HolospaceProject::projectWriterToolchain,
+      projectBreaksInv014
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
