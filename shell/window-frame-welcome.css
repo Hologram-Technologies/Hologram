@@ -80,7 +80,7 @@ html.wl-theme #themepop { top: 76px; right: 29px; left: auto; }
 @media (prefers-reduced-motion: reduce) { .wl-card, [data-surface-id="welcome"] > *, .si-sheet { transition: none; animation: none; } }
 
 /* The backdrop video: behind everything, clipped to the welcome's card and then to the desktop's own card (#main). */
-#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; display: none; pointer-events: none; }
+#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: none; pointer-events: none; }
 html.bd-on #backdrop { display: block; }
 html.bd-on .wl { background-color: transparent; }
 html.bd-on .wl-card { background: radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / .1), rgb(0 0 0 / .5) 75%); }
