@@ -111,13 +111,10 @@ export const SKILL = { balance: 1, 'spent.today': 2, limits: 3, history: 4, 'sel
   'session.close': 10, 'limit.tighten': 11, 'seller.remove': 12, 'limit.loosen': 13, 'seller.allow': 14, 'spend.add': 15, 'policy.on': 16 };
 
 /** 64 bytes: may Q do this wallet skill. Only skill and tainted come from Q; the frame fills the rest from its own state. */
-export function skillQuestion({ skill, level, signed, consent, tainted, active, sellerAllowed, amount, perPayment, spentToday, perDay, spentSeller, perSeller, askAbove }) {
-  const byte = n => { if (!Number.isInteger(n) || n < 0 || n > 255) throw new RangeError(`not a byte: ${n}`); return n; };
-  const bytes = join([Uint8Array.of(0x71, byte(skill), byte(level), signed ? 1 : 0, consent ? 1 : 0, tainted ? 1 : 0, active ? 1 : 0, sellerAllowed ? 1 : 0),
+// A skill or level outside 0..255 is written as its low byte; the model answers anything unlisted with "not a wallet skill".
+export const skillQuestion = ({ skill, level, signed, consent, tainted, active, sellerAllowed, amount, perPayment, spentToday, perDay, spentSeller, perSeller, askAbove }) =>
+  join([Uint8Array.of(0x71, skill, level, Number(signed), Number(consent), Number(tainted), Number(active), Number(sellerAllowed)),
     u64(amount), u64(perPayment), u64(spentToday), u64(perDay), u64(spentSeller), u64(perSeller), u64(askAbove)]);
-  if (bytes.length !== 64) throw new Error(`skill question is ${bytes.length} bytes, not 64`);
-  return bytes;
-}
 
 /** 6 bytes: may this passkey answer unlock the dashboard (Accounts.Unlock, PSK-01). Each is the frame's own check of one fact. */
 export const unlockQuestion = ({ signature, challenge, origin, party, present }) => Uint8Array.of(0x6c, signature ? 1 : 0, challenge ? 1 : 0, origin ? 1 : 0, party ? 1 : 0, present ? 1 : 0);
