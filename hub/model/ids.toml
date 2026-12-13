@@ -602,9 +602,9 @@ negative = "KSN-09"
 id = "KSN-10"
 level = "build"
 suite = "kappa-session"
-statement = "A private block is 4, 8, 16, 32 or 64 KiB (the size classes of Storage's HPF2), padded to the smallest that holds it"
-theorems = ["Kappa.Session.a_private_block_is_one_of_the_fixed_sizes", "Kappa.Session.a_padded_block_is_a_bucket_that_holds_its_plaintext", "Kappa.Session.a_padded_block_takes_the_smallest_bucket"]
-failure = "private: not a fixed size"
+statement = "A private session step seals to at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) makes every step the same size; the session adds no padding of its own"
+theorems = ["Kappa.Session.a_private_step_fits_the_smallest_padding_class"]
+failure = "private: a step is larger than 4 KiB"
 negative = "KSN-10"
 
 [[id]]

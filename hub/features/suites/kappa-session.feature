@@ -59,10 +59,10 @@ Feature: kappa-session
     Then prism-code build replays the session vectors, one answered private: addressed by its plaintext
 
   @KSN-10 @build @rejects
-  Scenario: A private block is 4, 8, 16, 32 or 64 KiB (the size classes of Storage's HPF2), padded to the smallest that holds it
+  Scenario: A private session step seals to at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) makes every step the same size; the session adds no padding of its own
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Session.a_private_block_is_one_of_the_fixed_sizes
-    Then prism-code build replays the session vectors, one answered private: not a fixed size
+    When prism-code check has Lean's kernel prove Kappa.Session.a_private_step_fits_the_smallest_padding_class
+    Then prism-code build replays the session vectors, one answered private: a step is larger than 4 KiB
 
   @KSN-11 @build
   Scenario: Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret
