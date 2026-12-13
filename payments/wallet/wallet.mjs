@@ -8,7 +8,7 @@ import * as pid from '/shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '/shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
-import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
+import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, skillQuestion, SKILL, platformFee, RAIL, ask } from '/payments/host/question.mjs';
 import { createTermsGate, TERMS_KAPPA } from '/payments/wallet/terms.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
@@ -449,6 +449,19 @@ async function signFor(origin, action, payload) {
   return { envelope };
 }
 
+// Q asks for a wallet skill. Q names only the skill, amount, seller and whether untrusted words asked; the level is the grant this
+// key signed, the yes is the person's on this frame's sheet, and every limit and spend figure is this frame's own (QAG-01..07).
+async function qSkill(origin, m) {
+  const skill = SKILL[String(m.skill ?? '')] ?? 0, amount = Math.max(0, Math.round(Number(m.amount) || 0)), seller = String(m.seller ?? '');
+  const spent = spentToday(), unit = x => Math.round(x * 1e6);
+  const q = consent => ask(app, skillQuestion({ skill, level: PARENTS.includes(origin) ? Math.min(Number(qGrant?.level) || 0, 255) : 0, signed: Boolean(session.prism), consent, tainted: m.tainted !== false,
+    active: true, sellerAllowed: true, amount, perPayment: unit(limits.perPayment), spentToday: spent.total + heldInSessions(), perDay: unit(limits.perDay),
+    spentSeller: spent.bySeller[seller] ?? 0, perSeller: unit(limits.perDay), askAbove: unit(limits.askAbove) }));
+  let answer = await q(false);
+  if (answer === 'q: ask the person' && await confirmWith(`Let Q ${escapeHtml(String(m.skill))}${amount ? ` for <strong>${usdc(amount)} USDC</strong>` : ''}?`, amount ? 'Pay' : 'Allow')) answer = await q(true);
+  return answer;
+}
+
 addEventListener('message', async e => {
   if (e.origin !== parentOrigin || e.source !== parent) return;
   const m = e.data ?? {};
@@ -470,6 +483,7 @@ addEventListener('message', async e => {
       : { refused: 'id: unknown op' };
     tell({ type: 'hologram.id/1', id: m.id, op: m.op, ...out });
   }
+  else if (m.type === 'hologram.qskill/1') tell({ type: 'hologram.qskill/1', id: m.id, answer: await qSkill(e.origin, m) });
   else if (m.type === 'hologram.close/1') tell({ type: 'hologram.close/1', id: m.id, closed: await closeSessions() });
   else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
   else if (m.type === 'hologram.open/1') {
