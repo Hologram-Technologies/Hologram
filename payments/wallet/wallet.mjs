@@ -465,7 +465,13 @@ async function qSkill(origin, m) {
 // Linking a device by QR is Prism ID's own protocol: Stitch.PrismId.linkOfferAccepted decides the accept (the person confirmed the
 // matching code, the secret matches, the offer is unused and unexpired). The rules app decides whether this key may sign it at all:
 // only for holohub, only on the person's own yes, never under Q's grant (SIG-05). One offer is pending at a time.
-let linkOffer = null, linkJoin = null;
+let linkOffer = null, linkJoin = null, joinShown = null;
+// The other direction: the new device shows the QR (its record and a fresh secret) and the trusted device scans it. The offer's
+// secret is derived from the QR's secret and the trusted device's Prism ID, so a device that photographed the QR and offers its own
+// Prism ID produces another code; and the new device asks the person to compare codes on its own sheet before it joins.
+const JOIN_URI = 'prism-join:';
+const joinSecret = async (secret, prism) => pid.toBase64Url(Uint8Array.from((await pid.kappa({ kind: 'prism/join-secret/1', secret, prism })).slice(7).match(/../g), h => parseInt(h, 16)));
+const codeShown = code => `<strong>${code.slice(0, 3)} ${code.slice(3)}</strong>`;
 async function personAllows(origin, action, sheet, button) {
   const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action], yes, granted: Number(qGrant?.level) > 0 }));
   const first = await q(false);
@@ -503,6 +509,42 @@ async function deviceOp(origin, m) {
     session = await pid.completeLink(session.device, linkJoin, m.response); await put('session', session); linkJoin = null;
     return { prism: session.prism };
   }
+  if (m.op === 'join.start') {
+    if (!fresh()) return { refused: 'link: this device already acts as its own Prism ID' };
+    const secret = pid.toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    joinShown = { secret, expires: now + 300000 };
+    // A device record (post-quantum keys included) is too long for a QR: the code carries its fingerprint, and the page publishes the
+    // record on the rendezvous topic, where the scanning device takes it only if it has that fingerprint.
+    return { uri: JOIN_URI + pid.toBase64Url(pid.canonicalBytes({ kind: 'prism/join/1', secret, device: await pid.kappa(session.device.record), expires: joinShown.expires })), record: session.device.record, expires: joinShown.expires };
+  }
+  if (m.op === 'join.accept') {
+    const text = String(m.uri ?? ''), at = text.indexOf(JOIN_URI);
+    if (at < 0) return { refused: 'link: not a device code' };
+    const join = JSON.parse(new TextDecoder().decode(pid.fromBase64Url(text.slice(at + JOIN_URI.length))));
+    if (join.kind !== 'prism/join/1' || typeof join.secret !== 'string' || !(now < join.expires)) return { refused: 'link: this code has expired; show a new one' };
+    if (!m.record || await pid.kappa(m.record) !== join.device) return { refused: 'link: that device record is not the one the code names' };
+    pid.checkDeviceRecord(m.record);
+    join.device = m.record;
+    const offer = { kind: pid.KIND.offer, prism: session.prism, role: 'member', scope: [], secret: await joinSecret(join.secret, session.prism), expires: Math.min(join.expires, now + 300000) };
+    const pending = { offer, used: false }, code = await pid.linkCode(offer.secret, join.device);
+    const said = await personAllows(origin, 'device.link', `Add this device to your Prism ID?<div class="muted">Allow only if the other screen shows ${codeShown(code)}.</div>`, 'Allow');
+    if (said !== 'sign: do') return { refused: said, code };
+    const done = await pid.acceptLinkRequest(session, pending, await pid.requestLink({ record: join.device }, offer), { now, confirmCode: code });
+    session = done.session; await put('session', session);
+    return { code, response: { ...done.response, offer: { role: offer.role, scope: offer.scope, expires: offer.expires } } };
+  }
+  if (m.op === 'join.complete') {
+    if (!joinShown || !(now < joinShown.expires) || !fresh()) return { refused: 'link: no device code is waiting; show a new one' };
+    const { offer: shape = {}, ...response } = m.response ?? {};
+    const prism = String(response.prism ?? '');
+    if (!pid.isKappa(prism) || !Array.isArray(response.records) || shape.role !== 'member') return { refused: 'link: that answer is not a link for this device' };
+    const offer = { kind: pid.KIND.offer, prism, role: shape.role, scope: shape.scope ?? [], secret: await joinSecret(joinShown.secret, prism), expires: shape.expires };
+    const code = await pid.linkCode(offer.secret, session.device.record);
+    const said = await personAllows(origin, 'device.link', `Join this Prism ID?<div class="muted">Allow only if your other device shows ${codeShown(code)}.</div>`, 'Join');
+    if (said !== 'sign: do') return { refused: said, code };
+    session = await pid.completeLink(session.device, offer, response); await put('session', session); joinShown = null;
+    return { prism: session.prism, code };
+  }
   const state = await pid.resolvePrism(session.prism, session.log);
   if (m.op === 'device.list') return { devices: state.active.map(id => ({ id, role: state.roles[id], class: state.devices[id]?.class, this: id === session.device.id })) };
   if (m.op === 'device.remove') {
@@ -535,7 +577,7 @@ addEventListener('message', async e => {
     if (m.op === 'create' && typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64));
     const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false }
       : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
-      : /^(link|device)\./.test(String(m.op)) ? await deviceOp(e.origin, m).catch(err => ({ refused: String(err?.message ?? err) }))
+      : /^(link|join|device)\./.test(String(m.op)) ? await deviceOp(e.origin, m).catch(err => ({ refused: String(err?.message ?? err) }))
       : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
       : { refused: 'id: unknown op' };
     tell({ type: 'hologram.id/1', id: m.id, op: m.op, ...out });
