@@ -104,7 +104,17 @@ jobs:
                   r"v0: List<i64>, v1: List<i64>, v2: u64, v3: u64, v4: i64\) -> R<i64>",
                   r"v0: List<i64>, v1: List<List<i64>>, v2: u64, v3: i64\) -> R<i64>",
                   r"v0: List<i64>, v1: u64\) -> (R<)?i64>?"]
-          for sig in sigs:
+          def body(start):
+              depth = 0; i = t.index("{", start)
+              for j in range(i, len(t)):
+                  depth += t[j] == "{"; depth -= t[j] == "}"
+                  if depth == 0: return t[start:j + 1]
+          fns = {m.group(1): body(m.start()) for m in re.finditer(r"pub fn (f\d+)\(", t)}
+          readers = {n for n, b in fns.items() if "index_list(" in b}
+          callers = {n for n, b in fns.items() if any(re.search(rf"\b{r}\(", b) for r in readers) and n not in readers}
+          for n in sorted(readers | callers, key=lambda x: int(x[1:])):
+              print("=====", n); print(fns[n])
+          for sig in []:
               for m in re.finditer(r"pub fn (f\d+)\(" + sig + r" \{", t):
                   start = m.start(); depth = 0; i = t.index("{", start)
                   for j in range(i, len(t)):
