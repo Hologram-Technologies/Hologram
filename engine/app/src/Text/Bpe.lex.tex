@@ -21,7 +21,6 @@ definition{
     else (if ((prim subtract cp 256 : Nat) <? 33) then (prim subtract cp 256 : Nat)
     else (if ((prim subtract cp 256 : Nat) <? 67) then (prim subtract cp 162 : Nat)
     else 173))),
-  axioms: [propext],
   executable: true
 }
 
@@ -59,7 +58,6 @@ definition{
       | List.nil => false
       | List.cons y ys => (if (x =? y) then (same xs ys) else false))),
   recursive_argument: a,
-  axioms: [propext],
   executable: true
 }
 
@@ -73,7 +71,6 @@ definition{
       | List.nil => false
       | List.cons x xs => (if (x =? y) then (startsWith xs ys) else false))),
   recursive_argument: t,
-  axioms: [propext],
   executable: true
 }
 
@@ -85,7 +82,6 @@ definition{
     | List.nil => false
     | List.cons x xs => (if (startsWith (cons x xs) t) then true else (occursIn xs t))),
   recursive_argument: s,
-  axioms: [propext],
   executable: true
 }
 
@@ -99,7 +95,6 @@ definition{
       then (if (occursIn piece t) then (cons (t, at) (candidates rest (at + 1) count piece)) else (candidates rest (at + 1) count piece))
       else (nil ((List Nat) * Nat)))),
   recursive_argument: vocab,
-  axioms: [propext],
   executable: true
 }
 
@@ -111,7 +106,6 @@ definition{
     | List.nil => (none 0)
     | List.cons c rest => (if (same (first c) t) then (second c) else (rankOf rest t))),
   recursive_argument: cands,
-  axioms: [propext],
   executable: true
 }
 
@@ -147,7 +141,6 @@ definition{
       | List.nil => best
       | List.cons b more => (bestPair cands rest (i + 1) (if ((rankOf cands (joined a b)) <? (first best)) then ((rankOf cands (joined a b)), i) else best)))),
   recursive_argument: parts,
-  axioms: [propext],
   executable: true
 }
 
@@ -176,7 +169,6 @@ definition{
       then (merged cands (mergedAt parts (second (bestPair cands parts 0 ((none 0), 0)))) f)
       else parts)),
   recursive_argument: fuel,
-  axioms: [propext],
   executable: true
 }
 

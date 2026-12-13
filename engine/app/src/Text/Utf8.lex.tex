@@ -17,7 +17,6 @@ definition{
       else (if (need =? 1) then (cons ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (decodeFrom rest 0 0))
         else (decodeFrom rest ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (prim subtract need 1 : Nat))))),
   recursive_argument: bs,
-  axioms: [propext],
   executable: true
 }
 
@@ -45,7 +44,6 @@ definition{
     else (if (cp <? 2048) then (cons (192 + (prim quotient cp 64 0 : Nat)) (cons (sixBits cp 1) rest))
     else (if (cp <? 65536) then (cons (224 + (prim quotient cp 4096 0 : Nat)) (cons (sixBits cp 64) (cons (sixBits cp 1) rest)))
     else (cons (240 + (prim quotient cp 262144 0 : Nat)) (cons (sixBits cp 4096) (cons (sixBits cp 64) (cons (sixBits cp 1) rest))))))),
-  axioms: [propext],
   executable: true
 }
 

@@ -29,7 +29,6 @@ definition{
   parameters: [c : Nat],
   result: Nat,
   body: (if (Text.Kinds::within c 65 90) then (c + 32) else c),
-  axioms: [propext],
   executable: true
 }
 
@@ -47,7 +46,6 @@ definition{
       else (if (((lower (headOr (tailOf cs) 0)) =? 108) && ((lower (headOr (tailOf (tailOf cs)) 0)) =? 108)) then 3
       else 0)))))))
     else 0),
-  axioms: [propext],
   executable: true
 }
 
@@ -59,7 +57,6 @@ definition{
     | List.nil => 0
     | List.cons c rest => (if (Text.Kinds::isLetter ranges c) then (1 + (letterRun ranges rest)) else 0)),
   recursive_argument: cs,
-  axioms: [propext],
   executable: true
 }
 
@@ -71,7 +68,6 @@ definition{
     | List.nil => 0
     | List.cons c rest => (if (Text.Kinds::isOther ranges c) then (1 + (otherRun ranges rest)) else 0)),
   recursive_argument: cs,
-  axioms: [propext],
   executable: true
 }
 
@@ -83,7 +79,6 @@ definition{
     | List.nil => 0
     | List.cons c rest => (if (Text.Kinds::isNewline c) then (1 + (newlineRun rest)) else 0)),
   recursive_argument: cs,
-  axioms: [propext],
   executable: true
 }
 
@@ -95,7 +90,6 @@ definition{
     | List.nil => 0
     | List.cons c rest => (if (Text.Kinds::isSpace c) then (1 + (spaceRun rest)) else 0)),
   recursive_argument: cs,
-  axioms: [propext],
   executable: true
 }
 
@@ -107,7 +101,6 @@ definition{
     | List.nil => true
     | List.cons c rest => (if (Text.Kinds::isSpace c) then (spacesToEnd rest) else false)),
   recursive_argument: cs,
-  axioms: [propext],
   executable: true
 }
 
@@ -119,7 +112,6 @@ definition{
     | List.nil => best
     | List.cons c rest => (if (i <? w) then (lastNewline rest (i + 1) w (if (Text.Kinds::isNewline c) then (i + 1) else best)) else best)),
   recursive_argument: cs,
-  axioms: [propext],
   executable: true
 }
 
@@ -153,7 +145,6 @@ definition{
   result: Nat,
   body: (if ((otherRun ranges (dropN cs o)) =? 0) then 0
     else (o + ((otherRun ranges (dropN cs o)) + (newlineRun (dropN cs (o + (otherRun ranges (dropN cs o)))))))),
-  axioms: [propext],
   executable: true
 }
 
@@ -165,7 +156,6 @@ definition{
     else (if (0 <? (lastNewline cs 0 w 0)) then (lastNewline cs 0 w 0)
     else (if (spacesToEnd cs) then w
     else (if (1 <? w) then (prim subtract w 1 : Nat) else w)))),
-  axioms: [propext],
   executable: true
 }
 
@@ -177,7 +167,6 @@ definition{
     else (if (0 <? (punctuation ranges cs (if (((headOr cs 0) =? 32) && (Text.Kinds::isOther ranges (headOr (tailOf cs) 32))) then 1 else 0)))
       then (punctuation ranges cs (if (((headOr cs 0) =? 32) && (Text.Kinds::isOther ranges (headOr (tailOf cs) 32))) then 1 else 0))
       else (spaces cs (spaceRun cs)))),
-  axioms: [propext],
   executable: true
 }
 
@@ -190,7 +179,6 @@ definition{
     else (if ((if (Text.Kinds::isNewline (headOr cs 0)) then false else (if (Text.Kinds::isNumber ranges (headOr cs 0)) then false else true)) && (Text.Kinds::isLetter ranges (headOr (tailOf cs) 48)))
       then (1 + (letterRun ranges (tailOf cs)))
       else (afterLetters ranges cs)))),
-  axioms: [propext],
   executable: true
 }
 
@@ -204,7 +192,6 @@ definition{
       | List.nil => (nil (List Nat))
       | List.cons c rest => (cons (takeN (cons c rest) (matchLength ranges (cons c rest))) (piecesWith ranges (dropN (cons c rest) (matchLength ranges (cons c rest))) f)))),
   recursive_argument: fuel,
-  axioms: [propext],
   executable: true
 }
 
