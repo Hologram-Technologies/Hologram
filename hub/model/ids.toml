@@ -591,3 +591,312 @@ statement = "The dashboard unlocks only with this device's own passkey, its sign
 theorems = ["Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks"]
 failure = "unlock: refuse"
 negative = "PSK-01"
+
+[[id]]
+id = "KSN-01"
+level = "build"
+suite = "kappa-session"
+statement = "A step is taken only on the current head, so a replayed or forked step is refused"
+theorems = ["Kappa.Session.a_step_not_extending_the_head_is_never_accepted"]
+failure = "step: does not extend the head"
+negative = "KSN-01"
+
+[[id]]
+id = "KSN-02"
+level = "build"
+suite = "kappa-session"
+statement = "An accepted step is exactly the next sequence after the head"
+theorems = ["Kappa.Session.an_accepted_step_is_exactly_one_above_the_head"]
+failure = "step: not the next sequence"
+negative = "KSN-02"
+
+[[id]]
+id = "KSN-03"
+level = "build"
+suite = "kappa-session"
+statement = "A step runs only on its session's runtime"
+theorems = ["Kappa.Session.a_step_of_another_runtime_is_never_accepted"]
+failure = "step: another runtime"
+negative = "KSN-03"
+
+[[id]]
+id = "KSN-04"
+level = "build"
+suite = "kappa-session"
+statement = "Every accepted step is signed"
+theorems = ["Kappa.Session.an_unsigned_step_is_never_accepted"]
+failure = "step: unsigned"
+negative = "KSN-04"
+
+[[id]]
+id = "KSN-05"
+level = "build"
+suite = "kappa-session"
+statement = "Revoking a grant refuses that key's next step, whatever keys it can still derive"
+theorems = ["Kappa.Session.a_step_without_a_live_grant_is_never_accepted", "Kappa.Session.a_revoked_key_takes_no_next_step"]
+failure = "step: grant revoked"
+negative = "KSN-05"
+
+[[id]]
+id = "KSN-06"
+level = "build"
+suite = "kappa-session"
+statement = "Downgrading a grant refuses any next step that needs more, so Q moved from Own to Read cannot write"
+theorems = ["Kappa.Session.a_step_needing_more_than_its_grant_is_never_accepted", "Kappa.Session.q_downgraded_from_own_to_read_cannot_write"]
+failure = "step: grant too low"
+negative = "KSN-06"
+
+[[id]]
+id = "KSN-07"
+level = "build"
+suite = "kappa-session"
+statement = "Only a signed owner changes a grant"
+theorems = ["Kappa.Session.only_a_signed_owner_changes_a_grant"]
+failure = "grant: only an owner changes grants"
+negative = "KSN-07"
+
+[[id]]
+id = "KSN-08"
+level = "build"
+suite = "kappa-session"
+statement = "Only a signed pointer at a higher sequence, naming an accepted step, replaces the agreed head (Storage's pointer rule)"
+theorems = ["Kappa.Session.only_a_higher_signed_head_replaces_the_agreed_head", "Kappa.Session.storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq", "Kappa.Session.storage_rule_only_a_higher_seq_replaces_the_kept_pointer", "Kappa.Session.storage_rule_the_first_trusted_pointer_is_kept"]
+failure = "head: fork at the same sequence"
+negative = "KSN-08"
+
+[[id]]
+id = "KSN-09"
+level = "build"
+suite = "kappa-session"
+statement = "A private block is addressed only by the kappa of its sealed bytes, never of its plaintext"
+theorems = ["Kappa.Session.a_private_block_is_addressed_only_by_its_sealed_bytes"]
+failure = "private: addressed by its plaintext"
+negative = "KSN-09"
+
+[[id]]
+id = "KSN-10"
+level = "build"
+suite = "kappa-session"
+statement = "A session step's bytes are at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) stores every step at the same size; the session adds no padding of its own"
+theorems = ["Kappa.Session.a_private_step_fits_the_smallest_padding_class"]
+failure = "private: a step is larger than 4 KiB"
+negative = "KSN-10"
+
+[[id]]
+id = "KSN-11"
+level = "build"
+suite = "kappa-session"
+statement = "Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret"
+theorems = ["Kappa.Session.a_device_never_holds_a_chain_key_older_than_the_head", "Kappa.Session.a_leaked_later_key_protects_only_earlier_steps", "Kappa.Session.a_leaked_start_secret_protects_no_step"]
+
+[[id]]
+id = "KSN-12"
+level = "build"
+suite = "kappa-session"
+statement = "Order comes from the chain, never a clock; the daily limit reads the time it is handed"
+theorems = ["Kappa.Session.order_comes_from_the_chain_never_the_clock", "Kappa.Session.no_step_passes_the_daily_limit"]
+failure = "daily: past the daily limit"
+negative = "KSN-12"
+
+[[id]]
+id = "KSN-13"
+level = "build"
+suite = "kappa-session"
+statement = "Only a step in the chain is undone, and a payment is refunded rather than undone"
+theorems = ["Kappa.Session.only_a_step_in_the_chain_is_undone_and_never_a_payment"]
+failure = "undo: a payment is refunded, not undone"
+negative = "KSN-13"
+
+[[id]]
+id = "KSN-14"
+level = "build"
+suite = "kappa-session"
+statement = "A Payments voucher is a session step, so a replayed voucher never charges twice"
+theorems = ["Kappa.Session.a_replayed_voucher_step_never_charges_twice"]
+
+[[id]]
+id = "KSN-15"
+level = "build"
+suite = "kappa-session"
+statement = "A MyTerms step needs an Own grant and live terms"
+theorems = ["Kappa.Session.expired_terms_take_no_step"]
+failure = "step: terms expired"
+negative = "KSN-15"
+
+[[id]]
+id = "KSN-16"
+level = "build"
+suite = "kappa-session"
+statement = "A link code is used once, so a replayed link request is refused"
+theorems = ["Kappa.Session.a_link_code_is_used_once", "Kappa.Session.a_replayed_link_request_is_refused"]
+failure = "link: code already used"
+negative = "KSN-16"
+
+[[id]]
+id = "KSN-17"
+level = "build"
+suite = "kappa-session"
+statement = "An expired link code is refused; the host reads the time, the model never does"
+theorems = ["Kappa.Session.an_expired_link_code_is_refused"]
+failure = "link: code expired"
+negative = "KSN-17"
+
+[[id]]
+id = "KSN-18"
+level = "build"
+suite = "kappa-session"
+statement = "Only the device that read the code, showing the same confirmation code, is linked"
+theorems = ["Kappa.Session.a_device_that_did_not_read_the_code_is_refused", "Kappa.Session.mismatched_confirmation_codes_are_refused"]
+failure = "link: codes do not match"
+negative = "KSN-18"
+
+[[id]]
+id = "KSN-19"
+level = "build"
+suite = "kappa-session"
+statement = "No device is linked without the person's Allow on the accounts frame, from a holohub origin"
+theorems = ["Kappa.Session.no_link_without_the_persons_allow", "Kappa.Session.a_link_from_another_origin_is_refused"]
+failure = "link: not allowed by the person"
+negative = "KSN-19"
+
+[[id]]
+id = "KSN-20"
+level = "build"
+suite = "kappa-session"
+statement = "A new device gets the approving device's level by default, lower if the person chooses, never more"
+theorems = ["Kappa.Session.a_new_device_never_holds_more_than_the_approving_device", "Kappa.Session.a_new_device_gets_the_approving_devices_level_by_default"]
+failure = "link: no level to give"
+negative = "KSN-20"
+
+[[id]]
+id = "KSN-21"
+level = "build"
+suite = "kappa-session"
+statement = "A recovery device is never linked by code; recovery is by the printed paper alone"
+theorems = ["Kappa.Session.a_recovery_device_is_never_linked_by_code"]
+failure = "link: a recovery device is never linked by code"
+negative = "KSN-21"
+
+[[id]]
+id = "KSN-22"
+level = "build"
+suite = "kappa-session"
+statement = "A device is removed only with the person's Allow, never itself or the last one, and its next step is refused"
+theorems = ["Kappa.Session.a_device_is_removed_only_with_the_persons_allow_and_never_the_last", "Kappa.Session.a_removed_device_takes_no_next_step"]
+failure = "remove: the last device"
+negative = "KSN-22"
+
+[[id]]
+id = "KSN-23"
+level = "build"
+suite = "kappa-session"
+statement = "A device with no local copy rebuilds the agreed head from the private store alone"
+theorems = ["Kappa.Session.a_store_rebuilds_only_a_signed_head_with_every_step_to_it", "Kappa.Session.a_device_without_a_local_copy_rebuilds_the_agreed_head"]
+failure = "rebuild: steps missing from the store"
+negative = "KSN-23"
+
+[[id]]
+id = "KSN-24"
+level = "build"
+suite = "kappa-session"
+statement = "Concurrent edits merge item by item, the same whichever device syncs first, and lose no edit"
+theorems = ["Kappa.Session.a_merge_is_the_same_whichever_device_syncs_first", "Kappa.Session.a_merge_loses_no_edit"]
+
+[[id]]
+id = "KSN-25"
+level = "build"
+suite = "kappa-session"
+statement = "A merge never silently picks one of two edits to the same item: the person chooses, and the merge step names the other branch"
+theorems = ["Kappa.Session.a_merge_never_silently_picks_one_of_two_edits", "Kappa.Session.a_merge_step_keeps_the_other_branch_and_every_conflict_answered"]
+failure = "merge: ask the person"
+negative = "KSN-25"
+
+[[id]]
+id = "KSN-26"
+level = "build"
+suite = "kappa-session"
+statement = "A head becomes the agreed head only when at least two stores other than this device hold every block of it"
+theorems = ["Kappa.Session.a_head_is_agreed_only_when_two_other_stores_on_two_providers_hold_it"]
+failure = "place: too few stores hold it"
+negative = "KSN-26"
+
+[[id]]
+id = "KSN-27"
+level = "build"
+suite = "kappa-session"
+statement = "The copies of an agreed head sit with at least two providers, so losing any one company or server loses nothing"
+theorems = ["Kappa.Session.losing_any_one_provider_leaves_a_copy"]
+failure = "place: copies on one provider"
+negative = "KSN-27"
+
+[[id]]
+id = "KSN-28"
+level = "build"
+suite = "kappa-session"
+statement = "Either device may show the link code, and the link rules hold in both directions; no device approves its own link"
+theorems = ["Kappa.Session.a_device_never_approves_its_own_link", "Kappa.Session.the_link_rules_hold_in_both_directions"]
+failure = "link: a device cannot approve itself"
+negative = "KSN-28"
+
+[[id]]
+id = "KSN-29"
+level = "build"
+suite = "kappa-session"
+statement = "When the new device shows the code, both devices allow: the trusted device's Allow and the new device's own"
+theorems = ["Kappa.Session.when_the_new_device_shows_the_code_both_devices_allow"]
+failure = "link: the new device did not allow"
+negative = "KSN-29"
+
+[[id]]
+id = "KSN-30"
+level = "build"
+suite = "kappa-session"
+statement = "A printed recovery paper is made only with the person's Allow on the accounts frame's own sheet"
+theorems = ["Kappa.Session.a_recovery_paper_is_made_only_with_allow_on_the_frames_sheet"]
+failure = "recovery: not allowed by the person"
+negative = "KSN-30"
+
+[[id]]
+id = "KSN-31"
+level = "build"
+suite = "kappa-session"
+statement = "Recovery needs this person's unused paper, so reusing a paper is refused"
+theorems = ["Kappa.Session.recovery_needs_this_persons_unused_current_paper"]
+failure = "recovery: paper already used"
+negative = "KSN-31"
+
+[[id]]
+id = "KSN-32"
+level = "build"
+suite = "kappa-session"
+statement = "Only the newest paper works: a used paper is spent, and a replaced or revoked one is refused"
+theorems = ["Kappa.Session.a_paper_is_spent_once_used"]
+failure = "recovery: paper replaced or revoked"
+negative = "KSN-32"
+
+[[id]]
+id = "KSN-33"
+level = "build"
+suite = "kappa-session"
+statement = "Recovery adds a fresh device at the person's level, no more, and revokes every other device"
+theorems = ["Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more", "Kappa.Session.recovery_revokes_every_other_device"]
+failure = "recovery: no level to restore"
+negative = "KSN-33"
+
+[[id]]
+id = "KSN-34"
+level = "build"
+suite = "kappa-session"
+statement = "The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head"
+theorems = ["Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed"]
+failure = "share: addressed by its plaintext"
+negative = "KSN-34"
+
+[[id]]
+id = "KSN-35"
+level = "build"
+suite = "kappa-session"
+statement = "A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes"
+theorems = ["Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step"]
+failure = "settings: not a known setting or value"
+negative = "KSN-35"
