@@ -533,9 +533,52 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 46
-lines = 147
+branches = 62
+lines = 175
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
 removed_by = "The gate's rules (what counts as a branch, the totals, the κ check) stated as a LexLean model the checker is generated from."
+
+# Generated outside the hub's scope: projections.yml re-projects each with bind.mjs --check, so its branches are the
+# model's (ui/app), not a host's.
+[[host]]
+file = "desktop-tauri/src-tauri/src/browser_model.rs"
+generated = true
+from = "ui/app/src/HologramBrowser.lex.tex"
+kappa = "blake3:33c98c8c571baad0def1f55bbd87a50ae474aa0c77f12478712983f5ac589d2c"
+checked_by = "projections.yml"
+
+[[host]]
+file = "desktop-tauri/src-tauri/src/window_model.rs"
+generated = true
+from = "ui/app/src/HologramWindow.lex.tex"
+kappa = "blake3:bb8e1d7c02d5765927311c4a4c01b8531497c750376a0754794c776b4484d7f0"
+checked_by = "projections.yml"
+
+# Outside code kept as fetched: cited, never counted, and held to its κ so a hand edit fails. A toolchain or library,
+# never Hologram's own behavior (shell/frame/source/identity/prism-id.mjs is Hologram's own identity code from
+# afflom/stitch, so it stays counted until it is generated).
+[[imported]]
+file = "shell/lean-kernel/lean-kernel.mjs"
+source = "Lean 4 kernel, Emscripten build"
+rev = "the build shell/lean-kernel pins"
+kappa = "blake3:ec13d669b62c9a0223a937e04c3df18235fa67878ca53ba926f75904fe9c4610"
+
+[[imported]]
+file = "shell/messenger/dompurify/purify.min.js"
+source = "cure53/DOMPurify"
+rev = "3.5.1"
+kappa = "blake3:0e08b16a86e8de8083e70069b044b658ff63ac23638f1875c84d6ee26e45dc1d"
+
+[[imported]]
+file = "shell/shared/lexlean/runtime.mjs"
+source = "LexLean ts-std runtime (crates/lexlean/src/calculus/ts_runtime.ts), types stripped"
+rev = "8cc842abbc"
+kappa = "blake3:9997e8231527b0a11cec8d8b991c8724c535606aee5d75e10d9c6f3dc2029cf8"
+
+[[imported]]
+file = "docs/prototypes/github-apps/lib/ts-runtime.mjs"
+source = "LexLean ts-std runtime (crates/lexlean/src/calculus/ts_runtime.ts), types stripped"
+rev = "8cc842abbc"
+kappa = "blake3:9997e8231527b0a11cec8d8b991c8724c535606aee5d75e10d9c6f3dc2029cf8"

@@ -9,6 +9,8 @@ in LexLean. This counts those places in every host file in scope and holds them 
 The target is 0 (owner: "all code must be a real time generation or projection from canonical model"), and every
 report says how far there is to go. Two counts reach past the hub's scope, over all of Hologram's tracked source:
   - outside: host files and branches not yet in the ledger, so the whole repository is measured, not a part of it;
+  - imported: an [[imported]] row names outside code kept byte-for-byte (file, source, rev, kappa); its κ is checked
+    here, so a hand edit fails, and it is cited, never counted. A generated row may name a file outside the scope too;
   - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
     regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
@@ -41,14 +43,30 @@ def files_at(ref):
     names = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     return names, lambda p: subprocess.run(["git", "show", f"{ref}:{p}"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8", "replace")
 
-def repo_counts(ref=None):
+def held_at(ref):
+    """Files the ledger at ref accounts for outside the hand-written count: generated rows and imported rows."""
+    text = LEDGER.read_text(encoding="utf-8") if ref is None else subprocess.run(
+        ["git", "show", f"{ref}:hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
+    d = tomllib.loads(text or "")
+    return {r["file"] for r in d.get("host", []) if r.get("generated")} | {r["file"] for r in d.get("imported", [])}
+
+def area(p):
+    parts = p.split("/")
+    return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "words", "plugins") and len(parts) > 2 else parts[0]
+
+def repo_counts(ref=None, areas=None):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
     and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
     names, read = files_at(ref)
     mine = lambda p: not any(s in "/" + p for s in IMPORTED) and not is_test(p)
-    outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE)]
-    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock")]
-    return {"outside_files": len(outside), "outside_branches": sum(count_text(read(p), p) for p in outside),
+    held = held_at(ref)
+    outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
+    # The ledger holds the κ the gate checks; it is not shipped.
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml"]
+    each = {p: count_text(read(p), p) for p in outside}
+    if areas is not None:
+        for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
+    return {"outside_files": len(outside), "outside_branches": sum(each.values()),
             "stored_kappa": sum(len(STORED.findall(read(p))) for p in shipped)}
 
 def is_test(path):
@@ -95,7 +113,14 @@ def ledger(text):
 
 def main():
     files, rows, bad = in_scope(), ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}, 0
-    generated = {f for f in files if rows.get(f, {}).get("generated")}
+    generated = {f for f, r in rows.items() if r.get("generated")}
+    imported = tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("imported", [])
+    for r in imported:
+        f = r.get("file", "")
+        if not (ROOT / f).is_file(): print(f"STALE    {f}: imported row names no file"); bad += 1; continue
+        if not (r.get("source") and r.get("rev")): print(f"SOURCE   {f}: an imported file names its source and revision"); bad += 1
+        if r.get("kappa") != kappa(f): print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {kappa(f)}: imported bytes are kept as fetched"); bad += 1
+        if f.startswith(SCOPE): print(f"IMPORTED {f}: inside the hub's scope every file is the model's or counted"); bad += 1
     counted = {f: (0 if is_test(f) or f in generated else branches(f)) for f in files}
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
@@ -108,13 +133,16 @@ def main():
     if "--write" in sys.argv:
         print("\n".join(f"{counted[f]:5d} {f}" for f in files)); return 0
     if "--repo" in sys.argv:
-        print("\n".join(f"{v:7d} {k}" for k, v in repo_counts().items())); return 0
+        areas = {}
+        print("\n".join(f"{v:7d} {k}" for k, v in repo_counts(areas=areas).items()))
+        print("\nhand-written branches by area, outside the ledger:")
+        print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v)); return 0
     for f in files:
         if f not in rows: print(f"MISSING  {f}: no row in hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
     for f in rows:
-        if f not in counted: print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
+        if f not in counted and not (f in generated and (ROOT / f).is_file()): print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
     declared = tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("capability", [])
     caps = {c["id"] for c in declared}
     used = set()
