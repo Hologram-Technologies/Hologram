@@ -67,3 +67,18 @@ UI = dict(
     chips={0: ["Menene HoloHub?"], 1: ["Bayyana wannan shafi"], 2: ["Bayyana wannan samfuri", "Gudanar da shi"], 3: ["Ƙirƙiri sabon ma'aji", "Me ke cikin ma'ajina?"],
            4: ["Bayyana wannan ma'aji", "Share wannan ma'aji"]},
 )
+FACTS = dict(
+    found="an samo a tushe",
+    why="Dalilin da ya sa nake tunanin haka",
+    where="Daga **{0}**, haruffa {1} zuwa {2}",
+    heldtitle="Bayanan da aka riƙe",
+    heldnote="Ban ajiye waɗannan ba. Ka duba kowanne da fayil ɗinsa.",
+    no_source="bai faɗi fayil ɗin da ya fito ba",
+    range_outside_source="wurinsa yana wajen fayil ɗin",
+    quote_not_found="waɗannan kalmomin ba sa wannan wurin a fayil ɗin",
+    source_changed="fayil ɗin ya canja tun lokacin",
+    keep="Ajiye",
+    discard="Watsar",
+    nofact="Har yanzu ba ni da komai game da wannan daga fayilolinka.",
+    whywords="me yasa|me ya sa|don me|ta yaya ka sani",
+)

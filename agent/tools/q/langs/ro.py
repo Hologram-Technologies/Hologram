@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["Ce este HoloHub?"], 1: ["Explică această pagină"], 2: ["Explică acest model", "Rulează-l"], 3: ["Creează un seif nou", "Ce este în seifurile mele?"],
            4: ["Explică acest seif", "Șterge acest seif"]},
 )
+FACTS = dict(
+    found="găsit în sursă",
+    why="De ce cred asta",
+    where="Din **{0}**, caracterele de la {1} la {2}",
+    heldtitle="Fapte reținute",
+    heldnote="Nu le-am păstrat. Verifică fiecare cu fișierul lui.",
+    no_source="nu numește fișierul din care provine",
+    range_outside_source="locul lui este în afara fișierului",
+    quote_not_found="acele cuvinte nu sunt în acel loc din fișier",
+    source_changed="fișierul s-a schimbat între timp",
+    keep="Păstrează",
+    discard="Renunță",
+    nofact="Nu am încă nimic despre asta din fișierele tale.",
+    whywords="de ce|cum știi|de unde știi|ce te face să crezi",
+)

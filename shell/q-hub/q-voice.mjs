@@ -23,7 +23,7 @@ const bytesAt = async (path) => {
 
 let kernelsOpening = null;
 /** Hologram's kernels, opened once per tab, each checked against its pinned labels. */
-function hologramKernels() {
+export function hologramKernels() {
   kernelsOpening ??= (async () => {
     const { openKernels, onDemandOf } = await import("../kernel.mjs");
     const pinned = await (await fetch(new URL("kernels/kernel.json", SHELL))).json();

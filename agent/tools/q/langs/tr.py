@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["HoloHub nedir?"], 1: ["Bu sayfayı açıkla"], 2: ["Bu modeli açıkla", "Çalıştır"], 3: ["Yeni bir kasa oluştur", "Kasalarımda ne var?"],
            4: ["Bu kasayı açıkla", "Bu kasayı sil"]},
 )
+FACTS = dict(
+    found="kaynakta bulundu",
+    why="Bunu neden düşünüyorum",
+    where="**{0}** dosyasından, {1} ile {2} arasındaki karakterler",
+    heldtitle="Bekletilen bilgiler",
+    heldnote="Bunları saklamadım. Her birini kendi dosyasıyla karşılaştırın.",
+    no_source="geldiği dosyayı belirtmiyor",
+    range_outside_source="yeri dosyanın dışında",
+    quote_not_found="bu sözcükler dosyanın o yerinde yok",
+    source_changed="dosya o zamandan beri değişti",
+    keep="Sakla",
+    discard="Kaldır",
+    nofact="Dosyalarınızdan bununla ilgili henüz hiçbir şeyim yok.",
+    whywords="neden|niye|nereden biliyorsun|niçin",
+)

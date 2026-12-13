@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["Mi az a HoloHub?"], 1: ["Magyarázd el ezt az oldalt"], 2: ["Magyarázd el ezt a modellt", "Futtasd"], 3: ["Hozz létre egy új széfet", "Mi van a széfjeimben?"],
            4: ["Magyarázd el ezt a széfet", "Töröld ezt a széfet"]},
 )
+FACTS = dict(
+    found="megtalálva a forrásban",
+    why="Miért gondolom így",
+    where="Forrás: **{0}**, a(z) {1}. és {2}. karakter között",
+    heldtitle="Visszatartott tények",
+    heldnote="Ezeket nem tartottam meg. Mindegyiket vesd össze a fájljával.",
+    no_source="nem nevezi meg a fájlt, ahonnan származik",
+    range_outside_source="a helye a fájlon kívül esik",
+    quote_not_found="ezek a szavak nincsenek ott a fájlban",
+    source_changed="a fájl azóta megváltozott",
+    keep="Megtartás",
+    discard="Elvetés",
+    nofact="Erről még nincs semmim a fájljaidból.",
+    whywords="miért|honnan tudod|mire alapozod|miből gondolod",
+)

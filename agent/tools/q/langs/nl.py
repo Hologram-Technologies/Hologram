@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["Wat is HoloHub?"], 1: ["Leg deze pagina uit"], 2: ["Leg dit model uit", "Voer het uit"], 3: ["Maak een nieuwe kluis", "Wat zit er in mijn kluizen?"],
            4: ["Leg deze kluis uit", "Verwijder deze kluis"]},
 )
+FACTS = dict(
+    found="gevonden in de bron",
+    why="Waarom ik dit denk",
+    where="Uit **{0}**, tekens {1} tot {2}",
+    heldtitle="Achtergehouden feiten",
+    heldnote="Deze heb ik niet bewaard. Controleer elk tegen zijn bestand.",
+    no_source="het noemt niet het bestand waar het vandaan komt",
+    range_outside_source="de plek valt buiten het bestand",
+    quote_not_found="die woorden staan niet op die plek in het bestand",
+    source_changed="het bestand is sindsdien veranderd",
+    keep="Bewaren",
+    discard="Weggooien",
+    nofact="Ik heb daar nog niets over uit je bestanden.",
+    whywords="waarom|hoe weet je|hoezo|waar haal je dat vandaan",
+)

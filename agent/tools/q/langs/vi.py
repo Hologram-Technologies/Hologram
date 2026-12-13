@@ -67,3 +67,18 @@ UI = dict(
     chips={0: ["Cho tôi biết HoloHub là gì?"], 1: ["Giải thích trang này"], 2: ["Giải thích mô hình này", "Chạy nó"], 3: ["Tạo kho lưu trữ mới", "Trong kho lưu trữ của tôi có gì?"],
            4: ["Giải thích kho lưu trữ này", "Xóa kho lưu trữ này"]},
 )
+FACTS = dict(
+    found="tìm thấy trong nguồn",
+    why="Vì sao tôi nghĩ vậy",
+    where="Từ **{0}**, ký tự {1} đến {2}",
+    heldtitle="Dữ kiện tạm giữ",
+    heldnote="Tôi chưa lưu những điều này. Hãy đối chiếu từng điều với tệp của nó.",
+    no_source="không ghi rõ nó đến từ tệp nào",
+    range_outside_source="vị trí của nó nằm ngoài tệp",
+    quote_not_found="những chữ đó không có ở vị trí đó trong tệp",
+    source_changed="tệp đã thay đổi từ lúc đó",
+    keep="Giữ",
+    discard="Bỏ",
+    nofact="Tôi chưa có gì về điều đó từ các tệp của bạn.",
+    whywords="tại sao|vì sao|sao bạn biết|dựa vào đâu",
+)

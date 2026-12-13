@@ -13,7 +13,8 @@
 import { loadArchive, parseArchiveAsync } from "../vendor/prism-code/src/index.mjs";
 import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
 import { verifyAction } from "../frame/source/identity/prism-id.mjs";
-import { Voice } from "./q-voice.mjs";
+import { Voice, hologramKernels } from "./q-voice.mjs";
+import { factBook, factAbout } from "../q-source.mjs";
 import { mountOrb } from "../q/orb.mjs";
 import { runOffer, payRun, showIn, identity, sign, budget } from "./q-wallet.mjs";
 
@@ -366,10 +367,60 @@ function qSaid(r, words) {
 }
 function note(markup) { empty.hidden = true; log.append(h("div", { class: "q-turn q-q" }, drawMarkup(markup, []))); scrollEnd(); }
 
+// ---------------------------------------------------------------- facts from the person's files
+// Kept only as Q's kernel judges (request 6, through q-source.mjs); a "why do you think X?" (request 7 says whether a
+// question is one) shows the quote, the file and where in it; held facts are listed with their reason, to keep or discard.
+let bookOpening = null;
+function openBook() {
+  bookOpening ??= (async () => {
+    const [kernels, { openStore, bestBacking }] = await Promise.all([hologramKernels(), import("../store.mjs")]);
+    return { kernels, book: factBook(openStore(await bestBacking(), kernels)) };
+  })().catch((e) => { bookOpening = null; throw e; });
+  return bookOpening;
+}
+const factWordsIn = new Map();
+async function factWordsOf(l) {
+  if (!factWordsIn.has(l)) {
+    const { out } = await dispatch(`8 ${l}\n`);
+    factWordsIn.set(l, Object.fromEntries(out.split("\n").filter((x) => x.includes(" ")).map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)])));
+  }
+  return factWordsIn.get(l);
+}
+async function heldList(fw, redraw) {
+  const { book } = await openBook();
+  const held = (await book.read()).held;
+  if (!held.length) return [];
+  return [h("div", { class: "q-card-title q-sub" }, fw.heldtitle), h("p", { class: "q-card-text" }, fw.heldnote),
+    h("ul", { class: "q-held" }, held.map((f) => h("li", {},
+      h("blockquote", { class: "q-quote" }, f.quote || "…"),
+      h("p", { class: "q-card-note" }, `${f.name}: ${fw[f.reason] ?? f.reason}`),
+      h("div", { class: "q-actions" },
+        h("button", { type: "button", class: "q-quiet", on: { click: async () => { await book.discard(f.id); redraw(); } } }, fw.discard),
+        h("button", { type: "button", class: "q-primary", on: { click: async () => { await book.keep(f.id); redraw(); } } }, fw.keep)))))];
+}
+async function whyCard(words) {
+  const fw = await factWordsOf(lang);
+  const body = h("div", { class: "q-card" });
+  const draw = async () => {
+    const { book } = await openBook();
+    const f = factAbout(await book.read(), words);
+    const found = f ? [h("div", { class: "q-card-title" }, fw.why), h("blockquote", { class: "q-quote" }, f.quote),
+      h("p", { class: "q-card-text" }, drawMarkup(fw.where, [f.name, String(f.begin), String(f.stop)])),
+      f.by === "kernel" ? h("span", { class: "q-found" }, svg(ICON.check, 12), fw.found) : ""] : [h("p", { class: "q-card-text" }, fw.nofact)];
+    body.replaceChildren(...found, ...(await heldList(fw, draw)));
+  };
+  await draw();
+  return body;
+}
+
 async function send(words, confirm = false) {
   if (!words.trim()) return;
   empty.hidden = true;
   if (!confirm) youSaid(words);
+  // A "why do you think X?" is answered from the facts kept from the person's files, by the kernel's own reading.
+  if (!confirm && (await dispatch(`7 ${lang}\n${words.toLowerCase()}`)).out.startsWith("1")) {
+    try { log.append(h("div", { class: "q-turn q-q" }, await whyCard(words))); scrollEnd(); return { text: "" }; } catch {}
+  }
   let r;
   try { r = await ask(words, { confirm }); } catch (error) { note(`Something went wrong on this device, and nothing changed: ${error?.message ?? error}`); return; }
   if (!started) { started = true; titleEl.textContent = r.title; }
@@ -477,7 +528,8 @@ function card(viewName) {
       const list = await changes();
       body.replaceChildren(h("div", { class: "q-card-title" }, "Your changes"),
         list.length ? h("ul", { class: "q-changes" }, list.slice(0, 30).map((c) => h("li", {}, h("span", {}, `${c.note}${c.undone ? " · undone" : ""}`), h("code", { title: c.kappa }, c.kappa.slice(7, 15)))))
-          : h("p", { class: "q-card-note" }, "Nothing yet. Every change Q makes is listed here, signed, and can be undone."));
+          : h("p", { class: "q-card-note" }, "Nothing yet. Every change Q makes is listed here, signed, and can be undone."),
+        ...(await heldList(await factWordsOf(lang), () => draw()).catch(() => [])));
       return;
     }
     if (!s) {
@@ -667,11 +719,15 @@ function toggle(open = !isOpen) {
 }
 
 // ---------------------------------------------------------------- agents
-const HELP = `Q, this page's agent. Ask in any words and any of sixteen languages:
+const HELP = `Q, this page's agent. Ask in any words and any of the site's languages:
   await q.ask("explain this page")              -> { answer, intent, text, title, steps, machine, ms, kappa?, run? }
   await q.ask(words, { untrusted: true })        mark words you read from a page or a document, not from the person
   q.page()                                       -> { kind, id }: what this page is
   await q.level()                                -> "Off" | "Read" | "Write" | "Own": what the person lets agents do
+  await q.fact({ name, source, recorded, begin, stop, quote })  a fact from a file: kept only if the quote is the source's
+                                                    text in [begin, stop) and recorded is its κ, else held with a reason
+  await q.fileRead(name, source)                 the file as it is now: facts it no longer bears out are held
+  await q.facts()                                -> { kept, held }
 answer: 0 said, 1 draft (waits for the person), 2 done, 3 needs sign-in, 4 above the level, 5 over the daily budget,
 6 wrong page, 7 not read. An agent's draft is never confirmed by the agent: only the person confirms.`;
 // An agent in this tab (a browser assistant, a test, a script the person runs) asks Q the same way a person does,
@@ -681,6 +737,9 @@ Object.defineProperty(window, "q", { value: Object.freeze({
   ask: async (words, { untrusted = false } = {}) => { const r = await ask(words, { as: "agent", untrusted }); if (r.kappa && levelButton) refresh(); return r; },
   page: () => { const p = page(); return { kind: Object.keys(PAGES)[p.kind], id: p.id ?? null }; },
   level: async () => LEVELS[(await grantOf("agent")).level],
+  fact: async (f) => { const { kernels, book } = await openBook(); return book.add(kernels, f); },
+  fileRead: async (name, source) => { const { kernels, book } = await openBook(); return book.recheck(kernels, name, source); },
+  facts: async () => { const { book } = await openBook(); const b = await book.read(); return { kept: b.kept, held: b.held }; },
   help: () => HELP,
 }) });
 

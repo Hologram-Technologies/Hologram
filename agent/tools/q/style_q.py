@@ -809,6 +809,17 @@ _set(".q-actions", margin_top="20px")
 _set(".q-bubble", padding="10px 18px", border_radius="var(--q-r-l)")
 _set(".q-prose code", padding=".15em .45em", border_radius="6px", font_size=".9em")
 _set(".q-machine", font_size="var(--q-size-ui)")
+# Facts from files: the quote as a quiet block, the label as a small mark, and the held list with its two buttons.
+RULES += [
+    ("note", "Facts from the person's files: the quote, where it is, and the found-in-source mark; held facts to keep or discard"),
+    (".q-quote", [("margin", "6px 0 10px"), ("padding", "2px 0 2px 14px"), ("border-inline-start", "2px solid var(--q-line-strong)"), ("color", "var(--q-text)"),
+                  ("font-size", "var(--q-size)"), ("line-height", "var(--q-leading)")]),
+    (".q-found", [("display", "inline-flex"), ("align-items", "center"), ("gap", "6px"), ("height", "26px"), ("padding", "0 10px"), ("border-radius", "var(--q-r-pill)"),
+                  ("border", "1px solid var(--q-line-strong)"), ("color", "var(--q-dim)"), ("font-size", "var(--q-size-small)")]),
+    (".q-held", [("margin", "0"), ("padding", "0"), ("list-style", "none")]),
+    (".q-held li", [("padding", "14px 0"), ("border-top", "1px solid var(--q-line)")]),
+    (".q-held .q-actions", [("margin-top", "10px")]),
+]
 
 
 def _rule(r, ind=""):

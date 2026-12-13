@@ -66,3 +66,18 @@ UI = dict(
     chips={0: ["Apa itu HoloHub?"], 1: ["Jelaskan halaman ini"], 2: ["Jelaskan model ini", "Jalankan"], 3: ["Buat brankas baru", "Apa isi brankas saya?"],
            4: ["Jelaskan brankas ini", "Hapus brankas ini"]},
 )
+FACTS = dict(
+    found="ditemukan di sumber",
+    why="Mengapa saya berpikir begini",
+    where="Dari **{0}**, karakter {1} sampai {2}",
+    heldtitle="Fakta yang ditahan",
+    heldnote="Saya tidak menyimpan ini. Periksa masing-masing dengan filenya.",
+    no_source="tidak menyebut file asalnya",
+    range_outside_source="letaknya di luar file",
+    quote_not_found="kata-kata itu tidak ada di tempat itu dalam file",
+    source_changed="file itu sudah berubah sejak saat itu",
+    keep="Simpan",
+    discard="Buang",
+    nofact="Saya belum punya apa pun tentang itu dari file Anda.",
+    whywords="kenapa|mengapa|dari mana anda tahu|dari mana tahu|apa alasannya",
+)

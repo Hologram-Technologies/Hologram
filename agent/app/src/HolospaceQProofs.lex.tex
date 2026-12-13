@@ -343,7 +343,7 @@ definition{
   name: breaks_a_held_fact_always_has_a_reason,
   parameters: [x : HolospaceQ::FactRequest],
   result: Bool,
-  body: (3 <? (HolospaceQ::qFactJudge x))
+  body: (4 <? (HolospaceQ::qFactJudge x))
 }
 
 theorem{

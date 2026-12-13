@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["HoloHub ni nini?"], 1: ["Eleza ukurasa huu"], 2: ["Eleza modeli hii", "Iendeshe"], 3: ["Unda hifadhi mpya", "Kuna nini kwenye hifadhi zangu?"],
            4: ["Eleza hifadhi hii", "Futa hifadhi hii"]},
 )
+FACTS = dict(
+    found="imepatikana kwenye chanzo",
+    why="Kwa nini nafikiri hivi",
+    where="Kutoka **{0}**, herufi {1} hadi {2}",
+    heldtitle="Taarifa zilizowekwa kando",
+    heldnote="Sikuzihifadhi hizi. Linganisha kila moja na faili lake.",
+    no_source="haitaji faili ilikotoka",
+    range_outside_source="mahali pake ni nje ya faili",
+    quote_not_found="maneno hayo hayapo mahali hapo kwenye faili",
+    source_changed="faili limebadilika tangu hapo",
+    keep="Hifadhi",
+    discard="Tupa",
+    nofact="Bado sina chochote kuhusu hilo kutoka kwenye faili zako.",
+    whywords="kwa nini|unajuaje|umejuaje|kwa sababu gani",
+)

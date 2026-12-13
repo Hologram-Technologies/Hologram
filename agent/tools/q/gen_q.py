@@ -91,12 +91,13 @@ JUDGE_IN = chain([
 # one it was recorded against, its range lies inside the source, and its quote is that range's text exactly. Otherwise
 # it is held with one reason from a closed list. The request word below compares the bytes; this judge decides.
 FACT_FIELDS = ["source", "same", "begin", "stop", "length", "quote"]
-FACT_ANSWERS = ["found_in_source", "no_source", "range_outside_source", "quote_not_found"]
+FACT_ANSWERS = ["found_in_source", "no_source", "range_outside_source", "quote_not_found", "source_changed"]
 g = lambda name: f"(project x {name})"
 FACT_STRUCT = "structure{\n  name: FactRequest,\n  type_parameters: [],\n  parameters: [],\n  fields: [\n" + ",\n".join(
     f"    {{name: {n}, type: Nat}}" for n in FACT_FIELDS) + "\n  ]\n}\n\n"
 FACT_JUDGE = chain([
-    (f"(({g('source')} =? 0) || ({g('same')} =? 0))", "1"),
+    (f"({g('source')} =? 0)", "1"),
+    (f"({g('same')} =? 0)", "4"),
     (f"(({g('length')} <? {g('stop')}) || ({g('stop')} <? {g('begin')}))", "2"),
     (f"({g('quote')} =? 0)", "3"),
 ], "0")
@@ -133,7 +134,7 @@ FJ = "(HolospaceQ::qFactJudge x)"
 FACT_BREAKS = {
     "nothing_is_kept_without_a_source": [f"({g('source')} =? 0)", f"({FJ} =? 0)"],
     "a_kept_fact_quotes_its_source_exactly": [f"({FJ} =? 0)", f"((({g('quote')} =? 0) || ({g('length')} <? {g('stop')})) || ({g('stop')} <? {g('begin')}))"],
-    "a_held_fact_always_has_a_reason": [f"(3 <? {FJ})"],
+    "a_held_fact_always_has_a_reason": [f"(4 <? {FJ})"],
     "a_changed_source_unbinds_its_facts": [f"({g('same')} =? 0)", f"({FJ} =? 0)"],
 }
 for name, cond in FACT_BREAKS.items():
@@ -658,6 +659,42 @@ definition{
 }
 
 """ % hx("0" * 64)
+# The fact words, in each language, and the phrases that ask why Q thinks something (FACTS, with English where a
+# language has none yet): request 8 gives the words, request 7 says whether a question asks why.
+import ui_texts as _ui
+from q_texts import LANG_FILES as _LF
+def facts_of(l):
+    en = _ui.FACTS["en"]
+    own = getattr(_LF.get(l), "FACTS", None) or _ui.FACTS.get(l) or {}
+    return {k: own.get(k, v) for k, v in en.items()}
+FACT_KEYS = ["found", "why", "where", "heldtitle", "heldnote", "no_source", "range_outside_source", "quote_not_found", "source_changed", "keep", "discard", "nofact"]
+def facts_lines(l):
+    t = facts_of(LANGS[l])
+    return "".join(f"{k} {t[k]}" + "\n" for k in FACT_KEYS)
+def why_phrases(l):
+    out = []
+    for code in (LANGS[l], "en"):
+        for w in facts_of(code)["whywords"].split("|"):
+            w = w.strip().lower()
+            if len(w.encode()) >= 2 and w not in out: out.append(w)
+    return out
+for _l in range(len(LANGS)):
+    assert all("\n" not in v for v in facts_of(LANGS[_l]).values()) and len(facts_lines(_l).encode()) <= 4096
+APP += f"definition{{\n  name: qFactWords,\n  parameters: [l : Nat],\n  result: Bytes,\n  body: {chain([(f'(l =? {k})', hx(facts_lines(k))) for k in range(1, len(LANGS))], hx(facts_lines(0)))}\n}}\n\n"
+APP += """definition{
+  name: qContains,
+  parameters: [s : Bytes, p : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ rest => (if (prim equal (qCut s i (Foundation.Bytes::byteLength p)) p : Bool) then true else (qContains s p (i + 1) rest))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+"""
+_why = lambda k: fold("||", [f"(qContains s {hx(w)} start (prim subtract len start : Nat))" for w in why_phrases(k)])
+APP += f"definition{{\n  name: qWhy,\n  parameters: [l : Nat, s : Bytes, start : Nat, len : Nat],\n  result: Bytes,\n  body: (if {chain([(f'(l =? {k})', _why(k)) for k in range(1, len(LANGS))], _why(0))} then 0x310a else 0x300a),\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '1') for x in MACHINE], '0')}\n}}\n\n"
 APP += """definition{
@@ -710,7 +747,7 @@ definition{
   name: qWord,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],
   result: Bytes,
-  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (if (((nthN ns 0) =? 6) && ((countN ns) =? 5)) then (qFact s ns start len) else (refusal))))))),
+  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (if (((nthN ns 0) =? 6) && ((countN ns) =? 5)) then (qFact s ns start len) else (if ((((nthN ns 0) =? 7) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qWhy (nthN ns 1) s start len) else (if ((((nthN ns 0) =? 8) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qFactWords (nthN ns 1)) else (refusal))))))))),
   axioms: [Quot.sound, propext]
 }
 
@@ -723,7 +760,7 @@ definition{
 }
 
 """ % (", ".join(f"{t} : Nat" for t in TS), TA, TA, " ".join(f"({t} + (qHitsAt{k + 1} s i (lowerOf x)))" for k, t in enumerate(TS)), " ".join("0" for _ in TS),
-       hx("refused: a request to Q is a line of numbers, a new line, then the words"), len(LANGS), len(LANGS), len(style_q.MODES), len(style_q.parts()))
+       hx("refused: a request to Q is a line of numbers, a new line, then the words"), len(LANGS), len(LANGS), len(style_q.MODES), len(style_q.parts()), len(LANGS), len(LANGS))
 
 # ------------------------------------------------------------------ acceptance vectors: predicted here, decided by the model
 REFUSAL = "refused: a request to Q is a line of numbers, a new line, then the words"
@@ -907,13 +944,22 @@ for (_args, _a) in [
     ((10, 20, 400, _K1, _K1, "the cat sat", "the cat sa"), 3),      # range one too short
     ((10, 10, 400, _K1, _K1, "", ""), 3),                           # empty quote
     ((395, 406, 400, _K1, _K1, "the cat sat", "the cat sat"), 2),   # past the end
-    ((10, 21, 400, _K1, _K2, "the cat sat", "the cat sat"), 1),     # the source changed
+    ((10, 21, 400, _K1, _K2, "the cat sat", "the cat sat"), 4),     # the source changed
     ((10, 21, 400, "0" * 64, "0" * 64, "the cat sat", "the cat sat"), 1),  # no source
     ((10, 21, 400, _K1, _K1, "the cat sat", "the dog sat"), 3),     # misquoted
     ((10, 21, 400, _K1, _K1, "the Cat sat", "the cat sat"), 3),     # no folding
 ]:
     vectors.append((_fact(*_args), f"{_a} {FACT_ANSWERS[_a]}\n"))
 vectors.append(("6 10 21 400\n", REFUSAL))
+# Whether a question asks why Q thinks something, in its language or in English; and the fact words in each language.
+for _k, _l in enumerate(LANGS):
+    _p = why_phrases(_k)[0]
+    vectors.append((f"7 {_k}\n{_p} the meeting is on thursday", "1\n"))
+    vectors.append((f"8 {_k}\n", facts_lines(_k)))
+vectors.append(("7 0\nwhy is the meeting on thursday", "1\n"))
+vectors.append(("7 0\nwhat is on this page", "0\n"))
+vectors.append((f"7 {len(LANGS)}\nwhy", REFUSAL))
+vectors.append((f"8 {len(LANGS)}\n", REFUSAL))
 vectors.append((f"1 2 1 1 0 0 0 0 0 {len(LANGS)}\nexplain", REFUSAL))
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))

@@ -67,3 +67,18 @@ UI = dict(
     chips={0: ["Vad är HoloHub?"], 1: ["Förklara den här sidan"], 2: ["Förklara den här modellen", "Kör den"], 3: ["Skapa ett nytt valv", "Vad finns i mina valv?"],
            4: ["Förklara det här valvet", "Ta bort det här valvet"]},
 )
+FACTS = dict(
+    found="hittat i källan",
+    why="Varför jag tror det",
+    where="Från **{0}**, tecken {1} till {2}",
+    heldtitle="Undanhållna fakta",
+    heldnote="Jag sparade inte dessa. Kontrollera var och en mot sin fil.",
+    no_source="den anger inte vilken fil den kommer från",
+    range_outside_source="dess plats ligger utanför filen",
+    quote_not_found="de orden finns inte på det stället i filen",
+    source_changed="filen har ändrats sedan dess",
+    keep="Behåll",
+    discard="Kasta",
+    nofact="Jag har inget om det från dina filer än.",
+    whywords="varför|hur vet du|vad får dig att tro|hur kan du veta",
+)

@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["Co je HoloHub?"], 1: ["Vysvětli tuto stránku"], 2: ["Vysvětli tento model", "Spusť ho"], 3: ["Vytvoř nový trezor", "Co je v mých trezorech?"],
            4: ["Vysvětli tento trezor", "Smaž tento trezor"]},
 )
+FACTS = dict(
+    found="nalezeno ve zdroji",
+    why="Proč si to myslím",
+    where="Z **{0}**, znaky {1} až {2}",
+    heldtitle="Zadržená fakta",
+    heldnote="Tyto jsem si neponechal. Ověřte každý z nich podle jeho souboru.",
+    no_source="neuvádí soubor, ze kterého pochází",
+    range_outside_source="jeho místo je mimo soubor",
+    quote_not_found="tato slova na tom místě v souboru nejsou",
+    source_changed="soubor se od té doby změnil",
+    keep="Ponechat",
+    discard="Zahodit",
+    nofact="Z vašich souborů o tom zatím nic nemám.",
+    whywords="proč|jak to víte|jak to víš|na základě čeho",
+)

@@ -66,3 +66,18 @@ UI = dict(
     chips={0: ["Ano ang HoloHub?"], 1: ["Ipaliwanag ang pahinang ito"], 2: ["Ipaliwanag ang modelong ito", "Patakbuhin ito"], 3: ["Gumawa ng bagong imbakan", "Ano ang laman ng mga imbakan ko?"],
            4: ["Ipaliwanag ang imbakang ito", "Burahin ang imbakang ito"]},
 )
+FACTS = dict(
+    found="nakita sa pinagmulan",
+    why="Bakit ko ito naiisip",
+    where="Mula sa **{0}**, mga character {1} hanggang {2}",
+    heldtitle="Mga fact na itinabi",
+    heldnote="Hindi ko itinago ang mga ito. Suriin ang bawat isa sa file nito.",
+    no_source="hindi nito sinasabi kung saang file ito galing",
+    range_outside_source="nasa labas ng file ang lugar nito",
+    quote_not_found="wala ang mga salitang iyon sa lugar na iyon sa file",
+    source_changed="nagbago na ang file mula noon",
+    keep="Itago",
+    discard="Itapon",
+    nofact="Wala pa akong alam tungkol diyan mula sa mga file mo.",
+    whywords="bakit|paano mo nalaman|paano mo alam|ano ang batayan",
+)

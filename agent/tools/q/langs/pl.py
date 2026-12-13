@@ -65,3 +65,18 @@ UI = dict(
     chips={0: ["Co to jest HoloHub?"], 1: ["Wyjaśnij tę stronę"], 2: ["Wyjaśnij ten model", "Uruchom go"], 3: ["Utwórz nowy sejf", "Co jest w moich sejfach?"],
            4: ["Wyjaśnij ten sejf", "Usuń ten sejf"]},
 )
+FACTS = dict(
+    found="znalezione w źródle",
+    why="Dlaczego tak uważam",
+    where="Z **{0}**, znaki od {1} do {2}",
+    heldtitle="Wstrzymane fakty",
+    heldnote="Nie zachowałem ich. Sprawdź każdy z jego plikiem.",
+    no_source="nie podaje pliku, z którego pochodzi",
+    range_outside_source="jego miejsce jest poza plikiem",
+    quote_not_found="tych słów nie ma w tym miejscu pliku",
+    source_changed="plik od tego czasu się zmienił",
+    keep="Zachowaj",
+    discard="Odrzuć",
+    nofact="Nie mam jeszcze nic na ten temat z Twoich plików.",
+    whywords="dlaczego|czemu|skąd wiesz|skąd to wiesz|na jakiej podstawie",
+)
