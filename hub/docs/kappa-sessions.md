@@ -1,6 +1,6 @@
 # κ-sessions: one session model for Hologram
 
-A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Hub/Session.lex.tex` (IDs KSN-01 to KSN-15); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
+A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-15); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
 
 ## What it gives a person
 

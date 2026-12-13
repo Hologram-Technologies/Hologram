@@ -127,21 +127,21 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KSN-01` | `build` | A step is taken only on the current head, so a replayed or forked step is refused | `Hub.Session.a_step_not_extending_the_head_is_never_accepted`, refuses with `step: does not extend the head` |
-| `KSN-02` | `build` | An accepted step is exactly the next sequence after the head | `Hub.Session.an_accepted_step_is_exactly_one_above_the_head`, refuses with `step: not the next sequence` |
-| `KSN-03` | `build` | A step runs only on its session's runtime | `Hub.Session.a_step_of_another_runtime_is_never_accepted`, refuses with `step: another runtime` |
-| `KSN-04` | `build` | Every accepted step is signed | `Hub.Session.an_unsigned_step_is_never_accepted`, refuses with `step: unsigned` |
-| `KSN-05` | `build` | Revoking a grant refuses that key's next step, whatever keys it can still derive | `Hub.Session.a_step_without_a_live_grant_is_never_accepted`, `Hub.Session.a_revoked_key_takes_no_next_step`, refuses with `step: grant revoked` |
-| `KSN-06` | `build` | Downgrading a grant refuses any next step that needs more, so Q moved from Own to Read cannot write | `Hub.Session.a_step_needing_more_than_its_grant_is_never_accepted`, `Hub.Session.q_downgraded_from_own_to_read_cannot_write`, refuses with `step: grant too low` |
-| `KSN-07` | `build` | Only a signed owner changes a grant | `Hub.Session.only_a_signed_owner_changes_a_grant`, refuses with `grant: only an owner changes grants` |
-| `KSN-08` | `build` | Only a signed pointer at a higher sequence, naming an accepted step, replaces the agreed head (Storage's pointer rule) | `Hub.Session.only_a_higher_signed_head_replaces_the_agreed_head`, `Hub.Session.storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq`, `Hub.Session.storage_rule_only_a_higher_seq_replaces_the_kept_pointer`, `Hub.Session.storage_rule_the_first_trusted_pointer_is_kept`, refuses with `head: fork at the same sequence` |
-| `KSN-09` | `build` | A private block is addressed only by the kappa of its sealed bytes, never of its plaintext | `Hub.Session.a_private_block_is_addressed_only_by_its_sealed_bytes`, refuses with `private: addressed by its plaintext` |
-| `KSN-10` | `build` | A private block is 4, 16 or 64 KiB, padded to the smallest size that holds it | `Hub.Session.a_private_block_is_one_of_the_fixed_sizes`, `Hub.Session.a_padded_block_is_a_bucket_that_holds_its_plaintext`, `Hub.Session.a_padded_block_takes_the_smallest_bucket`, refuses with `private: not a fixed size` |
-| `KSN-11` | `build` | Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret | `Hub.Session.a_device_never_holds_a_chain_key_older_than_the_head`, `Hub.Session.a_leaked_later_key_protects_only_earlier_steps`, `Hub.Session.a_leaked_start_secret_protects_no_step` |
-| `KSN-12` | `build` | Order comes from the chain, never a clock; the daily limit reads the time it is handed | `Hub.Session.order_comes_from_the_chain_never_the_clock`, `Hub.Session.no_step_passes_the_daily_limit`, refuses with `daily: past the daily limit` |
-| `KSN-13` | `build` | Only a step in the chain is undone, and a payment is refunded rather than undone | `Hub.Session.only_a_step_in_the_chain_is_undone_and_never_a_payment`, refuses with `undo: a payment is refunded, not undone` |
-| `KSN-14` | `build` | A Payments voucher is a session step, so a replayed voucher never charges twice | `Hub.Session.a_replayed_voucher_step_never_charges_twice` |
-| `KSN-15` | `build` | A MyTerms step needs an Own grant and live terms | `Hub.Session.expired_terms_take_no_step`, refuses with `step: terms expired` |
+| `KSN-01` | `build` | A step is taken only on the current head, so a replayed or forked step is refused | `Kappa.Session.a_step_not_extending_the_head_is_never_accepted`, refuses with `step: does not extend the head` |
+| `KSN-02` | `build` | An accepted step is exactly the next sequence after the head | `Kappa.Session.an_accepted_step_is_exactly_one_above_the_head`, refuses with `step: not the next sequence` |
+| `KSN-03` | `build` | A step runs only on its session's runtime | `Kappa.Session.a_step_of_another_runtime_is_never_accepted`, refuses with `step: another runtime` |
+| `KSN-04` | `build` | Every accepted step is signed | `Kappa.Session.an_unsigned_step_is_never_accepted`, refuses with `step: unsigned` |
+| `KSN-05` | `build` | Revoking a grant refuses that key's next step, whatever keys it can still derive | `Kappa.Session.a_step_without_a_live_grant_is_never_accepted`, `Kappa.Session.a_revoked_key_takes_no_next_step`, refuses with `step: grant revoked` |
+| `KSN-06` | `build` | Downgrading a grant refuses any next step that needs more, so Q moved from Own to Read cannot write | `Kappa.Session.a_step_needing_more_than_its_grant_is_never_accepted`, `Kappa.Session.q_downgraded_from_own_to_read_cannot_write`, refuses with `step: grant too low` |
+| `KSN-07` | `build` | Only a signed owner changes a grant | `Kappa.Session.only_a_signed_owner_changes_a_grant`, refuses with `grant: only an owner changes grants` |
+| `KSN-08` | `build` | Only a signed pointer at a higher sequence, naming an accepted step, replaces the agreed head (Storage's pointer rule) | `Kappa.Session.only_a_higher_signed_head_replaces_the_agreed_head`, `Kappa.Session.storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq`, `Kappa.Session.storage_rule_only_a_higher_seq_replaces_the_kept_pointer`, `Kappa.Session.storage_rule_the_first_trusted_pointer_is_kept`, refuses with `head: fork at the same sequence` |
+| `KSN-09` | `build` | A private block is addressed only by the kappa of its sealed bytes, never of its plaintext | `Kappa.Session.a_private_block_is_addressed_only_by_its_sealed_bytes`, refuses with `private: addressed by its plaintext` |
+| `KSN-10` | `build` | A private block is 4, 16 or 64 KiB, padded to the smallest size that holds it | `Kappa.Session.a_private_block_is_one_of_the_fixed_sizes`, `Kappa.Session.a_padded_block_is_a_bucket_that_holds_its_plaintext`, `Kappa.Session.a_padded_block_takes_the_smallest_bucket`, refuses with `private: not a fixed size` |
+| `KSN-11` | `build` | Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret | `Kappa.Session.a_device_never_holds_a_chain_key_older_than_the_head`, `Kappa.Session.a_leaked_later_key_protects_only_earlier_steps`, `Kappa.Session.a_leaked_start_secret_protects_no_step` |
+| `KSN-12` | `build` | Order comes from the chain, never a clock; the daily limit reads the time it is handed | `Kappa.Session.order_comes_from_the_chain_never_the_clock`, `Kappa.Session.no_step_passes_the_daily_limit`, refuses with `daily: past the daily limit` |
+| `KSN-13` | `build` | Only a step in the chain is undone, and a payment is refunded rather than undone | `Kappa.Session.only_a_step_in_the_chain_is_undone_and_never_a_payment`, refuses with `undo: a payment is refunded, not undone` |
+| `KSN-14` | `build` | A Payments voucher is a session step, so a replayed voucher never charges twice | `Kappa.Session.a_replayed_voucher_step_never_charges_twice` |
+| `KSN-15` | `build` | A MyTerms step needs an Own grant and live terms | `Kappa.Session.expired_terms_take_no_step`, refuses with `step: terms expired` |
 
 ## Cited authorities
 
