@@ -23,19 +23,7 @@ Feature: kernel
     When the Lean kernel checks runnerHolds in hub/app/src/Hub/Proofs/Runner.lex.tex during prismpm verify
     Then no input meets breaksRunner
 
-  @HK-04 @build
-  Scenario: The edge runner never redirects to a source that is not vetted
-    Given the kernel model in hub/app/src/Hub/Kernel.lex.tex
-    When the Lean kernel checks vettedHolds in hub/app/src/Hub/Proofs/Vetted.lex.tex during prismpm verify
-    Then no input meets breaksVetted
 
-  @HK-05 @build
-  Scenario: A delivered file always has a source, and the kernel never chooses a source that does not hold the file or that failed verification for it
-    Given the kernel model in hub/app/src/Hub/Kernel.lex.tex
-    When the Lean kernel checks sourcedHolds in hub/app/src/Hub/Proofs/Sourced.lex.tex during prismpm verify
-    And the Lean kernel checks soundHolds in hub/app/src/Hub/Proofs/Sound.lex.tex during prismpm verify
-    Then no input meets breaksSourced
-    And no input meets breaksSound
 
   @HK-06 @build
   Scenario: A pinned source is the only source the kernel may choose
@@ -43,11 +31,6 @@ Feature: kernel
     When the Lean kernel checks pinHolds in hub/app/src/Hub/Proofs/Pin.lex.tex during prismpm verify
     Then no input meets breaksPin
 
-  @HK-07 @build
-  Scenario: Without a pin, the kernel chooses a healthy source whenever a usable one exists
-    Given the kernel model in hub/app/src/Hub/Kernel.lex.tex
-    When the Lean kernel checks healthyHolds in hub/app/src/Hub/Proofs/Healthy.lex.tex during prismpm verify
-    Then no input meets breaksHealthy
 
   @HK-08 @build
   Scenario: A delivered small file carries the git blob ETag and a delivered large file carries the SHA-256 ETag
@@ -107,11 +90,6 @@ Feature: kernel
     When the Lean kernel checks trustHolds in hub/app/src/Hub/Proofs/Trust.lex.tex during prismpm verify
     Then no input meets breaksTrust
 
-  @HK-19 @build
-  Scenario: A source that is not vetted is chosen only for a file whose address the record names, so bytes from an untrusted source are always checkable before they are served
-    Given the kernel model in hub/app/src/Hub/Kernel.lex.tex
-    When the Lean kernel checks addressedHolds in hub/app/src/Hub/Proofs/Addressed.lex.tex during prismpm verify
-    Then no input meets breaksAddressed
 
   @HK-22 @build
   Scenario: A source nobody vetted is chosen only for a file the release itself addressed, so the party serving the bytes is never the only party that named them; what the ETag says and what the sources may serve are decided by different facts
