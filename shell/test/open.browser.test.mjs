@@ -13,7 +13,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { noting } from "./page-errors.mjs";
 
 /** The most this site may send before the first screen is drawn, in kilobytes. Measured 2026-12-03: about 3,900. */

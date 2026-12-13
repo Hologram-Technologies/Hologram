@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 
 const PLAYWRIGHT_MODULE = process.env.PLAYWRIGHT_MODULE ?? `${execSync("npm root -g", { encoding: "utf8" }).trim()}/playwright/index.mjs`;
 const root = fileURLToPath(new URL("../", import.meta.url));
