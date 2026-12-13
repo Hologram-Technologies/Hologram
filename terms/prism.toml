@@ -1,0 +1,11 @@
+[application]
+name = "holohub-terms"
+version = "0.1.0"
+description = "Your terms on holohub.io: the terms each person sets, the agreements apps and providers make to them, and the check before anything acts for the person. Runs on the device; nothing is sent."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]
