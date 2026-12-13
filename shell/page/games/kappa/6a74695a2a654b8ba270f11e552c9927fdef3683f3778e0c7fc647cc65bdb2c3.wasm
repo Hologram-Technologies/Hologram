@@ -1,0 +1,2912 @@
+@blake3:01e03b048f3f853aba5dcd6de63186ec10cf1b27043595e2a0f19ef2d6f4d528 5006
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Entry,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: entry, fields: [String, String, String, String]}]
+}
+
+definition{
+  name: catalogue,
+  parameters: [],
+  result: (List Entry),
+  body: (cons (ctor Entry.entry "Super Mario World" "Super NES" "USA" "Super Mario World (USA)")
+    (cons (ctor Entry.entry "Legend of Zelda, The - A Link to the Past" "Super NES" "USA" "Legend of Zelda, The - A Link to the Past (USA)")
+    (cons (ctor Entry.entry "Super Metroid" "Super NES" "Japan,USA" "Super Metroid (Japan, USA) (En,Ja)")
+    (cons (ctor Entry.entry "Donkey Kong Country" "Super NES" "USA" "Donkey Kong Country (USA)")
+    (cons (ctor Entry.entry "Super Mario Kart" "Super NES" "USA" "Super Mario Kart (USA)")
+    (cons (ctor Entry.entry "EarthBound" "Super NES" "USA" "EarthBound (USA)")
+    (cons (ctor Entry.entry "Chrono Trigger" "Super NES" "USA" "Chrono Trigger (USA)")
+    (cons (ctor Entry.entry "Mega Man X" "Super NES" "USA" "Mega Man X (USA)")
+    (cons (ctor Entry.entry "Final Fantasy III" "Super NES" "USA" "Final Fantasy III (USA)")
+    (cons (ctor Entry.entry "Super Mario World 2 - Yoshi's Island" "Super NES" "USA" "Super Mario World 2 - Yoshi's Island (USA)")
+    (cons (ctor Entry.entry "Tetris" "Game Boy" "World" "Tetris (World) (Rev 1)")
+    (cons (ctor Entry.entry "Super Mario Land" "Game Boy" "World" "Super Mario Land (World)")
+    (cons (ctor Entry.entry "Legend of Zelda, The - Link's Awakening" "Game Boy" "USA,Europe" "Legend of Zelda, The - Link's Awakening (USA, Europe)")
+    (cons (ctor Entry.entry "Kirby's Dream Land" "Game Boy" "USA,Europe" "Kirby's Dream Land (USA, Europe)")
+    (cons (ctor Entry.entry "Donkey Kong" "Game Boy" "World" "Donkey Kong (World) (Rev 1) (SGB Enhanced)")
+    (cons (ctor Entry.entry "Metroid II - Return of Samus" "Game Boy" "World" "Metroid II - Return of Samus (World)")
+    (cons (ctor Entry.entry "Legend of Zelda, The - Oracle of Ages" "Game Boy" "USA,Australia" "Legend of Zelda, The - Oracle of Ages (USA, Australia)")
+    (cons (ctor Entry.entry "Legend of Zelda, The - Oracle of Seasons" "Game Boy" "USA,Australia" "Legend of Zelda, The - Oracle of Seasons (USA, Australia)")
+    (cons (ctor Entry.entry "Wario Land 3" "Game Boy" "World" "Wario Land 3 (World) (En,Ja)")
+    (cons (ctor Entry.entry "Dragon Warrior III" "Game Boy" "USA" "Dragon Warrior III (USA)")
+    (cons (ctor Entry.entry "Pokemon - Emerald Version" "Game Boy Advance" "USA,Europe" "Pokemon - Emerald Version (USA, Europe)")
+    (cons (ctor Entry.entry "Legend of Zelda, The - The Minish Cap" "Game Boy Advance" "USA" "Legend of Zelda, The - The Minish Cap (USA)")
+    (cons (ctor Entry.entry "Metroid - Zero Mission" "Game Boy Advance" "USA" "Metroid - Zero Mission (USA)")
+    (cons (ctor Entry.entry "Mario Kart - Super Circuit" "Game Boy Advance" "USA" "Mario Kart - Super Circuit (USA)")
+    (cons (ctor Entry.entry "Golden Sun" "Game Boy Advance" "USA,Europe" "Golden Sun (USA, Europe)")
+    (cons (ctor Entry.entry "Advance Wars" "Game Boy Advance" "USA" "Advance Wars (USA)")
+    (cons (ctor Entry.entry "Castlevania - Aria of Sorrow" "Game Boy Advance" "USA" "Castlevania - Aria of Sorrow (USA)")
+    (cons (ctor Entry.entry "Fire Emblem" "Game Boy Advance" "USA,Australia" "Fire Emblem (USA, Australia)")
+    (cons (ctor Entry.entry "Super Mario Bros." "NES" "World" "Super Mario Bros. (World)")
+    (cons (ctor Entry.entry "Legend of Zelda, The" "NES" "USA" "Legend of Zelda, The (USA)")
+    (cons (ctor Entry.entry "Mega Man 2" "NES" "USA" "Mega Man 2 (USA)")
+    (cons (ctor Entry.entry "Castlevania" "NES" "USA" "Castlevania (USA) (Rev A)")
+    (cons (ctor Entry.entry "Contra" "NES" "USA" "Contra (USA)")
+    (cons (ctor Entry.entry "Super Mario Bros. 3" "NES" "USA" "Super Mario Bros. 3 (USA)")
+    (cons (ctor Entry.entry "Metroid" "NES" "USA" "Metroid (USA)")
+    (cons (ctor Entry.entry "DuckTales" "NES" "USA" "DuckTales (USA)")
+    (cons (ctor Entry.entry "Kirby's Adventure" "NES" "USA" "Kirby's Adventure (USA)")
+    (cons (ctor Entry.entry "Sonic The Hedgehog" "Mega Drive" "USA,Europe" "Sonic The Hedgehog (USA, Europe)")
+    (cons (ctor Entry.entry "Sonic The Hedgehog 2" "Mega Drive" "World" "Sonic The Hedgehog 2 (World) (Rev A)")
+    (cons (ctor Entry.entry "Streets of Rage 2" "Mega Drive" "USA" "Streets of Rage 2 (USA)")
+    (cons (ctor Entry.entry "Gunstar Heroes" "Mega Drive" "USA" "Gunstar Heroes (USA)")
+    (cons (ctor Entry.entry "Phantasy Star IV" "Mega Drive" "USA" "Phantasy Star IV (USA)")
+    (cons (ctor Entry.entry "Ecco the Dolphin" "Mega Drive" "USA,Europe" "Ecco the Dolphin (USA, Europe)")
+    (cons (ctor Entry.entry "Shining Force II" "Mega Drive" "USA" "Shining Force II (USA)")
+    (nil Entry))))))))))))))))))))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:185b97e102ece4d9296c5651456fcaccb43d718f4731e73e2952adcfaffbbdb8 1664
+spec = "lexlean/lock/4"
+language = "1.2"
+compiler_semantics = "blake3:999911af43c2c96a4ba458f42bffba247e5753c9cbc7027c5c024c748ce46cc6"
+project_config_kappa = "blake3:e2d26d1e6d5a01f9898f061956ccefa7e21a7a502f6fdec329c2463c5f58a88d"
+lean_toolchain = "leanprover/lean4:v4.32.2"
+
+[[workspace_file]]
+path = "lake-manifest.json"
+kappa = "blake3:a2e351aa0c0554b3b802710e828859b36dbe53b8212de7a3d727c7aeb2c88939"
+
+[[workspace_file]]
+path = "lakefile.toml"
+kappa = "blake3:c9b0f3315fa924b02202077208fde283a16328b52a20b96d4cafc5b6b5c9d963"
+
+[[workspace_file]]
+path = "lean-toolchain"
+kappa = "blake3:a97821a267801086f27c546268ed08ab29cf5a2d15de1258094c5f95ace394aa"
+
+[[package]]
+id = "lexlean.core"
+version = "1.2.0"
+kind = "builtin"
+source = "embedded"
+revision = "compiler-semantics"
+tree_kappa = "blake3:1335378be2ecc63829a21de194b8bb413376cf89a6586c45f65740af5a38dcff"
+manifest_kappa = "blake3:2849b32a5b173ab42d35386a7b3606db9d120c2ae64bec1ddbbf7c3b71089be5"
+imports = []
+
+[[package]]
+id = "lexlean.std.bool"
+version = "1.2.0"
+kind = "builtin"
+source = "embedded"
+revision = "compiler-semantics"
+tree_kappa = "blake3:7becccdde09615bd0fff4866cbaa12076ccc8b1c8417f7a3776ba42c238684e8"
+manifest_kappa = "blake3:cd851a8327cd69875094fccf04164e5fbb4f5ce866667ea48a36fbd7dec66c2a"
+imports = ["lexlean.core@1.2.0"]
+
+[[package]]
+id = "lexlean.std.nat"
+version = "1.2.0"
+kind = "builtin"
+source = "embedded"
+revision = "compiler-semantics"
+tree_kappa = "blake3:35eb218aadbdb0caf4fc8567e0052fc4c21cced95416a2df4c64bab9e87f7d0d"
+manifest_kappa = "blake3:de03ecbd4fb28dc206fb07a6ce449ec8752ad18303939e9343d77e30a32d018d"
+imports = ["lexlean.core@1.2.0", "lexlean.std.bool@1.2.0"]
+@blake3:1de3c0ed7cf6422835c846d59c7d1f8715b45f0ed4f4b587697aaacc00143934 4261
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "PC Engine" 256 243 16 5982 60 (cons ".pce" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_256_wide_is_16_tiles_across,
+  parameters: [],
+  statement: ((across 256) = 16),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:27989c3e0685217404fa4e6f89918197662ebbaf7a65ced6255d12af9798a8c8 7377
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: System,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: system, fields: [String, String]}]
+}
+
+definition{
+  name: systems,
+  parameters: [],
+  result: (List System),
+  body: (cons (ctor System.system "Arduboy Inc - Arduboy" "")
+    (cons (ctor System.system "Atari - 2600" "Atari 2600")
+    (cons (ctor System.system "Atari - 5200" "")
+    (cons (ctor System.system "Atari - 7800" "Atari 7800")
+    (cons (ctor System.system "Atari - 8-bit Family" "")
+    (cons (ctor System.system "Atari - Jaguar" "")
+    (cons (ctor System.system "Atari - Jaguar CD" "")
+    (cons (ctor System.system "Atari - Lynx" "Atari Lynx")
+    (cons (ctor System.system "Atari - ST" "")
+    (cons (ctor System.system "Bandai - WonderSwan" "WonderSwan")
+    (cons (ctor System.system "Bandai - WonderSwan Color" "WonderSwan")
+    (cons (ctor System.system "Benesse - Pocket Challenge V2" "")
+    (cons (ctor System.system "Casio - Loopy" "")
+    (cons (ctor System.system "Casio - PV-1000" "")
+    (cons (ctor System.system "Coleco - ColecoVision" "")
+    (cons (ctor System.system "Commodore - 64" "")
+    (cons (ctor System.system "Commodore - Amiga" "")
+    (cons (ctor System.system "Commodore - CD32" "")
+    (cons (ctor System.system "Commodore - CDTV" "")
+    (cons (ctor System.system "Commodore - Plus-4" "")
+    (cons (ctor System.system "Commodore - VIC-20" "")
+    (cons (ctor System.system "Emerson - Arcadia 2001" "")
+    (cons (ctor System.system "Entex - Adventure Vision" "")
+    (cons (ctor System.system "Epoch - Super Cassette Vision" "")
+    (cons (ctor System.system "Fairchild - Channel F" "")
+    (cons (ctor System.system "FBNeo - Arcade Games" "")
+    (cons (ctor System.system "Fujitsu - FM Towns" "")
+    (cons (ctor System.system "Funtech - Super Acan" "")
+    (cons (ctor System.system "GamePark - GP32" "")
+    (cons (ctor System.system "GCE - Vectrex" "")
+    (cons (ctor System.system "Hartung - Game Master" "")
+    (cons (ctor System.system "Interton - VC 4000" "")
+    (cons (ctor System.system "Konami - Picno" "")
+    (cons (ctor System.system "LeapFrog - LeapPad" "")
+    (cons (ctor System.system "LeapFrog - Leapster Learning Game System" "")
+    (cons (ctor System.system "Magnavox - Odyssey2" "")
+    (cons (ctor System.system "MAME" "")
+    (cons (ctor System.system "Mattel - Intellivision" "")
+    (cons (ctor System.system "Microsoft - MSX" "")
+    (cons (ctor System.system "Microsoft - MSX2" "")
+    (cons (ctor System.system "Microsoft - Xbox" "")
+    (cons (ctor System.system "Microsoft - Xbox 360" "")
+    (cons (ctor System.system "Microsoft - Xbox 360 (Digital)" "")
+    (cons (ctor System.system "Microsoft - XBOX 360 (Games on Demand)" "")
+    (cons (ctor System.system "Microsoft - XBOX 360 (Title Updates)" "")
+    (cons (ctor System.system "Mobile - J2ME" "")
+    (cons (ctor System.system "Mobile - Palm OS" "")
+    (cons (ctor System.system "Mobile - Symbian" "")
+    (cons (ctor System.system "Mobile - Zeebo" "")
+    (cons (ctor System.system "NEC - PC Engine - TurboGrafx 16" "PC Engine")
+    (cons (ctor System.system "NEC - PC Engine CD - TurboGrafx-CD" "")
+    (cons (ctor System.system "NEC - PC Engine SuperGrafx" "")
+    (cons (ctor System.system "NEC - PC-98" "")
+    (cons (ctor System.system "NEC - PC-FX" "")
+    (cons (ctor System.system "Nintendo - e-Reader" "")
+    (cons (ctor System.system "Nintendo - Family Computer Disk System" "")
+    (cons (ctor System.system "Nintendo - Game Boy" "Game Boy")
+    (cons (ctor System.system "Nintendo - Game Boy Advance" "Game Boy Advance")
+    (cons (ctor System.system "Nintendo - Game Boy Color" "Game Boy")
+    (cons (ctor System.system "Nintendo - GameCube" "")
+    (cons (ctor System.system "Nintendo - New Nintendo 3DS" "")
+    (cons (ctor System.system "Nintendo - New Nintendo 3DS (Digital)" "")
+    (cons (ctor System.system "Nintendo - Nintendo 3DS" "")
+    (cons (ctor System.system "Nintendo - Nintendo 3DS (Digital)" "")
+    (cons (ctor System.system "Nintendo - Nintendo 64" "")
+    (cons (ctor System.system "Nintendo - Nintendo 64DD" "")
+    (cons (ctor System.system "Nintendo - Nintendo DS" "")
+    (cons (ctor System.system "Nintendo - Nintendo DS (Download Play)" "")
+    (cons (ctor System.system "Nintendo - Nintendo DSi" "")
+    (cons (ctor System.system "Nintendo - Nintendo Entertainment System" "NES")
+    (cons (ctor System.system "Nintendo - Pokemon Mini" "")
+    (cons (ctor System.system "Nintendo - Satellaview" "")
+    (cons (ctor System.system "Nintendo - Sufami Turbo" "")
+    (cons (ctor System.system "Nintendo - Super Nintendo Entertainment System" "Super NES")
+    (cons (ctor System.system "Nintendo - Virtual Boy" "Virtual Boy")
+    (cons (ctor System.system "Nintendo - Wii" "")
+    (cons (ctor System.system "Nintendo - Wii (Digital)" "")
+    (cons (ctor System.system "Nintendo - Wii U (Digital)" "")
+    (cons (ctor System.system "Philips - CD-i" "")
+    (cons (ctor System.system "Philips - Videopac+" "")
+    (cons (ctor System.system "RCA - Studio II" "")
+    (cons (ctor System.system "Sega - 32X" "")
+    (cons (ctor System.system "Sega - Beena" "")
+    (cons (ctor System.system "Sega - Dreamcast" "")
+    (cons (ctor System.system "Sega - Game Gear" "Game Gear")
+    (cons (ctor System.system "Sega - Master System - Mark III" "Master System")
+    (cons (ctor System.system "Sega - Mega Drive - Genesis" "Mega Drive")
+    (cons (ctor System.system "Sega - Mega-CD - Sega CD" "")
+    (cons (ctor System.system "Sega - Naomi" "")
+    (cons (ctor System.system "Sega - Naomi 2" "")
+    (cons (ctor System.system "Sega - PICO" "")
+    (cons (ctor System.system "Sega - Saturn" "")
+    (cons (ctor System.system "Sega - SG-1000" "SG-1000")
+    (cons (ctor System.system "Sharp - X1" "")
+    (cons (ctor System.system "Sharp - X68000" "")
+    (cons (ctor System.system "Sinclair - ZX Spectrum +3" "")
+    (cons (ctor System.system "SNK - Neo Geo CD" "")
+    (cons (ctor System.system "SNK - Neo Geo Pocket" "Neo Geo Pocket")
+    (cons (ctor System.system "SNK - Neo Geo Pocket Color" "Neo Geo Pocket")
+    (cons (ctor System.system "Sony - PlayStation" "PlayStation")
+    (cons (ctor System.system "Sony - PlayStation 2" "")
+    (cons (ctor System.system "Sony - PlayStation 3" "")
+    (cons (ctor System.system "Sony - PlayStation 3 (PSN)" "")
+    (cons (ctor System.system "Sony - PlayStation Portable" "")
+    (cons (ctor System.system "Sony - PlayStation Portable (PSN)" "")
+    (cons (ctor System.system "Sony - PlayStation Portable (PSX2PSP)" "")
+    (cons (ctor System.system "Sony - PlayStation Portable (UMD Music)" "")
+    (cons (ctor System.system "Sony - PlayStation Portable (UMD Video)" "")
+    (cons (ctor System.system "Sony - PlayStation Vita" "")
+    (cons (ctor System.system "The 3DO Company - 3DO" "")
+    (cons (ctor System.system "Tiger - Game.com" "")
+    (cons (ctor System.system "VTech - CreatiVision" "")
+    (cons (ctor System.system "VTech - V.Smile" "")
+    (cons (ctor System.system "Watara - Supervision" "")
+    (nil System))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:2b2afa6d7910c16d6919c779b1ef41ed49300cde3314ff41b405a4e4327eb293 4275
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Super NES" 256 224 16 6010 60 (cons ".sfc" (cons ".smc" (nil String)))
+    (cons (ctor Bind.button "x" 256) (cons (ctor Bind.button "z" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "a" 2) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "q" 1024) (cons (ctor Bind.button "w" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_256_wide_is_16_tiles_across,
+  parameters: [],
+  statement: ((across 256) = 16),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:46528d777952692b8d2caafbec199f9f6661a66c5de44b5032668353db1f5b5b 4258
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "SG-1000" 256 192 16 5992 60 (cons ".sg" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_256_wide_is_16_tiles_across,
+  parameters: [],
+  statement: ((across 256) = 16),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:527862252b732d5885506f2f10ee9937126f092db4f811c167ecab0089173378 4262
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Virtual Boy" 384 224 16 5027 60 (cons ".vb" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_384_wide_is_24_tiles_across,
+  parameters: [],
+  statement: ((across 384) = 24),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:5f6343de848aa366b9527dec61c395660e378f54add26c06eb3938df8c031309 4262
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Atari 7800" 320 240 16 5992 60 (cons ".a78" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_320_wide_is_20_tiles_across,
+  parameters: [],
+  statement: ((across 320) = 20),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:688370589976db9b3d3a506cc8ab273eab3178b83e55cdcf5ea77f0c23f67688 4319
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "PlayStation" 320 240 16 5994 60 (cons ".exe" (cons ".chd" (cons ".pbp" (cons ".iso" (cons ".bin" (nil String))))))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_320_wide_is_20_tiles_across,
+  parameters: [],
+  statement: ((across 320) = 20),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:7b864c33430c8dc7728a760402282ebbf9383a2ea52c780ad29b8f65072731d3 4262
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Atari Lynx" 160 102 16 7500 60 (cons ".lnx" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_160_wide_is_10_tiles_across,
+  parameters: [],
+  statement: ((across 160) = 10),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:85dc0434d916bebd101a9375aaac5a95b9e13f704a1a62a117c943a39e9d6738 4130
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Game Boy Advance" 240 160 16 5973 60 (cons ".gba" (nil String))
+    (cons (ctor Bind.button "x" 256) (cons (ctor Bind.button "z" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "q" 1024) (cons (ctor Bind.button "w" 2048) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_240_wide_is_15_tiles_across,
+  parameters: [],
+  statement: ((across 240) = 15),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:8657af44007ff2342f36fa0781e14b61081a5e9ecfad28f0baff5e3af048f869 3989
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Game Boy" 160 144 16 5973 90 (cons ".gb" (cons ".gbc" (nil String)))
+    (cons (ctor Bind.button "x" 256) (cons (ctor Bind.button "z" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad0" 1)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_160_wide_is_10_tiles_across,
+  parameters: [],
+  statement: ((across 160) = 10),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:8abd5f39ccc5502051bac59b075de724dba691564ab33e2212a2bfe28757c3e5 4260
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Game Gear" 160 144 16 5992 60 (cons ".gg" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_160_wide_is_10_tiles_across,
+  parameters: [],
+  statement: ((across 160) = 10),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:a2e351aa0c0554b3b802710e828859b36dbe53b8212de7a3d727c7aeb2c88939 147
+{"version": "1.2.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "production_host",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
+@blake3:a97821a267801086f27c546268ed08ab29cf5a2d15de1258094c5f95ace394aa 25
+leanprover/lean4:v4.32.2
+@blake3:aaaac2656bd98da39358e8733951e5e827b3eb64f73efdd9e233f49a8440a8e5 4280
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Neo Geo Pocket" 160 152 16 6000 60 (cons ".ngp" (cons ".ngc" (nil String)))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_160_wide_is_10_tiles_across,
+  parameters: [],
+  statement: ((across 160) = 10),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:ac3786fd691f32e4b5358428a31fff5677ded05879ce05cece0ee2300007b6aa 4275
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "WonderSwan" 224 144 16 7547 60 (cons ".ws" (cons ".wsc" (nil String)))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_224_wide_is_14_tiles_across,
+  parameters: [],
+  statement: ((across 224) = 14),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:b1c49f25982103cb04373e9b10ffc820d5e299c00ae16ec4648b47728db01bcb 4265
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Master System" 256 192 16 5992 60 (cons ".sms" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_256_wide_is_16_tiles_across,
+  parameters: [],
+  statement: ((across 256) = 16),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:b5cae25c895cf5583e5a126b487169992a52281b3b4d8a6e56abb9fca936860b 4275
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Mega Drive" 256 224 16 5992 60 (cons ".md" (cons ".gen" (nil String)))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_256_wide_is_16_tiles_across,
+  parameters: [],
+  statement: ((across 256) = 16),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:bc24a42d0184a34306aa9520534596ddf852c2335eff113f0ca942a50bf87dd2 4262
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "Atari 2600" 160 210 16 5992 60 (cons ".a26" (nil String))
+    (cons (ctor Bind.button "z" 2) (cons (ctor Bind.button "x" 1) (cons (ctor Bind.button "c" 256) (cons (ctor Bind.button "a" 1024) (cons (ctor Bind.button "s" 512) (cons (ctor Bind.button "d" 2048) (cons (ctor Bind.button "pad2" 2) (cons (ctor Bind.button "pad0" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad3" 512) (cons (ctor Bind.button "pad4" 1024) (cons (ctor Bind.button "pad5" 2048)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_160_wide_is_10_tiles_across,
+  parameters: [],
+  statement: ((across 160) = 10),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:c9b0f3315fa924b02202077208fde283a16328b52a20b96d4cafc5b6b5c9d963 43
+name = "production_host"
+version = "0.1.0"
+@blake3:e2d26d1e6d5a01f9898f061956ccefa7e21a7a502f6fdec329c2463c5f58a88d 631
+spec = "lexlean/project/2"
+name = "demo"
+language = "1.2"
+module_prefix = "Demo"
+source_roots = ["src"]
+entrypoints = ["src/Model.lex.tex"]
+build_root = ".lexlean"
+lockfile = "lexlean.lock"
+lean_workspace = "."
+lean_toolchain = "leanprover/lean4:v4.32.2"
+
+[[lexicon_source]]
+package = "lexlean.std.nat"
+kind = "builtin"
+
+[limits]
+max_file_bytes = 4194304
+max_total_source_bytes = 67108864
+max_primitive_atoms = 2000000
+max_token_lattice_edges = 4000000
+max_parse_states = 4000000
+max_ir_nodes = 2000000
+max_scope_depth = 1024
+max_import_depth = 128
+max_diagnostics = 256
+max_child_output_bytes = 16777216
+child_timeout_ms = 300000
+@blake3:f1f18eccc8add476784f97fbdebd214659d8c8240f702d1c5d0bf5e10aadc89f 3971
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Mark,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: screen, fields: [Nat, Nat, (List Mark)]},
+    {name: tile, fields: [Nat, Nat, Nat, String]},
+    {name: veil, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: Bind,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: button, fields: [String, Nat]},
+    {name: act, fields: [String, Nat]}
+  ]
+}
+
+inductive{
+  name: Console,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: console, fields: [String, Nat, Nat, Nat, Nat, Nat, (List String), (List Bind)]}]
+}
+
+inductive{
+  name: Pad,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: pad, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: console,
+  parameters: [],
+  result: Console,
+  body: (ctor Console.console "NES" 240 224 16 6010 60 (cons ".nes" (nil String))
+    (cons (ctor Bind.button "x" 256) (cons (ctor Bind.button "z" 1) (cons (ctor Bind.button "pad1" 256) (cons (ctor Bind.button "pad0" 1)
+    (cons (ctor Bind.button "ArrowUp" 16) (cons (ctor Bind.button "ArrowDown" 32) (cons (ctor Bind.button "ArrowLeft" 64) (cons (ctor Bind.button "ArrowRight" 128)
+    (cons (ctor Bind.button "Enter" 8) (cons (ctor Bind.button "Shift" 4)
+    (cons (ctor Bind.button "pad12" 16) (cons (ctor Bind.button "pad13" 32) (cons (ctor Bind.button "pad14" 64) (cons (ctor Bind.button "pad15" 128)
+    (cons (ctor Bind.button "pad9" 8) (cons (ctor Bind.button "pad8" 4)
+    (cons (ctor Bind.act "p" 3) (nil Bind))))))))))))))))))),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Pad,
+  body: (ctor Pad.pad 0 0),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: step,
+  parameters: [state : Pad, event : Nat, argument : Nat, text : String],
+  result: Pad,
+  body: (match state | Pad.pad paused frames =>
+    (if (event =? 1) then (if (paused =? 0) then (ctor Pad.pad 0 (frames + 1)) else state)
+    else (if (event =? 3) then (ctor Pad.pad (if (paused =? 0) then 1 else 0) frames) else state))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: runs,
+  parameters: [state : Pad],
+  result: Nat,
+  body: (match state | Pad.pad paused frames => (if (paused =? 0) then 1 else 0)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: across,
+  parameters: [wide : Nat],
+  result: Nat,
+  body: (prim quotient (wide + 15) 16 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [cells : (List String), at : Nat, span : Nat],
+  result: (List Mark),
+  body: (match cells
+    | List.nil => (nil Mark)
+    | List.cons cell rest => (cons (ctor Mark.tile (prim multiply (prim remainder at span 0 : Nat) 16 : Nat) (prim multiply (prim quotient at span 0 : Nat) 16 : Nat) 16 cell) (place rest (at + 1) span))),
+  executable: true,
+  recursive_argument: cells
+}
+
+definition{
+  name: view,
+  parameters: [state : Pad, wide : Nat, high : Nat, cells : (List String)],
+  result: Mark,
+  body: (match state | Pad.pad paused frames =>
+    (ctor Mark.screen wide high (if (paused =? 0) then (place cells 0 (across wide)) else (cons (ctor Mark.veil "#0b1026b0" "Paused") (place cells 0 (across wide)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_paused_pad_counts_no_frame,
+  parameters: [],
+  statement: ((runs (step (step (ctor Pad.pad 0 7) 3 0 "") 1 0 "")) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_picture_240_wide_is_15_tiles_across,
+  parameters: [],
+  statement: ((across 240) = 15),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:f889a30ea357423c5a671ea6265e81b711b56a6355217d70b1442cca16571bef 12368
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Shape,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: group, fields: [Nat, Nat, (List Shape)]},
+    {name: rect, fields: [Nat, Nat, Nat, Nat, Nat, String, String]},
+    {name: disc, fields: [Nat, Nat, Nat, String]},
+    {name: glow, fields: [Nat, Nat, Nat, String]},
+    {name: count, fields: [Nat, Nat, Nat, String, Nat]},
+    {name: words, fields: [Nat, Nat, Nat, String, String]},
+    {name: poly, fields: [String, (List Shape)]},
+    {name: point, fields: [Nat, Nat]},
+    {name: tone, fields: [Nat, Nat, Nat]}
+  ]
+}
+
+inductive{
+  name: Lantern,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: lantern, fields: [Nat, Nat, Nat]}]
+}
+
+inductive{
+  name: Game,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: game, fields: [Nat, Nat, Nat, Nat, Nat, Nat, Nat, (List Lantern)]}]
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: Game,
+  body: (ctor Game.game 0 20261208 8000 0 3 0 0 (nil Lantern)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: near,
+  parameters: [a : Nat, b : Nat, reach : Nat],
+  result: Bool,
+  body: (if (a <? b) then ((prim subtract b a : Nat) <=? reach) else ((prim subtract a b : Nat) <=? reach)),
+  executable: true
+}
+
+definition{
+  name: speed,
+  parameters: [score : Nat],
+  result: Nat,
+  body: (if (score <? 40) then (50 + (score + score)) else 130),
+  executable: true
+}
+
+definition{
+  name: moved,
+  parameters: [boat : Nat, held : Nat],
+  result: Nat,
+  body: (if (held =? 1) then (if (boat <? 1260) then 1000 else (prim subtract boat 260 : Nat))
+    else (if (held =? 2) then (if (14740 <? boat) then 15000 else (boat + 260)) else boat)),
+  executable: true
+}
+
+definition{
+  name: nextSeed,
+  parameters: [seed : Nat],
+  result: Nat,
+  body: (prim remainder ((prim multiply (prim remainder seed 2147483648 0 : Nat) 1103515245 : Nat) + 12345) 2147483648 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: caught,
+  parameters: [boat : Nat, x : Nat, y : Nat],
+  result: Bool,
+  body: (((7000 <=? y) && (y <? 7600)) && (near x boat 1000)),
+  executable: true
+}
+
+definition{
+  name: fall,
+  parameters: [drop : Nat, items : (List Lantern)],
+  result: (List Lantern),
+  body: (match items
+    | List.nil => (nil Lantern)
+    | List.cons head tail => (match head
+      | Lantern.lantern x y hue => (cons (ctor Lantern.lantern x (y + drop) hue) (fall drop tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: kept,
+  parameters: [boat : Nat, items : (List Lantern)],
+  result: (List Lantern),
+  body: (match items
+    | List.nil => (nil Lantern)
+    | List.cons head tail => (match head
+      | Lantern.lantern x y hue => (if (caught boat x y) then (kept boat tail) else (if (8000 <=? y) then (kept boat tail) else (cons head (kept boat tail)))))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: catches,
+  parameters: [boat : Nat, items : (List Lantern)],
+  result: Nat,
+  body: (match items
+    | List.nil => 0
+    | List.cons head tail => (match head
+      | Lantern.lantern x y hue => (if (caught boat x y) then (1 + (catches boat tail)) else (catches boat tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: misses,
+  parameters: [boat : Nat, items : (List Lantern)],
+  result: Nat,
+  body: (match items
+    | List.nil => 0
+    | List.cons head tail => (match head
+      | Lantern.lantern x y hue => (if (caught boat x y) then (misses boat tail) else (if (8000 <=? y) then (1 + (misses boat tail)) else (misses boat tail))))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: spawned,
+  parameters: [tick : Nat, seed : Nat, items : (List Lantern)],
+  result: (List Lantern),
+  body: (if ((prim remainder tick 40 0 : Nat) =? 1) then (cons (ctor Lantern.lantern (1000 + (prim remainder seed 14000 0 : Nat)) 0 (prim remainder (prim quotient seed 14000 0 : Nat) 4 0 : Nat)) items) else items),
+  executable: true
+}
+
+definition{
+  name: settle,
+  parameters: [tick : Nat, seed : Nat, boat : Nat, score : Nat, lives : Nat, caughtAt : Nat, missedAt : Nat, fallen : (List Lantern)],
+  result: Game,
+  body: (ctor Game.game tick seed boat
+    (score + (catches boat fallen))
+    (prim subtract lives (misses boat fallen) : Nat)
+    (if (0 <? (catches boat fallen)) then tick else caughtAt)
+    (if (0 <? (misses boat fallen)) then tick else missedAt)
+    (spawned tick seed (kept boat fallen))),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [state : Game, event : Nat, argument : Nat, text : String],
+  result: Game,
+  body: (match state | Game.game tick seed boat score lives caughtAt missedAt items =>
+    (if (event =? 0) then (ctor Game.game 0 (nextSeed seed) 8000 0 3 0 0 (nil Lantern))
+    else (if (event =? 2) then (if (lives =? 0) then (ctor Game.game 0 (nextSeed seed) 8000 0 3 0 0 (nil Lantern)) else state)
+    else (if (lives =? 0) then state
+    else (settle (tick + 1) (nextSeed seed) (moved boat argument) score lives caughtAt missedAt (fall (speed score) items)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: tint,
+  parameters: [hue : Nat],
+  result: String,
+  body: (if (hue =? 0) then "#ff8a3c" else (if (hue =? 1) then "#ff5c8a" else (if (hue =? 2) then "#ffd166" else "#7ee0c3"))),
+  executable: true
+}
+
+definition{
+  name: halo,
+  parameters: [hue : Nat],
+  result: String,
+  body: (if (hue =? 0) then "#ff8a3c70" else (if (hue =? 1) then "#ff5c8a70" else (if (hue =? 2) then "#ffd16670" else "#7ee0c370"))),
+  executable: true
+}
+
+definition{
+  name: lanternArt,
+  parameters: [hue : Nat],
+  result: (List Shape),
+  body: (cons (ctor Shape.glow 600 600 600 (halo hue))
+    (cons (ctor Shape.rect 480 310 240 80 30 "#3b2a1a" "#20160d")
+    (cons (ctor Shape.rect 420 380 360 460 110 "#fff3c4" (tint hue))
+    (cons (ctor Shape.rect 480 830 240 60 24 "#3b2a1a" "#20160d")
+    (cons (ctor Shape.disc 600 640 70 "#fffbe6")
+    (nil Shape)))))),
+  executable: true
+}
+
+definition{
+  name: lanternShapes,
+  parameters: [items : (List Lantern)],
+  result: (List Shape),
+  body: (match items
+    | List.nil => (nil Shape)
+    | List.cons head tail => (match head
+      | Lantern.lantern x y hue => (cons (ctor Shape.group (prim subtract x 600 : Nat) y (cons (ctor Shape.group 0 0 (lanternArt hue)) (nil Shape))) (lanternShapes tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: starSeeds,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 3 (cons 11 (cons 17 (cons 29 (cons 41 (cons 53 (cons 67 (cons 79 (cons 97 (cons 109 (cons 127 (cons 139 (cons 157 (cons 173 (cons 191 (cons 211 (cons 229 (cons 241 (cons 263 (cons 281 (cons 307 (cons 331 (cons 349 (cons 373 (cons 397 (cons 419 (cons 439 (cons 461 (nil Nat))))))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stars,
+  parameters: [seeds : (List Nat)],
+  result: (List Shape),
+  body: (match seeds
+    | List.nil => (nil Shape)
+    | List.cons head tail => (cons (ctor Shape.disc (prim remainder (prim multiply head 7919 : Nat) 16000 0 : Nat) (prim remainder (prim multiply head 104729 : Nat) 5600 0 : Nat) (12 + (prim multiply (prim remainder head 5 0 : Nat) 6 : Nat)) "#e8ecffcc") (stars tail))),
+  executable: true,
+  recursive_argument: seeds
+}
+
+definition{
+  name: backdrop,
+  parameters: [],
+  result: Shape,
+  body: (ctor Shape.group 0 0
+    (cons (ctor Shape.rect 0 0 16000 9000 0 "#070b1f" "#3b1d52")
+    (cons (ctor Shape.glow 12600 1700 2600 "#ffe9b040")
+    (cons (ctor Shape.disc 12600 1700 620 "#fff4d6")
+    (cons (ctor Shape.group 0 0 (stars (starSeeds)))
+    (cons (ctor Shape.poly "#120c26" (cons (ctor Shape.point 0 7700) (cons (ctor Shape.point 2600 6500) (cons (ctor Shape.point 5200 7300) (cons (ctor Shape.point 8200 6200) (cons (ctor Shape.point 11000 7200) (cons (ctor Shape.point 13600 6600) (cons (ctor Shape.point 16000 7500) (cons (ctor Shape.point 16000 8000) (cons (ctor Shape.point 0 8000) (nil Shape)))))))))))
+    (cons (ctor Shape.rect 0 7900 16000 1100 0 "#1a2a5a" "#060a1c")
+    (cons (ctor Shape.glow 12600 8300 1500 "#ffe9b026")
+    (nil Shape))))))))),
+  executable: true
+}
+
+definition{
+  name: boatArt,
+  parameters: [],
+  result: (List Shape),
+  body: (cons (ctor Shape.glow 1000 1000 900 "#ffd27a30")
+    (cons (ctor Shape.poly "#f2e9d8" (cons (ctor Shape.point 0 540) (cons (ctor Shape.point 2000 540) (cons (ctor Shape.point 1640 900) (cons (ctor Shape.point 360 900) (nil Shape))))))
+    (cons (ctor Shape.rect 60 540 1880 70 20 "#c9763a" "#a85a28")
+    (cons (ctor Shape.rect 975 160 50 380 10 "#f2e9d8" "#cfc4ad")
+    (cons (ctor Shape.glow 1000 150 420 "#ffd27a90")
+    (cons (ctor Shape.disc 1000 150 90 "#fff6d0")
+    (nil Shape))))))),
+  executable: true
+}
+
+definition{
+  name: life,
+  parameters: [place : Nat, lives : Nat],
+  result: Shape,
+  body: (ctor Shape.disc (14200 + (prim multiply place 520 : Nat)) 620 150 (if (place <? lives) then "#ffd166" else "#ffffff26")),
+  executable: true
+}
+
+definition{
+  name: flash,
+  parameters: [tick : Nat, at : Nat, boat : Nat],
+  result: (List Shape),
+  body: (if (0 <? at) then (if ((prim subtract tick at : Nat) <? 10) then (cons (ctor Shape.glow boat 7300 (900 + (prim multiply (prim subtract tick at : Nat) 140 : Nat)) "#fff3c466") (nil Shape)) else (nil Shape)) else (nil Shape)),
+  executable: true
+}
+
+definition{
+  name: ending,
+  parameters: [lives : Nat, score : Nat],
+  result: (List Shape),
+  body: (if (lives =? 0) then
+    (cons (ctor Shape.rect 0 0 16000 9000 0 "#05081acc" "#05081acc")
+    (cons (ctor Shape.words 8000 3900 900 "#fff3c4" "The lanterns are out")
+    (cons (ctor Shape.count 8000 5200 1100 "#ffd166" score)
+    (cons (ctor Shape.words 8000 6500 380 "#e8ecffcc" "Press Enter or tap to light them again")
+    (nil Shape)))))
+    else (nil Shape)),
+  executable: true
+}
+
+definition{
+  name: view,
+  parameters: [state : Game],
+  result: Shape,
+  body: (match state | Game.game tick seed boat score lives caughtAt missedAt items =>
+    (ctor Shape.group 0 0
+      (cons (backdrop)
+      (cons (ctor Shape.group 0 0 (lanternShapes items))
+      (cons (ctor Shape.group 0 0 (flash tick caughtAt boat))
+      (cons (ctor Shape.group (prim subtract boat 1000 : Nat) 7060 (cons (ctor Shape.group 0 0 (boatArt)) (nil Shape)))
+      (cons (ctor Shape.count 1200 760 620 "#fff3c4" score)
+      (cons (ctor Shape.group 0 0 (cons (life 0 lives) (cons (life 1 lives) (cons (life 2 lives) (nil Shape)))))
+      (cons (ctor Shape.tone caughtAt 880 120)
+      (cons (ctor Shape.tone missedAt 196 280)
+      (cons (ctor Shape.group 0 0 (ending lives score))
+      (nil Shape)))))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: boatOf,
+  parameters: [state : Game],
+  result: Nat,
+  body: (match state | Game.game tick seed boat score lives caughtAt missedAt items => boat),
+  executable: true
+}
+
+definition{
+  name: tickOf,
+  parameters: [state : Game],
+  result: Nat,
+  body: (match state | Game.game tick seed boat score lives caughtAt missedAt items => tick),
+  executable: true
+}
+
+theorem{
+  name: the_boat_stops_at_the_left_edge,
+  parameters: [],
+  statement: ((moved 1000 1) = 1000),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: the_boat_stops_at_the_right_edge,
+  parameters: [],
+  statement: ((moved 15000 2) = 15000),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_lantern_over_the_boat_is_caught,
+  parameters: [],
+  statement: ((catches 8000 (cons (ctor Lantern.lantern 8600 7200 0) (nil Lantern))) = 1),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_lantern_beside_the_boat_is_lost,
+  parameters: [],
+  statement: ((misses 8000 (cons (ctor Lantern.lantern 12000 8000 0) (nil Lantern))) = 1),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: a_game_that_is_over_does_not_move,
+  parameters: [],
+  statement: ((tickOf (step (ctor Game.game 500 7 8000 12 0 0 0 (nil Lantern)) 1 2 "")) = 500),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
+@blake3:fa2318e9856cea5e746a415e82d1c034d0830610a88a4ac6f4c456d63b66592f 6160
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Solid,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: group, fields: [(List Solid)]},
+    {name: box, fields: [Nat, Nat, Nat, Nat, Nat, Nat, String]},
+    {name: orbit, fields: [Nat, Nat, Nat, Nat, Nat, Nat, Nat]},
+    {name: sun, fields: [Nat, Nat, Nat, String]},
+    {name: sky, fields: [String, String]}
+  ]
+}
+
+inductive{
+  name: World,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: world, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: World,
+  body: (ctor World.world 0 9000),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: turned,
+  parameters: [turn : Nat, held : Nat],
+  result: Nat,
+  body: (prim remainder (if (held =? 1) then (turn + 65216) else (if (held =? 2) then (turn + 320) else (turn + 24))) 65536 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [state : World, event : Nat, argument : Nat, text : String],
+  result: World,
+  body: (match state | World.world tick turn =>
+    (if (event =? 1) then (ctor World.world (tick + 1) (turned turn argument)) else state)),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [ts-std]}
+}
+
+definition{
+  name: apart,
+  parameters: [a : Nat, b : Nat],
+  result: Nat,
+  body: (if (a <? b) then (prim subtract b a : Nat) else (prim subtract a b : Nat)),
+  executable: true
+}
+
+definition{
+  name: ring,
+  parameters: [i : Nat, j : Nat],
+  result: Nat,
+  body: (prim quotient ((prim multiply (apart i 32) (apart i 32) : Nat) + (prim multiply (apart j 32) (apart j 32) : Nat)) 46 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: height,
+  parameters: [i : Nat, j : Nat],
+  result: Nat,
+  body: (60 + ((prim multiply (prim remainder (ring i j) 7 0 : Nat) 70 : Nat) + ((prim multiply (prim remainder ((prim multiply i 7 : Nat) + (prim multiply j 13 : Nat)) 5 0 : Nat) 9 : Nat) + (if ((ring i j) <? 2) then 900 else 0)))),
+  executable: true
+}
+
+definition{
+  name: tone,
+  parameters: [level : Nat],
+  result: String,
+  body: (if (level =? 0) then "#1f4f6b" else (if (level =? 1) then "#2f7a62" else (if (level =? 2) then "#5fa35a" else (if (level =? 3) then "#a9c26a" else (if (level =? 4) then "#e0c878" else (if (level =? 5) then "#d99a5b" else "#f2ece0")))))),
+  executable: true
+}
+
+definition{
+  name: row,
+  parameters: [i : Nat, js : (List Nat)],
+  result: (List Solid),
+  body: (match js
+    | List.nil => (nil Solid)
+    | List.cons j rest => (cons (ctor Solid.box (prim multiply i 100 : Nat) 0 (prim multiply j 100 : Nat) 96 (height i j) 96 (if ((ring i j) <? 2) then "#fff3c4" else (tone (prim remainder (ring i j) 7 0 : Nat)))) (row i rest))),
+  executable: true,
+  recursive_argument: js
+}
+
+definition{
+  name: rows,
+  parameters: [is : (List Nat), js : (List Nat)],
+  result: (List Solid),
+  body: (match is
+    | List.nil => (nil Solid)
+    | List.cons i rest => (cons (ctor Solid.group (row i js)) (rows rest js))),
+  executable: true,
+  recursive_argument: is
+}
+
+definition{
+  name: span,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (cons 10 (cons 11 (cons 12 (cons 13 (cons 14 (cons 15 (cons 16 (cons 17 (cons 18 (cons 19 (cons 20 (cons 21 (cons 22 (cons 23 (cons 24 (cons 25 (cons 26 (cons 27 (cons 28 (cons 29 (cons 30 (cons 31 (cons 32 (cons 33 (cons 34 (cons 35 (cons 36 (cons 37 (cons 38 (cons 39 (cons 40 (cons 41 (cons 42 (cons 43 (cons 44 (cons 45 (cons 46 (cons 47 (cons 48 (cons 49 (cons 50 (cons 51 (cons 52 (cons 53 (cons 54 (cons 55 (cons 56 (cons 57 (cons 58 (cons 59 (cons 60 (cons 61 (cons 62 (cons 63 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: stage,
+  parameters: [],
+  result: Solid,
+  body: (ctor Solid.group
+    (cons (ctor Solid.sky "#0b1030" "#f4b183")
+    (cons (ctor Solid.sun 1400 1900 600 "#fff1d6")
+    (cons (ctor Solid.box 0 0 0 6400 20 6400 "#143a52")
+    (cons (ctor Solid.group (rows (span) (span)))
+    (nil Solid)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: bob,
+  parameters: [tick : Nat, phase : Nat],
+  result: Nat,
+  body: (if ((prim remainder (tick + phase) 240 0 : Nat) <? 120) then (prim remainder (tick + phase) 240 0 : Nat) else (prim subtract 240 (prim remainder (tick + phase) 240 0 : Nat) : Nat)),
+  executable: true
+}
+
+definition{
+  name: floaters,
+  parameters: [tick : Nat, seeds : (List Nat)],
+  result: (List Solid),
+  body: (match seeds
+    | List.nil => (nil Solid)
+    | List.cons seed rest => (cons (ctor Solid.box (400 + (prim multiply (prim remainder (prim multiply seed 37 : Nat) 56 0 : Nat) 100 : Nat)) (900 + (prim multiply (bob tick (prim multiply seed 29 : Nat)) 5 : Nat)) (400 + (prim multiply (prim remainder (prim multiply seed 53 : Nat) 56 0 : Nat) 100 : Nat)) 70 70 70 "#ffd166") (floaters tick rest))),
+  executable: true,
+  recursive_argument: seeds
+}
+
+definition{
+  name: view,
+  parameters: [state : World],
+  result: Solid,
+  body: (match state | World.world tick turn =>
+    (ctor Solid.group
+      (cons (ctor Solid.orbit turn 6200 2600 3200 500 3200 50)
+      (cons (ctor Solid.group (floaters tick (cons 24 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (cons 10 (cons 11 (cons 12 (cons 13 (cons 14 (cons 15 (cons 16 (cons 17 (cons 18 (cons 19 (cons 20 (cons 21 (cons 22 (cons 23 (nil Nat)))))))))))))))))))))))))))
+      (nil Solid))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_turn_stays_inside_one_circle,
+  parameters: [],
+  statement: (((turned 65535 2) <? 65536) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: the_middle_tower_is_960_high,
+  parameters: [],
+  statement: ((height 32 32) = 960),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

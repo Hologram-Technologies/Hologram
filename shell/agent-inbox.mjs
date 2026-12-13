@@ -5,6 +5,7 @@
 // A result of a capsule this device sent is listed, and kept as a branch only on the person's word. A suspended
 // session is listed, and resumed only on the person's word. Every decision inside is the delegate word's (HK-34).
 import { canonical } from "./agent-context.mjs";
+import { withoutPhrases } from "./agent-phrases.mjs";
 import { CAPSULE_SCHEMA, CAPSULE_TAG, RESULT_SCHEMA, RESULT_TAG, SIGNED, keepResult, keepSending, runCapsule, sendCapsule } from "./agent-capsule.mjs";
 import { SNAPSHOT_SCHEMA, lazyStore, resume } from "./agent-move.mjs";
 import { labelOf } from "./store.mjs";
@@ -15,7 +16,7 @@ const refuse = (code, message) => { throw Object.assign(new Error(message), { co
 
 /** `settings` narrowed to a capsule's grants: its class, and only the models and hosts it names. */
 export function underGrants(settings, grants) {
-  return narrowed(settings, { schema: POLICY_SCHEMA, allowed: grants.allowed, ...(grants.models ? { models: grants.models } : {}), ...(grants.hosts ? { hosts: grants.hosts } : {}) }).settings;
+  return narrowed(withoutPhrases(settings), { schema: POLICY_SCHEMA, allowed: grants.allowed, ...(grants.models ? { models: grants.models } : {}), ...(grants.hosts ? { hosts: grants.hosts } : {}) }).settings;
 }
 
 /**

@@ -1,0 +1,827 @@
+# model/ids.toml --- the conformance ID register.
+#
+# Every ID this repository claims, in one place, so that nothing is referenced
+# without being defined. `CONFORMANCE.md` is generated from this file, and
+# `prism-code build` writes it; `prism-code check` refuses one that is not that
+# generation byte for byte (R1).
+#
+# `level` is the honesty level (R2):
+#   some-true  a fact reproduced from an authority; not established here
+#   build      constructed here and proved by Lean's kernel
+#   open       measured and reported, never asserted
+#
+# Every row has a scenario in `features/suites/`, tagged with its ID and level
+# (R3). A `build` row names its evidence in `theorems`: each a theorem of the
+# model in `app/src/`, written `Module.name`. `prism-code check` refuses the row
+# unless every theorem it names is stated by the model and proved by Lean's
+# kernel, within its declared axioms, in that same check. There is no "pending"
+# state: a capability that is not built does not get a row.
+#
+# A row that specifies a public failure declares it (R5):
+#
+#   failure   the exact response the application gives when it refuses, as text
+#   negative  the ID of the `build` row whose theorems prove the refusal's
+#             condition; this row's own ID when the row is that claim
+#
+# Its scenario is also tagged `@rejects`, and `prism-code build` refuses the row
+# unless it replays at least one acceptance vector whose response is exactly the
+# `failure` text.
+#
+# A capability starts with a row here, then its scenario, then the theorem and
+# the acceptance vectors that are its evidence, in the order `AGENTS.md` sets out.
+
+spec = "template/2"
+
+[[id]]
+id = "PAY-01"
+level = "build"
+suite = "pay"
+statement = "A payment is made only within the person's per-payment, daily and per-seller limits"
+theorems = ["Accounts.Policy.no_payment_passes_the_per_payment_limit", "Accounts.Policy.no_payment_passes_the_daily_limit", "Accounts.Policy.no_payment_passes_the_per_seller_limit"]
+
+[[id]]
+id = "PAY-02"
+level = "build"
+suite = "pay"
+statement = "A payment above the person's ask threshold is never made without asking the person"
+theorems = ["Accounts.Policy.a_payment_above_the_ask_threshold_is_never_silent"]
+
+[[id]]
+id = "PAY-03"
+level = "build"
+suite = "pay"
+statement = "A payment the person's policy does not allow is refused: a seller it does not allow, or a policy that is off"
+theorems = ["Accounts.Policy.a_disallowed_seller_is_never_paid", "Accounts.Policy.a_policy_that_is_off_never_pays"]
+failure = "refuse: policy"
+negative = "PAY-03"
+
+[[id]]
+id = "PAY-04"
+level = "build"
+suite = "pay"
+statement = "A payment whose offer or request is not signed is refused"
+theorems = ["Accounts.Policy.an_unsigned_offer_or_request_never_pays"]
+failure = "refuse: unsigned"
+negative = "PAY-04"
+
+[[id]]
+id = "PAY-05"
+level = "build"
+suite = "pay"
+statement = "A payment request that does not fit its offer is refused: another offer, another price, or expired"
+theorems = ["Accounts.Policy.a_request_that_does_not_fit_its_offer_never_pays"]
+failure = "refuse: offer"
+negative = "PAY-05"
+
+[[id]]
+id = "PAY-06"
+level = "build"
+suite = "pay"
+statement = "A transfer authorisation that does not fit its request is refused: another address, another amount, another one-time number, or outliving the request"
+theorems = ["Accounts.Policy.an_authorization_that_does_not_fit_never_pays"]
+failure = "refuse: authorization"
+negative = "PAY-06"
+
+[[id]]
+id = "PAY-07"
+level = "build"
+suite = "pay"
+statement = "A request that is not a payment question of the expected size and kind is refused as malformed"
+theorems = ["Accounts.Route.a_request_of_the_wrong_size_or_kind_is_refused_as_malformed"]
+failure = "refuse: malformed"
+negative = "PAY-07"
+
+[[id]]
+id = "SPN-01"
+level = "build"
+suite = "sponsor"
+statement = "A reply holohub sponsors never passes the visitor's free allowance"
+theorems = ["Accounts.Sponsor.no_sponsored_reply_passes_the_visitor_allowance"]
+failure = "sponsor: refuse allowance"
+negative = "SPN-01"
+
+[[id]]
+id = "SPN-02"
+level = "build"
+suite = "sponsor"
+statement = "Replies holohub sponsors never pass the day's sponsor pool"
+theorems = ["Accounts.Sponsor.no_sponsored_reply_passes_the_daily_pool"]
+failure = "sponsor: refuse pool"
+negative = "SPN-02"
+
+[[id]]
+id = "SPN-03"
+level = "build"
+suite = "sponsor"
+statement = "A visitor asking faster than the per-minute limit is not sponsored"
+theorems = ["Accounts.Sponsor.no_sponsored_reply_passes_the_rate_limit"]
+failure = "sponsor: refuse rate"
+negative = "SPN-03"
+
+[[id]]
+id = "SPN-04"
+level = "build"
+suite = "sponsor"
+statement = "A visitor whose Prism ID signature did not verify is never sponsored"
+theorems = ["Accounts.Sponsor.an_unverified_visitor_is_never_sponsored"]
+failure = "sponsor: refuse unverified"
+negative = "SPN-04"
+
+[[id]]
+id = "SPN-05"
+level = "build"
+suite = "sponsor"
+statement = "A child key cut from the sponsor key holds no more than the visitor has left, no more than the largest key, and lives no longer than the longest life; a spent allowance issues none"
+theorems = ["Accounts.Sponsor.a_child_key_never_holds_more_than_the_visitor_has_left", "Accounts.Sponsor.a_child_key_never_passes_the_largest_key", "Accounts.Sponsor.a_child_key_never_outlives_the_longest_life", "Accounts.Sponsor.a_spent_allowance_issues_no_key"]
+failure = "key: refuse"
+negative = "SPN-05"
+
+[[id]]
+id = "SPN-06"
+level = "build"
+suite = "sponsor"
+statement = "A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer"
+theorems = ["Accounts.Route.a_sponsored_reply_never_reaches_the_wallet"]
+
+[[id]]
+id = "CRD-01"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only when Stripe knows the session and reports it paid"
+theorems = ["Accounts.Card.a_card_session_delivers_only_when_paid"]
+failure = "card: not paid"
+negative = "CRD-01"
+
+[[id]]
+id = "CRD-02"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only the request it was paid for"
+theorems = ["Accounts.Card.a_card_session_delivers_only_the_request_it_paid_for"]
+failure = "card: paid for another request"
+negative = "CRD-02"
+
+[[id]]
+id = "CRD-03"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers only when it paid the offer's price exactly, in US dollars"
+theorems = ["Accounts.Card.a_card_session_delivers_only_the_offer_price_in_dollars"]
+failure = "card: amount does not match the offer"
+negative = "CRD-03"
+
+[[id]]
+id = "CRD-04"
+level = "build"
+suite = "card"
+statement = "A paid card session delivers once"
+theorems = ["Accounts.Card.a_card_session_delivers_once"]
+failure = "card: session already used"
+negative = "CRD-04"
+
+[[id]]
+id = "CRD-05"
+level = "build"
+suite = "card"
+statement = "A card checkout opens only for a seller whose Stripe account accepts cards"
+theorems = ["Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards"]
+failure = "card: seller does not accept cards"
+negative = "CRD-05"
+
+[[id]]
+id = "CRD-06"
+level = "build"
+suite = "card"
+statement = "A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum"
+theorems = ["Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum"]
+failure = "card: below minimum"
+negative = "CRD-06"
+
+[[id]]
+id = "CRD-07"
+level = "build"
+suite = "card"
+statement = "A payment serves only the call its request names"
+theorems = ["Accounts.Card.a_payment_serves_only_the_call_it_names"]
+failure = "refuse: request names another call"
+negative = "CRD-07"
+
+[[id]]
+id = "SES-01"
+level = "build"
+suite = "session"
+statement = "A payment session never spends past its deposit"
+theorems = ["Accounts.Session.a_session_never_spends_past_its_deposit"]
+failure = "voucher: past the deposit"
+negative = "SES-01"
+
+[[id]]
+id = "SES-02"
+level = "build"
+suite = "session"
+statement = "A voucher is never accepted twice"
+theorems = ["Accounts.Session.a_voucher_is_never_accepted_twice"]
+failure = "voucher: not above the last"
+negative = "SES-02"
+
+[[id]]
+id = "SES-03"
+level = "build"
+suite = "session"
+statement = "Every accepted voucher pays exactly the call's price, with no markup"
+theorems = ["Accounts.Session.every_accepted_voucher_pays_exactly_the_calls_price"]
+failure = "voucher: short of the price"
+negative = "SES-03"
+
+[[id]]
+id = "SES-04"
+level = "build"
+suite = "session"
+statement = "Only a voucher signed by the session's payer, for a session the seller opened, is accepted"
+theorems = ["Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted"]
+failure = "voucher: unsigned"
+negative = "SES-04"
+
+[[id]]
+id = "FEE-01"
+level = "build"
+suite = "fees"
+statement = "A card top-up's platform fee is 5.5% rounded up, never below 0.80"
+theorems = ["Accounts.Fees.a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents"]
+failure = "fee: not the platform fee"
+negative = "FEE-01"
+
+[[id]]
+id = "FEE-02"
+level = "build"
+suite = "fees"
+statement = "A USDC top-up's platform fee is 5% rounded up, with no minimum"
+theorems = ["Accounts.Fees.a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum"]
+failure = "fee: not the platform fee"
+negative = "FEE-02"
+
+[[id]]
+id = "FEE-03"
+level = "build"
+suite = "fees"
+statement = "Calls on the person's own provider keys are free within the monthly allowance of 25,000"
+theorems = ["Accounts.Fees.own_keys_are_free_within_the_monthly_allowance"]
+failure = "fee: not the platform fee"
+negative = "FEE-03"
+
+[[id]]
+id = "FEE-04"
+level = "build"
+suite = "fees"
+statement = "A fee is charged only on a known rail"
+theorems = ["Accounts.Fees.a_fee_is_charged_only_on_a_known_rail"]
+failure = "fee: unknown rail"
+negative = "FEE-04"
+
+[[id]]
+id = "FEE-05"
+level = "build"
+suite = "fees"
+statement = "A call that did not complete is never billed"
+theorems = ["Accounts.Fees.a_call_that_did_not_complete_is_never_billed"]
+
+[[id]]
+id = "SES-05"
+level = "build"
+suite = "session"
+statement = "A closed session returns exactly what was not spent: refund and spent add up to the deposit"
+theorems = ["Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent"]
+failure = "close: refund is not the unspent rest"
+negative = "SES-05"
+
+[[id]]
+id = "SES-06"
+level = "build"
+suite = "session"
+statement = "Only the session's payer closes a session the seller opened"
+theorems = ["Accounts.Session.only_the_payer_closes_a_known_session"]
+failure = "close: unsigned"
+negative = "SES-06"
+
+[[id]]
+id = "WAL-01"
+level = "build"
+suite = "wallet"
+statement = "Money never moves above the cap the asking page or agent set"
+theorems = ["Accounts.Wallet.money_never_moves_above_the_askers_cap"]
+failure = "wallet: price above the asker's cap"
+negative = "WAL-01"
+
+[[id]]
+id = "WAL-02"
+level = "build"
+suite = "wallet"
+statement = "Money never moves without the funds to pay it"
+theorems = ["Accounts.Wallet.money_never_moves_without_the_funds"]
+failure = "wallet: add funds first"
+negative = "WAL-02"
+
+[[id]]
+id = "WAL-03"
+level = "build"
+suite = "wallet"
+statement = "Money held in open sessions counts against the daily limit"
+theorems = ["Accounts.Wallet.money_held_in_sessions_counts_against_the_daily_limit"]
+failure = "wallet: past the daily limit"
+negative = "WAL-03"
+
+[[id]]
+id = "WAL-04"
+level = "build"
+suite = "wallet"
+statement = "When the asker or its rules want the person's yes, it is never skipped"
+theorems = ["Accounts.Wallet.an_asked_for_yes_is_never_skipped"]
+
+[[id]]
+id = "WAL-05"
+level = "build"
+suite = "wallet"
+statement = "A session used in the last half hour stays open"
+theorems = ["Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open"]
+
+[[id]]
+id = "MET-01"
+level = "build"
+suite = "meter"
+statement = "A priced request costs exactly its size times the rate"
+theorems = ["Accounts.Meter.a_priced_request_costs_exactly_its_size_times_the_rate"]
+failure = "meter: not the rate"
+negative = "MET-01"
+
+[[id]]
+id = "MET-02"
+level = "build"
+suite = "meter"
+statement = "Nothing is priced past the seller's largest size"
+theorems = ["Accounts.Meter.nothing_is_priced_past_the_largest_size"]
+failure = "meter: past the largest size"
+negative = "MET-02"
+
+[[id]]
+id = "MET-03"
+level = "build"
+suite = "meter"
+statement = "An empty request is never priced"
+theorems = ["Accounts.Meter.an_empty_request_is_never_priced"]
+failure = "meter: nothing to price"
+negative = "MET-03"
+
+[[id]]
+id = "SIG-01"
+level = "build"
+suite = "sign"
+statement = "Nothing is signed with the device key without the person's yes, given now or as their own standing grant"
+theorems = ["Accounts.Sign.nothing_is_signed_without_the_persons_yes"]
+
+[[id]]
+id = "SIG-02"
+level = "build"
+suite = "sign"
+statement = "Nothing is signed for a page that is not holohub"
+theorems = ["Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub"]
+failure = "sign: not a holohub page"
+negative = "SIG-02"
+
+[[id]]
+id = "SIG-03"
+level = "build"
+suite = "sign"
+statement = "An action not on the list is never signed"
+theorems = ["Accounts.Sign.an_action_not_listed_is_never_signed"]
+failure = "sign: not an action this key signs"
+negative = "SIG-03"
+
+[[id]]
+id = "SIG-04"
+level = "build"
+suite = "sign"
+statement = "A standing grant signs only Q's own vault changes, never terms or a new grant"
+theorems = ["Accounts.Sign.a_standing_grant_signs_only_qs_own_changes"]
+
+[[id]]
+id = "STO-01"
+level = "build"
+suite = "storage"
+statement = "A receipt never keeps more bytes than it paid for"
+theorems = ["Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
+failure = "store: past what was paid"
+negative = "STO-01"
+
+[[id]]
+id = "STO-02"
+level = "build"
+suite = "storage"
+statement = "A block already counted costs nothing again"
+theorems = ["Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again"]
+
+[[id]]
+id = "STO-03"
+level = "build"
+suite = "storage"
+statement = "Nothing is kept without payment"
+theorems = ["Storage.Holder.STO_03_nothing_is_kept_without_payment"]
+
+[[id]]
+id = "STO-04"
+level = "build"
+suite = "storage"
+statement = "No byte goes to a store the terms do not pass"
+theorems = ["Storage.Holder.STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass"]
+
+[[id]]
+id = "STO-05"
+level = "build"
+suite = "storage"
+statement = "Enough holders sign, whatever else refused"
+theorems = ["Storage.Holder.STO_05_enough_holders_sign_whatever_else_refused"]
+
+[[id]]
+id = "STO-06"
+level = "build"
+suite = "storage"
+statement = "A store asking to be paid is reported first"
+theorems = ["Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first"]
+failure = "store: a store asks to be paid"
+negative = "STO-06"
+
+[[id]]
+id = "STO-07"
+level = "build"
+suite = "storage"
+statement = "Terms are reported when agreement would have been enough"
+theorems = ["Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough"]
+failure = "store: your terms stop it"
+negative = "STO-07"
+
+[[id]]
+id = "STO-08"
+level = "build"
+suite = "storage"
+statement = "Otherwise, too few stores held it"
+theorems = ["Storage.Holder.STO_08_otherwise_too_few_stores_held_it"]
+failure = "store: too few stores hold it"
+negative = "STO-08"
+
+[[id]]
+id = "DSH-01"
+level = "build"
+suite = "dashboard"
+statement = "Nothing of the dashboard shows before Prism ID opens it, and an open dashboard never shows the sign-in"
+theorems = ["Dashboard.Gate.nothing_shows_before_prism_id", "Dashboard.Gate.an_open_dashboard_never_shows_sign_in"]
+
+[[id]]
+id = "DSH-02"
+level = "build"
+suite = "dashboard"
+statement = "A dashboard Prism ID has not opened changes nothing"
+theorems = ["Dashboard.Gate.a_locked_dashboard_changes_nothing"]
+failure = "refuse: \u0001open_your_dashboard_with_prism_id\u0002"
+negative = "DSH-02"
+
+[[id]]
+id = "DSH-03"
+level = "build"
+suite = "dashboard"
+statement = "Any change that loosens a limit or adds a way to spend asks for this device's passkey first"
+theorems = ["Dashboard.Gate.loosening_asks_the_passkey", "Dashboard.Gate.raising_a_limit_is_loosening"]
+
+[[id]]
+id = "DSH-04"
+level = "build"
+suite = "dashboard"
+statement = "A wallet's message is good only for this site, this address and this chain"
+theorems = ["Dashboard.Entry.a_message_for_another_site_is_refused", "Dashboard.Entry.a_message_for_another_address_is_refused", "Dashboard.Entry.a_message_for_another_chain_is_refused"]
+failure = "refuse: \u0001this_message_was_made_for_another\u0002"
+negative = "DSH-04"
+
+[[id]]
+id = "DSH-05"
+level = "build"
+suite = "dashboard"
+statement = "A sign-in code is good once, only if this page issued it, for five minutes"
+theorems = ["Dashboard.Entry.a_code_we_did_not_issue_is_refused", "Dashboard.Entry.a_used_code_is_refused", "Dashboard.Entry.a_code_older_than_five_minutes_is_refused"]
+failure = "refuse: \u0001this_sign_in_code_was_already\u0002"
+negative = "DSH-05"
+
+[[id]]
+id = "DSH-06"
+level = "build"
+suite = "dashboard"
+statement = "A wallet reaches a Prism ID, never in place of one"
+theorems = ["Dashboard.Entry.no_entry_without_the_wallet_signature", "Dashboard.Entry.no_entry_with_a_refused_message", "Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard", "Dashboard.Entry.a_wallet_never_makes_a_second_id_here", "Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to"]
+failure = "refuse: \u0001the_signature_is_not_from_the\u0002"
+negative = "DSH-06"
+
+[[id]]
+id = "KSN-01"
+level = "build"
+suite = "kappa-session"
+statement = "A step is taken only on the current head, so a replayed or forked step is refused"
+theorems = ["Kappa.Session.a_step_not_extending_the_head_is_never_accepted"]
+failure = "step: does not extend the head"
+negative = "KSN-01"
+
+[[id]]
+id = "KSN-02"
+level = "build"
+suite = "kappa-session"
+statement = "An accepted step is exactly the next sequence after the head"
+theorems = ["Kappa.Session.an_accepted_step_is_exactly_one_above_the_head"]
+failure = "step: not the next sequence"
+negative = "KSN-02"
+
+[[id]]
+id = "KSN-03"
+level = "build"
+suite = "kappa-session"
+statement = "A step runs only on its session's runtime"
+theorems = ["Kappa.Session.a_step_of_another_runtime_is_never_accepted"]
+failure = "step: another runtime"
+negative = "KSN-03"
+
+[[id]]
+id = "KSN-04"
+level = "build"
+suite = "kappa-session"
+statement = "Every accepted step is signed"
+theorems = ["Kappa.Session.an_unsigned_step_is_never_accepted"]
+failure = "step: unsigned"
+negative = "KSN-04"
+
+[[id]]
+id = "KSN-05"
+level = "build"
+suite = "kappa-session"
+statement = "Revoking a grant refuses that key's next step, whatever keys it can still derive"
+theorems = ["Kappa.Session.a_step_without_a_live_grant_is_never_accepted", "Kappa.Session.a_revoked_key_takes_no_next_step"]
+failure = "step: grant revoked"
+negative = "KSN-05"
+
+[[id]]
+id = "KSN-06"
+level = "build"
+suite = "kappa-session"
+statement = "Downgrading a grant refuses any next step that needs more, so Q moved from Own to Read cannot write"
+theorems = ["Kappa.Session.a_step_needing_more_than_its_grant_is_never_accepted", "Kappa.Session.q_downgraded_from_own_to_read_cannot_write"]
+failure = "step: grant too low"
+negative = "KSN-06"
+
+[[id]]
+id = "KSN-07"
+level = "build"
+suite = "kappa-session"
+statement = "Only a signed owner changes a grant"
+theorems = ["Kappa.Session.only_a_signed_owner_changes_a_grant"]
+failure = "grant: only an owner changes grants"
+negative = "KSN-07"
+
+[[id]]
+id = "KSN-08"
+level = "build"
+suite = "kappa-session"
+statement = "Only a signed pointer at a higher sequence, naming an accepted step, replaces the agreed head (Storage's pointer rule)"
+theorems = ["Kappa.Session.only_a_higher_signed_head_replaces_the_agreed_head", "Kappa.Session.storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq", "Kappa.Session.storage_rule_only_a_higher_seq_replaces_the_kept_pointer", "Kappa.Session.storage_rule_the_first_trusted_pointer_is_kept"]
+failure = "head: fork at the same sequence"
+negative = "KSN-08"
+
+[[id]]
+id = "KSN-09"
+level = "build"
+suite = "kappa-session"
+statement = "A private block is addressed only by the kappa of its sealed bytes, never of its plaintext"
+theorems = ["Kappa.Session.a_private_block_is_addressed_only_by_its_sealed_bytes"]
+failure = "private: addressed by its plaintext"
+negative = "KSN-09"
+
+[[id]]
+id = "KSN-10"
+level = "build"
+suite = "kappa-session"
+statement = "A session step's bytes are at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) stores every step at the same size; the session adds no padding of its own"
+theorems = ["Kappa.Session.a_private_step_fits_the_smallest_padding_class"]
+failure = "private: a step is larger than 4 KiB"
+negative = "KSN-10"
+
+[[id]]
+id = "KSN-11"
+level = "build"
+suite = "kappa-session"
+statement = "Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret"
+theorems = ["Kappa.Session.a_device_never_holds_a_chain_key_older_than_the_head", "Kappa.Session.a_leaked_later_key_protects_only_earlier_steps", "Kappa.Session.a_leaked_start_secret_protects_no_step"]
+
+[[id]]
+id = "KSN-12"
+level = "build"
+suite = "kappa-session"
+statement = "Order comes from the chain, never a clock; the daily limit reads the time it is handed"
+theorems = ["Kappa.Session.order_comes_from_the_chain_never_the_clock", "Kappa.Session.no_step_passes_the_daily_limit"]
+failure = "daily: past the daily limit"
+negative = "KSN-12"
+
+[[id]]
+id = "KSN-13"
+level = "build"
+suite = "kappa-session"
+statement = "Only a step in the chain is undone, and a payment is refunded rather than undone"
+theorems = ["Kappa.Session.only_a_step_in_the_chain_is_undone_and_never_a_payment"]
+failure = "undo: a payment is refunded, not undone"
+negative = "KSN-13"
+
+[[id]]
+id = "KSN-14"
+level = "build"
+suite = "kappa-session"
+statement = "A Payments voucher is a session step, so a replayed voucher never charges twice"
+theorems = ["Kappa.Session.a_replayed_voucher_step_never_charges_twice"]
+
+[[id]]
+id = "KSN-15"
+level = "build"
+suite = "kappa-session"
+statement = "A MyTerms step needs an Own grant and live terms"
+theorems = ["Kappa.Session.expired_terms_take_no_step"]
+failure = "step: terms expired"
+negative = "KSN-15"
+
+[[id]]
+id = "KSN-16"
+level = "build"
+suite = "kappa-session"
+statement = "A link code is used once, so a replayed link request is refused"
+theorems = ["Kappa.Session.a_link_code_is_used_once", "Kappa.Session.a_replayed_link_request_is_refused"]
+failure = "link: code already used"
+negative = "KSN-16"
+
+[[id]]
+id = "KSN-17"
+level = "build"
+suite = "kappa-session"
+statement = "An expired link code is refused; the host reads the time, the model never does"
+theorems = ["Kappa.Session.an_expired_link_code_is_refused"]
+failure = "link: code expired"
+negative = "KSN-17"
+
+[[id]]
+id = "KSN-18"
+level = "build"
+suite = "kappa-session"
+statement = "Only the device that read the code, showing the same confirmation code, is linked"
+theorems = ["Kappa.Session.a_device_that_did_not_read_the_code_is_refused", "Kappa.Session.mismatched_confirmation_codes_are_refused"]
+failure = "link: codes do not match"
+negative = "KSN-18"
+
+[[id]]
+id = "KSN-19"
+level = "build"
+suite = "kappa-session"
+statement = "No device is linked without the person's Allow on the accounts frame, from a holohub origin"
+theorems = ["Kappa.Session.no_link_without_the_persons_allow", "Kappa.Session.a_link_from_another_origin_is_refused"]
+failure = "link: not allowed by the person"
+negative = "KSN-19"
+
+[[id]]
+id = "KSN-20"
+level = "build"
+suite = "kappa-session"
+statement = "A new device gets the approving device's level by default, lower if the person chooses, never more"
+theorems = ["Kappa.Session.a_new_device_never_holds_more_than_the_approving_device", "Kappa.Session.a_new_device_gets_the_approving_devices_level_by_default"]
+failure = "link: no level to give"
+negative = "KSN-20"
+
+[[id]]
+id = "KSN-21"
+level = "build"
+suite = "kappa-session"
+statement = "A recovery device is never linked by code; recovery is by the printed paper alone"
+theorems = ["Kappa.Session.a_recovery_device_is_never_linked_by_code"]
+failure = "link: a recovery device is never linked by code"
+negative = "KSN-21"
+
+[[id]]
+id = "KSN-22"
+level = "build"
+suite = "kappa-session"
+statement = "A device is removed only with the person's Allow, never itself or the last one, and its next step is refused"
+theorems = ["Kappa.Session.a_device_is_removed_only_with_the_persons_allow_and_never_the_last", "Kappa.Session.a_removed_device_takes_no_next_step"]
+failure = "remove: the last device"
+negative = "KSN-22"
+
+[[id]]
+id = "KSN-23"
+level = "build"
+suite = "kappa-session"
+statement = "A device with no local copy rebuilds the agreed head from the private store alone"
+theorems = ["Kappa.Session.a_store_rebuilds_only_a_signed_head_with_every_step_to_it", "Kappa.Session.a_device_without_a_local_copy_rebuilds_the_agreed_head"]
+failure = "rebuild: steps missing from the store"
+negative = "KSN-23"
+
+[[id]]
+id = "KSN-24"
+level = "build"
+suite = "kappa-session"
+statement = "Concurrent edits merge item by item, the same whichever device syncs first, and lose no edit"
+theorems = ["Kappa.Session.a_merge_is_the_same_whichever_device_syncs_first", "Kappa.Session.a_merge_loses_no_edit"]
+
+[[id]]
+id = "KSN-25"
+level = "build"
+suite = "kappa-session"
+statement = "A merge never silently picks one of two edits to the same item: the person chooses, and the merge step names the other branch"
+theorems = ["Kappa.Session.a_merge_never_silently_picks_one_of_two_edits", "Kappa.Session.a_merge_step_keeps_the_other_branch_and_every_conflict_answered"]
+failure = "merge: ask the person"
+negative = "KSN-25"
+
+[[id]]
+id = "KSN-26"
+level = "build"
+suite = "kappa-session"
+statement = "A head becomes the agreed head only when at least two stores other than this device hold every block of it"
+theorems = ["Kappa.Session.a_head_is_agreed_only_when_two_other_stores_on_two_providers_hold_it"]
+failure = "place: too few stores hold it"
+negative = "KSN-26"
+
+[[id]]
+id = "KSN-27"
+level = "build"
+suite = "kappa-session"
+statement = "The copies of an agreed head sit with at least two providers, so losing any one company or server loses nothing"
+theorems = ["Kappa.Session.losing_any_one_provider_leaves_a_copy"]
+failure = "place: copies on one provider"
+negative = "KSN-27"
+
+[[id]]
+id = "KSN-28"
+level = "build"
+suite = "kappa-session"
+statement = "Either device may show the link code, and the link rules hold in both directions; no device approves its own link"
+theorems = ["Kappa.Session.a_device_never_approves_its_own_link", "Kappa.Session.the_link_rules_hold_in_both_directions"]
+failure = "link: a device cannot approve itself"
+negative = "KSN-28"
+
+[[id]]
+id = "KSN-29"
+level = "build"
+suite = "kappa-session"
+statement = "When the new device shows the code, both devices allow: the trusted device's Allow and the new device's own"
+theorems = ["Kappa.Session.when_the_new_device_shows_the_code_both_devices_allow"]
+failure = "link: the new device did not allow"
+negative = "KSN-29"
+
+[[id]]
+id = "KSN-30"
+level = "build"
+suite = "kappa-session"
+statement = "A printed recovery paper is made only with the person's Allow on the accounts frame's own sheet"
+theorems = ["Kappa.Session.a_recovery_paper_is_made_only_with_allow_on_the_frames_sheet"]
+failure = "recovery: not allowed by the person"
+negative = "KSN-30"
+
+[[id]]
+id = "KSN-31"
+level = "build"
+suite = "kappa-session"
+statement = "Recovery needs this person's unused paper, so reusing a paper is refused"
+theorems = ["Kappa.Session.recovery_needs_this_persons_unused_current_paper"]
+failure = "recovery: paper already used"
+negative = "KSN-31"
+
+[[id]]
+id = "KSN-32"
+level = "build"
+suite = "kappa-session"
+statement = "Only the newest paper works: a used paper is spent, and a replaced or revoked one is refused"
+theorems = ["Kappa.Session.a_paper_is_spent_once_used"]
+failure = "recovery: paper replaced or revoked"
+negative = "KSN-32"
+
+[[id]]
+id = "KSN-33"
+level = "build"
+suite = "kappa-session"
+statement = "Recovery adds a fresh device at the person's level, no more, and revokes every other device"
+theorems = ["Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more", "Kappa.Session.recovery_revokes_every_other_device"]
+failure = "recovery: no level to restore"
+negative = "KSN-33"
+
+[[id]]
+id = "KSN-34"
+level = "build"
+suite = "kappa-session"
+statement = "The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head"
+theorems = ["Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed"]
+failure = "share: addressed by its plaintext"
+negative = "KSN-34"
+
+[[id]]
+id = "KSN-35"
+level = "build"
+suite = "kappa-session"
+statement = "A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes"
+theorems = ["Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step"]
+failure = "settings: not a known setting or value"
+negative = "KSN-35"

@@ -1,0 +1,156 @@
+\begin{lexlean}{Accounts.Sponsor}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Accounts.Policy}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: sponsorRefuseUnverified, parameters: [], result: Nat, body: 0}
+
+definition{name: sponsorGrant, parameters: [], result: Nat, body: 1}
+
+definition{name: sponsorRefuseRate, parameters: [], result: Nat, body: 2}
+
+definition{name: sponsorRefuseBudget, parameters: [], result: Nat, body: 3}
+
+definition{name: sponsorRefusePool, parameters: [], result: Nat, body: 4}
+
+definition{
+  name: sponsorAnswer,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  result: Nat,
+  body: (if (not (verified =? 1)) then (sponsorRefuseUnverified) else (if (not (recent <? perMinute)) then (sponsorRefuseRate) else (if (not (Accounts.Policy::within (visitorSpent + cost) perVisitor)) then (sponsorRefuseBudget) else (if (not (Accounts.Policy::within (poolSpent + cost) perDay)) then (sponsorRefusePool) else (sponsorGrant)))))
+}
+
+definition{
+  name: breaks_no_sponsored_reply_passes_the_visitor_allowance,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  result: Bool,
+  body: (((sponsorAnswer verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) =? (sponsorGrant)) && (perVisitor <? (visitorSpent + cost)))
+}
+
+theorem{
+  name: no_sponsored_reply_passes_the_visitor_allowance,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  statement: ((breaks_no_sponsored_reply_passes_the_visitor_allowance verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_no_sponsored_reply_passes_the_visitor_allowance, sponsorAnswer, sponsorGrant, sponsorRefuseBudget, sponsorRefusePool, sponsorRefuseRate, sponsorRefuseUnverified]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_no_sponsored_reply_passes_the_daily_pool,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  result: Bool,
+  body: (((sponsorAnswer verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) =? (sponsorGrant)) && (perDay <? (poolSpent + cost)))
+}
+
+theorem{
+  name: no_sponsored_reply_passes_the_daily_pool,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  statement: ((breaks_no_sponsored_reply_passes_the_daily_pool verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_no_sponsored_reply_passes_the_daily_pool, sponsorAnswer, sponsorGrant, sponsorRefuseBudget, sponsorRefusePool, sponsorRefuseRate, sponsorRefuseUnverified]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_no_sponsored_reply_passes_the_rate_limit,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  result: Bool,
+  body: (((sponsorAnswer verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) =? (sponsorGrant)) && (not (recent <? perMinute)))
+}
+
+theorem{
+  name: no_sponsored_reply_passes_the_rate_limit,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  statement: ((breaks_no_sponsored_reply_passes_the_rate_limit verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_no_sponsored_reply_passes_the_rate_limit, sponsorAnswer, sponsorGrant, sponsorRefuseBudget, sponsorRefusePool, sponsorRefuseRate, sponsorRefuseUnverified]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_unverified_visitor_is_never_sponsored,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  result: Bool,
+  body: (((sponsorAnswer verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) =? (sponsorGrant)) && (not (verified =? 1)))
+}
+
+theorem{
+  name: an_unverified_visitor_is_never_sponsored,
+  parameters: [verified : Nat, recent : Nat, perMinute : Nat, visitorSpent : Nat, cost : Nat, perVisitor : Nat, poolSpent : Nat, perDay : Nat],
+  statement: ((breaks_an_unverified_visitor_is_never_sponsored verified recent perMinute visitorSpent cost perVisitor poolSpent perDay) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_an_unverified_visitor_is_never_sponsored, sponsorAnswer, sponsorGrant, sponsorRefuseBudget, sponsorRefusePool, sponsorRefuseRate, sponsorRefuseUnverified]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: keyRefuse, parameters: [], result: Nat, body: 0}
+
+definition{name: keyIssue, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: keyAnswer,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  result: Nat,
+  body: (if ((((0 <? cap) && (Accounts.Policy::within (visitorSpent + cap) perVisitor)) && (Accounts.Policy::within cap maxCap)) && ((0 <? life) && (Accounts.Policy::within life maxLife))) then (keyIssue) else (keyRefuse))
+}
+
+definition{
+  name: breaks_a_child_key_never_holds_more_than_the_visitor_has_left,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  result: Bool,
+  body: (((keyAnswer cap life visitorSpent perVisitor maxCap maxLife) =? (keyIssue)) && (perVisitor <? (visitorSpent + cap)))
+}
+
+theorem{
+  name: a_child_key_never_holds_more_than_the_visitor_has_left,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  statement: ((breaks_a_child_key_never_holds_more_than_the_visitor_has_left cap life visitorSpent perVisitor maxCap maxLife) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_child_key_never_holds_more_than_the_visitor_has_left, keyAnswer, keyIssue, keyRefuse]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_child_key_never_passes_the_largest_key,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  result: Bool,
+  body: (((keyAnswer cap life visitorSpent perVisitor maxCap maxLife) =? (keyIssue)) && (maxCap <? cap))
+}
+
+theorem{
+  name: a_child_key_never_passes_the_largest_key,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  statement: ((breaks_a_child_key_never_passes_the_largest_key cap life visitorSpent perVisitor maxCap maxLife) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_child_key_never_passes_the_largest_key, keyAnswer, keyIssue, keyRefuse]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_child_key_never_outlives_the_longest_life,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  result: Bool,
+  body: (((keyAnswer cap life visitorSpent perVisitor maxCap maxLife) =? (keyIssue)) && ((maxLife <? life) || (life =? 0)))
+}
+
+theorem{
+  name: a_child_key_never_outlives_the_longest_life,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  statement: ((breaks_a_child_key_never_outlives_the_longest_life cap life visitorSpent perVisitor maxCap maxLife) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_child_key_never_outlives_the_longest_life, keyAnswer, keyIssue, keyRefuse]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_spent_allowance_issues_no_key,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  result: Bool,
+  body: (((keyAnswer cap life visitorSpent perVisitor maxCap maxLife) =? (keyIssue)) && (perVisitor <? (visitorSpent + 1)))
+}
+
+theorem{
+  name: a_spent_allowance_issues_no_key,
+  parameters: [cap : Nat, life : Nat, visitorSpent : Nat, perVisitor : Nat, maxCap : Nat, maxLife : Nat],
+  statement: ((breaks_a_spent_allowance_issues_no_key cap life visitorSpent perVisitor maxCap maxLife) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::within, breaks_a_spent_allowance_issues_no_key, keyAnswer, keyIssue, keyRefuse]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

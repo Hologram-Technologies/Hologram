@@ -1,0 +1,83 @@
+\begin{lexlean}{Space.LifecycleProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Space.Lifecycle}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: breaksTerminatedIsFinal,
+  parameters: [action : Nat],
+  result: Bool,
+  body: (not ((Space.Lifecycle::step 3 action) =? 4))
+}
+
+theorem{
+  name: terminated_is_final,
+  parameters: [action : Nat],
+  statement: ((breaksTerminatedIsFinal action) = false),
+  proof: linear_arithmetic{definitions: [Space.Lifecycle::step, breaksTerminatedIsFinal]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlySuspendSuspends,
+  parameters: [phase : Nat, action : Nat],
+  result: Bool,
+  body: (((Space.Lifecycle::step phase action) =? 2) && (not ((phase =? 1) && (action =? 1))))
+}
+
+theorem{
+  name: only_suspending_a_running_container_suspends_it,
+  parameters: [phase : Nat, action : Nat],
+  statement: ((breaksOnlySuspendSuspends phase action) = false),
+  proof: linear_arithmetic{definitions: [Space.Lifecycle::step, breaksOnlySuspendSuspends]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksRunningHasACause,
+  parameters: [phase : Nat, action : Nat],
+  result: Bool,
+  body: (((Space.Lifecycle::step phase action) =? 1) && (not (((phase =? 0) && (action =? 0)) || ((phase =? 2) && (action =? 2)))))
+}
+
+theorem{
+  name: a_container_runs_only_by_boot_or_resume,
+  parameters: [phase : Nat, action : Nat],
+  statement: ((breaksRunningHasACause phase action) = false),
+  proof: linear_arithmetic{definitions: [Space.Lifecycle::step, breaksRunningHasACause]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPhasesClosed,
+  parameters: [phase : Nat, action : Nat],
+  result: Bool,
+  body: (4 <? (Space.Lifecycle::step phase action))
+}
+
+theorem{
+  name: every_answer_is_a_phase_or_a_refusal,
+  parameters: [phase : Nat, action : Nat],
+  statement: ((breaksPhasesClosed phase action) = false),
+  proof: linear_arithmetic{definitions: [Space.Lifecycle::step, breaksPhasesClosed]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: boot_suspend_resume_terminate,
+  parameters: [],
+  statement: ((Space.Lifecycle::step (Space.Lifecycle::step (Space.Lifecycle::step (Space.Lifecycle::step 0 0) 1) 2) 3) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_provisioned_container_cannot_resume,
+  parameters: [],
+  statement: ((Space.Lifecycle::step 0 2) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

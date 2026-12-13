@@ -1,0 +1,138 @@
+\begin{lexlean}{Identity.Kappa}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Block.Wire}
+\importmodule{LexLeanStd.Blake3}
+\importmodule{LexLeanStd.Numeral}
+\importmodule{LexLeanStd.Text}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: byteOf,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (LexLeanStd.Numeral::pick (LexLeanStd.Numeral::byteValues) (prim remainder n 256 0 : Nat)),
+  executable: true
+}
+
+definition{
+  name: bytesOf,
+  parameters: [xs : (List Nat)],
+  result: Bytes,
+  body: (match xs
+    | List.nil => 0x
+    | List.cons x rest => (prim append (byteOf x) (bytesOf rest) : Bytes)),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: little,
+  parameters: [n : Nat, width : Nat],
+  result: (List Nat),
+  body: (match width
+    | Nat.zero => (nil Nat)
+    | Nat.succ rest => (cons (prim remainder n 256 0 : Nat) (little (prim quotient n 256 0 : Nat) rest))),
+  recursive_argument: width,
+  executable: true
+}
+
+definition{
+  name: wordBytes,
+  parameters: [w : UInt32],
+  result: Bytes,
+  body: (let n : Nat := (prim to_nat w : Nat); (bytesOf (cons (Block.Wire::byte n 1) (cons (Block.Wire::byte n 256) (cons (Block.Wire::byte n 65536) (cons (Block.Wire::byte n 16777216) (nil Nat))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: digest,
+  parameters: [message : Bytes],
+  result: Bytes,
+  body: (let cv : LexLeanStd.Blake3::Cv := (LexLeanStd.Blake3::treeRoot message); (prim append (wordBytes (project cv c0)) (prim append (wordBytes (project cv c1)) (prim append (wordBytes (project cv c2)) (prim append (wordBytes (project cv c3)) (prim append (wordBytes (project cv c4)) (prim append (wordBytes (project cv c5)) (prim append (wordBytes (project cv c6)) (wordBytes (project cv c7)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: block,
+  parameters: [payload : Bytes, next : (Option Bytes)],
+  result: Bytes,
+  body: (match next
+    | Option.none => (prim append (bytesOf (Block.Wire::blockHead (prim length payload : Nat) false)) payload : Bytes)
+    | Option.some link => (prim append (prim append (bytesOf (Block.Wire::blockHead (prim length payload : Nat) true)) payload : Bytes) (prim append (bytesOf (Block.Wire::nextLink (nil Nat))) link : Bytes) : Bytes)),
+  executable: true
+}
+
+definition{
+  name: startsFrom,
+  parameters: [lead : Nat, k : Nat],
+  result: (List Nat),
+  body: (match k
+    | Nat.zero => (cons 0 (nil Nat))
+    | Nat.succ j => (cons (lead + (prim multiply j 262144 : Nat)) (startsFrom lead j))),
+  recursive_argument: k,
+  executable: true
+}
+
+definition{
+  name: blockCount,
+  parameters: [total : Nat],
+  result: Nat,
+  body: (if (total =? 0) then 1 else (prim quotient (total + 262143) 262144 0 : Nat)),
+  executable: true
+}
+
+definition{
+  name: chainStep,
+  parameters: [message : Bytes, state : ((Option Bytes) * Nat), start : Nat],
+  result: ((Option Bytes) * Nat),
+  body: (let link : (Option Bytes) := (match (first state)
+      | Option.none => (ctor Option.none [Bytes])
+      | Option.some previous => (ctor Option.some [Bytes] (digest previous))); ((ctor Option.some [Bytes] (block (LexLeanStd.Text::sliceOr message start (prim subtract (second state) start : Nat)) link)), start)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: chainFrom,
+  parameters: [message : Bytes, starts : (List Nat), stop : Nat],
+  result: Bytes,
+  body: (match (first (prim list_fold (fun [message] (state : ((Option Bytes) * Nat)) (start : Nat) => (chainStep message state start)) ((ctor Option.none [Bytes]), stop) starts : ((Option Bytes) * Nat)))
+    | Option.none => (block 0x (ctor Option.none [Bytes]))
+    | Option.some head => head),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: firstBlock,
+  parameters: [message : Bytes],
+  result: Bytes,
+  body: (let total : Nat := (prim length message : Nat); (chainFrom message (startsFrom (Block.Wire::firstPayloadLength total) (prim subtract (blockCount total) 1 : Nat)) total)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: kappa,
+  parameters: [message : Bytes],
+  result: Bytes,
+  body: (LexLeanStd.Blake3::blake3Label (firstBlock message)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: chunkKappa,
+  parameters: [chunk : Bytes],
+  result: Bytes,
+  body: (LexLeanStd.Blake3::blake3Label chunk),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

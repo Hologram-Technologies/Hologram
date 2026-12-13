@@ -60,3 +60,17 @@ Feature: holospace
     When prism-code check proves its 6 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with manner are answered by the voice kernel, by HolospaceManner
+
+  @HK-101 @build
+  Scenario: Each language is heard only by an on-device transcriber made for it: English always, Parakeet's European languages where the machine holds Parakeet, every other one only once a multilingual transcriber is pinned, and a language none was made for never
+    Given the model in app/src/HolospaceTongueProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with tongue are answered by the voice kernel, by HolospaceTongue
+
+  @HK-102 @build
+  Scenario: Q's answer is spoken in its own language by an on-device voice wherever one exists for it, in Hologram's own voice for English, and shown, never sent away to be spoken, everywhere else
+    Given the model in app/src/HolospaceUtterProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with utter are answered by the voice kernel, by HolospaceUtter

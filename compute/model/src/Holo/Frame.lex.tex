@@ -1,0 +1,126 @@
+\begin{lexlean}{Holo.Frame}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Block.Wire}
+\importmodule{Identity.Kappa}
+\importmodule{LexLeanStd.Text}
+\title{addition}
+\begin{semanticmodule}
+structure{
+  name: Section,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: body, type: Bytes}
+  ]
+}
+
+definition{name: version, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: oldestReadable, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: headerSize, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: entrySize, parameters: [], result: Nat, body: 24, executable: true}
+
+definition{name: footerSize, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{
+  name: knownKind,
+  parameters: [kind : Nat],
+  result: Bool,
+  body: ((1 <=? kind) && (kind <=? 16)),
+  executable: true
+}
+
+definition{
+  name: header,
+  parameters: [count : Nat],
+  result: Bytes,
+  body: (prim append (Identity.Kappa::bytesOf (cons 72 (cons 79 (cons 76 (cons 79 (nil Nat)))))) (Identity.Kappa::bytesOf (prim append (Identity.Kappa::little 4 2) (prim append (Identity.Kappa::little 0 2) (Identity.Kappa::little count 2) : (List Nat)) : (List Nat))) : Bytes),
+  executable: true
+}
+
+definition{
+  name: table,
+  parameters: [sections : (List Section), offset : Nat],
+  result: Bytes,
+  body: (match sections
+    | List.nil => 0x
+    | List.cons s rest => (prim append (Identity.Kappa::bytesOf (cons (project s kind) (prim append (Identity.Kappa::little 0 7) (prim append (Identity.Kappa::little offset 8) (Identity.Kappa::little (prim length (project s body) : Nat) 8) : (List Nat)) : (List Nat)))) (table rest (offset + (prim length (project s body) : Nat))) : Bytes)),
+  recursive_argument: sections,
+  executable: true
+}
+
+definition{
+  name: payloads,
+  parameters: [sections : (List Section)],
+  result: Bytes,
+  body: (match sections
+    | List.nil => 0x
+    | List.cons s rest => (prim append (project s body) (payloads rest) : Bytes)),
+  recursive_argument: sections,
+  executable: true
+}
+
+definition{
+  name: sectionCount,
+  parameters: [sections : (List Section)],
+  result: Nat,
+  body: (match sections
+    | List.nil => 0
+    | List.cons s rest => (1 + (sectionCount rest))),
+  recursive_argument: sections,
+  executable: true
+}
+
+definition{
+  name: framed,
+  parameters: [sections : (List Section)],
+  result: Bytes,
+  body: (let count : Nat := (sectionCount sections); (prim append (header count) (prim append (table sections (10 + (prim multiply 24 count : Nat))) (payloads sections) : Bytes) : Bytes)),
+  executable: true
+}
+
+definition{
+  name: assemble,
+  parameters: [sections : (List Section)],
+  result: Bytes,
+  body: (let body : Bytes := (framed sections); (prim append body (Identity.Kappa::digest body) : Bytes)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: sealed,
+  parameters: [archive : Bytes],
+  result: Bool,
+  body: (let size : Nat := (prim length archive : Nat); (if (size <? 42) then false else (let body : Nat := (prim subtract size 32 : Nat); (prim equal (Identity.Kappa::digest (LexLeanStd.Text::sliceOr archive 0 body)) (LexLeanStd.Text::sliceOr archive body 32) : Bool)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: versionReadable,
+  parameters: [v : Nat],
+  result: Bool,
+  body: ((2 <=? v) && (v <=? 4)),
+  executable: true
+}
+
+definition{
+  name: readable,
+  parameters: [archive : Bytes],
+  result: Bool,
+  body: ((prim equal (LexLeanStd.Text::sliceOr archive 0 4) 0x484f4c4f : Bool) && (match (prim index archive 4 : (Option UInt8))
+    | Option.none => false
+    | Option.some lo => ((versionReadable (prim to_nat lo : Nat)) && (prim equal (LexLeanStd.Text::sliceOr archive 5 1) 0x00 : Bool)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

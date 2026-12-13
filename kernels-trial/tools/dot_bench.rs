@@ -1,7 +1,7 @@
-// LexLean's generated int8 dot (`uor_dot_i8::run`) against the same rule in plain Rust: same answers, and the time
+// LexLean's generated int8 dot (`hologram_compute_dot_i8::run`) against the same rule in plain Rust: same answers, and the time
 // for 4096-long vectors. The forward route (generated code in the engine) is only viable if this ratio is small.
 use std::time::Instant;
-use uor_dot_i8::*;
+use hologram_compute_dot_i8::*;
 
 fn plain(ws: &[u64], xs: &[u64]) -> u64 {
     let mut acc: u64 = 0;

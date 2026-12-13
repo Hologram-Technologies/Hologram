@@ -1,0 +1,129 @@
+\begin{lexlean}{Accounts.Fees}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: railCard, parameters: [], result: Nat, body: 1}
+
+definition{name: railUsdc, parameters: [], result: Nat, body: 2}
+
+definition{name: railByok, parameters: [], result: Nat, body: 3}
+
+definition{name: fundRefuseRail, parameters: [], result: Nat, body: 0}
+
+definition{name: fundAccept, parameters: [], result: Nat, body: 1}
+
+definition{name: fundRefuseFee, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: cardFeeExact,
+  parameters: [amount : Nat, fee : Nat],
+  result: Bool,
+  body: ((((prim multiply amount 55 : Nat) <=? 800000000) && ((prim multiply fee 1000 : Nat) =? 800000000)) || ((800000000 <? (prim multiply amount 55 : Nat)) && (((prim multiply amount 55 : Nat) <=? (prim multiply fee 1000 : Nat)) && ((prim multiply fee 1000 : Nat) <? ((prim multiply amount 55 : Nat) + 1000)))))
+}
+
+definition{
+  name: usdcFeeExact,
+  parameters: [amount : Nat, fee : Nat],
+  result: Bool,
+  body: (((prim multiply amount 50 : Nat) <=? (prim multiply fee 1000 : Nat)) && ((prim multiply fee 1000 : Nat) <? ((prim multiply amount 50 : Nat) + 1000)))
+}
+
+definition{
+  name: byokFeeExact,
+  parameters: [used : Nat, amount : Nat, fee : Nat],
+  result: Bool,
+  body: ((((used + amount) <=? 25000000000) && (fee =? 0)) || ((25000000000 <? (used + amount)) && (((25000000000 <=? used) && (((prim multiply amount 50 : Nat) <=? (prim multiply fee 1000 : Nat)) && ((prim multiply fee 1000 : Nat) <? ((prim multiply amount 50 : Nat) + 1000)))) || ((used <? 25000000000) && (((prim multiply (used + amount) 50 : Nat) <=? ((prim multiply fee 1000 : Nat) + 1250000000000)) && (((prim multiply fee 1000 : Nat) + 1250000000000) <? ((prim multiply (used + amount) 50 : Nat) + 1000)))))))
+}
+
+definition{
+  name: fundingAnswer,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  result: Nat,
+  body: (if (rail =? 1) then (if (cardFeeExact amount fee) then (fundAccept) else (fundRefuseFee)) else (if (rail =? 2) then (if (usdcFeeExact amount fee) then (fundAccept) else (fundRefuseFee)) else (if (rail =? 3) then (if (byokFeeExact used amount fee) then (fundAccept) else (fundRefuseFee)) else (fundRefuseRail))))
+}
+
+definition{
+  name: billed,
+  parameters: [completed : Nat, price : Nat],
+  result: Nat,
+  body: (if (completed =? 1) then price else 0)
+}
+
+definition{
+  name: breaks_a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  result: Bool,
+  body: (((fundingAnswer rail used amount fee) =? (fundAccept)) && ((rail =? 1) && (((prim multiply fee 1000 : Nat) <? 800000000) || (((prim multiply fee 1000 : Nat) <? (prim multiply amount 55 : Nat)) || ((800000000 <? (prim multiply fee 1000 : Nat)) && (((prim multiply amount 55 : Nat) + 1000) <=? (prim multiply fee 1000 : Nat)))))))
+}
+
+theorem{
+  name: a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  statement: ((breaks_a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents rail used amount fee) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents, cardFeeExact, fundAccept, fundRefuseFee, fundRefuseRail, fundingAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  result: Bool,
+  body: (((fundingAnswer rail used amount fee) =? (fundAccept)) && ((rail =? 2) && (((prim multiply fee 1000 : Nat) <? (prim multiply amount 50 : Nat)) || (((prim multiply amount 50 : Nat) + 1000) <=? (prim multiply fee 1000 : Nat)))))
+}
+
+theorem{
+  name: a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  statement: ((breaks_a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum rail used amount fee) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum, fundAccept, fundRefuseFee, fundRefuseRail, fundingAnswer, usdcFeeExact]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_own_keys_are_free_within_the_monthly_allowance,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  result: Bool,
+  body: (((fundingAnswer rail used amount fee) =? (fundAccept)) && ((rail =? 3) && (((used + amount) <=? 25000000000) && (not (fee =? 0)))))
+}
+
+theorem{
+  name: own_keys_are_free_within_the_monthly_allowance,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  statement: ((breaks_own_keys_are_free_within_the_monthly_allowance rail used amount fee) = false),
+  proof: linear_arithmetic{definitions: [breaks_own_keys_are_free_within_the_monthly_allowance, byokFeeExact, fundAccept, fundRefuseFee, fundRefuseRail, fundingAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_fee_is_charged_only_on_a_known_rail,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  result: Bool,
+  body: (((fundingAnswer rail used amount fee) =? (fundAccept)) && (not ((rail =? 1) || ((rail =? 2) || (rail =? 3)))))
+}
+
+theorem{
+  name: a_fee_is_charged_only_on_a_known_rail,
+  parameters: [rail : Nat, used : Nat, amount : Nat, fee : Nat],
+  statement: ((breaks_a_fee_is_charged_only_on_a_known_rail rail used amount fee) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_fee_is_charged_only_on_a_known_rail, fundAccept, fundRefuseFee, fundRefuseRail, fundingAnswer]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_call_that_did_not_complete_is_never_billed,
+  parameters: [completed : Nat, price : Nat],
+  result: Bool,
+  body: ((not (completed =? 1)) && (not ((billed completed price) =? 0)))
+}
+
+theorem{
+  name: a_call_that_did_not_complete_is_never_billed,
+  parameters: [completed : Nat, price : Nat],
+  statement: ((breaks_a_call_that_did_not_complete_is_never_billed completed price) = false),
+  proof: linear_arithmetic{definitions: [billed, breaks_a_call_that_did_not_complete_is_never_billed]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
