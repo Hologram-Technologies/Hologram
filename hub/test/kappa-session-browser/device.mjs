@@ -66,6 +66,8 @@ window.device = {
       const again = await this.ask(cat([110, 115], RUNTIME, RUNTIME, digest(now.cid), digest(prev), key, key, [level, 2, 1], w8(now.seq), w8(seq), [kind, this.signer, tightens]));
       this.stale = (this.stale ?? 0) + (again === "step: does not extend the head" ? 1 : 0);
       this.lost = (this.lost ?? 0) + 1;
+      // back off a random while that grows with each lost race, so contending devices spread out and every one lands
+      await new Promise((ok) => setTimeout(ok, Math.random() * Math.min(250, 4 * 2 ** attempt)));
     }
     return { answer: "gave up" };
   },

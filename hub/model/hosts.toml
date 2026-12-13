@@ -575,7 +575,7 @@ removed_by = "Stays: tests check, they do not implement."
 [[host]]
 file = "hub/test/kappa-session-browser/device.mjs"
 branches = 0
-lines = 100
+lines = 102
 class = "test"
 why = "One device of the multi-device test: its own key, steps judged by the model, every fetched block checked by κ."
 removed_by = "Stays: tests check, they do not implement."
