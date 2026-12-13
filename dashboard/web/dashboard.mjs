@@ -255,7 +255,7 @@ const idFrame = {
 // Where the two devices meet (κ-sessions): a relay topic only holders of the link's secret can derive. Both messages
 // are safe on an untrusted relay. firstOf gives the first message of a kind, and fails as expired at the link's end; the live
 // stream and what the relay holds every ten seconds, so a dropped stream loses nothing.
-async function rendezvous(uri) {
+async function rendezvous(uri, signal) {
   const { Prism, bus } = await account.network();
   // A trusted device's link (prism-link:) or a new device's code (prism-join:, its payload is base64url JSON).
   const at = uri.indexOf("prism-join:");
@@ -269,6 +269,8 @@ async function rendezvous(uri) {
     const poll = setInterval(() => bus.retained(topic).then((list) => list.forEach(heard), () => {}), 10_000);
     const late = setTimeout(() => finish(failed, refusal(null)), Math.max(0, offer.expires - Date.now()));
     const finish = (end, value) => { live(); clearInterval(poll); clearTimeout(late); end(value); };
+    // Cancel closes the listener too: no sheet comes up afterwards for a request the person stopped waiting for.
+    signal.addEventListener("abort", () => finish(failed, Object.assign(new Error(""), { code: "account.stopped" })), { once: true });
   });
   return { send, firstOf };
 }
@@ -283,7 +285,9 @@ const qrCodeOf = (key, made) => [...qrParts(`${location.origin}${location.pathna
 // One meeting of two devices: publish what this one brings, show the step, wait for the other's message, let the
 // frame answer it (its sheet compares the digits), send back the response it gives, and word the outcome.
 async function meetOver(uri, { send, shown, wait, answer }) {
-  const meet = await rendezvous(uri);
+  stopWaiting();
+  pending = new AbortController();
+  const meet = await rendezvous(uri, pending.signal);
   await meet.send(send);
   setFlow(...shown);
   const said = await answer(await meet.firstOf(wait));
