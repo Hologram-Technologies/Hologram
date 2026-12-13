@@ -516,3 +516,62 @@ statement = "A wallet reaches a Prism ID, never in place of one"
 theorems = ["Dashboard.Entry.no_entry_without_the_wallet_signature", "Dashboard.Entry.no_entry_with_a_refused_message", "Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard", "Dashboard.Entry.a_wallet_never_makes_a_second_id_here", "Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to"]
 failure = "refuse: \u0001the_signature_is_not_from_the\u0002"
 negative = "DSH-06"
+
+[[id]]
+id = "QAG-01"
+level = "build"
+suite = "skills"
+statement = "Q switched off, or at Read, never changes or spends anything in the wallet"
+theorems = ["Skills.Wallet.q_switched_off_never_acts", "Skills.Wallet.q_at_read_never_changes_or_spends"]
+failure = "q: above your level for Q"
+negative = "QAG-01"
+
+[[id]]
+id = "QAG-02"
+level = "build"
+suite = "skills"
+statement = "Q never acts on the wallet without the device's Prism ID"
+theorems = ["Skills.Wallet.q_never_acts_without_prism_id"]
+failure = "q: sign in with Prism ID"
+negative = "QAG-02"
+
+[[id]]
+id = "QAG-03"
+level = "build"
+suite = "skills"
+statement = "No payment Q makes passes the person's policy: its per-payment, daily and per-seller limits, its allowed sellers, or a policy that is off"
+theorems = ["Skills.Wallet.no_q_spend_passes_the_persons_policy", "Skills.Wallet.no_q_payment_passes_the_daily_limit", "Skills.Wallet.no_q_payment_passes_the_per_payment_limit"]
+failure = "q: refused by your policy"
+negative = "QAG-03"
+
+[[id]]
+id = "QAG-04"
+level = "build"
+suite = "skills"
+statement = "Q never skips the person's ask: a payment the policy would ask about waits for the person's yes, even at Own"
+theorems = ["Skills.Wallet.q_never_skips_the_persons_ask", "Skills.Wallet.no_q_payment_above_the_ask_threshold_is_silent"]
+
+[[id]]
+id = "QAG-05"
+level = "build"
+suite = "skills"
+statement = "Words from untrusted content never change or spend anything in the wallet without the person's yes"
+theorems = ["Skills.Wallet.untrusted_words_never_move_the_wallet_unasked"]
+
+[[id]]
+id = "QAG-06"
+level = "build"
+suite = "skills"
+statement = "Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard"
+theorems = ["Skills.Wallet.q_never_loosens_the_persons_limits"]
+failure = "q: only you can, on your dashboard"
+negative = "QAG-06"
+
+[[id]]
+id = "QAG-07"
+level = "build"
+suite = "skills"
+statement = "A skill the wallet does not list never acts"
+theorems = ["Skills.Wallet.an_unknown_skill_never_acts"]
+failure = "q: not a wallet skill"
+negative = "QAG-07"
