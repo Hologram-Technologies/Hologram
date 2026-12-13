@@ -72,6 +72,40 @@ definition{
 }
 
 definition{
+  name: valueAt,
+  parameters: [x : (List Int), i : Nat],
+  result: Int,
+  body: (match (prim index x i : (Option Int))
+    | Option.none => (0 : Int)
+    | Option.some v => v),
+  executable: true
+}
+
+definition{
+  name: blockLoop,
+  parameters: [w : Bytes, at : Nat, x : (List Int), i : Nat, left : Nat, acc : Int],
+  result: Int,
+  body: (match left
+    | Nat.zero => acc
+    | Nat.succ k => (blockLoop w (at + 1) x (i + 1) k (Number.Scaled::plus acc (prim multiply (weightAt w at) (valueAt x i) : Int)))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowLoop,
+  parameters: [w : Bytes, at : Nat, x : (List Int), i : Nat, blocks : Nat, acc : Int],
+  result: Int,
+  body: (match blocks
+    | Nat.zero => acc
+    | Nat.succ k => (rowLoop w (at + 34) x (i + 32) k (Number.Scaled::plus acc (prim multiply (scaleAt w at) (blockLoop w (at + 2) x i 32 (0 : Int)) : Int)))),
+  recursive_argument: blocks,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: rowBytes,
   parameters: [cols : Nat],
   result: Nat,
@@ -85,7 +119,7 @@ definition{
   result: (List Int),
   body: (match left
     | Nat.zero => (nil Int)
-    | Nat.succ k => (cons (prim quotient (rowDot w start x (prim quotient cols 32 0 : Nat)) (16777216 : Int) (0 : Int) : Int) (rows w cols x (start + (rowBytes cols)) k))),
+    | Nat.succ k => (cons (prim quotient (rowLoop w start x 0 (prim quotient cols 32 0 : Nat) (0 : Int)) (16777216 : Int) (0 : Int) : Int) (rows w cols x (start + (rowBytes cols)) k))),
   recursive_argument: left,
   axioms: [Quot.sound, propext],
   executable: true

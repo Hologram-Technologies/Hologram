@@ -7,15 +7,52 @@
 \title{addition}
 \begin{semanticmodule}
 definition{
-  name: dot,
+  name: valueAt,
+  parameters: [x : (List Int), i : Nat],
+  result: Int,
+  body: (match (prim index x i : (Option Int))
+    | Option.none => (0 : Int)
+    | Option.some v => v),
+  executable: true
+}
+
+definition{
+  name: dotLoop,
+  parameters: [a : (List Int), b : (List Int), i : Nat, left : Nat, acc : Int],
+  result: Int,
+  body: (match left
+    | Nat.zero => acc
+    | Nat.succ k => (dotLoop a b (i + 1) k (Number.Scaled::plus acc (prim multiply (valueAt a i) (valueAt b i) : Int)))),
+  recursive_argument: left,
+  executable: true
+}
+
+definition{
+  name: shorter,
+  parameters: [a : (List Int), b : (List Int)],
+  result: Nat,
+  body: (if ((prim length a : Nat) <? (prim length b : Nat)) then (prim length a : Nat) else (prim length b : Nat)),
+  executable: true
+}
+
+definition{
+  name: dotListed,
   parameters: [a : (List Int), b : (List Int)],
   result: Int,
   body: (match a
     | List.nil => (0 : Int)
     | List.cons x ra => (match b
       | List.nil => (0 : Int)
-      | List.cons y rb => (Number.Scaled::plus (prim multiply x y : Int) (dot ra rb)))),
+      | List.cons y rb => (Number.Scaled::plus (prim multiply x y : Int) (dotListed ra rb)))),
   recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: dot,
+  parameters: [a : (List Int), b : (List Int)],
+  result: Int,
+  body: (dotLoop a b 0 (shorter a b) (0 : Int)),
   executable: true
 }
 
@@ -68,10 +105,56 @@ definition{
 }
 
 definition{
+  name: mixAt,
+  parameters: [w : (List Int), values : (List (List Int)), j : Nat, acc : Int],
+  result: Int,
+  body: (match values
+    | List.nil => acc
+    | List.cons v rest => (match w
+      | List.nil => acc
+      | List.cons share others => (mixAt others rest j (Number.Scaled::plus acc (Kernel.Norm::divide (prim multiply (valueAt v j) share : Int) (65536 : Int)))))),
+  recursive_argument: values,
+  executable: true
+}
+
+definition{
+  name: mixFrom,
+  parameters: [w : (List Int), values : (List (List Int)), j : Nat, left : Nat],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (cons (mixAt w values j (0 : Int)) (mixFrom w values (j + 1) k))),
+  recursive_argument: left,
+  executable: true
+}
+
+definition{
+  name: widthOf,
+  parameters: [values : (List (List Int))],
+  result: Nat,
+  body: (match values
+    | List.nil => 0
+    | List.cons v rest => (prim length v : Nat)),
+  executable: true
+}
+
+definition{
+  name: mixed,
+  parameters: [w : (List Int), values : (List (List Int))],
+  result: (List Int),
+  body: (match w
+    | List.nil => (nil Int)
+    | List.cons share others => (match values
+      | List.nil => (nil Int)
+      | List.cons v rest => (mixFrom (cons share others) (cons v rest) 0 (prim length v : Nat)))),
+  executable: true
+}
+
+definition{
   name: attend,
   parameters: [q : (List Int), keys : (List (List Int)), values : (List (List Int)), scale : Int],
   result: (List Int),
-  body: (mix (Kernel.Softmax::softmax (scoresOf q keys scale)) values),
+  body: (mixed (Kernel.Softmax::softmax (scoresOf q keys scale)) values),
   axioms: [propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
