@@ -59,6 +59,9 @@ const setFlow = (...values) => { flow = values.join(US); answers.clear(); draw()
 // A link opened from another device (#join=…) holds a one-time secret: it leaves the address bar at once.
 const joining = account.joinOf(location.hash);
 if (joining) { history.replaceState(null, "", `${location.pathname}#/join`); flow = ["link", joining].join(US); }
+// A new device's code opened on a trusted one (#add=…): Settings, with the code ready to add.
+const adding = new URLSearchParams(location.hash.slice(1)).get("add");
+if (adding) { history.replaceState(null, "", `${location.pathname}#/settings`); flow = ["add", adding].join(US); }
 
 async function ask(text) {
   if (answers.has(text)) return answers.get(text);
@@ -238,27 +241,50 @@ const idFrame = {
   linkJoin: (uri) => askWallet("hologram.id/1", { op: "link.join", uri }),
   linkConfirm: (request) => askWallet("hologram.id/1", { op: "link.confirm", request }, 120000),
   linkComplete: (response) => askWallet("hologram.id/1", { op: "link.complete", response }),
+  // The other way round: the new device shows the code, the trusted device scans it; each sheet shows the six digits.
+  joinStart: () => askWallet("hologram.id/1", { op: "join.start" }),
+  joinAccept: (uri, record) => askWallet("hologram.id/1", { op: "join.accept", uri, record }, 120000),
+  joinComplete: (response) => askWallet("hologram.id/1", { op: "join.complete", response }, 120000),
   // The frame asks the person on its own sheet before removing, and refuses this device and the last one.
   remove: (device) => askWallet("hologram.id/1", { op: "device.remove", device }, 120000),
 };
 // Where the two devices meet (κ-sessions): a relay topic only holders of the link's secret can derive. Both messages
-// are safe on an untrusted relay. firstOf gives the first message of a kind, or null when the link expires; the live
+// are safe on an untrusted relay. firstOf gives the first message of a kind, and fails as expired at the link's end; the live
 // stream and what the relay holds every ten seconds, so a dropped stream loses nothing.
 async function rendezvous(uri) {
   const { Prism, bus } = await account.network();
-  const offer = Prism.parseLinkUri(uri);
+  // A trusted device's link (prism-link:) or a new device's code (prism-join:, its payload is base64url JSON).
+  const at = uri.indexOf("prism-join:");
+  const offer = at < 0 ? Prism.parseLinkUri(uri) : readJson(Prism.fromBase64Url(uri.slice(at + 11)));
   const topic = await Prism.rendezvousTopic(offer.secret);
-  const send = (value) => bus.publish(topic, new TextEncoder().encode(json(value)));
-  const firstOf = (kind) => new Promise((done) => {
-    const heard = (bytes) => { const m = readJson(bytes); if (m?.kind === Prism.KIND[kind]) finish(m); };
+  // Nothing to bring is nothing sent.
+  const send = (value) => value && bus.publish(topic, new TextEncoder().encode(json(value)));
+  const firstOf = (kind) => new Promise((done, failed) => {
+    const heard = (bytes) => { const m = readJson(bytes); if (m?.kind === Prism.KIND[kind]) finish(done, m); };
     const live = bus.subscribe(topic, heard);
     const poll = setInterval(() => bus.retained(topic).then((list) => list.forEach(heard), () => {}), 10_000);
-    const late = setTimeout(() => finish(null), Math.max(0, offer.expires - Date.now()));
-    const finish = (m) => { live(); clearInterval(poll); clearTimeout(late); done(m); };
+    const late = setTimeout(() => finish(failed, refusal(null)), Math.max(0, offer.expires - Date.now()));
+    const finish = (end, value) => { live(); clearInterval(poll); clearTimeout(late); end(value); };
   });
   return { send, firstOf };
 }
 const readJson = (bytes) => { try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return null; } };
+// A frame answer that lacks what the next step needs ends the step, worded by the model like any device answer.
+const refusal = (said) => Object.assign(new Error(`device:${json(said)}`), { code: "account.device" });
+const must = (said, key) => { if (said?.[key]) return said; throw refusal(said); };
+// The QR for a link or a code: this page's address with it in the fragment, which a browser never sends; and its end.
+const qrCodeOf = (key, made) => [...qrParts(`${location.origin}${location.pathname}#${key}=${encodeURIComponent(made.uri)}`), String(seconds(made.expires))];
+// One meeting of two devices: publish what this one brings, show the step, wait for the other's message, let the
+// frame answer it (its sheet compares the digits), send back the response it gives, and word the outcome.
+async function meetOver(uri, { send, shown, wait, answer }) {
+  const meet = await rendezvous(uri);
+  await meet.send(send);
+  setFlow(...shown);
+  const said = await answer(await meet.firstOf(wait));
+  await meet.send(said?.response);
+  notice = `device:${json(said)}`;
+  setFlow("");
+}
 let lastWallet = "";
 let frameOpen = null;   // the frame's state once it has unlocked here
 let idState = null;
@@ -415,15 +441,8 @@ async function act(form, submitter) {
   // the request and the answer over the relay.
   else if (kind === "join") {
     const uri = account.linkOf(field("link"));
-    const asked = await idFrame.linkJoin(uri);
-    if (!asked?.request) { notice = `device:${json(asked)}`; return; }
-    const meet = await rendezvous(uri);
-    await meet.send(asked.request);
-    setFlow("code", asked.code);
-    const answer = await meet.firstOf("response");
-    const completed = answer && (await idFrame.linkComplete(answer));
-    notice = `device:${json(completed)}`;
-    flow = "";
+    const asked = must(await idFrame.linkJoin(uri), "request");
+    await meetOver(uri, { send: asked.request, shown: ["code", asked.code], wait: "response", answer: idFrame.linkComplete });
   }
   else if (kind === "restore") {
     const file = form.querySelector("input[type=file]")?.files?.[0];
@@ -435,18 +454,18 @@ async function act(form, submitter) {
   // The existing device: the accounts frame makes the link, the QR shows it, and when the new device's request
   // arrives the frame's own sheet asks the person to compare the code before it answers.
   else if (kind === "pair") {
-    const made = await idFrame.linkStart();
-    if (!made?.uri) { notice = `device:${json(made)}`; return; }
-    const link = `${location.origin}${location.pathname}#join=${encodeURIComponent(made.uri)}`;
-    flow = ["pair", ...qrParts(link), String(seconds(made.expires))].join(US);
-    rendezvous(made.uri).then(async (meet) => {
-      const request = await meet.firstOf("request");
-      setFlow("pair-confirm");
-      const answer = request && (await idFrame.linkConfirm(request));
-      if (answer?.response) await meet.send(answer.response);
-      notice = `device:${json(answer)}`;
-      setFlow("");
-    });
+    const made = must(await idFrame.linkStart(), "uri");
+    meetOver(made.uri, { shown: ["pair", ...qrCodeOf("join", made)], wait: "request", answer: idFrame.linkConfirm }).catch((error) => { notice = reasonOf(error); draw(); });
+  }
+  // The new device shows a code: its record goes to the relay, and the frame's sheet compares the digits before joining.
+  else if (kind === "join-show") {
+    const made = must(await idFrame.joinStart(), "uri");
+    await meetOver(made.uri, { send: made.record, shown: ["show", ...qrCodeOf("add", made)], wait: "response", answer: idFrame.joinComplete });
+  }
+  // The trusted device takes the new device's record from the relay; its sheet shows the digits and asks to allow.
+  else if (kind === "accept") {
+    const uri = decodeURIComponent(rest[0]);
+    await meetOver(uri, { shown: ["pair-confirm"], wait: "device", answer: (record) => idFrame.joinAccept(uri, record) });
   }
   else if (kind === "pair-stop") { stopWaiting(); flow = ""; }
   else if (kind === "details") {
