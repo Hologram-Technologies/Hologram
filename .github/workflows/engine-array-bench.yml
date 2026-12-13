@@ -94,6 +94,24 @@ jobs:
             f=$(grep -l -E "$pat" "$c"/src/*.rs | head -1); n=$(grep -n -E "$pat" "$f" | head -1 | cut -d: -f1)
             [ -n "$n" ] && { echo "=== $pat in $f:$n"; sed -n "$n,$((n+30))p" "$f"; }
           done
+          # The index loops by their signatures: rowLoop and blockLoop (Bytes, u64, List<i64>, u64, u64, i64) -> R<i64>,
+          # dotLoop (List<i64>, List<i64>, u64, u64, i64) -> R<i64>, mixAt (List<i64>, List<List<i64>>, u64, i64) -> R<i64>,
+          # and valueAt (List<i64>, u64) -> i64, each printed whole.
+          python3 - "$c/src/lib.rs" <<'PY'
+          import re, sys
+          t = open(sys.argv[1]).read()
+          sigs = [r"v0: Bytes, v1: u64, v2: List<i64>, v3: u64, v4: u64, v5: i64\) -> R<i64>",
+                  r"v0: List<i64>, v1: List<i64>, v2: u64, v3: u64, v4: i64\) -> R<i64>",
+                  r"v0: List<i64>, v1: List<List<i64>>, v2: u64, v3: i64\) -> R<i64>",
+                  r"v0: List<i64>, v1: u64\) -> (R<)?i64>?"]
+          for sig in sigs:
+              for m in re.finditer(r"pub fn (f\d+)\(" + sig + r" \{", t):
+                  start = m.start(); depth = 0; i = t.index("{", start)
+                  for j in range(i, len(t)):
+                      depth += t[j] == "{"; depth -= t[j] == "}"
+                      if depth == 0: break
+                  print("=====", m.group(1)); print(t[start:j + 1])
+          PY
           # The generated rowLoop: the function whose body multiplies at + 34 steps.
           f="$c/src/lib.rs"; n=$(grep -n "34u64" "$f" | head -1 | cut -d: -f1)
           [ -n "$n" ] && { echo "=== near the first 34u64 in lib.rs:$n"; sed -n "$((n-15)),$((n+10))p" "$f"; }
@@ -141,10 +159,12 @@ jobs:
             QWEN_COUNT=$n timeout 3000 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed "s/^forward/${{ inputs.kernels || 'index' }} kernels, no bridge, $n tokens/" | cut -c1-600 | head -6
           done
           echo "--- 2. where the time goes, index loops, no bridge, 2 tokens"
-          sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1
-          test_bin=$(ls -t target/release/deps/uor_generate_q8-* | grep -v '\.d$' | head -1)
-          QWEN_COUNT=2 sudo -E perf record -q -F 199 -o "$RUNNER_TEMP/perf.data" -- "$test_bin" forward --nocapture > /dev/null 2>&1
-          sudo perf report -i "$RUNNER_TEMP/perf.data" --stdio --no-children --sort symbol 2>/dev/null | grep -E "^ +[0-9]" | head -15 | cut -c1-160
+          sudo apt-get install -y -qq linux-tools-common linux-tools-generic "linux-tools-$(uname -r)" 2>&1 | tail -2
+          perf=$(command -v perf || ls /usr/lib/linux-tools/*/perf 2>/dev/null | head -1); echo "perf: $perf"
+          test_bin=$(ls -t target/release/deps/uor_generate_q8-* | grep -v '\.d$' | head -1); echo "test binary: $test_bin"
+          sudo sysctl -q kernel.perf_event_paranoid=-1
+          QWEN_COUNT=1 timeout 2400 sudo -E "$perf" record -q -F 99 -g -o "$RUNNER_TEMP/perf.data" -- "$test_bin" forward --nocapture 2>&1 | tail -2
+          sudo "$perf" report -i "$RUNNER_TEMP/perf.data" --stdio --no-children --sort symbol 2>&1 | grep -E "^ +[0-9]" | head -15 | cut -c1-200
           echo "--- 3. the same generated code with the bridge"
           python3 "$b/patch_q8.py" "$RUNNER_TEMP/forward/uor_generate_q8_fast" 2>&1 | tail -3
           cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
