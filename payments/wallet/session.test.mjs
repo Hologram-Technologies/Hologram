@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { blake3 } from '../../shell/hash.mjs';
-import { inputQuestion, stepQuestion, placeQuestion, itemQuestion, recoveryCreateQuestion, recoveryUseQuestion, shareQuestion, createSession, LEVEL, SETTING } from './session.mjs';
+import { runtimeLabel, inputQuestion, stepQuestion, placeQuestion, itemQuestion, recoveryCreateQuestion, recoveryUseQuestion, shareQuestion, createSession, LEVEL, SETTING } from './session.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
 const holo = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
@@ -51,10 +51,12 @@ test('a settings step moves the head only when the model accepts it and two prov
   const vault = { put: async bytes => (placed.push(bytes), placement) };
   let signed = { envelope: { sig: 'stand-in' } };
   const sign = async () => signed;
-  const s = createSession({ dispatch: b => holo.dispatch(b), blake3, sign, vault, store, runtime: k(1), key: k(3) });
+  const s = createSession({ dispatch: b => holo.dispatch(b), blake3, sign, vault, store, runtime: blake3(runtimeLabel('holohub-settings')), key: k(3), judgedBy: 'blake3:stand-in' });
 
   const first = await s.step({ item: SETTING.theme, value: 3 });
   assert.equal(first.seq, 1);
+  const entry = new TextDecoder().decode(placed[0]);
+  assert.equal(JSON.parse(entry.slice(entry.indexOf('{"envelope"'))).judgedBy, 'blake3:stand-in', 'the vault entry names the rules that judged it');
   assert.deepEqual(first.items, { 1: 3 });
   assert.equal(first.head.length, 64);
   assert.deepEqual(await s.read(), first);

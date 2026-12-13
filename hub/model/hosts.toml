@@ -543,7 +543,7 @@ removed_by = "The gate's rules (what counts as a branch, the totals, the κ chec
 [[host]]
 file = "payments/wallet/session.mjs"
 branches = 4
-lines = 63
+lines = 67
 class = "accounts frame"
 needs = ["js-projection", "crypto-hash", "io-storage"]
 removed_by = "A LexLean projection of Kappa.Session's step requests, with BLAKE3 as a model primitive."
@@ -551,7 +551,7 @@ removed_by = "A LexLean projection of Kappa.Session's step requests, with BLAKE3
 [[host]]
 file = "payments/wallet/session.test.mjs"
 branches = 0
-lines = 73
+lines = 75
 class = "test"
 why = "Checks the session requests against the model."
 removed_by = "Stays: tests check, they do not implement."

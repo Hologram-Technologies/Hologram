@@ -25,15 +25,19 @@ export const placeQuestion = p => q('a', u64(p.holders), bit(p.onDevice), u64(p.
 export const recoveryCreateQuestion = ({ allowed, onSheet }) => q('c', bit(allowed), bit(onSheet));
 export const recoveryUseQuestion = r => q('y', bit(r.opens), bit(r.used), u64(r.paperEpoch), u64(r.currentEpoch), Uint8Array.of(r.level));
 export const shareQuestion = s => q('z', bit(s.locatorMatches), bit(s.addressIsSealed), bit(s.addressIsPlain), bit(s.placed));
+/** What a session is bound to: a fixed label per kind, never the rules app's κ, so a rebuild breaks no session. A rule change
+ *  that alters what a step means takes a new label (…/2) and an explicit migration step signed at Own. */
+export const runtimeLabel = kind => enc.encode(`hologram.session/1 runtime ${kind}`);
 /** The exact bytes a step's κ is taken over (Kappa.Session.stepBytes). */
 export const stepBytes = (runtime, head, seq, input) => join(enc.encode('hologram.session/1 step'), runtime, head, u64(seq), input);
 
 /**
  * One session over injected powers: `dispatch` (the rules app, bytes in and out), `blake3` (32-byte κ), `sign(head, step)`
  * (the frame's signer under SIG-06, answering {envelope} or {refused}), `vault` ({put(bytes) → placement facts, list() → steps})
- * and `store` ({get, put}). `runtime` names the model the session runs under; `key` is this device's key κ.
+ * and `store` ({get, put}). `runtime` is BLAKE3 of runtimeLabel(kind); `key` is this device's key κ; `judgedBy` is the κ of the
+ * rules app that judged each step, kept beside its envelope so anyone can replay the step against those rules later.
  */
-export function createSession({ dispatch, blake3, sign, vault, store, runtime, key }) {
+export function createSession({ dispatch, blake3, sign, vault, store, runtime, key, judgedBy }) {
   const ask = async bytes => dispatch(bytes);
   const text = async bytes => dec.decode(await ask(bytes));
   const load = async () => ({ head: hex(ZERO), seq: 0, items: {}, base: {}, ...(await store.get('ksession')) });
@@ -49,7 +53,7 @@ export function createSession({ dispatch, blake3, sign, vault, store, runtime, k
     const facts = { runtime, runtimeExpected: runtime, prev: head, head, key, grantKey: key, level: LEVEL.own, need: LEVEL.write, signed: Boolean(signed.envelope), headSeq: s.seq, stepSeq: seq };
     const said = await text(stepQuestion(facts));
     if (said !== 'step: accept') return { refused: signed.refused ?? said };
-    const placed = await vault.put(join(stepBytes(runtime, head, seq, input), enc.encode(JSON.stringify(signed.envelope))));
+    const placed = await vault.put(join(stepBytes(runtime, head, seq, input), enc.encode(JSON.stringify({ envelope: signed.envelope, judgedBy }))));
     const agreed = await text(placeQuestion({ asking: 0, unmet: 0, ...placed }));
     if (agreed !== 'place: agree the head') return { refused: agreed };
     const value = word(input, 1), next = { ...s, head: hex(kappa), seq, items: { ...s.items, [input[0]]: value } };
