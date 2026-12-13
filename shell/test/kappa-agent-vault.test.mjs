@@ -8,7 +8,7 @@ import * as Prism from "../frame/source/identity/prism-id.mjs";
 import { HEAD_ACTION, namespaceOf } from "../kappa-upload.mjs";
 import { openBucket, readObject } from "../kappa-bucket.mjs";
 import { createAgentAccount, ARRIVE_ACTION } from "../agent-account.mjs";
-import { agentVaults, checkVault, headRecord, VAULT_AUDIENCE } from "../kappa-agent-vault.mjs";
+import { agentVaults, checkVault, headRecord, recordVault, VAULT_AUDIENCE } from "../kappa-agent-vault.mjs";
 import { kernels } from "./helpers.mjs";
 await ready;
 
@@ -97,4 +97,17 @@ test("a vault pointer is a signed hint to the newest head record; the reader sti
   assert.equal(p.record, r.record);
   assert.equal((await checkVault(Prism, [p.record], w.s.get)).current.head.version, r.head.version);
   await assert.rejects(checkPointer({ key, seq: 2, value: new TextDecoder().decode(v), sig }), (e) => e.code === "pointer.signature");
+});
+
+test("a private record follows its owner: saved sealed, loaded newest on another reader, unreadable to anyone else", async () => {
+  const w = world(), me = await createAgentAccount(kernels, Prism), other = await createAgentAccount(kernels, Prism);
+  const terms = recordVault({ Prism, session: me, vaults: w.make(me), read: w.s.get, board: w.b, name: "terms" });
+  assert.equal(await terms.load(), null, "nothing saved yet");
+  await terms.save({ terms: { b: 2, a: 1 }, withdrawn: [] });
+  await terms.save({ terms: { a: 1, b: 3 }, withdrawn: ["x"] });
+  assert.equal([...w.s.m.values()].some((b) => new TextDecoder("latin1").decode(b).includes("withdrawn")), false, "sealed on the stores");
+  const again = recordVault({ Prism, session: me, vaults: w.make(me), read: w.s.get, board: w.b, name: "terms" });
+  assert.deepEqual(await again.load(), { terms: { a: 1, b: 3 }, withdrawn: ["x"] }, "the newest, from the board alone");
+  const theirs = recordVault({ Prism, session: other, vaults: w.make(other), read: w.s.get, board: { ...w.b, tips: () => w.b.tips(terms.vault) }, name: "terms" });
+  await assert.rejects(theirs.load(), "another Prism ID cannot open the key");
 });
