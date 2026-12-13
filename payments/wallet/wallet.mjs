@@ -452,9 +452,10 @@ async function signFor(origin, action, payload) {
 // Q asks for a wallet skill. Q names only the skill, amount, seller and whether untrusted words asked; the level is the grant this
 // key signed, the yes is the person's on this frame's sheet, and every limit and spend figure is this frame's own (QAG-01..07).
 async function qSkill(origin, m) {
-  const skill = SKILL[String(m.skill ?? '')] ?? 0, amount = Math.max(0, Math.round(Number(m.amount) || 0)), seller = String(m.seller ?? '');
+  // An unknown name is skill 0 and a missing grant is level 0 once written as a byte; the model refuses both.
+  const skill = SKILL[String(m.skill)], amount = Math.max(0, Math.round(Number(m.amount) || 0)), seller = String(m.seller);
   const spent = spentToday(), unit = x => Math.round(x * 1e6);
-  const q = consent => ask(app, skillQuestion({ skill, level: PARENTS.includes(origin) ? Math.min(Number(qGrant?.level) || 0, 255) : 0, signed: Boolean(session.prism), consent, tainted: m.tainted !== false,
+  const q = consent => ask(app, skillQuestion({ skill, level: Number(PARENTS.includes(origin)) * Number(qGrant?.level), signed: Boolean(session.prism), consent, tainted: m.tainted !== false,
     active: true, sellerAllowed: true, amount, perPayment: unit(limits.perPayment), spentToday: spent.total + heldInSessions(), perDay: unit(limits.perDay),
     spentSeller: spent.bySeller[seller] ?? 0, perSeller: unit(limits.perDay), askAbove: unit(limits.askAbove) }));
   let answer = await q(false);
@@ -462,34 +463,36 @@ async function qSkill(origin, m) {
   return answer;
 }
 
+// One handler per message type, and per hologram.id/1 op; each answers what follows type and id, or null for no reply.
+// The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
+const stateOut = () => ({ prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false });
+const ID = {
+  state: stateOut,
+  // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
+  create: m => { if (typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64)); return stateOut(); },
+  unlock: () => ({ unlocked: false, why: 'no passkey yet' }),
+  sign: (m, origin) => signFor(origin, String(m.action), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) })),
+};
+const ON = {
+  'hologram.payask/1': async m => ({ type: 'hologram.payanswer/1', ...await payask(m).catch(err => ({ ok: false, why: String(err?.message ?? err) })) }),
+  'hologram.wallet/1': async m => { refresh(); return walletAnswer(m.id); },
+  'hologram.receipts/1': async () => ({ receipts: ((await get('receipts')) ?? []).map(receiptOut) }),
+  // Without a body, a read: the terms this key signed, as verifiers take them, or null when none were saved.
+  'hologram.terms/1': async m => (m.terms ? { answer: await takeTerms(m) } : { body: lastTerms && ownBody(lastTerms, lastWithdrawn) }),
+  'hologram.id/1': async (m, origin) => ({ op: m.op, ...await (ID[m.op] ?? (() => ({ refused: 'id: unknown op' })))(m, origin) }),
+  'hologram.qskill/1': async (m, origin) => ({ answer: await qSkill(origin, m) }),
+  'hologram.close/1': async () => ({ closed: await closeSessions() }),
+  'hologram.policy/1': async () => Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])),
+  'hologram.open/1': async m => {
+    $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize();
+    const at = $({ limits: 'perPayment' }[m.sheet] ?? 'sheet'); at.scrollIntoView(); at.focus();
+    return null;
+  },
+};
 addEventListener('message', async e => {
   if (e.origin !== parentOrigin || e.source !== parent) return;
-  const m = e.data ?? {};
-  if (m.type === 'hologram.payask/1') {
-    let answer; try { answer = await payask(m); } catch (err) { answer = { ok: false, why: String(err?.message ?? err) }; }
-    tell({ type: 'hologram.payanswer/1', id: m.id, ...answer });
-  } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
-  else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
-  // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
-  // Without a body, a read: the terms this key signed, as verifiers take them, or null when none were saved.
-  else if (m.type === 'hologram.terms/1' && !m.terms) tell({ type: 'hologram.terms/1', id: m.id, body: lastTerms ? ownBody(lastTerms, lastWithdrawn) : null });
-  else if (m.type === 'hologram.terms/1') tell({ type: 'hologram.terms/1', id: m.id, answer: await takeTerms(m) });
-  else if (m.type === 'hologram.id/1') {
-    // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
-    if (m.op === 'create' && typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64));
-    const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false }
-      : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
-      : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
-      : { refused: 'id: unknown op' };
-    tell({ type: 'hologram.id/1', id: m.id, op: m.op, ...out });
-  }
-  else if (m.type === 'hologram.qskill/1') tell({ type: 'hologram.qskill/1', id: m.id, answer: await qSkill(e.origin, m) });
-  else if (m.type === 'hologram.close/1') tell({ type: 'hologram.close/1', id: m.id, closed: await closeSessions() });
-  else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
-  else if (m.type === 'hologram.open/1') {
-    $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize();
-    if (m.sheet === 'limits') { $('perPayment').scrollIntoView(); $('perPayment').focus(); }
-  }
+  const m = Object(e.data), out = await (ON[m.type] ?? (async () => null))(m, e.origin);
+  if (out) tell({ type: m.type, id: m.id, ...out });
 });
 tell({ type: 'hologram.ready/1', readyMs, firstVisit, address: wallet.address });
 resize();
