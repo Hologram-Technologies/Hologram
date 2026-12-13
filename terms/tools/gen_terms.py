@@ -533,7 +533,166 @@ APP += ("definition{\n  name: application,\n  parameters: [],\n  result: Foundat
         "inputLabel := \"Request\", submitLabel := \"Send\", outputLabel := \"Response\", inputError := \"Invalid request\", responseError := \"Invalid response\"})})\n}\n")
 APP += "\\end{semanticmodule}\n\\end{lexlean}\n"
 
+
+# ------------------------------------------------------------------ the hub: Terms.Rules, Terms.Proofs, Terms.Route
+# The same rules and proofs inside the one hub LexLean project (hub/app), kept by Payments. Route passes every request
+# whose first byte is "t" (116) to Terms.Route::dispatch. Byte 1 is the mode.
+#   mode 1, the check: exactly 42 bytes, big-endian, in FIELDS order; version and agreedVersion are 4 bytes, current
+#     and agreed (the 48-bit terms tags) 6 bytes, every other fact 1 byte. The answer is the code as one byte, then
+#     the sentence and what did or did not happen, as UTF-8.
+#   modes 2 to 5: the text line the standalone app reads, without its leading mode number: "t", the mode byte, then
+#     numbers separated by spaces and, for an agreement, a new line with its words. The answer is the record as UTF-8;
+#     mode 5 (just "t" and 5) answers every sentence of the screen.
+#   Anything else is refused as HUB_MALFORMED.
+HUB_MALFORMED = "terms: malformed"
+WIDTH = {"version": 4, "current": 6, "agreedVersion": 4, "agreed": 6}
+HUB_SIZE = 2 + sum(WIDTH.get(n, 1) for n in FIELDS)
+assert HUB_SIZE == 42, HUB_SIZE
+ID_OF = {}  # theorem -> hub ID, from the TERMS-0n rows in terms/model/ids.toml
+for i, names in enumerate([
+        ["nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms", "nothing_acts_on_an_agreement_that_does_not_check",
+         "a_party_with_no_stated_terms_is_never_shown_as_agreed"],
+        ["an_agreement_covers_only_the_terms_it_names", "an_agreement_to_an_older_version_never_covers_a_newer_one"],
+        ["withdrawn_terms_stop_every_action", "nothing_acts_on_terms_the_person_did_not_sign", "under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked"],
+        ["a_party_never_does_what_the_terms_forbid", "a_published_policy_counts_only_if_the_person_accepts_it"],
+        ["a_party_that_agreed_to_exactly_these_terms_is_never_refused"],
+        ["a_check_that_cannot_be_read_never_goes"]], 1):
+    for n in names:
+        ID_OF[n] = f"TRM_0{i}_{n}"
+
+HUB_RULES = TERMS.replace("\\begin{lexlean}{Terms}", "\\begin{lexlean}{Terms.Rules}")
+HUB_PROOFS = proofs.replace("\\begin{lexlean}{TermsProofs}", "\\begin{lexlean}{Terms.Proofs}").replace("\\importmodule{Terms}", "\\importmodule{Terms.Rules}").replace("Terms::", "Terms.Rules::")
+for n, hub_n in sorted(ID_OF.items(), key=lambda kv: -len(kv[0])):
+    HUB_PROOFS = HUB_PROOFS.replace(f"name: {n},", f"name: {hub_n},").replace(f"breaks_{n}", f"breaks_{hub_n}")
+assert all(f"name: {v}," in HUB_PROOFS for v in ID_OF.values())
+
+# Route: the standalone App's readers and words, then the byte check and the dispatch.
+core = APP[APP.index("\\begin{semanticmodule}\n") + len("\\begin{semanticmodule}\n"):APP.index("definition{name: refusal,")]
+core = core.replace("Terms::", "Terms.Rules::")
+ROUTE = ("\\begin{lexlean}{Terms.Route}\n" + HEAD + "\\importmodule{Foundation.View.Text.V1.Model}\n\\importmodule{Foundation.Bytes}\n\\importmodule{Terms.Rules}\n"
+         "\\title{Text application model}\n\\begin{semanticmodule}\n" + core)
+ROUTE += """definition{
+  name: byteN,
+  parameters: [s : Bytes, i : Nat],
+  result: Nat,
+  body: (match (byteAt s i) | Option.none => 0 | Option.some b => b),
+  axioms: [Quot.sound, propext]
+}
+
+"""
+def be(at, width):
+    out = f"(byteN s {at})"
+    for k in range(1, width):
+        out = f"((prim multiply {out} 256 : Nat) + (byteN s {at + k}))"
+    return out
+at, items = 2, []
+for n in FIELDS:
+    items.append(be(at, WIDTH.get(n, 1)))
+    at += WIDTH.get(n, 1)
+BIN = "(nil Nat)"
+for x in reversed(["1"] + items):
+    BIN = f"(cons {x} {BIN})"
+ROUTE += f"definition{{\n  name: tBin,\n  parameters: [s : Bytes],\n  result: (List Nat),\n  body: {BIN},\n  axioms: [Quot.sound, propext]\n}}\n\n"
+CODE_BYTE = chain([(f"(n =? {a})", hx(bytes([a]))) for a in range(len(ANSWERS) - 1)], hx(bytes([len(ANSWERS) - 1])))
+ROUTE += f"definition{{\n  name: codeByte,\n  parameters: [n : Nat],\n  result: Bytes,\n  body: {CODE_BYTE}\n}}\n\n"
+ROUTE += ("definition{\n  name: tBinAnswer,\n  parameters: [ns : (List Nat)],\n  result: Bytes,\n  body: "
+          + cat("(codeByte (Terms.Rules::tJudge (tCheckOf ns)))", "(tSay (Terms.Rules::tJudge (tCheckOf ns)))", "0x20",
+                "(tNext (Terms.Rules::tJudge (tCheckOf ns)) (nthN ns 1))") + "\n}\n\n")
+ROUTE += f"definition{{name: malformed, parameters: [], result: Bytes, body: {hx(HUB_MALFORMED)}, executable: true}}\n\n"
+ROUTE += ("definition{\n  name: tText,\n  parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],\n  result: Bytes,\n  body: "
+          + chain([
+              (f"((((nthN ns 0) =? 2) && ((countN ns) =? 11)) && {ALL_FLAGS(2, 9)})", "(tTermsRecord ns)"),
+              ("(((nthN ns 0) =? 3) && ((countN ns) =? 3))", "(tWithdrawRecord ns)"),
+              ("(((nthN ns 0) =? 5) && ((countN ns) =? 1))", "(tView)"),
+              (f"(((((nthN ns 0) =? 4) && ((countN ns) =? 10)) && (((nthN ns 1) =? 1) || ((nthN ns 1) =? 2))) && ({ALL_FLAGS(3, 8)} && ((start <? len) && (((prim subtract len start : Nat) <=? 160) && (wordOk s start len)))))",
+               "(tAgreementRecord ns (copyRun s start len))"),
+          ], "(malformed)")
+          + ",\n  axioms: [Quot.sound, propext]\n}\n\n")
+LEN = "(Foundation.Bytes::byteLength request)"
+END = f"(lineEnd request 2 {LEN})"
+FUEL = f"(prim subtract {END} 2 : Nat)"  # the numbers run from byte 2 up to the line's end
+ROUTE += ("definition{\n  name: dispatch,\n  parameters: [request : Bytes],\n  result: Bytes,\n  body: "
+          + "(if ((byteN request 0) =? 116) then " + chain([
+              ("((byteN request 1) =? 1)", f"(if (({LEN} =? {HUB_SIZE}) && ((byteN request {HUB_SIZE - 1}) <? 3)) then (tBinAnswer (tBin request)) else (malformed))"),
+              (f"((((2 <=? (byteN request 1)) && ((byteN request 1) <=? 5)) && ({LEN} <=? (requestMost))) && (numbersText request 2 0 {FUEL}))",
+               f"(tText request (cons (byteN request 1) (parseNums request 2 0 false {FUEL})) ({END} + 1) {LEN})"),
+          ], "(malformed)") + " else (malformed))"
+          + ",\n  axioms: [Quot.sound, propext]\n}\n\n")
+
+def hub_check(v):
+    out = bytes([116, 1])
+    for n, x in zip(FIELDS, v):
+        out += x.to_bytes(WIDTH.get(n, 1), "big")
+    return out
+def hub_answer(v):
+    a = predict(v)
+    nxt = (DONE if a in (0, 15) else NOT_DONE)[min(v[0], 4)]
+    return bytes([a]) + f"{SAY[a]} {nxt}".encode()
+HUB_CUR = 0x0a0b0c0d0e0f  # a 48-bit terms tag
+def hub_fit(v):
+    return [HUB_CUR if x == CUR else HUB_CUR - 1 if x == CUR - 1 else x for x in v]
+hub_vectors = [(hub_check(hub_fit(v)), hub_answer(hub_fit(v)) if v[FIELDS.index("saved")] < 3 else HUB_MALFORMED.encode()) for v in CHECKS]
+def text_req(line):
+    mode, _, rest = line.partition(" ")
+    return bytes([116, int(mode)]) + rest.encode()
+for req, resp in vectors[len(CHECKS):]:
+    if req.split(" ")[0].split("\n")[0] in ("2", "3", "4", "5"):
+        hub_vectors.append((text_req(req), (HUB_MALFORMED if resp == REFUSAL else resp).encode()))
+hub_vectors += [(hub_check(hub_fit(GOOD))[:-1], HUB_MALFORMED.encode()), (hub_check(hub_fit(GOOD)) + b"\x00", HUB_MALFORMED.encode()),
+                (b"t", HUB_MALFORMED.encode()), (b"t\x06", HUB_MALFORMED.encode()), (b"t\x00" + hub_check(hub_fit(GOOD))[2:], HUB_MALFORMED.encode()),
+                (b"t\x02x", HUB_MALFORMED.encode()), (b"u\x05", HUB_MALFORMED.encode())]
+hv = "(nil Foundation.View.Text.V1.Model::AcceptanceVector)"
+for req, resp in reversed(hub_vectors):
+    hv = f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := {hx(req)}, response := {hx(resp)}}}) {hv})"
+ROUTE += f"definition{{\n  name: vectors,\n  parameters: [],\n  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),\n  body: {hv}\n}}\n"
+ROUTE += "\\end{semanticmodule}\n\\end{lexlean}\n"
+
+# The hub's ID rows and scenarios: the standalone TERMS-0n rows, as TRM-0n, proved by Terms.Proofs.
+HUB_ROWS = [
+    ("TRM-01", "Nothing acts for a person without an agreement to their terms that checks, and a provider with no stated terms is never shown as agreed", 1),
+    ("TRM-02", "An agreement covers only the terms and the version it names; a changed term needs a new agreement", 2),
+    ("TRM-03", "Withdrawn or unconfirmed terms stop every action, and the default terms forbid training, keeping, logging, sharing and tracking", 3),
+    ("TRM-04", "An app or provider never does what the person's terms forbid, and a published policy counts only if the person accepts it", 4),
+    ("TRM-05", "A party that agreed to exactly the person's current terms is never refused", 5),
+    ("TRM-06", "A request that is not a well-formed check or record is refused, and a check that cannot be read never lets anything act", 6),
+]
+def hub_ids():
+    out = ""
+    for rid, statement, k in HUB_ROWS:
+        thms = [f"Terms.Proofs.{v}" for v in ID_OF.values() if v.startswith(f"TRM_0{k}_")]
+        out += f'\n[[id]]\nid = "{rid}"\nlevel = "build"\nsuite = "terms"\nstatement = "{statement}"\ntheorems = [' + ", ".join(f'"{t}"' for t in thms) + "]\n"
+        if rid == "TRM-06":
+            out += f'failure = "{HUB_MALFORMED}"\nnegative = "TRM-06"\n'
+    return out
+def hub_feature():
+    out = ("Feature: terms\n\n  Your terms (written by MyTerms, kept by Payments): the terms each person sets, the agreements apps and providers make to them,"
+           " and the check before anything acts for the person.\n")
+    for rid, statement, k in HUB_ROWS:
+        thm = next(v for v in ID_OF.values() if v.startswith(f"TRM_0{k}_"))
+        tags = f"@{rid} @build" + (" @rejects" if rid == "TRM-06" else "")
+        out += (f"\n  {tags}\n  Scenario: {statement}\n    Given the model in app/src/Terms/\n"
+                f"    When prism-code check has Lean's kernel prove Terms.Proofs.{thm}\n    Then prism-code build replays the terms vectors\n")
+    return out
+
+
 if __name__ == "__main__":
-    for name, text in (("Terms", TERMS), ("TermsProofs", proofs), ("App", APP)):
-        (ROOT / f"{name}.lex.tex").write_text(text, encoding="utf-8", newline="\n")
-    print("wrote", len(vectors), "vectors")
+    import sys
+    if "--hub" in sys.argv:
+        hub = pathlib.Path(sys.argv[sys.argv.index("--hub") + 1])
+        (hub / "app" / "src" / "Terms").mkdir(parents=True, exist_ok=True)
+        for name, text in (("Rules", HUB_RULES), ("Proofs", HUB_PROOFS), ("Route", ROUTE)):
+            (hub / "app" / "src" / "Terms" / f"{name}.lex.tex").write_text(text, encoding="utf-8", newline="\n")
+        (hub / "features" / "suites").mkdir(parents=True, exist_ok=True)
+        (hub / "features" / "suites" / "terms.feature").write_text(hub_feature(), encoding="utf-8", newline="\n")
+        ids = hub / "model" / "ids.toml"
+        if ids.exists():
+            t = ids.read_text(encoding="utf-8")
+            if 'id = "TRM-01"' in t:
+                t = t[:t.index('\n[[id]]\nid = "TRM-01"')]
+                t = t.rstrip("\n") + "\n"
+            ids.write_text(t + hub_ids(), encoding="utf-8", newline="\n")
+        print("wrote the hub's Terms modules,", len(hub_vectors), "vectors")
+    else:
+        for name, text in (("Terms", TERMS), ("TermsProofs", proofs), ("App", APP)):
+            (ROOT / f"{name}.lex.tex").write_text(text, encoding="utf-8", newline="\n")
+        print("wrote", len(vectors), "vectors")
