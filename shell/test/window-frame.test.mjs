@@ -67,11 +67,11 @@ test("Home shows the desktop with no tab or chat before it, and a new chat leave
 
 test("the column's rows and the desktop's icons are the model's, each asking for something the frame carries out", () => {
   const rows = SURFACES.FrameColumnSurface.filter((e) => e.action);
-  assert.deepEqual(rows.map((e) => e.text), ["New chat", "Home", "Projects", "Models", "Storage", "Compute", "Network", "Apps"]);
+  assert.deepEqual(rows.map((e) => e.text), ["New chat", "New agent", "Home", "Projects", "Models", "Storage", "Compute", "Network", "Apps"]);
   const icons = SURFACES.HomeDeskSurface.filter((e) => e.action);
   assert.ok(icons.length >= 5);
   // The lines the frame answers (window-frame.mjs ASKED and VERB); a line of any other shape would do nothing.
-  const carried = /^(new-chat|home|soon|list (Projects|Apps)|open https:\/\/holohub\.io\/[a-z]+\/|kind (\w+))$/;
+  const carried = /^(new-chat|new-agent|home|soon|list (Projects|Apps)|open https:\/\/holohub\.io\/[a-z]+\/|kind (\w+))$/;
   for (const e of [...rows, ...icons]) { const m = carried.exec(e.action); assert.ok(m, `${e.id}: ${e.action}`); if (m[3]) assert.ok(KIND[m[3]], `${e.id} names a kind the model has`); }
 });
 

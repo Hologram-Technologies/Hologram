@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:7e65a61d8f80f697805dd250f167eb39961353964f66a8bf93e2ba6287811b6f",
+   "blake3": "blake3:9cfd682047d0696146302221fd5c101fcf75cd50cff4eb40333fbaaebc56a931",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1354,8 +1354,8 @@
     },
     {
      "name": "FrameColumnSurface",
-     "kappa": "blake3:d4280240fb635964bf76842689fe46c6c21cfd6dac89aeb9ce270523ceb29311",
-     "linked": "blake3:e28093cfa7ce69a5c644e3839449dcf8574e8594cdf0d2fb0d8afbade95fefa4"
+     "kappa": "blake3:fbc4818ee74bc79b0331322fd15fb2a4abd76fd188072a7a46f0b4decc62f232",
+     "linked": "blake3:86eee70dac864c20a39d3df5be14527eafac78d781543f85849f94a4ec61f2e8"
     },
     {
      "name": "FrameLinuxSurface",

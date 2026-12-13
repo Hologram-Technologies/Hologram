@@ -2,7 +2,7 @@
    (FrameBarSurface) above the desktop's card, a quiet column, the card enclosed with an even margin. */
 #bar { display: none !important; }
 #orbbox { display: none !important; }
-#home [role="tablist"], #home .keys, #keys, #home .keyshint, .keyshint { display: none !important; }
+#home [role="tablist"], #home .keys { display: none !important; }
 #home .greet { font-weight: 400; letter-spacing: -0.02em; text-shadow: 0 2px 24px #0008; }
 
 /* One background for everything outside the card: column, strip, margins. */

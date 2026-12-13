@@ -259,6 +259,7 @@ export const SURFACES = Object.freeze({
   FrameColumnSurface: Object.freeze([
     Object.freeze({"id":"col-rows","parent":"","slot":"group","text":"","variant":"","action":""}),
     Object.freeze({"id":"col-new","parent":"col-rows","slot":"button","text":"New chat","variant":"ghost","action":"new-chat"}),
+    Object.freeze({"id":"col-agent","parent":"col-rows","slot":"button","text":"New agent","variant":"ghost","action":"new-agent"}),
     Object.freeze({"id":"col-home","parent":"col-rows","slot":"button","text":"Home","variant":"ghost","action":"home"}),
     Object.freeze({"id":"col-projects","parent":"col-rows","slot":"button","text":"Projects","variant":"ghost","action":"list Projects"}),
     Object.freeze({"id":"col-models","parent":"col-rows","slot":"button","text":"Models","variant":"ghost","action":"open https://holohub.io/models/"}),
