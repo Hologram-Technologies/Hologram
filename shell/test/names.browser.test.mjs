@@ -104,6 +104,9 @@ const feed = enc.encode(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/200
 <entry><title>Second post</title><summary>Short.</summary></entry></feed>`);
 const IMAGE = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/dot.png";
 const image = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+// The picture the encyclopedia's answer names, served as a picture: the media wall keeps a brick only while its picture
+// loads (views-dom.mjs brick drops one whose picture fails), so a 404 here left the wall empty whenever it came first.
+const TIDE = "https://upload.wikimedia.org/tide.jpg";
 // A word is asked of the open sources: two answer here, the others are not found and are left out.
 const WORD = "tide pools";
 const asks = Object.fromEntries(searchNames(WORD).map((entry) => [entry.source, entry.name]));
@@ -114,7 +117,7 @@ const SOUND = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/tone.wav";
 const sound = Uint8Array.from(Buffer.concat([Buffer.from("RIFF"), Buffer.from([44, 0, 0, 0]), Buffer.from("WAVEfmt "), Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]), Buffer.from("data"), Buffer.from([8, 0, 0, 0, 128, 128, 128, 128, 128, 128, 128, 128])]));
 const NOTES = "https://cdn.jsdelivr.net/gh/acme/site@1.0.0/notes.txt";
 const notes = enc.encode("Notes on tides.\nSecond line, with <b>no markup read</b>.");
-const answers = new Map([[SOUND, sound], [NOTES, notes], [asks.wikipedia, wikiAnswer], [asks.hackernews, newsAnswer], [CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image]]);
+const answers = new Map([[SOUND, sound], [NOTES, notes], [asks.wikipedia, wikiAnswer], [asks.hackernews, newsAnswer], [CDN, file], [HF, file], [DATA_HF, dataHf], [DATA_CDN, dataCdn], [ARTICLE, article], [RECORDS, rows], [FEED, feed], [IMAGE, image], [TIDE, image]]);
 for (const p of [leftPad, isOdd]) {
   answers.set(`https://registry.npmjs.org/${p.name}`, enc.encode(JSON.stringify(p.packument)));
   answers.set(`https://registry.npmjs.org/${p.name}/${p.version}`, enc.encode(JSON.stringify(p.record)));
@@ -134,7 +137,7 @@ async function browse(name, { atFetch = name === "webkit" } = {}) {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const body = answers.get(address);
     if (!body) return route.fulfill({ status: 404, headers: cors, body: "not found" });
-    return route.fulfill({ status: 200, headers: { ...cors, "content-type": address.endsWith(".tgz") ? "application/octet-stream" : "application/json" }, body: Buffer.from(body) });
+    return route.fulfill({ status: 200, headers: { ...cors, "content-type": address === TIDE ? "image/png" : address.endsWith(".tgz") ? "application/octet-stream" : "application/json" }, body: Buffer.from(body) });
   });
   // Playwright's WebKit does not show a route the requests of a page its service worker controls (seen here: the
   // real cdn.jsdelivr.net answered step 5). There the page's fetch is given the same answers before the network is
@@ -483,7 +486,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(worded.record.parts.map((part) => [part.name, part.kappa, part.view, part.place]), [[asks.wikipedia, labelOf(wikiAnswer), "feed", "lead"], [asks.hackernews, labelOf(newsAnswer), "feed", "side"]]);
       for (const part of ["Tide pool", "A pool left by the tide.", "The rise and fall of the sea.", "Tide pools at night", "Second story", "2 of 21 sources answered", "images-api.nasa.gov"]) assert.ok(mineFront.text.includes(part), part);
       // Besides the sources, only the picture an answer names, from an admitted image host, when the browser loads it.
-      assert.deepEqual(web.asked.slice(askedAt).filter((address) => address !== "https://upload.wikimedia.org/tide.jpg").sort(), [...Object.values(asks), editsName("https://en.wikipedia.org/wiki/Tide_pool")].sort(), "each source asked once, the first article's edits once, and nothing else");
+      assert.deepEqual(web.asked.slice(askedAt).filter((address) => address !== TIDE).sort(), [...Object.values(asks), editsName("https://en.wikipedia.org/wiki/Tide_pool")].sort(), "each source asked once, the first article's edits once, and nothing else");
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#front .p-block a")].map((a) => a.href)), ["https://en.wikipedia.org/wiki/Tide_pool", "https://en.wikipedia.org/wiki/Tide", "https://example.org/night", "https://news.ycombinator.com/item?id=42"]);
       assert.equal(await page.evaluate(() => document.querySelectorAll("#front b, #front script").length), 0);
       // The same page as one stream: every thing from every source, the newest first, then those that state no time.
@@ -491,6 +494,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(await page.evaluate(() => [window.names.front.format, ...[...document.querySelectorAll("#front .p-drop .p-head")].map((head) => head.textContent)]), ["stream", "Tide pools at night", "Tide pool", "Tide", "Second story"]);
       // And as a wall of its media: here the one picture the answers name.
       await page.click(".p-formats button:nth-child(3)");
+      // Counted once its picture has loaded or failed, when a failed one has already taken its brick away.
+      await page.waitForFunction(() => [...document.querySelectorAll("#front .p-brick img")].every((img) => img.complete), null, { timeout: 10_000 });
       assert.deepEqual(await page.evaluate(() => [window.names.front.format, document.querySelectorAll("#front .p-brick").length, document.querySelectorAll("#front .p-drop").length]), ["media", 1, 0]);
       await page.click(".p-formats button:nth-child(1)");
       assert.equal(await page.evaluate(() => window.names.front.format), "front");
