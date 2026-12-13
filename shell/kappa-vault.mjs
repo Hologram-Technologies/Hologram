@@ -18,7 +18,7 @@ export const nameFrom = (label) => String(label ?? "").toLowerCase().replace(/\.
  * sources with put; `submit` is the host's admission. `after` is the vault's current head for an update.
  * Gives { vault, head, envelope, holders, blocks, sealed }.
  */
-export async function publishVault({ name, files, prism, sign, targets, submit, isPrivate = false, seal = null, after = null, need = 1, key = null, log = null }) {
+export async function publishVault({ name, files, prism, sign, targets, submit, isPrivate = false, seal = null, after = null, need = 1, key = null, log = null, terms = null, receipts = null }) {
   if (!NAME.test(name ?? "")) refuse("vault.name", "a vault name is lower-case letters, digits, '.', '_' and '-'");
   if (!(files instanceof Map) || files.size === 0) refuse("vault.files", "a vault needs at least one file");
   let out = files, sealed = false;
@@ -30,6 +30,6 @@ export async function publishVault({ name, files, prism, sign, targets, submit, 
     sealed = true;
   }
   const vault = bucketOf(prism, name);
-  const r = await upload({ bucket: vault, prism, files: out, after, targets, need, sign, submit, log });
+  const r = await upload({ bucket: vault, prism, files: out, after, targets, need, sign, submit, log, terms, receipts });
   return { vault, head: r.head, envelope: r.envelope, holders: r.holders, blocks: r.blocks, sealed };
 }

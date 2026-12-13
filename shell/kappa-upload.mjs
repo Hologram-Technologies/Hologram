@@ -84,7 +84,7 @@ export const holders = (rows) => rows.filter((r) => r.failed.length === 0 && r.p
  * files: Map of key -> Uint8Array | { bytes, type }. targets: sources with put. after: { version, seq } of the head
  * this one follows, or null for a bucket's first. Gives { head, envelope, admitted, rows, holders, blocks }.
  */
-export async function upload({ bucket, files, after = null, targets, need = 1, sign, submit, parallel = 8, prism = null, log = null }) {
+export async function upload({ bucket, files, after = null, targets, need = 1, sign, submit, parallel = 8, prism = null, log = null, terms = null, receipts = null }) {
   if (prism !== null && String(bucket).split("/")[0] !== namespaceOf(prism)) refuse("upload.namespace", "this bucket is not this person's own; nothing was placed");
   if (typeof sign !== "function" || typeof submit !== "function") refuse("upload.signer", "an upload needs the person's signer and the host's admission");
   if (!Number.isSafeInteger(need) || need < 1) refuse("upload.need", "at least one store must hold the blocks");
@@ -97,8 +97,15 @@ export async function upload({ bucket, files, after = null, targets, need = 1, s
   const made = writeBucket(entries, after?.version ?? null);
   for (const [c, b] of made.blocks) all.set(c, b);
   const head = headOf({ bucket, version: made.version, prev: after?.version ?? null, seq: after ? after.seq + 1 : 0, count: entries.size, size, log });
-  const rows = await place(all, targets, { parallel });
+  const rows = await place(all, targets, { parallel, terms, request: made.version, receipts });
   const held = holders(rows);
+  if (held.length < need) {
+    // Why the stores did not hold it, in the order a caller can act on: pay, then the person's terms, then anything else.
+    const payments = rows.filter((r) => r.payment).map((r) => ({ name: r.name, ...r.payment }));
+    if (payments.length) refuse("providers.payment", `${payments.map((p) => p.name).join(", ")} asks to be paid before holding the blocks; nothing was signed`, { offer: payments[0].offer, request: made.version, bytes: [...all.values()].reduce((n, b) => n + b.length, 0), payments, rows });
+    const unmet = rows.filter((r) => r.terms).map((r) => ({ name: r.name, reason: r.terms }));
+    if (unmet.length && held.length + unmet.length >= need) refuse("providers.terms", `${unmet.map((u) => u.name).join(", ")} has not agreed to the person's terms (${unmet[0].reason}); nothing was sent to it and nothing was signed`, { reason: unmet[0].reason, unmet, rows });
+  }
   if (held.length < need) refuse("upload.unheld", `${held.length} of the ${need} stores needed hold every block; nothing was signed`, { rows });
   const envelope = await sign(HEAD_ACTION, head);
   const admitted = await submit({ head, envelope });
