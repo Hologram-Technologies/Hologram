@@ -238,3 +238,11 @@ Feature: containers
     When tests/runner/mirrors.mjs reads the hub's files through runner/mirrors.mjs
     Then each read is answered by the first mirror that holds its path, and a URL outside the hub is fetched once
     And a path no mirror holds is a 404, every mirror down is an error, and a cancelled read stops at once
+
+  @HK-117 @build
+  Scenario: holohub.io is one κ-addressed, self-verifying object: the built site is packed as one bucket version, and the site's channel, pinned by its first promotion, names the current one through promotions each signed by one of its three keys (the publish workflow's and two kept offline); a publish builds on the promotion a mirror names only after checking that it descends from the first, and never starts a channel; every mirror serves the blocks, the loader and each page's own text, and may leave large data to other mirrors; a visitor's loader opens the version the channel names from whichever mirror holds each block, checks every block against its κ, passes over a mirror that changes a byte, and refuses a promotion signed by a key the channel does not name
+    Given three keys, a first promotion signed by an offline one, and a small site with a large data file
+    When tests/site/object.mjs publishes the site twice with the workflow's key through tools/site/object.mjs and opens it with kappa-site.mjs openSite
+    Then each publish is the next promotion, and a mirror serves the blocks, the loader and each page's own text, leaving the data to another mirror
+    And the visitor opens the version the channel names, reading each block from whichever mirror holds it, past one that flips a byte of every block
+    And a key the channel does not name signs nothing, and a promotion it signed is refused

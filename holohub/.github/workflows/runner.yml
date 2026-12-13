@@ -167,6 +167,9 @@ jobs:
       - name: The Models page reads a catalogue's listing a block at a time, each block checked by its κ (HK-116)
         shell: bash
         run: node tests/sources/reader.mjs
+      - name: holohub.io is one κ object, published by the workflow's key and opened from any mirror (HK-117)
+        shell: bash
+        run: node tests/site/object.mjs
       - name: Every loading screen shows the one H mark web/mark.mjs gives
         shell: bash
         run: node tools/mark.mjs --check
