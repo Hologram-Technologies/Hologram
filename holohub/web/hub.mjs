@@ -1034,9 +1034,9 @@ async function drawHome(main) {
       <p class="land-sub">${esc(s.lead)} <span class="hl-wrap" tabindex="0" aria-describedby="hl-note"><b class="hl">${esc(s.accent)}</b><span class="hl-seal">${ICON.seal}</span><span class="hl-note" id="hl-note" role="tooltip"><strong>${esc(s.accentNote.title)}</strong><span>${esc(s.accentNote.body)}</span><span class="hl-credit">${esc(s.accentNote.credit)}<span class="hl-links">${s.accentNote.links.map(([label, to]) => `<a href="${esc(to)}" target="_blank" rel="noopener">${esc(label)}${ICON.external}</a>`).join("")}</span></span></span></span> ${esc(s.tail)}</p>
       <div class="land-actions">
         <a class="button primary" data-in href="${href(ROUTE_PATH[s.ctaRoute])}">${esc(fill(s.cta, { count: total }).replace(/\s+/g, " "))}${ICON.right}</a>
-        <button type="button" class="button hero-ghost" aria-expanded="false" data-agents>${ICON.terminal}${esc(s.agents)}</button>
+        ${agentsButton(s)}
       </div>
-      <div class="agent-box" hidden><pre><span class="dim">${esc(s.agentHint)}</span>\n${s.agentCommands.map(esc).join("\n")}</pre><button type="button" class="control square" data-copy="${esc(s.agentCommands.join("\n"))}" title="${esc(s.copy)}" aria-label="${esc(s.copy)}">${ICON.copy}</button></div>
+      ${agentBox(s)}
     </div>
     <div class="land-marquee" aria-label="Model families"><div class="land-track"><ul>${marks}</ul><ul aria-hidden="true">${marks.replace(/<a /g, '<a tabindex="-1" ')}</ul></div></div>`;
 }
@@ -1149,13 +1149,17 @@ function meta(m) {
 const card = (m) => `<a class="card"${m.at ? ` href="${esc(m.at)}" rel="noopener"` : ` data-in href="${href(`models/${m.id}/`)}"`} title="${esc(m.id)}">${art(m.manifest || m.id)}
   <span class="tags">${tags(m)}</span><span class="title">${esc(m.name)}</span><span class="meta">${meta(m)}</span>${avatar(m)}</a>`;
 
+// The button that opens the commands an agent already knows, and the box it opens: the same on every page with a hero.
+const agentsButton = (s) => `<button type="button" class="button hero-ghost" aria-expanded="false" data-agents>${ICON.terminal}${esc(s.agents)}</button>`;
+const agentBox = (s) => `<div class="agent-box" hidden><pre><span class="dim">${esc(s.agentHint)}</span>\n${s.agentCommands.map(esc).join("\n")}</pre><button type="button" class="control square" data-copy="${esc(s.agentCommands.join("\n"))}" title="${esc(s.copy)}" aria-label="${esc(s.copy)}">${ICON.copy}</button></div>`;
+
 // A section's opening, the same on every page that has one: a heading, one line, a button for people and, beside it,
 // the commands an agent already knows, then the places the section reaches. Models and Storage open with it.
 const hero = ({ heading, lead, action, agents, hint, commands, copy, strip = "" }) => `<section class="bucket-hero">
       <h1>${esc(heading)}</h1>
       <p class="hero-lead">${esc(lead)}</p>
-      <div class="hero-pair">${action}<button type="button" class="button hero-ghost" aria-expanded="false" data-agents>${ICON.terminal}${esc(agents)}</button></div>
-      <div class="agent-box" hidden><pre><span class="dim">${esc(hint)}</span>\n${commands.map(esc).join("\n")}</pre><button type="button" class="control square" data-copy="${esc(commands.join("\n"))}" title="${esc(copy)}" aria-label="${esc(copy)}">${ICON.copy}</button></div>
+      <div class="hero-pair">${action}${agentsButton({ agents })}</div>
+      ${agentBox({ agentHint: hint, agentCommands: commands, copy })}
       ${strip}
     </section>`;
 
@@ -1902,7 +1906,8 @@ function drawBuckets(main) {
       <p class="hero-lead">${esc(s.lead)}</p>
       <form class="check" id="open"><label class="field search">${ICON.search}<input id="bucket-name" spellcheck="false" autocomplete="off" autofocus placeholder="${esc(s.openPlaceholder)}" aria-label="${esc(s.openPlaceholder)}" /></label>
         <button type="submit" class="button primary">${esc(s.open)}${ICON.right}</button></form>
-      ${copyLine(s.command)}
+      <div class="hero-pair">${agentsButton(s)}</div>
+      ${agentBox(s)}
       <ul class="works" aria-label="${esc(s.providers)}">${[...s.live.map((p) => [...p, false]), ...s.planned.map((p) => [...p, true])].map(([logo, name, soon]) => `<li${soon ? ` class="soon" title="${esc(s.soon)}"` : ""}>${LOGO[logo]}${esc(name)}</li>`).join("")}<li class="works-label">${esc(s.soon)}</li></ul>
       <p class="hero-note"><button type="button" data-sheet="use">${esc(s.startTitle)}</button><button type="button" data-sheet="check-sheet">${esc(s.checkTitle)}</button></p>
     </section>
