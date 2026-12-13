@@ -147,7 +147,7 @@ export async function checkTensorsOfFile(manifest, path, filePath, { chunk = 4 <
 // only if this repository's workflow signed those exact bytes.
 //
 // The policy's `predicateType` is the witness type: that is the one the
-// kernel pins (Hub.Site, screen 3) and the one the page reads
+// kernel pins (`app/tools/site_spec.py`, screen 3) and the one the page reads
 // through `web/sigstore.mjs`. The index is the exception and names its own
 // `indexPredicateType`, which is why `edge/edge.mjs` overrides the field and
 // this does not. Asking here for a `witnessPredicateType` instead left every

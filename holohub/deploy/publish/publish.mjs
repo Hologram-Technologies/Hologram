@@ -223,7 +223,7 @@ export function createPublisher({ api, verify, statePath, key, minFreeMB = 1500,
 async function main() {
   const here = dirname(fileURLToPath(import.meta.url));
   const { verifyBundle } = await import("../../web/sigstore.mjs");
-  // Generated from the hub's model (Hub.Site, projected by tools/model/project.mjs), never edited.
+  // Generated from the hub's model (app/tools/gen_kernel.py), never edited.
   const policy = JSON.parse(await readFile(join(here, "policy.json"), "utf8"));
   const STATE = process.env.STATE ?? "/state/published.json";
   const DISK = process.env.DISK ?? "/disk";

@@ -16,7 +16,7 @@ export { kappaOf, read };
 
 export const SOURCE = "hologram.index.source/1", CLAIM = "hologram.index.claim/1", LISTING = "hologram.index.listing/1";
 
-// The hubClaim word's fields and outcomes, in its table's order (Hub.HolospaceHubClaim in the model): the kernel is asked
+// The hubClaim word's fields and outcomes, in its table's order (app/tools/specs/hubClaim.json): the kernel is asked
 // with each fact as the index of its value, and answers with the index of its outcome.
 export const FACTS = {
   signed: ["valid", "invalid"],
