@@ -7,6 +7,7 @@ mod tokenizer_data {
     pub fn nats(v: &[u64]) -> List<u64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) }
     pub fn vec(l: List<u64>) -> Vec<u64> { (0..length_list(l.clone())).map(|i| index_list(l.clone(), i).unwrap()).collect() }
     pub fn numbers(line: &str) -> Vec<u64> { line.split_whitespace().map(|n| n.parse().unwrap()).collect() }
+    pub fn show(bytes: &[u64]) -> String { String::from_utf8_lossy(&bytes.iter().map(|&b| b as u8).collect::<Vec<u8>>()).into_owned() }
     pub fn dir() -> Option<String> { std::env::var("TOKENIZER_DATA").ok() }
     pub fn read(name: &str) -> String { std::fs::read_to_string(format!("{}/{name}", dir().unwrap())).unwrap() }
     pub fn vocab() -> (List<List<u64>>, Vec<Vec<u64>>) {

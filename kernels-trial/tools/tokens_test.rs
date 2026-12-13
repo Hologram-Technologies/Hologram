@@ -14,7 +14,7 @@ mod tokens_test {
                 let t = std::time::Instant::now();
                 let got = match run(v.clone(), count, r.clone(), nats(&text)) { Ok(l) => vec(l), Err(_) => panic!("tokens: run returned an error") };
                 all += 1; if got == want { equal += 1; }
-                println!("tokens: {} for {:?} in {:.2} s{}", if got == want { "equal" } else { "DIFFERENT" }, String::from_utf8_lossy(&text),
+                println!("tokens: {} for {:?} in {:.2} s{}", if got == want { "equal" } else { "DIFFERENT" }, show(&text),
                     t.elapsed().as_secs_f64(), if got == want { String::new() } else { format!("\n  got  {got:?}\n  want {want:?}") });
             }
             println!("tokens: {equal} of {all} texts equal to Hugging Face's tokenizers");
