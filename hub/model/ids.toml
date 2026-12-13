@@ -575,3 +575,10 @@ statement = "A skill the wallet does not list never acts"
 theorems = ["Skills.Wallet.an_unknown_skill_never_acts"]
 failure = "q: not a wallet skill"
 negative = "QAG-07"
+
+[[id]]
+id = "SIG-05"
+level = "build"
+suite = "sign"
+statement = "A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant"
+theorems = ["Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes"]

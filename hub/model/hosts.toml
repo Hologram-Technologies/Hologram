@@ -524,8 +524,8 @@ removed_by = "A LexLean view rendering the frame."
 
 [[host]]
 file = "payments/wallet/wallet.mjs"
-branches = 232
-lines = 495
+branches = 264
+lines = 552
 class = "accounts frame"
 needs = ["js-projection", "browser-dom", "browser-messaging", "io-storage", "io-http-client", "crypto-signatures"]
 why = "Routes messages, checks offers, keeps lanes and the local balance, words the sheets."

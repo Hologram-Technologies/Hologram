@@ -415,7 +415,7 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
 
 // --- The device's one Prism ID (hologram.id/1): this origin holds the key, and signs for holohub's pages only listed
 // actions, each after the person's yes on this frame's own sheet. Accounts.Sign decides; this lays out the question.
-const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6 };
+const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6, 'device.link': 7, 'device.remove': 8 };
 // The Q grant this key signed, kept here: no page can claim one the person never gave. Level 0 withdraws it.
 let qGrant = JSON.parse(localStorage.getItem('qGrant') ?? 'null');
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -462,6 +462,62 @@ async function qSkill(origin, m) {
   return answer;
 }
 
+// Linking a device by QR is Prism ID's own protocol: Stitch.PrismId.linkOfferAccepted decides the accept (the person confirmed the
+// matching code, the secret matches, the offer is unused and unexpired). The rules app decides whether this key may sign it at all:
+// only for holohub, only on the person's own yes, never under Q's grant (SIG-05). One offer is pending at a time.
+let linkOffer = null, linkJoin = null;
+async function personAllows(origin, action, sheet, button) {
+  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action], yes, granted: Number(qGrant?.level) > 0 }));
+  const first = await q(false);
+  if (first !== 'sign: ask the person') return first;
+  return (await confirmWith(sheet, button)) ? q(true) : 'sign: the person said no';
+}
+const fresh = () => session.log.size === 1 && !lastTerms && !qGrant && balance === 0n;
+async function deviceOp(origin, m) {
+  if (!PARENTS.includes(origin)) return { refused: 'sign: not a holohub page' };
+  const now = Date.now();
+  if (m.op === 'link.start') {
+    const made = await pid.createLinkOffer(session, { now });
+    linkOffer = made.pending;
+    return { uri: made.uri, qr: pid.linkQr(made.uri), expires: made.offer.expires };
+  }
+  if (m.op === 'link.join') {
+    // A Prism ID that already signed, holds terms or a Q grant, or holds money is never replaced by joining another.
+    if (!fresh()) return { refused: 'link: this device already acts as its own Prism ID' };
+    const offer = pid.parseLinkUri(String(m.uri ?? ''));
+    if (offer.prism === session.prism) return { refused: 'link: this device is already on that Prism ID' };
+    linkJoin = offer;
+    return { request: await pid.requestLink(session.device, offer), code: await pid.linkCode(offer.secret, session.device.record) };
+  }
+  if (m.op === 'link.confirm') {
+    if (!linkOffer || linkOffer.used) return { refused: 'link: no link is waiting; start again' };
+    const code = await pid.linkCode(linkOffer.offer.secret, m.request?.device);
+    const said = await personAllows(origin, 'device.link', `Link a new device to your Prism ID?<div class="muted">Allow only if the other screen shows <strong>${code.slice(0, 3)} ${code.slice(3)}</strong>.</div>`, 'Allow');
+    if (said !== 'sign: do') return { refused: said };
+    const done = await pid.acceptLinkRequest(session, linkOffer, m.request, { now, confirmCode: code });
+    session = done.session; await put('session', session); linkOffer = null;
+    return { response: done.response };
+  }
+  if (m.op === 'link.complete') {
+    if (!linkJoin || !fresh()) return { refused: 'link: no link is waiting; start again' };
+    session = await pid.completeLink(session.device, linkJoin, m.response); await put('session', session); linkJoin = null;
+    return { prism: session.prism };
+  }
+  const state = await pid.resolvePrism(session.prism, session.log);
+  if (m.op === 'device.list') return { devices: state.active.map(id => ({ id, role: state.roles[id], class: state.devices[id]?.class, this: id === session.device.id })) };
+  if (m.op === 'device.remove') {
+    const id = String(m.device ?? '');
+    if (!state.active.includes(id)) return { refused: 'device: not one of your devices' };
+    if (id === session.device.id) return { refused: 'device: remove this device from another one' };
+    if (state.active.filter(d => state.roles[d] === 'member').length < 2) return { refused: 'device: your last device stays' };
+    const said = await personAllows(origin, 'device.remove', 'Remove this device?<div class="muted">It can no longer act for you, and your keys change on the devices you keep.</div>', 'Remove');
+    if (said !== 'sign: do') return { refused: said };
+    session = await pid.revokeDevice(session, id); await put('session', session);
+    return { removed: id };
+  }
+  return { refused: 'id: unknown op' };
+}
+
 addEventListener('message', async e => {
   if (e.origin !== parentOrigin || e.source !== parent) return;
   const m = e.data ?? {};
@@ -479,6 +535,7 @@ addEventListener('message', async e => {
     if (m.op === 'create' && typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64));
     const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false }
       : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
+      : /^(link|device)\./.test(String(m.op)) ? await deviceOp(e.origin, m).catch(err => ({ refused: String(err?.message ?? err) }))
       : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
       : { refused: 'id: unknown op' };
     tell({ type: 'hologram.id/1', id: m.id, op: m.op, ...out });
