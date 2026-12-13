@@ -1,0 +1,39 @@
+{
+  "schema": "qortara.repository-governance-owner-action/v1",
+  "id": "compute-lexlean-decisions",
+  "status": "OWNER_ACCEPTED",
+  "opened": "2026-12-13",
+  "file": "docs/COMPUTE.md",
+  "acceptance_verified": false,
+  "host_authority_verified": false,
+  "owner_role": "repository owner or authorized administrator",
+  "context": "In a Claude Code session on 2026-12-12 the requesting maintainer asked for Hologram-Technologies/hologram-compute to be rewritten wholly in LexLean as one canonical model, merged into this repository so that every Hologram application benefits, aligned with the UOR Containers specification (afflom/containers), and for hologram-compute to be archived afterwards. They chose the recommended answer to each of four questions. Recorded as stated; not verified by the Qortara runtime, which was not available.",
+  "proposed_decisions": [
+    {
+      "id": "C1",
+      "answer": "The model holds all of compute's meaning, rules and kernels. Executable code is projected from it. Host adapters (SIMD intrinsics, GPU, hypervisor, emulator, storage and transport backends) are not LexLean; they stay hand-written in the shell and are tested against the model's vectors.",
+      "given": "directly by the maintainer"
+    },
+    {
+      "id": "C2",
+      "answer": "The compute workspace may use the standalone LexLean release 0.4.6, pinned by digest, to check, prove and project executable definitions to Rust and WebAssembly, as kernels-trial/lexlean-dot and hologram-hv-policy already do. Decision models keep prism-code.",
+      "given": "directly by the maintainer"
+    },
+    {
+      "id": "C3",
+      "answer": "Identity is the UOR Containers block κ: the BLAKE3 of the first canonical DAG-CBOR {data, next?} block, with payloads of at most 262144 bytes cut from the end. The BLAKE3 of raw bytes remains only for content-defined chunks. Labels written by hologram-compute do not carry over.",
+      "given": "directly by the maintainer"
+    },
+    {
+      "id": "C4",
+      "answer": "The work is done on the branch compute/lexlean-canonical of a fresh clone and is proposed by pull request.",
+      "given": "directly by the maintainer"
+    }
+  ],
+  "still_open": [
+    "Archiving Hologram-Technologies/hologram-compute. It is done only after shell/vectors and desktop-tauri no longer pin it, and only after the owner confirms at that time.",
+    "Speed of the projected kernels against hologram-compute's SIMD kernels. This is an open claim until it is measured.",
+    "Review and merge policy for this pull request. GOVERNANCE.md lists it as NOT_ESTABLISHED, and CODEOWNERS names @afflom."
+  ],
+  "verification_note": "Neither the acceptance nor the host's authority was verified by the Qortara runtime. This record is a statement made in a session, not an approval through a governed process."
+}
