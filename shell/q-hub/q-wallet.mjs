@@ -37,7 +37,7 @@ function open() {
       const m = e.data ?? {};
       if (m.type === "hologram.ready/1") { clearTimeout(late); ok(m); }
       if (m.type === "hologram.frame/1") { frame.style.height = `${m.height}px`; if (m.height > 0) place?.needYes(); }
-      if (m.type === "hologram.payanswer/1" || m.type === "hologram.wallet/1") { waiting.get(m.id)?.(m); waiting.delete(m.id); }
+      if (m.type === "hologram.payanswer/1" || m.type === "hologram.wallet/1" || m.type === "hologram.id/1") { waiting.get(m.id)?.(m); waiting.delete(m.id); }
     });
   });
   (place?.home ?? ((f) => document.body.append(f)))(frame);
@@ -67,4 +67,39 @@ export function runOffer() {
 export async function payRun(o, words) {
   try { return await call({ type: "hologram.payask/1", url: o.url, body: words, max: o.price, by: "Q" }); }
   catch (error) { return { ok: false, why: String(error?.message ?? error) }; }
+}
+
+// ---------------------------------------------------------------- the device's one Prism ID, and the one budget
+// The owner's decisions (2026-12-12): one Prism ID per device, its key kept on the accounts origin, so Q holds no key
+// of its own and asks the wallet frame to sign (hologram.id/1); and Q's daily budget is the wallet's own limits,
+// counted from the wallet's own spending, not a cap of Q's.
+
+/** The device's Prism ID as the frame gives it, { prism, log }, or null where this site has no wallet. */
+export async function identity() {
+  if (!ACCOUNTS) return null;
+  try {
+    const m = await call({ type: "hologram.id/1", op: "state" });
+    if (!m?.prism || !Array.isArray(m.log)) return null;
+    // The frame sends its log's records as a list; checking a signature needs them as the log they make.
+    const { logFromRecords } = await import("../frame/source/identity/prism-id.mjs");
+    return { prism: m.prism, log: await logFromRecords(m.log) };
+  }
+  catch { return null; }
+}
+
+/** Have the frame sign one listed action; it asks the person on its own sheet first. { envelope } or { refused }. */
+export async function sign(action, payload) {
+  if (!ACCOUNTS) return { refused: "this site has no wallet yet" };
+  try { const m = await call({ type: "hologram.id/1", op: "sign", action, payload }); return m.envelope ? { envelope: m.envelope } : { refused: m.refused ?? "the wallet did not sign" }; }
+  catch (error) { return { refused: String(error?.message ?? error) }; }
+}
+
+/** Q's budget, in cents: the wallet's own daily limit, and what is left of it today after what it spent and holds. */
+export async function budget() {
+  if (!ACCOUNTS) return { perDay: 0, left: 0 };
+  try {
+    const w = (await call({ type: "hologram.wallet/1" }))?.wallet;
+    const perDay = Number(w?.limits?.per_day ?? 0), used = Number(w?.spentToday ?? 0) + Number(w?.held ?? 0);
+    return { perDay: Math.floor(perDay / 1e4), left: Math.max(0, Math.floor((perDay - used) / 1e4)) };
+  } catch { return { perDay: 0, left: 0 }; }
 }

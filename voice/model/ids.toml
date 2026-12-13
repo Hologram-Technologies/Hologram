@@ -87,3 +87,17 @@ level = "build"
 suite = "holospace"
 statement = "A sentence is spoken in a lively manner when it opens with good news and in a gentle one when it opens with an apology, wherever the voice has those manners, and in the voice's own manner otherwise"
 theorems = ["HolospaceMannerProofs.mannerInv001Holds", "HolospaceMannerProofs.mannerInv002Holds", "HolospaceMannerProofs.mannerInv003Holds", "HolospaceMannerProofs.mannerInv004Holds", "HolospaceMannerProofs.mannerInv005Holds", "HolospaceMannerProofs.mannerInv006Holds"]
+
+[[id]]
+id = "HK-101"
+level = "build"
+suite = "holospace"
+statement = "Each language is heard only by an on-device transcriber made for it: English always, Parakeet's European languages where the machine holds Parakeet, every other one only once a multilingual transcriber is pinned, and a language none was made for never"
+theorems = ["HolospaceTongueProofs.tongueInv001Holds", "HolospaceTongueProofs.tongueInv002Holds", "HolospaceTongueProofs.tongueInv003Holds", "HolospaceTongueProofs.tongueInv004Holds", "HolospaceTongueProofs.tongueInv005Holds", "HolospaceTongueProofs.tongueInv006Holds", "HolospaceTongueProofs.tongueInv007Holds", "HolospaceTongueProofs.tongueInv008Holds"]
+
+[[id]]
+id = "HK-102"
+level = "build"
+suite = "holospace"
+statement = "Q's answer is spoken in its own language by an on-device voice wherever one exists for it, in Hologram's own voice for English, and shown, never sent away to be spoken, everywhere else"
+theorems = ["HolospaceUtterProofs.utterInv001Holds", "HolospaceUtterProofs.utterInv002Holds", "HolospaceUtterProofs.utterInv003Holds", "HolospaceUtterProofs.utterInv004Holds", "HolospaceUtterProofs.utterInv005Holds"]

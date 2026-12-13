@@ -1,0 +1,185 @@
+\begin{lexlean}{HolospaceCompact}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: compactItemRule, parameters: [], result: Nat, body: 0}
+
+definition{name: compactItemMemory, parameters: [], result: Nat, body: 1}
+
+definition{name: compactItemPinned, parameters: [], result: Nat, body: 2}
+
+definition{name: compactItemTurn, parameters: [], result: Nat, body: 3}
+
+definition{name: compactItemResult, parameters: [], result: Nat, body: 4}
+
+definition{name: compactFillUnder, parameters: [], result: Nat, body: 0}
+
+definition{name: compactFillOver, parameters: [], result: Nat, body: 1}
+
+definition{name: compactOriginalKept, parameters: [], result: Nat, body: 0}
+
+definition{name: compactOriginalMissing, parameters: [], result: Nat, body: 1}
+
+definition{name: compactCallAllowed, parameters: [], result: Nat, body: 0}
+
+definition{name: compactCallRefused, parameters: [], result: Nat, body: 1}
+
+definition{name: compactAnswerKeep, parameters: [], result: Nat, body: 0}
+
+definition{name: compactAnswerSummarise, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: CompactRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: item, type: Nat},
+    {name: fill, type: Nat},
+    {name: original, type: Nat},
+    {name: call, type: Nat}
+  ]
+}
+
+definition{
+  name: compactByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactParseItem,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x72756c65 : Bool) then (ctor Option.some [Nat] (compactItemRule)) else (if (prim equal value 0x6d656d6f7279 : Bool) then (ctor Option.some [Nat] (compactItemMemory)) else (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (compactItemPinned)) else (if (prim equal value 0x7475726e : Bool) then (ctor Option.some [Nat] (compactItemTurn)) else (if (prim equal value 0x726573756c74 : Bool) then (ctor Option.some [Nat] (compactItemResult)) else (ctor Option.none [Nat]))))))
+}
+
+definition{
+  name: compactParseFill,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x756e646572 : Bool) then (ctor Option.some [Nat] (compactFillUnder)) else (if (prim equal value 0x6f766572 : Bool) then (ctor Option.some [Nat] (compactFillOver)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: compactParseOriginal,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6b657074 : Bool) then (ctor Option.some [Nat] (compactOriginalKept)) else (if (prim equal value 0x6d697373696e67 : Bool) then (ctor Option.some [Nat] (compactOriginalMissing)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: compactParseCall,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x616c6c6f776564 : Bool) then (ctor Option.some [Nat] (compactCallAllowed)) else (if (prim equal value 0x72656675736564 : Bool) then (ctor Option.some [Nat] (compactCallRefused)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: compactSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: compactFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (compactByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (compactFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: compactDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option CompactRequest),
+  body: (let e : Nat := (compactFieldEnd s start (Foundation.Bytes::byteLength s)); (match (compactParseCall (compactSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CompactRequest])
+    | Option.some v4 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [CompactRequest] (record CompactRequest {item := v1, fill := v2, original := v3, call := v4})) else (ctor Option.none [CompactRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option CompactRequest),
+  body: (let e : Nat := (compactFieldEnd s start (Foundation.Bytes::byteLength s)); (match (compactParseOriginal (compactSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CompactRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (compactDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [CompactRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option CompactRequest),
+  body: (let e : Nat := (compactFieldEnd s start (Foundation.Bytes::byteLength s)); (match (compactParseFill (compactSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CompactRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (compactDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [CompactRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option CompactRequest),
+  body: (let e : Nat := (compactFieldEnd s start (Foundation.Bytes::byteLength s)); (match (compactParseItem (compactSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [CompactRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (compactDecodeField2 s (e + 1) v1) else (ctor Option.none [CompactRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactRule1,
+  parameters: [request : CompactRequest],
+  result: Bool,
+  body: (((((project request item) =? (compactItemTurn)) && ((project request fill) =? (compactFillOver))) && ((project request original) =? (compactOriginalKept))) && ((project request call) =? (compactCallAllowed)))
+}
+
+definition{
+  name: compactRule2,
+  parameters: [request : CompactRequest],
+  result: Bool,
+  body: (((((project request item) =? (compactItemResult)) && ((project request fill) =? (compactFillOver))) && ((project request original) =? (compactOriginalKept))) && ((project request call) =? (compactCallAllowed)))
+}
+
+definition{
+  name: compactJudge,
+  parameters: [request : CompactRequest],
+  result: Nat,
+  body: (if (compactRule1 request) then (compactAnswerSummarise) else (if (compactRule2 request) then (compactAnswerSummarise) else (compactAnswerKeep)))
+}
+
+definition{
+  name: compactEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (compactAnswerKeep)) then 0x6b656570 else (if (code =? (compactAnswerSummarise)) then 0x73756d6d6172697365 else 0x696e76616c6964))
+}
+
+definition{
+  name: compactDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (compactDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (compactEncodeAnswer (compactJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

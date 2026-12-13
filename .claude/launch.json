@@ -1,7 +1,8 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "holohub-q", "runtimeExecutable": "node", "runtimeArgs": ["qhub/tools/serve.mjs", "8811"], "port": 8811 },
+    { "name": "holohub-q", "runtimeExecutable": "node", "runtimeArgs": ["agent/tools/q/serve-holohub.mjs", "8811"], "port": 8811 },
+    { "name": "hologram-shell", "runtimeExecutable": "node", "runtimeArgs": ["shell/dev-serve.mjs", "4173"], "port": 4173 },
     {
       "name": "words-preview",
       "runtimeExecutable": "node",

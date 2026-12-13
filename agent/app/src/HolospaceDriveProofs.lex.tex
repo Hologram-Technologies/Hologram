@@ -1,0 +1,409 @@
+\begin{lexlean}{HolospaceDriveProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceDrive}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: driveBreaksInv001,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request target) =? (HolospaceDrive::driveTargetOther))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv001Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv002,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request secret) =? (HolospaceDrive::driveSecretYes))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv002Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv003,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request action) =? (HolospaceDrive::driveActionNavigate))) && ((project request destination) =? (HolospaceDrive::driveDestinationGranted))) && ((project request session) =? (HolospaceDrive::driveSessionTainted))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv003Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv004,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request mode) =? (HolospaceDrive::driveModeOwn))) && ((project request action) =? (HolospaceDrive::driveActionNavigate))) && ((project request session) =? (HolospaceDrive::driveSessionTainted))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv004Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv005,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request action) =? (HolospaceDrive::driveActionNavigate))) && ((project request destination) =? (HolospaceDrive::driveDestinationOther))) && ((project request mode) =? (HolospaceDrive::driveModeAuto))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv005Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv006,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request mode) =? (HolospaceDrive::driveModeManual))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv006Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv007,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: (((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request mode) =? (HolospaceDrive::driveModeAllowlist))) && ((project request listed) =? (HolospaceDrive::driveListedNo))) && ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo)))
+}
+
+theorem{
+  name: driveInv007Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: driveBreaksInv008,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  result: Bool,
+  body: ((((((((((((((((project request target) <? 3) && ((project request action) <? 3)) && ((project request destination) <? 3)) && ((project request mode) <? 4)) && ((project request listed) <? 2)) && ((project request session) <? 2)) && ((project request secret) <? 2)) && ((project request target) =? (HolospaceDrive::driveTargetView))) && ((project request action) =? (HolospaceDrive::driveActionRead))) && ((project request destination) =? (HolospaceDrive::driveDestinationOwn))) && ((project request mode) =? (HolospaceDrive::driveModeAuto))) && ((project request listed) =? (HolospaceDrive::driveListedNo))) && ((project request session) =? (HolospaceDrive::driveSessionClean))) && ((project request secret) =? (HolospaceDrive::driveSecretNo))) && (not ((HolospaceDrive::driveJudge request) =? (HolospaceDrive::driveAnswerDo))))
+}
+
+theorem{
+  name: driveInv008Holds,
+  parameters: [request : HolospaceDrive::DriveRequest],
+  statement: ((driveBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceDrive::driveActionAct,
+      HolospaceDrive::driveActionNavigate,
+      HolospaceDrive::driveActionRead,
+      HolospaceDrive::driveAnswerAsk,
+      HolospaceDrive::driveAnswerDo,
+      HolospaceDrive::driveAnswerRefuse,
+      HolospaceDrive::driveDestinationGranted,
+      HolospaceDrive::driveDestinationOther,
+      HolospaceDrive::driveDestinationOwn,
+      HolospaceDrive::driveJudge,
+      HolospaceDrive::driveListedNo,
+      HolospaceDrive::driveListedYes,
+      HolospaceDrive::driveModeAllowlist,
+      HolospaceDrive::driveModeAuto,
+      HolospaceDrive::driveModeManual,
+      HolospaceDrive::driveModeOwn,
+      HolospaceDrive::driveRule1,
+      HolospaceDrive::driveRule2,
+      HolospaceDrive::driveRule3,
+      HolospaceDrive::driveRule4,
+      HolospaceDrive::driveRule5,
+      HolospaceDrive::driveRule6,
+      HolospaceDrive::driveRule7,
+      HolospaceDrive::driveRule8,
+      HolospaceDrive::driveSecretNo,
+      HolospaceDrive::driveSecretYes,
+      HolospaceDrive::driveSessionClean,
+      HolospaceDrive::driveSessionTainted,
+      HolospaceDrive::driveTargetOther,
+      HolospaceDrive::driveTargetPreview,
+      HolospaceDrive::driveTargetView,
+      driveBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

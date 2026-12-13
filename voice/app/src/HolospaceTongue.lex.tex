@@ -1,0 +1,186 @@
+\begin{lexlean}{HolospaceTongue}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: tongueFamilyEnglish, parameters: [], result: Nat, body: 0}
+
+definition{name: tongueFamilyEuropean, parameters: [], result: Nat, body: 1}
+
+definition{name: tongueFamilyOther, parameters: [], result: Nat, body: 2}
+
+definition{name: tongueFamilyUnheard, parameters: [], result: Nat, body: 3}
+
+definition{name: tongueLargeYes, parameters: [], result: Nat, body: 0}
+
+definition{name: tongueLargeNo, parameters: [], result: Nat, body: 1}
+
+definition{name: tongueWhisperPinned, parameters: [], result: Nat, body: 0}
+
+definition{name: tongueWhisperAbsent, parameters: [], result: Nat, body: 1}
+
+definition{name: tongueAnswerMoonshine, parameters: [], result: Nat, body: 0}
+
+definition{name: tongueAnswerParakeet, parameters: [], result: Nat, body: 1}
+
+definition{name: tongueAnswerWhisper, parameters: [], result: Nat, body: 2}
+
+definition{name: tongueAnswerNone, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: TongueRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: family, type: Nat},
+    {name: large, type: Nat},
+    {name: whisper, type: Nat}
+  ]
+}
+
+definition{
+  name: tongueByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueParseFamily,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x656e676c697368 : Bool) then (ctor Option.some [Nat] (tongueFamilyEnglish)) else (if (prim equal value 0x6575726f7065616e : Bool) then (ctor Option.some [Nat] (tongueFamilyEuropean)) else (if (prim equal value 0x6f74686572 : Bool) then (ctor Option.some [Nat] (tongueFamilyOther)) else (if (prim equal value 0x756e6865617264 : Bool) then (ctor Option.some [Nat] (tongueFamilyUnheard)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: tongueParseLarge,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x796573 : Bool) then (ctor Option.some [Nat] (tongueLargeYes)) else (if (prim equal value 0x6e6f : Bool) then (ctor Option.some [Nat] (tongueLargeNo)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: tongueParseWhisper,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x70696e6e6564 : Bool) then (ctor Option.some [Nat] (tongueWhisperPinned)) else (if (prim equal value 0x616273656e74 : Bool) then (ctor Option.some [Nat] (tongueWhisperAbsent)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: tongueSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: tongueFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (tongueByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (tongueFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: tongueDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option TongueRequest),
+  body: (let e : Nat := (tongueFieldEnd s start (Foundation.Bytes::byteLength s)); (match (tongueParseWhisper (tongueSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TongueRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [TongueRequest] (record TongueRequest {family := v1, large := v2, whisper := v3})) else (ctor Option.none [TongueRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option TongueRequest),
+  body: (let e : Nat := (tongueFieldEnd s start (Foundation.Bytes::byteLength s)); (match (tongueParseLarge (tongueSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TongueRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (tongueDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [TongueRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option TongueRequest),
+  body: (let e : Nat := (tongueFieldEnd s start (Foundation.Bytes::byteLength s)); (match (tongueParseFamily (tongueSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [TongueRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (tongueDecodeField2 s (e + 1) v1) else (ctor Option.none [TongueRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueRule1,
+  parameters: [request : TongueRequest],
+  result: Bool,
+  body: ((project request family) =? (tongueFamilyUnheard))
+}
+
+definition{
+  name: tongueRule2,
+  parameters: [request : TongueRequest],
+  result: Bool,
+  body: (((project request family) =? (tongueFamilyEnglish)) && ((project request large) =? (tongueLargeYes)))
+}
+
+definition{
+  name: tongueRule3,
+  parameters: [request : TongueRequest],
+  result: Bool,
+  body: ((project request family) =? (tongueFamilyEnglish))
+}
+
+definition{
+  name: tongueRule4,
+  parameters: [request : TongueRequest],
+  result: Bool,
+  body: (((project request family) =? (tongueFamilyEuropean)) && ((project request large) =? (tongueLargeYes)))
+}
+
+definition{
+  name: tongueRule5,
+  parameters: [request : TongueRequest],
+  result: Bool,
+  body: ((project request whisper) =? (tongueWhisperPinned))
+}
+
+definition{
+  name: tongueJudge,
+  parameters: [request : TongueRequest],
+  result: Nat,
+  body: (if (tongueRule1 request) then (tongueAnswerNone) else (if (tongueRule2 request) then (tongueAnswerParakeet) else (if (tongueRule3 request) then (tongueAnswerMoonshine) else (if (tongueRule4 request) then (tongueAnswerParakeet) else (if (tongueRule5 request) then (tongueAnswerWhisper) else (tongueAnswerNone))))))
+}
+
+definition{
+  name: tongueEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (tongueAnswerMoonshine)) then 0x6d6f6f6e7368696e65 else (if (code =? (tongueAnswerParakeet)) then 0x706172616b656574 else (if (code =? (tongueAnswerWhisper)) then 0x77686973706572 else (if (code =? (tongueAnswerNone)) then 0x6e6f6e65 else 0x696e76616c6964))))
+}
+
+definition{
+  name: tongueDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (tongueDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (tongueEncodeAnswer (tongueJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

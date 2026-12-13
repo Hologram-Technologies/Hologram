@@ -341,6 +341,34 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with arrive are answered by the agent kernel, by HolospaceArrive
 
+  @HK-75 @build
+  Scenario: A file derived from the model is called projected only when the toolchain wrote it from an app re-proved here, it derives again the same, its target is gated and its proofs were checked here; intact only when its bundle's integrity was; bindings only for a typed client
+    Given the model in app/src/HolospaceProjectProofs.lex.tex
+    When prism-code check proves its 14 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with project are answered by the agent kernel, by HolospaceProject
+
+  @HK-76 @build
+  Scenario: Only the person starts, steers or stops a run: a message they queue waits, one sent now reaches the running agent at its next step, and their stop always stops; an agent's, a model's or a tool's words do none of these
+    Given the model in app/src/HolospaceSteerProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with steer are answered by the agent kernel, by HolospaceSteer
+
+  @HK-77 @build
+  Scenario: Only a model's past turns and tools' past results are ever summarised, and only when the window is full, their bytes are kept by their label and the summarising call was allowed; the person's words, rules and memories never are
+    Given the model in app/src/HolospaceCompactProofs.lex.tex
+    When prism-code check proves its 7 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with compact are answered by the agent kernel, by HolospaceCompact
+
+  @HK-80 @build
+  Scenario: An agent drives only the app's View and this holospace's previews, never types a sealed secret, and after untrusted content opens no granted page unasked, nor any page at Own; outside Own, it opens no page the person did not grant, and in manual mode or off the list it asks
+    Given the model in app/src/HolospaceDriveProofs.lex.tex
+    When prism-code check proves its 8 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with drive are answered by the agent kernel, by HolospaceDrive
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs
