@@ -255,13 +255,25 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
   // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
   // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
-  const ASKED = { "new-chat": () => newChat(), home: () => goHome(), soon: () => {} };
+  const ASKED = { "new-chat": () => newChat(), home: () => goHome(), soon: () => {}, search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click() };
   const VERB = {
+    // An event of the model, by its name, and its number: the model decides what it does.
+    send: (said) => { const [name, a] = said.split(" "); send(ON[name], Number(a) || 0); },
+    history: (by) => { try { heldNow()?.contentWindow?.history.go(Number(by)); } catch { /* another site's page */ } },
     list: (name) => { scope = name; (view?.overlay === OVER.palette ? list : () => send(ON.palette))(); },
     open: (address) => open(address, "_blank", "noopener"),
     kind: (name) => openKind(KIND[name]),
   };
   const carryOut = (line) => { const at = `${line} `.indexOf(" "); (ASKED[line] ?? VERB[line.slice(0, at)])?.(line.slice(at + 1)); };
+  // The toolbar is the model's too (ui/app/src/FrameBarSurface.lex.tex): drawn here, each press carried out as its
+  // line says. A menu the press opens drops from the button pressed; that is all the frame remembers of it.
+  const barHost = el("span", { id: "bar-host" });
+  let barAt = null;
+  renderSurface(barHost, SURFACES.FrameBarSurface, { onAction: (line, id) => { barAt = barHost.querySelector(`#${id}`); moreAt = barAt; carryOut(line); } });
+  barHost.addEventListener("click", (e) => e.stopPropagation());
+  barHost.querySelector('[data-surface-id="bar-word"]').addEventListener("click", () => carryOut("new-chat"));
+  strip.querySelector("#colbtn").after(barHost);
+  const under = (at, wide) => { const r = at.getBoundingClientRect(); return `position:fixed;left:auto;bottom:auto;right:${px(Math.max(6, Math.round(innerWidth - r.right)))};top:${px(Math.round(r.bottom + 6))};width:${px(wide)}`; };
   const entries = COLUMN_ROWS.map((e) => { const r = marked(row(e.text, ICON_OF[e.text], () => carryOut(e.action)), e.text); r.dataset.asks = e.action; return r; });
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
@@ -1627,6 +1639,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The account menu: exactly the entries the view lists, in its order, a line between its groups.
     const open = v.overlay === OVER.account;
     menu.hidden = !open; acct.setAttribute("aria-expanded", String(open));
+    // Opened from the toolbar it drops from the toolbar's button; opened from the column it is where the column puts it.
+    menu.style.cssText = open && barAt?.id === "bar-me" ? under(barAt, 256) : "";
+    barAt = open ? barAt : null;
+    barHost.querySelector("#bar-assist").setAttribute("aria-pressed", String(v.panelMode !== MODE.hidden));
     if (open) {
       const rows = [el("div", { class: "who", text: SAMPLE.person.identity })];
       // Of the entries the view lists, those a press does something for are shown, in the view's order, a line between its groups.
@@ -1644,6 +1660,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const searching = v.overlay === OVER.palette;
     if (searching && palVeil.hidden) { find.value = ""; list(); }
     palVeil.hidden = !searching;
+    // The list drops from the address bar itself, the same width, as a browser's does.
+    const ar = barHost.querySelector("#bar-ask").getBoundingClientRect(), wide = Math.min(innerWidth - 16, Math.max(ar.width, 420));
+    pal.style.cssText = searching && ar.width ? `position:fixed;margin:0;max-width:none;left:${px(Math.max(8, Math.min(ar.left, innerWidth - wide - 8)))};top:${px(ar.bottom + 6)};width:${px(wide)}` : "";
     if (!searching) scope = "";
     app.inert = v.modal;
     // A section is listed only when it holds something to set.

@@ -223,3 +223,15 @@ test("everything the right side shows has a row saying what vouches for it, and 
   // Two states only: outline is not verified, success is verified. Nothing is served by κ yet, so nothing may claim it.
   for (const e of checks.values()) { assert.equal(e.variant, "outline", e.id); assert.match(e.text, /^Not verified: /, e.id); }
 });
+
+test("the toolbar's presses are lines of its model: a model event by name, or a word the frame answers", async () => {
+  const { on } = FRAME_CODES;
+  const lines = SURFACES.FrameBarSurface.filter((e) => e.action);
+  assert.deepEqual(lines.map((e) => e.id), ["bar-fold", "bar-back", "bar-forward", "bar-reload", "bar-voice", "bar-ask", "bar-tabs", "bar-assist", "bar-more", "bar-me"]);
+  // window-frame.mjs ASKED and VERB carry these; `send` names an event the model has, so the model decides what it does.
+  const carried = /^(search|reload|voice|list Apps|history -?1|send (\w+)( \d+)?)$/;
+  for (const e of lines) { const m = carried.exec(e.action); assert.ok(m, `${e.id}: ${e.action}`); if (m[2]) assert.ok(m[2] in on, `${e.id} sends an event the model has`); }
+  // The toolbar host presses nothing of the frame's: it holds no wiring, only the toolbar's dress.
+  const host = await readFile(new URL("../window-frame-bar.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(host, /renderSurface\(|\.click\(\)|dispatchEvent/);
+});

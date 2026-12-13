@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:3391dee8f0f2be917bae7db56f1e6e430dea14a39a56c3f0fcf6dd94765d5726",
+   "blake3": "blake3:8086e1c34d832a6546e140f133412c16ebbb08ea163424696570c60fa01609c7",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1339,8 +1339,13 @@
     },
     {
      "name": "FrameBarSurface",
-     "kappa": "blake3:0adbff06f7470bb4e27ef0f23891a6e297cff1d490dde19ea309d01146d1517a",
-     "linked": "blake3:cad9fe792185462dc3f843c8676379528ea03452ea2c9934ea3a87b6ec2bd1be"
+     "kappa": "blake3:bc162734e8f08381d5ce35fa1113a723c2806cd30416b1418303c55f8b4df6f3",
+     "linked": "blake3:fd7b3a95a22942abda71664de1fc59901b549eb74b44afc4c07866ac0c1384c3"
+    },
+    {
+     "name": "FrameChecksSurface",
+     "kappa": "blake3:dbef1180a1c75220e55ecf8597b8f9bbc29456d3a3c3e7f8d98c5840f77098f5",
+     "linked": "blake3:eedebf2ee7233ea07c55dc022b7c29093cdfaafe061afa5c5de340f76df95344"
     },
     {
      "name": "FrameColumnSurface",

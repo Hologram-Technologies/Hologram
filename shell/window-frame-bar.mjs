@@ -1,10 +1,8 @@
 // The frame as a browser (owner 2026-12-13): no top bar; one toolbar above the desktop's card, with history, reload,
 // voice, one address bar that asks or navigates, then tabs, the assistant and the person. The toolbar is
-// FrameBarSurface (ui/app/src), drawn by surface-render.mjs; each of its actions presses one of the frame's own
-// controls, so the frame keeps every capability and FrameShell stays the authority. The column's rows are the frame's
+// FrameBarSurface (ui/app/src), drawn and answered by the frame itself (window-frame.mjs); this file only dresses it
+// and sets the empty Home's proportions. The column's rows are the frame's
 // own (window-frame.mjs), from FrameColumnSurface; holohub.io's rows open holohub.io, which does not allow itself to be framed.
-import { renderSurface } from "./surface-render.mjs";
-import { SURFACES } from "./ui-surfaces.mjs";
 
 const $ = (s, root = document) => root.querySelector(s);
 const NS = "http://www.w3.org/2000/svg";
@@ -26,75 +24,18 @@ const wordmark = () => {
   s.append(p); return s;
 };
 
-const press = (b) => { b?.click(); return Boolean(b); };
-const byLabel = (root, l) => [...document.querySelectorAll(`${root} button`)].find((b) => !b.closest("#bar-host") && (b.getAttribute("aria-label") || b.title) === l);
-const rowNamed = (t) => [...document.querySelectorAll("#col .row")].find((r) => r.title === t);
-const key = (k, mods = {}) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...mods }));
-
-// A menu opened from the toolbar drops from the button pressed, its right edge on the button's, as a browser's does;
-// the frame's own place for it (beside the control in the column or the strip) is for a press there. What is set
-// here is taken off when the menu closes, so the next press, wherever it is, starts clean.
-const DROP = ["position", "left", "right", "top", "bottom", "width", "max-height"];
-const drop = (from, menu) => {
-  const m = $(menu); if (!m) return;
-  const place = () => {
-    const b = $(`[data-surface-id="${from}"]`); if (!b || m.hidden) return;
-    const r = b.getBoundingClientRect();
-    const props = { position: "fixed", left: "auto", right: `${Math.max(6, Math.round(innerWidth - r.right))}px`, top: `${Math.round(r.bottom + 6)}px`, bottom: "auto", width: "256px", "max-height": `${Math.round(innerHeight - r.bottom - 18)}px` };
-    for (const [k, v] of Object.entries(props)) m.style.setProperty(k, v, "important");
-  };
-  // The frame shows the menu when its model has answered, which may be after this press: it is placed when it shows.
-  m.dataset.from = from;
-  if (!m.dataset.dropped) {
-    m.dataset.dropped = "1";
-    new MutationObserver(() => { if (m.hidden) { delete m.dataset.from; for (const k of DROP) m.style.removeProperty(k); } else if (m.dataset.from) drop(m.dataset.from, menu); }).observe(m, { attributes: true, attributeFilter: ["hidden"] });
-  }
-  place();
-  // A press that closed the menu leaves nothing behind for the next one.
-  setTimeout(() => { if (m.hidden) delete m.dataset.from; }, 600);
-};
-
-const ACTIONS = {
-  fold: () => press($("#colbtn")),
-  back: () => press($("#backbtn")),
-  forward: () => press(byLabel("#strip", "Forward")),
-  reload: () => press(byLabel("#navs", "Reload")) || location.reload(),
-  voice: () => press($("#orb")),
-  ask: () => {
-    key("k", { code: "KeyK", ctrlKey: true, cancelable: true });
-    // The list drops from the address bar itself, the same width, as a browser's does.
-    requestAnimationFrame(() => {
-      const r = $('[data-surface-id="bar-ask"]').getBoundingClientRect(), pal = $("#pal"); if (!pal) return;
-      Object.assign(pal.style, { position: "fixed", left: `${r.left}px`, top: `${r.bottom + 6}px`, width: `${Math.max(r.width, 420)}px`, maxWidth: "none", margin: "0" });
-    });
-  },
-  tabs: () => press(rowNamed("Apps")),
-  assist: () => {
-    press(byLabel("#strip", "Show or hide the panel"));
-    const b = $('[data-surface-id="bar-assist"]'); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
-  },
-  more: () => { press(byLabel("#strip", "More for this chat")); drop("bar-more", "#moremenu"); },
-  account: () => { press($("#acctbtn")); drop("bar-me", "#acctmenu"); },
-};
-
+// The frame draws the toolbar from its model and answers its presses (window-frame.mjs); here it is only dressed:
+// its glyphs, the mark in the address bar, the wordmark.
 let host = null;
 const mount = () => {
-  const strip = $("#strip"), col = $("#colbtn");
-  if (!strip || !col) return false;
-  if (host?.isConnected) return true;
-  host = document.createElement("span");
-  host.id = "bar-host";
-  // Each press stops at its button: the frame closes what is open on a press elsewhere, which would undo it.
-  host.addEventListener("click", (e) => { if (e.target.closest("button")) e.stopPropagation(); });
-  renderSurface(host, SURFACES.FrameBarSurface, { onAction: (line) => ACTIONS[line]?.() });
+  if (host) return true;
+  host = $("#bar-host");
+  if (!host) return false;
   for (const [id, d] of Object.entries(GLYPH)) $(`[data-surface-id="${id}"]`, host)?.prepend(svg(d));
   const ask = $('[data-surface-id="bar-ask"]', host);
   ask.prepend(Object.assign(document.createElement("span"), { className: "bar-mark" }));
-  $('[data-surface-id="bar-assist"]', host).setAttribute("aria-pressed", "false");
   const word = $('[data-surface-id="bar-word"]', host);
   word.append(wordmark());
-  word.addEventListener("click", (e) => { e.stopPropagation(); press(rowNamed("New chat")); });
-  col.after(host);
   // Theme and Full screen sit beside Account, the same buttons moved from the removed top bar.
   const acct = $("#acct"), th = $("#themebtn"), fu = $("#fullbtn");
   if (acct && th && !acct.contains(th)) { const box = document.createElement("span"); box.className = "bar-acct-tools"; box.append(th, fu ?? ""); acct.append(box); }
@@ -152,7 +93,5 @@ const start = setInterval(() => {
   new ResizeObserver(align).observe($("#main"));
   addEventListener("resize", align);
   align();
-  // The frame redraws its strip; the toolbar goes back where it belongs if a redraw took it out.
-  new MutationObserver(() => { if (!host.isConnected || host.previousElementSibling?.id !== "colbtn") { $("#colbtn")?.after(host); align(); } }).observe($("#strip"), { childList: true });
 }, 100);
 setInterval(golden, 400);
