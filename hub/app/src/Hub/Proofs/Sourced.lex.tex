@@ -1,0 +1,42 @@
+\begin{lexlean}{Hub.Proofs.Sourced}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksSourced,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::delivers facts) && ((Hub.Kernel::select facts) =? 4))
+}
+
+theorem{
+  name: sourcedHolds,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksSourced facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::answer,
+      Hub.Kernel::answerDeliver,
+      Hub.Kernel::answerDisabledRepo,
+      Hub.Kernel::answerEntryNotFound,
+      Hub.Kernel::answerGatedRepo,
+      Hub.Kernel::answerInvalid,
+      Hub.Kernel::answerNoSource,
+      Hub.Kernel::answerQuarantine,
+      Hub.Kernel::answerRedirect,
+      Hub.Kernel::answerRepoNotFound,
+      Hub.Kernel::answerRevisionNotFound,
+      Hub.Kernel::answerServe,
+      Hub.Kernel::answerSourceLacksFile,
+      Hub.Kernel::answerUnknownSource,
+      Hub.Kernel::delivers,
+      breaksSourced
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

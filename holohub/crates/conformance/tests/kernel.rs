@@ -140,6 +140,42 @@ fn kernel_hk_03() {
     dispatch_decides_by("(answer facts)");
 }
 
+/// `HK-04`: The edge runner never redirects to a source that is not vetted
+#[test]
+fn kernel_hk_04() {
+    pinned(
+        "Vetted",
+        "breaksVetted",
+        "((not ((project facts runner) =? 1)) && ((((Hub.Kernel::select facts) =? 0) && (not ((project facts vetted0) =? 1))) || ((((Hub.Kernel::select facts) =? 1) && (not ((project facts vetted1) =? 1))) || ((((Hub.Kernel::select facts) =? 2) && (not ((project facts vetted2) =? 1))) || (((Hub.Kernel::select facts) =? 3) && (not ((project facts vetted3) =? 1)))))))",
+        "vettedHolds",
+        "facts",
+        "Quot.sound, propext",
+    );
+    dispatch_decides_by("(select facts)");
+}
+
+/// `HK-05`: A delivered file always has a source, and the kernel never chooses a source that does not hold the file or that failed verification for it
+#[test]
+fn kernel_hk_05() {
+    pinned(
+        "Sourced",
+        "breaksSourced",
+        "((Hub.Kernel::delivers facts) && ((Hub.Kernel::select facts) =? 4))",
+        "sourcedHolds",
+        "facts",
+        "Quot.sound, propext",
+    );
+    pinned(
+        "Sound",
+        "breaksSound",
+        "((((Hub.Kernel::select facts) =? 0) && (not (((project facts holds0) =? 1) && ((project facts failed0) =? 0)))) || ((((Hub.Kernel::select facts) =? 1) && (not (((project facts holds1) =? 1) && ((project facts failed1) =? 0)))) || ((((Hub.Kernel::select facts) =? 2) && (not (((project facts holds2) =? 1) && ((project facts failed2) =? 0)))) || (((Hub.Kernel::select facts) =? 3) && (not (((project facts holds3) =? 1) && ((project facts failed3) =? 0)))))))",
+        "soundHolds",
+        "facts",
+        "Classical.choice, Quot.sound, propext",
+    );
+    dispatch_decides_by("(select facts)");
+}
+
 /// `HK-06`: A pinned source is the only source the kernel may choose
 #[test]
 fn kernel_hk_06() {
@@ -150,6 +186,20 @@ fn kernel_hk_06() {
         "pinHolds",
         "facts",
         "Quot.sound, propext",
+    );
+    dispatch_decides_by("(select facts)");
+}
+
+/// `HK-07`: Without a pin, the kernel chooses a healthy source whenever a usable one exists
+#[test]
+fn kernel_hk_07() {
+    pinned(
+        "Healthy",
+        "breaksHealthy",
+        "((((project facts pin) =? 0) && ((Hub.Kernel::usable0 facts) || ((Hub.Kernel::usable1 facts) || ((Hub.Kernel::usable2 facts) || (Hub.Kernel::usable3 facts))))) && (((Hub.Kernel::select facts) =? 4) || ((((Hub.Kernel::select facts) =? 0) && (not ((project facts healthy0) =? 1))) || ((((Hub.Kernel::select facts) =? 1) && (not ((project facts healthy1) =? 1))) || ((((Hub.Kernel::select facts) =? 2) && (not ((project facts healthy2) =? 1))) || (((Hub.Kernel::select facts) =? 3) && (not ((project facts healthy3) =? 1))))))))",
+        "healthyHolds",
+        "facts",
+        "Classical.choice, Quot.sound, propext",
     );
     dispatch_decides_by("(select facts)");
 }
@@ -300,6 +350,20 @@ fn kernel_hk_14() {
         "Classical.choice, Quot.sound, propext",
     );
     dispatch_decides_by("(encodeVerdict (trust (byteNat value 1)");
+}
+
+/// `HK-19`: A source that is not vetted is chosen only for a file whose address the record names, so bytes from an untrusted source are always checkable before they are served
+#[test]
+fn kernel_hk_19() {
+    pinned(
+        "Addressed",
+        "breaksAddressed",
+        "((((Hub.Kernel::select facts) =? 0) && ((not ((project facts vetted0) =? 1)) && (not ((project facts addressed) =? 1)))) || ((((Hub.Kernel::select facts) =? 1) && ((not ((project facts vetted1) =? 1)) && (not ((project facts addressed) =? 1)))) || ((((Hub.Kernel::select facts) =? 2) && ((not ((project facts vetted2) =? 1)) && (not ((project facts addressed) =? 1)))) || (((Hub.Kernel::select facts) =? 3) && ((not ((project facts vetted3) =? 1)) && (not ((project facts addressed) =? 1)))))))",
+        "addressedHolds",
+        "facts",
+        "Quot.sound, propext",
+    );
+    dispatch_decides_by("(select facts)");
 }
 
 /// `HK-22`: A source nobody vetted is chosen only for a file the release itself addressed, so the party serving the bytes is never the only party that named them; what the ETag says and what the sources may serve are decided by different facts

@@ -1,0 +1,39 @@
+\begin{lexlean}{Hub.Proofs.Healthy}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksHealthy,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((((project facts pin) =? 0) && ((Hub.Kernel::usable0 facts) || ((Hub.Kernel::usable1 facts) || ((Hub.Kernel::usable2 facts) || (Hub.Kernel::usable3 facts))))) && (((Hub.Kernel::select facts) =? 4) || ((((Hub.Kernel::select facts) =? 0) && (not ((project facts healthy0) =? 1))) || ((((Hub.Kernel::select facts) =? 1) && (not ((project facts healthy1) =? 1))) || ((((Hub.Kernel::select facts) =? 2) && (not ((project facts healthy2) =? 1))) || (((Hub.Kernel::select facts) =? 3) && (not ((project facts healthy3) =? 1))))))))
+}
+
+theorem{
+  name: healthyHolds,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksHealthy facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible0,
+      Hub.Kernel::eligible1,
+      Hub.Kernel::eligible2,
+      Hub.Kernel::eligible3,
+      Hub.Kernel::select,
+      Hub.Kernel::selectFree,
+      Hub.Kernel::selectPinned,
+      Hub.Kernel::usable0,
+      Hub.Kernel::usable1,
+      Hub.Kernel::usable2,
+      Hub.Kernel::usable3,
+      breaksHealthy
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -108,7 +108,10 @@ model does not sanction.
 | `HK-01` | `build` | A missing repository and a private repository get the same answer: repository not found, with no source and no ETag |
 | `HK-02` | `build` | The kernel delivers a file only for a public repository at a resolved revision whose entry exists, and names a source and an ETag exactly when it delivers |
 | `HK-03` | `build` | The edge runner only ever redirects and the local runner only ever serves |
+| `HK-04` | `build` | The edge runner never redirects to a source that is not vetted |
+| `HK-05` | `build` | A delivered file always has a source, and the kernel never chooses a source that does not hold the file or that failed verification for it |
 | `HK-06` | `build` | A pinned source is the only source the kernel may choose |
+| `HK-07` | `build` | Without a pin, the kernel chooses a healthy source whenever a usable one exists |
 | `HK-08` | `build` | A delivered small file carries the git blob ETag and a delivered large file carries the SHA-256 ETag |
 | `HK-09` | `build` | A commit prefix resolves only when it is 7 to 40 characters long and matches the release's commit |
 | `HK-10` | `build` | Received bytes are delivered exactly when their digest and size equal the expected digest and size |
@@ -119,6 +122,7 @@ model does not sanction.
 | `HK-15` | `build` | An answer is built from the index only when the record holds every field that answer names; where one is missing the source dialect is asked, and where it cannot be asked the answer says it is partial |
 | `HK-16` | `build` | Every filter the browse page offers maps to one query parameter and back, so a link carries the whole state |
 | `HK-17` | `build` | An address with two witnesses is used only when they agree; where one witness alone names it the page says so, and where they disagree the file has no address |
+| `HK-19` | `build` | A source that is not vetted is chosen only for a file whose address the record names, so bytes from an untrusted source are always checkable before they are served |
 | `HK-22` | `build` | A source nobody vetted is chosen only for a file the release itself addressed, so the party serving the bytes is never the only party that named them; what the ETag says and what the sources may serve are decided by different facts |
 | `HK-39` | `build` | A piece of a file is delivered only when its piece table folds to the requested address and the piece matches the table entry in chaining value and length |
 | `HK-40` | `build` | A piece the local store holds is reused only when its piece table folds to the requested address and the stored piece matches the table entry |
