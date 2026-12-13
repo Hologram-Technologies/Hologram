@@ -601,6 +601,7 @@ theorems = ["Accounts.Sign.a_session_step_is_signed_unasked_only_while_the_passk
 failure = "sign: ask the person"
 negative = "SIG-06"
 
+[[id]]
 id = "KSN-01"
 level = "build"
 suite = "kappa-session"

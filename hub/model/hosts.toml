@@ -210,7 +210,7 @@ removed_by = "Bindings generated from the holo."
 
 [[host]]
 file = "payments/host/question.mjs"
-branches = 39
+branches = 34
 lines = 128
 class = "all hosts"
 needs = ["js-projection"]
@@ -539,3 +539,19 @@ class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
 removed_by = "The gate's rules (what counts as a branch, the totals, the κ check) stated as a LexLean model the checker is generated from."
+
+[[host]]
+file = "payments/wallet/session.mjs"
+branches = 4
+lines = 63
+class = "accounts frame"
+needs = ["js-projection", "crypto-hash", "io-storage"]
+removed_by = "A LexLean projection of Kappa.Session's step requests, with BLAKE3 as a model primitive."
+
+[[host]]
+file = "payments/wallet/session.test.mjs"
+branches = 0
+lines = 73
+class = "test"
+why = "Checks the session requests against the model."
+removed_by = "Stays: tests check, they do not implement."
