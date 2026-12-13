@@ -87,14 +87,17 @@ def area(p):
     parts = p.split("/")
     return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "words", "plugins") and len(parts) > 2 else parts[0]
 
-def repo_counts(ref=None, areas=None, edited=None):
+def held_at(ref, imported):
+    return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
+
+def repo_counts(ref=None, areas=None, edited=None, held=None):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
     and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
     names, read = files_at(ref)
     mine = lambda p: not any(s in "/" + p for s in IMPORTED) and not is_test(p)
     imported, bad_bytes = imported_at(ref)
     if edited is not None: edited.extend(bad_bytes)
-    held = {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
+    if held is None: held = held_at(ref, imported)
     outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
     cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
@@ -196,12 +199,18 @@ def main():
         if base.returncode == 0:
             # The gate itself is listed and counted exactly, but kept out of the total: it must grow when the owner's
             # rules do, and every change to it is a change to the gate that review sees.
-            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF)
+            # Both sides are classified by this change's ledger: a file it newly marks generated is left out of the base
+            # too, so the reclassification moves nothing by itself and every branch added anywhere still shows.
+            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF and f not in generated)
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
             else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
-            edited = []
-            now_repo, then = repo_counts(edited=edited), repo_counts(ref)
+            edited, held = [], held_at(None, imported_at(None)[0])
+            for f in sorted(held - held_at(ref, imported_at(ref)[0])):
+                print(f"HELD     {f}: newly cited or generated here; left out on both sides, so it moves no count")
+            # An edited import was cited at the base and is hand-written now: left out of the base, it shows whole.
+            now_repo = repo_counts(edited=edited, held=held)
+            then = repo_counts(ref, held=held | set(edited))
             for f in edited: print(f"EDITED   {f}: its bytes are not the recorded upstream's, so it counts as hand-written")
             was_in, is_in = imported_at(ref)[0], imported_at(None)[0]
             for f, (rev, h) in is_in.items():
