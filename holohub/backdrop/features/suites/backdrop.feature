@@ -25,3 +25,9 @@ Feature: backdrop
     Given the model in app/src/Hub/Backdrop.lex.tex
     When prism-code check has Lean's kernel prove Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted
     Then a clip whose bytes do not hash to its kappa is refused
+
+  @BD-05 @build
+  Scenario: The default plays from half-second pieces of its original, each checked against its kappa
+    Given the model in app/src/Hub/Backdrop.lex.tex
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_11_the_pieces_cover_the_whole_clip
+    Then the default plays from half-second pieces of its original, each checked against its kappa

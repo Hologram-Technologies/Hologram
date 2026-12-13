@@ -11,6 +11,17 @@ from = "prism-code 0.11.14 src/blake3.mjs, vendored byte for byte"
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
+file = "holohub/web/backdrop/7e24c4ee19f4e0e7ab54bc8e65554b921250997833137bad6c30a5811468865d.mjs"
+kappa = "blake3:7e24c4ee19f4e0e7ab54bc8e65554b921250997833137bad6c30a5811468865d"
+written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
+what = "the page module (request J)"
+branches = 51
+wgsl_branches = 0
+needs = ["js-projection", "browser-dom", "io-storage", "io-http-client"]
+removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
+checked_by = "holohub-backdrop.yml"
+
+[[host]]
 file = "holohub/web/backdrop/90b244e8b63db479ad727cd0dd0a8e2c2fe012ef0b47aef60e642b8e1ad007f2.css"
 kappa = "blake3:90b244e8b63db479ad727cd0dd0a8e2c2fe012ef0b47aef60e642b8e1ad007f2"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
@@ -22,19 +33,8 @@ removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
-file = "holohub/web/backdrop/a995470b7807b56af174bba0878559acae6f712675279b9369b8bb37a5f103f0.mjs"
-kappa = "blake3:a995470b7807b56af174bba0878559acae6f712675279b9369b8bb37a5f103f0"
-written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
-what = "the page module (request J)"
-branches = 42
-wgsl_branches = 0
-needs = ["js-projection", "browser-dom", "io-storage", "io-http-client"]
-removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
-checked_by = "holohub-backdrop.yml"
-
-[[host]]
 file = "holohub/web/backdrop/backdrop.mjs"
-kappa = "blake3:8993eacd50558828a30d78e8f2458d0a6d0af3080c74132f485024b4cd2413bd"
+kappa = "blake3:bc6e33e336464e531b5272974e4d7cb27bacc7282cb5277a1dbd8919be255a79"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the loader (request S)"
 branches = 0
@@ -61,5 +61,5 @@ branches = 0
 needs = ["browser-dom"]
 why = "One script tag loads backdrop/backdrop.mjs (the rest of the file is Holohub's)."
 
-# Hand-written branches this feature adds: 0 in host files and 42 in text held inside the model
+# Hand-written branches this feature adds: 0 in host files and 51 in text held inside the model
 #. Only the vendored blake3.mjs is generated.

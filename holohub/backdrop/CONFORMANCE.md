@@ -24,6 +24,7 @@ The three honesty levels (R2):
 | `BD-02` | `build` | Reduced motion, save-data and low memory show the poster and never play | `Hub.Backdrop.BD_02_reduced_motion_never_plays`, `Hub.Backdrop.BD_03_save_data_never_plays`, `Hub.Backdrop.BD_04_low_memory_shows_the_poster`, `Hub.Backdrop.BD_05_motion_plays_when_nothing_holds_it` |
 | `BD-03` | `build` | The default is the original 4K clip, played from its source | `Hub.Backdrop.BD_06_the_default_is_the_4k_original`, `Hub.Backdrop.BD_07_the_default_streams_from_its_source` |
 | `BD-04` | `build` | A clip whose bytes do not hash to its kappa is refused | `Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted`, `Hub.Backdrop.BD_09_bytes_that_hash_to_any_other_kappa_are_refused`, `Hub.Backdrop.BD_10_the_default_clip_refuses_a_one_off_kappa`, refuses with `refuse` |
+| `BD-05` | `build` | The default plays from half-second pieces of its original, each checked against its kappa | `Hub.Backdrop.BD_11_the_pieces_cover_the_whole_clip`, `Hub.Backdrop.BD_12_the_first_piece_refuses_a_one_off_kappa` |
 
 ## Cited authorities
 
