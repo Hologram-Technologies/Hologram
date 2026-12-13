@@ -666,7 +666,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       onCalls?.(results);
       await t.append({ pack: p.label, prompt: out.prompt, reply: out.reply, tools: results.map((r) => ({ id: r.id, name: r.name, answer: r.answer, label: r.label ?? null })), note: "run" });
       messages.push({ role: "assistant", content: [...(text ? [{ type: "text", text }] : []), ...wanted.map((w) => ({ type: "tool_use", id: w.id, name: w.name, input: w.input }))] });
-      messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}`, is_error: r.answer !== "ok" })) });
+      messages.push({ role: "user", content: results.filter((r) => !r.within).map((r) => ({ type: "tool_result", tool_use_id: r.id, content: r.answer === "ok" ? JSON.stringify(r.result) : r.answer === "capped" ? `not run: at most ${maxCalls} tool calls a turn; ask again for fewer` : `refused by the holospace's kernel: ${r.answer}${r.result?.why ? ` (${r.result.why})` : ""}`, is_error: r.answer !== "ok" })) });
     }
     keep(chatId, messages);
     await keptStopped(chatId, goal, messages, "maxTurns");

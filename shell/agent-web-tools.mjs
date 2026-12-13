@@ -135,7 +135,9 @@ export function withWebTools(tools, { web, names = null, hands = null, granted =
       const answer = browserAct({ who: "agent", verb, granted: site, tainted: tainted(), fresh, publicRead: runOf(caller) === "everything" });
       if (answer === "go") return null;
       if (answer === "ask") return caller?.consent?.has?.(c.id) ? null : { id: c.id, name: c.name, answer: "ask" };
-      if (answer === "snapshot again") return refuse("the page is not as your snapshot saw it: take a new one with browser_snapshot, then act on that");
+      // Begun with the code the screen's own check gives (aria-snapshot.mjs checkAct), so Q reads a stale snapshot the same
+      // way whichever of the two caught it.
+      if (answer === "snapshot again") return refuse("snapshot.stale: the page is not as your snapshot saw it: take a new one with browser_snapshot, then act on that");
       return refuse("this page's site is not one the person granted: they can add it under Web pages in Customize");
     };
     if (spec.action === "navigate") { const stop = browser(VERB[c.name], destination !== "other"); if (stop) return stop; }
