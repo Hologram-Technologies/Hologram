@@ -115,7 +115,7 @@ test("project.html: the page @holospace/sdk runs a project in reaches HTTPS and 
   assert.doesNotMatch(await text("project.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
 });
 
-test("window-frame.html: Hologram's window frame holds only the site's own pages and reaches one outside host, for the wallpaper", async () => {
+test("window-frame.html: Hologram's window frame holds only the site's own pages and reaches two outside hosts, for the wallpaper's pictures and clips", async () => {
   const { directives: d } = policyOf(await text("window-frame.html"));
   // The frame is the site's own module, its kernel worker (blob: is the Trusted Types policy's script address for a
   // worker made from held bytes) and the kernels it compiles ('wasm-unsafe-eval'). Every page it holds is a page of
@@ -128,7 +128,10 @@ test("window-frame.html: Hologram's window frame holds only the site's own pages
   assert.deepEqual(d["frame-src"], ["'self'", `hologram://page.${k}.localhost/index.html`, `http://hologram.page.${k}.localhost/index.html`, `http://page.${k}.localhost:4173/index.html`]);
   assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
   // The one outside host is the wallpaper's (wallpaper.mjs), for the immersive look: its list and its pictures.
-  assert.deepEqual(d["img-src"], ["'self'", "data:", "https://prism-unsplash.trinity-03d.workers.dev"]);
+  // The other is the moving backdrop's clip host (window-frame-welcome.mjs, window-frame-theme.mjs; owner 2026-12-13):
+  // its clips and their still pictures, and nothing else. It is never fetched from, framed or run.
+  assert.deepEqual(d["img-src"], ["'self'", "data:", "https://assets.mixkit.co", "https://prism-unsplash.trinity-03d.workers.dev"]);
+  assert.deepEqual(d["media-src"], ["'self'", "https://assets.mixkit.co"]);
   assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https://prism-unsplash.trinity-03d.workers.dev"]);
   assert.deepEqual(d["form-action"], ["'none'"]);
   assert.deepEqual(d["trusted-types"], ["holospace"]);
