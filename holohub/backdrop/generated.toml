@@ -12,7 +12,7 @@ checked_by = "holohub-backdrop.yml"
 
 [[host]]
 file = "holohub/web/backdrop/backdrop.mjs"
-kappa = "blake3:a8dc9e7af54edef7dae79bba34f579a722899a395c18eded899f9ba536cc1669"
+kappa = "blake3:8cd9747267bf1d8be1a3315bad6aefd402762e6bcdaefdcf3a9affe8333e76fe"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the loader (request S)"
 branches = 0
@@ -22,11 +22,11 @@ removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
-file = "holohub/web/backdrop/c20d5dad01fc2a88c8a3c05a8c7cc8b609c97b6969d6c590c2560a087913c8a3.mjs"
-kappa = "blake3:c20d5dad01fc2a88c8a3c05a8c7cc8b609c97b6969d6c590c2560a087913c8a3"
+file = "holohub/web/backdrop/c5a8494d412288bf0a59aa455432a618ebcd8123a5bcc24f6bbbd7128d79f9d8.mjs"
+kappa = "blake3:c5a8494d412288bf0a59aa455432a618ebcd8123a5bcc24f6bbbd7128d79f9d8"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the page module and its WGSL shader (request J)"
-branches = 79
+branches = 92
 wgsl_branches = 1
 needs = ["js-projection", "browser-dom", "io-storage", "io-http-client", "wgsl-projection"]
 removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions; the shader needs a WGSL projection of the grade and shade definitions"
@@ -61,5 +61,5 @@ branches = 0
 needs = ["browser-dom"]
 why = "One script tag loads backdrop/backdrop.mjs (the rest of the file is Holohub's)."
 
-# Hand-written branches this feature adds: 0 in host files and 80 in text held inside the model
-# (page module 79 by hosts.py's rules, WGSL 1 select). Only the vendored blake3.mjs is generated.
+# Hand-written branches this feature adds: 0 in host files and 93 in text held inside the model
+# (page module 92 by hosts.py's rules, WGSL 1 select). Only the vendored blake3.mjs is generated.

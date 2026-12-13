@@ -15,10 +15,10 @@ Feature: backdrop
     Then reduced motion, save-data and low memory show the poster and never play
 
   @BD-03 @build
-  Scenario: A 4K screen gets the 2160 rendition with or without AV1
+  Scenario: The rung follows the screen and the measured link: 2160 only for a 4K screen on a fast link
     Given the model in app/src/Hub/Backdrop.lex.tex
-    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_06_a_4k_screen_with_av1_gets_the_2160_rendition
-    Then a 4K screen gets the 2160 rendition with or without AV1
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_06_a_4k_screen_on_a_fast_link_with_av1_gets_2160
+    Then the rung follows the screen and the measured link: 2160 only for a 4K screen on a fast link
 
   @BD-04 @build @rejects
   Scenario: A clip whose bytes do not hash to its kappa is refused

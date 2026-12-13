@@ -50,8 +50,8 @@ theorems = ["Hub.Backdrop.BD_02_reduced_motion_never_plays", "Hub.Backdrop.BD_03
 id = "BD-03"
 level = "build"
 suite = "backdrop"
-statement = "A 4K screen gets the 2160 rendition with or without AV1"
-theorems = ["Hub.Backdrop.BD_06_a_4k_screen_with_av1_gets_the_2160_rendition", "Hub.Backdrop.BD_07_a_4k_screen_without_av1_still_gets_2160"]
+statement = "The rung follows the screen and the measured link: 2160 only for a 4K screen on a fast link"
+theorems = ["Hub.Backdrop.BD_06_a_4k_screen_on_a_fast_link_with_av1_gets_2160", "Hub.Backdrop.BD_07_a_4k_screen_on_a_slow_link_gets_1080", "Hub.Backdrop.BD_13_a_1440_screen_never_gets_2160", "Hub.Backdrop.BD_14_without_av1_a_fast_4k_screen_gets_h264_1440", "Hub.Backdrop.BD_15_the_top_rung_stays_under_twenty_four_mbps", "Hub.Backdrop.BD_16_every_link_and_screen_gets_a_stream"]
 
 [[id]]
 id = "BD-04"
