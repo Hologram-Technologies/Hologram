@@ -73,6 +73,17 @@ pub fn cap(person: &str) -> Option<u64> {
     with(|s| s.keys.iter().find(|k| k.hash == person).and_then(|k| k.limit.map(|l| l.saturating_sub(spent_in(k, u64::MAX).0))))
 }
 
+/// Adds what a person's call cost the hub to today's line of their key, in millionths; their limit counts it.
+pub fn record(person: &str, paid: u64) {
+    if paid == 0 { return }
+    let today = now() / 86400;
+    with(|s| if let Some(k) = s.keys.iter_mut().find(|k| k.hash == person) {
+        match k.spent.iter_mut().find(|(d, _, _)| *d == today) { Some(e) => e.1 = e.1.saturating_add(paid), None => k.spent.push((today, paid, 0)) }
+        k.updated = now();
+        persist(s);
+    });
+}
+
 /// The person a request is from, as the hash of a HoloHub key this endpoint holds; never the key itself.
 pub fn person(bearer: Option<&str>) -> Option<String> { let (_, state, k) = facts(bearer); k.filter(|_| state == "active").map(|k| k.hash) }
 

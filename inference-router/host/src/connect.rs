@@ -126,6 +126,31 @@ pub fn forget(person: &str) -> usize {
 /// The most any one made key may spend, in millionths: HUB_PERSON_MAX, or one dollar.
 pub fn hub_max() -> u64 { std::env::var("HUB_PERSON_MAX").ok().and_then(|v| v.parse().ok()).unwrap_or(1_000_000) }
 
+/// The `cost.usd` a provider reports in a reply (Venice puts it in the body, or in a stream's last event), in whole
+/// millionths rounded down, so a person is never charged more than the provider reported. Read from the number's own
+/// text, with no floating point: "0.000132775", "1.3e-4" and "2" all parse.
+pub fn reported_cost(reply: &[u8]) -> Option<u64> {
+    let text = std::str::from_utf8(reply).ok()?;
+    let at = text.rfind("\"cost\":{")?;
+    let rest = &text[at..];
+    let v = &rest[rest.find("\"usd\":")? + 6..];
+    let end = v.find(|c: char| c == ',' || c == '}').unwrap_or(v.len());
+    decimal_millionths(v[..end].trim())
+}
+
+fn decimal_millionths(n: &str) -> Option<u64> {
+    let (mantissa, exp) = match n.split_once(['e', 'E']) { Some((m, e)) => (m, e.parse::<i64>().ok()?), None => (n, 0) };
+    let (whole, part) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if whole.is_empty() || !whole.bytes().chain(part.bytes()).all(|b| b.is_ascii_digit()) { return None }
+    let digits = format!("{whole}{part}");
+    // value = digits * 10^(exp - part.len()); millionths = value * 10^6, rounded down.
+    let shift = exp - part.len() as i64 + 6;
+    let d = digits.trim_start_matches('0');
+    if d.is_empty() { return Some(0) }
+    if shift >= 0 { d.parse::<u64>().ok()?.checked_mul(10u64.checked_pow(shift as u32)?) }
+    else { let cut = d.len() as i64 + shift; if cut <= 0 { Some(0) } else { d[..cut as usize].parse().ok() } }
+}
+
 /// Router.Meter's answer after a provider's status: 0 done, 1 try the next provider, 2 stop and pass the answer on.
 pub fn after(status: u16, started: bool) -> u64 { uor_router_status::run(status as u64, started as u64) }
 
@@ -146,5 +171,12 @@ fn civil(z: u64) -> String {
 mod tests {
     use super::*;
     #[test] fn dates() { assert_eq!(civil(0), "1970-01-01"); assert_eq!(civil(20_800), "2026-12-13"); }
+    #[test] fn costs_read_as_reported() {
+        assert_eq!(reported_cost(br#"{"cost":{"usd":0.00013277500000000002,"diem":0}}"#), Some(132));
+        assert_eq!(reported_cost(br#"x "cost":{"diem":0,"usd":1.3e-4}"#), Some(130));
+        assert_eq!(reported_cost(br#"{"cost":{"usd":2}}"#), Some(2_000_000));
+        assert_eq!(reported_cost(br#"{"cost":{"usd":0}}"#), Some(0));
+        assert_eq!(reported_cost(br#"{"usage":{}}"#), None);
+    }
     #[test] fn money_has_no_float() { assert_eq!(dollars(1_000_000), "1.000000"); assert_eq!(dollars(1_000), "0.001000"); }
 }

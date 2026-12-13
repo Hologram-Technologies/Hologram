@@ -485,7 +485,7 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
         for place in order {
             if place == "device" && try_local(&mut stream, setup, 1, model, private, &only, &body)? { return Ok(()); }
             if place == "other" {
-                if let Some(status) = crate::hub::try_others(&mut stream, model, private, keyed, &only, &body, crate::keys::person(bearer.as_deref()).as_deref(), yes)? { LAST.with(|l| l.set(status)); return Ok(()); }
+                if let Some(status) = crate::hub::try_others(&mut stream, model, private, keyed, &only, &body, crate::keys::person(bearer.as_deref()).as_deref(), yes, &crate::keys::decide(bearer.as_deref(), "provider", false, "funded"))? { LAST.with(|l| l.set(status)); return Ok(()); }
             }
         }
     }

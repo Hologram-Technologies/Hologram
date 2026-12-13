@@ -256,7 +256,10 @@ fn ours(name: &str) -> String {
 /// or fails before its reply starts is passed over for the next; if all refuse, the last refusal is passed on.
 /// For a provider the hub holds an account with, the person's call uses the key Router.Connect picks: the one made for
 /// them, a new one capped at their limit, or the hub's shared key; and with no yes from them, none (they are asked).
-pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, keyed: bool, only: &[String], body: &[u8], person: Option<&str>, yes: bool) -> std::io::Result<Option<u16>> {
+pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, keyed: bool, only: &[String], body: &[u8], person: Option<&str>, yes: bool, pays: &str) -> std::io::Result<Option<u16>> {
+    // `pays`: the hubKey word's answer for a call the hub pays a provider for ("wallet" to go ahead, or a refusal's
+    // name, such as "limit" once the person's limit is used up). Until Payments' wallet is wired, the hub's own
+    // account at the provider stands in for it, so the word is asked with the wallet "funded".
     let Some(model) = model else { return Ok(None) };
     let mut refused: Option<(u16, Vec<u8>)> = None;
     let eligible: Vec<Gateway> = GATEWAYS.lock().unwrap().clone().into_iter().filter(|g| {
@@ -267,15 +270,26 @@ pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, ke
     }).collect();
     // The routing field is this router's alone (OpenRouter's name for it); providers that check their fields refuse it.
     let forwarded: Vec<u8> = match serde_json::from_slice::<serde_json::Value>(body) {
-        Ok(serde_json::Value::Object(mut m)) if m.contains_key("provider") => { m.remove("provider"); serde_json::to_vec(&m).unwrap_or_else(|_| body.to_vec()) }
+        Ok(serde_json::Value::Object(mut m)) => {
+            m.remove("provider");
+            // A metered call must report its cost; a stream reports it only with usage switched on.
+            if person.is_some() && m.get("stream").and_then(|s| s.as_bool()) == Some(true) {
+                let o = m.entry("stream_options").or_insert_with(|| serde_json::json!({}));
+                if let Some(o) = o.as_object_mut() { o.insert("include_usage".into(), serde_json::Value::Bool(true)); }
+            }
+            serde_json::to_vec(&m).unwrap_or_else(|_| body.to_vec())
+        }
         _ => body.to_vec(),
     };
     let body = &forwarded[..];
     let mut asked = false;
+    let mut stopped: Option<String> = None;
     for (i, g) in eligible.iter().enumerate() {
         let mut g = g.clone();
+        let metered = person.filter(|_| crate::connect::ROWS.iter().any(|r| r.name == g.name));
         if crate::connect::ROWS.iter().any(|r| r.name == g.name) {
             let Some(person) = person else { continue };
+            if pays != "wallet" { stopped = Some(pays.to_string()); continue }
             let cap = crate::keys::cap(person).unwrap_or(u64::MAX);
             match crate::connect::key_for(person, &g.name, false, yes, cap, crate::connect::hub_max()) {
                 (crate::connect::ASK, _) => { asked = true; continue }
@@ -305,10 +319,27 @@ pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, ke
         stream.write_all(status.as_bytes())?;
         for h in kept { stream.write_all(h.as_bytes())?; }
         write!(stream, "{}\r\n", ours(&g.name))?;
-        let _ = std::io::copy(&mut up, stream);
+        match metered {
+            None => { let _ = std::io::copy(&mut up, stream); }
+            Some(person) => {
+                // Passed on as it arrives; the tail is kept to read the cost the provider reports at the end.
+                let (mut buf, mut tail) = ([0u8; 16384], Vec::new());
+                while let Ok(n) = up.read(&mut buf) {
+                    if n == 0 || stream.write_all(&buf[..n]).is_err() { break; }
+                    tail.extend_from_slice(&buf[..n]);
+                    if tail.len() > 65536 { tail.drain(..tail.len() - 32768); }
+                }
+                crate::keys::record(person, crate::connect::reported_cost(&tail).unwrap_or(0));
+            }
+        }
         return Ok(Some(code));
     }
     if let Some((code, whole)) = refused { stream.write_all(&whole)?; return Ok(Some(code)); }
+    if let Some((code, b)) = stopped.as_deref().and_then(crate::keys::refusal) {
+        write!(stream, "HTTP/1.1 {code} Refused\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{}\r\n", b.len(), ours("holohub"))?;
+        stream.write_all(&b)?;
+        return Ok(Some(code));
+    }
     if asked {
         let body = br#"{"error":{"code":428,"message":"Ask the person first: this call spends from their wallet. Send it again with X-Holohub-Yes: 1 once they say yes."}}"#;
         write!(stream, "HTTP/1.1 428 Precondition Required\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{}\r\n", body.len(), ours("holohub"))?;

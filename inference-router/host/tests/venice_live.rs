@@ -47,6 +47,9 @@ fn a_person_without_a_venice_account_reaches_venice() {
     let (code, _, _) = chat(at, &key, true);
     println!("again, reusing the made key: {code} in {} ms", t.elapsed().as_millis());
     assert_eq!(code, 200);
+    let left = inference_router_host::keys::cap(&person).unwrap();
+    println!("limit left after two calls: {left} of 200000 millionths");
+    assert!(left < 200_000 && left > 199_000, "the calls' reported cost is counted against the person's limit");
 
     assert_eq!(inference_router_host::connect::forget(&person), 1, "the made key is deleted at Venice");
     let _ = std::fs::remove_dir_all(&dir);
@@ -66,5 +69,25 @@ fn a_person_below_the_providers_floor_uses_the_shared_key() {
     println!("below the floor: {code} from {who}");
     assert_eq!((code, who.as_str()), (200, "venice"));
     assert!(!dir.join("provider-keys.json").exists(), "no key was made");
+    let left = inference_router_host::keys::cap(&inference_router_host::keys::person(Some(&key)).unwrap()).unwrap();
+    println!("limit left on the shared key: {left} of 50000 millionths");
+    assert!(left < 50_000, "use of the shared key is metered to the person");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[ignore]
+fn a_person_whose_limit_is_used_up_is_refused() {
+    let dir = std::env::temp_dir().join(format!("hh-venice-spent-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::env::set_var("HUB_KEYS", dir.join("keys.json"));
+    std::env::set_var("HUB_PROVIDER_KEYS", dir.join("provider-keys.json"));
+    let at = serve_with(Setup { providers: vec![], added: vec![], table: false });
+    // A limit of 200 millionths: about two short calls.
+    let (key, _) = inference_router_host::keys::create(&serde_json::json!({"name": "venice spent person", "limit": 0.0002})).unwrap();
+    let mut codes = vec![];
+    for _ in 0..4 { let (c, _, _) = chat(at, &key, true); codes.push(c); if c != 200 { break } }
+    println!("calls until refused: {codes:?}");
+    assert!(codes.iter().filter(|c| **c == 200).count() <= 2 && *codes.last().unwrap() != 200, "spending stops at the person's limit");
     let _ = std::fs::remove_dir_all(&dir);
 }
