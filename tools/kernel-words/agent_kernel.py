@@ -8,7 +8,7 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive"]
+WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive", "project", "steer", "compact", "drive"]
 # Words written by hand, because their guarantee is about a sequence of acts and not one request (an invariant: one
 # theorem for the initial state and one per action). Their modules in agent/app/src are the source and are never
 # rendered; shell/test/specs/<word>.json (holospace/kernel-machine/1) lists their theorems and examples.
@@ -48,6 +48,10 @@ OPEN = [
  ("CP-P11", "A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub", "share-reprove.browser.test.mjs, prism-ipfs.test.mjs, prism-github.test.mjs"),
 ]
 INVALID = "0x696e76616c6964"
+# Q, Hologram's agent (docs/ONE-Q.md): written by agent/tools/q/gen_q.py, not rendered from a rule table. The router
+# sends the word "q" to HolospaceQText.qDispatch, lets Q's longer requests past the 112-byte bound (qIsQ), lists Q's
+# own acceptance vectors first (qWithVectors), and keeps Q's rows in model/ids.toml (suite "q", features/suites/q.feature).
+Q_MODULES = ["HolospaceQ", "HolospaceQProofs", "HolospaceQText"]
 
 class Hand:
     """A hand-written word, as the router, the ledgers and the scenarios need it."""
@@ -75,13 +79,14 @@ def router(ks):
     route = INVALID
     for k in reversed(ks):
         route = f"(if (prim equal word {hexb(k.p)} : Bool) then ({k.mod}::{k.p}Dispatch rest) else {route})"
+    route = f"(if (prim equal word 0x71 : Bool) then (HolospaceQText::qDispatch rest) else {route})"
     first = ks[0]
     vec = []
     for k in ks: vec += vectors_of(k)
     assert len(vec) < 1024, f"{len(vec)} vectors nest deeper than LexLean reads"
     items = "".join(f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := 0x{q.encode().hex()}, response := {hexb(a)}}}) " for q, a in vec)
-    vectors = items + "(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(vec)
-    imports = "".join(f"\\importmodule{{{k.mod}}}\n" for k in ks)
+    vectors = "(HolospaceQText::qWithVectors " + items + "(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(vec) + ")"
+    imports = "".join(f"\\importmodule{{{k.mod}}}\n" for k in ks) + "\\importmodule{HolospaceQText}\n"
     words = ", ".join(k.p for k in ks)
     desc = ("decide what the agent surface of a holospace may do: where a request may go, who may use a secret, whether a model is "
             "called, what enters a context pack, whether a tool call runs (Foundry's grant), whether an external agent's call is "
@@ -93,7 +98,7 @@ def router(ks):
         "\\useglossary{prism.arch@1.0.0}\n\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n"
         f"{imports}\\title{{Text application model}}\n\\begin{{semanticmodule}}\n"
         f"definition{{\n  name: route,\n  parameters: [word : Bytes, rest : Bytes],\n  result: Bytes,\n  body: {route},\n  axioms: [Quot.sound, propext]\n}}\n\n"
-        f"definition{{\n  name: dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if (112 <? {L}) then {INVALID} else "
+        f"definition{{\n  name: dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ((112 <? {L}) && (if (HolospaceQText::qIsQ value) then false else true)) then {INVALID} else "
         f"(let e : Nat := ({first.mod}::{first.p}FieldEnd value 0 {L}); (if (e <? {L}) then (route ({first.mod}::{first.p}SliceOf value 0 e) "
         f"({first.mod}::{first.p}SliceOf value (e + 1) (prim subtract (prim subtract {L} e : Nat) 1 : Nat))) else {INVALID}))),\n"
         "  axioms: [Quot.sound, propext]\n}\n\n"
@@ -104,7 +109,7 @@ def router(ks):
         "cargoHomepage := \"https://github.com/Hologram-Technologies/holospace\", "
         f"libraryRoots := (cons \"{PREFIX}.HolospaceAgent.dispatch\" (nil String)), acceptanceVectors := {vectors}, "
         f"entryRoot := \"{PREFIX}.HolospaceAgent.dispatch\", coreContract := \"hologram:guest/core-wasm@1\", "
-        "requestMaximum := (112 : UInt32), responseMaximum := (64 : UInt32), guestAllocationMaximum := (512 : UInt32), "
+        "requestMaximum := (2048 : UInt32), responseMaximum := (4096 : UInt32), guestAllocationMaximum := (4096 : UInt32), "
         "capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), "
         "view := (record Foundation.View.Text.V1.Model::TextView {title := \"Holospace agent kernel\", heading := \"Holospace agent kernel\", "
         "inputLabel := \"Request: kernel word, then its fields\", submitLabel := \"Decide\", outputLabel := \"Answer\", "
@@ -132,7 +137,7 @@ def main(repo):
 
     p = agent / "app" / "lexlean.toml"
     s = p.read_text(encoding="utf-8")
-    entries = sorted([f'"src/{k.mod}.lex.tex"' for k in ks] + [f'"src/{k.mod}Proofs.lex.tex"' for k in ks] + ['"src/HolospaceAgent.lex.tex"'])
+    entries = sorted([f'"src/{k.mod}.lex.tex"' for k in ks] + [f'"src/{k.mod}Proofs.lex.tex"' for k in ks] + ['"src/HolospaceAgent.lex.tex"'] + [f'"src/{m}.lex.tex"' for m in Q_MODULES])
     s = re.sub(r"entrypoints = \[.*?\]", "entrypoints = [" + ", ".join(entries) + "]", s)
     s = re.sub(r'^name = ".*"$', 'name = "prism-holospace-agent-kernel"', s, flags=re.M)
     s = re.sub(r'^module_prefix = ".*"$', f'module_prefix = "{PREFIX}"', s, flags=re.M)
@@ -147,6 +152,8 @@ def main(repo):
 
     p = agent / "model" / "ids.toml"
     s = p.read_text(encoding="utf-8")
+    # Q's rows are kept as they are: gen_q.py and the Q scenarios own them.
+    q_rows = re.findall(r'\[\[id\]\]\n(?:(?!\[\[id\]\]).)*?suite = "q"(?:(?!\[\[id\]\]).)*', s, flags=re.S)
     s = s[: s.index("[[id]]")] if "[[id]]" in s else s.rstrip("\n") + "\n\n"
     rows = []
     for k in ks:
@@ -156,6 +163,7 @@ def main(repo):
             rows.append(f'[[id]]\nid = "{f["id"]}"\nlevel = "build"\nsuite = "holospace"\nstatement = "{f["statement"]}"\ntheorems = [{names}]\nfailure = "{f["answer"]}"\nnegative = "{k.hk}"\n')
     for oid, statement, tests in OPEN:
         rows.append(f'[[id]]\nid = "{oid}"\nlevel = "open"\nsuite = "holospace"\nstatement = "{statement}"\n')
+    if q_rows: rows.append("# Q, Hologram's agent, the same on holohub.io and in the app.\n\n" + "\n".join(r.rstrip("\n") + "\n" for r in q_rows))
     p.write_bytes((s + "\n".join(rows)).encode("utf-8"))
 
     feat = ("Feature: holospace\n\n"

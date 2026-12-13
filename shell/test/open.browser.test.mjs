@@ -49,6 +49,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await browser.newPage({ viewport: { width: 1389, height: 868 } });
       const errors = [];
       page.on("pageerror", noting(errors));
+      // What is measured is the published site's first visit: this checkout's bundles were built for the run, so the tab
+      // says so and space-start.mjs does not first hash the sources beside them (bundle-fresh.mjs), as it does in a checkout.
+      await page.addInitScript(() => { try { sessionStorage.setItem("holospace:bundles", "as-published"); } catch { /* an opaque frame */ } });
       if (process.env.OPEN_PLANT === "1") await page.addInitScript(() => { if (location.pathname.endsWith("/space.html")) navigator.serviceWorker?.register("./sw.js"); });
       served = [];
       const started = Date.now();

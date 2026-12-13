@@ -4,6 +4,7 @@
 // test/view-drive.browser.test.mjs.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { kernels } from "./helpers.mjs";
 import { DRIVE_TOOLS, driveMode, driveModeOf, driveTable, withDriveTools } from "../agent-drive.mjs";
 
 test("the drive word's table holds its guarantees on every request", async () => {
@@ -12,7 +13,7 @@ test("the drive word's table holds its guarantees on every request", async () =>
   assert.equal(all.length, 864);
   const seen = new Set();
   for (const r of all) {
-    const said = await driveTable(r);
+    const said = await driveTable(r, kernels);
     seen.add(said);
     if (r.target === "other" || r.secret === "yes") assert.equal(said, "refuse", JSON.stringify(r));
     // Own: any site with no card, but a navigation after untrusted content asks.

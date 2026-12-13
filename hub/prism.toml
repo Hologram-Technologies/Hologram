@@ -1,0 +1,11 @@
+[application]
+name = "hub-kernel"
+version = "0.1.0"
+description = "The one LexLean project of the Hologram hub: hub, router, storage and accounts rules, and their composition."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

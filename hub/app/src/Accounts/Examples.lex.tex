@@ -1,0 +1,195 @@
+\begin{lexlean}{Accounts.Examples}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: byteTable, parameters: [], result: Bytes, body: 0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff}
+
+definition{name: u8, parameters: [n : Nat], result: Bytes, body: (match (prim slice (byteTable) n 1 : (Option Bytes)) | Option.none => 0x | Option.some b => b)}
+
+definition{name: cat, parameters: [a : Bytes, b : Bytes], result: Bytes, body: (prim append a b : Bytes)}
+
+definition{name: byteAt, parameters: [n : Nat, place : Nat], result: Bytes, body: (u8 (prim remainder (prim quotient n place 0 : Nat) 256 0 : Nat))}
+
+definition{name: u64, parameters: [n : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat (cat (byteAt n 72057594037927936) (byteAt n 281474976710656)) (byteAt n 1099511627776)) (byteAt n 4294967296)) (byteAt n 16777216)) (byteAt n 65536)) (byteAt n 256)) (byteAt n 1))}
+
+definition{name: examplePolicy, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Bytes], result: Bytes, body: (cat (cat (cat (cat (cat (u64 f0) (u64 f1)) (u64 f2)) (u64 f3)) (u8 f4)) f5)}
+
+definition{name: exampleOffer, parameters: [f0 : Bytes, f1 : Bytes, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat f0 f1) (u64 f2)) (u64 f3))}
+
+definition{name: exampleRequest, parameters: [f0 : Bytes, f1 : Bytes, f2 : Bytes, f3 : Nat, f4 : Nat], result: Bytes, body: (cat (cat (cat (cat f0 f1) f2) (u64 f3)) (u64 f4))}
+
+definition{name: exampleAuthorization, parameters: [f0 : Bytes, f1 : Nat, f2 : Bytes, f3 : Nat], result: Bytes, body: (cat (cat (cat f0 (u64 f1)) f2) (u64 f3))}
+
+definition{name: payRequest, parameters: [f0 : Nat, f1 : Bytes, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Bytes, f6 : Bytes, f7 : Bytes, f8 : Bytes, f9 : Bytes], result: Bytes, body: (cat (cat (cat (cat (cat (cat (cat (cat (cat (cat 0x70 (u8 f0)) f1) (u64 f2)) (u64 f3)) (u64 f4)) f5) f6) f7) f8) f9)}
+
+definition{name: sponsorRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Nat, f6 : Nat, f7 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat (cat (cat 0x73 (u8 f0)) (u64 f1)) (u64 f2)) (u64 f3)) (u64 f4)) (u64 f5)) (u64 f6)) (u64 f7))}
+
+definition{name: keyRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat 0x6b (u64 f0)) (u64 f1)) (u64 f2)) (u64 f3)) (u64 f4)) (u64 f5))}
+
+definition{name: cardRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Bytes, f4 : Bytes, f5 : Bytes, f6 : Nat, f7 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat (cat (cat 0x63 (u8 f0)) (u8 f1)) (u8 f2)) f3) f4) f5) (u64 f6)) (u64 f7))}
+
+definition{name: checkoutRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat], result: Bytes, body: (cat (cat (cat 0x6f (u8 f0)) (u64 f1)) (u64 f2))}
+
+definition{name: callRequest, parameters: [f0 : Bytes, f1 : Bytes], result: Bytes, body: (cat (cat 0x76 f0) f1)}
+
+definition{name: voucherRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat 0x75 (u8 f0)) (u8 f1)) (u64 f2)) (u64 f3)) (u64 f4)) (u64 f5))}
+
+definition{name: fundingRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x66 (u8 f0)) (u64 f1)) (u64 f2)) (u64 f3))}
+
+definition{name: closeRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat 0x78 (u8 f0)) (u8 f1)) (u64 f2)) (u64 f3)) (u64 f4))}
+
+definition{name: walletRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Nat, f6 : Nat, f7 : Nat, f8 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat (cat (cat (cat 0x77 (u8 f0)) (u8 f1)) (u64 f2)) (u64 f3)) (u64 f4)) (u64 f5)) (u64 f6)) (u64 f7)) (u64 f8))}
+
+definition{name: meterRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x6d (u64 f0)) (u64 f1)) (u64 f2)) (u64 f3))}
+
+definition{name: signRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x67 (u8 f0)) (u8 f1)) (u8 f2)) (u8 f3))}
+
+definition{name: keepsRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x68 (u8 f0)) (u64 f1)) (u64 f2)) (u64 f3))}
+
+definition{name: storeRefusalRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x72 (u64 f0)) (u64 f1)) (u64 f2)) (u64 f3))}
+
+definition{name: idleRequest, parameters: [f0 : Nat, f1 : Nat], result: Bytes, body: (cat (cat 0x69 (u64 f0)) (u64 f1))}
+
+definition{name: billingRequest, parameters: [f0 : Nat, f1 : Nat], result: Bytes, body: (cat (cat 0x7a (u8 f0)) (u64 f1))}
+
+definition{name: standInSeller, parameters: [], result: Bytes, body: 0x9b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362}
+
+definition{name: standInPayto, parameters: [], result: Bytes, body: 0xffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc67}
+
+definition{name: standInOther, parameters: [], result: Bytes, body: 0x18dd87ce4f91dcb1ff0432c38d71ac561c861fc5a0fe76ef173bf3ffaeaa011f}
+
+definition{name: standInService, parameters: [], result: Bytes, body: 0xb07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486}
+
+definition{name: standInPayer, parameters: [], result: Bytes, body: 0x224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f553335}
+
+definition{name: standInOffer, parameters: [], result: Bytes, body: 0xf0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314}
+
+definition{name: standInRequest, parameters: [], result: Bytes, body: 0xe8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506}
+
+definition{name: standInCall, parameters: [], result: Bytes, body: 0xcf87289fd831f6282ec1648d182aad594e1951a62fc668836aa0a5b5b2b604e6}
+
+definition{name: standInZero, parameters: [], result: Bytes, body: 0x0000000000000000000000000000000000000000000000000000000000000000}
+
+definition{
+  name: accountsVectors,
+  parameters: [],
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
+  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "pay" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 30000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 30000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 30000 (standInRequest) 1800000300)), response := (prim utf8_encode "ask" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 60000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 60000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 60000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: policy" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 95000 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: policy" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 95000 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: policy" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInOther)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: policy" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInSeller)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "pay" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 0 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: policy" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 2 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: unsigned" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 1 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: unsigned" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest 0xa01ab2a0c781363f8e5e21e40739b76f864f7870f28e1a23cf12d26ff3e5f158 (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: offer" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 9999 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 9999 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: offer" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000301 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: offer" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1799999999) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: offer" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInOther) 10000 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: authorization" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10001 (standInRequest) 1800000300)), response := (prim utf8_encode "refuse: authorization" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 0x9653d6520e8fbbe7846a57cf9629caaa3f03e2df94ae5fca0b9f9468e07c49a7 1800000300)), response := (prim utf8_encode "refuse: authorization" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (payRequest 3 (examplePolicy 50000 100000 100000 20000 1 (standInZero)) 0 0 1800000000 (exampleOffer (standInSeller) (standInPayto) 10000 1800000600) (standInOffer) (exampleRequest (standInOffer) (standInService) (standInPayer) 10000 1800000300) (standInRequest) (exampleAuthorization (standInPayto) 10000 (standInRequest) 1800000301)), response := (prim utf8_encode "refuse: authorization" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7003000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d3, response := (prim utf8_encode "refuse: malformed" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x7803000000000000c35000000000000186a000000000000186a00000000000004e2001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b49d2009b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710000000006b49d458f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314f0376d1c855e601bce3154a88e579935fd08557799cff02f91f255c0b6653314b07dad53a0d27d81641f20c700df09617c238f16d36bfda78b5a57d71414f486224919b4bd0c602397cf7fbe268dff2153c82a201ada76339f60a5d94f5533350000000000002710000000006b49d32ce8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506ffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc670000000000002710e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506000000006b49d32c, response := (prim utf8_encode "refuse: malformed" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 20000 10000 250000 10000), response := (prim utf8_encode "voucher: accept" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 250000 240000 250000 10000), response := (prim utf8_encode "voucher: accept" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 260000 250000 250000 10000), response := (prim utf8_encode "voucher: past the deposit" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 10000 10000 250000 10000), response := (prim utf8_encode "voucher: not above the last" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 19999 10000 250000 10000), response := (prim utf8_encode "voucher: short of the price" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 20001 10000 250000 10000), response := (prim utf8_encode "voucher: more than the price" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 1 10000 10000 250000 0), response := (prim utf8_encode "voucher: no price" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 1 0 10000000 800000), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 1 0 10000000 790000), response := (prim utf8_encode "fee: not the platform fee" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 1 0 100000000 5500000), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 1 0 100000000 5490000), response := (prim utf8_encode "fee: not the platform fee" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 2 0 100000000 5000000), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 2 0 100000000 5000001), response := (prim utf8_encode "fee: not the platform fee" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 2 0 1 1), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 3 24000000000 100000000 0), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 3 24000000000 100000000 10000), response := (prim utf8_encode "fee: not the platform fee" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 3 24950000000 100000000 2500000), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 3 30000000000 100000000 5000000), response := (prim utf8_encode "fee: exact" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (fundingRequest 4 0 100000000 5000000), response := (prim utf8_encode "fee: unknown rail" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 1 1 30000 100000 70000), response := (prim utf8_encode "close: refund" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 1 1 100000 100000 0), response := (prim utf8_encode "close: refund" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 1 1 30000 100000 80000), response := (prim utf8_encode "close: refund is not the unspent rest" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 1 1 30000 100000 60000), response := (prim utf8_encode "close: refund is not the unspent rest" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 1 1 110000 100000 0), response := (prim utf8_encode "close: spent past the deposit" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 1 0 30000 100000 70000), response := (prim utf8_encode "close: unsigned" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (closeRequest 0 1 30000 100000 70000), response := (prim utf8_encode "close: session unknown" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 1 0 10000 10000 1000000 10000 0 0 5000000), response := (prim utf8_encode "wallet: pay" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 1 0 10000 9999 1000000 10000 0 0 5000000), response := (prim utf8_encode "wallet: price above the asker's cap" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 0 0 100000 0 105000 105000 0 0 5000000), response := (prim utf8_encode "wallet: pay" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 0 0 100000 0 104999 105000 0 0 5000000), response := (prim utf8_encode "wallet: add funds first" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 0 0 100000 0 1000000 100000 4000000 900000 5000000), response := (prim utf8_encode "wallet: pay" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 0 0 100000 0 1000000 100000 4000000 910000 5000000), response := (prim utf8_encode "wallet: past the daily limit" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (walletRequest 0 1 10000 0 1000000 10000 0 0 5000000), response := (prim utf8_encode "wallet: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (idleRequest 1801799 1800000), response := (prim utf8_encode "session: keep" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (idleRequest 1801800 1800000), response := (prim utf8_encode "session: close" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1000 2 2000 1000000), response := (prim utf8_encode "meter: priced" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1000 2 2001 1000000), response := (prim utf8_encode "meter: not the rate" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1000000 2 2000000 1000000), response := (prim utf8_encode "meter: priced" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1000001 2 2000002 1000000), response := (prim utf8_encode "meter: past the largest size" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1 2 2 1000000), response := (prim utf8_encode "meter: priced" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 0 2 0 1000000), response := (prim utf8_encode "meter: nothing to price" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 1 1 0), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 0 1 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 1), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 6 0 1), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 1), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 4 3 1), response := (prim utf8_encode "store: keep" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 4 4 1), response := (prim utf8_encode "store: past what was paid" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 1 0 9 9), response := (prim utf8_encode "store: keep" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 0 0 0), response := (prim utf8_encode "store: past what was paid" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (storeRefusalRequest 2 2 1 1), response := (prim utf8_encode "store: sign" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (storeRefusalRequest 0 2 1 2), response := (prim utf8_encode "store: a store asks to be paid" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (storeRefusalRequest 1 2 0 1), response := (prim utf8_encode "store: your terms stop it" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (storeRefusalRequest 0 2 0 1), response := (prim utf8_encode "store: too few stores hold it" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (billingRequest 0 10000), response := (prim utf8_encode "bill: nothing" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (billingRequest 1 10000), response := (prim utf8_encode "bill: the price" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 1 0 20000 10000 250000 10000), response := (prim utf8_encode "voucher: unsigned" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (voucherRequest 0 1 20000 10000 250000 10000), response := (prim utf8_encode "voucher: session unknown" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (callRequest (standInCall) (standInCall)), response := (prim utf8_encode "call: serve" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (callRequest (standInCall) 0x2009c76baceda85dce91a7095e48b3da86c8764ec0447516942e5efef313eb02), response := (prim utf8_encode "refuse: request names another call" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 1 1 0 (standInRequest) (standInRequest) 0x757364 50 500000), response := (prim utf8_encode "card: deliver" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 0 1 0 (standInRequest) (standInRequest) 0x757364 50 500000), response := (prim utf8_encode "card: session unknown" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 1 0 0 (standInRequest) (standInRequest) 0x757364 50 500000), response := (prim utf8_encode "card: not paid" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 1 1 0 0xd2a6fc1970801159e014399b1343e705b15e13eda75f40ca9a4752a5526377e9 (standInRequest) 0x757364 50 500000), response := (prim utf8_encode "card: paid for another request" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 1 1 0 (standInRequest) (standInRequest) 0x757364 49 500000), response := (prim utf8_encode "card: amount does not match the offer" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 1 1 0 (standInRequest) (standInRequest) 0x657572 50 500000), response := (prim utf8_encode "card: amount does not match the offer" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (cardRequest 1 1 1 (standInRequest) (standInRequest) 0x757364 50 500000), response := (prim utf8_encode "card: session already used" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (checkoutRequest 1 50 500000), response := (prim utf8_encode "card: open" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (checkoutRequest 0 50 500000), response := (prim utf8_encode "card: seller does not accept cards" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (checkoutRequest 1 49 490000), response := (prim utf8_encode "card: below minimum" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (checkoutRequest 1 50 500001), response := (prim utf8_encode "card: amount not whole cents" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x63010100e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e506e8ef7d5827e8f2babef993f75b0846158d8ee476841090190883545c8087e5067573640000000000000032000000000007a1, response := (prim utf8_encode "refuse: malformed" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (sponsorRequest 1 0 6 0 200 1000 0 1000000), response := (prim utf8_encode "sponsor: grant" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (sponsorRequest 1 0 6 800 200 1000 0 1000000), response := (prim utf8_encode "sponsor: grant" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (sponsorRequest 1 0 6 801 200 1000 0 1000000), response := (prim utf8_encode "sponsor: refuse allowance" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (sponsorRequest 1 0 6 0 200 1000 999900 1000000), response := (prim utf8_encode "sponsor: refuse pool" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (sponsorRequest 1 6 6 0 200 1000 0 1000000), response := (prim utf8_encode "sponsor: refuse rate" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (sponsorRequest 0 0 6 0 200 1000 0 1000000), response := (prim utf8_encode "sponsor: refuse unverified" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 800 600 200 1000 1000 3600), response := (prim utf8_encode "key: issue" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 801 600 200 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 1001 600 0 5000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 800 3601 200 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 800 0 200 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 1 600 1000 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x730100000000000000000000000000000006000000000000000000000000000000c800000000000003e8000000000000000000000000000f42, response := (prim utf8_encode "refuse: malformed" : Bytes)})
+  (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
