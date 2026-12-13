@@ -1,0 +1,6 @@
+name = "PrismHolohubBackdrop"
+version = "0.1.0"
+defaultTargets = ["PrismHolohubBackdrop"]
+
+[[lean_lib]]
+name = "PrismHolohubBackdrop"

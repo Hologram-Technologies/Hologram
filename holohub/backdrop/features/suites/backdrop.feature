@@ -1,0 +1,27 @@
+Feature: backdrop
+
+  The holohub.io backdrop: its clip catalogue, the kappa verdict on every clip, and the page code it prints.
+
+  @BD-01 @build
+  Scenario: The backdrop cross-fades its two videos over one second
+    Given the model in app/src/Hub/Backdrop.lex.tex
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_01_the_cross_fade_is_one_second
+    Then the backdrop cross-fades its two videos over one second
+
+  @BD-02 @build
+  Scenario: Reduced motion, save-data and low memory show the poster and never play
+    Given the model in app/src/Hub/Backdrop.lex.tex
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_02_reduced_motion_never_plays
+    Then reduced motion, save-data and low memory show the poster and never play
+
+  @BD-03 @build
+  Scenario: A 4K screen gets the 2160 rendition with or without AV1
+    Given the model in app/src/Hub/Backdrop.lex.tex
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_06_a_4k_screen_with_av1_gets_the_2160_rendition
+    Then a 4K screen gets the 2160 rendition with or without AV1
+
+  @BD-04 @build @rejects
+  Scenario: A clip whose bytes do not hash to its kappa is refused
+    Given the model in app/src/Hub/Backdrop.lex.tex
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted
+    Then a clip whose bytes do not hash to its kappa is refused

@@ -1,0 +1,425 @@
+\begin{lexlean}{Hub.Backdrop}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Kappa,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: w0, type: Nat}, {name: w1, type: Nat}, {name: w2, type: Nat}, {name: w3, type: Nat}, {name: w4, type: Nat}, {name: w5, type: Nat}, {name: w6, type: Nat}, {name: w7, type: Nat}]
+}
+
+structure{
+  name: Clip,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: name, type: String},
+    {name: source, type: String},
+    {name: licence, type: String},
+    {name: page, type: String},
+    {name: file, type: String},
+    {name: thumb, type: String},
+    {name: width, type: Nat},
+    {name: height, type: Nat},
+    {name: kappa, type: Kappa},
+    {name: bytes, type: Nat},
+    {name: start, type: Nat},
+    {name: stop, type: Nat},
+    {name: cors, type: Bool}
+  ]
+}
+
+structure{
+  name: Rendition,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: codec, type: String},
+    {name: width, type: Nat},
+    {name: height, type: Nat},
+    {name: file, type: String},
+    {name: kappa, type: Kappa},
+    {name: bytes, type: Nat}
+  ]
+}
+
+definition{name: t, parameters: [value : String], result: Bytes, body: (prim utf8_encode value : Bytes)}
+
+definition{name: cat, parameters: [left : Bytes, right : Bytes], result: Bytes, body: (prim append left right : Bytes)}
+
+definition{name: cat3, parameters: [a : Bytes, b : Bytes, c : Bytes], result: Bytes, body: (cat a (cat b c))}
+
+definition{name: cat5, parameters: [a : Bytes, b : Bytes, c : Bytes, d : Bytes, e : Bytes], result: Bytes, body: (cat a (cat b (cat c (cat d e))))}
+
+definition{
+  name: digit,
+  parameters: [value : Nat],
+  result: Bytes,
+  body: (match (prim slice (t "0123456789") value 1 : (Option Bytes))
+    | Option.none => (t "?")
+    | Option.some glyph => glyph)
+}
+
+definition{
+  name: digitsOf,
+  parameters: [value : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (digit value)
+    | Nat.succ rest => (if (value <? 10) then (digit value) else (cat (digitsOf (prim quotient value 10 0 : Nat) rest) (digit (prim remainder value 10 0 : Nat))))),
+  recursive_argument: fuel
+}
+
+definition{name: dec, parameters: [value : Nat], result: Bytes, body: (digitsOf value 20)}
+
+definition{
+  name: hexDigit,
+  parameters: [value : Nat],
+  result: Bytes,
+  body: (match (prim slice (t "0123456789abcdef") value 1 : (Option Bytes))
+    | Option.none => (t "?")
+    | Option.some glyph => glyph)
+}
+
+definition{
+  name: hexOf,
+  parameters: [value : Nat, places : Nat],
+  result: Bytes,
+  body: (match places
+    | Nat.zero => (t "")
+    | Nat.succ fewer => (cat (hexOf (prim quotient value 16 0 : Nat) fewer) (hexDigit (prim remainder value 16 0 : Nat)))),
+  recursive_argument: places
+}
+
+definition{name: kappaText, parameters: [k : Kappa], result: Bytes, body: (cat5 (t "blake3:") (cat (hexOf (project k w0) 8) (hexOf (project k w1) 8)) (cat (hexOf (project k w2) 8) (hexOf (project k w3) 8)) (cat (hexOf (project k w4) 8) (hexOf (project k w5) 8)) (cat (hexOf (project k w6) 8) (hexOf (project k w7) 8)))}
+
+definition{
+  name: nibble,
+  parameters: [glyph : Nat],
+  result: Nat,
+  body: (if ((47 <? glyph) && (glyph <? 58)) then (prim subtract glyph 48 : Nat) else (if ((96 <? glyph) && (glyph <? 103)) then (prim subtract glyph 87 : Nat) else 0))
+}
+
+definition{name: q, parameters: [value : String], result: Bytes, body: (cat3 (t "\"") (t value) (t "\""))}
+
+definition{name: qb, parameters: [value : Bytes], result: Bytes, body: (cat3 (t "\"") value (t "\""))}
+
+definition{name: kv, parameters: [key : String, value : Bytes], result: Bytes, body: (cat3 (q key) (t ":") value)}
+
+definition{name: flag, parameters: [value : Bool], result: Bytes, body: (if value then (t "true") else (t "false"))}
+
+definition{name: pct, parameters: [], result: Bytes, body: 0x25}
+
+definition{name: crossFadeMs, parameters: [], result: Nat, body: 1000}
+
+definition{name: defaultId, parameters: [], result: String, body: "mixkit-4148"}
+
+definition{name: noneId, parameters: [], result: String, body: "none"}
+
+definition{name: storageKey, parameters: [], result: String, body: "hologram-hub.backdrop"}
+
+definition{name: av1Type, parameters: [], result: String, body: "video/mp4; codecs=av01.0.12M.10"}
+
+definition{name: splitPixels, parameters: [], result: Nat, body: 2560}
+
+definition{name: minimumMemoryGb, parameters: [], result: Nat, body: 4}
+
+definition{name: saturatePermille, parameters: [], result: Nat, body: 1050}
+
+definition{name: contrastPermille, parameters: [], result: Nat, body: 1040}
+
+definition{
+  name: plays,
+  parameters: [reducedMotion : Bool, saveData : Bool, lowMemory : Bool],
+  result: Bool,
+  body: (not (reducedMotion || (saveData || lowMemory)))
+}
+
+definition{
+  name: accepts,
+  parameters: [expected : Kappa, got : Kappa],
+  result: Bool,
+  body: (((((project expected w0) =? (project got w0)) && ((project expected w1) =? (project got w1))) && (((project expected w2) =? (project got w2)) && ((project expected w3) =? (project got w3)))) && ((((project expected w4) =? (project got w4)) && ((project expected w5) =? (project got w5))) && (((project expected w6) =? (project got w6)) && ((project expected w7) =? (project got w7)))))
+}
+
+definition{
+  name: pick,
+  parameters: [av1 : Bool, pixels : Nat],
+  result: Nat,
+  body: ((if av1 then 0 else 2) + (if ((splitPixels) <? pixels) then 0 else 1))
+}
+
+definition{name: renditions, parameters: [], result: (List Rendition), body: (cons (record Rendition {codec := "video/mp4; codecs=av01.0.12M.10", width := 3840, height := 2160, file := "media/93c5d62d14554b502a02c23dff90c015cccb6efc5a4310ea7a01de050396e3e8.mp4", kappa := (record Kappa {w0 := 2479216173, w1 := 341134160, w2 := 704823869, w3 := 4287676437, w4 := 3435884284, w5 := 1514344682, w6 := 2046942725, w7 := 60220392}), bytes := 59291501}) (cons (record Rendition {codec := "video/mp4; codecs=av01.0.08M.10", width := 2560, height := 1440, file := "media/59fb095580957f0e1b9df4ebc2363e3a92f98154e8ccd92d773e41be4b4eed59.mp4", kappa := (record Kappa {w0 := 1509624149, w1 := 2157281038, w2 := 463336683, w3 := 3258334778, w4 := 2465825108, w5 := 3905739053, w6 := 2000568766, w7 := 1263463769}), bytes := 20703112}) (cons (record Rendition {codec := "video/mp4; codecs=avc1.640033", width := 3840, height := 2160, file := "media/2404751a190b9718f88421d0f0ade18f1b9a1f361287030848301bdb99068800.mp4", kappa := (record Kappa {w0 := 604271898, w1 := 420189976, w2 := 4169408976, w3 := 4037927311, w4 := 463085366, w5 := 310838024, w6 := 1211112411, w7 := 2567342080}), bytes := 99485017}) (cons (record Rendition {codec := "video/mp4; codecs=avc1.640032", width := 2560, height := 1440, file := "media/08e446233e6f0fe0e3cd51b522e6cf30bef472acc12c0d387a1101c883b95961.mp4", kappa := (record Kappa {w0 := 149177891, w1 := 1047465952, w2 := 3821883829, w3 := 585551664, w4 := 3203691180, w5 := 3240889656, w6 := 2047934920, w7 := 2209962337}), bytes := 35168483}) (nil Rendition)))))}
+
+definition{name: posterFile, parameters: [], result: String, body: "media/d815980787a8f5fba73807d4eb5393353285e8edc74bde2ffc1ddf2c7495ffda.webp"}
+
+definition{name: posterKappa, parameters: [], result: String, body: "blake3:d815980787a8f5fba73807d4eb5393353285e8edc74bde2ffc1ddf2c7495ffda"}
+
+definition{name: poster720File, parameters: [], result: String, body: "media/824262058da13ce9e34187c93ebf966d276511f169198f35aed1c812dfea1fda.jpg"}
+
+definition{name: clips, parameters: [], result: (List Clip), body: (cons (record Clip {id := "nasa-orion-vis", name := "Orion Nebula fly-through, visible", source := "NASA", licence := "NASA/STScI (licence to confirm)", page := "https://svs.gsfc.nasa.gov/30957", file := "https://svs.gsfc.nasa.gov/vis/a030000/a030900/a030957/orion_vis-3840x1920p30.mp4", thumb := "https://svs.gsfc.nasa.gov/vis/a030000/a030900/a030957/orion_vis-example_frame-1920x1080.png", width := 3840, height := 2160, kappa := (record Kappa {w0 := 64460746, w1 := 2060232912, w2 := 2950806787, w3 := 4085150388, w4 := 4224381815, w5 := 896355366, w6 := 2275520548, w7 := 2953986535}), bytes := 598340811, start := 14000, stop := 44000, cors := false}) (cons (record Clip {id := "nasa-orion-ir", name := "Orion Nebula fly-through, infrared", source := "NASA", licence := "NASA/Caltech-IPAC (licence to confirm)", page := "https://svs.gsfc.nasa.gov/30957", file := "https://svs.gsfc.nasa.gov/vis/a030000/a030900/a030957/orion_ir-3840x1920p30.mp4", thumb := "https://svs.gsfc.nasa.gov/vis/a030000/a030900/a030957/orion_ir-example_frame-1920x1080.png", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1071999999, w1 := 797237238, w2 := 631665345, w3 := 1260358388, w4 := 34903184, w5 := 3806294315, w6 := 25526717, w7 := 632798331}), bytes := 594508288, start := 14000, stop := 44000, cors := false}) (cons (record Clip {id := "pexels-11354070", name := "Luminous particles tunnel loop", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/11354070/", file := "https://videos.pexels.com/video-files/11354070/11354070-uhd_3840_2160_60fps.mp4", thumb := "https://images.pexels.com/videos/11354070/abstract-animation-background-futuristic-11354070.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 690493193, w1 := 285126120, w2 := 2768218988, w3 := 549634258, w4 := 3476267645, w5 := 916255374, w6 := 3539918154, w7 := 3596698035}), bytes := 157478981, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-12540073", name := "3D render of moving stars", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/12540073/", file := "https://videos.pexels.com/video-files/12540073/12540073-uhd_3840_2160_30fps.mp4", thumb := "https://images.pexels.com/videos/12540073/blue-blur-christmas-green-12540073.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1833942934, w1 := 1777271720, w2 := 3982009296, w3 := 3461071737, w4 := 3114727716, w5 := 2097948773, w6 := 2499771619, w7 := 493686525}), bytes := 52907645, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-34189165", name := "Blue nebula space travel", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/34189165/", file := "https://videos.pexels.com/video-files/34189165/14492016_3840_2160_60fps.mp4", thumb := "https://images.pexels.com/videos/34189165/pexels-photo-34189165.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2102067653, w1 := 2904931202, w2 := 2763710921, w3 := 326861733, w4 := 3051286979, w5 := 2405266003, w6 := 1817157522, w7 := 3018157096}), bytes := 158747169, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-29994297", name := "Cosmic nebula (Tarantula)", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/29994297/", file := "https://videos.pexels.com/video-files/29994297/12870007_2926_2160_30fps.mp4", thumb := "https://images.pexels.com/videos/29994297/tarantula-nebula-29994297.jpeg?w=480", width := 2926, height := 2160, kappa := (record Kappa {w0 := 2467947887, w1 := 2798472754, w2 := 2969784562, w3 := 4217996131, w4 := 265230746, w5 := 3454693438, w6 := 1410168189, w7 := 3249841874}), bytes := 44527451, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-31084223", name := "Cosmic nebula with stars", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/31084223/", file := "https://videos.pexels.com/video-files/31084223/13283019_3840_2160_25fps.mp4", thumb := "https://images.pexels.com/videos/31084223/nebula-31084223.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1894162, w1 := 2326038282, w2 := 4060309709, w3 := 815652095, w4 := 1678126679, w5 := 1867751752, w6 := 2574851309, w7 := 2057852541}), bytes := 34740860, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-34075476", name := "Space nebula, vibrant colours", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/34075476/", file := "https://videos.pexels.com/video-files/34075476/14452749_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/34075476/astronomy-clouds-colorful-cosmos-34075476.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 718829925, w1 := 3039278671, w2 := 1574820972, w3 := 1871594750, w4 := 1951308360, w5 := 4008663100, w6 := 1135210282, w7 := 2331106549}), bytes := 83763911, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-29857700", name := "Milky Way galaxy in 4K", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/29857700/", file := "https://videos.pexels.com/video-files/29857700/12820534_3840_2160_25fps.mp4", thumb := "https://images.pexels.com/videos/29857700/galaxy-science-fiction-29857700.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 694750286, w1 := 672187383, w2 := 2890797034, w3 := 1508330646, w4 := 3534657478, w5 := 1405830265, w6 := 3650598666, w7 := 2042793310}), bytes := 180269581, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-27254149", name := "Center of the Milky Way", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/27254149/", file := "https://videos.pexels.com/video-files/27254149/12103118_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/27254149/4k-resolution-astrology-astronaut-astronomy-27254149.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 889578751, w1 := 2681456491, w2 := 1148340240, w3 := 2231544119, w4 := 473170611, w5 := 3021837943, w6 := 3725517340, w7 := 2678582069}), bytes := 55384892, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-26957579", name := "Milky Way rising over rural area", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/26957579/", file := "https://videos.pexels.com/video-files/26957579/12036909_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/26957579/4k-resolution-astronomy-astrophotography-at-night-26957579.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 4167609501, w1 := 187526483, w2 := 2507614049, w3 := 3251271532, w4 := 1789805444, w5 := 3972120348, w6 := 1796597919, w7 := 2733665419}), bytes := 35573427, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-27303243", name := "Milky Way galactic center timelapse", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/27303243/", file := "https://videos.pexels.com/video-files/27303243/12116156_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/27303243/4k-resolution-astrology-astronomy-astrophotography-27303243.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3400135437, w1 := 2032884969, w2 := 436080856, w3 := 3918678229, w4 := 492542829, w5 := 2103319784, w6 := 1126692745, w7 := 2404335741}), bytes := 20888652, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-28112530", name := "Deep starry sky timelapse", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/28112530/", file := "https://videos.pexels.com/video-files/28112530/12302204_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/28112530/4k-resolution-astrology-astronomy-astrophotography-28112530.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 812805254, w1 := 3191568482, w2 := 659121138, w3 := 1144322956, w4 := 3605784490, w5 := 1537713809, w6 := 2148949089, w7 := 1421662720}), bytes := 60836157, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-32638377", name := "Milky Way under starry night", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/32638377/", file := "https://videos.pexels.com/video-files/32638377/13917597_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/32638377/4k-timelapse-astrophotography-beautiful-sky-breathtaking-view-32638377.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 957048736, w1 := 2739432057, w2 := 978550344, w3 := 1563880403, w4 := 1492294339, w5 := 1980547233, w6 := 2045855534, w7 := 2361934954}), bytes := 31143900, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-29434738", name := "Milky Way time-lapse 4K", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/29434738/", file := "https://videos.pexels.com/video-files/29434738/12671593_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/29434738/4k-resolution-astronomy-astrophotography-astrophysics-29434738.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 221052556, w1 := 3516208215, w2 := 4242761355, w3 := 629342211, w4 := 214548407, w5 := 853895286, w6 := 2890567502, w7 := 1279490953}), bytes := 23756248, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-11907216", name := "Milky Way core", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/11907216/", file := "https://videos.pexels.com/video-files/11907216/11907216-uhd_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/11907216/4k-astronomy-astrophoto-core-11907216.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1979542597, w1 := 3451424068, w2 := 1694077678, w3 := 1290395332, w4 := 979245308, w5 := 1814336161, w6 := 97559437, w7 := 4135573981}), bytes := 27018501, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-12467968", name := "Milky Way core timelapse", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/12467968/", file := "https://videos.pexels.com/video-files/12467968/12467968-uhd_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/12467968/astronomy-astrophotography-core-cosmos-12467968.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3911552074, w1 := 1579544626, w2 := 3253767199, w3 := 1169137821, w4 := 311903094, w5 := 1062660802, w6 := 3073838107, w7 := 2765235226}), bytes := 32332581, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-13250699", name := "Milky Way and moving clouds", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/13250699/", file := "https://videos.pexels.com/video-files/13250699/13250699-uhd_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/13250699/milky-way-starry-sky-with-clouds-time-lapse-13250699.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1329457569, w1 := 1348494049, w2 := 3210133252, w3 := 792210934, w4 := 2015485575, w5 := 4077537847, w6 := 984364309, w7 := 3491946546}), bytes := 71639567, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-27775202", name := "Milky Way timelapse (Australia)", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/27775202/", file := "https://videos.pexels.com/video-files/27775202/12221015_3240_2160_25fps.mp4", thumb := "https://images.pexels.com/videos/27775202/amazing-astro-astronomy-australia-27775202.jpeg?w=480", width := 3240, height := 2160, kappa := (record Kappa {w0 := 50671729, w1 := 699987968, w2 := 3231412361, w3 := 1986457640, w4 := 1949235929, w5 := 298910246, w6 := 334996720, w7 := 3006979087}), bytes := 183286209, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-5884322", name := "Starry night time lapse", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/5884322/", file := "https://videos.pexels.com/video-files/5884322/5884322-uhd_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/5884322/6k-background-videos-clouds-nature-5884322.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1539051144, w1 := 2828124122, w2 := 2416690653, w3 := 2059915784, w4 := 365919664, w5 := 521283555, w6 := 2691573819, w7 := 3428662054}), bytes := 85532556, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-31227023", name := "Celestial bodies in deep space", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/31227023/", file := "https://videos.pexels.com/video-files/31227023/13337658_3840_2160_25fps.mp4", thumb := "https://images.pexels.com/videos/31227023/asteroids-astonomy-astronomy-backdrop-31227023.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3013150457, w1 := 2447551300, w2 := 1351144643, w3 := 3645605156, w4 := 132008258, w5 := 3714598680, w6 := 3978655000, w7 := 3343630220}), bytes := 32374344, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-29109524", name := "Hyperspace light tunnel", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/29109524/", file := "https://videos.pexels.com/video-files/29109524/12575398_3840_2160_30fps.mp4", thumb := "https://images.pexels.com/videos/29109524/abstract-background-beam-black-29109524.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1153730025, w1 := 277534896, w2 := 184353310, w3 := 3143194739, w4 := 2747635946, w5 := 1506556864, w6 := 759763373, w7 := 4165173098}), bytes := 45409035, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-9341351", name := "Milky Way in the sky", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/9341351/", file := "https://videos.pexels.com/video-files/9341351/9341351-uhd_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/9341351/50mm-astronomy-astrophotography-brazil-9341351.jpeg?w=480", width := 2560, height := 1440, kappa := (record Kappa {w0 := 2650734089, w1 := 3725584098, w2 := 285324695, w3 := 492756188, w4 := 229604135, w5 := 4103606568, w6 := 3329547306, w7 := 3183896681}), bytes := 12857362, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-11724190", name := "Milky Way over the sea", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/11724190/", file := "https://videos.pexels.com/video-files/11724190/11724190-uhd_3840_2160_30fps.mp4", thumb := "https://images.pexels.com/videos/11724190/4k-astronomy-boat-hd-11724190.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3351729846, w1 := 883110071, w2 := 3869275839, w3 := 3323006603, w4 := 196392121, w5 := 3929618468, w6 := 3207722617, w7 := 3272381712}), bytes := 25494961, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pexels-28381135", name := "Starry sky over rocky shore", source := "Pexels", licence := "Pexels License", page := "https://www.pexels.com/video/28381135/", file := "https://videos.pexels.com/video-files/28381135/12371472_3840_2160_24fps.mp4", thumb := "https://images.pexels.com/videos/28381135/4k-resolution-astrophotography-beautiful-scenery-beautiful-sky-28381135.jpeg?w=480", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3711543906, w1 := 3312686942, w2 := 3688937547, w3 := 364210718, w4 := 704460777, w5 := 686497558, w6 := 348700610, w7 := 2609338671}), bytes := 87677810, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-1610", name := "Stars in space background", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/1610/1610-2160.mp4", thumb := "https://assets.mixkit.co/videos/1610/1610-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1511465061, w1 := 3213467824, w2 := 2262054326, w3 := 1055091498, w4 := 4109344285, w5 := 2725630572, w6 := 1780904915, w7 := 3205768877}), bytes := 59377254, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-1704", name := "Night sky with stars at a calm lake", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/1704/1704-2160.mp4", thumb := "https://assets.mixkit.co/videos/1704/1704-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3510537514, w1 := 3995654341, w2 := 3806060695, w3 := 2661269213, w4 := 2017675193, w5 := 2409531954, w6 := 354465935, w7 := 3507927083}), bytes := 59082009, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-4036", name := "Yellow northern lights in Norway", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/4036/4036-2160.mp4", thumb := "https://assets.mixkit.co/videos/4036/4036-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2787295254, w1 := 841303167, w2 := 1232152784, w3 := 3227412414, w4 := 1179213744, w5 := 2566656091, w6 := 1855334511, w7 := 3791401537}), bytes := 34388841, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-4037", name := "Northern lights in the night sky", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/4037/4037-2160.mp4", thumb := "https://assets.mixkit.co/videos/4037/4037-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 4282034730, w1 := 2904344151, w2 := 578589083, w3 := 955967614, w4 := 3070996395, w5 := 3984587313, w6 := 1971736202, w7 := 45158399}), bytes := 39508786, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-4038", name := "Blue and green northern lights", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/4038/4038-2160.mp4", thumb := "https://assets.mixkit.co/videos/4038/4038-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2547407998, w1 := 251858726, w2 := 3568433212, w3 := 2887501137, w4 := 2918518844, w5 := 2857056770, w6 := 3716427383, w7 := 2084803361}), bytes := 34830352, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-4148", name := "Milky Way seen at night", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/milky-way-seen-at-night-4148/", file := "https://assets.mixkit.co/videos/4148/4148-2160.mp4", thumb := "https://assets.mixkit.co/videos/4148/4148-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2422597352, w1 := 1043090733, w2 := 3858933828, w3 := 2845897245, w4 := 1043759675, w5 := 3099590993, w6 := 3190018684, w7 := 10386787}), bytes := 71191002, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-10405", name := "Abstract yellow nebula shapes", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/10405/10405-2160.mp4", thumb := "https://assets.mixkit.co/videos/10405/10405-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2223989830, w1 := 3022513759, w2 := 978723594, w3 := 3339840626, w4 := 1238748751, w5 := 1642293209, w6 := 1873303848, w7 := 1257533508}), bytes := 45300723, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-10408", name := "Nebula in dark space", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/10408/10408-2160.mp4", thumb := "https://assets.mixkit.co/videos/10408/10408-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 4282890587, w1 := 1812005320, w2 := 442509032, w3 := 2770727835, w4 := 175972837, w5 := 3414248568, w6 := 664802697, w7 := 1436904595}), bytes := 41772925, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-10409", name := "Nebula texture in space", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/10409/10409-2160.mp4", thumb := "https://assets.mixkit.co/videos/10409/10409-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3497038849, w1 := 3452467804, w2 := 230870768, w3 := 3327828299, w4 := 2173978605, w5 := 1055337230, w6 := 1056156274, w7 := 3339388976}), bytes := 55117633, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-10410", name := "The cosmos", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/10410/10410-2160.mp4", thumb := "https://assets.mixkit.co/videos/10410/10410-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2381676270, w1 := 3133628640, w2 := 1966180513, w3 := 3487348632, w4 := 294737465, w5 := 1443614280, w6 := 2254926357, w7 := 2840161586}), bytes := 50985240, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-10412", name := "Double exposure of starry space", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/10412/10412-2160.mp4", thumb := "https://assets.mixkit.co/videos/10412/10412-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1845180739, w1 := 4132413095, w2 := 1396601503, w3 := 4265147775, w4 := 4275904921, w5 := 1398202961, w6 := 1019069864, w7 := 1854606423}), bytes := 46340870, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30018", name := "Night sky with stars and galaxies", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30018/30018-2160.mp4", thumb := "https://assets.mixkit.co/videos/30018/30018-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 691778973, w1 := 2144830212, w2 := 4152928111, w3 := 2759037480, w4 := 4194021258, w5 := 623346394, w6 := 3506614766, w7 := 1619872052}), bytes := 62915620, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30027", name := "Abundant stars lighting up space", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30027/30027-2160.mp4", thumb := "https://assets.mixkit.co/videos/30027/30027-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1850014737, w1 := 536611335, w2 := 3338838241, w3 := 3340848363, w4 := 4269798461, w5 := 907215380, w6 := 1719552147, w7 := 3033007420}), bytes := 35629476, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30031", name := "Overlapping spatial images", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30031/30031-2160.mp4", thumb := "https://assets.mixkit.co/videos/30031/30031-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1191455486, w1 := 1954319000, w2 := 180888594, w3 := 2333309873, w4 := 3363977634, w5 := 588085443, w6 := 2450637721, w7 := 3852652097}), bytes := 41620209, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30046", name := "Milky Way with liquid abstract", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30046/30046-2160.mp4", thumb := "https://assets.mixkit.co/videos/30046/30046-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3264685423, w1 := 3305022850, w2 := 304895641, w3 := 3297522007, w4 := 1946112772, w5 := 2202224958, w6 := 326266670, w7 := 2087000085}), bytes := 43573410, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30052", name := "Stars and galaxies through auroras", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30052/30052-2160.mp4", thumb := "https://assets.mixkit.co/videos/30052/30052-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 59159399, w1 := 2606063790, w2 := 2125271856, w3 := 144025307, w4 := 2759183451, w5 := 940590823, w6 := 365155796, w7 := 780814067}), bytes := 46449836, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30057", name := "Stars, galaxies and nebulae under liquid", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30057/30057-2160.mp4", thumb := "https://assets.mixkit.co/videos/30057/30057-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3429360628, w1 := 2791570981, w2 := 2498123687, w3 := 4280825292, w4 := 3289088070, w5 := 2355782371, w6 := 4141681730, w7 := 2976555142}), bytes := 45047334, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30059", name := "Star-abundant space overlay", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30059/30059-2160.mp4", thumb := "https://assets.mixkit.co/videos/30059/30059-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 437564790, w1 := 3234725178, w2 := 1357915374, w3 := 2893624437, w4 := 720443376, w5 := 184169266, w6 := 1860658782, w7 := 2484754633}), bytes := 49929237, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30063", name := "Dark rough space of stars", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30063/30063-2160.mp4", thumb := "https://assets.mixkit.co/videos/30063/30063-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3865590922, w1 := 2694579864, w2 := 320044066, w3 := 1073582220, w4 := 552384530, w5 := 2046924182, w6 := 2914861199, w7 := 1837040661}), bytes := 65626757, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-30084", name := "Copious stars of the Milky Way", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/30084/30084-2160.mp4", thumb := "https://assets.mixkit.co/videos/30084/30084-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2609513890, w1 := 654835226, w2 := 149830676, w3 := 2077076358, w4 := 3450951566, w5 := 278891566, w6 := 2285085941, w7 := 878331910}), bytes := 39366133, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-39768", name := "Night sky covered with stars", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/39768/39768-2160.mp4", thumb := "https://assets.mixkit.co/videos/39768/39768-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 1793156204, w1 := 3355112734, w2 := 4113929451, w3 := 934625945, w4 := 1096251115, w5 := 705397281, w6 := 2233143657, w7 := 894138094}), bytes := 63899364, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "mixkit-39769", name := "Clear night sky, abundant stars", source := "Mixkit", licence := "Mixkit Free License", page := "https://mixkit.co/free-stock-video/space/", file := "https://assets.mixkit.co/videos/39769/39769-2160.mp4", thumb := "https://assets.mixkit.co/videos/39769/39769-thumb-360-0.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 2527435051, w1 := 4176981841, w2 := 482490558, w3 := 1928950717, w4 := 1036686328, w5 := 2400521643, w6 := 43603834, w7 := 926094563}), bytes := 49251108, start := 0, stop := 0, cors := true}) (cons (record Clip {id := "pixabay-23", name := "Galaxy, stars and nebula lights", source := "Pixabay", licence := "Pixabay Content License", page := "https://pixabay.com/videos/10870/", file := "https://cdn.pixabay.com/video/2017/07/23/10870-226635339_large.mp4", thumb := "https://cdn.pixabay.com/video/2017/07/23/10870-226635339_tiny.jpg", width := 3696, height := 1340, kappa := (record Kappa {w0 := 1792973738, w1 := 42010342, w2 := 3753091235, w3 := 2650500759, w4 := 1214767437, w5 := 4278374160, w6 := 4168161067, w7 := 2393966619}), bytes := 18887995, start := 0, stop := 0, cors := false}) (cons (record Clip {id := "pixabay-12", name := "Hyperspace light streaks", source := "Pixabay", licence := "Pixabay Content License", page := "https://pixabay.com/videos/16750/", file := "https://cdn.pixabay.com/video/2018/06/12/16750-275409305_large.mp4", thumb := "https://cdn.pixabay.com/video/2018/06/12/16750-275409305_tiny.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 628975818, w1 := 1062268172, w2 := 2336476850, w3 := 3037224728, w4 := 1772383700, w5 := 3521583224, w6 := 1766950688, w7 := 3462052345}), bytes := 40455841, start := 0, stop := 0, cors := false}) (cons (record Clip {id := "pixabay-05", name := "Star warp speed", source := "Pixabay", licence := "Pixabay Content License", page := "https://pixabay.com/videos/17640/", file := "https://cdn.pixabay.com/video/2018/08/05/17640-283238309_large.mp4", thumb := "https://cdn.pixabay.com/video/2018/08/05/17640-283238309_tiny.jpg", width := 3840, height := 2160, kappa := (record Kappa {w0 := 3452256450, w1 := 1862368139, w2 := 2914005822, w3 := 2761959494, w4 := 1587514313, w5 := 1360108135, w6 := 3172955619, w7 := 1410385030}), bytes := 43359657, start := 0, stop := 0, cors := false}) (nil Clip)))))))))))))))))))))))))))))))))))))))))))))))))))}
+
+definition{
+  name: clipJson,
+  parameters: [c : Clip, extra : Bytes],
+  result: Bytes,
+  body: (cat5 (t "{") (cat5 (kv "id" (q (project c id))) (t ",") (kv "name" (q (project c name))) (t ",") (kv "source" (q (project c source)))) (cat5 (t ",") (kv "licence" (q (project c licence))) (t ",") (kv "page" (q (project c page))) (t ",")) (cat5 (kv "file" (q (project c file))) (t ",") (kv "thumb" (q (project c thumb))) (t ",") (kv "width" (dec (project c width)))) (cat5 (t ",") (kv "height" (dec (project c height))) (cat5 (t ",") (kv "kappa" (qb (kappaText (project c kappa)))) (t ",") (kv "bytes" (dec (project c bytes))) (t ",")) (cat5 (kv "start" (dec (project c start))) (t ",") (kv "stop" (dec (project c stop))) extra (t "}")) (t "")))
+}
+
+definition{
+  name: renditionJson,
+  parameters: [r : Rendition],
+  result: Bytes,
+  body: (cat5 (t "{") (cat5 (kv "codec" (q (project r codec))) (t ",") (kv "width" (dec (project r width))) (t ",") (kv "height" (dec (project r height)))) (cat5 (t ",") (kv "file" (q (project r file))) (t ",") (kv "kappa" (qb (kappaText (project r kappa)))) (t ",")) (kv "bytes" (dec (project r bytes))) (t "}"))
+}
+
+definition{
+  name: renditionsJson,
+  parameters: [items : (List Rendition)],
+  result: Bytes,
+  body: (match items
+    | List.nil => (t "")
+    | List.cons head tail => (match tail
+      | List.nil => (renditionJson head)
+      | List.cons next more => (cat3 (renditionJson head) (t ",") (renditionsJson tail)))),
+  recursive_argument: items
+}
+
+definition{
+  name: defaultExtra,
+  parameters: [],
+  result: Bytes,
+  body: (cat5 (t ",") (kv "renditions" (cat3 (t "[") (renditionsJson (renditions)) (t "]"))) (t ",") (kv "poster" (q (posterFile))) (cat3 (t ",") (kv "posterKappa" (q (posterKappa))) (cat (t ",") (kv "poster720" (q (poster720File))))))
+}
+
+definition{
+  name: clipEntry,
+  parameters: [c : Clip],
+  result: Bytes,
+  body: (if (prim equal (t (project c id)) (t (defaultId)) : Bool) then (clipJson c (defaultExtra)) else (clipJson c (t "")))
+}
+
+definition{
+  name: clipsJson,
+  parameters: [items : (List Clip), wanted : Bool, leading : Bool],
+  result: Bytes,
+  body: (match items
+    | List.nil => (t "")
+    | List.cons head tail => (if (if wanted then (project head cors) else (not (project head cors))) then (cat3 (if leading then (t "") else (t ",")) (clipEntry head) (clipsJson tail wanted false)) else (clipsJson tail wanted leading))),
+  recursive_argument: items
+}
+
+definition{
+  name: defaultFirst,
+  parameters: [items : (List Clip)],
+  result: (List Clip),
+  body: (match items
+    | List.nil => (nil Clip)
+    | List.cons head tail => (if (prim equal (t (project head id)) (t (defaultId)) : Bool) then (cons head (nil Clip)) else (defaultFirst tail))),
+  recursive_argument: items
+}
+
+definition{
+  name: othersOf,
+  parameters: [items : (List Clip)],
+  result: (List Clip),
+  body: (match items
+    | List.nil => (nil Clip)
+    | List.cons head tail => (if (prim equal (t (project head id)) (t (defaultId)) : Bool) then (othersOf tail) else (cons head (othersOf tail)))),
+  recursive_argument: items
+}
+
+
+definition{name: grade, parameters: [], result: Bytes, body: (cat5 (t "saturate(") (dec (prim quotient (saturatePermille) 10 0 : Nat)) (cat (pct) (t ") contrast(")) (dec (prim quotient (contrastPermille) 10 0 : Nat)) (cat (pct) (t ")")))}
+
+definition{
+  name: catalogue,
+  parameters: [],
+  result: Bytes,
+  body: (cat5 (t "{") (cat5 (kv "default" (q (defaultId))) (t ",") (kv "none" (q (noneId))) (t ",") (kv "key" (q (storageKey)))) (cat5 (t ",") (kv "fade" (dec (crossFadeMs))) (t ",") (kv "av1" (q (av1Type))) (t ",")) (cat5 (kv "split" (dec (splitPixels))) (t ",") (kv "memory" (dec (minimumMemoryGb))) (t ",") (kv "label" (q "Moving"))) (cat5 (t ",") (kv "clips" (cat5 (t "[") (clipsJson (defaultFirst (clips)) true true) (t ",") (clipsJson (othersOf (clips)) true true) (t "]"))) (t ",") (kv "held" (cat3 (t "[") (clipsJson (clips) false true) (t "]"))) (t "}")))
+}
+
+definition{
+  name: css,
+  parameters: [],
+  result: Bytes,
+  body: (cat5 (cat (t "#bd { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; background: #05060a center / cover no-repeat; }\n:root[data-theme='immersive'][data-backdrop] #bd { display: block; }\n#bd video { position: absolute; inset: 0; width: 100") (cat (pct) (cat (t "; height: 100") (cat (pct) (t "; object-fit: cover; opacity: 0; transition: opacity "))))) (dec (crossFadeMs)) (t "ms linear; filter: ") (grade) (cat (t "; }\n#bd video.on { opacity: 1; }\n#bd .shade { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .28), rgb(0 0 0 / .08) 40") (cat (pct) (t ", rgb(0 0 0 / .42)); }\n@media (prefers-reduced-motion: reduce) { #bd video { display: none; } }\n.moving-label { margin: .75rem 0 .375rem; font-size: .75rem; opacity: .7; }\n#moving { max-height: 13.5rem; overflow-y: auto; overscroll-behavior: contain; }\n#moving .photo { background-size: cover; background-position: center; }\n:root[data-backdrop] #credit { display: none; }\n:root[data-backdrop] #photos .photo[aria-selected='true'] { outline: none; box-shadow: none; }\n"))))
+}
+
+definition{
+  name: js,
+  parameters: [hashName : Bytes, cssName : Bytes],
+  result: Bytes,
+  body: (cat5 (t "// Generated by Hub.Backdrop (prism-code). Do not edit: change the model.\nimport { blake3Hex } from './") hashName (t "';\nconst CSS = './") cssName (cat3 (t "';\nconst C = ") (catalogue) (t ";\nconst d = document, h = d.documentElement, base = import.meta.url;\nconst at = (f) => new URL(f, base).href;\nconst link = d.createElement('link');\nlink.rel = 'stylesheet'; link.href = at(CSS); d.head.append(link);\nconst bd = d.createElement('div');\nbd.id = 'bd'; bd.setAttribute('aria-hidden', 'true');\nbd.innerHTML = '<video muted playsinline disablepictureinpicture preload=none></video><video muted playsinline disablepictureinpicture preload=none></video><i class=shade></i>';\nconst [va, vb] = bd.querySelectorAll('video');\nconst rm = matchMedia('(prefers-reduced-motion: reduce)');\nconst plays = () => !(rm.matches || navigator.connection?.saveData === true || (navigator.deviceMemory ?? 8) < C.memory);\nconst store = { get() { try { return localStorage.getItem(C.key) ?? C.default; } catch { return C.default; } }, set(v) { try { localStorage.setItem(C.key, v); } catch {} } };\nconst clip = (id) => C.clips.find((c) => c.id === id);\nconst seen = new Map();\nasync function verified(file, kappa) {\n  if (seen.has(file)) return seen.get(file);\n  const r = await fetch(file, { mode: 'cors' });\n  if (!r.ok) throw new Error('backdrop: ' + r.status);\n  const bytes = new Uint8Array(await r.arrayBuffer());\n  const k = 'blake3:' + blake3Hex(bytes);\n  if (k !== kappa) { console.warn('backdrop refused', file, k, 'expected', kappa); throw new Error('backdrop: wrong kappa'); }\n  const url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));\n  seen.set(file, url);\n  return url;\n}\nfunction rendition(c) {\n  if (!c.renditions) return { file: c.file, kappa: c.kappa };\n  const av1 = va.canPlayType(C.av1) !== '';\n  const px = Math.max(screen.width, screen.height) * Math.min(Math.max(devicePixelRatio || 1, 1), 3);\n  const r = c.renditions[(av1 ? 0 : 2) + (px > C.split ? 0 : 1)];\n  return { file: at(r.file), kappa: r.kappa };\n}\nlet gen = 0, now = '', timer = 0, front = va, back = vb;\nfunction stop() {\n  gen++; now = ''; clearInterval(timer);\n  for (const v of [va, vb]) { v.pause(); v.classList.remove('on'); }\n  delete h.dataset.backdrop; bd.style.backgroundImage = '';\n}\nasync function start(id) {\n  const c = clip(id);\n  stop();\n  if (!c) return;\n  const g = gen; now = id;\n  h.dataset.backdrop = id;\n  bd.style.backgroundImage = 'url(' + JSON.stringify(c.renditions ? at(c.poster) : c.thumb) + ')';\n  mark();\n  if (!plays()) return;\n  bd.classList.add('checking');\n  let url;\n  try { url = await verified(...Object.values(rendition(c))); } catch (e) { console.warn(e); return; } finally { bd.classList.remove('checking'); }\n  if (g !== gen) return;\n  front = va; back = vb;\n  for (const v of [va, vb]) v.src = url;\n  front.currentTime = c.start / 1000;\n  await front.play().catch(() => {});\n  front.classList.add('on');\n  timer = setInterval(() => {\n    if (g !== gen || d.hidden || front.paused) return;\n    const end = (c.stop ? c.stop / 1000 : front.duration) - C.fade / 1000;\n    if (front.currentTime < end) return;\n    back.currentTime = c.start / 1000;\n    back.play().catch(() => {});\n    back.classList.add('on'); front.classList.remove('on');\n    const old = front; setTimeout(() => { if (g === gen) old.pause(); }, C.fade);\n    [front, back] = [back, front];\n  }, 50);\n}\nfunction apply() {\n  const id = h.dataset.theme === 'immersive' ? store.get() : C.none;\n  if (id === C.none || !clip(id)) { if (now) stop(); mark(); return; }\n  if (id !== now) start(id);\n}\nd.addEventListener('visibilitychange', () => { if (!now) return; if (d.hidden) { va.pause(); vb.pause(); } else if (plays()) front.play().catch(() => {}); });\nrm.addEventListener('change', () => { if (now) { const id = now; now = ''; start(id); } });\nfunction mark() {\n  for (const b of d.querySelectorAll('#moving .photo')) b.setAttribute('aria-selected', String(b.dataset.clip === now));\n  const line = d.getElementById('moving-credit');\n  const c = clip(now);\n  if (!line) return;\n  line.hidden = !c;\n  if (c) { line.textContent = c.name + ' · ' + c.source + ' · ' + c.licence + ' '; const a = d.createElement('a'); a.href = c.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Source'; line.append(a); }\n}\nfunction picker() {\n  const part = d.getElementById('photos-part');\n  if (!part || d.getElementById('moving')) return;\n  const label = d.createElement('p'); label.className = 'moving-label'; label.textContent = C.label;\n  const grid = d.createElement('div');\n  grid.className = 'photos moving'; grid.id = 'moving'; grid.setAttribute('role', 'listbox'); grid.setAttribute('aria-label', C.label);\n  for (const c of C.clips) {\n    const b = d.createElement('button');\n    b.type = 'button'; b.className = 'photo'; b.dataset.clip = c.id; b.title = c.name; b.setAttribute('role', 'option'); b.setAttribute('aria-label', c.name);\n    b.style.backgroundImage = 'url(' + JSON.stringify(c.renditions ? at(c.poster720) : c.thumb) + ')';\n    b.addEventListener('click', () => { store.set(c.id); apply(); });\n    grid.append(b);\n  }\n  const credit = d.createElement('p'); credit.className = 'credit'; credit.id = 'moving-credit'; credit.hidden = true;\n  part.append(label, grid, credit);\n  mark();\n}\nd.addEventListener('click', (e) => { if (e.target.closest?.('#photos .photo')) { store.set(C.none); apply(); } }, true);\nnew MutationObserver(apply).observe(h, { attributes: true, attributeFilter: ['data-theme'] });\nnew MutationObserver(picker).observe(d.body, { childList: true, subtree: true });\nd.body.prepend(bd);\npicker();\napply();\n")))
+}
+
+definition{
+  name: loader,
+  parameters: [jsName : Bytes],
+  result: Bytes,
+  body: (cat3 (t "// Generated by Hub.Backdrop. The one fixed name: it points at the backdrop's current kappa.\nimport './") jsName (t "';\n"))
+}
+
+definition{
+  name: byteAt,
+  parameters: [request : Bytes, offset : Nat],
+  result: Nat,
+  body: (match (prim index request offset : (Option UInt8))
+    | Option.none => 0
+    | Option.some byte => (prim to_nat byte : Nat))
+}
+
+definition{
+  name: sliceOr,
+  parameters: [request : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice request start count : (Option Bytes))
+    | Option.none => (prim utf8_encode "" : Bytes)
+    | Option.some piece => piece)
+}
+
+definition{
+  name: afterOp,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (sliceOr request 1 (prim subtract (prim length request : Nat) 1 : Nat))
+}
+
+definition{
+  name: kappaAt,
+  parameters: [items : (List Clip), wanted : Bytes],
+  result: Kappa,
+  body: (match items
+    | List.nil => (record Kappa {w0 := 0, w1 := 0, w2 := 0, w3 := 0, w4 := 0, w5 := 0, w6 := 0, w7 := 0})
+    | List.cons head tail => (if (prim equal (t (project head id)) wanted : Bool) then (project head kappa) else (kappaAt tail wanted))),
+  recursive_argument: items
+}
+
+definition{
+  name: hexValue,
+  parameters: [request : Bytes, at : Nat, places : Nat],
+  result: Nat,
+  body: (match places
+    | Nat.zero => 0
+    | Nat.succ fewer => ((prim multiply (hexValue request at fewer) 16 : Nat) + (nibble (byteAt request (at + fewer))))),
+  recursive_argument: places
+}
+
+definition{
+  name: verdict,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (accepts (kappaAt (clips) (sliceOr request 65 (prim subtract (prim length request : Nat) 65 : Nat))) (record Kappa {w0 := (hexValue request 1 8), w1 := (hexValue request 9 8), w2 := (hexValue request 17 8), w3 := (hexValue request 25 8), w4 := (hexValue request 33 8), w5 := (hexValue request 41 8), w6 := (hexValue request 49 8), w7 := (hexValue request 57 8)})) then (t "accept") else (t "refuse"))
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (let op : Nat := (byteAt request 0); (if (op =? 77) then (t "C\nL") else (if (op =? 67) then (css) else (if (op =? 76) then (catalogue) else (if (op =? 74) then (js (sliceOr request 1 68) (sliceOr request 69 68)) else (if (op =? 83) then (loader (afterOp request)) else (if (op =? 65) then (verdict request) else (t "invalid request"))))))))
+}
+
+definition{
+  name: renditionAt,
+  parameters: [items : (List Rendition), i : Nat],
+  result: Rendition,
+  body: (match items
+    | List.nil => (record Rendition {codec := "", width := 0, height := 0, file := "", kappa := (record Kappa {w0 := 0, w1 := 0, w2 := 0, w3 := 0, w4 := 0, w5 := 0, w6 := 0, w7 := 0}), bytes := 0})
+    | List.cons head tail => (match i
+      | Nat.zero => head
+      | Nat.succ j => (renditionAt tail j))),
+  recursive_argument: items
+}
+
+definition{
+  name: altered,
+  parameters: [k : Kappa],
+  result: Kappa,
+  body: (record Kappa {w0 := (project k w0), w1 := (project k w1), w2 := (project k w2), w3 := (project k w3), w4 := (project k w4), w5 := (project k w5), w6 := (project k w6), w7 := ((project k w7) + 1)})
+}
+
+theorem{
+  name: BD_01_the_cross_fade_is_one_second,
+  parameters: [],
+  statement: ((crossFadeMs) = 1000),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_02_reduced_motion_never_plays,
+  parameters: [saveData : Bool, lowMemory : Bool],
+  statement: ((plays true saveData lowMemory) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_03_save_data_never_plays,
+  parameters: [lowMemory : Bool],
+  statement: ((plays false true lowMemory) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_04_low_memory_shows_the_poster,
+  parameters: [],
+  statement: ((plays false false true) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_05_motion_plays_when_nothing_holds_it,
+  parameters: [],
+  statement: ((plays false false false) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_06_a_4k_screen_with_av1_gets_the_2160_rendition,
+  parameters: [],
+  statement: ((project (renditionAt (renditions) (pick true 3840)) height) = 2160),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_07_a_4k_screen_without_av1_still_gets_2160,
+  parameters: [],
+  statement: ((project (renditionAt (renditions) (pick false 3840)) height) = 2160),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BD_08_bytes_that_hash_to_the_kappa_are_accepted,
+  parameters: [kappa : Kappa],
+  statement: ((accepts kappa kappa) = true),
+  proof: linear_arithmetic{definitions: [accepts]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: BD_09_bytes_that_hash_to_any_other_kappa_are_refused,
+  parameters: [expected : Kappa, got : Kappa],
+  statement: (((accepts expected got) && (not (accepts expected got))) = false),
+  proof: linear_arithmetic{definitions: [accepts]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: BD_10_the_default_rendition_refuses_a_one_off_kappa,
+  parameters: [],
+  statement: ((accepts (project (renditionAt (renditions) 0) kappa) (altered (project (renditionAt (renditions) 0) kappa))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

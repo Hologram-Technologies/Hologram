@@ -1,0 +1,23 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{Hub.Backdrop}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (Hub.Backdrop::dispatch request)
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "holohub-backdrop", cargoName := "prism-holohub-backdrop", cargoVersion := "0.1.0", cargoDescription := "The holohub.io backdrop: the clip catalogue, its kappa verdicts, and the page code it prints.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "PrismHolohubBackdrop.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x68656c6c6f, response := 0x696e76616c69642072657175657374}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x41393036356536653833653263346432646536303261383434613961306632316433653336383233626238633030313531626532336432376330303965376436336d69786b69742d34313438, response := 0x616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x41393036356536653833653263346432646536303261383434613961306632316433653336383233626238633030313531626532336432376330303965376436306d69786b69742d34313438, response := 0x726566757365}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))), entryRoot := "PrismHolohubBackdrop.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (256 : UInt32), responseMaximum := (1048576 : UInt32), guestAllocationMaximum := (16384 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "holohub-backdrop", heading := "holohub-backdrop", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}
