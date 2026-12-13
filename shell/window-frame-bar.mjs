@@ -31,6 +31,29 @@ const byLabel = (root, l) => [...document.querySelectorAll(`${root} button`)].fi
 const rowNamed = (t) => [...document.querySelectorAll("#col .row")].find((r) => r.title === t);
 const key = (k, mods = {}) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...mods }));
 
+// A menu opened from the toolbar drops from the button pressed, its right edge on the button's, as a browser's does;
+// the frame's own place for it (beside the control in the column or the strip) is for a press there. What is set
+// here is taken off when the menu closes, so the next press, wherever it is, starts clean.
+const DROP = ["position", "left", "right", "top", "bottom", "width", "max-height"];
+const drop = (from, menu) => {
+  const m = $(menu); if (!m) return;
+  const place = () => {
+    const b = $(`[data-surface-id="${from}"]`); if (!b || m.hidden) return;
+    const r = b.getBoundingClientRect();
+    const props = { position: "fixed", left: "auto", right: `${Math.max(6, Math.round(innerWidth - r.right))}px`, top: `${Math.round(r.bottom + 6)}px`, bottom: "auto", width: "256px", "max-height": `${Math.round(innerHeight - r.bottom - 18)}px` };
+    for (const [k, v] of Object.entries(props)) m.style.setProperty(k, v, "important");
+  };
+  // The frame shows the menu when its model has answered, which may be after this press: it is placed when it shows.
+  m.dataset.from = from;
+  if (!m.dataset.dropped) {
+    m.dataset.dropped = "1";
+    new MutationObserver(() => { if (m.hidden) { delete m.dataset.from; for (const k of DROP) m.style.removeProperty(k); } else if (m.dataset.from) drop(m.dataset.from, menu); }).observe(m, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  place();
+  // A press that closed the menu leaves nothing behind for the next one.
+  setTimeout(() => { if (m.hidden) delete m.dataset.from; }, 600);
+};
+
 const ACTIONS = {
   fold: () => press($("#colbtn")),
   back: () => press($("#backbtn")),
@@ -50,8 +73,8 @@ const ACTIONS = {
     press(byLabel("#strip", "Show or hide the panel"));
     const b = $('[data-surface-id="bar-assist"]'); b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
   },
-  more: () => press(byLabel("#strip", "More for this chat")),
-  account: () => press($("#acctbtn")),
+  more: () => { press(byLabel("#strip", "More for this chat")); drop("bar-more", "#moremenu"); },
+  account: () => { press($("#acctbtn")); drop("bar-me", "#acctmenu"); },
 };
 
 let host = null;

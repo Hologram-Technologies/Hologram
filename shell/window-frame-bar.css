@@ -116,3 +116,32 @@ html[data-size="1"] #seg .tab span { display: none; }
 html[data-size="1"] #seg .tab[aria-selected="true"] { width: 30px; padding: 0; justify-content: center; }
 html[data-size="1"] #seg .tab::after { display: none; }
 #bar-host [data-surface-id="bar-ask"] ~ * { order: 2; }
+
+/* A menu in the folded column is still a menu: its rows keep their names and full width, and it opens beside the
+   rail, not inside it. */
+#app[data-column="4"] #col .menu .tt { display: block !important; }
+#app[data-column="4"] #col .menu .row { width: auto !important; height: 34px !important; margin: 0 !important; padding: 0 10px !important; justify-content: flex-start !important; }
+html:not([data-size="1"]) #app[data-column="4"] #col .menu { position: fixed; left: 54px; right: auto; bottom: 8px; width: 256px; }
+#app[data-column="4"] #col .menu .row, #acctmenu .row, #moremenu .row { gap: 10px; }
+/* The account row's name is whole: the chevron gives it its room, the press on the row still opens the menu. */
+#acct #acctbtn > svg:last-child { display: none; }
+#acct #acctbtn { gap: 8px; padding-right: 4px !important; }
+
+/* Light is light everywhere: the column, the toolbar and the margins take a warm paper ground, their marks dark ink,
+   so the look chosen on the welcome is the look of the whole frame. */
+html[data-theme="light"], html[data-theme="light"] body { background: #EFEDE7 !important; }
+html[data-theme="light"] :is(#col, #strip, #acct) { background: #EFEDE7 !important; color: #1b1b19; }
+html[data-theme="light"] #main { border-color: rgb(0 0 0 / .1); box-shadow: 0 0 0 1px rgb(0 0 0 / .03), 0 10px 40px rgb(0 0 0 / .08); }
+html[data-theme="light"] #strip > #colbtn::before, html[data-theme="light"] #bar-host .bar-mark { background: #1b1b19; }
+html[data-theme="light"] #bar-host button { color: #55534d; }
+html[data-theme="light"] #bar-host button:hover { background: rgb(0 0 0 / .06); color: #1b1b19; }
+html[data-theme="light"] #bar-host hr { background: rgb(0 0 0 / .1); }
+html[data-theme="light"] #bar-host [data-surface-id="bar-ask"] { border-color: rgb(0 0 0 / .08); background: rgb(0 0 0 / .04); color: #77756e; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-ask"]:hover { background: rgb(0 0 0 / .07); color: #77756e; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-assist"][aria-pressed="true"] { background: rgb(0 0 0 / .07); color: #1b1b19; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-word"] { color: #1b1b19; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-fold"] { color: #77756e; }
+html[data-theme="light"] #col .row { color: #3a3935; }
+html[data-theme="light"] #col .row:hover { background: rgb(0 0 0 / .05); }
+html[data-theme="light"] #col .row[aria-current] { background: rgb(0 0 0 / .08); color: #1b1b19; }
+html[data-theme="light"] #acct { border-top-color: rgb(0 0 0 / .1) !important; }
