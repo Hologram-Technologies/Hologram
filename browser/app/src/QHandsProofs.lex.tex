@@ -1,0 +1,42 @@
+\begin{lexlean}{QHandsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{QHands}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: handsActsOnStale,
+  parameters: [request : QHands::HandsRequest],
+  result: Bool,
+  body: (((project request current) =? (QHands::handsNo)) && ((QHands::handsJudge request) =? (QHands::handsAnswerAct)))
+}
+
+theorem{
+  name: handsNeverActsOnAStaleScreen,
+  parameters: [request : QHands::HandsRequest],
+  statement: ((handsActsOnStale request) = false),
+  proof: linear_arithmetic{
+    definitions: [QHands::handsAnswerAct, QHands::handsAnswerCannot, QHands::handsAnswerNoValue, QHands::handsAnswerStale, QHands::handsAnswerUnknown, QHands::handsJudge, QHands::handsNo, QHands::handsRule1, QHands::handsRule2, QHands::handsRule3, QHands::handsRule4, QHands::handsYes, handsActsOnStale]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: handsActsWithoutAll,
+  parameters: [request : QHands::HandsRequest],
+  result: Bool,
+  body: (((QHands::handsJudge request) =? (QHands::handsAnswerAct)) && ((((project request current) =? (QHands::handsNo)) || ((project request known) =? (QHands::handsNo))) || (((project request able) =? (QHands::handsNo)) || ((project request valued) =? (QHands::handsNo)))))
+}
+
+theorem{
+  name: handsActsOnlyWhenEverythingHolds,
+  parameters: [request : QHands::HandsRequest],
+  statement: ((handsActsWithoutAll request) = false),
+  proof: linear_arithmetic{
+    definitions: [QHands::handsAnswerAct, QHands::handsAnswerCannot, QHands::handsAnswerNoValue, QHands::handsAnswerStale, QHands::handsAnswerUnknown, QHands::handsJudge, QHands::handsNo, QHands::handsRule1, QHands::handsRule2, QHands::handsRule3, QHands::handsRule4, QHands::handsYes, handsActsWithoutAll]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

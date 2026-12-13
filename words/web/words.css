@@ -60,3 +60,8 @@ html:lang(ja) :is(h1, h2, h3, h1 *, h2 *, h3 *, p, button, a) { word-break: auto
 /* Where longer words leave the search box short of room, it keeps its icon and shortcut instead of a clipped stub. */
 .search-slot { container-type: inline-size; }
 @container (max-width: 190px) { .search-open .say { display: none; } }
+/* The two lines of the front heading ("The Open Platform" / "for Sovereign AI") are separate sentences. Languages
+   that put the purpose before the thing it qualifies read them in the other order: "for Sovereign AI" first. */
+:is(html:lang(ja), html:lang(ko), html:lang(hi), html:lang(mr), html:lang(bn), html:lang(ta), html:lang(te), html:lang(tr), html:lang(ur), html:lang(am)) h1.land-title {
+  display: flex; flex-direction: column-reverse; align-items: center;
+}

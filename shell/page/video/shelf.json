@@ -1,0 +1,47 @@
+{
+ "profile": "hologram/shelf/1",
+ "credit": "Pictures: frames of films by the Blender Foundation, Creative Commons Attribution, from Wikimedia Commons.",
+ "videos": [
+  {
+   "title": "Spring",
+   "about": "2019 · 7 min",
+   "id": "hv.spring",
+   "type": "movie",
+   "address": "blake3:58dedeed75dc1c72d8c73be0633befb66da3d2c398a367d2113cdbc4b79cddbf",
+   "picture": "blake3:49edb2cce07e917f59884a888eeef15ca4169be8eb273f3ad2939525e3b59aec",
+   "pictureBytes": 21256
+  },
+  {
+   "title": "Elephants Dream",
+   "about": "2006 · 10 min",
+   "id": "hv.elephants-dream",
+   "type": "movie",
+   "address": "blake3:81130e86baadbe22dd4f12b8e5a9aae7a118688c98b92065bd2a3b40ee5d046d",
+   "picture": "blake3:e7c2bdfd0b879763f1e2b2d678783076b15bbee1373850d05d95766726659105",
+   "pictureBytes": 22803
+  },
+  {
+   "title": "Big Buck Bunny",
+   "about": "2008 · 9 min",
+   "id": "hv.big-buck-bunny",
+   "type": "movie",
+   "address": "blake3:ca1e2225bfe602ad8a179a2be813e83f28d1a11ff81f45d8529252e10bf413c6",
+   "picture": "blake3:748724bb0aebeaad2fddaeb8f53a3a0d1a0a9818236f4dda31940771707a78e0",
+   "pictureBytes": 45147
+  },
+  {
+   "title": "Sintel",
+   "about": "2010 · 14 min",
+   "id": "hv.sintel",
+   "type": "movie",
+   "address": "blake3:4e8f20dd1d4791fd30a386d41d6aa35c0fd7c9adcb442e2c3692797561f23124"
+  },
+  {
+   "title": "Tears of Steel",
+   "about": "2012 · 12 min",
+   "id": "hv.tears-of-steel",
+   "type": "movie",
+   "address": "blake3:938095bd4c802107316d7bddac48a023339434b8eae9dfa8743ccc609f2935ce"
+  }
+ ]
+}

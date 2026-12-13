@@ -38,7 +38,7 @@ for (const code of LANGS.slice(1)) {
     const a = await judge(LANGS.indexOf(code), english, tgt);
     if (a === 0) kept.push([key, english, tgt]); else refused.push({ key, english, draft: tgt, why: ANSWERS[a] ?? String(a) });
   }
-  const mod = `Words${code[0].toUpperCase()}${code.slice(1)}`;
+  const mod = `Words${code.split("-").map((p) => p[0].toUpperCase() + p.slice(1)).join("")}`;
   const defs = kept.flatMap(([key, english, tgt]) => [
     `definition{name: say_${key}, parameters: [], result: Bytes, body: ${hex(tgt)}}`,
     `definition{name: from_${key}, parameters: [], result: Bytes, body: ${hex(blake3Hex(enc.encode(english)))}}`,

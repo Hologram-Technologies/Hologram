@@ -2,7 +2,7 @@
 //!
 //! A field's value is taken as its JSON text. Whole numbers are read digit by digit. Decimals such as
 //! `rms_norm_eps: 1e-06` become fixed point by the rule of the LexLean definition `Config.Digits::fixedPoint`
-//! (kernels-trial/lexlean-dot/src/Config/Digits.lex.tex): round(m * 2^p / 10^k) = (m * 2^p + 10^k / 2) / 10^k,
+//! (compute/model/src/Config/Digits.lex.tex): round(m * 2^p / 10^k) = (m * 2^p + 10^k / 2) / 10^k,
 //! which is also R4's own rule. Defaults are R4's, for a field the config leaves out.
 
 /// The raw JSON text of a top-level field's value: a number, `null`, `true` or `false`.
