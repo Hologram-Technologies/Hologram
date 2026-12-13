@@ -92,7 +92,8 @@ const keep = (which, body) => localStorage.setItem(keptAt(which), body);
 const keptPart = (which) => { const v = kept(which); return v === null ? "-" : `0\n${v}${v.endsWith("\n") ? "" : "\n"}`; };
 
 async function accessNow() {
-  if (frameOpen) return "1";
+  // The frame's unlock lasts until it says (15 minutes), not for as long as this page stays open.
+  if (seconds(frameOpen?.until) * 1000 > Date.now()) return "1";
   if (account.unlockedHere()) return "1";
   if (!account.saved()) return (await account.support()).platform ? "n" : "x";
   return "0";
@@ -195,6 +196,8 @@ function walletFrame() {
     // The page sends no referrer anywhere; the wallet frame alone gets this page's origin (never its path), which is
     // how it knows which parent may ask it to sign.
     frame.referrerPolicy = "origin";
+    // The frame unlocks with this device's passkey; a cross-origin frame may only when the page allows it.
+    frame.allow = "publickey-credentials-create; publickey-credentials-get";
     // Never display:none: the frame measures its own sheet, and a frame without layout measures 0 and is never seen.
     // Closed, it is 1px tall, invisible and takes no clicks.
     const shut = () => { frame.dataset.open = ""; frame.style.visibility = "hidden"; frame.style.pointerEvents = "none"; frame.style.height = "1px"; };
@@ -221,8 +224,8 @@ function askWallet(type, extra = {}, wait = 4000) {
 }
 
 // The device's one Prism ID lives in the accounts frame (Payments, hologram.id/1): it signs for holohub and holds the
-// person's terms. Until it can unlock (its passkey waits on the owner's yes), this page still unlocks with its own
-// account.mjs, and the frame's ID is used for what the frame signs: the person's terms.
+// person's terms, and unlocks with this device's own passkey (made through its sheet the first time). A browser whose
+// frame holds no Prism ID still unlocks with account.mjs.
 const idFrame = {
   // A real answer is kept for the page. The frame can take seconds to start, and a frame that does not speak
   // hologram.id/1 never answers, so silence is kept only for 30 seconds, then asked again.
@@ -234,6 +237,7 @@ const idFrame = {
     return ask;
   },
   unlock: () => askWallet("hologram.id/1", { op: "unlock" }, 120000),
+  passkey: () => askWallet("hologram.id/1", { op: "passkey.create" }, 120000),
   sign: (action, payload) => askWallet("hologram.id/1", { op: "sign", action, payload }, 120000),
   devices: () => askWallet("hologram.id/1", { op: "device.list" }),
   // Linking a device: the existing device starts and confirms (its sheet shows the code), the new one joins and completes.
@@ -270,6 +274,8 @@ async function rendezvous(uri) {
 }
 const readJson = (bytes) => { try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return null; } };
 // A frame answer that lacks what the next step needs ends the step, worded by the model like any device answer.
+// The person's presence now (DSH-03): the frame's passkey, asked again rather than trusting an earlier unlock.
+const presence = async () => { if (!frameOpen) return account.unlock(); frameOpen.until = must(await idFrame.unlock(), "unlocked").until; };
 const refusal = (said) => Object.assign(new Error(`device:${json(said)}`), { code: "account.device" });
 const must = (said, key) => { if (said?.[key]) return said; throw refusal(said); };
 // The QR for a link or a code: this page's address with it in the fragment, which a browser never sends; and its end.
@@ -287,6 +293,8 @@ async function meetOver(uri, { send, shown, wait, answer }) {
 }
 let lastWallet = "";
 let frameOpen = null;   // the frame's state once it has unlocked here
+// Who this page is for: the frame's Prism ID once it has unlocked here, else this browser's own.
+const whoIsHere = () => (frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved());
 let idState = null;
 // Payments' view=pay frame draws nothing until asked; a sheet opens by message and closes itself (height 0).
 const SHEETS = { card: "funds", crypto: "funds", limits: "limits" };
@@ -336,7 +344,7 @@ async function extraParts() {
 
 async function draw() {
   const access = await accessNow();
-  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
+  const me = whoIsHere();
   const kit = access === "1" && (await account.loadKit().catch(() => null)) ? "1" : "0";
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
@@ -363,7 +371,7 @@ async function walletEntry(form) {
   let signed;
   try { signed = await w.askToSign(found[0].provider); }
   catch (error) { notice = error?.code === 4001 ? say("nothing_was_signed") : say("your_wallet_didn_t_sign_nothing"); return; }
-  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
+  const me = whoIsHere();
   const hasId = me ? "1" : "0";
   const linked = me && w.linkedTo(signed.signer, me.prism) ? "1" : "0";
   const rule = (presence) => {
@@ -374,7 +382,7 @@ async function walletEntry(form) {
   if (answer.startsWith("refuse:")) { notice = whyOf(answer); return; }
   if (answer !== "passkey") { notice = say("that_didn_t_go_through"); return; }
   // The person's own presence: unlock the ID here, or make one when there is none.
-  if (me) await account.unlock();
+  if (me) await presence();
   else await account.create(form.querySelector("[name=name]")?.value.trim() || `Wallet ${signed.signer.slice(2, 8)}`);
   answer = await rule("1");
   w.useCode();
@@ -426,14 +434,19 @@ async function act(form, submitter) {
   const access = await accessNow();
   const answer = await ask(`A${[named, access, formText(form), "-", keptPart("routing"), keptPart("presets"), keptPart("destinations")].join(RS)}`);
   let steps = answer.split(RS);
-  if (steps[0] === "passkey") { await account.unlock(); steps = steps.slice(1); }
+  if (steps[0] === "passkey") { await presence(); steps = steps.slice(1); }
   if (steps[0].startsWith("refuse:")) { notice = whyOf(steps[0]); return; }
   const [kind, ...rest] = steps;
   const field = (name) => String(new FormData(form).get(name) ?? "").trim();
   if (kind === "unlock") {
-    // Only a frame that speaks hologram.id/1 is asked to unlock; the person may take a while there.
-    const opened = (await idFrame.state())?.prism ? await idFrame.unlock() : null;
-    if (opened?.unlocked) { idState = null; frameOpen = await idFrame.state(); }
+    // The frame's Prism ID unlocks with this device's passkey, made first when there is none (a linked device).
+    const held = await idFrame.state();
+    if (held?.prism) {
+      if (!held.passkey) must(await idFrame.passkey(), "made");
+      const { until } = must(await idFrame.unlock(), "unlocked");
+      idState = null;
+      frameOpen = { ...(await idFrame.state()), until };
+    }
     else await account.unlock();
   }
   else if (kind === "create") await account.create(field("name"));
