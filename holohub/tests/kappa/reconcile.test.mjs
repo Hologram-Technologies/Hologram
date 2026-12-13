@@ -1,9 +1,10 @@
 // Vectors for reconciling holohub's copies of the Kappa modules (web/kappa) with the shell's, before any merge (Phase 1,
 // step 1.2). Each answer is pinned as the shell gives it, since the shell's Kappa concern is the canonical one; the
-// same inputs then go to holohub's copy. Where holohub's older copy answers differently today the case is a todo that
-// names the difference, and it becomes a plain test once holohub reads the one projection instead of a copy.
+// same inputs then go to holohub's copy. Where holohub's older copy answers differently today, its answer is pinned as
+// a named difference (HK-119): the test fails the day the copy changes, and the difference is closed by holohub
+// reading the shell's projection, at which point the pinned answer becomes the shell's.
 // BLAKE3 digests are pinned from Python's blake3 package (blake3-reference.json), an implementation apart from both.
-//   node --test holohub/tests/kappa/reconcile.test.mjs
+//   node --test tests/kappa/reconcile.test.mjs   (from holohub/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -40,17 +41,18 @@ const HEAD = {
   "a version no holder can read": "the version cannot be read from any holder",
   "a count that is not the version's own": "count or size is not the version's own",
 };
-// Where holohub's copy answers otherwise today, and why: each closes when holohub reads the shell's projection.
-const TODO = {
+// Where holohub's copy answers otherwise today: its answer, and why it differs.
+const DIFFERS = {
   holohub: {
-    "pointer: a vault-head pointer": "holohub's copy predates hologram.vault-head/1 and refuses it as pointer.value",
-    "head: a head carrying its signer's log": "holohub's copy predates the signed log field and refuses the payload",
-    "head: a bucket not named namespace/name": "holohub's copy answers the code upload.bucket, not the rules app's reason",
+    "pointer: a vault-head pointer": ["pointer.value", "its copy predates hologram.vault-head/1"],
+    "head: a head carrying its signer's log": ["the signed payload is not this head", "its copy predates the signed log field"],
+    "head: a bucket not named namespace/name": ["upload.bucket", "its copy answers the code, not the storage rules app's reason"],
   },
 };
 
 for (const [side, at] of Object.entries(sides)) {
-  const todo = (name) => TODO[side]?.[name] ?? false;
+  const want = (name, shell) => DIFFERS[side]?.[name]?.[0] ?? shell;
+  const title = (name) => (DIFFERS[side]?.[name] ? `${side}: ${name}, which differs from the shell: ${DIFFERS[side][name][1]}` : `${side}: ${name}`);
   test(`${side}: BLAKE3-256 matches the reference at every length, across chunk and block edges`, async () => {
     const { blake3 } = await import(at.hash);
     for (const [n, want] of Object.entries(ref.blake3)) assert.equal(toHex(blake3(bytesOf(Number(n)))), want, `length ${n}`);
@@ -62,15 +64,15 @@ for (const [side, at] of Object.entries(sides)) {
   const P = await import(at.pointer);
   const pc = await pointerCases(P);
   for (const [name, record] of Object.entries(pc)) {
-    test(`${side}: pointer: ${name}`, { todo: todo(`pointer: ${name}`) }, async () => {
+    test(title(`pointer: ${name}`), async () => {
       let got; try { const r = await P.checkPointer(record); got = ["index", "promotion", "record"].find((k) => k in r); } catch (e) { got = e.code; }
-      assert.equal(got, POINTER[name]);
+      assert.equal(got, want(`pointer: ${name}`, POINTER[name]));
     });
   }
   const U = await import(at.upload);
   for (const [name, [given, ctx]] of Object.entries(headCases())) {
-    test(`${side}: head: ${name}`, { todo: todo(`head: ${name}`) }, async () => {
-      assert.equal((await U.admit(given, ctx)).reason, HEAD[name]);
+    test(title(`head: ${name}`), async () => {
+      assert.equal((await U.admit(given, ctx)).reason, want(`head: ${name}`, HEAD[name]));
     });
   }
 }

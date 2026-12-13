@@ -55,6 +55,9 @@ jobs:
         # nothing about this repository.
         shell: bash
         run: node tests/uor/addressing.mjs
+      - name: Holohub's Kappa copies answer as the shell's
+        shell: bash
+        run: node --test tests/kappa/reconcile.test.mjs
       - name: The kernel still answers the way the runner is built around
         # Lean proves these for every input; this pins the answers for the
         # handful the runner depends on, against the kernel the hub is

@@ -238,3 +238,10 @@ Feature: containers
     When tests/runner/mirrors.mjs reads the hub's files through runner/mirrors.mjs
     Then each read is answered by the first mirror that holds its path, and a URL outside the hub is fetched once
     And a path no mirror holds is a 404, every mirror down is an error, and a cancelled read stops at once
+
+  @HK-119 @build
+  Scenario: Holohub's copies of the Kappa modules in web/kappa answer as the shell's canonical ones on the same inputs: BLAKE3 at every chunk and block edge against an independent reference, SHA-256, pointer checks and bucket-head admission; the three cases where holohub's older copy answers otherwise are pinned as named differences until holohub reads the shell's projection
+    Given the shell's Kappa modules and holohub's copies of hash, kappa-pointer and kappa-upload, and BLAKE3 digests from Python's blake3 package
+    When tests/kappa/reconcile.test.mjs gives both the same 29 byte lengths, nine signed pointers and eleven signed bucket heads
+    Then both digest every length as the reference does, and both answer every pointer and head as the shell does
+    And holohub's copy refuses a vault-head pointer as pointer.value, refuses a head carrying its signer's log, and names a malformed bucket upload.bucket, each pinned as a difference

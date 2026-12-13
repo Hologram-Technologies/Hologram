@@ -681,3 +681,9 @@ id = "HK-118"
 level = "build"
 suite = "containers"
 statement = "the local runner reads the hub's kernel, signed index, witness manifests and address snapshot from any of its mirrors: each read goes to the first mirror that answers and holds the path, passing over one that cannot be reached, answers 5xx or does not hold it, so it runs with holohub.io's server down; a URL outside the hub is fetched as asked, a cancelled read is not retried, and with no mirror reachable the failure is thrown; the mirrors are holohub.io and the GitHub Pages mirror unless MIRRORS names others"
+
+[[id]]
+id = "HK-119"
+level = "build"
+suite = "containers"
+statement = "Holohub's copies of the Kappa modules in web/kappa answer as the shell's canonical ones on the same inputs: BLAKE3 at every chunk and block edge against an independent reference, SHA-256, pointer checks and bucket-head admission; the three cases where holohub's older copy answers otherwise are pinned as named differences until holohub reads the shell's projection"

@@ -1211,3 +1211,22 @@ fn containers_hk_118() {
         )],
     );
 }
+
+/// `HK-119`: Holohub's copies of the Kappa modules in web/kappa answer as the shell's canonical ones on the same inputs: BLAKE3 at every chunk and block edge against an independent reference, SHA-256, pointer checks and bucket-head admission; the three cases where holohub's older copy answers otherwise are pinned as named differences until holohub reads the shell's projection
+#[test]
+fn containers_hk_119() {
+    holds(
+        "tests/kappa/reconcile.test.mjs",
+        &[
+            (
+                "shell: { hash: \"../../../shell/hash.mjs\", pointer: \"../../../shell/kappa-pointer.mjs\", upload: \"../../../shell/kappa-upload.mjs\" },",
+                "hold holohub's copies to the shell's own modules",
+            ),
+            (
+                "for (const [n, want] of Object.entries(ref.blake3)) assert.equal(toHex(blake3(bytesOf(Number(n)))), want, `length ${n}`);",
+                "check BLAKE3 against the independent reference at every length",
+            ),
+        ],
+    );
+    runs_on_every_change("node --test tests/kappa/reconcile.test.mjs");
+}
