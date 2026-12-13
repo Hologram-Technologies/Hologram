@@ -1,0 +1,298 @@
+\begin{lexlean}{State.Saved}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Scaled}
+\importmodule{State.Bytes}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: natOf,
+  parameters: [v : Int, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ k => ((if (prim less_than (0 : Int) (prim remainder v (2 : Int) (0 : Int) : Int) : Bool) then 1 else 0) + (prim multiply 2 (natOf (prim quotient v (2 : Int) (0 : Int) : Int) k) : Nat))),
+  recursive_argument: fuel,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: unsigned32,
+  parameters: [v : Int],
+  result: Int,
+  body: (if (prim less_than v (0 : Int) : Bool) then (Number.Scaled::plus v (4294967296 : Int)) else v),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: fits,
+  parameters: [v : Int],
+  result: Bool,
+  body: (if (prim less_than v (prim negate (2147483648 : Int) : Int) : Bool) then false else (prim less_than v (2147483648 : Int) : Bool)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: fourOnto,
+  parameters: [n : Nat, after : (List Nat)],
+  result: (List Nat),
+  body: (cons (State.Bytes::lowByte n) (cons (State.Bytes::lowByte (State.Bytes::highByte n)) (cons (State.Bytes::lowByte (State.Bytes::highByte (State.Bytes::highByte n))) (cons (State.Bytes::lowByte (State.Bytes::highByte (State.Bytes::highByte (State.Bytes::highByte n)))) after)))),
+  executable: true
+}
+
+definition{
+  name: intOnto,
+  parameters: [v : Int, after : (List Nat)],
+  result: (List Nat),
+  body: (fourOnto (natOf (unsigned32 v) 32) after),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: vecOnto,
+  parameters: [v : (List Int), after : (List Nat)],
+  result: (List Nat),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (intOnto x (vecOnto rest after))),
+  recursive_argument: v,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: positionsOnto,
+  parameters: [ps : (List (List Int)), after : (List Nat)],
+  result: (List Nat),
+  body: (match ps
+    | List.nil => after
+    | List.cons p rest => (positionsOnto rest (vecOnto p after))),
+  recursive_argument: ps,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: entriesOnto,
+  parameters: [c : (List (List (List Int))), after : (List Nat)],
+  result: (List Nat),
+  body: (match c
+    | List.nil => after
+    | List.cons e rest => (positionsOnto e (entriesOnto rest after))),
+  recursive_argument: c,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: vecFits,
+  parameters: [v : (List Int)],
+  result: Bool,
+  body: (match v
+    | List.nil => true
+    | List.cons x rest => (if (fits x) then (vecFits rest) else false)),
+  recursive_argument: v,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: positionsFit,
+  parameters: [ps : (List (List Int))],
+  result: Bool,
+  body: (match ps
+    | List.nil => true
+    | List.cons p rest => (if (vecFits p) then (positionsFit rest) else false)),
+  recursive_argument: ps,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: entriesFit,
+  parameters: [c : (List (List (List Int)))],
+  result: Bool,
+  body: (match c
+    | List.nil => true
+    | List.cons e rest => (if (positionsFit e) then (entriesFit rest) else false)),
+  recursive_argument: c,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: countOf,
+  parameters: [ps : (List (List Int))],
+  result: Nat,
+  body: (match ps
+    | List.nil => 0
+    | List.cons p rest => ((countOf rest) + 1)),
+  recursive_argument: ps,
+  executable: true
+}
+
+definition{
+  name: firstEntry,
+  parameters: [c : (List (List (List Int)))],
+  result: (List (List Int)),
+  body: (match c
+    | List.nil => (nil (List Int))
+    | List.cons e rest => e),
+  executable: true
+}
+
+definition{
+  name: lengthN,
+  parameters: [v : (List Nat)],
+  result: Nat,
+  body: (match v
+    | List.nil => 0
+    | List.cons x rest => ((lengthN rest) + 1)),
+  recursive_argument: v,
+  executable: true
+}
+
+definition{
+  name: appended,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: (List Nat),
+  body: (match a
+    | List.nil => b
+    | List.cons x rest => (cons x (appended rest b))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: encode,
+  parameters: [name : (List Nat), layerCount : Nat, kv : Nat, headDim : Nat, cache : (List (List (List Int)))],
+  result: (List Nat),
+  body: (if ((lengthN name) =? 32) then (if (entriesFit cache) then (appended name (fourOnto layerCount (fourOnto kv (fourOnto headDim (fourOnto (countOf (firstEntry cache)) (entriesOnto cache (nil Nat))))))) else (nil Nat)) else (nil Nat)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: u32At,
+  parameters: [b : Bytes, at : Nat],
+  result: Nat,
+  body: ((Number.Scaled::byteAt b at) + ((prim multiply 256 (Number.Scaled::byteAt b (at + 1)) : Nat) + ((prim multiply 65536 (Number.Scaled::byteAt b (at + 2)) : Nat) + (prim multiply 16777216 (Number.Scaled::byteAt b (at + 3)) : Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: i32Of,
+  parameters: [n : Nat],
+  result: Int,
+  body: (if (n <? 2147483648) then (Number.Scaled::toInt n 33) else (Number.Scaled::plus (Number.Scaled::toInt n 33) (prim negate (4294967296 : Int) : Int))),
+  executable: true
+}
+
+definition{
+  name: readVec,
+  parameters: [b : Bytes, at : Nat, n : Nat],
+  result: (List Int),
+  body: (match n
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (cons (i32Of (u32At b at)) (readVec b (at + 4) k))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: readPositions,
+  parameters: [b : Bytes, at : Nat, headDim : Nat, left : Nat, acc : (List (List Int))],
+  result: (List (List Int)),
+  body: (match left
+    | Nat.zero => acc
+    | Nat.succ k => (readPositions b (at + (prim multiply 4 headDim : Nat)) headDim k (cons (readVec b at headDim) acc))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: readEntries,
+  parameters: [b : Bytes, at : Nat, headDim : Nat, positions : Nat, left : Nat],
+  result: (List (List (List Int))),
+  body: (match left
+    | Nat.zero => (nil (List (List Int)))
+    | Nat.succ k => (cons (readPositions b at headDim positions (nil (List Int))) (readEntries b (at + (prim multiply 4 (prim multiply headDim positions : Nat) : Nat)) headDim positions k))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layersOf,
+  parameters: [b : Bytes],
+  result: Nat,
+  body: (u32At b 32),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: headsOf,
+  parameters: [b : Bytes],
+  result: Nat,
+  body: (u32At b 36),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: widthOf,
+  parameters: [b : Bytes],
+  result: Nat,
+  body: (u32At b 40),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: positionsOf,
+  parameters: [b : Bytes],
+  result: Nat,
+  body: (u32At b 44),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: decode,
+  parameters: [b : Bytes],
+  result: (List (List (List Int))),
+  body: (readEntries b 48 (widthOf b) (positionsOf b) (prim multiply 2 (prim multiply (layersOf b) (headsOf b) : Nat) : Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: nameMatches,
+  parameters: [b : Bytes, at : Nat, name : (List Nat)],
+  result: Bool,
+  body: (match name
+    | List.nil => true
+    | List.cons x rest => (if ((Number.Scaled::byteAt b at) =? x) then (nameMatches b (at + 1) rest) else false)),
+  recursive_argument: name,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: accepted,
+  parameters: [b : Bytes, name : (List Nat), layerCount : Nat, kv : Nat, headDim : Nat],
+  result: Bool,
+  body: (if ((lengthN name) =? 32) then (if (nameMatches b 0 name) then (if ((layersOf b) =? layerCount) then (if ((headsOf b) =? kv) then ((widthOf b) =? headDim) else false) else false) else false) else false),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
