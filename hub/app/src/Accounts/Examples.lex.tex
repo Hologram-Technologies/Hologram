@@ -45,7 +45,7 @@ definition{name: walletRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : 
 
 definition{name: meterRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x6d (u64 f0)) (u64 f1)) (u64 f2)) (u64 f3))}
 
-definition{name: signRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x67 (u8 f0)) (u8 f1)) (u8 f2)) (u8 f3))}
+definition{name: signRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat 0x67 (u8 f0)) (u8 f1)) (u8 f2)) (u8 f3)) (u8 f4))}
 
 definition{name: keepsRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat], result: Bytes, body: (cat (cat (cat (cat 0x68 (u8 f0)) (u64 f1)) (u64 f2)) (u64 f3))}
 
@@ -81,18 +81,25 @@ definition{
   name: accountsVectors,
   parameters: [],
   result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
-  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 1 1), response := (prim utf8_encode "unlock: open" : Bytes)})
+  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 10 0 0 1), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 10 0 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 10 0 0 1), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 3 0 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 0 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 10 1 0 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 1 1), response := (prim utf8_encode "unlock: open" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 0 1 1 1 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 0 1 1 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 0 1 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 0 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 1 0), response := (prim utf8_encode "unlock: refuse" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 8 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 8 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 8 1 0), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 9 1 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 0 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 0 1 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 8 1 0 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 8 0 1 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 8 1 0 0), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 9 1 0 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 1 1 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: done" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 4 3 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: done" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 1 0 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: above your level for Q" : Bytes)})
@@ -177,18 +184,18 @@ definition{
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1000001 2 2000002 1000000), response := (prim utf8_encode "meter: past the largest size" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 1 2 2 1000000), response := (prim utf8_encode "meter: priced" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (meterRequest 0 2 0 1000000), response := (prim utf8_encode "meter: nothing to price" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 1 1 0), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 0 1 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 1), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 6 0 1), response := (prim utf8_encode "sign: do" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 1), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 1 0 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 1 0 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 1 1 0 0), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 1 0 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 0 1 0 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 6 0 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 1 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 0 1 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 1 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 4 3 1), response := (prim utf8_encode "store: keep" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 4 4 1), response := (prim utf8_encode "store: past what was paid" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 1 0 9 9), response := (prim utf8_encode "store: keep" : Bytes)})
@@ -228,7 +235,7 @@ definition{
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 800 0 200 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 1 600 1000 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x730100000000000000000000000000000006000000000000000000000000000000c800000000000003e8000000000000000000000000000f42, response := (prim utf8_encode "refuse: malformed" : Bytes)})
-  (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 }
 \end{semanticmodule}
 \end{lexlean}

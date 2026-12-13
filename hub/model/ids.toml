@@ -591,3 +591,12 @@ statement = "The dashboard unlocks only with this device's own passkey, its sign
 theorems = ["Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks"]
 failure = "unlock: refuse"
 negative = "PSK-01"
+
+[[id]]
+id = "SIG-06"
+level = "build"
+suite = "sign"
+statement = "This key signs a κ-session step without asking only while this device's passkey unlock holds, and an unlock signs nothing else"
+theorems = ["Accounts.Sign.a_session_step_is_signed_unasked_only_while_the_passkey_unlock_holds", "Accounts.Sign.nothing_is_signed_without_the_persons_yes", "Accounts.Sign.a_standing_grant_signs_only_qs_own_changes"]
+failure = "sign: ask the person"
+negative = "SIG-06"

@@ -36,3 +36,10 @@ Feature: sign
     When prism-code check has Lean's kernel prove Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes
     Then prism-code build replays device.link and device.remove with the person's yes, answered sign: do
     And under Q's grant alone, answered sign: ask the person
+
+  @SIG-06 @build @rejects
+  Scenario: A session step is signed unasked only while the passkey unlock holds
+    Given the model in app/src/Accounts/
+    When prism-code check has Lean's kernel prove Accounts.Sign.a_session_step_is_signed_unasked_only_while_the_passkey_unlock_holds
+    Then prism-code build replays a session step from holohub while unlocked, answered sign: do
+    And the same step while locked is answered sign: ask the person, and an unlock never signs terms, Q's changes or a device link

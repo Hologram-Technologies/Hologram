@@ -12,7 +12,7 @@ definition{
   name: signListed,
   parameters: [action : Nat],
   result: Bool,
-  body: ((0 <? action) && (action <=? 8))
+  body: (((0 <? action) && (action <=? 8)) || (action =? 10))
 }
 
 definition{
@@ -24,98 +24,112 @@ definition{
 
 definition{
   name: signFits,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Bool,
-  body: ((parent =? 1) && ((signListed action) && ((yes =? 1) || ((signStanding action) && (granted =? 1)))))
+  body: ((parent =? 1) && ((signListed action) && ((yes =? 1) || (((signStanding action) && (granted =? 1)) || ((action =? 10) && (unlocked =? 1))))))
 }
 
 definition{
   name: signWhy,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Nat,
   body: (if (parent =? 1) then 1 else 0)
 }
 
 definition{
   name: signAnswer,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Nat,
-  body: (if (signFits parent action yes granted) then (signDo) else (if ((parent =? 1) && (signListed action)) then (signAsk) else (3 + (signWhy parent action yes granted))))
+  body: (if (signFits parent action yes granted unlocked) then (signDo) else (if ((parent =? 1) && (signListed action)) then (signAsk) else (3 + (signWhy parent action yes granted unlocked))))
 }
 
 definition{
   name: breaks_nothing_is_signed_without_the_persons_yes,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Bool,
-  body: (((signAnswer parent action yes granted) =? (signDo)) && ((not (yes =? 1)) && (not (granted =? 1))))
+  body: (((signAnswer parent action yes granted unlocked) =? (signDo)) && ((not (yes =? 1)) && ((not (granted =? 1)) && (not (action =? 10)))))
 }
 
 theorem{
   name: nothing_is_signed_without_the_persons_yes,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
-  statement: ((breaks_nothing_is_signed_without_the_persons_yes parent action yes granted) = false),
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  statement: ((breaks_nothing_is_signed_without_the_persons_yes parent action yes granted unlocked) = false),
   proof: linear_arithmetic{definitions: [breaks_nothing_is_signed_without_the_persons_yes, signAnswer, signAsk, signDo, signFits, signListed, signStanding]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 
 definition{
   name: breaks_nothing_is_signed_for_a_page_that_is_not_holohub,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Bool,
-  body: (((signAnswer parent action yes granted) =? (signDo)) && (not (parent =? 1)))
+  body: (((signAnswer parent action yes granted unlocked) =? (signDo)) && (not (parent =? 1)))
 }
 
 theorem{
   name: nothing_is_signed_for_a_page_that_is_not_holohub,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
-  statement: ((breaks_nothing_is_signed_for_a_page_that_is_not_holohub parent action yes granted) = false),
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  statement: ((breaks_nothing_is_signed_for_a_page_that_is_not_holohub parent action yes granted unlocked) = false),
   proof: linear_arithmetic{definitions: [breaks_nothing_is_signed_for_a_page_that_is_not_holohub, signAnswer, signAsk, signDo, signFits, signListed, signStanding]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 
 definition{
   name: breaks_an_action_not_listed_is_never_signed,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Bool,
-  body: (((signAnswer parent action yes granted) =? (signDo)) && (not (signListed action)))
+  body: (((signAnswer parent action yes granted unlocked) =? (signDo)) && (not (signListed action)))
 }
 
 theorem{
   name: an_action_not_listed_is_never_signed,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
-  statement: ((breaks_an_action_not_listed_is_never_signed parent action yes granted) = false),
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  statement: ((breaks_an_action_not_listed_is_never_signed parent action yes granted unlocked) = false),
   proof: linear_arithmetic{definitions: [breaks_an_action_not_listed_is_never_signed, signAnswer, signAsk, signDo, signFits, signListed, signStanding]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 
 definition{
   name: breaks_a_standing_grant_signs_only_qs_own_changes,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Bool,
-  body: (((signAnswer parent action yes granted) =? (signDo)) && ((not (yes =? 1)) && (not (signStanding action))))
+  body: (((signAnswer parent action yes granted unlocked) =? (signDo)) && ((not (yes =? 1)) && ((not (signStanding action)) && (not (action =? 10)))))
 }
 
 theorem{
   name: a_standing_grant_signs_only_qs_own_changes,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
-  statement: ((breaks_a_standing_grant_signs_only_qs_own_changes parent action yes granted) = false),
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  statement: ((breaks_a_standing_grant_signs_only_qs_own_changes parent action yes granted unlocked) = false),
   proof: linear_arithmetic{definitions: [breaks_a_standing_grant_signs_only_qs_own_changes, signAnswer, signAsk, signDo, signFits, signListed, signStanding]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 definition{
   name: breaks_a_device_is_linked_or_removed_only_on_the_persons_own_yes,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
   result: Bool,
-  body: (((signAnswer parent action yes granted) =? (signDo)) && (((action =? 7) || (action =? 8)) && (not (yes =? 1))))
+  body: (((signAnswer parent action yes granted unlocked) =? (signDo)) && (((action =? 7) || (action =? 8)) && (not (yes =? 1))))
 }
 
 theorem{
   name: a_device_is_linked_or_removed_only_on_the_persons_own_yes,
-  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat],
-  statement: ((breaks_a_device_is_linked_or_removed_only_on_the_persons_own_yes parent action yes granted) = false),
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  statement: ((breaks_a_device_is_linked_or_removed_only_on_the_persons_own_yes parent action yes granted unlocked) = false),
   proof: linear_arithmetic{definitions: [breaks_a_device_is_linked_or_removed_only_on_the_persons_own_yes, signAnswer, signAsk, signDo, signFits, signListed, signStanding]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 
+definition{
+  name: breaks_a_session_step_is_signed_unasked_only_while_the_passkey_unlock_holds,
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  result: Bool,
+  body: (((signAnswer parent action yes granted unlocked) =? (signDo)) && ((action =? 10) && ((not (yes =? 1)) && (not (unlocked =? 1)))))
+}
+
+theorem{
+  name: a_session_step_is_signed_unasked_only_while_the_passkey_unlock_holds,
+  parameters: [parent : Nat, action : Nat, yes : Nat, granted : Nat, unlocked : Nat],
+  statement: ((breaks_a_session_step_is_signed_unasked_only_while_the_passkey_unlock_holds parent action yes granted unlocked) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_session_step_is_signed_unasked_only_while_the_passkey_unlock_holds, signAnswer, signAsk, signDo, signFits, signListed, signStanding]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

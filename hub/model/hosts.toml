@@ -210,7 +210,7 @@ removed_by = "Bindings generated from the holo."
 
 [[host]]
 file = "payments/host/question.mjs"
-branches = 42
+branches = 39
 lines = 128
 class = "all hosts"
 needs = ["js-projection"]
@@ -524,8 +524,8 @@ removed_by = "A LexLean view rendering the frame."
 
 [[host]]
 file = "payments/wallet/wallet.mjs"
-branches = 239
-lines = 626
+branches = 241
+lines = 628
 class = "accounts frame"
 needs = ["js-projection", "browser-dom", "browser-messaging", "io-storage", "io-http-client", "crypto-signatures"]
 why = "Routes messages, checks offers, keeps lanes and the local balance, words the sheets."

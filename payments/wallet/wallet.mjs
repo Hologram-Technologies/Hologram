@@ -415,7 +415,7 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
 
 // --- The device's one Prism ID (hologram.id/1): this origin holds the key, and signs for holohub's pages only listed
 // actions, each after the person's yes on this frame's own sheet. Accounts.Sign decides; this lays out the question.
-const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6, 'device.link': 7, 'device.remove': 8 };
+const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6, 'device.link': 7, 'device.remove': 8, 'session.step': 10 };
 // The Q grant this key signed, kept here: no page can claim one the person never gave. Level 0 withdraws it.
 let qGrant = JSON.parse(localStorage.getItem('qGrant') ?? 'null');
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -433,7 +433,7 @@ let lastTerms = JSON.parse(localStorage.getItem('signedTerms') ?? 'null');
 let lastWithdrawn = JSON.parse(localStorage.getItem('signedWithdrawn') ?? 'null');
 const ownBody = (terms, withdrawn = null) => ({ prism: session.prism, log: [...session.log.values()], terms, withdrawn });
 async function signFor(origin, action, payload) {
-  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action] ?? 0, yes, granted: Number(qGrant?.level) > 0 }));
+  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action] ?? 0, yes, granted: Number(qGrant?.level) > 0, unlocked: Date.now() < unlockedUntil }));
   let answer = await q(false);
   if (answer === 'sign: ask the person') {
     if (!(await confirmWith(describe(action, payload), 'Allow'))) return { refused: 'sign: the person said no' };
@@ -599,6 +599,8 @@ const ID = {
   unlock: () => unlock().catch(err => ({ unlocked: false, why: String(err?.message ?? err) })),
   'passkey.create': () => passkeyCreate().catch(err => ({ refused: String(err?.message ?? err) })),
   ...Object.fromEntries([...Object.keys(DEVICE)].map(op => [op, deviceOp(op)])),
+  // A κ-session step, signed by this device's key: the page names the head and the step's κ, never the bytes it signs.
+  'session.sign': (m, origin) => signFor(origin, 'session.step', { head: String(m.head), step: String(m.step) }).then(out => ({ ...out, device: session.device.id })).catch(err => ({ refused: String(err?.message ?? err) })),
   sign: (m, origin) => signFor(origin, String(m.action), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) })),
 };
 const ON = {

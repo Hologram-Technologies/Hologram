@@ -104,7 +104,7 @@ export const meterQuestion = ({ units, rate, price, most }) => join([Uint8Array.
 
 /** 5 bytes: may the device key sign this (Accounts.Sign, SIG-01..04). action: 1 terms.set, 2 terms.withdraw, 3 terms.match,
  *  4 q.grant.person, 5 q.change, 6 q.undo; granted: the person holds a Q grant they signed on this frame's sheet. */
-export const signQuestion = ({ parent, action, yes, granted }) => Uint8Array.of(0x67, parent ? 1 : 0, action, yes ? 1 : 0, granted ? 1 : 0);
+export const signQuestion = ({ parent, action, yes, granted, unlocked }) => Uint8Array.of(0x67, Number(Boolean(parent)), action, Number(Boolean(yes)), Number(Boolean(granted)), Number(Boolean(unlocked)));
 
 /** Q's wallet skills (Skills.Wallet, QAG-01..07), by name. 1-5 read, 6-9 spend, 10-12 change, 13-16 loosen (Q never). */
 export const SKILL = { balance: 1, 'spent.today': 2, limits: 3, history: 4, 'seller.terms': 5, pay: 6, 'add.funds': 7, 'session.open': 8, 'session.voucher': 9,
