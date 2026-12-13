@@ -81,7 +81,7 @@ html[data-size="1"] #bar-host [data-surface-id="bar-me"] { margin-right: 8px; }
 /* Home is the desktop (FrameShell desk; owner 2026-12-13: "feel just like local machine desktop"): the icons of
    HomeDeskSurface down the left of the backdrop, the clock in the corner, and no chat box until a chat begins. */
 #deskicons { display: none; }
-#conv.desk #deskicons { display: block; position: absolute; inset: 21px; pointer-events: none; }
+#conv.desk #deskicons { display: block; position: absolute; inset: 21px 21px 55px; pointer-events: none; }
 #conv.desk [data-surface-id="desk"] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 89px); grid-auto-columns: 89px; gap: 8px; height: 100%; align-content: start; justify-content: start; }
 #conv.desk [data-surface-id="desk"] > button { all: unset; box-sizing: border-box; pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 8px 4px 5px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--t); text-align: center; cursor: default; }
 html[data-theme="immersive"] #conv.desk [data-surface-id="desk"] > button { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
@@ -90,6 +90,8 @@ html[data-theme="immersive"] #conv.desk [data-surface-id="desk"] > button { colo
 #conv.desk [data-surface-id="desk"] > button:hover, #conv.desk [data-surface-id="desk"] > button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
 #conv.desk [data-surface-id="desk"] > button:active::before { background: color-mix(in srgb, currentColor 22%, transparent); }
 #conv.desk #q { opacity: 0; pointer-events: none; }
+/* The desktop's foot (its three views, the shortcuts hint) is the desktop's: a chat's own page has its composer there. */
+#conv:not(.desk) #home .views, #conv:not(.desk) .keyshint { display: none !important; }
 #conv.desk #home > .top { left: auto !important; right: 21px; top: 21px !important; width: auto; }
 #conv.desk #home .greet { display: none; }
 #conv.desk #home .dial { transform: scale(.618); transform-origin: top right; }

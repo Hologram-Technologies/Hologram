@@ -173,6 +173,7 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
   const yes = el("button", { id: "agent-yes", type: "button" });
   const no = el("button", { id: "agent-no", type: "button", text: DESK["agents.cancel"] });
   card.hidden = true;
+  let told = true;
   card.replaceChildren(title, field, details, note, yes, no);
   yes.addEventListener("click", () => send(ON.submit));
   no.addEventListener("click", () => send(ON.cancel));
@@ -183,6 +184,8 @@ export function agentsSide({ list, card, kernels, remembered, remember, open, ch
     const a = agentOf(view.of);
     const opened = view.card !== before?.card || view.of !== before?.of;
     card.hidden = view.card === CARD.none;
+    // Framed, the frame is told while the card is shown, as it is for the settings, so nothing of its own is drawn over it.
+    if (told !== card.hidden && globalThis.parent?.postMessage && globalThis.parent !== globalThis) { told = card.hidden; globalThis.parent.postMessage({ hologramFrame: 1, type: "keys", open: !card.hidden }, location.origin); }
     details.hidden = !view.detailsShown;
     const head = deskSay(view.headSay);
     title.textContent = view.headForm === HEAD.spaced ? `${head} ${a?.name ?? ""}` : view.headForm === HEAD.colon ? `${head}: ${a?.name ?? ""}` : head;

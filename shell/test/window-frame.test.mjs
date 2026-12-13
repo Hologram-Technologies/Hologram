@@ -269,3 +269,14 @@ test("the Linux tab in a browser: each state's sentence and presses are its mode
   // Nothing of Linux runs in the page: no emulator, no machine bridge of the page's own.
   assert.doesNotMatch(host, /v86|wasm|hologramMachine/);
 });
+
+test("the desktop's foot is the desktop's alone: clear of its icons, and never over a chat or a card of the chat page", async () => {
+  const css = await readFile(new URL("../window-frame-bar.css", import.meta.url), "utf8");
+  // The icons end above the foot, where the three views' dots and the shortcuts hint sit.
+  assert.match(css, /#conv\.desk #deskicons \{[^}]*inset: 21px 21px 55px/);
+  // Off the desktop neither is drawn: a chat's page has its composer there.
+  assert.match(css, /#conv:not\(\.desk\) #home \.views, #conv:not\(\.desk\) \.keyshint \{ display: none !important; \}/);
+  // The chat page tells the frame while its New agent card is shown, as it does for its settings, so the clock is not over it.
+  const roster = await readFile(new URL("../agents-roster.mjs", import.meta.url), "utf8");
+  assert.match(roster, /type: "keys", open: !card\.hidden/);
+});
