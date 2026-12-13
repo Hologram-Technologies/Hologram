@@ -119,8 +119,9 @@ async function records(open) {
   if (usage) deliver(usage);
   const l = wallet?.limits;
   const limits = l ? `0\n${json({ per_payment: Number(l.per_payment) || 0, per_day: Number(l.per_day) || 0, ask_above: Number(l.ask_above) || 0 })}\n` : "-";
-  const me = frameOpen ? { name: frameOpen.name, prism: frameOpen.prism } : account.saved();
-  const devices = me ? [json({ name: "This device", kind: "browser", added: Math.floor((me.created ?? 0) / 1000), this: 1 })] : [];
+  // The devices on the person's Prism ID, as the accounts frame keeps them ({id, role, class, this}).
+  // Asked only of a frame that has answered hologram.id/1, so a silent frame never slows the page.
+  const devices = ((await idFrame.state())?.prism ? (await idFrame.devices())?.devices ?? [] : []).map(json);
   const services = json({ router: sites || apiKeys ? 1 : 0, pay: wallet ? 1 : 0, storage: buckets ? 1 : 0 });
   return [
     part(usage ? [...usage].sort((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(usageLine) : null), part(keys), part(providers), part(walletLines), part(buckets ? buckets.map(bucketLine) : null),
@@ -236,6 +237,9 @@ const idFrame = {
   },
   unlock: () => askWallet("hologram.id/1", { op: "unlock" }, 120000),
   sign: (action, payload) => askWallet("hologram.id/1", { op: "sign", action, payload }, 120000),
+  devices: () => askWallet("hologram.id/1", { op: "device.list" }),
+  // The frame asks the person on its own sheet before removing, and refuses this device and the last one.
+  remove: (device) => askWallet("hologram.id/1", { op: "device.remove", device }, 120000),
 };
 let lastWallet = "";
 let frameOpen = null;   // the frame's state once it has unlocked here
@@ -400,6 +404,8 @@ async function act(form, submitter) {
     finally { flow = ""; }
     location.hash = "#/activity";
   }
+  // To replace: this pairs through account.mjs, whose Prism ID is not the accounts frame's. The frame's link.start /
+  // link.confirm / link.complete take its place once κ-sessions defines the relay that carries the request and response.
   else if (kind === "pair") {
     offer?.stop?.();
     let link = "";
@@ -468,6 +474,7 @@ async function act(form, submitter) {
     notice = said;
     if (which === "destinations" && route().startsWith("observability/")) location.hash = "#/observability";
   }
+  else if (kind === "device-remove") notice = `device:${json(await idFrame.remove(rest[0]))}`;
   else if (kind === "unlink") {
     (await walletSignIn()).unlink(rest[0], account.saved()?.prism);
     notice = say("wallet_unlinked");
