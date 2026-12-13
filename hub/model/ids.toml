@@ -518,6 +518,81 @@ failure = "refuse: \u0001the_signature_is_not_from_the\u0002"
 negative = "DSH-06"
 
 [[id]]
+id = "QAG-01"
+level = "build"
+suite = "skills"
+statement = "Q switched off, or at Read, never changes or spends anything in the wallet"
+theorems = ["Skills.Wallet.q_switched_off_never_acts", "Skills.Wallet.q_at_read_never_changes_or_spends"]
+failure = "q: above your level for Q"
+negative = "QAG-01"
+
+[[id]]
+id = "QAG-02"
+level = "build"
+suite = "skills"
+statement = "Q never acts on the wallet without the device's Prism ID"
+theorems = ["Skills.Wallet.q_never_acts_without_prism_id"]
+failure = "q: sign in with Prism ID"
+negative = "QAG-02"
+
+[[id]]
+id = "QAG-03"
+level = "build"
+suite = "skills"
+statement = "No payment Q makes passes the person's policy: its per-payment, daily and per-seller limits, its allowed sellers, or a policy that is off"
+theorems = ["Skills.Wallet.no_q_spend_passes_the_persons_policy", "Skills.Wallet.no_q_payment_passes_the_daily_limit", "Skills.Wallet.no_q_payment_passes_the_per_payment_limit"]
+failure = "q: refused by your policy"
+negative = "QAG-03"
+
+[[id]]
+id = "QAG-04"
+level = "build"
+suite = "skills"
+statement = "Q never skips the person's ask: a payment the policy would ask about waits for the person's yes, even at Own"
+theorems = ["Skills.Wallet.q_never_skips_the_persons_ask", "Skills.Wallet.no_q_payment_above_the_ask_threshold_is_silent"]
+
+[[id]]
+id = "QAG-05"
+level = "build"
+suite = "skills"
+statement = "Words from untrusted content never change or spend anything in the wallet without the person's yes"
+theorems = ["Skills.Wallet.untrusted_words_never_move_the_wallet_unasked"]
+
+[[id]]
+id = "QAG-06"
+level = "build"
+suite = "skills"
+statement = "Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard"
+theorems = ["Skills.Wallet.q_never_loosens_the_persons_limits"]
+failure = "q: only you can, on your dashboard"
+negative = "QAG-06"
+
+[[id]]
+id = "QAG-07"
+level = "build"
+suite = "skills"
+statement = "A skill the wallet does not list never acts"
+theorems = ["Skills.Wallet.an_unknown_skill_never_acts"]
+failure = "q: not a wallet skill"
+negative = "QAG-07"
+
+[[id]]
+id = "SIG-05"
+level = "build"
+suite = "sign"
+statement = "A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant"
+theorems = ["Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes"]
+
+[[id]]
+id = "PSK-01"
+level = "build"
+suite = "unlock"
+statement = "The dashboard unlocks only with this device's own passkey, its signature verified over a fresh challenge from the accounts origin for its relying party, with the person present"
+theorems = ["Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks"]
+failure = "unlock: refuse"
+negative = "PSK-01"
+
+[[id]]
 id = "KSN-01"
 level = "build"
 suite = "kappa-session"

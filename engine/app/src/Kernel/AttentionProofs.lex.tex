@@ -1,0 +1,31 @@
+\begin{lexlean}{Kernel.AttentionProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Attention}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: attention_example,
+  parameters: [],
+  statement: ((Kernel.Attention::attend (cons (65536 : Int) (cons (0 : Int) (nil Int))) (cons (cons (65536 : Int) (cons (0 : Int) (nil Int))) (cons (cons (0 : Int) (cons (65536 : Int) (nil Int))) (cons (cons (prim negate (65536 : Int) : Int) (cons (65536 : Int) (nil Int))) (nil (List Int))))) (cons (cons (65536 : Int) (cons (131072 : Int) (nil Int))) (cons (cons (196608 : Int) (cons (prim negate (65536 : Int) : Int) (nil Int))) (cons (cons (0 : Int) (cons (655360 : Int) (nil Int))) (nil (List Int))))) (46341 : Int)) = (cons (93583 : Int) (cons (148642 : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: one_key_returns_its_value,
+  parameters: [],
+  statement: ((Kernel.Attention::attend (cons (65536 : Int) (cons (0 : Int) (nil Int))) (cons (cons (65536 : Int) (cons (0 : Int) (nil Int))) (nil (List Int))) (cons (cons (65536 : Int) (cons (131072 : Int) (nil Int))) (nil (List Int))) (46341 : Int)) = (cons (65536 : Int) (cons (131072 : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: no_keys_give_nothing,
+  parameters: [],
+  statement: ((Kernel.Attention::attend (cons (65536 : Int) (cons (0 : Int) (nil Int))) (nil (List Int)) (nil (List Int)) (46341 : Int)) = (nil Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -148,7 +148,7 @@ needs = ["js-projection"]
 
 [[host]]
 file = "dashboard/web/dashboard.mjs"
-branches = 485
+branches = 434
 lines = 778
 class = "browser page"
 why = "Carries out what a button means, reads service answers into the model's lines, builds the search index and handles keys, and carries events between the model, the wallet frame and the page."
@@ -175,7 +175,7 @@ needs = ["js-projection"]
 
 [[host]]
 file = "dashboard/web/wallet-sign-in.mjs"
-branches = 30
+branches = 26
 lines = 113
 class = "browser page"
 why = "Finds the browser's wallets, asks one to sign, and recovers the signing address (secp256k1, keccak-256); whether that admits anyone is Dashboard.Entry."
@@ -210,8 +210,8 @@ removed_by = "Bindings generated from the holo."
 
 [[host]]
 file = "payments/host/question.mjs"
-branches = 40
-lines = 115
+branches = 42
+lines = 128
 class = "all hosts"
 needs = ["js-projection"]
 why = "Encodes requests to the model's byte layouts."
@@ -245,7 +245,7 @@ removed_by = "Stays: tests check, they do not implement."
 [[host]]
 file = "payments/host/wallet.test.mjs"
 branches = 0
-lines = 40
+lines = 57
 class = "test"
 why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
@@ -261,7 +261,7 @@ removed_by = "A LexLean view."
 
 [[host]]
 file = "payments/pay/pay.mjs"
-branches = 54
+branches = 46
 lines = 200
 class = "browser page"
 needs = ["js-projection", "browser-dom", "io-http-client"]
@@ -270,7 +270,7 @@ removed_by = "A LexLean view and plan for the pay page."
 
 [[host]]
 file = "payments/pay/server.mjs"
-branches = 67
+branches = 58
 lines = 144
 class = "node runner"
 needs = ["io-http-server", "io-files"]
@@ -288,7 +288,7 @@ removed_by = "Allowed class: a call to an outside service; the signature check m
 
 [[host]]
 file = "payments/privy/live-check.mjs"
-branches = 10
+branches = 8
 lines = 45
 class = "outside service"
 needs = ["io-http-client"]
@@ -297,7 +297,7 @@ removed_by = "Allowed class: outside service."
 
 [[host]]
 file = "payments/privy/live-pay.mjs"
-branches = 19
+branches = 17
 lines = 97
 class = "outside service"
 needs = ["io-http-client", "crypto-signatures"]
@@ -323,7 +323,7 @@ removed_by = "Allowed class: outside service."
 
 [[host]]
 file = "payments/privy/serve.mjs"
-branches = 9
+branches = 8
 lines = 23
 class = "outside service"
 needs = ["io-http-server"]
@@ -349,7 +349,7 @@ removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "payments/privy/stand-in.mjs"
-branches = 12
+branches = 11
 lines = 31
 class = "test double"
 needs = ["io-http-server", "crypto-signatures"]
@@ -358,7 +358,7 @@ removed_by = "Replaced by recorded Privy answers replayed as vectors."
 
 [[host]]
 file = "payments/seller/metered.mjs"
-branches = 12
+branches = 11
 lines = 40
 class = "node runner"
 needs = ["js-projection", "text-parsing"]
@@ -375,7 +375,7 @@ removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "payments/seller/seller.mjs"
-branches = 114
+branches = 100
 lines = 263
 class = "node runner"
 needs = ["js-projection", "io-http-server", "text-parsing", "crypto-signatures"]
@@ -401,7 +401,7 @@ removed_by = "A LexLean view."
 
 [[host]]
 file = "payments/site/hub.mjs"
-branches = 15
+branches = 23
 lines = 50
 class = "browser page"
 needs = ["js-projection", "browser-dom", "browser-messaging"]
@@ -419,7 +419,7 @@ removed_by = "A LexLean view."
 
 [[host]]
 file = "payments/site/server.mjs"
-branches = 16
+branches = 15
 lines = 83
 class = "node runner"
 needs = ["io-http-server", "io-files"]
@@ -437,7 +437,7 @@ removed_by = "Stays a tool."
 
 [[host]]
 file = "payments/stress/server.mjs"
-branches = 28
+branches = 23
 lines = 66
 class = "tool"
 needs = ["io-http-server", "io-files"]
@@ -446,7 +446,7 @@ removed_by = "Stays a tool."
 
 [[host]]
 file = "payments/stress/stress.mjs"
-branches = 33
+branches = 24
 lines = 126
 class = "tool"
 needs = ["js-projection", "io-http-client", "io-clock"]
@@ -489,7 +489,7 @@ removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "payments/stripe/stand-in.mjs"
-branches = 29
+branches = 28
 lines = 55
 class = "test double"
 needs = ["io-http-server"]
@@ -498,7 +498,7 @@ removed_by = "Replaced by recorded Stripe answers replayed as vectors."
 
 [[host]]
 file = "payments/wallet/terms.mjs"
-branches = 68
+branches = 57
 lines = 88
 class = "accounts frame"
 needs = ["js-projection", "crypto-signatures", "io-storage"]
@@ -515,7 +515,7 @@ removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "payments/wallet/wallet.html"
-branches = 7
+branches = 5
 lines = 61
 class = "accounts frame"
 needs = ["browser-dom"]
@@ -524,8 +524,8 @@ removed_by = "A LexLean view rendering the frame."
 
 [[host]]
 file = "payments/wallet/wallet.mjs"
-branches = 217
-lines = 481
+branches = 239
+lines = 626
 class = "accounts frame"
 needs = ["js-projection", "browser-dom", "browser-messaging", "io-storage", "io-http-client", "crypto-signatures"]
 why = "Routes messages, checks offers, keeps lanes and the local balance, words the sheets."
@@ -533,8 +533,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 110
-lines = 307
+branches = 124
+lines = 334
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."

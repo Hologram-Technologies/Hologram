@@ -1,0 +1,128 @@
+\begin{lexlean}{Kernel.Rope}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\importmodule{Kernel.Softmax}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{name: squared, parameters: [t : Int], result: Int, body: (Kernel.Norm::divide (prim multiply t t : Int) (65536 : Int)), executable: true}
+
+definition{name: sineNear, parameters: [t : Int], result: Int, body: (Kernel.Norm::divide (prim multiply t (Kernel.Softmax::step (squared t) (Kernel.Softmax::step (squared t) (Kernel.Softmax::step (squared t) (Kernel.Softmax::step (squared t) (65536 : Int) (72 : Int)) (42 : Int)) (20 : Int)) (6 : Int)) : Int) (65536 : Int)), executable: true}
+
+definition{name: cosineNear, parameters: [t : Int], result: Int, body: (Kernel.Softmax::step (squared t) (Kernel.Softmax::step (squared t) (Kernel.Softmax::step (squared t) (Kernel.Softmax::step (squared t) (65536 : Int) (56 : Int)) (30 : Int)) (12 : Int)) (2 : Int)), executable: true}
+
+definition{name: turn, parameters: [t : Int], result: Int, body: (Kernel.Softmax::minus t (prim multiply (Kernel.Norm::divide t (411775 : Int)) (411775 : Int) : Int)), executable: true}
+
+definition{
+  name: sineOfTurn,
+  parameters: [r : Int],
+  result: Int,
+  body: (if (prim less_than r (102944 : Int) : Bool) then (sineNear r)
+    else (if (prim less_than r (308831 : Int) : Bool) then (sineNear (Kernel.Softmax::minus (205887 : Int) r))
+    else (sineNear (Kernel.Softmax::minus r (411775 : Int))))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: cosineOfTurn,
+  parameters: [r : Int],
+  result: Int,
+  body: (if (prim less_than r (102944 : Int) : Bool) then (cosineNear r)
+    else (if (prim less_than r (308831 : Int) : Bool) then (prim negate (cosineNear (Kernel.Softmax::minus (205887 : Int) r)) : Int)
+    else (cosineNear (Kernel.Softmax::minus r (411775 : Int))))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{name: sine, parameters: [t : Int], result: Int, body: (sineOfTurn (turn t)), axioms: [propext], executable: true}
+
+definition{name: cosine, parameters: [t : Int], result: Int, body: (cosineOfTurn (turn t)), axioms: [propext], executable: true}
+
+definition{
+  name: fineStep,
+  parameters: [r : Int, inner : Int, k : Int],
+  result: Int,
+  body: (Kernel.Softmax::minus (1073741824 : Int) (Kernel.Norm::divide (Kernel.Norm::divide (prim multiply r inner : Int) (1073741824 : Int)) k)),
+  executable: true
+}
+
+definition{name: fineSeries, parameters: [r : Int], result: Int, body: (fineStep r (fineStep r (fineStep r (fineStep r (fineStep r (fineStep r (fineStep r (fineStep r (fineStep r (fineStep r (1073741824 : Int) (10 : Int)) (9 : Int)) (8 : Int)) (7 : Int)) (6 : Int)) (5 : Int)) (4 : Int)) (3 : Int)) (2 : Int)) (1 : Int)), executable: true}
+
+definition{
+  name: expNegFine,
+  parameters: [t : Int],
+  result: Int,
+  body: (Kernel.Softmax::halved (fineSeries (Kernel.Softmax::minus t (prim multiply (Kernel.Norm::divide t (744261118 : Int)) (744261118 : Int) : Int))) (Kernel.Norm::divide t (744261118 : Int)) 18),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: angle,
+  parameters: [position : Int, j : Int, d : Int, spread : Int],
+  result: Int,
+  body: (prim multiply position (expNegFine (Kernel.Norm::divide (prim multiply spread j : Int) d)) : Int),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: reduced,
+  parameters: [a : Int],
+  result: Int,
+  body: (Kernel.Norm::divide (Kernel.Softmax::minus a (prim multiply (Kernel.Norm::divide a (6746518852 : Int)) (6746518852 : Int) : Int)) (16384 : Int)),
+  executable: true
+}
+
+definition{
+  name: rotatedLow,
+  parameters: [lo : (List Int), hi : (List Int), position : Int, j : Int, d : Int, spread : Int],
+  result: (List Int),
+  body: (match lo
+    | List.nil => (nil Int)
+    | List.cons a ra => (match hi
+      | List.nil => (nil Int)
+      | List.cons b rb => (cons (Kernel.Norm::divide (Kernel.Softmax::minus (prim multiply a (cosineOfTurn (reduced (angle position j d spread))) : Int) (prim multiply b (sineOfTurn (reduced (angle position j d spread))) : Int)) (65536 : Int)) (rotatedLow ra rb position (Number.Scaled::plus j (1 : Int)) d spread)))),
+  recursive_argument: lo,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: rotatedHigh,
+  parameters: [lo : (List Int), hi : (List Int), position : Int, j : Int, d : Int, spread : Int],
+  result: (List Int),
+  body: (match lo
+    | List.nil => (nil Int)
+    | List.cons a ra => (match hi
+      | List.nil => (nil Int)
+      | List.cons b rb => (cons (Kernel.Norm::divide (Number.Scaled::plus (prim multiply b (cosineOfTurn (reduced (angle position j d spread))) : Int) (prim multiply a (sineOfTurn (reduced (angle position j d spread))) : Int)) (65536 : Int)) (rotatedHigh ra rb position (Number.Scaled::plus j (1 : Int)) d spread)))),
+  recursive_argument: lo,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: joined,
+  parameters: [a : (List Int), b : (List Int)],
+  result: (List Int),
+  body: (match a
+    | List.nil => b
+    | List.cons x rest => (cons x (joined rest b))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: rope,
+  parameters: [lo : (List Int), hi : (List Int), position : Int, d : Int, spread : Int],
+  result: (List Int),
+  body: (joined (rotatedLow lo hi position (0 : Int) d spread) (rotatedHigh lo hi position (0 : Int) d spread)),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
