@@ -1,0 +1,1181 @@
+{
+ "profile": "hologram/shelf/1",
+ "games": [
+  {
+   "picture": "blake3:493f7a0b248789c4c378235453e9c31a5b5208b3c37948ffdfeb385f11513bb5",
+   "pictureBytes": 7928,
+   "title": "Lanterns",
+   "about": "Steer the boat under the falling lanterns. Three may go out.",
+   "address": "blake3:1ff1e29491253b3a9ba00cd1df2618e2997e76f8a380b48371eb327f5fd397c2",
+   "bytes": 1392,
+   "code": "blake3:3f0ed63704e3a5524610f102cd2ea03cff33992576989aabb289674450b7581b",
+   "codeBytes": 21354
+  },
+  {
+   "picture": "blake3:1bfbf80a1d7c0aa7c5ac4e10f9e8ee627073c70b668a09e2012a1e8fe77e9754",
+   "pictureBytes": 36486,
+   "title": "Terraces",
+   "about": "A scene in three dimensions: 4,096 columns and 24 lights. Hold left or right to circle it.",
+   "address": "blake3:7bd823a5cf564b5419210dba5e9ad7236bee3c0e63e4a6bf6b953e8f91c74ffc",
+   "bytes": 1297,
+   "code": "blake3:220b4fcb8e887df625bf997ccf634dbb304af7f547ba4c10c96050e50e296849",
+   "codeBytes": 14149
+  },
+  {
+   "picture": "blake3:4ef004d54644473e46ce6d4c28cf37b8d8fe3c993c8fff2cd92c49a1d89cf50b",
+   "pictureBytes": 2106,
+   "title": "Hologram cartridge, Atari 2600",
+   "about": "A demonstration cartridge made here: one colour.",
+   "address": "blake3:a08105fe1d8990040adf7cf49f93a23a138975cd7caa1593c9405369e1de7e2a",
+   "bytes": 1588,
+   "code": "blake3:33dd8fdf35affe71a9a1004d71882d802d9648cf57ee0e2c596633bb86334ae3",
+   "codeBytes": 10600,
+   "engine": {
+    "form": "libretro/1",
+    "name": "game.a26",
+    "core": "blake3:cecc915bd0badcea39e56211b771ac4ecd733bb48c2d881789e2f56fee49cd89",
+    "coreBytes": 983415,
+    "glue": "blake3:2958f1b2be38ae8f1abc3957742b50bcd6f52c016fe44b3757e4baae7d6211bc",
+    "glueBytes": 63495,
+    "game": "blake3:c6409e25a4729839b7b9d33d3e937aae30d08dee7f6e10bbc38d57e64ed0e1ae",
+    "gameBytes": 4096
+   },
+   "console": {
+    "name": "Atari 2600",
+    "takes": [
+     ".a26"
+    ]
+   }
+  },
+  {
+   "picture": "blake3:40b18c269963d062a305d5ae39bb919fd4611816a2fafca111313dc7bc8cf8a9",
+   "pictureBytes": 2070,
+   "title": "Hologram cartridge, PC Engine",
+   "about": "A demonstration cartridge made here: one colour.",
+   "address": "blake3:5cb34f4b52ce0371805afc84decef59d2c3080c0e9312a0a869e57f825d434fa",
+   "bytes": 1587,
+   "code": "blake3:fd952f0bcf20e6d8440b7005f1478873a5dd6a9884383002d5bc442f0a0bc0c4",
+   "codeBytes": 10599,
+   "engine": {
+    "form": "libretro/1",
+    "name": "game.pce",
+    "core": "blake3:16f3b6eac20c1d8a4783c25c88e94484c776bd46f772a51550a9b197127fabb2",
+    "coreBytes": 687561,
+    "glue": "blake3:75ca25e370c1ee5c0ea288d4036c37c7402c9baa7b419c260dd07c2a84fce452",
+    "glueBytes": 60650,
+    "game": "blake3:9b425b780bb487a5dbe4b0ecb6f96c7d0d67a9c568f710f7070f7908c02a16dd",
+    "gameBytes": 32768
+   },
+   "console": {
+    "name": "PC Engine",
+    "takes": [
+     ".pce"
+    ]
+   }
+  },
+  {
+   "picture": "blake3:264646f762bbe902b314e3406f6c68c0e0f4826b2b153e80a848ae590cd3f48e",
+   "pictureBytes": 11518,
+   "title": "Stargunner",
+   "about": "A shooter demonstration. Free, MIT licence, by Tixul.",
+   "address": "blake3:ff7af6a9e13b14587b597d7530f615c6b42e0342520f61ae8128b969200132af",
+   "bytes": 1582,
+   "code": "blake3:ed46978b7d87466c3d3c97c123c67de1653f984ecede7a386ee0c6d68af42525",
+   "codeBytes": 10637,
+   "engine": {
+    "form": "libretro/1",
+    "name": "game.ngc",
+    "core": "blake3:6410ddd8c8268618c7768fa710d7a18bf239c789140b2f70f9d7eec5157facd9",
+    "coreBytes": 236264,
+    "glue": "blake3:5d4826f3d314c69b8e96a6cb3ec050a6470f9f58a4fb0c8459f25fd901312976",
+    "glueBytes": 63747,
+    "game": "blake3:6754af1c21c3a0fde4cd3a86c4b1504e567912df62456baea3aa113acfcfac9d",
+    "gameBytes": 79765
+   },
+   "console": {
+    "name": "Neo Geo Pocket",
+    "takes": [
+     ".ngp",
+     ".ngc"
+    ]
+   }
+  },
+  {
+   "picture": "blake3:107c52268f2fdce528d7d3f0720bcd2c48a856db33137e57d902b2f4539a67ad",
+   "pictureBytes": 9592,
+   "title": "VUEngine Platformer Demo",
+   "about": "A platform game demonstration. Free, MIT licence, by the VUEngine team.",
+   "address": "blake3:59cba2065c49259ca18035e388d63cfc90a09cff878263765866e3d98cca229c",
+   "bytes": 1607,
+   "code": "blake3:fe278e319b9b6c60bfd4723fa09209bece0d3495d592c32a8cf41bc6809bfc49",
+   "codeBytes": 10600,
+   "engine": {
+    "form": "libretro/1",
+    "name": "game.vb",
+    "core": "blake3:001ae7c3470b871dca10a4b727b9599036926527faa307e756095d543ef5974e",
+    "coreBytes": 130159,
+    "glue": "blake3:bbcec95b1e7b508811dd34271ec65fafe867d603abc274a857af1b4cf0c600a9",
+    "glueBytes": 55386,
+    "game": "blake3:9f25f9f4fb09de50a47c5ca8f6cb18037b6a909de6390f5c8e54cd3b284ec249",
+    "gameBytes": 2097152
+   },
+   "console": {
+    "name": "Virtual Boy",
+    "takes": [
+     ".vb"
+    ]
+   }
+  },
+  {
+   "picture": "blake3:5f823d284aa04806c7a828d4094c07670d3648cf397d248c9e80f1f6580c7db8",
+   "pictureBytes": 1968,
+   "title": "Hologram program, PlayStation",
+   "about": "A demonstration program made here: one colour.",
+   "address": "blake3:497055157e7761fba9bd4e173bdd1962aef93e9d7768da1ff867e743bd3186fe",
+   "bytes": 1614,
+   "code": "blake3:d22501eb11a955178d21639911bc24079ed277af7414b867110a90d3206c7a33",
+   "codeBytes": 10733,
+   "engine": {
+    "form": "libretro/1",
+    "name": "game.exe",
+    "core": "blake3:fd2cd9eba9f2a7723496aaaf181da88ad5e4d891887c841f4d1a8dfa5813f72b",
+    "coreBytes": 897577,
+    "glue": "blake3:583a5339daf3f2556d692fa5f705a1bcfa814eb2faad8eccf9666097aed6f393",
+    "glueBytes": 62937,
+    "game": "blake3:91247ec48d6e5c44ea8045cc4970135fbbd9919d9fa1f7619de8d9d911378528",
+    "gameBytes": 4096
+   },
+   "console": {
+    "name": "PlayStation",
+    "takes": [
+     ".exe",
+     ".chd",
+     ".pbp",
+     ".iso",
+     ".bin"
+    ]
+   }
+  }
+ ],
+ "consoles": [
+  {
+   "title": "Atari Lynx",
+   "about": "Takes your own file.",
+   "address": "blake3:3a5ad95a70ba4d67eba99ea13381ebaee2d4636e40ba9b1001e3f6f8d2f4a2a9",
+   "bytes": 1431,
+   "code": "blake3:0d4ca407449404e54006b4dc591add8556a8cf62eb94fdeee9741088554eeade",
+   "codeBytes": 10600,
+   "engine": {
+    "form": "libretro/1",
+    "name": "",
+    "core": "blake3:6216679c34b9dcf30954219256903db537926c43e668c87683fa6d601cb80990",
+    "coreBytes": 165491,
+    "glue": "blake3:2dc3e314f596f5a9283522ca248fc8e26d2473cd68ea1fb00b13794dd6505cd0",
+    "glueBytes": 60857
+   },
+   "console": {
+    "name": "Atari Lynx",
+    "takes": [
+     ".lnx"
+    ]
+   }
+  },
+  {
+   "title": "Atari 7800",
+   "about": "Takes your own file.",
+   "address": "blake3:69563d12f62b2f1685d3bc93b00ea65bba39750b020460e4601218fcfb4aaef1",
+   "bytes": 1433,
+   "code": "blake3:543e75a6d0635a7489e0ab626047458003ebef057d4620609b4cfb730a015499",
+   "codeBytes": 10600,
+   "engine": {
+    "form": "libretro/1",
+    "name": "",
+    "core": "blake3:944a266eb1b4fc40a77e79c7d841ca1e1584516e85aafa2b053bb84e7b30cd0b",
+    "coreBytes": 80701,
+    "glue": "blake3:85d77e6c4779bed68442a73f3f4eda7b10c57339ca18c4670a20546f123ec9ce",
+    "glueBytes": 60673
+   },
+   "console": {
+    "name": "Atari 7800",
+    "takes": [
+     ".a78"
+    ]
+   }
+  },
+  {
+   "title": "WonderSwan",
+   "about": "Takes your own file.",
+   "address": "blake3:61db65e824f4a929f52f61388e67a15743b57dca2e5b065953481e4833c101a3",
+   "bytes": 1440,
+   "code": "blake3:92c4c02ba330cf10203d77027dada3b3ec6e04c708d4f96129327f1327abc88f",
+   "codeBytes": 10632,
+   "engine": {
+    "form": "libretro/1",
+    "name": "",
+    "core": "blake3:a2fa28c26afdd95f18a39f5218bf1966989e148c11cd4fda7c836e21a4e76746",
+    "coreBytes": 180682,
+    "glue": "blake3:9505db0ac657a8560543b038078edd84d38fd06186e9b2362ae0ea61d34da4de",
+    "glueBytes": 56682
+   },
+   "console": {
+    "name": "WonderSwan",
+    "takes": [
+     ".ws",
+     ".wsc"
+    ]
+   }
+  }
+ ],
+ "wanted": [],
+ "catalogue": {
+  "model": "blake3:ee702fe680dfcc60888cfa3a2d558ba3db5f419ae1b75f0a085843726f673330",
+  "meaning": "blake3:bcd95b552f651d8a821826e041ed9ef11910249ebc78ccaced53a4227d1cae35",
+  "build": "8cc842abbc",
+  "certified": false,
+  "code": "blake3:08b8d994942c4147c1d55e4b8009f108ba5d6dcabd94fe6c3faedabb71a4ad7b",
+  "bytes": 8843,
+  "sources": {
+   "lake-manifest.json": "blake3:a2e351aa0c0554b3b802710e828859b36dbe53b8212de7a3d727c7aeb2c88939",
+   "lakefile.toml": "blake3:c9b0f3315fa924b02202077208fde283a16328b52a20b96d4cafc5b6b5c9d963",
+   "lean-toolchain": "blake3:a97821a267801086f27c546268ed08ab29cf5a2d15de1258094c5f95ace394aa",
+   "lexlean.lock": "blake3:185b97e102ece4d9296c5651456fcaccb43d718f4731e73e2952adcfaffbbdb8",
+   "lexlean.toml": "blake3:e2d26d1e6d5a01f9898f061956ccefa7e21a7a502f6fdec329c2463c5f58a88d",
+   "src/Model.lex.tex": "blake3:01e03b048f3f853aba5dcd6de63186ec10cf1b27043595e2a0f19ef2d6f4d528"
+  }
+ },
+ "systems": [
+  {
+   "system": "Arduboy Inc - Arduboy",
+   "console": "",
+   "names": 450,
+   "files": 463,
+   "index": "blake3:1076ab71a401d32f67e32a9c4863dde2cd1f2592db026815700ed812c076a181",
+   "bytes": 24026
+  },
+  {
+   "system": "Atari - 2600",
+   "console": "Atari 2600",
+   "names": 886,
+   "files": 901,
+   "index": "blake3:b24d33fc5e9f1730b6a537f88ddb9ed3232b0684b006c45d790ee7b1d824b9b0",
+   "bytes": 36773
+  },
+  {
+   "system": "Atari - 5200",
+   "console": "",
+   "names": 119,
+   "files": 150,
+   "index": "blake3:603e933ef57e642d0d7f269615c8ada654043f3bcb9ffdc822bd33c273a70f40",
+   "bytes": 6236
+  },
+  {
+   "system": "Atari - 7800",
+   "console": "Atari 7800",
+   "names": 223,
+   "files": 337,
+   "index": "blake3:0af5906984bf00a0556d2f441d76236cb66c50ed36c87b77067a7c0c7fa7209a",
+   "bytes": 14553
+  },
+  {
+   "system": "Atari - 8-bit Family",
+   "console": "",
+   "names": 44,
+   "files": 44,
+   "index": "blake3:54b6098a8a00ad15a7e55f840b0483c135fbeebf744247442ba8f90480a06dcc",
+   "bytes": 1767
+  },
+  {
+   "system": "Atari - Jaguar",
+   "console": "",
+   "names": 209,
+   "files": 460,
+   "index": "blake3:55def89ec8d12eea3c6ee7e3fd6a732ee16d1c5ecc4b9e25112b54e7e1ab4a92",
+   "bytes": 19866
+  },
+  {
+   "system": "Atari - Jaguar CD",
+   "console": "",
+   "names": 31,
+   "files": 31,
+   "index": "blake3:0032f78669e03f0be7105f80037f422620c92c81cd3ed0b9d69a4982033c2f4a",
+   "bytes": 1461
+  },
+  {
+   "system": "Atari - Lynx",
+   "console": "Atari Lynx",
+   "names": 312,
+   "files": 617,
+   "index": "blake3:aeb85ed213aa7995904f107a8626e1f688d2f41bdc47e12d76b5b66df44df978",
+   "bytes": 29405
+  },
+  {
+   "system": "Atari - ST",
+   "console": "",
+   "names": 307,
+   "files": 307,
+   "index": "blake3:0c7e7ad22cbbea094ae9bac501f78f99c395bacecd17f09e637f5698a21d5d5f",
+   "bytes": 14926
+  },
+  {
+   "system": "Bandai - WonderSwan",
+   "console": "WonderSwan",
+   "names": 218,
+   "files": 219,
+   "index": "blake3:c1fdb263d79abe4e801fe56705ef65b4e7b733b1ab5083e0647f492bcc555a10",
+   "bytes": 12557
+  },
+  {
+   "system": "Bandai - WonderSwan Color",
+   "console": "WonderSwan",
+   "names": 227,
+   "files": 229,
+   "index": "blake3:5e87a59be652a4398e4079b483a0e2a623d9259b92aa2922e10b121b5a031e3e",
+   "bytes": 13676
+  },
+  {
+   "system": "Benesse - Pocket Challenge V2",
+   "console": "",
+   "names": 75,
+   "files": 75,
+   "index": "blake3:1ea74e91a269c3a4685ff1a1af5fa72d53cc1e9c5a22c10e1b3c8cc033c024d6",
+   "bytes": 6084
+  },
+  {
+   "system": "Casio - Loopy",
+   "console": "",
+   "names": 10,
+   "files": 19,
+   "index": "blake3:e04608a3b7eba63b99d746861dc9ce1cc661d497cc5802b09681512e39a47d1a",
+   "bytes": 920
+  },
+  {
+   "system": "Casio - PV-1000",
+   "console": "",
+   "names": 13,
+   "files": 13,
+   "index": "blake3:422d28f62f77b9a5ca3037248913893db0f3d41cd5431d7edccabe1fa0673f41",
+   "bytes": 469
+  },
+  {
+   "system": "Coleco - ColecoVision",
+   "console": "",
+   "names": 178,
+   "files": 179,
+   "index": "blake3:64287cfb30f24e03d256ae1f1981493a6ab6babb0bfac9101edbcba595697b67",
+   "bytes": 7635
+  },
+  {
+   "system": "Commodore - 64",
+   "console": "",
+   "names": 3193,
+   "files": 3512,
+   "index": "blake3:9ff684273940d4f1a6bfacc36c80c500cdafc406904a1e34fdb40c252492d2c8",
+   "bytes": 161015
+  },
+  {
+   "system": "Commodore - Amiga",
+   "console": "",
+   "names": 3082,
+   "files": 3135,
+   "index": "blake3:4a6a2db9d3a835903008db7ee07115012a9008932c86b3ef2d6b3302766f1e64",
+   "bytes": 164744
+  },
+  {
+   "system": "Commodore - CD32",
+   "console": "",
+   "names": 196,
+   "files": 204,
+   "index": "blake3:b0e73089f79bea4e9f3e64862927183a948bd042c0527d9f2849ef44550bcb0e",
+   "bytes": 11007
+  },
+  {
+   "system": "Commodore - CDTV",
+   "console": "",
+   "names": 64,
+   "files": 65,
+   "index": "blake3:ceef82c465017c069aaf7295a9d2d8a4994086b55dd222f3df44f1ffc96ed2d5",
+   "bytes": 3602
+  },
+  {
+   "system": "Commodore - Plus-4",
+   "console": "",
+   "names": 5,
+   "files": 5,
+   "index": "blake3:1df77d684affacf592ce374ce2591ecc73d1041bf0e585dd68786e3ce2ee35ad",
+   "bytes": 225
+  },
+  {
+   "system": "Commodore - VIC-20",
+   "console": "",
+   "names": 193,
+   "files": 236,
+   "index": "blake3:3a8fd92599153e25425bb84f62e5942f3a7323b02277b27e1b693a1406bfbf55",
+   "bytes": 10370
+  },
+  {
+   "system": "Emerson - Arcadia 2001",
+   "console": "",
+   "names": 48,
+   "files": 48,
+   "index": "blake3:8071e336ae8a8219f9dd3b1a8d091f96935e37986eb9a13d8db8aa9e7f1a503f",
+   "bytes": 1892
+  },
+  {
+   "system": "Entex - Adventure Vision",
+   "console": "",
+   "names": 4,
+   "files": 4,
+   "index": "blake3:b46238fadf86f28badf0ae33826dcf9fde085ee2ef1ef158e90ca40a01cd8972",
+   "bytes": 165
+  },
+  {
+   "system": "Epoch - Super Cassette Vision",
+   "console": "",
+   "names": 32,
+   "files": 33,
+   "index": "blake3:e5eec51a1e3619703ab188335b8a114d2d35ed10b314ccdf07242e23195ce9d7",
+   "bytes": 1492
+  },
+  {
+   "system": "Fairchild - Channel F",
+   "console": "",
+   "names": 32,
+   "files": 34,
+   "index": "blake3:8ebd806180f93e5c647fdb26872ad4d44a3fd4cd2f202858ec47f6b42c07212f",
+   "bytes": 1533
+  },
+  {
+   "system": "FBNeo - Arcade Games",
+   "console": "",
+   "names": 7718,
+   "files": 7716,
+   "index": "blake3:9b5d455b75ccd63e0cb98c9572533e011a5b0ec580a82d352c721d21acd3906e",
+   "bytes": 393060
+  },
+  {
+   "system": "Fujitsu - FM Towns",
+   "console": "",
+   "names": 921,
+   "files": 923,
+   "index": "blake3:57645ce69b6982d8498d66cc4db52a792a421f4f35960e557da9de1e4fe7fd3a",
+   "bytes": 51219
+  },
+  {
+   "system": "Funtech - Super Acan",
+   "console": "",
+   "names": 12,
+   "files": 12,
+   "index": "blake3:f6e9e919b2f37d8ff81b0009da5f5c5381eea3a7a354ae2862ea99470622d96f",
+   "bytes": 524
+  },
+  {
+   "system": "GamePark - GP32",
+   "console": "",
+   "names": 28,
+   "files": 28,
+   "index": "blake3:34775f898c62493fa83eaead74942227662d012ede4fb0c89a2fca72e5aab16b",
+   "bytes": 1397
+  },
+  {
+   "system": "GCE - Vectrex",
+   "console": "",
+   "names": 42,
+   "files": 45,
+   "index": "blake3:e9444971c0a8dd985b86a6c8d6f46873eaa22694ae37a94d34eda638305e0012",
+   "bytes": 1889
+  },
+  {
+   "system": "Hartung - Game Master",
+   "console": "",
+   "names": 18,
+   "files": 18,
+   "index": "blake3:41d8cbecb37d73b9c4194dc41bdafe60e7017b08c73d9702d0bb8027f7509d20",
+   "bytes": 702
+  },
+  {
+   "system": "Interton - VC 4000",
+   "console": "",
+   "names": 56,
+   "files": 56,
+   "index": "blake3:3249a53bf6da3d5fb3b93c0ef9ea21a80675ef361d80e99bdfae4a082ae7904b",
+   "bytes": 2269
+  },
+  {
+   "system": "Konami - Picno",
+   "console": "",
+   "names": 20,
+   "files": 20,
+   "index": "blake3:5a06f52036a86606ee68a697cce27f8a91c41a1e6abe3034156d8df026692490",
+   "bytes": 902
+  },
+  {
+   "system": "LeapFrog - LeapPad",
+   "console": "",
+   "names": 1,
+   "files": 1,
+   "index": "blake3:a667426b1fb899bf19c2d3c01697e23457a4a13a3a79d1f55a539ad009343f94",
+   "bytes": 58
+  },
+  {
+   "system": "LeapFrog - Leapster Learning Game System",
+   "console": "",
+   "names": 110,
+   "files": 112,
+   "index": "blake3:969b83a73bb14842e976e98b61f84c15c8d6807983775eda107e343c7d44cbc3",
+   "bytes": 5489
+  },
+  {
+   "system": "Magnavox - Odyssey2",
+   "console": "",
+   "names": 125,
+   "files": 131,
+   "index": "blake3:4f905651409c0369c9dceb0c0e08310c719c6af847a1d607123f9b20c34c0850",
+   "bytes": 5820
+  },
+  {
+   "system": "MAME",
+   "console": "",
+   "names": 17071,
+   "files": 30038,
+   "index": "blake3:4d5cf757046a61ef55ca6600d4f0b609ca3924eca25d80caec20a5f10ece1a22",
+   "bytes": 1548110
+  },
+  {
+   "system": "Mattel - Intellivision",
+   "console": "",
+   "names": 246,
+   "files": 247,
+   "index": "blake3:7f9ebe0d68494fa3e68607a65065e21d2d0de4e5247d699a5aa5b413d8baf022",
+   "bytes": 11466
+  },
+  {
+   "system": "Microsoft - MSX",
+   "console": "",
+   "names": 596,
+   "files": 899,
+   "index": "blake3:74f2df55048f2cb2d978181c7614a4653b96fb07c173d2ba3106f34b489da41f",
+   "bytes": 35916
+  },
+  {
+   "system": "Microsoft - MSX2",
+   "console": "",
+   "names": 158,
+   "files": 195,
+   "index": "blake3:953d99fe39fc90b10d3dcb9046435325fcece20be0583e67fc44bbdbd85434e4",
+   "bytes": 9245
+  },
+  {
+   "system": "Microsoft - Xbox",
+   "console": "",
+   "names": 2562,
+   "files": 2564,
+   "index": "blake3:63af4bda0d58ad0c995cb45b94faaa5919a2345d38892a749537a0ccbfe1529f",
+   "bytes": 144929
+  },
+  {
+   "system": "Microsoft - Xbox 360",
+   "console": "",
+   "names": 22378,
+   "files": 22279,
+   "index": "blake3:9d733cf8aa678e941f4b0935b4a5b65803ce517cdeaa55cb418201a6f1f95932",
+   "bytes": 1484984
+  },
+  {
+   "system": "Microsoft - Xbox 360 (Digital)",
+   "console": "",
+   "names": 5567,
+   "files": 5567,
+   "index": "blake3:b402abb08470a91ca4350004827b406083d59fa03ce1d37079bb4fc655811d92",
+   "bytes": 419123
+  },
+  {
+   "system": "Microsoft - XBOX 360 (Games on Demand)",
+   "console": "",
+   "names": 0,
+   "files": 0,
+   "index": "blake3:295192ea1ec8566d563b1a7587e5f0198580cdbd043842f5090a4c197c20c67a",
+   "bytes": 1
+  },
+  {
+   "system": "Microsoft - XBOX 360 (Title Updates)",
+   "console": "",
+   "names": 1164,
+   "files": 1164,
+   "index": "blake3:691b71302741c818a461028b354b10f7b57ab9816c84a676502b3447bd7565e1",
+   "bytes": 58436
+  },
+  {
+   "system": "Mobile - J2ME",
+   "console": "",
+   "names": 206,
+   "files": 207,
+   "index": "blake3:a3a15e947cb34677ea93e1196b0754ad9967ff9bcb1349b789d05692ac541362",
+   "bytes": 17631
+  },
+  {
+   "system": "Mobile - Palm OS",
+   "console": "",
+   "names": 544,
+   "files": 552,
+   "index": "blake3:de32d6a988b599e935ec4f13b15ed6f764c4ed81e4bc4d8fa7cb3c81d26a4376",
+   "bytes": 26930
+  },
+  {
+   "system": "Mobile - Symbian",
+   "console": "",
+   "names": 17,
+   "files": 17,
+   "index": "blake3:775a39e480a2a5650cd834c803d07a182114e3c064282a5cb1d114e8a1194b5e",
+   "bytes": 667
+  },
+  {
+   "system": "Mobile - Zeebo",
+   "console": "",
+   "names": 57,
+   "files": 57,
+   "index": "blake3:017c6b0764c147b7861486f7e677aa6fc2f4ac8b8f2fc25231183e8596e8de24",
+   "bytes": 2965
+  },
+  {
+   "system": "NEC - PC Engine - TurboGrafx 16",
+   "console": "PC Engine",
+   "names": 488,
+   "files": 491,
+   "index": "blake3:c7c6f4b1c529146fafc7d59acc910ab2608f7658bcd8e8049866f94bbedfd616",
+   "bytes": 23214
+  },
+  {
+   "system": "NEC - PC Engine CD - TurboGrafx-CD",
+   "console": "",
+   "names": 494,
+   "files": 498,
+   "index": "blake3:ef74df38ed09c424b00f02bb39c4619a17c1dd1e57a65ec4bdf8645d4b17c9aa",
+   "bytes": 25839
+  },
+  {
+   "system": "NEC - PC Engine SuperGrafx",
+   "console": "",
+   "names": 5,
+   "files": 5,
+   "index": "blake3:c14856b9601c10ad75bc5c0d8e3ca9f18b9c604dc53b04ac19290f0496a7bb65",
+   "bytes": 253
+  },
+  {
+   "system": "NEC - PC-98",
+   "console": "",
+   "names": 140,
+   "files": 144,
+   "index": "blake3:ae07da977919bf0051e0d3cc6de541a4d7b8f9cca104ce02847a924cf3b85e30",
+   "bytes": 7288
+  },
+  {
+   "system": "NEC - PC-FX",
+   "console": "",
+   "names": 79,
+   "files": 79,
+   "index": "blake3:7a6bfa75a21855ec138cd742c22fde5e67f48572e33c6717b466dc706f23b580",
+   "bytes": 4457
+  },
+  {
+   "system": "Nintendo - e-Reader",
+   "console": "",
+   "names": 3242,
+   "files": 3242,
+   "index": "blake3:2420a39024f06196d51ec4509ef1b9782ef2b81a6bb0d4de54dba932c5928e83",
+   "bytes": 227684
+  },
+  {
+   "system": "Nintendo - Family Computer Disk System",
+   "console": "",
+   "names": 387,
+   "files": 674,
+   "index": "blake3:94a54190df11cad6638d7f96906400e85de1d5ca91dfdab7ba3e383a7591e1f3",
+   "bytes": 40782
+  },
+  {
+   "system": "Nintendo - Game Boy",
+   "console": "",
+   "names": 2135,
+   "files": 2144,
+   "index": "blake3:79127bee652a8dac8e28afb30e44001c9e7781595ab2d0353d350c0769329fcc",
+   "bytes": 115184
+  },
+  {
+   "system": "Nintendo - Game Boy Advance",
+   "console": "",
+   "names": 3504,
+   "files": 3509,
+   "index": "blake3:33dc371df44cf264882831c98b96542b9a0bdd840c097ce3db7e6ec2bcd6b83f",
+   "bytes": 212367
+  },
+  {
+   "system": "Nintendo - Game Boy Color",
+   "console": "",
+   "names": 2421,
+   "files": 2446,
+   "index": "blake3:3ec189ffe19b79265fe760ef20a26e42ef045b84b441a05a9e8ac0f818b629ed",
+   "bytes": 154930
+  },
+  {
+   "system": "Nintendo - GameCube",
+   "console": "",
+   "names": 1984,
+   "files": 1985,
+   "index": "blake3:46fec0b2eab9f29d9eb6d8150335a9a760e2d0ab1e6f67122f0c08b1ac3b9f23",
+   "bytes": 115053
+  },
+  {
+   "system": "Nintendo - New Nintendo 3DS",
+   "console": "",
+   "names": 10,
+   "files": 10,
+   "index": "blake3:a20147af5331391dbc8b5fadbdcce06fef22332180c4141e08f98c02dd2f21d7",
+   "bytes": 612
+  },
+  {
+   "system": "Nintendo - New Nintendo 3DS (Digital)",
+   "console": "",
+   "names": 119,
+   "files": 119,
+   "index": "blake3:1030e0d3098365bc0228dd68d6497e2fc06bd915c7ffa76a06e6156bd9de424a",
+   "bytes": 8075
+  },
+  {
+   "system": "Nintendo - Nintendo 3DS",
+   "console": "",
+   "names": 2064,
+   "files": 2064,
+   "index": "blake3:d0ccd681f79fba8ea70bed789a445f03ff9df12dc354d18c65fce0292b5da163",
+   "bytes": 133375
+  },
+  {
+   "system": "Nintendo - Nintendo 3DS (Digital)",
+   "console": "",
+   "names": 947,
+   "files": 947,
+   "index": "blake3:7719de94b3dca5f3d2c2320042e8fdbae0ef6b6540c1b399c7ed3578f072c7cf",
+   "bytes": 59686
+  },
+  {
+   "system": "Nintendo - Nintendo 64",
+   "console": "",
+   "names": 1150,
+   "files": 2263,
+   "index": "blake3:46b86e210d0f6df5d59307311357097f52eef085a1e1bbcf25cc418689d2bec4",
+   "bytes": 115676
+  },
+  {
+   "system": "Nintendo - Nintendo 64DD",
+   "console": "",
+   "names": 10,
+   "files": 10,
+   "index": "blake3:53fc342a1cc542e90f740c6aa4d7431ba94adfbaa1f607938804bb3aa7d176d7",
+   "bytes": 547
+  },
+  {
+   "system": "Nintendo - Nintendo DS",
+   "console": "",
+   "names": 7529,
+   "files": 7547,
+   "index": "blake3:686c69d5957e3470b64415609bfd1ef87732682f78b85c45d1150e97ee38e0ff",
+   "bytes": 484624
+  },
+  {
+   "system": "Nintendo - Nintendo DS (Download Play)",
+   "console": "",
+   "names": 597,
+   "files": 597,
+   "index": "blake3:0b048e7738c69a20d878df874282136b06b5d83579bfbb4be61885ae4fbbd4aa",
+   "bytes": 50429
+  },
+  {
+   "system": "Nintendo - Nintendo DSi",
+   "console": "",
+   "names": 1068,
+   "files": 1068,
+   "index": "blake3:243fd0a0a78c5b3be5b55de49378e5472655c4ad71064449ed43fdb2c3503721",
+   "bytes": 54359
+  },
+  {
+   "system": "Nintendo - Nintendo Entertainment System",
+   "console": "",
+   "names": 6629,
+   "files": 13296,
+   "index": "blake3:0d953fd02ff9285f4c9343cb035beedbb55f9030f5edbb92bf5e2031135e833c",
+   "bytes": 693181
+  },
+  {
+   "system": "Nintendo - Pokemon Mini",
+   "console": "",
+   "names": 42,
+   "files": 42,
+   "index": "blake3:b9f92ccfa1df2fd03ae8a175ec9cf2f8587469b6c0a776fb0ad2a11a4fe6fecd",
+   "bytes": 2443
+  },
+  {
+   "system": "Nintendo - Satellaview",
+   "console": "",
+   "names": 518,
+   "files": 569,
+   "index": "blake3:f358838eefbb80a546314e6988bfddb91d472bb870a3e0b40d05d2b118df70af",
+   "bytes": 39487
+  },
+  {
+   "system": "Nintendo - Sufami Turbo",
+   "console": "",
+   "names": 13,
+   "files": 13,
+   "index": "blake3:3126faec51aec6643e7b2adb445904c5dcca4d036b8c4f04084d77357647f6b9",
+   "bytes": 828
+  },
+  {
+   "system": "Nintendo - Super Nintendo Entertainment System",
+   "console": "",
+   "names": 3742,
+   "files": 3746,
+   "index": "blake3:a8493c64ce96a9ecced7224f5213419550967dbbd390a5226ec6ffaa8fdacb59",
+   "bytes": 193594
+  },
+  {
+   "system": "Nintendo - Virtual Boy",
+   "console": "Virtual Boy",
+   "names": 64,
+   "files": 64,
+   "index": "blake3:ef65bb3e17d11c95c96fef66319e8e7f70cea1e29fa145e7dafff62c41c519f9",
+   "bytes": 3003
+  },
+  {
+   "system": "Nintendo - Wii",
+   "console": "",
+   "names": 3639,
+   "files": 3639,
+   "index": "blake3:c5b722f97d4bc4abeffae69fe8bcb35a0a7f7703a947221a3a5063e35ca1bb0e",
+   "bytes": 220868
+  },
+  {
+   "system": "Nintendo - Wii (Digital)",
+   "console": "",
+   "names": 2928,
+   "files": 2936,
+   "index": "blake3:73242e1a76c562c88fcb154b528d67777ea597859285da895b07dc32dd4c77bb",
+   "bytes": 187789
+  },
+  {
+   "system": "Nintendo - Wii U (Digital)",
+   "console": "",
+   "names": 3366,
+   "files": 3366,
+   "index": "blake3:77a1f681a1390999ac3b603e368572d4c82af58316bc00c0d440a584e7c82bb8",
+   "bytes": 197699
+  },
+  {
+   "system": "Philips - CD-i",
+   "console": "",
+   "names": 2283,
+   "files": 2310,
+   "index": "blake3:22c0176b2e78021a73d4ce9f4d9fc384eabf5c77a134fd242671c6d79feddaec",
+   "bytes": 137735
+  },
+  {
+   "system": "Philips - Videopac+",
+   "console": "",
+   "names": 31,
+   "files": 32,
+   "index": "blake3:6a376a401481f3a15a2509e7fcad603b392d05b8593ba50816cab0b9e9cfaf72",
+   "bytes": 1404
+  },
+  {
+   "system": "RCA - Studio II",
+   "console": "",
+   "names": 18,
+   "files": 18,
+   "index": "blake3:e60a71cf05586d0cd0d7a2353ae84b239c01aeb06205a3fdc370fb85db89765d",
+   "bytes": 900
+  },
+  {
+   "system": "Sega - 32X",
+   "console": "",
+   "names": 74,
+   "files": 74,
+   "index": "blake3:df823d0ba1fef48c530b5f73a133681434dbaf25e317c627e2d66549763e8917",
+   "bytes": 3666
+  },
+  {
+   "system": "Sega - Beena",
+   "console": "",
+   "names": 58,
+   "files": 58,
+   "index": "blake3:60d375c1be7c346528f9a784c2511619ce21255de0ec7e36bb091f7e23175da9",
+   "bytes": 4299
+  },
+  {
+   "system": "Sega - Dreamcast",
+   "console": "",
+   "names": 1469,
+   "files": 1469,
+   "index": "blake3:a72a493db505c119c40c420b0c6c94ce41901fc4f6166ee7dd70b0be89bc0c70",
+   "bytes": 79926
+  },
+  {
+   "system": "Sega - Game Gear",
+   "console": "",
+   "names": 607,
+   "files": 607,
+   "index": "blake3:0a3f3530d61bdb47ab3e30b6fc7d6a519160e73d728f4e9a4456529556761e81",
+   "bytes": 30155
+  },
+  {
+   "system": "Sega - Master System - Mark III",
+   "console": "",
+   "names": 1057,
+   "files": 1057,
+   "index": "blake3:299ea80eb7b6962a228ce0df0320430002e56308be0f8bdf9fa52d8a00ea6415",
+   "bytes": 52245
+  },
+  {
+   "system": "Sega - Mega Drive - Genesis",
+   "console": "",
+   "names": 2788,
+   "files": 2800,
+   "index": "blake3:e4747101b92f2bcdcb047da498a446ec2ffb4314bbbb01e789dcd8460efd3a0f",
+   "bytes": 145641
+  },
+  {
+   "system": "Sega - Mega-CD - Sega CD",
+   "console": "",
+   "names": 440,
+   "files": 450,
+   "index": "blake3:d1ffcdea2066fc4bb8672ad262e0ea91e61587880bbae666d153285db0b6176e",
+   "bytes": 22287
+  },
+  {
+   "system": "Sega - Naomi",
+   "console": "",
+   "names": 52,
+   "files": 52,
+   "index": "blake3:9b5f923eb48373d864b887cae418b54096f0344d98cc8aa6bd2dd786d3e1db05",
+   "bytes": 2853
+  },
+  {
+   "system": "Sega - Naomi 2",
+   "console": "",
+   "names": 13,
+   "files": 13,
+   "index": "blake3:6be604413c27b2d4c654c3685426d77d48d76f017abd073a3409fedb81420996",
+   "bytes": 748
+  },
+  {
+   "system": "Sega - PICO",
+   "console": "",
+   "names": 339,
+   "files": 339,
+   "index": "blake3:5b21c0a79ab55849a36772d562d647aa93389fc7aa0672848fe5f9868f950917",
+   "bytes": 21820
+  },
+  {
+   "system": "Sega - Saturn",
+   "console": "",
+   "names": 2056,
+   "files": 2064,
+   "index": "blake3:4eeae8d5d79b5710525298536f8008fa42e600d3c8e0f954b33d1e147f062a2c",
+   "bytes": 113290
+  },
+  {
+   "system": "Sega - SG-1000",
+   "console": "",
+   "names": 206,
+   "files": 211,
+   "index": "blake3:944a70761c1eb52f9d8a3901fc95477f598b692f613b28d2ae6a8f2c10a25a0a",
+   "bytes": 10058
+  },
+  {
+   "system": "Sharp - X1",
+   "console": "",
+   "names": 8,
+   "files": 8,
+   "index": "blake3:6baaa9d7839aa2dc9fba1e40e6610e9adc95484797c03b5cc3c53fb881159426",
+   "bytes": 369
+  },
+  {
+   "system": "Sharp - X68000",
+   "console": "",
+   "names": 1,
+   "files": 1,
+   "index": "blake3:96c5c8d5fe271bc76053ffc3f2a3c02c33a798ee7d44b65c33cf82904008da0e",
+   "bytes": 54
+  },
+  {
+   "system": "Sinclair - ZX Spectrum +3",
+   "console": "",
+   "names": 127,
+   "files": 127,
+   "index": "blake3:4dd08bbfa89f677191218465787f5c2009dac8adfd272afdadbaf35cc7ee0115",
+   "bytes": 6000
+  },
+  {
+   "system": "SNK - Neo Geo CD",
+   "console": "",
+   "names": 112,
+   "files": 112,
+   "index": "blake3:25822d4c907daa6f7bd1736e2da0f0020cb54b6148fd37af6fbe94224383ab72",
+   "bytes": 7544
+  },
+  {
+   "system": "SNK - Neo Geo Pocket",
+   "console": "Neo Geo Pocket",
+   "names": 9,
+   "files": 9,
+   "index": "blake3:24f2fd2d452f1716484b041f754695c5753a5b53af231974960bac5c0591e85a",
+   "bytes": 608
+  },
+  {
+   "system": "SNK - Neo Geo Pocket Color",
+   "console": "Neo Geo Pocket",
+   "names": 106,
+   "files": 106,
+   "index": "blake3:3e80eec7e68809d91dea2914df7ed3a8bee363bfeaf7b894b53aebfb29dadf76",
+   "bytes": 6402
+  },
+  {
+   "system": "Sony - PlayStation",
+   "console": "PlayStation",
+   "names": 10102,
+   "files": 10111,
+   "index": "blake3:a1fea4561250c4d3141f2095ffb13ddad5e3dc0b15dd547526c02dd644d03921",
+   "bytes": 560018
+  },
+  {
+   "system": "Sony - PlayStation 2",
+   "console": "",
+   "names": 11110,
+   "files": 11116,
+   "index": "blake3:7a74deeea92cc2cb49bf2d09d16cee6328eba7dee2370edc1f3f81f5749a7ed3",
+   "bytes": 660018
+  },
+  {
+   "system": "Sony - PlayStation 3",
+   "console": "",
+   "names": 4447,
+   "files": 4447,
+   "index": "blake3:47a25647d759b039b44e812a84e79e8e62ea7d1b49e0f8105dfa2ab598ddbaed",
+   "bytes": 279286
+  },
+  {
+   "system": "Sony - PlayStation 3 (PSN)",
+   "console": "",
+   "names": 5545,
+   "files": 5439,
+   "index": "blake3:0a240db3f5b3f58b91a4860be067cf75f121a0ab9cfbf445c8a0f80f57e92d84",
+   "bytes": 291436
+  },
+  {
+   "system": "Sony - PlayStation Portable",
+   "console": "",
+   "names": 6054,
+   "files": 3703,
+   "index": "blake3:eeb2af1ef9273c6829b4722e848ae2fb12d53b048328b2f275331e16d4d15e81",
+   "bytes": 217082
+  },
+  {
+   "system": "Sony - PlayStation Portable (PSN)",
+   "console": "",
+   "names": 2613,
+   "files": 2654,
+   "index": "blake3:ccd3a66ff71a90da3c99a00a342eb8e5347521109c922303dabb73a661412993",
+   "bytes": 171213
+  },
+  {
+   "system": "Sony - PlayStation Portable (PSX2PSP)",
+   "console": "",
+   "names": 65,
+   "files": 65,
+   "index": "blake3:55f898bf2236b7f44fcd27fd3611ee0941885c181b9a69813918db6c0796f2f3",
+   "bytes": 3167
+  },
+  {
+   "system": "Sony - PlayStation Portable (UMD Music)",
+   "console": "",
+   "names": 44,
+   "files": 44,
+   "index": "blake3:3b72fd0b8d77a285594a06358a4b5a95b52002f9d444f696e5d4039e26bd2d81",
+   "bytes": 3056
+  },
+  {
+   "system": "Sony - PlayStation Portable (UMD Video)",
+   "console": "",
+   "names": 836,
+   "files": 836,
+   "index": "blake3:7e645b21c711be3a9d0c7d54abca7dcbdbacbb82732638a193b5fca37b04cd0c",
+   "bytes": 49283
+  },
+  {
+   "system": "Sony - PlayStation Vita",
+   "console": "",
+   "names": 17275,
+   "files": 17375,
+   "index": "blake3:c61889ba93a5c412974277d10d48b6f4a8c9353b43924d9b59c5ddd6ea2e70c3",
+   "bytes": 1360032
+  },
+  {
+   "system": "The 3DO Company - 3DO",
+   "console": "",
+   "names": 606,
+   "files": 611,
+   "index": "blake3:3658702aa59661c46e31db8c25c97bb4f14a5b48ad22bea60fb2409120e8ba6e",
+   "bytes": 31966
+  },
+  {
+   "system": "Tiger - Game.com",
+   "console": "",
+   "names": 23,
+   "files": 23,
+   "index": "blake3:227c6ddc8d9adb4d34f8b39eb0d2a8939edfb2564789c58e31789272f8feaf69",
+   "bytes": 896
+  },
+  {
+   "system": "VTech - CreatiVision",
+   "console": "",
+   "names": 31,
+   "files": 31,
+   "index": "blake3:df5a9140788daf40b6825cb36308b749613b5accf18a7431cbb3a5fe3b5e92aa",
+   "bytes": 1692
+  },
+  {
+   "system": "VTech - V.Smile",
+   "console": "",
+   "names": 410,
+   "files": 456,
+   "index": "blake3:60356f380bc7ed1cc0512f0ce0b81da4d312f587eec13ff7fecf64c5b83a31f8",
+   "bytes": 31514
+  },
+  {
+   "system": "Watara - Supervision",
+   "console": "",
+   "names": 72,
+   "files": 73,
+   "index": "blake3:db078887a8640061beb090684483265b5260c03eca94f2286a80c7b1ca14c6c2",
+   "bytes": 3325
+  }
+ ],
+ "index": {
+  "packed": {
+   "address": "blake3:99eccd567c57d7ef7eb65d497de8ab53fa812f4829680538125086c7c3baef49",
+   "bytes": 2308044
+  },
+  "facts": {
+   "address": "blake3:9dfdc3aa27e05d227445d82619ea336b5f8457e6b72de28cc5c67d863fb09e23",
+   "bytes": 1440117
+  },
+  "source": "https://github.com/libretro/libretro-database/tree/master/metadat (no-intro, redump, mame/MAME.dat, fbneo-split/FBNeo - Arcade Games.dat)",
+  "commit": "493bd57d76085920649f3e2e07fb14c766fc638b",
+  "licence": "CC-BY-SA-4.0",
+  "key": "first 16 hex of the file's SHA-1",
+  "model": "blake3:9fdbf45284188c0a733a729ae6a60ec38811b3eab23259ab16f01023b9ea64e3",
+  "code": "blake3:dad02d340aedb45f4a11a4fc180fc52c9dd87804e6c73e29363f0ae3835152ce"
+ },
+ "sources": {
+  "address": "blake3:6a74695a2a654b8ba270f11e552c9927fdef3683f3778e0c7fc647cc65bdb2c3",
+  "bytes": 102972,
+  "files": 25
+ }
+}

@@ -1,0 +1,255 @@
+\begin{lexlean}{Text.Bpe}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Text.Utf8}
+\importmodule{Text.Split}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: none,
+  parameters: [unused : Nat],
+  result: Nat,
+  body: 1099511627776,
+  executable: true
+}
+
+definition{
+  name: byteOf,
+  parameters: [cp : Nat],
+  result: Nat,
+  body: (if (cp <? 256) then cp
+    else (if ((prim subtract cp 256 : Nat) <? 33) then (prim subtract cp 256 : Nat)
+    else (if ((prim subtract cp 256 : Nat) <? 67) then (prim subtract cp 162 : Nat)
+    else 173))),
+  executable: true
+}
+
+definition{
+  name: bytesOf,
+  parameters: [cps : (List Nat)],
+  result: (List Nat),
+  body: (match cps
+    | List.nil => (nil Nat)
+    | List.cons c rest => (cons (byteOf c) (bytesOf rest))),
+  recursive_argument: cps,
+  executable: true
+}
+
+definition{
+  name: prepared,
+  parameters: [vocab : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match vocab
+    | List.nil => (nil (List Nat))
+    | List.cons t rest => (cons (bytesOf (Text.Utf8::decode t)) (prepared rest))),
+  recursive_argument: vocab,
+  executable: true
+}
+
+definition{
+  name: same,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: Bool,
+  body: (match a
+    | List.nil => (match b
+      | List.nil => true
+      | List.cons y ys => false)
+    | List.cons x xs => (match b
+      | List.nil => false
+      | List.cons y ys => (if (x =? y) then (same xs ys) else false))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: startsWith,
+  parameters: [s : (List Nat), t : (List Nat)],
+  result: Bool,
+  body: (match t
+    | List.nil => true
+    | List.cons y ys => (match s
+      | List.nil => false
+      | List.cons x xs => (if (x =? y) then (startsWith xs ys) else false))),
+  recursive_argument: t,
+  executable: true
+}
+
+definition{
+  name: occursIn,
+  parameters: [s : (List Nat), t : (List Nat)],
+  result: Bool,
+  body: (match s
+    | List.nil => false
+    | List.cons x xs => (if (startsWith (cons x xs) t) then true else (occursIn xs t))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: candidates,
+  parameters: [vocab : (List (List Nat)), at : Nat, count : Nat, piece : (List Nat)],
+  result: (List ((List Nat) * Nat)),
+  body: (match vocab
+    | List.nil => (nil ((List Nat) * Nat))
+    | List.cons t rest => (if (at <? count)
+      then (if (occursIn piece t) then (cons (t, at) (candidates rest (at + 1) count piece)) else (candidates rest (at + 1) count piece))
+      else (nil ((List Nat) * Nat)))),
+  recursive_argument: vocab,
+  executable: true
+}
+
+definition{
+  name: rankOf,
+  parameters: [cands : (List ((List Nat) * Nat)), t : (List Nat)],
+  result: Nat,
+  body: (match cands
+    | List.nil => (none 0)
+    | List.cons c rest => (if (same (first c) t) then (second c) else (rankOf rest t))),
+  recursive_argument: cands,
+  executable: true
+}
+
+definition{
+  name: joined,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: (List Nat),
+  body: (match a
+    | List.nil => b
+    | List.cons x rest => (cons x (joined rest b))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: singles,
+  parameters: [bs : (List Nat)],
+  result: (List (List Nat)),
+  body: (match bs
+    | List.nil => (nil (List Nat))
+    | List.cons b rest => (cons (cons b (nil Nat)) (singles rest))),
+  recursive_argument: bs,
+  executable: true
+}
+
+definition{
+  name: bestPair,
+  parameters: [cands : (List ((List Nat) * Nat)), parts : (List (List Nat)), i : Nat, best : (Nat * Nat)],
+  result: (Nat * Nat),
+  body: (match parts
+    | List.nil => best
+    | List.cons a rest => (match rest
+      | List.nil => best
+      | List.cons b more => (bestPair cands rest (i + 1) (if ((rankOf cands (joined a b)) <? (first best)) then ((rankOf cands (joined a b)), i) else best)))),
+  recursive_argument: parts,
+  executable: true
+}
+
+definition{
+  name: mergedAt,
+  parameters: [parts : (List (List Nat)), i : Nat],
+  result: (List (List Nat)),
+  body: (match parts
+    | List.nil => (nil (List Nat))
+    | List.cons a rest => (match i
+      | Nat.zero => (match rest
+        | List.nil => (cons a (nil (List Nat)))
+        | List.cons b more => (cons (joined a b) more))
+      | Nat.succ j => (cons a (mergedAt rest j)))),
+  recursive_argument: parts,
+  executable: true
+}
+
+definition{
+  name: merged,
+  parameters: [cands : (List ((List Nat) * Nat)), parts : (List (List Nat)), fuel : Nat],
+  result: (List (List Nat)),
+  body: (match fuel
+    | Nat.zero => parts
+    | Nat.succ f => (if ((first (bestPair cands parts 0 ((none 0), 0))) <? (none 0))
+      then (merged cands (mergedAt parts (second (bestPair cands parts 0 ((none 0), 0)))) f)
+      else parts)),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: ranksOf,
+  parameters: [cands : (List ((List Nat) * Nat)), parts : (List (List Nat)), rest : (List Nat)],
+  result: (List Nat),
+  body: (match parts
+    | List.nil => rest
+    | List.cons p more => (cons (rankOf cands p) (ranksOf cands more rest))),
+  recursive_argument: parts,
+  executable: true
+}
+
+definition{
+  name: pieceTokens,
+  parameters: [cands : (List ((List Nat) * Nat)), bytes : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (ranksOf cands (merged cands (singles bytes) (Text.Split::countOf bytes)) rest),
+  executable: true
+}
+
+definition{
+  name: piecesTokens,
+  parameters: [vocab : (List (List Nat)), count : Nat, pieces : (List (List Nat)), rest : (List Nat)],
+  result: (List Nat),
+  body: (match pieces
+    | List.nil => rest
+    | List.cons p more => (pieceTokens (candidates vocab 0 count (Text.Utf8::encode p)) (Text.Utf8::encode p) (piecesTokens vocab count more rest))),
+  recursive_argument: pieces,
+  executable: true
+}
+
+definition{
+  name: textOnto,
+  parameters: [vocab : (List (List Nat)), count : Nat, ranges : (List (List Nat)), text : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (piecesTokens vocab count (Text.Split::pieces ranges (Text.Utf8::decode text)) rest),
+  executable: true
+}
+
+definition{
+  name: tokens,
+  parameters: [vocab : (List (List Nat)), count : Nat, ranges : (List (List Nat)), text : (List Nat)],
+  result: (List Nat),
+  body: (textOnto (prepared vocab) count ranges text (nil Nat)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: nthOf,
+  parameters: [vocab : (List (List Nat)), i : Nat],
+  result: (List Nat),
+  body: (match vocab
+    | List.nil => (nil Nat)
+    | List.cons t rest => (match i
+      | Nat.zero => t
+      | Nat.succ j => (nthOf rest j))),
+  recursive_argument: vocab,
+  executable: true
+}
+
+definition{
+  name: bytesOnto,
+  parameters: [vocab : (List (List Nat)), ids : (List Nat)],
+  result: (List Nat),
+  body: (match ids
+    | List.nil => (nil Nat)
+    | List.cons i rest => (joined (bytesOf (Text.Utf8::decode (nthOf vocab i))) (bytesOnto vocab rest))),
+  recursive_argument: ids,
+  executable: true
+}
+
+definition{
+  name: decoded,
+  parameters: [vocab : (List (List Nat)), ids : (List Nat)],
+  result: (List Nat),
+  body: (bytesOnto vocab ids),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

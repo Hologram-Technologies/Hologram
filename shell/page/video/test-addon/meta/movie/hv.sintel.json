@@ -1,0 +1,119 @@
+{
+ "meta": {
+  "id": "hv.sintel",
+  "type": "movie",
+  "name": "Sintel",
+  "poster": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Sintel_movie_4K.webm/500px-Sintel_movie_4K.webm.jpg",
+  "posterShape": "landscape",
+  "background": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Sintel_movie_4K.webm/1280px-Sintel_movie_4K.webm.jpg",
+  "description": "A girl nurses a young dragon, loses it, and crosses a continent to find it again.",
+  "releaseInfo": "2010",
+  "runtime": "14 min",
+  "genres": [
+   "Animation",
+   "Fantasy"
+  ],
+  "videos": [
+   {
+    "id": "hv.sintel",
+    "title": "Sintel",
+    "released": "2010-01-01T00:00:00.000Z",
+    "streams": [
+     {
+      "name": "Wikimedia Commons 2160p",
+      "description": "WebM, VP9 and Opus, 1.1 GB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.2160p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-2160",
+       "hologram": {
+        "height": 2160,
+        "seconds": 888,
+        "bytes": 1141575557
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 1440p",
+      "description": "WebM, VP9 and Opus, 564 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.1440p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1440",
+       "hologram": {
+        "height": 1440,
+        "seconds": 888,
+        "bytes": 564486489
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 1080p",
+      "description": "WebM, VP9 and Opus, 253 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.1080p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1080",
+       "hologram": {
+        "height": 1080,
+        "seconds": 888,
+        "bytes": 253111686
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 720p",
+      "description": "WebM, VP9 and Opus, 126 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.720p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-720",
+       "hologram": {
+        "height": 720,
+        "seconds": 888,
+        "bytes": 125513431
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 480p",
+      "description": "WebM, VP9 and Opus, 70 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.480p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-480",
+       "hologram": {
+        "height": 480,
+        "seconds": 888,
+        "bytes": 70387310
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 240p",
+      "description": "WebM, VP9 and Opus, 27 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.240p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-240",
+       "hologram": {
+        "height": 240,
+        "seconds": 888,
+        "bytes": 27012782
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "released": "2010-01-01T00:00:00.000Z",
+  "director": [
+   "Blender Studio"
+  ],
+  "links": [],
+  "behaviorHints": {
+   "defaultVideoId": "hv.sintel"
+  },
+  "licence": "CC BY 3.0, (c) Blender Foundation"
+ }
+}

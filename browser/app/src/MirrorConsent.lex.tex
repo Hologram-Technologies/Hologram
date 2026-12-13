@@ -1,0 +1,23 @@
+\begin{lexlean}{MirrorConsent}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: buttonDecline, parameters: [], result: Nat, body: 0}
+definition{name: buttonAccept, parameters: [], result: Nat, body: 1}
+definition{name: buttonSettings, parameters: [], result: Nat, body: 2}
+definition{name: buttonOther, parameters: [], result: Nat, body: 3}
+
+definition{name: leaveIt, parameters: [], result: Nat, body: 0}
+definition{name: pressIt, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: pressConsent,
+  parameters: [kind : Nat, on : Nat, inBanner : Nat],
+  result: Nat,
+  body: (if ((on =? 1) && ((inBanner =? 1) && (kind =? 0))) then 1 else 0),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

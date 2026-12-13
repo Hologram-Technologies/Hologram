@@ -1,0 +1,68 @@
+\begin{lexlean}{QHands}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: handsYes, parameters: [], result: Nat, body: 0}
+
+definition{name: handsNo, parameters: [], result: Nat, body: 1}
+
+definition{name: handsAnswerAct, parameters: [], result: Nat, body: 0}
+
+definition{name: handsAnswerStale, parameters: [], result: Nat, body: 1}
+
+definition{name: handsAnswerUnknown, parameters: [], result: Nat, body: 2}
+
+definition{name: handsAnswerCannot, parameters: [], result: Nat, body: 3}
+
+definition{name: handsAnswerNoValue, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: HandsRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: current, type: Nat},
+    {name: known, type: Nat},
+    {name: able, type: Nat},
+    {name: valued, type: Nat}
+  ]
+}
+
+definition{
+  name: handsRule1,
+  parameters: [request : HandsRequest],
+  result: Bool,
+  body: ((project request current) =? (handsNo))
+}
+
+definition{
+  name: handsRule2,
+  parameters: [request : HandsRequest],
+  result: Bool,
+  body: ((project request known) =? (handsNo))
+}
+
+definition{
+  name: handsRule3,
+  parameters: [request : HandsRequest],
+  result: Bool,
+  body: ((project request able) =? (handsNo))
+}
+
+definition{
+  name: handsRule4,
+  parameters: [request : HandsRequest],
+  result: Bool,
+  body: ((project request valued) =? (handsNo))
+}
+
+definition{
+  name: handsJudge,
+  parameters: [request : HandsRequest],
+  result: Nat,
+  body: (if (handsRule1 request) then (handsAnswerStale) else (if (handsRule2 request) then (handsAnswerUnknown) else (if (handsRule3 request) then (handsAnswerCannot) else (if (handsRule4 request) then (handsAnswerNoValue) else (handsAnswerAct)))))
+}
+\end{semanticmodule}
+\end{lexlean}

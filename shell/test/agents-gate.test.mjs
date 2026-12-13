@@ -54,7 +54,9 @@ const CASES = {
   diff: [{}, (r) => assert.ok(ok(r).some((c) => c.path === "app1/app/src/App.lex.tex"))],
   checkpoint: [{ note: "gate" }, (r) => assert.match(ok(r).label, /^blake3:/)],
   restore: [{ n: 0 }, (r) => assert.match(ok(r).label, /^blake3:/)],
-  "agent.run": [{ goal: "say hello" }, refused("agent\\.model")], // no model granted: Q makes no call (D7)
+  // No model granted: Q makes no model call (D7); it answers from the words it knows, in words, and says a model can be
+  // granted (Q's chat with no model, si/q-web-act). Zero turns is the proof no model was asked.
+  "agent.run": [{ goal: "say hello" }, (r) => { const j = ok(r); assert.equal(j.turns, 0, r.text); assert.match(j.answer, /model/); }],
   // Helpers, skills, plugins and the catalogue (from main, #103 and #104): each answers an outside agent by name.
   "agents.start": [{ role: "explorer", goal: "look" }, (r) => assert.match(ok(r).id, /^explorer-\d+$/)],
   "agents.wait": [{}, (r) => assert.ok(Array.isArray(ok(r)))],

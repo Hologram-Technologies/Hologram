@@ -38,3 +38,20 @@ test('the device key signs only listed actions, for holohub, after the person\'s
   assert.equal(await a({ parent: true, action: 1, yes: false, granted: true }), 'sign: ask the person');
   assert.equal(await a({ parent: false, action: 6, yes: false, granted: true }), 'sign: not a holohub page');
 });
+
+test("Q's wallet skills: the frame's figures decide, Q never loosens, Own still asks above the threshold", async () => {
+  const { skillQuestion, SKILL } = await import('./question.mjs');
+  const pol = { signed: true, consent: false, tainted: false, active: true, sellerAllowed: true, amount: 10_000, perPayment: 50_000, spentToday: 0, perDay: 100_000, spentSeller: 0, perSeller: 100_000, askAbove: 20_000 };
+  const a = q => ask(holo, skillQuestion({ ...pol, ...q }));
+  assert.equal(skillQuestion({ ...pol, skill: SKILL.pay, level: 3 }).length, 64);
+  assert.equal(await a({ skill: SKILL.balance, level: 1 }), 'q: done');
+  assert.equal(await a({ skill: SKILL.pay, level: 1 }), 'q: above your level for Q');
+  assert.equal(await a({ skill: SKILL.pay, level: 2 }), 'q: ask the person');
+  assert.equal(await a({ skill: SKILL.pay, level: 3 }), 'q: done');
+  assert.equal(await a({ skill: SKILL.pay, level: 3, amount: 30_000 }), 'q: ask the person');
+  assert.equal(await a({ skill: SKILL.pay, level: 3, spentToday: 95_000 }), 'q: refused by your policy');
+  assert.equal(await a({ skill: SKILL.pay, level: 3, tainted: true }), 'q: ask the person');
+  assert.equal(await a({ skill: SKILL['limit.loosen'], level: 3, consent: true }), 'q: only you can, on your dashboard');
+  assert.equal(await a({ skill: SKILL.pay, level: 3, signed: false }), 'q: sign in with Prism ID');
+  assert.equal(await a({ skill: 0, level: 3 }), 'q: not a wallet skill');
+});

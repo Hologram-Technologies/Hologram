@@ -1,0 +1,55 @@
+\begin{lexlean}{Kernel.SoftmaxProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Softmax}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: e_to_the_zero_is_one,
+  parameters: [],
+  statement: ((Kernel.Softmax::expNeg (0 : Int)) = (65536 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: one_log_two_down_is_a_half,
+  parameters: [],
+  statement: ((Kernel.Softmax::expNeg (45426 : Int)) = (32768 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: e_to_the_minus_one,
+  parameters: [],
+  statement: ((Kernel.Softmax::expNeg (65536 : Int)) = (24109 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: far_below_is_zero,
+  parameters: [],
+  statement: ((Kernel.Softmax::expNeg (2000000 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: equal_scores_share_equally,
+  parameters: [],
+  statement: ((Kernel.Softmax::softmax (cons (7 : Int) (cons (7 : Int) (nil Int)))) = (cons (32768 : Int) (cons (32768 : Int) (nil Int)))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: three_scores_a_unit_apart,
+  parameters: [],
+  statement: ((Kernel.Softmax::softmax (cons (0 : Int) (cons (65536 : Int) (cons (131072 : Int) (nil Int))))) = (cons (5900 : Int) (cons (16038 : Int) (cons (43597 : Int) (nil Int))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

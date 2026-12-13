@@ -1,0 +1,31 @@
+{
+ "id": "technology.hologram.video.open-cinema",
+ "version": "0.1.0",
+ "name": "Open cinema",
+ "description": "Five films the Blender Foundation released under Creative Commons Attribution licences, streamed from Wikimedia Commons. A static test add-on: plain files, no server code.",
+ "resources": [
+  "catalog",
+  {
+   "name": "meta",
+   "types": [
+    "movie"
+   ],
+   "idPrefixes": [
+    "hv."
+   ]
+  }
+ ],
+ "types": [
+  "movie"
+ ],
+ "idPrefixes": [
+  "hv."
+ ],
+ "catalogs": [
+  {
+   "type": "movie",
+   "id": "open",
+   "name": "Open films"
+  }
+ ]
+}
