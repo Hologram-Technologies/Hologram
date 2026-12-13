@@ -45,16 +45,14 @@ definition{
   name: messagesOnto,
   parameters: [vocab : (List (List Nat)), count : Nat, ranges : (List (List Nat)), specials : (List Nat), roles : (List Nat), contents : (List (List Nat))],
   result: (List Nat),
-  body: (match roles
+  body: (match contents
     | List.nil => (opening vocab count ranges specials)
-    | List.cons role more => (match contents
-      | List.nil => (opening vocab count ranges specials)
-      | List.cons content others => (cons (special specials 0)
-        (Text.Bpe::textOnto vocab count ranges (roleName role (newline content))
-        (cons (special specials 1)
-        (Text.Bpe::textOnto vocab count ranges (newline (nil Nat))
-        (messagesOnto vocab count ranges specials more others))))))),
-  recursive_argument: roles,
+    | List.cons content others => (cons (special specials 0)
+      (Text.Bpe::textOnto vocab count ranges (roleName (Text.Split::headOr roles 1) (newline content))
+      (cons (special specials 1)
+      (Text.Bpe::textOnto vocab count ranges (newline (nil Nat))
+      (messagesOnto vocab count ranges specials (Text.Split::tailOf roles) others)))))),
+  recursive_argument: contents,
   executable: true
 }
 
