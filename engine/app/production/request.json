@@ -163,6 +163,19 @@
     },
     {
       "package": {
+        "name": "uor_load_plan",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Load.Plan.choice",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
         "name": "uor_generate",
         "version": "0.1.0"
       },
@@ -358,10 +371,10 @@
     },
     {
       "package": {
-        "name": "uor_load_plan",
+        "name": "uor_decoded",
         "version": "0.1.0"
       },
-      "root": "HologramEngine.Load.Plan.choice",
+      "root": "HologramEngine.Text.Bpe.decoded",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -388,19 +401,6 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Text.Chat.chat",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_decoded",
-        "version": "0.1.0"
-      },
-      "root": "HologramEngine.Text.Bpe.decoded",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
