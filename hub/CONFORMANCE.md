@@ -161,6 +161,7 @@ The three honesty levels (R2):
 | `KSN-32` | `build` | Only the newest paper works: a used paper is spent, and a replaced or revoked one is refused | `Kappa.Session.a_paper_is_spent_once_used`, refuses with `recovery: paper replaced or revoked` |
 | `KSN-33` | `build` | Recovery adds a fresh device at the person's level, no more, and revokes every other device | `Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more`, `Kappa.Session.recovery_revokes_every_other_device`, refuses with `recovery: no level to restore` |
 | `KSN-34` | `build` | The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head | `Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed`, refuses with `share: addressed by its plaintext` |
+| `KSN-35` | `build` | A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes | `Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step`, refuses with `settings: not a known setting or value` |
 
 ## Cited authorities
 

@@ -816,3 +816,12 @@ statement = "The sealed recovery share is found by a name from the paper alone, 
 theorems = ["Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed"]
 failure = "share: addressed by its plaintext"
 negative = "KSN-34"
+
+[[id]]
+id = "KSN-35"
+level = "build"
+suite = "kappa-session"
+statement = "A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes"
+theorems = ["Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step"]
+failure = "settings: not a known setting or value"
+negative = "KSN-35"

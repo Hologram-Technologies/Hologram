@@ -207,3 +207,9 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed
     Then prism-code build replays the session vectors, one answered share: addressed by its plaintext
+
+  @KSN-35 @build @rejects
+  Scenario: A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step
+    Then prism-code build replays the session vectors, one answered settings: not a known setting or value
