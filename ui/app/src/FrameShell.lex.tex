@@ -50,6 +50,8 @@ definition{name: onAssist, parameters: [], result: Nat, body: 20, executable: tr
 
 definition{name: onBack, parameters: [], result: Nat, body: 22, executable: true}
 
+definition{name: onSignIn, parameters: [], result: Nat, body: 23, executable: true}
+
 definition{name: overNone, parameters: [], result: Nat, body: 0, executable: true}
 
 definition{name: overAccount, parameters: [], result: Nat, body: 1, executable: true}
@@ -105,6 +107,14 @@ definition{name: modeBeside, parameters: [], result: Nat, body: 5, executable: t
 definition{name: doFocusPrompt, parameters: [], result: Nat, body: 1, executable: true}
 
 definition{name: doFocusBack, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: doEnter, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: doUnlock, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: doAskName, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: signInWay, parameters: [known : Nat], result: Nat, body: (if (known =? 2) then (doEnter) else (if (known =? 1) then (doUnlock) else (doAskName))), executable: true}
 
 definition{name: hostBrowser, parameters: [], result: Nat, body: 0, executable: true}
 
@@ -459,7 +469,7 @@ definition{
   name: initialFrame,
   parameters: [],
   result: FrameState,
-  body: (record FrameState {phase := 0, column := 2, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)}),
+  body: (record FrameState {phase := 0, column := 2, panel := 0, overlay := 0, chat := 0, width := 1280, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeImmersive), assist := 0, tabs := (nil Nat)}),
   executable: true
 }
 
@@ -537,7 +547,7 @@ definition{
   executable: true
 }
 
-definition{name: sound, parameters: [s : FrameState], result: Bool, body: (((project s phase) <=? 1) && (((project s column) <=? 2) && (((project s panel) <=? 1) && (((project s overlay) <=? (overPalette)) && (((project s host) <=? 1) && ((inRange (project s section) (mostSections)) && (((project s effect) <=? 2) && (((shareLeast) <=? (project s share)) && (((project s share) <=? (shareMost)) && ((inRange (project s theme) (mostThemes)) && (((project s assist) <=? 1) && (((tabCount s) <=? (mostTabs)) && (((project s tab) <=? (tabCount s)) && (kindsSound (project s tabs))))))))))))))), executable: true}
+definition{name: sound, parameters: [s : FrameState], result: Bool, body: (((project s phase) <=? 1) && (((project s column) <=? 2) && (((project s panel) <=? 1) && (((project s overlay) <=? (overPalette)) && (((project s host) <=? 1) && ((inRange (project s section) (mostSections)) && (((project s effect) <=? (doAskName)) && (((shareLeast) <=? (project s share)) && (((project s share) <=? (shareMost)) && ((inRange (project s theme) (mostThemes)) && (((project s assist) <=? 1) && (((tabCount s) <=? (mostTabs)) && (((project s tab) <=? (tabCount s)) && (kindsSound (project s tabs))))))))))))))), executable: true}
 
 definition{name: adds, parameters: [s : FrameState, e : FrameEvent], result: Bool, body: ((((isOn e (onAddTab)) && (isFree s)) && (inRange (project e a) (mostKinds))) && ((tabCount s) <? (mostTabs))), executable: true}
 
@@ -601,7 +611,7 @@ definition{
   name: step,
   parameters: [s : FrameState, e : FrameEvent],
   result: FrameState,
-  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if (backsToList s e) then 1 else (if (backsFromList s e) then 0 else (if (choosesOnAPhone s e) then 0 else (if ((isOn e (onColumn)) && (isFree s)) then (columnNext (project s column) (isNarrow (project s width)) (project e a)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column)))))), panel := (if (backsPanel s e) then 0 else (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel)))), overlay := (if ((isOn e (onClose)) || (backs s e)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if (((isOn e (onMenu)) && (isFree s)) && (inRange (project e a) (mostMenus))) then (if ((project s overlay) =? ((overAdd) + (project e a))) then (overNone) else ((overAdd) + (project e a))) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay))))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if (((isOn e (onClose)) || (backs s e)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0)), share := (if (((isOn e (onPanelWide)) && (isFree s)) && (((panelMode s) =? (modeDocked)) || ((panelMode s) =? (modeBeside)))) then (shareOf s (project e a)) else (project s share)), theme := (if (((isOn e (onTheme)) && (isFree s)) && (inRange (project e a) (mostThemes))) then (project e a) else (project s theme)), assist := (if ((isOn e (onAssist)) && (isFree s)) then (if ((project e a) =? 1) then 1 else (if ((project e a) =? 2) then 0 else (flipped (project s assist)))) else (project s assist)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
+  body: (record FrameState {phase := (if (isOn e (onStarted)) then 1 else (project s phase)), column := (if (backsToList s e) then 1 else (if (backsFromList s e) then 0 else (if (choosesOnAPhone s e) then 0 else (if ((isOn e (onColumn)) && (isFree s)) then (columnNext (project s column) (isNarrow (project s width)) (project e a)) else (if ((isOn e (onSized)) && (not ((WindowDesk::natOfBool (isNarrow (project e a))) =? (WindowDesk::natOfBool (isNarrow (project s width)))))) then (if (isNarrow (project e a)) then 0 else 1) else (project s column)))))), panel := (if (backsPanel s e) then 0 else (if ((isOn e (onPanel)) && (isFree s)) then (flipped (project s panel)) else (if ((adds s e) || (picks s e)) then 1 else (project s panel)))), overlay := (if ((isOn e (onClose)) || (backs s e)) then (overNone) else (if ((isOn e (onAccount)) && (isFree s)) then (if ((project s overlay) =? (overAccount)) then (overNone) else (overAccount)) else (if ((isOn e (onMore)) && (isFree s)) then (if ((project s overlay) =? (overMore)) then (overNone) else (overMore)) else (if (((isOn e (onMenu)) && (isFree s)) && (inRange (project e a) (mostMenus))) then (if ((project s overlay) =? ((overAdd) + (project e a))) then (overNone) else ((overAdd) + (project e a))) else (if ((isOn e (onSettings)) && (isFree s)) then (overSettings) else (if ((isOn e (onPalette)) && (isFree s)) then (overPalette) else (if ((isOn e (onAdd)) && (isFree s)) then (if ((project s overlay) =? (overAdd)) then (overNone) else (overAdd)) else (if ((((((((isOn e (onColumn)) || (isOn e (onPanel))) || (isOn e (onNewChat))) || (isOn e (onChat))) || (isOn e (onTab))) || (isOn e (onAddTab))) || (isOn e (onCloseTab))) && (isFree s)) then (overNone) else (project s overlay))))))))), chat := (if ((isOn e (onNewChat)) && (isFree s)) then 0 else (if (((isOn e (onChat)) && (isFree s)) && (isSet (project e a))) then (project e a) else (project s chat))), width := (if (isOn e (onSized)) then (project e a) else (project s width)), host := (if (isOn e (onSized)) then (project e b) else (project s host)), section := (if (((isOn e (onSection)) && ((project s overlay) =? (overSettings))) && (inRange (project e a) (mostSections))) then (project e a) else (project s section)), tab := (if (adds s e) then ((tabCount s) + 1) else (if (closes s e) then (if ((project e a) <? (project s tab)) then (prim subtract (project s tab) 1 : Nat) else (if ((project s tab) =? (project e a)) then (if ((project e a) <? (tabCount s)) then (project e a) else (prim subtract (tabCount s) 1 : Nat)) else (project s tab))) else (if (picks s e) then (project e a) else (project s tab)))), effect := (if (isOn e (onSignIn)) then (signInWay (project e a)) else (if (((isOn e (onClose)) || (backs s e)) && (isModal s)) then (doFocusBack) else (if ((isOn e (onNewChat)) && (isFree s)) then (doFocusPrompt) else 0))), share := (if (((isOn e (onPanelWide)) && (isFree s)) && (((panelMode s) =? (modeDocked)) || ((panelMode s) =? (modeBeside)))) then (shareOf s (project e a)) else (project s share)), theme := (if (((isOn e (onTheme)) && (isFree s)) && (inRange (project e a) (mostThemes))) then (project e a) else (project s theme)), assist := (if ((isOn e (onAssist)) && (isFree s)) then (if ((project e a) =? 1) then 1 else (if ((project e a) =? 2) then 0 else (flipped (project s assist)))) else (project s assist)), tabs := (if (adds s e) then (withTab (project s tabs) (project e a)) else (if (closes s e) then (withoutTab (project s tabs) (project e a)) else (project s tabs)))}),
   executable: true
 }
 
@@ -1017,9 +1027,9 @@ theorem{
 }
 
 theorem{
-  name: a_new_person_starts_dark_on_a_phone_and_everywhere,
+  name: a_new_person_starts_immersive_on_a_phone_and_everywhere,
   parameters: [],
-  statement: ((((project (initialFrame) theme) =? (themeDark)) && ((project (step (step (initialFrame) (record FrameEvent {kind := 10, a := 375, b := 0})) (record FrameEvent {kind := 10, a := 320, b := 0})) theme) =? (themeDark))) = true),
+  statement: ((((project (initialFrame) theme) =? (themeImmersive)) && ((project (step (step (initialFrame) (record FrameEvent {kind := 10, a := 375, b := 0})) (record FrameEvent {kind := 10, a := 320, b := 0})) theme) =? (themeImmersive))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -1035,6 +1045,30 @@ theorem{
   name: a_folded_column_on_a_narrow_window_is_hidden_and_only_a_full_one_floats,
   parameters: [],
   statement: ((((columnMode (record FrameState {phase := 1, column := 2, panel := 0, overlay := 0, chat := 0, width := 671, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? (modeHidden)) && ((columnMode (record FrameState {phase := 1, column := 1, panel := 0, overlay := 0, chat := 0, width := 671, host := 0, section := 1, tab := 0, effect := 0, share := (shareStart), theme := (themeDark), assist := 0, tabs := (nil Nat)})) =? (modeFloating))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: sign_in_lets_a_person_unlocked_here_in_unlocks_one_this_device_knows_and_asks_anyone_new_their_name,
+  parameters: [],
+  statement: (((((signInWay 2) =? (doEnter)) && ((signInWay 1) =? (doUnlock))) && (((signInWay 0) =? (doAskName)) && ((signInWay 7) =? (doAskName)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_sign_in_event_answers_unlock_as_its_effect_for_an_account_kept_here,
+  parameters: [],
+  statement: (((project (step (initialFrame) (record FrameEvent {kind := (onSignIn), a := 1, b := 0})) effect) =? (doUnlock)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_frame_that_has_answered_sign_in_is_still_sound,
+  parameters: [],
+  statement: (((sound (step (initialFrame) (record FrameEvent {kind := (onSignIn), a := 0, b := 0}))) && (sound (step (initialFrame) (record FrameEvent {kind := (onSignIn), a := 1, b := 0})))) = true),
   proof: reflexivity{},
   axioms: []
 }

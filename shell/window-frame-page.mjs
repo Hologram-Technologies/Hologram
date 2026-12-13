@@ -39,7 +39,8 @@ const LINUX_VIEW = "./linux-view.html";
 const linuxPage = host !== FRAME_CODES.host.app ? null : await fetch(LINUX_VIEW, { method: "HEAD" }).then((r) => (r.ok ? `${LINUX_VIEW}?framed` : "./machines.html"), () => "./machines.html");
 const frame = frameShell({ root: document.getElementById("frame"), host, liveOrb: mountOrb, wallHeld, openMemory: wallStore, width: () => innerWidth, chat: "./agents.html?framed", // The machines page is framed only in the app: a browser tab has no machine, and the frame says so itself.
   tabPages: { ...(host === FRAME_CODES.host.app ? { Linux: linuxPage } : {}), Browser: "./page/index.html?home&framed" } });
-// Hologram always starts on its mark: the view is shown once the model has answered and the mark has had its moment.
-const STARTS_FOR = 1100;
+// Hologram always starts on its mark: the view is shown once the model has answered and the mark has had its three
+// seconds (owner 2026-12-13: "give boot animation 3 seconds").
+const STARTS_FOR = 3000;
 Promise.all([frame.settled(), new Promise((done) => setTimeout(done, STARTS_FOR))]).then(() => { frame.started(); shown(); });
 globalThis.hologramFrame = frame;

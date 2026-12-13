@@ -127,11 +127,20 @@ test("the column steps full, condensed, closed; a narrow window has no rail", as
 
 test("a theme chosen is the one shown, its menu stays open, and an unknown theme is not taken", async () => {
   const THEME = FRAME_CODES.theme;
-  assert.equal((await run(wide)).view.theme, THEME.dark);
+  assert.equal((await run(wide)).view.theme, THEME.immersive, "a new person starts on the moving backdrop");
   const light = await run([...wide, [ON.menu, 5], [ON.theme, THEME.light]]);
   assert.deepEqual([light.view.theme, light.view.overlay], [THEME.light, OVER.theme]);
   assert.equal((await run([[ON.theme, THEME.immersive], [ON.theme, 7]], light.state)).view.theme, THEME.immersive);
   assert.equal((await run([[ON.close], [ON.settings], [ON.theme, THEME.dark]], light.state)).view.theme, THEME.light, "nothing behind settings acts");
+});
+
+test("sign in answers the way in, and the frame goes on from there", async () => {
+  const DO = FRAME_CODES.do;
+  for (const [knows, way] of [[0, DO.askName], [1, DO.unlock], [2, DO.enter]]) {
+    const answered = await run([...wide, [ON.signIn, knows]]);
+    assert.equal(answered.view.effect, way);
+    assert.equal((await run([[ON.column, 1]], answered.state)).view.effect, 0, "the next step is taken, and the way in is not asked again");
+  }
 });
 
 test("a state the model did not make is refused: the page cannot hand back a share, tab or look out of range", async () => {

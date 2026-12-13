@@ -1,0 +1,148 @@
+// The welcome and Sign in, drawn from their models: ui/app/src/WelcomeSurface.lex.tex and SignInSurface.lex.tex (their
+// elements, words and actions), with FrameShell deciding the way in (onSignIn: what this device knows of the person in,
+// the step's effect out: go in, unlock, or ask a new person their name). This host only draws, fills the two regions
+// with Hologram's own mark, and runs the ceremony the model chose with gethologram.ai's sign-in, its modules unchanged
+// (account.mjs: Prism ID, a passkey on the device's own secure hardware, unlocked by fingerprint, face or PIN).
+import * as account from "./account.mjs";
+import { reasonOf } from "./login.mjs";
+import { renderSurface } from "./surface-render.mjs";
+import { SURFACES, FRAME_CODES } from "./ui-surfaces.mjs";
+
+const IN = "hologram.entered";
+const HUB = { Models: "https://holohub.io/models/", Compute: "https://holohub.io/compute/", Storage: "https://holohub.io/buckets/" };
+const $ = (s, at = document) => at.querySelector(s);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const frameNow = async () => { for (let i = 0; i < 200 && !globalThis.hologramFrame; i += 1) await wait(50); return globalThis.hologramFrame; };
+const mark = () => $("#start svg.mark")?.cloneNode(true);
+const stayed = () => { try { return sessionStorage.getItem(IN) === "1"; } catch { return false; } };
+
+/** Hand words to Q's own box and send them, as if typed there. */
+async function ask(text) {
+  for (let i = 0; i < 40; i += 1) {
+    const chat = $("#q")?.contentDocument?.querySelector("#chat")?.contentDocument, box = chat?.querySelector(".composer textarea");
+    if (box) {
+      box.value = text; box.dispatchEvent(new Event("input", { bubbles: true })); box.focus();
+      box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+      return;
+    }
+    await wait(150);
+  }
+}
+
+async function welcome() {
+  if (account.unlockedHere() || stayed()) return;
+  const html = document.documentElement;
+  const card = el("div", { className: "wl-card" });
+  const root = el("div", { id: "welcome", className: "wl" });
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-label", "Welcome to Hologram");
+  root.append(card);
+  html.classList.add("wl-on");
+
+  // Into the desktop, in one move: the card settles onto the desktop's own card (#main) as its words fade.
+  const enter = (then) => {
+    if (root.classList.contains("wl-out")) return;
+    try { sessionStorage.setItem(IN, "1"); } catch { /* this visit only */ }
+    const r = $("#main")?.getBoundingClientRect();
+    if (r) for (const [k, v] of [["--to-t", r.top], ["--to-l", r.left], ["--to-r", innerWidth - r.right], ["--to-b", innerHeight - r.bottom]]) root.style.setProperty(k, `${v}px`);
+    root.classList.add("wl-out");
+    html.classList.remove("wl-on");
+    setTimeout(() => { root.remove(); then?.(); }, 700);
+  };
+
+  let busy = false;
+  const said = () => $('[data-surface-id="welcome-said"]', card);
+  const say = (text) => { const p = said(); if (p) p.textContent = text ?? ""; };
+  const run = async (ceremony, tell) => {
+    if (busy) return false;
+    busy = true; root.setAttribute("aria-busy", "true");
+    try { await ceremony(); enter(); return true; } catch (error) { tell(reasonOf(error)); return false; } finally { busy = false; root.removeAttribute("aria-busy"); }
+  };
+
+  // A new person's name, in an overlay as holohub.io draws its own: a dim layer and one sheet near the top.
+  const askName = () => {
+    if ($("#sign-in-layer")) return;
+    const sheet = el("div", { className: "si-sheet" }), layer = el("div", { id: "sign-in-layer", className: "si" });
+    layer.setAttribute("role", "dialog"); layer.setAttribute("aria-modal", "true"); layer.setAttribute("aria-label", "Sign in");
+    layer.append(sheet);
+    const close = () => { layer.remove(); $("#welcome-sign-in")?.focus(); };
+    const hint = () => $('[data-surface-id="sign-in-hint"]', sheet);
+    const create = async () => {
+      const name = String($("#sign-in-who", sheet)?.value ?? "").trim();
+      if (!name) { $("#sign-in-who", sheet)?.focus(); return; }
+      hint().classList.remove("si-bad");
+      if (await run(() => account.create(name), (text) => { hint().textContent = text; hint().classList.add("si-bad"); })) layer.remove();
+    };
+    renderSurface(sheet, SURFACES.SignInSurface, { onAction: (line) => (line === "close" ? close() : line === "create" ? create() : null) });
+    $("#sign-in-who", sheet)?.setAttribute("autocomplete", "name");
+    $("#sign-in-name", sheet)?.addEventListener("submit", (event) => { event.preventDefault(); create(); });
+    layer.addEventListener("click", (event) => { if (event.target === layer) close(); });
+    layer.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+    document.body.append(layer);
+    $("#sign-in-who", sheet)?.focus();
+  };
+
+  const signIn = async () => {
+    if (busy) return;
+    const knows = account.unlockedHere() ? 2 : account.saved() ? 1 : 0;
+    const frame = await frameNow();
+    let way = FRAME_CODES.do.askName;
+    if (frame) { frame.send(FRAME_CODES.on.signIn, knows); await frame.settled(); way = frame.view().effect; }
+    if (way === FRAME_CODES.do.enter) enter();
+    else if (way === FRAME_CODES.do.unlock) { say(""); run(() => account.unlock(), say); }
+    else askName();
+  };
+
+  const ACTIONS = {
+    "sign in": signIn,
+    theme: () => { html.classList.add("wl-theme"); $("#themebtn")?.click(); },
+    // Manifesto, Agents and Feedback have no page yet: the owner names where each goes.
+  };
+  const way = (name) => {
+    if (HUB[name]) { open(HUB[name], "_blank", "noopener"); return; }
+    enter(() => [...document.querySelectorAll("#col .row")].find((r) => r.title === name)?.click());
+  };
+  renderSurface(card, SURFACES.WelcomeSurface, { onAction: (line) => (line.startsWith("way ") ? way(line.slice(4)) : ACTIONS[line]?.()) });
+  $('[data-surface-id="welcome-lockup"]', card)?.append(...[mark(), el("span", { className: "wl-word", textContent: "Hologram" })].filter(Boolean));
+  $('[data-surface-id="welcome-mark"]', card)?.append(...[mark()].filter(Boolean));
+  const field = $("#welcome-field", card), send = $("#welcome-send", card);
+  field?.setAttribute("aria-label", "Do anything");
+  field?.setAttribute("autocomplete", "off");
+  if (send) send.disabled = true;
+  field?.addEventListener("input", () => { if (send) send.disabled = !field.value.trim(); });
+  $("#welcome-ask", card)?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = field.value.trim();
+    enter(text ? () => ask(text) : undefined);
+  });
+  addEventListener("click", (event) => { if (!event.target.closest?.("#themepop, #welcome-theme")) html.classList.remove("wl-theme"); });
+  document.body.append(root);
+}
+
+// The backdrop: a moving picture behind everything, the default for every new visitor (owner 2026-12-13: "use video
+// background as default for all new visitors"). Hub.Backdrop's own default clip, then this site's Earth if that one
+// cannot be had. It shows while the look is Immersive (FrameShell starts a new person there) and no photo was chosen;
+// on the desktop it is seen through the desktop's own card (#main), and follows it as the column opens and folds.
+const CLIP = "https://assets.mixkit.co/videos/4148/4148-1080.mp4";
+function backdrop() {
+  const html = document.documentElement;
+  const video = el("video", { id: "backdrop", muted: true, autoplay: true, loop: true, playsInline: true, poster: "./media/earth-poster.jpg" });
+  video.setAttribute("aria-hidden", "true");
+  video.append(el("source", { src: CLIP, type: "video/mp4" }), el("source", { src: "./media/earth.mp4", type: "video/mp4" }));
+  document.body.prepend(video);
+  const photo = () => { try { return Boolean(localStorage.getItem("holo.wallpaper")); } catch { return false; } };
+  const on = () => (html.dataset.theme ?? "immersive") === "immersive" && !photo();
+  const follow = () => {
+    html.classList.toggle("bd-on", on());
+    const r = html.classList.contains("wl-on") ? null : $("#main")?.getBoundingClientRect();
+    const box = r ? [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left] : [8, 8, 8, 8];
+    video.style.clipPath = `inset(${box.map((n) => `${Math.round(n)}px`).join(" ")} round 13px)`;
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) video.removeAttribute("autoplay");
+}
+
+backdrop();
+welcome();
