@@ -119,6 +119,9 @@ export function skillQuestion({ skill, level, signed, consent, tainted, active, 
   return bytes;
 }
 
+/** 6 bytes: may this passkey answer unlock the dashboard (Accounts.Unlock, PSK-01). Each is the frame's own check of one fact. */
+export const unlockQuestion = ({ signature, challenge, origin, party, present }) => Uint8Array.of(0x6c, signature ? 1 : 0, challenge ? 1 : 0, origin ? 1 : 0, party ? 1 : 0, present ? 1 : 0);
+
 /** 17 bytes: is a session last used at `used` (seconds) due to close at `now` (seconds). */
 export const idleQuestion = ({ now, used }) => join([Uint8Array.of(0x69), u64(now), u64(used)]);
 

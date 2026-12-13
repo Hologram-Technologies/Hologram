@@ -8,7 +8,7 @@ import * as pid from '/shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '/shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
-import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, skillQuestion, SKILL, platformFee, RAIL, ask } from '/payments/host/question.mjs';
+import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, skillQuestion, SKILL, unlockQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
 import { createTermsGate, TERMS_KAPPA } from '/payments/wallet/terms.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
@@ -560,6 +560,35 @@ async function deviceOp(origin, m) {
   return { refused: 'id: unknown op' };
 }
 
+// A passkey per device, made and used from this frame's own sheet (the tap there is the activation the browser asks for). The frame
+// checks the signature, the challenge, the origin, the relying party and the person's presence; the rules app decides (PSK-01).
+let unlockedUntil = 0;
+const derToRaw = der => { const out = new Uint8Array(64); let i = 3; for (const at of [0, 32]) { let n = der[i]; let v = der.slice(i + 1, i + 1 + n); i += n + 2; while (v.length > 32 && v[0] === 0) v = v.slice(1); out.set(v, at + 32 - v.length); } return out; };
+async function passkeyCreate() {
+  if (!(await confirmWith('Make a passkey for this device?<div class="muted">You will open your dashboard with this device\'s face, fingerprint or screen lock. The passkey never leaves this device.</div>', 'Make passkey'))) return { refused: 'unlock: the person said no' };
+  const name = localStorage.getItem('name') || 'Prism ID';
+  const made = await navigator.credentials.create({ publicKey: { rp: { id: location.hostname, name: 'holohub' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
+    challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }, attestation: 'none' } });
+  await put('passkey', { id: pid.toBase64Url(new Uint8Array(made.rawId)), spki: pid.toBase64Url(new Uint8Array(made.response.getPublicKey())) });
+  return { made: true };
+}
+async function unlock() {
+  const key = await get('passkey');
+  if (!key) return { unlocked: false, why: 'no passkey yet' };
+  if (!(await confirmWith('Open your dashboard?', 'Unlock'))) return { unlocked: false, why: 'unlock: the person said no' };
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const got = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: pid.fromBase64Url(key.id) }], userVerification: 'required' } });
+  const data = new Uint8Array(got.response.authenticatorData), client = JSON.parse(new TextDecoder().decode(got.response.clientDataJSON));
+  const pub = await crypto.subtle.importKey('spki', pid.fromBase64Url(key.spki), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  const signed = new Uint8Array([...data, ...new Uint8Array(await crypto.subtle.digest('SHA-256', got.response.clientDataJSON))]);
+  const party = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(location.hostname)));
+  const answer = await ask(app, unlockQuestion({ signature: await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, derToRaw(new Uint8Array(got.response.signature)), signed),
+    challenge: client.type === 'webauthn.get' && client.challenge === pid.toBase64Url(challenge), origin: client.origin === location.origin, party: party.every((b, i) => b === data[i]), present: (data[32] & 0x04) !== 0 }));
+  if (answer !== 'unlock: open') return { unlocked: false, why: answer };
+  unlockedUntil = Date.now() + 15 * 60 * 1000;
+  return { unlocked: true, until: unlockedUntil };
+}
+
 addEventListener('message', async e => {
   if (e.origin !== parentOrigin || e.source !== parent) return;
   const m = e.data ?? {};
@@ -575,8 +604,9 @@ addEventListener('message', async e => {
   else if (m.type === 'hologram.id/1') {
     // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
     if (m.op === 'create' && typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64));
-    const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false }
-      : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
+    const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: Date.now() < unlockedUntil, passkey: Boolean(await get('passkey')) }
+      : m.op === 'unlock' ? await unlock().catch(err => ({ unlocked: false, why: String(err?.message ?? err) }))
+      : m.op === 'passkey.create' ? await passkeyCreate().catch(err => ({ refused: String(err?.message ?? err) }))
       : /^(link|join|device)\./.test(String(m.op)) ? await deviceOp(e.origin, m).catch(err => ({ refused: String(err?.message ?? err) }))
       : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
       : { refused: 'id: unknown op' };

@@ -582,3 +582,12 @@ level = "build"
 suite = "sign"
 statement = "A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant"
 theorems = ["Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes"]
+
+[[id]]
+id = "PSK-01"
+level = "build"
+suite = "unlock"
+statement = "The dashboard unlocks only with this device's own passkey, its signature verified over a fresh challenge from the accounts origin for its relying party, with the person present"
+theorems = ["Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks"]
+failure = "unlock: refuse"
+negative = "PSK-01"
