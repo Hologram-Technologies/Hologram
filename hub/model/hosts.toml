@@ -533,9 +533,48 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 50
-lines = 137
+branches = 124
+lines = 334
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
 removed_by = "The gate's rules (what counts as a branch, the totals, the κ check) stated as a LexLean model the checker is generated from."
+
+# Generated outside the hub's scope: projections.yml re-projects each with bind.mjs --check, so its branches are the
+# model's (ui/app), not a host's.
+[[host]]
+file = "desktop-tauri/src-tauri/src/browser_model.rs"
+generated = true
+from = "ui/app/src/HologramBrowser.lex.tex"
+kappa = "blake3:33c98c8c571baad0def1f55bbd87a50ae474aa0c77f12478712983f5ac589d2c"
+checked_by = "projections.yml"
+
+[[host]]
+file = "desktop-tauri/src-tauri/src/window_model.rs"
+generated = true
+from = "ui/app/src/HologramWindow.lex.tex"
+kappa = "blake3:bb8e1d7c02d5765927311c4a4c01b8531497c750376a0754794c776b4484d7f0"
+checked_by = "projections.yml"
+
+# Outside code kept as fetched: cited, never counted, while its bytes have the recorded upstream SHA-256.
+# Origin decides: code from Hologram's own organisations (afflom, UOR-Foundation, Hologram-Technologies) is
+# never cited, toolchain or not; it counts toward 0 until it is generated from its model in its own repository. A toolchain or library,
+# never Hologram's own behavior (shell/frame/source/identity/prism-id.mjs is Hologram's own identity code from
+# afflom/stitch, so it stays counted until it is generated).
+[[imported]]
+file = "shell/lean-kernel/lean-kernel.mjs"
+source = "Lean 4 kernel, Emscripten build; prism-code's MODEL_KERNEL_FILES (shell/vendor/prism-code/src/journey/model-kernel-pins.mjs)"
+rev = "prismpm main 877bb454"
+sha256 = "2be78d536a150ee95eea5f84aa8fb4e10ff6c04ff40b93b11ad93c7df2242425"
+
+[[imported]]
+file = "shell/messenger/dompurify/purify.min.js"
+source = "cure53/DOMPurify"
+rev = "3.5.1"
+sha256 = "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
+
+
+# Sources an allowance may name: an allowance is proved against its source's bytes at its pinned rev when it lands.
+[[source]]
+name = "hub"
+url = "https://github.com/Hologram-Technologies/hub"
