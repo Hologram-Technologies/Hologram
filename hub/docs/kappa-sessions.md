@@ -1,6 +1,6 @@
 # κ-sessions: one session model for Hologram
 
-A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-25); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
+A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-27); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
 
 ## What it gives a person
 
@@ -12,6 +12,8 @@ A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather th
 
 - **The same workspace on every device.** Every step and the signed head are kept in the person's private store, not only in the browser, so a device with no local copy rebuilds the same head from the store alone. The session's head lives inside that private store and is never published on its own: a holder cannot count a person's steps from it. The store's own public record still shows its file count and total size; bucketing those is Storage's choice.
 - **Edits on two devices at once merge by themselves.** Each item is merged on its own. A change made on one device only is kept. When both devices changed the same item differently, nothing is picked silently: the person sees both versions and chooses. The merge comes out the same whichever device syncs first, and work done offline waits and merges when the device reconnects.
+
+- **Kept on holohub's storage providers, free by default.** Every step and head is sealed on your device and copied to at least two stores on two different providers before it becomes the agreed head; your device's own copy never counts. Free stores are offered first. A store that asks to be paid, or that your terms rule out, is never used without your say. Losing any one company, server or device loses nothing, and any device you link reads the session back from whichever store answers. Sessions are small (each step is at most 4 KiB), so they fit comfortably in free tiers. Nothing is free at very large scale, and a paid store is always your choice.
 
 ## Adding a device
 

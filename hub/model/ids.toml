@@ -735,3 +735,21 @@ statement = "A merge never silently picks one of two edits to the same item: the
 theorems = ["Kappa.Session.a_merge_never_silently_picks_one_of_two_edits", "Kappa.Session.a_merge_step_keeps_the_other_branch_and_every_conflict_answered"]
 failure = "merge: ask the person"
 negative = "KSN-25"
+
+[[id]]
+id = "KSN-26"
+level = "build"
+suite = "kappa-session"
+statement = "A head becomes the agreed head only when at least two stores other than this device hold every block of it"
+theorems = ["Kappa.Session.a_head_is_agreed_only_when_two_other_stores_on_two_providers_hold_it"]
+failure = "place: too few stores hold it"
+negative = "KSN-26"
+
+[[id]]
+id = "KSN-27"
+level = "build"
+suite = "kappa-session"
+statement = "The copies of an agreed head sit with at least two providers, so losing any one company or server loses nothing"
+theorems = ["Kappa.Session.losing_any_one_provider_leaves_a_copy"]
+failure = "place: copies on one provider"
+negative = "KSN-27"

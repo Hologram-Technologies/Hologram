@@ -152,6 +152,8 @@ The three honesty levels (R2):
 | `KSN-23` | `build` | A device with no local copy rebuilds the agreed head from the private store alone | `Kappa.Session.a_store_rebuilds_only_a_signed_head_with_every_step_to_it`, `Kappa.Session.a_device_without_a_local_copy_rebuilds_the_agreed_head`, refuses with `rebuild: steps missing from the store` |
 | `KSN-24` | `build` | Concurrent edits merge item by item, the same whichever device syncs first, and lose no edit | `Kappa.Session.a_merge_is_the_same_whichever_device_syncs_first`, `Kappa.Session.a_merge_loses_no_edit` |
 | `KSN-25` | `build` | A merge never silently picks one of two edits to the same item: the person chooses, and the merge step names the other branch | `Kappa.Session.a_merge_never_silently_picks_one_of_two_edits`, `Kappa.Session.a_merge_step_keeps_the_other_branch_and_every_conflict_answered`, refuses with `merge: ask the person` |
+| `KSN-26` | `build` | A head becomes the agreed head only when at least two stores other than this device hold every block of it | `Kappa.Session.a_head_is_agreed_only_when_two_other_stores_on_two_providers_hold_it`, refuses with `place: too few stores hold it` |
+| `KSN-27` | `build` | The copies of an agreed head sit with at least two providers, so losing any one company or server loses nothing | `Kappa.Session.losing_any_one_provider_leaves_a_copy`, refuses with `place: copies on one provider` |
 
 ## Cited authorities
 

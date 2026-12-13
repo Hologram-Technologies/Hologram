@@ -153,3 +153,15 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.a_merge_never_silently_picks_one_of_two_edits
     Then prism-code build replays the session vectors, one answered merge: ask the person
+
+  @KSN-26 @build @rejects
+  Scenario: A head becomes the agreed head only when at least two stores other than this device hold every block of it
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_head_is_agreed_only_when_two_other_stores_on_two_providers_hold_it
+    Then prism-code build replays the session vectors, one answered place: too few stores hold it
+
+  @KSN-27 @build @rejects
+  Scenario: The copies of an agreed head sit with at least two providers, so losing any one company or server loses nothing
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.losing_any_one_provider_leaves_a_copy
+    Then prism-code build replays the session vectors, one answered place: copies on one provider
