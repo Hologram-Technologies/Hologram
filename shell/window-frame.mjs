@@ -1509,9 +1509,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     menuBtns.forEach((b, i) => b.setAttribute("aria-expanded", String(i + 1 === menuAt)));
     const picking = menuAt === MENUS.length + 1;
     barMenu.hidden = !menuAt || picking; bar.inert = v.modal;
-    // The theme is the view's; the page under the chat is told, and the choice is kept for the next start.
+    // The theme is the view's (FrameShell lookShown: the desktop's own look, or an app's, dark until chosen in it);
+    // the page under the chat is told, and only the desktop's look is kept for the next start.
     const themeName = THEME_NAME[v.theme] ?? "dark";
-    if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); try { localStorage.setItem(KEPT, themeName); } catch { /* not kept */ } }
+    if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); if (!v.tab) try { localStorage.setItem(KEPT, themeName); } catch { /* not kept */ } }
     picker.show(themeName, picking);
     root.classList.toggle("overlaid", Boolean(v.overlay) && !v.modal);
     grip.hidden = v.panelMode !== MODE.docked && v.panelMode !== MODE.beside; grip.inert = v.modal; grip.style.right = px((v.panelMode === MODE.beside ? v.talkWide : v.panelWide) - 4);
@@ -1722,10 +1723,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   addEventListener("resize", sized);
 
   send(ON.sized, Math.round(width()), host);
-  // The look kept on this device, by name; none kept is Immersive, as on the home page.
-  // The look a person chose is kept; until they choose, the frame is dark and plain. The picture is a choice, not the start.
+  // The look a person chose is kept on this device and restored. Until they choose, the model's own start holds
+  // (FrameShell initialFrame: Immersive, the moving backdrop, owner 2026-12-13).
   let keptTheme = null;
-  try { keptTheme = localStorage.getItem(KEPT); } catch { /* no store: dark */ }
-  send(ON.theme, THEME[keptTheme] ?? THEME.dark);
+  try { keptTheme = localStorage.getItem(KEPT); } catch { /* no store: the model's start */ }
+  if (THEME[keptTheme]) send(ON.theme, THEME[keptTheme]);
   return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

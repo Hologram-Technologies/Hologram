@@ -11,7 +11,8 @@ import { SURFACES } from "./ui-surfaces.mjs";
 const KEY = "holo.wallpaper";
 // The moving backdrop: a clip of the catalogue by its number, kept here; the backdrop (window-frame-welcome.mjs) plays it.
 const CLIP = "holo.clip", CLIP_FIRST = "4148";
-const clipNow = () => { try { return localStorage.getItem(CLIP) || CLIP_FIRST; } catch { return CLIP_FIRST; } };
+const CLIPS = new Set(SURFACES.ThemeSurface.filter((e) => e.id.startsWith("clip-")).map((e) => e.id.slice(5)));
+const clipNow = () => { try { const n = localStorage.getItem(CLIP); return CLIPS.has(n) ? n : CLIP_FIRST; } catch { return CLIP_FIRST; } };
 const photoKept = () => { try { return Boolean(JSON.parse(localStorage.getItem(KEY) ?? "null")); } catch { return false; } };
 const playClip = (n, peek = false) => document.dispatchEvent(new CustomEvent("hologram:clip", { detail: { n, peek } }));
 const UTM = "utm_source=hologram&utm_medium=referral";

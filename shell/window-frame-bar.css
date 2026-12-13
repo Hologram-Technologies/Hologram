@@ -24,14 +24,14 @@ html, body { background: #1F1F1F !important; }
 #strip > button.ib[aria-label="Back"], #strip > button.ib[aria-label="Forward"] { display: none !important; }
 #strip > .sp, #strip > span:empty { flex: 0 0 0 !important; width: 0 !important; }
 #bar-host, #bar-host [data-surface-id="bar"] { display: contents; }
-#bar-host button { flex-shrink: 0; display: grid; place-items: center; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+#bar-host button { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
   background: none; color: var(--t2, #bbb); font-size: 0; cursor: pointer; }
 #bar-host button:hover { background: rgba(255,255,255,.07); color: var(--t, #eee); }
 #bar-host svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #bar-host hr { flex-shrink: 0; width: 1px; height: 22px; margin: 0 6px; border: 0; background: rgba(255,255,255,.08); }
 
 /* The top-left control is the Hologram mark; pressing it folds and opens the column (FrameShell, a = 4). */
-#strip > #colbtn { display: grid !important; place-items: center !important; width: 32px !important; min-width: 32px !important; height: 32px !important; border-radius: 8px; flex-shrink: 0; margin-left: 11px; }
+#strip > #colbtn { display: flex !important; align-items: center !important; justify-content: center !important; width: 32px !important; min-width: 32px !important; height: 32px !important; border-radius: 8px; flex-shrink: 0; margin-left: 11px; }
 #strip > #colbtn svg { display: none; }
 #strip > #colbtn::before { content: ""; width: 20px; height: 20px; background: #ececec; -webkit-mask: url(./favicon.svg) center / contain no-repeat; mask: url(./favicon.svg) center / contain no-repeat; }
 #app[data-column="4"] #colbtn { margin-left: 8px !important; }

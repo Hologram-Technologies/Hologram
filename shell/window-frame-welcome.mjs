@@ -47,7 +47,10 @@ async function welcome() {
     const r = $("#main")?.getBoundingClientRect();
     if (r) for (const [k, v] of [["--to-t", r.top], ["--to-l", r.left], ["--to-r", innerWidth - r.right], ["--to-b", innerHeight - r.bottom]]) root.style.setProperty(k, `${v}px`);
     root.classList.add("wl-out");
-    html.classList.remove("wl-on");
+    html.classList.remove("wl-on", "wl-theme");
+    // The desktop opens on the welcome's own backdrop (FrameShell onEnter), whatever look was kept before.
+    globalThis.hologramFrame?.send(FRAME_CODES.on.enter);
+    if ($("#themepop") && !$("#themepop").hidden) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     setTimeout(() => { root.remove(); then?.(); }, 700);
   };
 
@@ -100,6 +103,9 @@ async function welcome() {
       const r = $("#welcome-theme")?.getBoundingClientRect();
       if (r) { html.style.setProperty("--wl-pop-t", `${Math.round(r.bottom + 8)}px`); html.style.setProperty("--wl-pop-r", `${Math.round(innerWidth - r.right)}px`); }
       html.classList.add("wl-theme"); $("#themebtn")?.click();
+      // However the panel closes (a click away, Escape, a choice), the lift goes with it: left on, it hides the desktop.
+      const pop = $("#themepop");
+      if (pop && !pop.dataset.lifted) { pop.dataset.lifted = "1"; new MutationObserver(() => { if (pop.hidden) html.classList.remove("wl-theme"); }).observe(pop, { attributes: true, attributeFilter: ["hidden"] }); }
     },
     // Manifesto, Agents and Feedback have no page yet: the owner names where each goes.
   };
@@ -136,7 +142,9 @@ function backdrop() {
   // The clip is the one chosen in the theme panel (holo.clip), the catalogue's first until one is; pointing at another
   // there plays it until the pointer leaves. A new clip is painted only once it plays, so a change never flashes.
   const html = document.documentElement;
-  const kept = () => { try { return localStorage.getItem("holo.clip") || FIRST; } catch { return FIRST; } };
+  // Only a clip of the catalogue (ThemeSurface's clip-<n> elements) is played; any other number kept here is not.
+  const CLIPS = new Set(SURFACES.ThemeSurface.filter((e) => e.id.startsWith("clip-")).map((e) => e.id.slice(5)));
+  const kept = () => { try { const n = localStorage.getItem("holo.clip"); return CLIPS.has(n) ? n : FIRST; } catch { return FIRST; } };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const open = (n) => {
     const v = el("video", { muted: true, loop: true, playsInline: true, preload: "auto" });
@@ -153,7 +161,10 @@ function backdrop() {
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
   const paint = canvas.getContext("2d", { alpha: false });
-  const poster = el("img", { src: "./media/earth-poster.jpg" });
+  // The boot (window-frame-page.mjs) stays up until the video's first frame is painted, so the welcome opens on the
+  // moving picture and never on a still one; with no backdrop to show, it is told at once.
+  let told = false;
+  const ready = () => { if (told) return; told = true; globalThis.hologramBackdropReady = true; dispatchEvent(new Event("hologram:backdrop")); };
   const photo = () => { try { return Boolean(JSON.parse(localStorage.getItem("holo.wallpaper") ?? "null")); } catch { return false; } };
   const on = () => html.classList.contains("wl-on") || ((html.dataset.theme ?? "immersive") === "immersive" && !photo());
   const cover = (source, w, h) => {
@@ -175,12 +186,11 @@ function backdrop() {
       play(shown);
       const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; painted = false; }
-      if (shown.readyState >= 2) painted = cover(shown, w, h) || painted;
-      else if (!painted) painted = cover(poster, w, h);
+      if (shown.readyState >= 2 && cover(shown, w, h)) { painted = true; ready(); }
       const r = html.classList.contains("wl-on") ? null : $("#main")?.getBoundingClientRect();
       const box = r ? [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left] : [8, 8, 8, 8];
       canvas.style.clipPath = `inset(${box.map((x) => `${Math.round(x)}px`).join(" ")} round 13px)`;
-    } else if (!shown.paused) shown.pause();
+    } else { if (!shown.paused) shown.pause(); ready(); }
     requestAnimationFrame(follow);
   };
   requestAnimationFrame(follow);

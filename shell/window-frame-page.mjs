@@ -42,5 +42,16 @@ const frame = frameShell({ root: document.getElementById("frame"), host, liveOrb
 // Hologram always starts on its mark: the view is shown once the model has answered and the mark has had its three
 // seconds (owner 2026-12-13: "give boot animation 3 seconds").
 const STARTS_FOR = 3000;
-Promise.all([frame.settled(), new Promise((done) => setTimeout(done, STARTS_FOR))]).then(() => { frame.started(); shown(); });
+// The boot also waits for the backdrop's first frame (window-frame-welcome.mjs), at most BACKDROP_WAIT more, so the
+// welcome opens straight onto the moving video, never a still picture.
+const BACKDROP_WAIT = 6000;
+// The page only reports the two signals; the model (FrameShell bootAfter) ends the boot once it has both, in either order.
+const backdropReady = new Promise((done) => {
+  if (globalThis.hologramBackdropReady) return done();
+  addEventListener("hologram:backdrop", done, { once: true });
+  setTimeout(done, STARTS_FOR + BACKDROP_WAIT);
+});
+const timeUp = new Promise((done) => setTimeout(done, STARTS_FOR));
+frame.settled().then(() => { timeUp.then(() => frame.started()); backdropReady.then(() => frame.send(FRAME_CODES.on.pictured)); });
+Promise.all([frame.settled(), timeUp, backdropReady]).then(() => shown());
 globalThis.hologramFrame = frame;
