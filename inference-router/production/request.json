@@ -1,6 +1,6 @@
 {
   "expect": {
-    "lock_kappa": "blake3:d0a88875b7ba9230588c8f25e9d1b1b0c492e4323922580e44f7d5a57ad20b0f",
+    "lock_kappa": "blake3:3888d1c4fe326ddfce9de77a83ead059e18e702c414404fde30132002ce979d3",
     "semantic_id": "blake3:fdec98d8145ba976385dab612676a72807021f90b07dfbc42973e4ca093a6154",
     "source_id": "blake3:d069af7214090fbdd94bc167cc970af667957a1f502bb62bb281ea4c2d0b0099"
   },
@@ -11,6 +11,32 @@
         "version": "0.1.0"
       },
       "root": "PrismHolospaceHubKernel.Router.Compute.hubComputeDispatch",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_router_connect",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Connect.connectAnswer",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_router_mint_limit",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Connect.mintLimit",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -128,6 +154,19 @@
         "version": "0.1.0"
       },
       "root": "PrismHolospaceHubKernel.Router.LocalTools.tool",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_router_status",
+        "version": "0.1.0"
+      },
+      "root": "PrismHolospaceHubKernel.Router.Meter.statusAction",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",

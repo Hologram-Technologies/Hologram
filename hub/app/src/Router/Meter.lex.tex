@@ -1,0 +1,174 @@
+\begin{lexlean}{Router.Meter}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: within, parameters: [a : Nat, b : Nat], result: Bool, body: (a <? (b + 1))}
+
+definition{
+  name: promptBound,
+  parameters: [bytes : Nat, messages : Nat],
+  result: Nat,
+  body: (bytes + (prim multiply messages 16 : Nat))
+}
+
+definition{
+  name: priced,
+  parameters: [i : Nat, o : Nat, pi : Nat, po : Nat],
+  result: Nat,
+  body: ((prim multiply i pi : Nat) + (prim multiply o po : Nat))
+}
+
+definition{
+  name: reserve,
+  parameters: [bytes : Nat, messages : Nat, maxOut : Nat, pi : Nat, po : Nat],
+  result: Nat,
+  body: (priced (promptBound bytes messages) maxOut pi po)
+}
+
+definition{
+  name: charge,
+  parameters: [actual : Nat, reserved : Nat],
+  result: Nat,
+  body: (if (within actual reserved) then actual else reserved)
+}
+
+definition{
+  name: breaksChargeAboveReserve,
+  parameters: [actual : Nat, reserved : Nat],
+  result: Bool,
+  body: (reserved <? (charge actual reserved))
+}
+
+theorem{
+  name: a_call_is_never_charged_more_than_was_reserved,
+  parameters: [actual : Nat, reserved : Nat],
+  statement: ((breaksChargeAboveReserve actual reserved) = false),
+  proof: linear_arithmetic{definitions: [breaksChargeAboveReserve, charge, within]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksChargeAboveUse,
+  parameters: [actual : Nat, reserved : Nat],
+  result: Bool,
+  body: (actual <? (charge actual reserved))
+}
+
+theorem{
+  name: a_call_is_never_charged_more_than_it_used,
+  parameters: [actual : Nat, reserved : Nat],
+  statement: ((breaksChargeAboveUse actual reserved) = false),
+  proof: linear_arithmetic{definitions: [breaksChargeAboveUse, charge, within]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksCap,
+  parameters: [spent : Nat, cap : Nat, actual : Nat, reserved : Nat],
+  result: Bool,
+  body: ((within (spent + reserved) cap) && (cap <? (spent + (charge actual reserved))))
+}
+
+theorem{
+  name: a_reservation_the_wallet_allowed_never_ends_past_the_cap,
+  parameters: [spent : Nat, cap : Nat, actual : Nat, reserved : Nat],
+  statement: ((breaksCap spent cap actual reserved) = false),
+  proof: linear_arithmetic{definitions: [breaksCap, charge, within]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: actionDone,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  executable: true
+}
+
+definition{
+  name: actionNext,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  executable: true
+}
+
+definition{
+  name: actionStop,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  executable: true
+}
+
+definition{
+  name: statusAction,
+  parameters: [status : Nat, started : Nat],
+  result: Nat,
+  body: (if (started =? 1) then (if ((199 <? status) && (status <? 300)) then (actionDone) else (actionStop)) else (if ((199 <? status) && (status <? 300)) then (actionDone) else (if (((status =? 400) || (status =? 402)) || (status =? 413)) then (actionStop) else (actionNext)))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: breaksStartedFailover,
+  parameters: [status : Nat],
+  result: Bool,
+  body: ((statusAction status 1) =? (actionNext))
+}
+
+theorem{
+  name: a_reply_already_streaming_never_moves_to_another_provider,
+  parameters: [status : Nat],
+  statement: ((breaksStartedFailover status) = false),
+  proof: linear_arithmetic{definitions: [actionDone, actionNext, actionStop, breaksStartedFailover, statusAction]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksBadRequestFailover,
+  parameters: [status : Nat, started : Nat],
+  result: Bool,
+  body: ((status =? 400) && ((statusAction status started) =? (actionNext)))
+}
+
+theorem{
+  name: a_malformed_request_is_never_sent_to_another_provider,
+  parameters: [status : Nat, started : Nat],
+  statement: ((breaksBadRequestFailover status started) = false),
+  proof: linear_arithmetic{definitions: [actionDone, actionNext, actionStop, breaksBadRequestFailover, statusAction]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSuccessRetried,
+  parameters: [status : Nat, started : Nat],
+  result: Bool,
+  body: (((199 <? status) && (status <? 300)) && (not ((statusAction status started) =? (actionDone))))
+}
+
+theorem{
+  name: a_successful_reply_is_never_retried,
+  parameters: [status : Nat, started : Nat],
+  statement: ((breaksSuccessRetried status started) = false),
+  proof: linear_arithmetic{definitions: [actionDone, actionNext, actionStop, breaksSuccessRetried, statusAction]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+definition{
+  name: breaksSpendLimitFailover,
+  parameters: [status : Nat, started : Nat],
+  result: Bool,
+  body: ((status =? 402) && ((statusAction status started) =? (actionNext)))
+}
+
+theorem{
+  name: a_spend_limit_refusal_is_never_sent_to_another_provider,
+  parameters: [status : Nat, started : Nat],
+  statement: ((breaksSpendLimitFailover status started) = false),
+  proof: linear_arithmetic{definitions: [actionDone, actionNext, actionStop, breaksSpendLimitFailover, statusAction]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
