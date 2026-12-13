@@ -31,6 +31,6 @@ try {
   for (const r of rows) console.log(`${r.ok ? "pass" : "FAIL"}  ${r.name}  (${r.detail})`);
   const log = await page.evaluate(() => document.getElementById("log").textContent);
   if (log.trim()) console.log(log.trim());
-  failed = rows.length < 10 || rows.some((r) => !r.ok) ? 1 : 0;
+  failed = rows.length < 11 || rows.some((r) => !r.ok) ? 1 : 0;
 } finally { await browser.close(); server.close(); }
 process.exit(failed);

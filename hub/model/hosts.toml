@@ -559,7 +559,31 @@ removed_by = "Stays: tests check, they do not implement."
 [[host]]
 file = "hub/test/kappa-session-browser/stress.mjs"
 branches = 0
-lines = 76
+lines = 82
 class = "test"
 why = "Runs Kappa.Session from the built holo under load and attack, against an oracle of the published rule order."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "hub/test/kappa-session-browser/device.html"
+branches = 0
+lines = 4
+class = "test"
+why = "The page each device of the κ-session multi-device test runs in."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "hub/test/kappa-session-browser/device.mjs"
+branches = 0
+lines = 100
+class = "test"
+why = "One device of the multi-device test: its own key, steps judged by the model, every fetched block checked by κ."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "hub/test/kappa-session-browser/run-devices.mjs"
+branches = 0
+lines = 90
+class = "test"
+why = "Runs several devices as separate Chromium contexts on one κ-session over a stand-in store, and fails CI on any failing check."
 removed_by = "Stays: tests check, they do not implement."

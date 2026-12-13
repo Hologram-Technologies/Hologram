@@ -61,6 +61,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: κ-session rules under stress and attack, in Chromium
         run: node hub/test/kappa-session-browser/run.mjs
+      - name: Several devices on one κ-session, in separate Chromium contexts
+        run: node hub/test/kappa-session-browser/run-devices.mjs
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
