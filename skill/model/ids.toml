@@ -142,5 +142,5 @@ negative = "EVO-07"
 id = "EVO-08"
 level = "build"
 suite = "app"
-statement = "The model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was"
-theorems = ["Evolve.the_models_tightening_never_lowers_the_exam", "Evolve.the_models_tightening_reaches_its_target_or_stays"]
+statement = "The model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was and never past its ceiling of three runs, so new skills stay learnable"
+theorems = ["Evolve.the_models_tightening_never_lowers_the_exam", "Evolve.the_models_tightening_reaches_its_target_or_stays", "Evolve.the_capped_tightening_never_lowers_the_exam", "Evolve.the_models_tightening_never_passes_the_ceiling"]

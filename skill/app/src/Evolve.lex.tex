@@ -192,6 +192,46 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
+definition{name: examCeiling, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{
+  name: ratchetTo,
+  parameters: [current : Nat, target : Nat],
+  result: Nat,
+  body: (ratchet current (if (target <=? (examCeiling)) then target else (examCeiling))),
+  executable: true
+}
+
+definition{
+  name: breaks_the_models_tightening_never_passes_the_ceiling,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: (((examCeiling) <? (ratchetTo current target)) && (current <=? (examCeiling)))
+}
+
+theorem{
+  name: the_models_tightening_never_passes_the_ceiling,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_never_passes_the_ceiling current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_never_passes_the_ceiling, examCeiling, ratchet, ratchetTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_capped_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: ((ratchetTo current target) <? current)
+}
+
+theorem{
+  name: the_capped_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_capped_tightening_never_lowers_the_exam current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_capped_tightening_never_lowers_the_exam, examCeiling, ratchet, ratchetTo]},
+  axioms: [Quot.sound, propext]
+}
+
 definition{
   name: breaks_a_rule_step_comes_only_from_the_person_or_the_verifier,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],

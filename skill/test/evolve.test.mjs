@@ -140,3 +140,28 @@ test("autonomous: no person signs anything; the verifier records, Q learns, the 
   const qRecord = await E.recordTask(store, keys, strict, await E.sign(store, keys.q, E.ROLE.q, strict.cid, 10, E.taskRecord(OPEN21)));
   assert.equal(qRecord.message, "refused: Q never signs a rule step");
 });
+
+test("one agreed head: concurrent steps never fork the model", async () => {
+  const { store, keys, rt } = await start();
+  const w = E.writer(store, rt.cid);
+  const task = (n) => E.taskRecord({ words: [10, 200 + n], calls: [1, 1, 200 + n] });
+  // Ten records signed at once against the same model: the first is accepted, the rest no longer chain.
+  const signed = await Promise.all(Array.from({ length: 10 }, (_, n) => E.sign(store, keys.verifier, E.ROLE.verifier, rt.cid, 10, task(n))));
+  const raced = await Promise.all(signed.map((s) => w.step((now) => E.recordTask(store, keys, now, s))));
+  assert.deepEqual(raced.map((r) => r.message), ["accepted", ...Array(9).fill("refused: the step does not chain from the running model")]);
+  // Signed inside the writer, against the head each is given: all ten are kept, in one chain.
+  const kept = await Promise.all(Array.from({ length: 10 }, (_, n) => w.step(async (now) => E.recordTask(store, keys, now, await E.sign(store, keys.verifier, E.ROLE.verifier, now.cid, 10, task(10 + n))))));
+  assert.ok(kept.every((r) => r.message === "accepted"));
+  assert.match(await E.view(await E.openModel(store, w.head())), /recorded runs in the exam: 11/);
+});
+
+test("the model holds hundreds of records, and the exam stops tightening at its ceiling", async () => {
+  const { store, keys, rt } = await start();
+  const w = E.writer(store, rt.cid);
+  const TASK = (n) => ({ words: [10, 300 + n], calls: [1, 1, 300 + n] });
+  for (let n = 0; n < 12; n++) await w.step((now) => E.cycle(store, keys, now, TASK(n), TABLE));
+  const after = await E.openModel(store, w.head());
+  assert.equal(after.state[8], 3);
+  for (let n = 12; n < 400; n++) await w.step(async (now) => E.recordTask(store, keys, now, await E.sign(store, keys.verifier, E.ROLE.verifier, now.cid, 10, E.taskRecord(TASK(n)))));
+  assert.match(await E.view(await E.openModel(store, w.head())), /recorded runs in the exam: 400/);
+});

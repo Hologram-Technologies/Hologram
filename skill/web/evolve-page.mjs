@@ -90,7 +90,10 @@ const acts = {
   forged: async () => stepped(await E.apply(store, keys, live.rt, await E.sign(store, keys.q, E.ROLE.person, live.rt.cid, 7, RULES(live.rt, 3)))),
   stale: async () => stepped(await E.apply(store, keys, live.rt, await q(7, RULES(live.rt, 2), live.earlier.cid))),
 };
-const act = (name) => Promise.resolve(name).then((n) => acts[n]()).then((answer) => answer, (error) => { log(`refused: ${error.message}`); return `refused: ${error.message}`; });
+// Acts run one at a time, each against the model the one before it left: a burst of clicks never forks the model.
+let queue = Promise.resolve();
+const serial = (name) => { const run = queue.then(() => acts[name]()); queue = run.then(() => {}, () => {}); return run; };
+const act = (name) => serial(name).then((answer) => answer, (error) => { log(`refused: ${error.message}`); return `refused: ${error.message}`; });
 hub["q-act"].onmessage = (e) => act(new TextDecoder().decode(e.data));
 
 window.evolve = { store, live, act, index, show, app };

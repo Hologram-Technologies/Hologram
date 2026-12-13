@@ -88,7 +88,7 @@ Feature: app
     Then a skill's own run enters the exam only as a rule step the verifier or the person signs, chained from the running model; a run Q records itself keeps the model as it was, and its outcome is the same either way
 
   @EVO-08 @build
-  Scenario: The model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was
+  Scenario: The model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was and never past its ceiling of three runs, so new skills stay learnable
     Given the model in app/src/Evolve.lex.tex
-    When prism-code check has Lean's kernel prove Evolve.the_models_tightening_never_lowers_the_exam, Evolve.the_models_tightening_reaches_its_target_or_stays
-    Then the model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was
+    When prism-code check has Lean's kernel prove Evolve.the_models_tightening_never_lowers_the_exam, Evolve.the_models_tightening_reaches_its_target_or_stays, Evolve.the_capped_tightening_never_lowers_the_exam, Evolve.the_models_tightening_never_passes_the_ceiling
+    Then the model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was and never past its ceiling of three runs, so new skills stay learnable

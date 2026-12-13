@@ -157,6 +157,22 @@ export async function cycle(store, keys, rt, task, table) {
   return { recorded: recorded.message, proposed: proposed.message, tightened: tightened.message, cid: tightened.cid };
 }
 
+/**
+ * One agreed head for one model: steps run one at a time against it. `fn(rt)` gets the model at the head and gives a
+ * step's result; the head becomes that result's κ (the same κ when the model refused). A step signed against an older
+ * head is refused by the model's own chaining rule, so concurrent writers never fork the model; a writer that signs
+ * inside `fn` signs against the head it is given, so nothing it records is lost.
+ */
+export function writer(store, cid) {
+  let head = cid, tail = Promise.resolve();
+  const step = (fn) => {
+    const run = tail.then(async () => { const out = await fn(await openModel(store, head)); head = out.cid; return out; });
+    tail = run.then(() => {}, () => {});
+    return run;
+  };
+  return { head: () => head, step };
+}
+
 /** Learn a skill from two finished runs (op 4), against the device's tool table and fixed phrases. */
 export const learn = (rt, a, b, table) => rt.ask([4, a.words.length, ...a.words, a.calls.length, ...a.calls, b.words.length, ...b.words, b.calls.length, ...b.calls, ...table].join(" "));
 

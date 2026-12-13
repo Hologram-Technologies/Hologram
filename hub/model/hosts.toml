@@ -559,7 +559,7 @@ removed_by = "Stays: tests check, they do not implement."
 [[host]]
 file = "skill/test/evolve.test.mjs"
 branches = 0
-lines = 142
+lines = 167
 class = "test"
 why = "The slice end to end in Node against the built skill kernel, planted defects included."
 removed_by = "Stays: tests check, they do not implement."
@@ -567,7 +567,7 @@ removed_by = "Stays: tests check, they do not implement."
 [[host]]
 file = "skill/web/evolve.mjs"
 branches = 0
-lines = 164
+lines = 180
 class = "browser page"
 why = "Carries the unified-vision slice's bytes: reads κ blocks, opens the pinned checker, hashes and checks Ed25519 signatures, stores what the model answers. No conditional."
 removed_by = "A js-std projection of the Evolve requests, BLAKE3 and Ed25519 primitives in the model."
@@ -576,7 +576,7 @@ needs = ["js-projection", "crypto-hash", "crypto-signatures"]
 [[host]]
 file = "skill/web/evolve-page.mjs"
 branches = 0
-lines = 97
+lines = 100
 class = "browser page"
 why = "Starts the view generated with js-std from skill/view (LexLean PR 728), tells it the model's answers over in-page channels and carries its clicks to evolve.mjs. Draws nothing; no conditional."
 removed_by = "The generated view committed as generated = true once CI re-projects it with a locked js-std lexlean (Payments' terms); the channel wiring then moves into the view model."
