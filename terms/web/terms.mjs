@@ -256,7 +256,8 @@ export async function check({ kind, party }) {
     a.basis, a.valid, a.version, a.tag,
     ...["keep", "log", "train", "share", "track", "copy"].map((x) => a.practices[x] ?? 0),
     c.keep, c.log, c.train, c.share, c.track, c.copy, c.published, c.unstated ?? 1,
-    // Never saved: the model judges on its own default terms (the owner's word, "Use default terms").
+    // saved: 0 never saved (the model's default terms apply), 1 saved. This page checks its own signatures, so it
+    // never sends 2 (saved but unconfirmable, which only tightens); a verifier without a signature check does.
     terms.set ? 1 : 0].join(" ");
   const out = await ask(line);
   const [code, ...rest] = out.split("\n");
