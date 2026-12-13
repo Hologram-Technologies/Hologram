@@ -353,7 +353,7 @@ async function draw() {
   const guard = access === "1" ? await account.guardianState().catch(() => ({ guarded: false, guarding: 0 })) : { guarded: false, guarding: 0 };
   // Your details are read only when their screen is open: reading them reaches the relay.
   const mine = access === "1" && route() === "settings/details" ? await account.details().catch(() => ({})) : {};
-  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? await extraParts() : ["-", "-", "-", "-"]), OS, access === "1" ? keptPart("destinations") : "-", access === "1" ? keptPart("trace-status") : "-", access === "1" ? await walletLines(me?.prism) : "-", lang()];
+  const parts = [route(), access, String(Math.floor(Date.now() / 60000) * 60), me?.name ?? "", me?.prism ?? "", ...(await records(access === "1")), notice, flow, kit, JSON.stringify(mine), guard.guarded ? "1" : "0", String(guard.guarding), ...(access === "1" ? [...(await extraParts()), OS, keptPart("destinations"), keptPart("trace-status"), await walletLines(me?.prism)] : ["-", "-", "-", "-", OS, "-", "-", "-"]), lang()];
   notice = "";
   root.innerHTML = await ask(`V${parts.join(RS)}`);
   mountTerms();

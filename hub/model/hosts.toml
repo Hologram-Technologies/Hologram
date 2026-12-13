@@ -148,7 +148,7 @@ needs = ["js-projection"]
 
 [[host]]
 file = "dashboard/web/dashboard.mjs"
-branches = 487
+branches = 484
 lines = 814
 class = "browser page"
 why = "Carries out what a button means, reads service answers into the model's lines, builds the search index and handles keys, and carries events between the model, the wallet frame and the page."
