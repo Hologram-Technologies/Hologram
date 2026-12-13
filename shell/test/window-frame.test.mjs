@@ -235,3 +235,19 @@ test("the toolbar's presses are lines of its model: a model event by name, or a 
   const host = await readFile(new URL("../window-frame-bar.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(host, /renderSurface\(|\.click\(\)|dispatchEvent/);
 });
+
+test("every command of the app's native side has a row saying what a browser tab offers in its place", async () => {
+  const rows = new Map(SURFACES.FrameCapabilitiesSurface.filter((e) => e.slot === "badge").map((e) => [e.id, e]));
+  const lib = await readFile(new URL("../../desktop-tauri/src-tauri/src/lib.rs", import.meta.url), "utf8");
+  const handler = lib.slice(lib.indexOf("generate_handler!["), lib.indexOf("]", lib.indexOf("generate_handler![")));
+  const commands = [...handler.matchAll(/::([a-z_]+)/g)].map((m) => m[1]);
+  assert.ok(commands.length >= 30, "the handler's list was read");
+  // Which row answers for which commands. A command the app gains with no row here fails this test until it has one.
+  const ROW = [[/^browser_(snapshot|capture|act)$/, "cap-browser-agent"], [/^browser_/, "cap-browser"],
+    [/^machine_(look|pointer|screen|input|watch|watched|unwatch)$/, "cap-machine-screen"], [/^machine_(run|type|console)$/, "cap-machine-run"],
+    [/^machine_(files|read|write|remove)$/, "cap-machine-files"], [/^machine_(forward|unforward)$/, "cap-machine-ports"],
+    [/^machine_(list|state|wake|sleep|stop|prepare)$/, "cap-machine"], [/^settings_/, "cap-settings"]];
+  for (const c of commands) { const row = ROW.find(([re]) => re.test(c))?.[1]; assert.ok(row, `${c} has no row`); assert.ok(rows.has(row), `${row} is in the model`); }
+  // Three states only, and a row that is not the same in a browser says so in words.
+  for (const e of rows.values()) assert.ok(["success", "secondary", "outline"].includes(e.variant) && e.text.length > 10, e.id);
+});
