@@ -1,6 +1,6 @@
 //! The engine's conversation state as bytes, so a shared start of a prompt is saved once and fetched by its κ
 //! instead of being computed again. Every value is written by the LexLean rule `State.Bytes::littleEndian v k`
-//! (kernels-trial/lexlean-dot/src/State/Bytes.lex.tex): k bytes, lowest first. Signed values are their two's
+//! (compute/model/src/State/Bytes.lex.tex): k bytes, lowest first. Signed values are their two's
 //! complement bit pattern. The tests below assert the byte vectors that rule's proofs fix.
 //!
 //! Layout: "UORKV01\0"; u32 layer count; u32 token count, then each token as u32; per layer: u32 sequence
