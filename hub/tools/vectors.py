@@ -129,8 +129,8 @@ def walletq(hasCap=0, mustAsk=0, price=10_000, cap=0, balance=1_000_000, cost=10
 def meter(units, rate, price, most):
     return b"m" + u64(units) + u64(rate) + u64(price) + u64(most)
 
-def signq(parent, action, yes):
-    return b"g" + bytes([parent, action, yes])
+def signq(parent, action, yes, granted=0):
+    return b"g" + bytes([parent, action, yes, granted])
 
 def keepsq(counted, paid, used, length):
     return b"h" + bytes([counted]) + u64(paid) + u64(used) + u64(length)
@@ -197,10 +197,10 @@ def expected_card(b):
         u, r, p, m = w(1), w(9), w(17), w(25)
         if 0 < u <= m and p == u * r: return "meter: priced"
         return "meter: nothing to price" if u == 0 else ("meter: past the largest size" if m < u else "meter: not the rate")
-    if len(b) == 4 and b[0:1] == b"g":
-        parent, action, yes = b[1], b[2], b[3]
-        listed = 0 < action <= 4
-        if parent == 1 and listed and yes == 1: return "sign: do"
+    if len(b) == 5 and b[0:1] == b"g":
+        parent, action, yes, granted = b[1], b[2], b[3], b[4]
+        listed = 0 < action <= 6
+        if parent == 1 and listed and (yes == 1 or (5 <= action <= 6 and granted == 1)): return "sign: do"
         if parent == 1 and listed: return "sign: ask the person"
         return "sign: not an action this key signs" if parent == 1 else "sign: not a holohub page"
     if len(b) == 26 and b[0:1] == b"h":
@@ -268,6 +268,12 @@ cases += [
     ("refuses to sign for a page that is not holohub", signq(0, 1, 1)),
     ("refuses an unlisted action", signq(1, 5, 1)),
     ("refuses action zero", signq(1, 0, 1)),
+    ("signs Q's vault change under the person's grant", signq(1, 5, 0, 1)),
+    ("signs Q's undo under the person's grant", signq(1, 6, 0, 1)),
+    ("asks the person for Q's change without a grant", signq(1, 5, 0, 0)),
+    ("a grant alone never signs terms", signq(1, 1, 0, 1)),
+    ("a grant alone never signs a new grant", signq(1, 4, 0, 1)),
+    ("refuses action seven", signq(1, 7, 1, 1)),
     ("keeps up to exactly what was paid", keepsq(0, 4, 3, 1)),
     ("refuses one byte past what was paid", keepsq(0, 4, 4, 1)),
     ("a counted block costs nothing again", keepsq(1, 0, 9, 9)),

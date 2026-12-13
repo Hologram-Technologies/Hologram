@@ -33,4 +33,8 @@ test('the device key signs only listed actions, for holohub, after the person\'s
   assert.equal(await a({ parent: true, action: 1, yes: true }), 'sign: do');
   assert.equal(await a({ parent: false, action: 1, yes: true }), 'sign: not a holohub page');
   assert.equal(await a({ parent: true, action: 0, yes: true }), 'sign: not an action this key signs');
+  assert.equal(await a({ parent: true, action: 5, yes: false, granted: true }), 'sign: do');
+  assert.equal(await a({ parent: true, action: 5, yes: false, granted: false }), 'sign: ask the person');
+  assert.equal(await a({ parent: true, action: 1, yes: false, granted: true }), 'sign: ask the person');
+  assert.equal(await a({ parent: false, action: 6, yes: false, granted: true }), 'sign: not a holohub page');
 });

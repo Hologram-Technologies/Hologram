@@ -102,8 +102,9 @@ export function walletQuestion({ cap, mustAsk = false, price, balance, cost, spe
 /** 33 bytes: is `price` exactly `units` times `rate`, for a size from 1 to `most` (Accounts.Meter, MET-01..03). */
 export const meterQuestion = ({ units, rate, price, most }) => join([Uint8Array.of(0x6d), u64(units), u64(rate), u64(price), u64(most)]);
 
-/** 4 bytes: may the device key sign this (Accounts.Sign, SIG-01..03). action: 1 terms.set, 2 terms.withdraw, 3 terms.match, 4 q.grant.person. */
-export const signQuestion = ({ parent, action, yes }) => Uint8Array.of(0x67, parent ? 1 : 0, action, yes ? 1 : 0);
+/** 5 bytes: may the device key sign this (Accounts.Sign, SIG-01..04). action: 1 terms.set, 2 terms.withdraw, 3 terms.match,
+ *  4 q.grant.person, 5 q.change, 6 q.undo; granted: the person holds a Q grant they signed on this frame's sheet. */
+export const signQuestion = ({ parent, action, yes, granted }) => Uint8Array.of(0x67, parent ? 1 : 0, action, yes ? 1 : 0, granted ? 1 : 0);
 
 /** 17 bytes: is a session last used at `used` (seconds) due to close at `now` (seconds). */
 export const idleQuestion = ({ now, used }) => join([Uint8Array.of(0x69), u64(now), u64(used)]);

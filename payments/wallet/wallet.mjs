@@ -171,8 +171,8 @@ function walletAnswer(id) { const held = heldInSessions(); return { type: 'holog
 function receiptOut({ kappa, name, amount, paidBy, transaction, at, valid, by, kind }) { return { kappa, name, transaction, by: by ?? 'page', kind: kind ?? (paidBy === 'fee' || paidBy === 'refund' ? paidBy : 'call'), receipt: paidBy === 'fee' ? null : kappa, provider: name, amount, paidBy,
   ref: transaction, at: Math.floor(at / 1000), verified: paidBy !== 'fee' && Boolean(valid) }; }
 const openFunds = () => { tell({ type: 'hologram.open/1', sheet: 'funds' }); if (view === 'dashboard') { $('sheet').hidden = false; resize(); } };
-const confirmWith = text => new Promise(done => {
-  $('askText').innerHTML = text; $('askSheet').hidden = false; resize();
+const confirmWith = (text, yes = 'Pay') => new Promise(done => {
+  $('askText').innerHTML = text; $('askYes').textContent = yes; $('askSheet').hidden = false; resize();
   $('askYes').onclick = () => { $('askSheet').hidden = true; resize(); done(true); };
   $('askNo').onclick = () => { $('askSheet').hidden = true; resize(); done(false); };
 });
@@ -415,13 +415,17 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
 
 // --- The device's one Prism ID (hologram.id/1): this origin holds the key, and signs for holohub's pages only listed
 // actions, each after the person's yes on this frame's own sheet. Accounts.Sign decides; this lays out the question.
-const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4 };
+const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6 };
+// The Q grant this key signed, kept here: no page can claim one the person never gave. Level 0 withdraws it.
+let qGrant = JSON.parse(localStorage.getItem('qGrant') ?? 'null');
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function describe(action, payload) {
   const lines = String(payload?.record ?? '').split('\n').filter(l => /^(train|keep|log|share|track|copy|published|unstated|version) /.test(l));
   if (action === 'terms.set') return `Save your terms?<div class="muted">${lines.map(escapeHtml).join(' · ')}</div>`;
   if (action === 'terms.withdraw') return 'Withdraw your terms? Nothing will act for you until you save new ones.';
   if (action === 'terms.match') return `Record that a provider's published policy matches your terms?<div class="muted">${escapeHtml(String(payload?.record ?? '').split('\n').slice(-2).join(' '))}</div>`;
+  if (action === 'q.change') return `Let Q change a vault?<div class="muted">${escapeHtml(String(payload?.kappa ?? '').slice(0, 20))}</div>`;
+  if (action === 'q.undo') return `Let Q undo a change?<div class="muted">${escapeHtml(String(payload?.kappa ?? '').slice(0, 20))}</div>`;
   if (action === 'q.grant.person') return `Let Q act for you?<div class="muted">Level ${escapeHtml(payload?.level)} · up to ${escapeHtml((Number(payload?.limit) / 100).toFixed(2))} USD a day</div>`;
   return escapeHtml(action);
 }
@@ -429,16 +433,17 @@ let lastTerms = JSON.parse(localStorage.getItem('signedTerms') ?? 'null');
 let lastWithdrawn = JSON.parse(localStorage.getItem('signedWithdrawn') ?? 'null');
 const ownBody = (terms, withdrawn = null) => ({ prism: session.prism, log: [...session.log.values()], terms, withdrawn });
 async function signFor(origin, action, payload) {
-  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action] ?? 0, yes }));
+  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action] ?? 0, yes, granted: Number(qGrant?.level) > 0 }));
   let answer = await q(false);
   if (answer === 'sign: ask the person') {
-    if (!(await confirmWith(describe(action, payload)))) return { refused: 'sign: the person said no' };
+    if (!(await confirmWith(describe(action, payload), 'Allow'))) return { refused: 'sign: the person said no' };
     answer = await q(true);
   }
   if (answer !== 'sign: do') return { refused: answer };
   const envelope = await pid.signAction(session, action, payload, { now: Date.now(), audience: 'holohub.io' });
   // Terms this key signs are kept here, where the wallet's check reads them: no page can withhold or replace them.
   if (action === 'terms.set') { lastTerms = { record: payload.record, kappa: payload.kappa, envelope }; localStorage.setItem('signedTerms', JSON.stringify(lastTerms)); await takeTerms(ownBody(lastTerms)); }
+  if (action === 'q.grant.person') { qGrant = { level: payload.level, limit: payload.limit }; localStorage.setItem('qGrant', JSON.stringify(qGrant)); }
   if (action === 'terms.set') { lastWithdrawn = null; localStorage.removeItem('signedWithdrawn'); }
   if (action === 'terms.withdraw' && lastTerms) { lastWithdrawn = { record: payload.record, envelope }; localStorage.setItem('signedWithdrawn', JSON.stringify(lastWithdrawn)); await takeTerms(ownBody(lastTerms, lastWithdrawn)); }
   return { envelope };

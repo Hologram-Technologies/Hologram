@@ -44,7 +44,7 @@ theorem{
   parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaksPerPayment active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
   proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerPayment, policyAnswer, within]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -59,7 +59,7 @@ theorem{
   parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaksPerDay active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
   proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerDay, policyAnswer, within]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -74,7 +74,7 @@ theorem{
   parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaksPerSeller active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
   proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksPerSeller, policyAnswer, within]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -89,7 +89,7 @@ theorem{
   parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaksAsk active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
   proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaksAsk, policyAnswer, within]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -104,7 +104,7 @@ theorem{
   parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaks_a_disallowed_seller_is_never_paid active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
   proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaks_a_disallowed_seller_is_never_paid, policyAnswer, within]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -119,7 +119,7 @@ theorem{
   parameters: [active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaks_a_policy_that_is_off_never_pays active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
   proof: linear_arithmetic{definitions: [answerAsk, answerPay, answerRefusePolicy, breaks_a_policy_that_is_off_never_pays, policyAnswer, within]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 definition{

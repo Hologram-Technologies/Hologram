@@ -94,9 +94,10 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
+| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes, given now or as their own standing grant | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
 | `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
 | `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
+| `SIG-04` | `build` | A standing grant signs only Q's own vault changes, never terms or a new grant | `Accounts.Sign.a_standing_grant_signs_only_qs_own_changes` |
 
 ## storage
 
@@ -110,6 +111,17 @@ The three honesty levels (R2):
 | `STO-06` | `build` | A store asking to be paid is reported first | `Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first`, refuses with `store: a store asks to be paid` |
 | `STO-07` | `build` | Terms are reported when agreement would have been enough | `Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough`, refuses with `store: your terms stop it` |
 | `STO-08` | `build` | Otherwise, too few stores held it | `Storage.Holder.STO_08_otherwise_too_few_stores_held_it`, refuses with `store: too few stores hold it` |
+
+## dashboard
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `DSH-01` | `build` | Nothing of the dashboard shows before Prism ID opens it, and an open dashboard never shows the sign-in | `Dashboard.Gate.nothing_shows_before_prism_id`, `Dashboard.Gate.an_open_dashboard_never_shows_sign_in` |
+| `DSH-02` | `build` | A dashboard Prism ID has not opened changes nothing | `Dashboard.Gate.a_locked_dashboard_changes_nothing`, refuses with `refuse: open_your_dashboard_with_prism_id` |
+| `DSH-03` | `build` | Any change that loosens a limit or adds a way to spend asks for this device's passkey first | `Dashboard.Gate.loosening_asks_the_passkey`, `Dashboard.Gate.raising_a_limit_is_loosening` |
+| `DSH-04` | `build` | A wallet's message is good only for this site, this address and this chain | `Dashboard.Entry.a_message_for_another_site_is_refused`, `Dashboard.Entry.a_message_for_another_address_is_refused`, `Dashboard.Entry.a_message_for_another_chain_is_refused`, refuses with `refuse: this_message_was_made_for_another` |
+| `DSH-05` | `build` | A sign-in code is good once, only if this page issued it, for five minutes | `Dashboard.Entry.a_code_we_did_not_issue_is_refused`, `Dashboard.Entry.a_used_code_is_refused`, `Dashboard.Entry.a_code_older_than_five_minutes_is_refused`, refuses with `refuse: this_sign_in_code_was_already` |
+| `DSH-06` | `build` | A wallet reaches a Prism ID, never in place of one | `Dashboard.Entry.no_entry_without_the_wallet_signature`, `Dashboard.Entry.no_entry_with_a_refused_message`, `Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard`, `Dashboard.Entry.a_wallet_never_makes_a_second_id_here`, `Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to`, refuses with `refuse: the_signature_is_not_from_the` |
 
 ## Cited authorities
 
