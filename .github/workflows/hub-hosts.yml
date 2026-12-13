@@ -10,6 +10,8 @@ on:
     paths:
       - "hub/**"
       - "payments/**"
+      - "skill/test/**"
+      - "skill/web/**"
       - "tools/hub/**"
       - ".github/workflows/hub-hosts.yml"
   push:
@@ -17,6 +19,8 @@ on:
     paths:
       - "hub/**"
       - "payments/**"
+      - "skill/test/**"
+      - "skill/web/**"
       - "tools/hub/**"
 
 concurrency:

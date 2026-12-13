@@ -78,7 +78,7 @@ export const onDemandOf = (pinned, get) => (Array.isArray(pinned?.onDemand) ? pi
  * One kernel holo, opened by the fixed rule: its bytes are the pinned ones (both names) and verify as a holo.
  * Gives { address, sha256, fingerprint, ask(word, line), replay() }.
  */
-async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
+export async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) {
   if (!/^blake3:[0-9a-f]{64}$/.test(pin ?? "")) refuse("kernel.pin", `the kernel's pin is ${JSON.stringify(pin)}, not a BLAKE3 label`);
   // Each byte is hashed once by each rule that names it. The SHA-256 (WebCrypto, off this thread where the engine
   // can) begins first and runs beside the parse. The parse takes the whole-file BLAKE3 label in the same pass as the

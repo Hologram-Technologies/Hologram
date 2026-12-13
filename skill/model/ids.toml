@@ -78,3 +78,69 @@ id = "SKILL-07"
 level = "open"
 suite = "app"
 statement = "A skill read from a hub bucket is taken only when every block is its CID, the text is the BLAKE3 its key names and is the text the writer would write, and its record is shaped against the tools of this device; a holder that sends other bytes is struck; a skill so read is kept off, so its words run nothing; no test reads a live hub"
+
+[[id]]
+id = "EVO-01"
+level = "build"
+suite = "app"
+statement = "Q never signs a rule step (the rules, the checker, the exam's records, the admission gate): one it signs is refused, whatever else it carries; a rule step comes only from the person or the verifier"
+theorems = ["Evolve.a_rule_step_q_signs_is_never_accepted", "Evolve.a_rule_step_comes_only_from_the_person_or_the_verifier", "Evolve.a_signed_chained_rule_step_of_the_person_is_accepted"]
+failure = "refused: Q never signs a rule step"
+negative = "EVO-01"
+
+[[id]]
+id = "EVO-02"
+level = "build"
+suite = "app"
+statement = "A skill step never moves the pinned checker; a step that changes the checker or the exam rule is a rule step, whoever proposes it"
+theorems = ["Evolve.a_skill_step_never_moves_the_pinned_checker"]
+
+[[id]]
+id = "EVO-03"
+level = "build"
+suite = "app"
+statement = "A skill step is accepted only when the pinned checker admits the skill and the skill passes the exam: every recorded run it fits gets the same calls, and at least the rule's number of runs fit"
+theorems = ["Evolve.a_skill_the_pinned_checker_refuses_is_never_accepted", "Evolve.a_skill_that_fails_the_exam_is_never_accepted", "Evolve.a_skill_learned_from_two_runs_passes_their_exam", "Evolve.a_skill_that_answers_a_recorded_run_differently_fails_the_exam", "Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs"]
+failure = "refused: the skill fails the exam of recorded runs"
+negative = "EVO-03"
+
+[[id]]
+id = "EVO-04"
+level = "build"
+suite = "app"
+statement = "A step is accepted only when it is signed and chains from the κ of the model that runs"
+theorems = ["Evolve.an_unsigned_step_is_never_accepted", "Evolve.a_step_not_from_the_running_model_is_never_accepted"]
+failure = "refused: the step does not chain from the running model"
+negative = "EVO-04"
+
+[[id]]
+id = "EVO-05"
+level = "build"
+suite = "app"
+statement = "Recording a run never changes its outcome: the outcome is the skill's run whatever log came before, and the record is exactly the run's words and outcome"
+theorems = ["Evolve.recording_never_changes_an_outcome", "Evolve.no_log_so_far_changes_an_outcome", "Evolve.the_record_of_a_run_is_its_words_and_its_outcome"]
+
+[[id]]
+id = "EVO-06"
+level = "build"
+suite = "app"
+statement = "With no person, the verifier may only tighten the rules: it keeps the pinned checker and never lowers the exam; a tightening it signs is accepted, a loosening refused"
+theorems = ["Evolve.an_autonomous_rule_step_never_loosens_the_rules", "Evolve.a_signed_chained_tightening_by_the_verifier_is_accepted_with_no_person"]
+failure = "refused: the verifier only tightens the rules"
+negative = "EVO-06"
+
+[[id]]
+id = "EVO-07"
+level = "build"
+suite = "app"
+statement = "A skill's own run enters the exam only as a rule step the verifier or the person signs, chained from the running model; a run Q records itself keeps the model as it was, and its outcome is the same either way"
+theorems = ["Evolve.a_rule_step_q_signs_is_never_accepted", "Evolve.recording_never_changes_an_outcome"]
+failure = "refused: Q never signs a rule step"
+negative = "EVO-07"
+
+[[id]]
+id = "EVO-08"
+level = "build"
+suite = "app"
+statement = "The model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was"
+theorems = ["Evolve.the_models_tightening_never_lowers_the_exam", "Evolve.the_models_tightening_reaches_its_target_or_stays"]

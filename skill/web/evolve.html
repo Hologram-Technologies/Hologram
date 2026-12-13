@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q's skills, a live model</title>
+<style>
+  :root { color-scheme: dark; --canvas: #1a1a19; --surface: #232322; --text: #ecebe6; --dim: #a8a69f; --line: #3a3936; --accent: #7aa7ff; }
+  body { margin: 0; background: var(--canvas); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  p.lede { color: var(--dim); margin: 0 0 20px; }
+  dl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0 0 16px; }
+  dt { color: var(--dim); }
+  dd { margin: 0; font: 12px/1.6 ui-monospace, monospace; word-break: break-all; }
+  pre#view { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; white-space: pre-wrap; margin: 0 0 16px; }
+  section { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--dim); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  button { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.person { background: var(--text); color: var(--canvas); }
+  pre#log { margin: 16px 0 0; font: 13px/1.6 ui-monospace, monospace; color: var(--dim); white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="evolve-page.mjs"></script>
+</body>
+</html>
