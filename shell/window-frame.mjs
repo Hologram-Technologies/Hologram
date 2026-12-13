@@ -120,9 +120,9 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", "Prism ID": "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Messenger", "Apps"].map(words);
-const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Prism ID"].map(words);
+const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
 
 /**
  * The phone's own system, for the look: "ios" or "android", else "". The model decides what shows; how it looks follows
@@ -234,7 +234,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const backBtn = el("button", { class: "ib", id: "backbtn", type: "button", "aria-label": words("Back"), disabled: "" }, icon("back"));
   backBtn.addEventListener("click", (e) => { e.stopPropagation(); send(ON.back); });
   const strip = el("div", { id: "strip" },
-    Object.assign(btn(words("Show or hide the column"), "side", ON.column, 1), { id: "colbtn" }), backBtn, el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
+    Object.assign(btn(words("Show or hide the column"), "side", ON.column, 4), { id: "colbtn" }), backBtn, el("button", { class: "ib", type: "button", "aria-label": words("Forward"), disabled: "" }, icon("fwd")),
     title, moreStrip, el("span", { class: "sp" }), tabs, btn(words("Show or hide the panel"), "panel", ON.panel));
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
@@ -588,7 +588,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const rowItems = ["Rename", "Pin", "Archive"].map((t) => item(t, () => send(ON.close)));
   const rowMenu = el("div", { class: "menu", id: "moremenu", role: "menu", hidden: "" }, ...rowItems);
   const menu = el("div", { class: "menu", id: "acctmenu", role: "menu", hidden: "" });
-  const acct = row(person || words("Prism ID"), null, () => send(ON.account), [icon("down")]);
+  const acct = row(person || words("Account"), null, () => send(ON.account), [icon("down")]);
   acct.id = "acctbtn"; acct.setAttribute("aria-haspopup", "menu"); acct.prepend(el("span", { class: "av" }));
   // The person's letter, or a plain person when Hologram has no name for them.
   const letter = (who) => { const av = acct.querySelector(".av"); const first = [...who][0]; if (first) av.textContent = first; else av.replaceChildren(icon("person")); };
@@ -602,7 +602,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let faceNow = () => {};
   const callMe = (name) => {
     person = name;
-    const shown = person || words("Prism ID");
+    const shown = person || words("Account");
     acct.title = shown; acct.querySelector(".tt").textContent = shown; letter(person);
     faceNow();
   };

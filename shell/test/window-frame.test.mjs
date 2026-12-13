@@ -97,19 +97,24 @@ test("a menu of the top line opens, gives way to the next, closes on a second pr
 });
 
 test("the panel's width is the person's within the model's bounds, and the regions still fill", async () => {
-  const docked = [[ON.sized, 1280, HOST.browser], [ON.started], [ON.panel]];
+  const docked = [[ON.sized, 1280, HOST.browser], [ON.started], [ON.column, 1], [ON.panel]];
   const dragged = await run([...docked, [ON.panelWide, 600]]);
-  assert.deepEqual([dragged.view.columnWide, dragged.view.talkWide, dragged.view.panelWide], [286, 398, 596]);
+  assert.deepEqual([dragged.view.columnWide, dragged.view.talkWide, dragged.view.panelWide], [184, 505, 591]);
   const least = await run([...docked, [ON.panelWide, 5]]), most = await run([...docked, [ON.panelWide, 5000]]);
   assert.ok(least.view.panelWide < dragged.view.panelWide && most.view.panelWide > dragged.view.panelWide && most.view.talkWide > 250);
   for (const v of [least.view, most.view]) assert.equal(v.columnWide + v.talkWide + v.panelWide, 1280);
   assert.equal((await run([[ON.panelWide, 0]], dragged.state)).view.panelWide, (await run(docked)).view.panelWide, "asking for none gives the model's own width");
-  assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 596, "nothing is dragged behind settings");
-  assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 286) * 60 / 100), "the share is kept as the window is sized");
+  assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 591, "nothing is dragged behind settings");
+  assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 184) * 54 / 100), "the share is kept as the window is sized");
+});
+
+test("a new person starts with the column folded to its rail", async () => {
+  const first = await run(wide);
+  assert.deepEqual([first.view.columnMode, first.view.columnWide], [MODE.rail, PX.rail]);
 });
 
 test("the column steps full, condensed, closed; a narrow window has no rail", async () => {
-  const one = await run([...wide, [ON.column]]);
+  const one = await run([...wide, [ON.column, 1], [ON.column]]);
   assert.deepEqual([one.view.columnMode, one.view.columnWide], [MODE.rail, PX.rail]);
   assert.equal(one.view.columnWide + one.view.talkWide + one.view.panelWide, 1440);
   assert.equal((await run([[ON.column]], one.state)).view.columnMode, MODE.hidden);
