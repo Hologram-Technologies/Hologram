@@ -110,7 +110,8 @@ html.bd-on #wall { visibility: hidden; }
 /* Light, as the desktop shows it: the welcome is the same look, so its words and controls turn dark on the light card. */
 .wl.wl-light { color: rgb(24 24 27); }
 .wl.wl-light .wl-card { border-color: rgb(0 0 0 / .1); }
-.wl.wl-light #welcome-theme { color: rgb(0 0 0 / .6); }
+.wl.wl-light [data-surface-id="welcome-title"], .wl.wl-light .wl-word { color: rgb(24 24 27); }
+.wl.wl-light #welcome-theme { color: rgb(0 0 0 / .72); }
 .wl.wl-light #welcome-theme:hover, .wl.wl-light #welcome-theme:focus-visible { color: rgb(0 0 0 / .9); background: rgb(0 0 0 / .05); }
 .wl.wl-light #welcome-sign-in { border-color: rgb(0 0 0 / .12); background: rgb(0 0 0 / .05); }
 .wl.wl-light #welcome-sign-in:hover { background: rgb(0 0 0 / .1); }
@@ -121,5 +122,5 @@ html.bd-on #wall { visibility: hidden; }
 .wl.wl-light #welcome-send { background-color: rgb(24 24 27); filter: invert(1); }
 .wl.wl-light [data-surface-id="welcome-ways"] button { border-color: rgb(0 0 0 / .08); background: rgb(0 0 0 / .05); color: rgb(24 24 27); }
 .wl.wl-light [data-surface-id="welcome-ways"] button:hover { background: rgb(0 0 0 / .1); }
-.wl.wl-light [data-surface-id="welcome-foot"] button { color: rgb(0 0 0 / .5); }
+.wl.wl-light [data-surface-id="welcome-foot"] button { color: rgb(0 0 0 / .62); }
 .wl.wl-light [data-surface-id="welcome-foot"] button:hover { color: rgb(0 0 0 / .9); }

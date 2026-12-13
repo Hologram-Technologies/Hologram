@@ -106,4 +106,13 @@ html[data-theme="immersive"] #conv.desk [data-surface-id="desk"] > button { colo
 #desk-network { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10'/%3E%3C/svg%3E"); }
 
 /* What is shown but not yet checked by its κ carries a small open ring after its name; the words are its title. */
-.tab[data-check="outline"]::after { content: ""; flex: none; inline-size: 5px; block-size: 5px; margin-inline-start: 5px; border: 1px solid currentColor; border-radius: 50%; opacity: .55; }
+.tab[aria-selected="true"][data-check="outline"]::after { content: ""; flex: none; inline-size: 5px; block-size: 5px; margin-inline-start: 5px; border: 1px solid currentColor; border-radius: 50%; opacity: .55; }
+
+/* One toolbar, one order, whatever is open: history and the address bar, then the open tabs, then the tools and the
+   account at the far right. The tabs are never laid over the bar. */
+#strip > #tabs { order: 1; position: static !important; flex: 0 0 auto !important; max-width: 55%; margin: 0 4px 0 0 !important; }
+/* On a phone the open tab is its icon, like the others, so its name is never cut. */
+html[data-size="1"] #seg .tab span { display: none; }
+html[data-size="1"] #seg .tab[aria-selected="true"] { width: 30px; padding: 0; justify-content: center; }
+html[data-size="1"] #seg .tab::after { display: none; }
+#bar-host [data-surface-id="bar-ask"] ~ * { order: 2; }

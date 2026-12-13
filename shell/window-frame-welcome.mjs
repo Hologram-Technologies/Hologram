@@ -133,7 +133,7 @@ async function welcome() {
   let drawn = "";
   const match = () => {
     if (!root.isConnected) return;
-    const look = html.dataset.theme ?? "immersive", wall = $("#wall"), main = $("#main");
+    const look = html.dataset.theme ?? "immersive", wall = $("#wall"), main = $("#conv");
     const video = html.classList.contains("bd-on");
     const surface = video ? "" : look === "immersive" && wall
       ? `${wall.style.backgroundImage || "none"}|${wall.style.backgroundColor}`

@@ -102,9 +102,16 @@ const golden = () => {
   if (!qd || !cd) return;
   set(cd.querySelector(".composer"), { "border-radius": "21px", "margin-bottom": "0" });
   const app = cd.querySelector("#app");
-  if (home.hidden || !home.offsetHeight || !app?.classList.contains("fresh")) { app?.style.removeProperty("padding-top"); return; }
-  const H = home.offsetHeight, W = home.offsetWidth;
-  const cw = Math.round(Math.min(W - 26, Math.min(760, Math.max(560, W / PHI))));
+  if (home.hidden || !home.offsetHeight || !app?.classList.contains("fresh")) {
+    // Off the empty Home the chat page lays itself out: nothing set here for Home is left on it.
+    app?.style.removeProperty("padding-top");
+    for (const k of ["width", "margin-left", "margin-right"]) qd.querySelector("#chat")?.style.removeProperty(k);
+    for (const k of ["left", "width", "top"]) qd.querySelector("#where")?.style.removeProperty(k);
+    return;
+  }
+  // The chat's own column is the measure: with that page's panel open beside it, the column is narrower than the card.
+  const H = home.offsetHeight, W = Math.min(home.offsetWidth, qd.querySelector("#main")?.clientWidth || home.offsetWidth);
+  const cw = Math.round(Math.max(0, Math.min(W - 26, Math.min(760, Math.max(560, W / PHI)))));
   const greet = home.querySelector(".top"), where = qd.querySelector("#where"), comp = cd.querySelector(".composer");
   if (!greet || !where || !comp) return;
   const gH = greet.offsetHeight, pH = where.offsetHeight, cH = comp.offsetHeight;
