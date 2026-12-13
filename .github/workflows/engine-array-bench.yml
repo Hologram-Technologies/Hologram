@@ -15,6 +15,12 @@ on:
       bench:
         description: run the 64-token bench (false = only inspect the generated list code)
         default: "true"
+      kernels:
+        description: "index (this branch's index loops) or listed (the kernels before them: the control)"
+        default: index
+      counts:
+        description: token counts for the generated code without the bridge
+        default: "2 64"
 permissions:
   contents: read
 defaults:
@@ -43,6 +49,11 @@ jobs:
       - name: Relock, check, verify, and generate the Rust
         working-directory: engine/app
         run: |
+          if [ "${{ inputs.kernels }}" = listed ]; then
+            git fetch --quiet origin ubuntu/r4-kernel-lift
+            git checkout FETCH_HEAD -- src/Kernel/BlockDot.lex.tex src/Kernel/Attention.lex.tex
+            echo "kernels: the listed ones, from ubuntu/r4-kernel-lift (the control)"
+          fi
           lexlean lock --diagnostic-format json | tail -c 600; echo
           lexlean check --diagnostic-format json > "$RUNNER_TEMP/check.json" || { cat "$RUNNER_TEMP/check.json" | head -c 4000; exit 1; }
           lexlean production targets > "$RUNNER_TEMP/targets.json"
@@ -126,8 +137,8 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate_q8" && cat "$t/forward_test.rs" "$t/forward_generate.rs" >> src/lib.rs
           cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_fast"
           echo "--- 1. the generated code alone (index loops, no bridge): 2 tokens first, then 64"
-          for n in 2 64; do
-            QWEN_COUNT=$n timeout 3000 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed "s/^forward/index loops, no bridge, $n tokens/" | cut -c1-600 | head -6
+          for n in ${{ inputs.counts || '2 64' }}; do
+            QWEN_COUNT=$n timeout 3000 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed "s/^forward/${{ inputs.kernels || 'index' }} kernels, no bridge, $n tokens/" | cut -c1-600 | head -6
           done
           echo "--- 2. where the time goes, index loops, no bridge, 2 tokens"
           sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1
