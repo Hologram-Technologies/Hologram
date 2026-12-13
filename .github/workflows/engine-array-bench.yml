@@ -1,0 +1,123 @@
+# The engine's 8-bit generation with LexLean PR 729 (constant-time List index and length in rust-std) and the hot
+# kernels written as index loops in the model (Kernel.BlockDot rowLoop, Kernel.Attention dotLoop and mixed).
+# Measures, on ubuntu-latest, Qwen3-0.6B Q8_0, 64 new tokens, against llama.cpp: the new generated code with no
+# bridge, and the same with the bridge. The generated-code-only baseline before PR 729 is run 49032294762.
+# A measurement on a branch of its own: it changes nothing on main.
+name: engine array bench (LexLean PR 729)
+on:
+  push:
+    branches: [engine/array-bench]
+  workflow_dispatch:
+    inputs:
+      lexlean_ref:
+        description: LexLean ref to build
+        default: claude/list-index-constant
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+env:
+  LEXLEAN_REF: ${{ inputs.lexlean_ref || 'claude/list-index-constant' }}
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lean 4.32.2 (elan) and LexLean built from the PR 729 branch
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git clone --quiet https://github.com/UOR-Foundation/lexlean "$RUNNER_TEMP/lexlean-src"
+          cd "$RUNNER_TEMP/lexlean-src" && git checkout --quiet "$LEXLEAN_REF" && echo "LexLean at $(git rev-parse HEAD)"
+          cargo build --release --locked -p lexlean --bin lexlean 2>&1 | tail -2
+          echo "$RUNNER_TEMP/lexlean-src/target/release" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/lexlean-src/target/release/lexlean" --version
+      - name: Relock, check, verify, and generate the Rust
+        working-directory: engine/app
+        run: |
+          lexlean lock --diagnostic-format json | tail -c 600; echo
+          lexlean check --diagnostic-format json > "$RUNNER_TEMP/check.json" || { cat "$RUNNER_TEMP/check.json" | head -c 4000; exit 1; }
+          lexlean production targets 2>&1 | tee "$RUNNER_TEMP/targets.txt" | head -20
+          # The request's expected ids and target digest follow this LexLean: they are recomputed here, not hand-written.
+          python3 - <<'PY'
+          import json, os, re, hashlib, subprocess
+          t = os.environ["RUNNER_TEMP"]
+          c = open(f"{t}/check.json").read(); c = json.loads(c[c.find("{"):])
+          r = json.load(open("production/request.json"))
+          lock = subprocess.run(["b3sum", "--no-names", "lexlean.lock"], capture_output=True, text=True).stdout.strip() if subprocess.run(["which", "b3sum"], capture_output=True).returncode == 0 else None
+          if lock is None:
+              subprocess.run(["pip", "install", "--quiet", "blake3"], check=True)
+              import blake3; lock = blake3.blake3(open("lexlean.lock", "rb").read()).hexdigest()
+          r["expect"] = {"lock_kappa": "blake3:" + lock, "semantic_id": c["semantic_id"], "source_id": c["source_id"]}
+          digest = re.search(r"rust-std\S*\s+(blake3:[0-9a-f]{64})", open(f"{t}/targets.txt").read())
+          if digest:
+              for root in r["roots"]:
+                  for target in root["targets"]: target["digest"] = digest.group(1)
+          json.dump(r, open("production/request.json", "w"), indent=2)
+          print("request:", r["expect"], "rust-std digest:", digest.group(1) if digest else "(unchanged)")
+          PY
+          start=$(date +%s)
+          lexlean verify --diagnostic-format json > "$RUNNER_TEMP/verify.json" || true
+          python3 -c "import json;d=json.load(open('$RUNNER_TEMP/verify.json'));print('verify exit', d.get('exit_code'), [x['code']+' '+x['message'][:300] for x in d.get('diagnostics',[])][:6])"
+          echo "verify seconds: $(( $(date +%s) - start ))"
+          lexlean production build --request production/request.json --diagnostic-format json > "$RUNNER_TEMP/production.json" || { head -c 4000 "$RUNNER_TEMP/production.json"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/forward"
+          cp -r "$(find .lexlean -type d -name uor_generate_q8 | head -1)" "$RUNNER_TEMP/forward/"
+          grep -c "fn " "$RUNNER_TEMP/forward/uor_generate_q8/src/lib.rs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uor-generate-q8
+          path: ${{ runner.temp }}/forward
+
+  bench:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-generate-q8
+          path: ${{ runner.temp }}/forward
+      - name: The 8-bit file through holohub.io, and llama.cpp on it
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/q8" && cd "$RUNNER_TEMP/q8"
+          curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          nproc; grep -m1 "model name" /proc/cpuinfo
+          python3 "$GITHUB_WORKSPACE/kernels-trial/tools/gguf_layout.py" qwen.gguf layout.txt 785,6722,315,9625,374
+          git clone --quiet https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          cd "$RUNNER_TEMP/llama" && git checkout --quiet 9a080f44b503c64f66c84a6274b9d9ee5d5b09d5
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=ON -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_CURL=OFF > /dev/null 2>&1
+          cmake --build build --config Release --target llama-simple --parallel 2>&1 | tail -1
+          cd "$RUNNER_TEMP/q8" && "$RUNNER_TEMP/llama/build/bin/llama-simple" -m qwen.gguf -n 64 -ngl 0 "The capital of France is" > float64.out 2> float64.err
+          grep -E "decoded|eval time" float64.err | head -3
+      - name: Three ways, 64 new tokens
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+          QWEN_LAYOUT: ${{ runner.temp }}/q8/layout.txt
+          QWEN_EXPECT: ${{ github.workspace }}/kernels-trial/tools/q8_expect.txt
+        run: |
+          set +e
+          t="$GITHUB_WORKSPACE/kernels-trial/tools"; b="$GITHUB_WORKSPACE/kernels-trial/bridge"
+          cd "$RUNNER_TEMP/forward/uor_generate_q8" && cat "$t/forward_test.rs" "$t/forward_generate.rs" >> src/lib.rs
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          echo "--- 1. the generated code alone (index loops, no bridge): 2 tokens first, then 64"
+          for n in 2 64; do
+            QWEN_COUNT=$n timeout 3000 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed "s/^forward/index loops, no bridge, $n tokens/" | cut -c1-600 | head -6
+          done
+          echo "--- 2. where the time goes, index loops, no bridge, 2 tokens"
+          sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" > /dev/null 2>&1
+          test_bin=$(ls -t target/release/deps/uor_generate_q8-* | grep -v '\.d$' | head -1)
+          QWEN_COUNT=2 sudo -E perf record -q -F 199 -o "$RUNNER_TEMP/perf.data" -- "$test_bin" forward --nocapture > /dev/null 2>&1
+          sudo perf report -i "$RUNNER_TEMP/perf.data" --stdio --no-children --sort symbol 2>/dev/null | grep -E "^ +[0-9]" | head -15 | cut -c1-160
+          echo "--- 3. the same generated code with the bridge"
+          python3 "$b/patch_q8.py" "$RUNNER_TEMP/forward/uor_generate_q8_fast" 2>&1 | tail -3
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          QWEN_COUNT=64 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|q8 bridge time|fast kernels|panicked|overflow" | sed "s/^forward/with the bridge, 64 tokens/" | cut -c1-900 | head -9
+          exit 0
