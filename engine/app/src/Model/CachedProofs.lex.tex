@@ -1,0 +1,71 @@
+\begin{lexlean}{Model.CachedProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Model.Cached}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: the_first_entries,
+  parameters: [],
+  statement: ((Model.Cached::takeC 2 (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_later_entries,
+  parameters: [],
+  statement: ((Model.Cached::dropC 2 (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_entry_by_its_place,
+  parameters: [],
+  statement: ((Model.Cached::nthC (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int))))))) 2) = (cons (cons (3 : Int) (nil Int)) (nil (List Int)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_cache_has_no_entry,
+  parameters: [],
+  statement: ((Model.Cached::nthC (nil (List (List Int))) 0) = (nil (List Int))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_vector_goes_to_each_heads_list,
+  parameters: [],
+  statement: ((Model.Cached::pushHeads (cons (5 : Int) (cons (6 : Int) (cons (7 : Int) (cons (8 : Int) (nil Int))))) (cons (cons (cons (1 : Int) (cons (2 : Int) (nil Int))) (nil (List Int))) (cons (cons (cons (3 : Int) (cons (4 : Int) (nil Int))) (nil (List Int))) (nil (List (List Int))))) 2 2) = (cons (cons (cons (5 : Int) (cons (6 : Int) (nil Int))) (cons (cons (1 : Int) (cons (2 : Int) (nil Int))) (nil (List Int)))) (cons (cons (cons (7 : Int) (cons (8 : Int) (nil Int))) (cons (cons (3 : Int) (cons (4 : Int) (nil Int))) (nil (List Int)))) (nil (List (List Int)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_vector_starts_each_heads_list,
+  parameters: [],
+  statement: ((Model.Cached::pushHeads (cons (5 : Int) (cons (6 : Int) (cons (7 : Int) (cons (8 : Int) (nil Int))))) (nil (List (List Int))) 2 2) = (cons (cons (cons (5 : Int) (cons (6 : Int) (nil Int))) (nil (List Int))) (cons (cons (cons (7 : Int) (cons (8 : Int) (nil Int))) (nil (List Int))) (nil (List (List Int)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: written_newest_first_reads_oldest_first,
+  parameters: [],
+  statement: ((Model.Cached::reversed (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))) = (cons (cons (cons (4 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (3 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (2 : Int) (nil Int)) (nil (List Int))) (cons (cons (cons (1 : Int) (nil Int)) (nil (List Int))) (nil (List (List Int)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_prompts_length,
+  parameters: [],
+  statement: ((Model.Cached::lengthOf (cons 7 (cons 8 (cons 9 (nil Nat))))) = (3 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
