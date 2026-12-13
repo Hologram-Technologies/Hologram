@@ -28,7 +28,11 @@ class K:
         return out
 
     def model(self):
-        p, R, L = self.p, self.req, "(Foundation.Bytes::byteLength s)"
+        # A production word measures its request with its own length, so what it marks executable stays in its own
+        # kernel and Foundation is the one shared copy (no kernel edits Foundation to make a root reach it).
+        prod = self.s.get("production")
+        size = (lambda v: f"({self.p}Length {v})") if prod else (lambda v: f"(Foundation.Bytes::byteLength {v})")
+        p, R, L = self.p, self.req, size("s")
         shared = self.s.get("reasons")
         out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n" + (f"\\importmodule{{{shared['module']}}}\n" if shared else ""))]
         defs = []
@@ -42,6 +46,7 @@ class K:
             defs.append(f"definition{{name: {self.a(o)}, parameters: [], result: Nat, body: {code}}}")
         fl = ",\n".join(f"    {{name: {f['name']}, type: Nat}}" for f in self.fields)
         defs.append(f"structure{{\n  name: {R},\n  type_parameters: [],\n  parameters: [],\n  fields: [\n{fl}\n  ]\n}}")
+        if prod: defs.append(f"definition{{\n  name: {p}Length,\n  parameters: [value : Bytes],\n  result: Nat,\n  body: (prim length value : Nat)\n}}")
         defs.append(f"definition{{\n  name: {p}ByteAt,\n  parameters: [s : Bytes, i : Nat],\n  result: (Option Nat),\n  body: (match (prim index s i : (Option UInt8))\n    | Option.none => (ctor Option.none [Nat])\n    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),\n  axioms: [Quot.sound, propext]\n}}")
         for f in self.fields:
             body = "(ctor Option.none [Nat])"
@@ -69,7 +74,6 @@ class K:
             body = f"(if ({p}Rule{i} request) then ({self.a(r['then'])}) else {body})"
         # A word whose spec names `production` is a root LexLean projects to Rust (docs/prompts/TAURI-GPUI-PROMPT.md 6.3):
         # its judge (labels in, a Nat out) and its dispatch (the request line in, the answer out), each for the targets named.
-        prod = self.s.get("production")
         def root(part): return f",\n  executable: true,\n  production: {{effects: [{', '.join(prod[part]['effects'])}], targets: [{', '.join(prod[part]['targets'])}]}}" if prod else ""
         defs.append(f"definition{{\n  name: {p}Judge,\n  parameters: [request : {R}],\n  result: Nat,\n  body: {body}{root('judge')}\n}}")
         body = "0x696e76616c6964"
@@ -79,7 +83,7 @@ class K:
         if shared: body = f"({shared['module']}::{shared['prefix']}Encode code)"
         defs.append(f"definition{{\n  name: {p}EncodeAnswer,\n  parameters: [code : Nat],\n  result: Bytes,\n  body: {body}\n}}")
         lim = self.s.get("limits", {}).get("request", 112)
-        defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]{root('dispatch')}\n}}")
+        defs.append(f"definition{{\n  name: {p}Dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ({lim} <? {size('value')}) then 0x696e76616c6964 else (match ({p}DecodeField1 value 0)\n    | Option.none => 0x696e76616c6964\n    | Option.some request => ({p}EncodeAnswer ({p}Judge request)))),\n  axioms: [Quot.sound, propext]{root('dispatch')}\n}}")
         # A root runs only what is itself executable, so a production word's every definition is (LLT4001).
         if prod: defs = [d if "executable: true" in d or not d.startswith("definition{") else (d[:-1] + ", executable: true}" if "\n" not in d else d[:-2] + ",\n  executable: true\n}") for d in defs]
         return out[0] + "\n\n".join(defs) + "\n" + TAIL

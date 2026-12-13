@@ -30,6 +30,14 @@ structure{
 }
 
 definition{
+  name: appdialogLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appdialogByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -84,9 +92,9 @@ definition{
   name: appdialogDecodeField2,
   parameters: [s : Bytes, start : Nat, v1 : Nat],
   result: (Option AppdialogRequest),
-  body: (let e : Nat := (appdialogFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appdialogParseDialogs (appdialogSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appdialogFieldEnd s start (appdialogLength s)); (match (appdialogParseDialogs (appdialogSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppdialogRequest])
-    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppdialogRequest] (record AppdialogRequest {op := v1, dialogs := v2})) else (ctor Option.none [AppdialogRequest])))),
+    | Option.some v2 => (if (e =? (appdialogLength s)) then (ctor Option.some [AppdialogRequest] (record AppdialogRequest {op := v1, dialogs := v2})) else (ctor Option.none [AppdialogRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -95,9 +103,9 @@ definition{
   name: appdialogDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppdialogRequest),
-  body: (let e : Nat := (appdialogFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appdialogParseOp (appdialogSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appdialogFieldEnd s start (appdialogLength s)); (match (appdialogParseOp (appdialogSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppdialogRequest])
-    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (appdialogDecodeField2 s (e + 1) v1) else (ctor Option.none [AppdialogRequest])))),
+    | Option.some v1 => (if (e <? (appdialogLength s)) then (appdialogDecodeField2 s (e + 1) v1) else (ctor Option.none [AppdialogRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -131,7 +139,7 @@ definition{
   name: appdialogDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appdialogDecodeField1 value 0)
+  body: (if (112 <? (appdialogLength value)) then 0x696e76616c6964 else (match (appdialogDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appdialogEncodeAnswer (appdialogJudge request)))),
   axioms: [Quot.sound, propext],
