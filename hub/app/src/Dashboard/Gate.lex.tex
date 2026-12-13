@@ -1,0 +1,125 @@
+\begin{lexlean}{Dashboard.Gate}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: screenSignIn, parameters: [], result: Nat, body: 0}
+
+definition{name: screenActivity, parameters: [], result: Nat, body: 1}
+
+definition{name: screenLast, parameters: [], result: Nat, body: 14}
+
+definition{name: accessOpen, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: screenFor,
+  parameters: [access : Nat, asked : Nat],
+  result: Nat,
+  body: (if (not (access =? 1)) then (screenSignIn) else (if ((asked =? 0) || ((screenLast) <? asked)) then (screenActivity) else asked))
+}
+
+definition{
+  name: breaks_nothing_shows_before_prism_id,
+  parameters: [access : Nat, asked : Nat],
+  result: Bool,
+  body: ((not (access =? 1)) && (not ((screenFor access asked) =? (screenSignIn))))
+}
+
+theorem{
+  name: nothing_shows_before_prism_id,
+  parameters: [access : Nat, asked : Nat],
+  statement: ((breaks_nothing_shows_before_prism_id access asked) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_shows_before_prism_id, screenActivity, screenFor, screenLast, screenSignIn]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_open_dashboard_never_shows_sign_in,
+  parameters: [access : Nat, asked : Nat],
+  result: Bool,
+  body: ((access =? 1) && ((screenFor access asked) =? (screenSignIn)))
+}
+
+theorem{
+  name: an_open_dashboard_never_shows_sign_in,
+  parameters: [access : Nat, asked : Nat],
+  statement: ((breaks_an_open_dashboard_never_shows_sign_in access asked) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_open_dashboard_never_shows_sign_in, screenActivity, screenFor, screenLast, screenSignIn]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{name: answerRefuse, parameters: [], result: Nat, body: 0}
+
+definition{name: answerDo, parameters: [], result: Nat, body: 1}
+
+definition{name: answerPasskey, parameters: [], result: Nat, body: 2}
+
+definition{name: answerEntry, parameters: [], result: Nat, body: 3}
+
+definition{name: actUnlock, parameters: [], result: Nat, body: 10}
+
+definition{name: actCreate, parameters: [], result: Nat, body: 11}
+
+definition{name: isEntry, parameters: [kind : Nat], result: Bool, body: ((10 <=? kind) && (kind <=? 13))}
+
+definition{
+  name: actionAnswer,
+  parameters: [access : Nat, kind : Nat, looser : Nat],
+  result: Nat,
+  body: (if ((10 <=? kind) && (kind <=? 13)) then (answerEntry) else (if (not (access =? 1)) then (answerRefuse) else (if ((kind =? 0) || (36 <? kind)) then (answerRefuse) else (if (looser =? 0) then (answerDo) else (answerPasskey)))))
+}
+
+definition{
+  name: breaks_a_locked_dashboard_changes_nothing,
+  parameters: [access : Nat, kind : Nat, looser : Nat],
+  result: Bool,
+  body: ((not (access =? 1)) && ((not ((10 <=? kind) && (kind <=? 13))) && (not ((actionAnswer access kind looser) =? (answerRefuse)))))
+}
+
+theorem{
+  name: a_locked_dashboard_changes_nothing,
+  parameters: [access : Nat, kind : Nat, looser : Nat],
+  statement: ((breaks_a_locked_dashboard_changes_nothing access kind looser) = false),
+  proof: linear_arithmetic{definitions: [actionAnswer, answerDo, answerEntry, answerPasskey, answerRefuse, breaks_a_locked_dashboard_changes_nothing]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_loosening_asks_the_passkey,
+  parameters: [access : Nat, kind : Nat, looser : Nat],
+  result: Bool,
+  body: ((not (looser =? 0)) && ((actionAnswer access kind looser) =? (answerDo)))
+}
+
+theorem{
+  name: loosening_asks_the_passkey,
+  parameters: [access : Nat, kind : Nat, looser : Nat],
+  statement: ((breaks_loosening_asks_the_passkey access kind looser) = false),
+  proof: linear_arithmetic{definitions: [actionAnswer, answerDo, answerEntry, answerPasskey, answerRefuse, breaks_loosening_asks_the_passkey]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: looserLimits,
+  parameters: [oldPayment : Nat, oldDay : Nat, oldAsk : Nat, newPayment : Nat, newDay : Nat, newAsk : Nat],
+  result: Nat,
+  body: (if ((oldPayment <? newPayment) || ((oldDay <? newDay) || (oldAsk <? newAsk))) then 1 else 0)
+}
+
+definition{
+  name: breaks_raising_a_limit_is_loosening,
+  parameters: [oldPayment : Nat, oldDay : Nat, oldAsk : Nat, newPayment : Nat, newDay : Nat, newAsk : Nat],
+  result: Bool,
+  body: (((oldPayment <? newPayment) || ((oldDay <? newDay) || (oldAsk <? newAsk))) && ((looserLimits oldPayment oldDay oldAsk newPayment newDay newAsk) =? 0))
+}
+
+theorem{
+  name: raising_a_limit_is_loosening,
+  parameters: [oldPayment : Nat, oldDay : Nat, oldAsk : Nat, newPayment : Nat, newDay : Nat, newAsk : Nat],
+  statement: ((breaks_raising_a_limit_is_loosening oldPayment oldDay oldAsk newPayment newDay newAsk) = false),
+  proof: linear_arithmetic{definitions: [breaks_raising_a_limit_is_loosening, looserLimits]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

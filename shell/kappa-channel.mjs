@@ -19,24 +19,17 @@
 // for channels; this is written from that reading and from the public DAG-CBOR and CID specifications, not copied.
 import { encode, wrap, unwrap, Link, cidOfBlock } from "./kappa-blocks.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
+import * as decide from "./kappa-decide.mjs";
 
 export const CHANNEL_KIND = "hologram.channel/3";
 export const CHANNEL_REPOSITORY = "holospace/channel";
 export const MOST_KEYS = 16;
 
-// The decision one promotion meets, the same as ChannelStep.lex.tex's stepOf (proved there for every case of its flags
-// and of sequence numbers 0 to 2, and shown there to agree with this function on each of them). signed means every
-// promotion walked is signed by enough of the keys before it (quorum, also in ChannelStep.lex.tex).
+// The decision one promotion meets is the storage rules app's (kappa-rules/src/ChannelStep.lex.tex: stepOf, proved there
+// for every case of its flags and of sequence numbers 0 to 2), and so is the signer quorum. The host gathers the flags.
 export const STEP = Object.freeze({ moved: 0, already: 1, older: 2, conflict: 3, untrusted: 4, missing: 5, signature: 6 });
-export function decideStep({ held, signed, trusted, hasNow, nowSeq, topSeq, same, descends }) {
-  if (!held) return STEP.missing;
-  if (!signed) return STEP.signature;
-  if (!trusted) return STEP.untrusted;
-  if (hasNow && (same || topSeq <= nowSeq)) return same ? STEP.already : topSeq === nowSeq ? STEP.conflict : STEP.older;
-  return descends ? STEP.moved : STEP.conflict;
-}
-/** Enough signatures: at least one is needed, and at least `need` distinct signers whose signatures hold. */
-export const quorum = (valid, need) => need >= 1 && valid >= need;
+export const decideStep = async (flags) => STEP[await decide.step(flags)];
+export const quorum = (valid, need) => decide.quorum(valid, need);
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -140,7 +133,7 @@ export function openChannels({ store, subtle = globalThis.crypto.subtle, trusted
         }
       }
     }
-    const step = decideStep(flags);
+    const step = await decideStep(flags);
     if (step === STEP.missing) refuse(bytes ? "channel.kappa" : "channel.missing", bytes ? `promotion ${cid}: its bytes are not this κ` : `promotion ${cid} is not held by anyone asked`);
     if (step === STEP.signature) refuse("channel.signature", "a promotion is not signed by enough of the keys before it");
     if (step === STEP.untrusted) refuse("channel.untrusted", "a promotion on a channel this device does not trust is ignored");

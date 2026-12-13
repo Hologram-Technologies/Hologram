@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · holohub (local copy)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #eee; background: radial-gradient(ellipse at 30% 0%, #1d2a3f 0%, #0b0d12 60%); min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 1.4rem; padding: .7rem 1.4rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+  header .brand { font-weight: 700; }
+  header nav a { color: #bbb; text-decoration: none; margin-right: 1rem; font-size: .92rem; }
+  header nav a.on { color: #fff; }
+  main { max-width: 640px; margin: 1.6rem auto; padding: 0 1.2rem; }
+  .label { font: 11px ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; color: #9a9aa2; margin: 1.2rem 0 .5rem; }
+  iframe { width: 100%; border: 0; height: 520px; }
+</style>
+<header><span class="brand">holohub</span><nav><a href="/">Compute</a><a href="/dashboard" class="on">Dashboard</a></nav></header>
+<main>
+  <h1>Dashboard</h1>
+  <div class="label" id="credits">Credits</div>
+  <iframe id="walletFrame" title="Your wallet" src="http://127.0.0.1:8793/payments/wallet/wallet.html?view=dashboard"></iframe>
+</main>
+<script type="module">
+  const frame = document.getElementById('walletFrame');
+  addEventListener('message', e => { if (e.origin === 'http://127.0.0.1:8793' && e.source === frame.contentWindow && e.data?.type === 'hologram.frame/1') frame.style.height = e.data.height + 'px'; });
+</script>

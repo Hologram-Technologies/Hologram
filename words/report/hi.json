@@ -1,0 +1,12 @@
+{
+ "lang": "hi",
+ "shown": 479,
+ "refused": [
+  {
+   "en": "Quarantined",
+   "draft": "Quarantined",
+   "why": "not in the language's script"
+  }
+ ],
+ "untranslated": 0
+}
