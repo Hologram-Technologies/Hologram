@@ -5,8 +5,15 @@
 // Text from a photo (its description, its photographer) is set as text, never as markup.
 import { DEFAULT, FEATURED, PROXY, localOf, photoOf, saved, search, sized } from "./wallpaper.mjs";
 import { photoWidth } from "./device.mjs";
+import { renderSurface } from "./surface-render.mjs";
+import { SURFACES } from "./ui-surfaces.mjs";
 
 const KEY = "holo.wallpaper";
+// The moving backdrop: a clip of the catalogue by its number, kept here; the backdrop (window-frame-welcome.mjs) plays it.
+const CLIP = "holo.clip", CLIP_FIRST = "4148";
+const clipNow = () => { try { return localStorage.getItem(CLIP) || CLIP_FIRST; } catch { return CLIP_FIRST; } };
+const photoKept = () => { try { return Boolean(JSON.parse(localStorage.getItem(KEY) ?? "null")); } catch { return false; } };
+const playClip = (n, peek = false) => document.dispatchEvent(new CustomEvent("hologram:clip", { detail: { n, peek } }));
 const UTM = "utm_source=hologram&utm_medium=referral";
 const css = (url) => `url(${JSON.stringify(url)})`;
 
@@ -48,21 +55,45 @@ export function themePanel({ el, icon, words, modes, onMode, held = null, fetch 
     });
   };
 
-  const seg = el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...modes.map(([name, word, iconName]) => {
-    const b = el("button", { class: "mode", type: "button", role: "radio", "aria-checked": "false", "data-mode": name }, icon(iconName), el("span", { text: words(word) }));
-    b.addEventListener("click", (e) => { e.stopPropagation(); onMode(name); });
-    return b;
-  }));
   const input = el("input", { id: "find", type: "search", placeholder: words("Search Unsplash"), "aria-label": words("Search Unsplash"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
   const photos = el("div", { class: "photos", role: "listbox", "aria-label": words("Immersive") });
   const who = el("a", { target: "_blank", rel: "noopener" });
   const site = el("a", { target: "_blank", rel: "noopener", href: `https://unsplash.com/?${UTM}`, text: words("on Unsplash") });
   const credit = el("p", { class: "credit" }, el("span", { text: `${words("Photo by")} ` }), who, el("span", { text: " " }), site);
   const part = el("div", { class: "photos-part" }, el("label", { class: "find" }, icon("search"), input), photos, credit);
-  const node = el("div", { class: "menu", id: "themepop", role: "dialog", "aria-label": words("Theme"), hidden: "" }, el("div", { class: "theme-head", text: words("Theme") }), seg, part);
+  // The panel is ThemeSurface (ui/app/src): the three looks across one row, then for Immersive its videos and photos.
+  // The photos' search, grid and credit are drawn here, in the surface's own region for them.
+  const node = el("div", { class: "menu", id: "themepop", role: "dialog", "aria-label": words("Theme"), hidden: "" });
+  let kind = photoKept() ? "photos" : "videos";
+  renderSurface(node, SURFACES.ThemeSurface, { onAction: (line) => {
+    const [verb, what] = line.split(" ");
+    if (verb === "look") onMode(what);
+    else if (verb === "show") { kind = what; mark(); if (kind === "photos" && !photos.children.length) grid(FEATURED); }
+    else if (verb === "clip") chooseClip(what);
+  } });
+  const part$ = (id) => node.querySelector(`[data-surface-id="${id}"]`);
+  part$("theme-photos").append(part);
+  for (const [name, , iconName] of modes) part$(`theme-${name}`)?.prepend(icon(iconName));
+  const clips = [...part$("theme-videos").children];
+  for (const b of clips) {
+    const n = b.dataset.surfaceId.slice(5);
+    b.title = b.textContent;
+    b.style.backgroundImage = css(`https://assets.mixkit.co/videos/${n}/${n}-thumb-360-0.jpg`);
+    b.addEventListener("pointerenter", () => { if (look === "immersive") playClip(n, true); });
+    b.addEventListener("pointerleave", () => playClip(null, true));
+  }
+  const chooseClip = (n) => {
+    try { localStorage.setItem(CLIP, n); localStorage.removeItem(KEY); } catch { /* this visit only */ }
+    playClip(n); mark();
+    if (look !== "immersive") onMode("immersive");
+  };
 
   const mark = () => {
-    for (const [i, b] of [...photos.querySelectorAll(".photo")].entries()) b.setAttribute("aria-pressed", String(look === "immersive" && shown[i]?.id === current.id));
+    for (const [name] of modes) part$(`theme-${name}`)?.setAttribute("aria-pressed", String(look === name));
+    for (const k of ["videos", "photos"]) { part$(`theme-show-${k}`).setAttribute("aria-pressed", String(kind === k)); part$(`theme-${k}`).hidden = kind !== k; }
+    const video = look === "immersive" && !photoKept() ? clipNow() : null;
+    for (const b of clips) b.setAttribute("aria-pressed", String(b.dataset.surfaceId.slice(5) === video));
+    for (const [i, b] of [...photos.querySelectorAll(".photo")].entries()) b.setAttribute("aria-pressed", String(look === "immersive" && photoKept() && shown[i]?.id === current.id));
     who.textContent = current.name; who.href = `https://unsplash.com/@${encodeURIComponent(current.user)}?${UTM}`;
     credit.hidden = !current.name;
   };
@@ -114,11 +145,10 @@ export function themePanel({ el, icon, words, modes, onMode, held = null, fetch 
     /** The look the view shows, by name, and whether the panel is open. */
     show(name, open) {
       look = name;
-      for (const b of seg.children) b.setAttribute("aria-checked", String(b.dataset.mode === name));
-      part.hidden = name !== "immersive";
+      part$("theme-backdrop").hidden = name !== "immersive";
       wall.hidden = name !== "immersive";
       if (name === "immersive" && !wall.style.backgroundImage) paint(current);
-      if (open && node.hidden && !photos.children.length) grid(FEATURED);
+      if (open && node.hidden && kind === "photos" && !photos.children.length) grid(FEATURED);
       if (!open && peeked) { peeked = null; paint(current); }
       node.hidden = !open;
       mark();

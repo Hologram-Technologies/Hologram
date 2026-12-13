@@ -124,42 +124,59 @@ async function welcome() {
 // background as default for all new visitors"). Hub.Backdrop's own default clip, then this site's Earth if that one
 // cannot be had. It shows while the look is Immersive (FrameShell starts a new person there) and no photo was chosen;
 // on the desktop it is seen through the desktop's own card (#main), and follows it as the column opens and folds.
-const CLIP = "https://assets.mixkit.co/videos/4148/4148-1080.mp4";
+const FIRST = "4148"; // Hub.Backdrop's default: "Milky Way seen at night", Mixkit Free License
+const clipOf = (n) => `https://assets.mixkit.co/videos/${n}/${n}-1080.mp4`;
 function backdrop() {
   // The picture is painted on a canvas from a video kept out of the page: a browser extension that puts its own
   // controls on every video it finds (speed, picture in picture) finds none here, so nothing is ever drawn over it.
+  // The clip is the one chosen in the theme panel (holo.clip), the catalogue's first until one is; pointing at another
+  // there plays it until the pointer leaves. A new clip is painted only once it plays, so a change never flashes.
   const html = document.documentElement;
-  const video = el("video", { muted: true, loop: true, playsInline: true, preload: "auto" });
-  video.append(el("source", { src: CLIP, type: "video/mp4" }), el("source", { src: "./media/earth.mp4", type: "video/mp4" }));
+  const kept = () => { try { return localStorage.getItem("holo.clip") || FIRST; } catch { return FIRST; } };
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const open = (n) => {
+    const v = el("video", { muted: true, loop: true, playsInline: true, preload: "auto" });
+    v.dataset.clip = n;
+    v.src = clipOf(n);
+    v.addEventListener("error", () => { if (!v.src.endsWith("earth.mp4")) v.src = "./media/earth.mp4"; }, { once: true });
+    return v;
+  };
+  let shown = open(kept()), next = null, peek = null;
+  const want = () => peek ?? kept();
+  const play = (v) => { if (!still && v.paused) v.play().catch(() => {}); };
+  document.addEventListener("hologram:clip", (e) => { if (e.detail.peek) peek = e.detail.n; });
   const canvas = el("canvas", { id: "backdrop" });
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
   const paint = canvas.getContext("2d", { alpha: false });
   const poster = el("img", { src: "./media/earth-poster.jpg" });
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!still) video.play().catch(() => {});
-  const photo = () => { try { return Boolean(localStorage.getItem("holo.wallpaper")); } catch { return false; } };
-  // The welcome is the front door, the same for everyone: it always opens on the moving picture. Inside, a look or a
-  // photo the person chose on this device is theirs, and the picture shows only in Immersive with no photo chosen.
+  const photo = () => { try { return Boolean(JSON.parse(localStorage.getItem("holo.wallpaper") ?? "null")); } catch { return false; } };
   const on = () => html.classList.contains("wl-on") || ((html.dataset.theme ?? "immersive") === "immersive" && !photo());
   const cover = (source, w, h) => {
     const sw = source.videoWidth || source.naturalWidth, sh = source.videoHeight || source.naturalHeight;
-    if (!sw || !sh) return;
+    if (!sw || !sh) return false;
     const k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k;
     paint.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    return true;
   };
+  let painted = false;
   const follow = () => {
-    const shown = on();
-    html.classList.toggle("bd-on", shown);
-    if (shown) {
+    const showing = on();
+    html.classList.toggle("bd-on", showing);
+    if (showing) {
+      const n = want();
+      if (shown.dataset.clip !== n && next?.dataset.clip !== n) { next?.removeAttribute("src"); next = open(n); play(next); }
+      if (next && next.dataset.clip === n && next.readyState >= 3) { shown.pause(); shown.removeAttribute("src"); shown.load(); shown = next; next = null; }
+      if (next && next.dataset.clip !== n) { next.removeAttribute("src"); next = null; }
+      play(shown);
       const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      cover(video.readyState >= 2 ? video : poster, w, h);
-      if (video.paused && !still) video.play().catch(() => {});
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; painted = false; }
+      if (shown.readyState >= 2) painted = cover(shown, w, h) || painted;
+      else if (!painted) painted = cover(poster, w, h);
       const r = html.classList.contains("wl-on") ? null : $("#main")?.getBoundingClientRect();
       const box = r ? [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left] : [8, 8, 8, 8];
-      canvas.style.clipPath = `inset(${box.map((n) => `${Math.round(n)}px`).join(" ")} round 13px)`;
-    } else if (!video.paused) video.pause();
+      canvas.style.clipPath = `inset(${box.map((x) => `${Math.round(x)}px`).join(" ")} round 13px)`;
+    } else if (!shown.paused) shown.pause();
     requestAnimationFrame(follow);
   };
   requestAnimationFrame(follow);
