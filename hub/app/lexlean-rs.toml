@@ -28,5 +28,5 @@ max_ir_nodes = 2000000
 max_scope_depth = 1024
 max_import_depth = 128
 max_diagnostics = 256
-max_child_output_bytes = 16777216
-child_timeout_ms = 300000
+max_child_output_bytes = 67108864
+child_timeout_ms = 1800000

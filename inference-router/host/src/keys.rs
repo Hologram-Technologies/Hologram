@@ -68,6 +68,14 @@ pub fn names_key(bearer: Option<&str>) -> bool { bearer.is_some_and(|b| b.starts
 
 fn hash(text: &str) -> String { blake3::hash(text.as_bytes()).to_hex().to_string() }
 
+/// What is left of the limit the person set on their HoloHub key, in millionths; none when they set no limit.
+pub fn cap(person: &str) -> Option<u64> {
+    with(|s| s.keys.iter().find(|k| k.hash == person).and_then(|k| k.limit.map(|l| l.saturating_sub(spent_in(k, u64::MAX).0))))
+}
+
+/// The person a request is from, as the hash of a HoloHub key this endpoint holds; never the key itself.
+pub fn person(bearer: Option<&str>) -> Option<String> { let (_, state, k) = facts(bearer); k.filter(|_| state == "active").map(|k| k.hash) }
+
 /// The hubKey word's facts about a presented key, as its request words.
 fn facts(bearer: Option<&str>) -> (&'static str, &'static str, Option<Key>) {
     let Some(b) = bearer.filter(|b| !b.is_empty()) else { return ("absent", "active", None) };

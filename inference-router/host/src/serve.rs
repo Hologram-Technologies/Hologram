@@ -238,7 +238,7 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut first = String::new();
     reader.read_line(&mut first)?;
-    let (mut length, mut bearer, mut origin, mut private_network) = (0usize, None::<String>, None::<String>, false);
+    let (mut length, mut bearer, mut origin, mut private_network, mut yes) = (0usize, None::<String>, None::<String>, false, false);
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line)? == 0 || line.trim().is_empty() { break; }
@@ -247,6 +247,8 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
             if name.eq_ignore_ascii_case("authorization") { bearer = value.trim().strip_prefix("Bearer ").map(str::to_string); }
             if name.eq_ignore_ascii_case("origin") { origin = Some(value.trim().to_string()); }
             if name.eq_ignore_ascii_case("access-control-request-private-network") { private_network = true; }
+            // The person said yes to this spend, in the app that asked them (Q's compute.run always asks).
+            if name.eq_ignore_ascii_case("x-holohub-yes") { yes = value.trim() == "1"; }
         }
     }
     if length > 1 << 20 { return refuse(&mut stream, 1); }
@@ -483,7 +485,7 @@ fn answer_one(mut stream: TcpStream, setup: &Setup, kind: &mut &'static str) -> 
         for place in order {
             if place == "device" && try_local(&mut stream, setup, 1, model, private, &only, &body)? { return Ok(()); }
             if place == "other" {
-                if let Some(status) = crate::hub::try_others(&mut stream, model, private, keyed, &only, &body)? { LAST.with(|l| l.set(status)); return Ok(()); }
+                if let Some(status) = crate::hub::try_others(&mut stream, model, private, keyed, &only, &body, crate::keys::person(bearer.as_deref()).as_deref(), yes)? { LAST.with(|l| l.set(status)); return Ok(()); }
             }
         }
     }
@@ -521,6 +523,7 @@ pub fn serve_on(port: u16, setup: Setup) -> SocketAddr {
     let listener = TcpListener::bind(("127.0.0.1", port)).expect("bind");
     let address = listener.local_addr().expect("address");
     let _ = PORT.set(address.port());
+    crate::connect::load_shared();
     let setup = Arc::new(setup);
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {

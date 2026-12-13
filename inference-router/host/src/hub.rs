@@ -108,6 +108,18 @@ fn send(c: &mut Conn, g: &Gateway, method: &str, path: &str, body: &[u8]) -> std
     c.flush()
 }
 
+/// One whole request to a provider and its status and body; `None` when it cannot be reached or answers no status.
+pub fn call(g: &Gateway, method: &str, path: &str, body: &[u8]) -> Option<(u16, Vec<u8>)> {
+    let mut c = connect(&g.base, Duration::from_secs(30))?;
+    send(&mut c, g, method, path, body).ok()?;
+    let all = read_all(&mut c);
+    let code = std::str::from_utf8(all.get(9..12)?).ok()?.parse().ok()?;
+    let at = all.windows(4).position(|w| w == b"\r\n\r\n")? + 4;
+    let rest = &all[at..];
+    let chunked = all[..at].to_ascii_lowercase().windows(26).any(|w| w == b"transfer-encoding: chunked");
+    Some((code, if chunked { crate::serve::unchunk(rest)? } else { rest.to_vec() }))
+}
+
 /// Everything the other side sends until it closes; an encrypted connection closed without its last message still counts.
 fn read_all(c: &mut impl Read) -> Vec<u8> {
     let (mut out, mut buf) = (Vec::new(), [0u8; 16384]);
@@ -242,7 +254,9 @@ fn ours(name: &str) -> String {
 
 /// Sends a chat request to the added providers the rule says to use, in the person's order. A provider that refuses
 /// or fails before its reply starts is passed over for the next; if all refuse, the last refusal is passed on.
-pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, keyed: bool, only: &[String], body: &[u8]) -> std::io::Result<Option<u16>> {
+/// For a provider the hub holds an account with, the person's call uses the key Router.Connect picks: the one made for
+/// them, a new one capped at their limit, or the hub's shared key; and with no yes from them, none (they are asked).
+pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, keyed: bool, only: &[String], body: &[u8], person: Option<&str>, yes: bool) -> std::io::Result<Option<u16>> {
     let Some(model) = model else { return Ok(None) };
     let mut refused: Option<(u16, Vec<u8>)> = None;
     let eligible: Vec<Gateway> = GATEWAYS.lock().unwrap().clone().into_iter().filter(|g| {
@@ -251,7 +265,25 @@ pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, ke
         let served = list.as_ref().is_some_and(|l| l.iter().any(|m| m == model));
         other_used(list.is_some(), served, private, keyed) == Some(true)
     }).collect();
+    // The routing field is this router's alone (OpenRouter's name for it); providers that check their fields refuse it.
+    let forwarded: Vec<u8> = match serde_json::from_slice::<serde_json::Value>(body) {
+        Ok(serde_json::Value::Object(mut m)) if m.contains_key("provider") => { m.remove("provider"); serde_json::to_vec(&m).unwrap_or_else(|_| body.to_vec()) }
+        _ => body.to_vec(),
+    };
+    let body = &forwarded[..];
+    let mut asked = false;
     for (i, g) in eligible.iter().enumerate() {
+        let mut g = g.clone();
+        if crate::connect::ROWS.iter().any(|r| r.name == g.name) {
+            let Some(person) = person else { continue };
+            let cap = crate::keys::cap(person).unwrap_or(u64::MAX);
+            match crate::connect::key_for(person, &g.name, false, yes, cap, crate::connect::hub_max()) {
+                (crate::connect::ASK, _) => { asked = true; continue }
+                (_, Some(k)) => g.key = k,
+                _ => {}
+            }
+        }
+        let g = &g;
         let Some(mut up) = connect(&g.base, Duration::from_secs(120)) else { continue };
         if send(&mut up, g, "POST", "/chat/completions", body).is_err() { continue; }
         let mut up = BufReader::new(up);
@@ -263,9 +295,10 @@ pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, ke
             whole.extend_from_slice(ours(&g.name).as_bytes());
             whole.extend_from_slice(b"\r\n");
             whole.extend_from_slice(&rest);
-            // Whether to try the next provider is the rules app's answer (failRule); with none, the refusal is passed on.
+            // Whether to try the next provider is Router.Meter's answer (statusAction): a malformed request, a spend
+            // limit reached or a too-large request stops here; only a provider's own failure moves to the next.
             let more = i + 1 < eligible.len();
-            if crate::fill::rule(&format!("f0{}", more as u8)).as_deref() == Some("next") { refused = Some((code, whole)); continue; }
+            if more && crate::connect::after(code, false) == 1 { refused = Some((code, whole)); continue; }
             stream.write_all(&whole)?;
             return Ok(Some(code));
         }
@@ -276,6 +309,12 @@ pub fn try_others(stream: &mut TcpStream, model: Option<&str>, private: bool, ke
         return Ok(Some(code));
     }
     if let Some((code, whole)) = refused { stream.write_all(&whole)?; return Ok(Some(code)); }
+    if asked {
+        let body = br#"{"error":{"code":428,"message":"Ask the person first: this call spends from their wallet. Send it again with X-Holohub-Yes: 1 once they say yes."}}"#;
+        write!(stream, "HTTP/1.1 428 Precondition Required\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{}\r\n", body.len(), ours("holohub"))?;
+        stream.write_all(body)?;
+        return Ok(Some(428));
+    }
     Ok(None)
 }
 
