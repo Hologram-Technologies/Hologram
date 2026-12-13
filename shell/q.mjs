@@ -219,10 +219,36 @@ export function startQ({ desktop, runtime }) {
   addEventListener("pointerdown", wakeLater, { once: true, capture: true });
   addEventListener("keydown", wakeLater, { once: true, capture: true });
 
+  // One Q: what holohub.io's Q answers is asked of the same kernel word here, with this place's facts as data: the page
+  // is the Hologram app (7), and the level is the one this desktop passes (Read until the person's signed
+  // setting reaches the app). A question the kernel recognises is answered by it, in the asker's language; anything
+  // else is first a desktop command (q/commands.mjs: open an app, the time, lock), which is not yet in the kernel.
+  const APP_LEVEL = 1;
+  async function askQ(text) {
+    let words = "", bytes = 0;
+    for (const ch of String(text).slice(0, 1800).normalize("NFC").toLowerCase()) {
+      const c = ch.codePointAt(0), n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+      if (bytes + n > 900) break;
+      words += (c <= 0x1f && c !== 0x0a) || c === 0x7f ? " " : ch; bytes += n;
+    }
+    // The shell's pinned kernels (kernels/kernel.json), opened once and shared; Q's word is in the agent kernel.
+    const { openPinnedKernels } = await import(new URL("./api.mjs", import.meta.url).href);
+    const out = await (await openPinnedKernels()).q.decide(`1 7 ${APP_LEVEL} 1 0 0 0 0 0\n${words}`);
+    const [head, , , , ...rest] = String(out).split("\n");
+    const [answer, intent, machine] = head.split(" ").map(Number);
+    if (!Number.isInteger(intent)) return null;
+    return { answer, intent, machine: machine === 1, text: rest.join("\n").replace(/\{\d\}/g, "").replace(/\*\*/g, "") };
+  }
+
   async function handle(text, { spoken = false } = {}) {
     show({ heard: text });
     const names = desktop.desk.items().map((i) => i.name.toLowerCase());
     const act = understand(text, { names });
+    // A desktop command (open, time, lock...) is still done here; what used to go to Q's window is asked of Q first.
+    if (act.do === "ask") {
+      const q = await askQ(text).catch(() => null);
+      if (q && q.intent !== 0) { say(q.text, spoken); if (q.machine) show({ state: "Machine translation, not yet reviewed." }); return; }
+    }
     const reply = await perform(act).catch(() => "That didn't work. Try again?");
     if (!spoken && act.do !== "ask") keepFocus();
     say(reply ?? act.say ?? "", spoken);

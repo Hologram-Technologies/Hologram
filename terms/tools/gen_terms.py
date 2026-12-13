@@ -60,11 +60,17 @@ ANSWERS = ["Go", "Withdrawn", "Unsigned", "NoAgreement", "Unchecked", "Older", "
 FIELDS = ["kind", "withdrawn", "termsSigned", "version", "current", "basis", "valid", "agreedVersion", "agreed",
           "keeps", "logs", "trains", "shares", "tracks", "copy",
           "allowKeep", "allowLog", "allowTrain", "allowShare", "allowTrack", "wantCopy", "acceptPublished", "allowUnstated", "saved"]
+REQUEST = FIELDS
 FLAGS = ["withdrawn", "termsSigned", "valid", "keeps", "logs", "trains", "shares", "tracks", "copy",
          "allowKeep", "allowLog", "allowTrain", "allowShare", "allowTrack", "wantCopy", "acceptPublished", "allowUnstated", "saved"]
 
 # The owner's word (2026-12-12, relayed by the Inference router): "Use default terms". A person who has never saved
 # terms (saved 0) is judged on these defaults, held here in the model, whatever the request lists for the allow* facts.
+# saved in the request: 0 never saved (the defaults apply); 1 saved (termsSigned says whether it is confirmed); 2 saved
+# but not confirmable yet by this verifier (agreed with the Inference router, 2026-12-13): such a record may only
+# tighten, each choice the stricter of it and the default. The App reads 2 as saved, held to those choices; the judge
+# itself only ever sees 0 or 1. Each choice is the stricter of the record and the default; for wantCopy, 1 is the stricter value.
+STRICT_HIGH = {"wantCopy"}
 DEFAULT_ALLOW = {"allowKeep": 0, "allowLog": 0, "allowTrain": 0, "allowShare": 0, "allowTrack": 0, "wantCopy": 1, "acceptPublished": 1, "allowUnstated": 1}
 
 consts = []
@@ -159,6 +165,14 @@ proofs += theorem("a_check_that_cannot_be_read_never_goes",
                   fold("&&", [fold("||", [f"(5 <=? {fp('kind')})", f"(3 <=? {fp('basis')})"] + [f"(2 <=? {fp(x)})" for x in FLAGS]), GOES]))
 proofs += theorem("a_party_that_agreed_to_exactly_these_terms_is_never_refused",
                   fold("&&", ["(Terms::tInRange r)", LIVE, f"(0 <? {J})"]))
+def nat_theorem(name, body, defs):
+    br = "breaks_" + name
+    return (f"definition{{\n  name: {br},\n  parameters: [d : Nat, x : Nat],\n  result: Bool,\n  body: {body}\n}}\n\n"
+            f"theorem{{\n  name: {name},\n  parameters: [d : Nat, x : Nat],\n  statement: (({br} d x) = false),\n"
+            f"  proof: linear_arithmetic{{\n    definitions: [\n" + ",\n".join(f"      {x}" for x in defs + [br]) +
+            "\n    ]\n  },\n  axioms: [Quot.sound, propext]\n}\n\n")
+# An unconfirmed record never allows more than the default: the choice used is never above the default where 1
+# allows more, and never below it where 1 asks more (wantCopy).
 proofs += "\\end{semanticmodule}\n\\end{lexlean}\n"
 
 # ------------------------------------------------------------------ the words: App
@@ -338,9 +352,19 @@ APP += """definition{
 APP += f"definition{{\n  name: tSay,\n  parameters: [answer : Nat],\n  result: Bytes,\n  body: {say_body}\n}}\n\n"
 APP += f"definition{{\n  name: tNext,\n  parameters: [answer : Nat, kind : Nat],\n  result: Bytes,\n  body: {next_body}\n}}\n\n"
 SAVED_AT = FIELDS.index("saved") + 1
+TIGHTEN_AT = SAVED_AT
 def check_field(i, n):
     raw = f"(nthN ns {i + 1})"
-    return f"(if ((nthN ns {SAVED_AT}) =? 0) then {DEFAULT_ALLOW[n]} else {raw})" if n in DEFAULT_ALLOW else raw
+    never = f"((nthN ns {SAVED_AT}) =? 0)"
+    tighten = f"((nthN ns {TIGHTEN_AT}) =? 2)"
+    # saved 2: the record counts as the person's (termsSigned), but only as the stricter of it and the defaults.
+    if n == "termsSigned": return f"(if {tighten} then 1 else {raw})"
+    if n == "saved": return f"(if {tighten} then 1 else {raw})"
+    if n not in DEFAULT_ALLOW: return raw
+    # A default of 0 (or wantCopy's 1) is already the strictest value: it holds when never saved or tighten-only.
+    # A default of 1 that allows more yields to the record when tighten-only (the record can only be stricter or equal).
+    if DEFAULT_ALLOW[n] == 0 or n in STRICT_HIGH: return f"(if ({never} || {tighten}) then {DEFAULT_ALLOW[n]} else {raw})"
+    return f"(if {never} then {DEFAULT_ALLOW[n]} else {raw})"
 CHECK_FIELDS = ", ".join(f"{n} := {check_field(i, n)}" for i, n in enumerate(FIELDS))
 APP += f"definition{{\n  name: tCheckOf,\n  parameters: [ns : (List Nat)],\n  result: Terms::Check,\n  body: (record Terms::Check {{{CHECK_FIELDS}}})\n}}\n\n"
 APP += ("definition{\n  name: tAnswer,\n  parameters: [ns : (List Nat)],\n  result: Bytes,\n  body: "
@@ -412,7 +436,7 @@ APP += f"definition{{name: refusal, parameters: [], result: Bytes, body: {hx('re
 ALL_FLAGS = lambda lo, hi: fold("&&", [f"((nthN ns {i}) <? 2)" for i in range(lo, hi + 1)])
 APP += ("definition{\n  name: tWord,\n  parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],\n  result: Bytes,\n  body: "
         + chain([
-            (f"(((nthN ns 0) =? 1) && ((countN ns) =? {len(FIELDS) + 1}))", "(tAnswer ns)"),
+            (f"((((nthN ns 0) =? 1) && ((countN ns) =? {len(REQUEST) + 1})) && ((nthN ns {SAVED_AT}) <? 3))", "(tAnswer ns)"),
             (f"((((nthN ns 0) =? 2) && ((countN ns) =? 11)) && {ALL_FLAGS(2, 9)})", "(tTermsRecord ns)"),
             ("(((nthN ns 0) =? 3) && ((countN ns) =? 3))", "(tWithdrawRecord ns)"),
             ("(((nthN ns 0) =? 5) && ((countN ns) =? 1))", "(tView)"),
@@ -434,8 +458,12 @@ REFUSAL = "refused: a request to Your terms is a line of numbers, then for an ag
 
 # ------------------------------------------------------------------ acceptance vectors: predicted here, decided by the model
 def predict(v):
-    d = dict(zip(FIELDS, v))
+    d = dict(zip(REQUEST, v))
+    d["tightenOnly"] = 1 if d["saved"] == 2 else 0
+    if d["saved"] == 2: d["saved"], d["termsSigned"] = 1, 1
     if d.get("saved") == 0: d.update(DEFAULT_ALLOW)  # as the App reads the request
+    elif d.get("tightenOnly") == 1:
+        for k, dv in DEFAULT_ALLOW.items(): d[k] = max(dv, d[k]) if k in STRICT_HIGH else min(dv, d[k])
     if d["kind"] >= 5 or d["basis"] >= 3 or any(d[x] >= 2 for x in FLAGS): return 14
     if d["withdrawn"]: return 1
     if d["saved"] and not d["termsSigned"]: return 2
@@ -465,7 +493,7 @@ NEVER = dict(saved=0, termsSigned=0, version=0, current=0, agreedVersion=0, agre
 def vary(**kw):
     v = list(GOOD)
     for k, x in kw.items():
-        v[FIELDS.index(k)] = x
+        v[REQUEST.index(k)] = x
     return v
 CHECKS = [GOOD, vary(kind=0), vary(kind=1), vary(kind=3), vary(kind=4),
           vary(withdrawn=1), vary(termsSigned=0), vary(basis=0), vary(basis=0, allowUnstated=0), vary(basis=0, withdrawn=1), vary(valid=0), vary(agreedVersion=2, agreed=CUR - 1),
@@ -473,8 +501,12 @@ CHECKS = [GOOD, vary(kind=0), vary(kind=1), vary(kind=3), vary(kind=4),
           vary(keeps=1), vary(logs=1), vary(shares=1), vary(tracks=1), vary(copy=0), vary(copy=0, wantCopy=0),
           vary(keeps=1, allowKeep=1, logs=1, allowLog=1), vary(valid=2), vary(kind=5),
           vary(**NEVER, basis=0), vary(**NEVER, basis=1), vary(**NEVER, basis=1, trains=1), vary(**NEVER, basis=1, copy=0),
-          vary(**NEVER, basis=1, withdrawn=1), vary(**{**NEVER, "basis": 2, "agreed": CUR}), vary(saved=2)]
-vectors = [("1 " + " ".join(map(str, v)), answer(v)) for v in CHECKS]
+          vary(**NEVER, basis=1, withdrawn=1), vary(**{**NEVER, "basis": 2, "agreed": CUR}), vary(saved=2),
+          # saved 2: an unconfirmed record, loose where it tries to loosen and strict where it tightens
+          vary(termsSigned=0, saved=2), vary(termsSigned=0, saved=2, logs=1, allowLog=1),
+          vary(termsSigned=0, saved=2, basis=0, allowUnstated=0), vary(termsSigned=0, saved=2, basis=1, acceptPublished=0),
+          vary(termsSigned=0, saved=2, copy=0, wantCopy=0), vary(termsSigned=0, saved=2, withdrawn=1), vary(saved=3)]
+vectors = [("1 " + " ".join(map(str, v)), answer(v) if v[FIELDS.index("saved")] < 3 else REFUSAL) for v in CHECKS]
 vectors.append(("2 3 0 0 0 0 0 1 1 1 1765540800", "hologram.terms/1\nversion 3\ntrain no\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\npublished yes\nunstated yes\nat 1765540800\n"))
 vectors.append(("2 4 1 0 0 0 0 1 0 0 1765540900", "hologram.terms/1\nversion 4\ntrain yes\nkeep no\nlog no\nshare no\ntrack no\ncopy yes\npublished no\nunstated no\nat 1765540900\n"))
 vectors.append(("2 4 2 0 0 0 0 1 0 0 1765540900", REFUSAL))
