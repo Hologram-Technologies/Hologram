@@ -1,0 +1,420 @@
+{
+ "kernel": "blake3:f7e9d8ba503e886f532e6cfe2dcfa74b3cb9a8d6ee71eb09c0d546ae0f6910c1",
+ "languages": {
+  "es": {
+   "admitted": 469,
+   "refused": 4,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "fr": {
+   "admitted": 468,
+   "refused": 5,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "opentelemetry_collector",
+     "english": "OpenTelemetry Collector",
+     "draft": "OpenTelemetry Collector",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "de": {
+   "admitted": 467,
+   "refused": 6,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "limit_in_optional",
+     "english": "Limit in $ (optional)",
+     "draft": "Limit in $ (optional)",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "opentelemetry_collector",
+     "english": "OpenTelemetry Collector",
+     "draft": "OpenTelemetry Collector",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "pt": {
+   "admitted": 469,
+   "refused": 4,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "ru": {
+   "admitted": 466,
+   "refused": 3,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "holohub",
+     "english": "HoloHub",
+     "draft": "HoloHub",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "utc",
+     "english": "UTC",
+     "draft": "UTC",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "zh": {
+   "admitted": 464,
+   "refused": 5,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "holohub",
+     "english": "HoloHub",
+     "draft": "HoloHub",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "utc",
+     "english": "UTC",
+     "draft": "UTC",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "api_url",
+     "english": "API URL",
+     "draft": "API URL",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "ja": {
+   "admitted": 464,
+   "refused": 3,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "holohub",
+     "english": "HoloHub",
+     "draft": "HoloHub",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "utc",
+     "english": "UTC",
+     "draft": "UTC",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "hi": {
+   "admitted": 466,
+   "refused": 7,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "holohub",
+     "english": "HoloHub",
+     "draft": "HoloHub",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "utc",
+     "english": "UTC",
+     "draft": "UTC",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "api_url",
+     "english": "API URL",
+     "draft": "API URL",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "ar": {
+   "admitted": 468,
+   "refused": 5,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "holohub",
+     "english": "HoloHub",
+     "draft": "HoloHub",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "tlh": {
+   "admitted": 36,
+   "refused": 2,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "api_url",
+     "english": "API URL",
+     "draft": "API URL",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "haw": {
+   "admitted": 281,
+   "refused": 2,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "api_url",
+     "english": "API URL",
+     "draft": "API URL",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "uk": {
+   "admitted": 464,
+   "refused": 4,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "holohub",
+     "english": "HoloHub",
+     "draft": "HoloHub",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "utc",
+     "english": "UTC",
+     "draft": "UTC",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "api_url",
+     "english": "API URL",
+     "draft": "URL API",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    }
+   ]
+  },
+  "ht": {
+   "admitted": 469,
+   "refused": 4,
+   "of": 473,
+   "refusedRows": [
+    {
+     "key": "value",
+     "english": "' value='",
+     "draft": "' value='",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "height_100",
+     "english": "' height='100",
+     "draft": "' height='100",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "prism_id",
+     "english": "Prism ID",
+     "draft": "Prism ID",
+     "why": "not in the language's script"
+    },
+    {
+     "key": "authorization_bearer_x_team_ai",
+     "english": "Authorization: Bearer …; X-Team: ai",
+     "draft": "Authorization: Bearer …; X-Team: ai",
+     "why": "not in the language's script"
+    }
+   ]
+  }
+ }
+}
