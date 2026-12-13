@@ -1,8 +1,8 @@
 # The holohub.io backdrop (holohub/backdrop): Hub.Backdrop is the one source of the page code that draws it. This job
 # proves every theorem with Lean's kernel, replays the app's acceptance vectors (a wrong kappa is refused), prints
 # every generated file again from a fresh build of the model, and fails on any byte that differs from what is
-# committed in holohub/web/backdrop. Each generated file has a row in holohub/backdrop/generated.toml naming its kappa,
-# its source and this workflow; the rows are checked against the bytes here too.
+# committed in holohub/web/backdrop. Every file there has a row in holohub/backdrop/generated.toml ([[generated]] for
+# projected or vendored bytes, [[host]] for hand-written text held in the model), and each row's kappa is checked here.
 name: holohub backdrop
 
 on:
@@ -42,11 +42,12 @@ jobs:
           node tools/publish.mjs "$pkg" app/.prism/build/holohub-backdrop.holo "$RUNNER_TEMP/backdrop"
       - name: Every generated file is byte-equal to the fresh projection
         run: diff -r --exclude=media --exclude=.gitignore holohub/web/backdrop "$RUNNER_TEMP/backdrop"
-      - name: Every generated file has its row, and every row its file and kappa
+      - name: Every file has its row, and every row its file and kappa
         run: |
           python3 - <<'PY'
           import os, pathlib, subprocess, sys, tomllib
-          rows = tomllib.loads(pathlib.Path("holohub/backdrop/generated.toml").read_text())["generated"]
+          doc = tomllib.loads(pathlib.Path("holohub/backdrop/generated.toml").read_text())
+          rows = doc["generated"] + [r for r in doc["host"] if r["file"].startswith("holohub/web/backdrop/")]
           lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
           js = "import(process.argv[1]).then(m => console.log(m.kappa(require('fs').readFileSync(process.argv[2]))))"
           files = {str(p) for p in pathlib.Path("holohub/web/backdrop").iterdir() if p.is_file() and p.name != ".gitignore"}
@@ -54,6 +55,6 @@ jobs:
           for r in rows:
               k = subprocess.run(["node", "-e", js, lib.as_uri(), r["file"]], capture_output=True, text=True, check=True).stdout.strip()
               if k != r["kappa"] or r.get("checked_by") != "holohub-backdrop.yml": bad.append(r["file"])
-          print("\n".join(bad) or f"ok {len(rows)} generated files")
+          print("\n".join(bad) or f"ok {len(rows)} files")
           sys.exit(1 if bad else 0)
           PY

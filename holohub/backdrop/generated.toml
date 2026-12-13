@@ -1,30 +1,46 @@
-# Files in holohub/web/backdrop printed by the model Hub.Backdrop (holohub/backdrop), each with its BLAKE3 kappa.
-# .github/workflows/holohub-backdrop.yml prints them again from a fresh build and fails on any byte difference.
-# The hand-written host files this feature adds are listed below as debt, with the LexLean capabilities that
-# would let them be generated (the closed list is [[capability]] in hub/model/hosts.toml).
+# Every file in holohub/web/backdrop, with its BLAKE3 kappa. .github/workflows/holohub-backdrop.yml prints them again
+# from a fresh build of Hub.Backdrop, fails on any byte difference, and checks every kappa here.
+# [[generated]] is only for output a projection produces or a byte-identical vendored file. Text written by hand and
+# stored inside the model is [[host]]: printing it from a model string does not change who wrote it. Each [[host]]
+# row names the LexLean capabilities (closed list: [[capability]] in hub/model/hosts.toml) that would let it be generated.
 
 [[generated]]
 file = "holohub/web/backdrop/28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb.mjs"
 kappa = "blake3:28f51a820865097ab9108b7228ce7951225fc82be63d2dd488f94066fab498eb"
-from = "prism-code 0.11.14 src/blake3.mjs (copied byte for byte)"
+from = "prism-code 0.11.14 src/blake3.mjs, vendored byte for byte"
 checked_by = "holohub-backdrop.yml"
 
-[[generated]]
+[[host]]
 file = "holohub/web/backdrop/backdrop.mjs"
 kappa = "blake3:a8dc9e7af54edef7dae79bba34f579a722899a395c18eded899f9ba536cc1669"
-from = "Hub.Backdrop (request S: the loader)"
+written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
+what = "the loader (request S)"
+branches = 0
+wgsl_branches = 0
+needs = ["js-projection", "browser-dom"]
+removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions; the shader needs a WGSL projection of the grade and shade definitions"
 checked_by = "holohub-backdrop.yml"
 
-[[generated]]
+[[host]]
 file = "holohub/web/backdrop/c20d5dad01fc2a88c8a3c05a8c7cc8b609c97b6969d6c590c2560a087913c8a3.mjs"
 kappa = "blake3:c20d5dad01fc2a88c8a3c05a8c7cc8b609c97b6969d6c590c2560a087913c8a3"
-from = "Hub.Backdrop (request J: the page module, catalogue and WebGPU shader)"
+written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
+what = "the page module and its WGSL shader (request J)"
+branches = 79
+wgsl_branches = 1
+needs = ["js-projection", "browser-dom", "io-storage", "io-http-client", "wgsl-projection"]
+removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions; the shader needs a WGSL projection of the grade and shade definitions"
 checked_by = "holohub-backdrop.yml"
 
-[[generated]]
+[[host]]
 file = "holohub/web/backdrop/f110f151491b0b60d2b13224dec72eefc3ff971084c04c4b7dbd817d89f23e65.css"
 kappa = "blake3:f110f151491b0b60d2b13224dec72eefc3ff971084c04c4b7dbd817d89f23e65"
-from = "Hub.Backdrop (request C: the stylesheet)"
+written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
+what = "the stylesheet (request C)"
+branches = 0
+wgsl_branches = 0
+needs = ["css-projection"]
+removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions; the shader needs a WGSL projection of the grade and shade definitions"
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
@@ -45,8 +61,5 @@ branches = 0
 needs = ["browser-dom"]
 why = "One script tag loads backdrop/backdrop.mjs (the rest of the file is Holohub's)."
 
-# Hand-written branches in host files this feature adds: 0.
-# Model-held text: the page module's JavaScript is written as text inside Hub.Backdrop and printed with the model's
-# constants and data spliced in. hosts.py counts it as generated, but its 79 branches were authored by hand, not
-# derived from the model's definitions. They go when LexLean can project to JavaScript (js-projection) and model the
-# DOM, Media Source, storage and WebGPU APIs (browser-dom, io-storage, io-http-client).
+# Hand-written branches this feature adds: 0 in host files and 80 in text held inside the model
+# (page module 79 by hosts.py's rules, WGSL 1 select). Only the vendored blake3.mjs is generated.
