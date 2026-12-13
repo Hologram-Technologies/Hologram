@@ -12,6 +12,9 @@ on:
       lexlean_ref:
         description: LexLean ref to build
         default: claude/list-index-constant
+      bench:
+        description: run the 64-token bench (false = only inspect the generated list code)
+        default: "true"
 permissions:
   contents: read
 defaults:
@@ -66,6 +69,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/forward"
           cp -r "$(find .lexlean -type d -name uor_generate_q8 | head -1)" "$RUNNER_TEMP/forward/"
           grep -c "fn " "$RUNNER_TEMP/forward/uor_generate_q8/src/lib.rs"
+      - name: Inspect the generated list code (index, cons) and the index loops
+        run: |
+          set +e
+          c="$RUNNER_TEMP/forward/uor_generate_q8"
+          ls "$c/src"
+          for f in "$c"/src/*.rs; do
+            echo "=== $f"
+            grep -n -E "fn index_list|fn length_list|fn index\b|fn cons\b|fn onto|Repr::Cell|enum Repr|struct List" "$f" | head -30
+          done
+          # The functions around index and cons in full.
+          for pat in "fn index" "fn cons" "enum Repr"; do
+            f=$(grep -l -E "$pat" "$c"/src/*.rs | head -1); n=$(grep -n -E "$pat" "$f" | head -1 | cut -d: -f1)
+            [ -n "$n" ] && { echo "=== $pat in $f:$n"; sed -n "$n,$((n+30))p" "$f"; }
+          done
+          # The generated rowLoop: the function whose body multiplies at + 34 steps.
+          f="$c/src/lib.rs"; n=$(grep -n "34u64" "$f" | head -1 | cut -d: -f1)
+          [ -n "$n" ] && { echo "=== near the first 34u64 in lib.rs:$n"; sed -n "$((n-15)),$((n+10))p" "$f"; }
       - uses: actions/upload-artifact@v4
         with:
           name: uor-generate-q8
@@ -73,6 +93,7 @@ jobs:
 
   bench:
     needs: generate
+    if: ${{ inputs.bench != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
