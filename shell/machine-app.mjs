@@ -247,6 +247,10 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       while (!backAfter(behind.from, behind.line).done && performance.now() < until) await new Promise((done) => setTimeout(done, 15));
       behind = null;
     }
+    // A command's time starts once the guest's shell answers: until then the worker holds what is typed (its clock is
+    // being set, up to two minutes on a slow guest), and a first command timed from when it was typed ran out of time
+    // before the guest saw it, answering "" (Firefox, test 51, 2026-12-13: 35 s, nothing echoed).
+    await ready;
     const from = printed.length;
     await call("input", { text: line + "\n" });
     const deadline = performance.now() + timeoutMs;
