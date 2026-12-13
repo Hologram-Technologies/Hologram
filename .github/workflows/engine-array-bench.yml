@@ -168,6 +168,10 @@ jobs:
           for n in ${{ inputs.counts || '2 64' }}; do
             QWEN_COUNT=$n timeout 3000 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed "s/^forward/${{ inputs.kernels || 'index' }} kernels, no bridge, $n tokens/" | cut -c1-600 | head -6
           done
+          echo "--- cells: list index calls and the cells they walk, 2 layers, 1 token"
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_cells"
+          python3 "$t/count_cells.py" "$RUNNER_TEMP/forward/uor_cells"
+          (cd "$RUNNER_TEMP/forward/uor_cells" && QWEN_COUNT=1 QWEN_LAYERS=2 timeout 2400 cargo test --release -- --test-threads=1 --nocapture real_weights zz_cells 2>&1 | grep -E "^error|^ +--> |cells:|forward|panicked" | cut -c1-400 | head -8)
           echo "--- 2. where the time goes, index loops, no bridge, 2 tokens"
           sudo apt-get install -y -qq linux-tools-common linux-tools-generic "linux-tools-$(uname -r)" 2>&1 | tail -2
           perf=$(command -v perf || ls /usr/lib/linux-tools/*/perf 2>/dev/null | head -1); echo "perf: $perf"
