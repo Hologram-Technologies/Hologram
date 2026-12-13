@@ -602,7 +602,7 @@ negative = "KSN-09"
 id = "KSN-10"
 level = "build"
 suite = "kappa-session"
-statement = "A private session step seals to at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) makes every step the same size; the session adds no padding of its own"
+statement = "A session step's bytes are at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) stores every step at the same size; the session adds no padding of its own"
 theorems = ["Kappa.Session.a_private_step_fits_the_smallest_padding_class"]
 failure = "private: a step is larger than 4 KiB"
 negative = "KSN-10"
@@ -697,7 +697,7 @@ negative = "KSN-20"
 id = "KSN-21"
 level = "build"
 suite = "kappa-session"
-statement = "A recovery device is never linked by code; recovery is a separate rule the owner decides"
+statement = "A recovery device is never linked by code; recovery is by the printed paper alone"
 theorems = ["Kappa.Session.a_recovery_device_is_never_linked_by_code"]
 failure = "link: a recovery device is never linked by code"
 negative = "KSN-21"
@@ -753,3 +753,66 @@ statement = "The copies of an agreed head sit with at least two providers, so lo
 theorems = ["Kappa.Session.losing_any_one_provider_leaves_a_copy"]
 failure = "place: copies on one provider"
 negative = "KSN-27"
+
+[[id]]
+id = "KSN-28"
+level = "build"
+suite = "kappa-session"
+statement = "Either device may show the link code, and the link rules hold in both directions; no device approves its own link"
+theorems = ["Kappa.Session.a_device_never_approves_its_own_link", "Kappa.Session.the_link_rules_hold_in_both_directions"]
+failure = "link: a device cannot approve itself"
+negative = "KSN-28"
+
+[[id]]
+id = "KSN-29"
+level = "build"
+suite = "kappa-session"
+statement = "When the new device shows the code, both devices allow: the trusted device's Allow and the new device's own"
+theorems = ["Kappa.Session.when_the_new_device_shows_the_code_both_devices_allow"]
+failure = "link: the new device did not allow"
+negative = "KSN-29"
+
+[[id]]
+id = "KSN-30"
+level = "build"
+suite = "kappa-session"
+statement = "A printed recovery paper is made only with the person's Allow on the accounts frame's own sheet"
+theorems = ["Kappa.Session.a_recovery_paper_is_made_only_with_allow_on_the_frames_sheet"]
+failure = "recovery: not allowed by the person"
+negative = "KSN-30"
+
+[[id]]
+id = "KSN-31"
+level = "build"
+suite = "kappa-session"
+statement = "Recovery needs this person's unused paper, so reusing a paper is refused"
+theorems = ["Kappa.Session.recovery_needs_this_persons_unused_current_paper"]
+failure = "recovery: paper already used"
+negative = "KSN-31"
+
+[[id]]
+id = "KSN-32"
+level = "build"
+suite = "kappa-session"
+statement = "Only the newest paper works: a used paper is spent, and a replaced or revoked one is refused"
+theorems = ["Kappa.Session.a_paper_is_spent_once_used"]
+failure = "recovery: paper replaced or revoked"
+negative = "KSN-32"
+
+[[id]]
+id = "KSN-33"
+level = "build"
+suite = "kappa-session"
+statement = "Recovery adds a fresh device at the person's level, no more, and revokes every other device"
+theorems = ["Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more", "Kappa.Session.recovery_revokes_every_other_device"]
+failure = "recovery: no level to restore"
+negative = "KSN-33"
+
+[[id]]
+id = "KSN-34"
+level = "build"
+suite = "kappa-session"
+statement = "The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head"
+theorems = ["Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed"]
+failure = "share: addressed by its plaintext"
+negative = "KSN-34"

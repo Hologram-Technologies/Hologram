@@ -59,7 +59,7 @@ Feature: kappa-session
     Then prism-code build replays the session vectors, one answered private: addressed by its plaintext
 
   @KSN-10 @build @rejects
-  Scenario: A private session step seals to at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) makes every step the same size; the session adds no padding of its own
+  Scenario: A session step's bytes are at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) stores every step at the same size; the session adds no padding of its own
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.a_private_step_fits_the_smallest_padding_class
     Then prism-code build replays the session vectors, one answered private: a step is larger than 4 KiB
@@ -125,7 +125,7 @@ Feature: kappa-session
     Then prism-code build replays the session vectors, one answered link: no level to give
 
   @KSN-21 @build @rejects
-  Scenario: A recovery device is never linked by code; recovery is a separate rule the owner decides
+  Scenario: A recovery device is never linked by code; recovery is by the printed paper alone
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.a_recovery_device_is_never_linked_by_code
     Then prism-code build replays the session vectors, one answered link: a recovery device is never linked by code
@@ -165,3 +165,45 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.losing_any_one_provider_leaves_a_copy
     Then prism-code build replays the session vectors, one answered place: copies on one provider
+
+  @KSN-28 @build @rejects
+  Scenario: Either device may show the link code, and the link rules hold in both directions; no device approves its own link
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_device_never_approves_its_own_link
+    Then prism-code build replays the session vectors, one answered link: a device cannot approve itself
+
+  @KSN-29 @build @rejects
+  Scenario: When the new device shows the code, both devices allow: the trusted device's Allow and the new device's own
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.when_the_new_device_shows_the_code_both_devices_allow
+    Then prism-code build replays the session vectors, one answered link: the new device did not allow
+
+  @KSN-30 @build @rejects
+  Scenario: A printed recovery paper is made only with the person's Allow on the accounts frame's own sheet
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_recovery_paper_is_made_only_with_allow_on_the_frames_sheet
+    Then prism-code build replays the session vectors, one answered recovery: not allowed by the person
+
+  @KSN-31 @build @rejects
+  Scenario: Recovery needs this person's unused paper, so reusing a paper is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.recovery_needs_this_persons_unused_current_paper
+    Then prism-code build replays the session vectors, one answered recovery: paper already used
+
+  @KSN-32 @build @rejects
+  Scenario: Only the newest paper works: a used paper is spent, and a replaced or revoked one is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_paper_is_spent_once_used
+    Then prism-code build replays the session vectors, one answered recovery: paper replaced or revoked
+
+  @KSN-33 @build @rejects
+  Scenario: Recovery adds a fresh device at the person's level, no more, and revokes every other device
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more
+    Then prism-code build replays the session vectors, one answered recovery: no level to restore
+
+  @KSN-34 @build @rejects
+  Scenario: The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed
+    Then prism-code build replays the session vectors, one answered share: addressed by its plaintext

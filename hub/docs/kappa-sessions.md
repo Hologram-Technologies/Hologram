@@ -1,6 +1,6 @@
 # κ-sessions: one session model for Hologram
 
-A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-27); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
+A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-34); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
 
 ## What it gives a person
 
@@ -13,7 +13,7 @@ A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather th
 - **The same workspace on every device.** Every step and the signed head are kept in the person's private store, not only in the browser, so a device with no local copy rebuilds the same head from the store alone. The session's head lives inside that private store and is never published on its own: a holder cannot count a person's steps from it. The store's own public record still shows its file count and total size; bucketing those is Storage's choice.
 - **Edits on two devices at once merge by themselves.** Each item is merged on its own. A change made on one device only is kept. When both devices changed the same item differently, nothing is picked silently: the person sees both versions and chooses. The merge comes out the same whichever device syncs first, and work done offline waits and merges when the device reconnects.
 
-- **Kept on holohub's storage providers, free by default.** Every step and head is sealed on your device and copied to at least two stores on two different providers before it becomes the agreed head; your device's own copy never counts. Free stores are offered first. A store that asks to be paid, or that your terms rule out, is never used without your say. Losing any one company, server or device loses nothing, and any device you link reads the session back from whichever store answers. Sessions are small (each step is at most 4 KiB), so they fit comfortably in free tiers. Nothing is free at very large scale, and a paid store is always your choice.
+- **Kept on holohub's storage providers, free by default.** Every step and head is sealed on your device and copied to at least two stores on two different providers before it becomes the agreed head; your device's own copy never counts. Free stores are offered first. A store that asks to be paid, or that your terms rule out, is never used without your say. Losing any one company, server or device loses nothing, and any device you link reads the session back from whichever store answers. Sessions are small (each step is at most 4 KiB, and the private store pads every step to the same size; the session adds no padding of its own), so they fit comfortably in free tiers. Nothing is free at very large scale, and a paid store is always your choice.
 
 ## Adding a device
 
@@ -24,12 +24,18 @@ A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather th
 
 A code works once. An expired code, a second use, or a device that shows different digits is refused. To remove a device, choose it in your device list and tap Allow; its next step is refused everywhere. You cannot remove the device you are using or your last one.
 
-The rules (KSN-16 to KSN-22) do not depend on which device shows the code: the code is used once, both screens show digits bound to the code and the new device's key, and Allow is always tapped on the device you already hold. The protocol is Prism ID's own link offer, wrapped, not a second one.
+It works the other way round too: the new device can show the code and your first device scans it. Then both devices ask you to Allow after you compare the digits, and your first device's Allow is always the one that counts. A device can never approve its own link. The rules (KSN-16 to KSN-22, KSN-28, KSN-29) are the same in both directions, and the protocol is Prism ID's own link offer, wrapped, not a second one.
+
+## If you lose your only device
+
+1. While you still have a device, choose Print a recovery code. The accounts frame asks on its own sheet; tap Allow and print the code. Keep it like a passport: anyone holding it can take over your account.
+2. On a new device, open holohub.io and scan the paper. The device joins with the access you had, every other device is removed, and you are asked to print a new code at once. The old paper no longer works.
+
+A paper works once. A used paper, or one replaced by a newer paper, is refused. The paper holds only a short seed; it finds and opens your sealed recovery share from your storage providers, so nothing readable is stored anywhere.
 
 ## What it does not promise
 
 - Per-session keys come from BLAKE3 derive_key, one chain key per step, each erased once the head moves past it. A later key's leak does not expose earlier steps. A leak of the starting secret exposes every step.
-- Recovery when your only device is lost is not covered yet; a recovery device is never linked by code (KSN-21), and the recovery rule is the owner's to decide.
 - Network metadata is not hidden: who talks to which holder, and when, is still visible.
 - Clocks still matter for rules in human time: the daily spending limit and terms expiry read the time the host hands in through the io-clock boundary. The model never reads a clock itself.
 
