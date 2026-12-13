@@ -512,7 +512,7 @@ removed_by = "Replaced by recorded Stripe answers replayed as vectors."
 [[host]]
 file = "payments/wallet/terms.mjs"
 branches = 68
-lines = 84
+lines = 88
 class = "accounts frame"
 needs = ["js-projection", "crypto-signatures", "io-storage"]
 why = "Builds the terms check line and verifies terms signatures."
@@ -521,7 +521,7 @@ removed_by = "The Terms concern in hub/app and a LexLean signature-check primiti
 [[host]]
 file = "payments/wallet/terms.test.mjs"
 branches = 0
-lines = 85
+lines = 87
 class = "test"
 why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."

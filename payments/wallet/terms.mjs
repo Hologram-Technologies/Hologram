@@ -3,7 +3,7 @@
 // The page carries the person's signed terms; it cannot forge them, swap in another Prism ID once one is seen, or bring
 // back an older version. The most it can do is withhold the newest, which is why terms should later live where this
 // frame reads them itself.
-export const TERMS_KAPPA = 'blake3:af097c33bfd6f6419dc622e6e1082a9906c69e79b32dbb8a2bbe4df56b430099';
+export const TERMS_KAPPA = 'blake3:e744423eb564fd9d0af95b7084c440f3d3bd52615f9d90ae384bd1f7f2b0d0a3';
 const TERMS_AUDIENCE = 'holohub.io', TERMS_WINDOW = 366 * 86400 * 1000;
 const CHOICES = ['train', 'keep', 'log', 'share', 'track', 'copy', 'published', 'unstated'];
 const DEFAULTS = { train: 0, keep: 0, log: 0, share: 0, track: 0, copy: 1, published: 1, unstated: 1 };
@@ -61,7 +61,9 @@ export function createTermsGate({ pid, kappaOf, askTerms, storage, listing, own 
       const tag = kappa === t.kappa || tagOf(kappa) !== tagOf(t.kappa) ? tagOf(kappa) : tagOf(kappa) ^ 1;
       return { basis: 2, valid, version: Number(f.version) || 0, tag, practices: Object.fromEntries(PRACTICES.map(x => [x, f[x] === 'yes' ? 1 : 0])) };
     }
-    if (a?.policy) return { basis: 1, valid: t.set ? 1 : 0, version: t.version, tag: tagOf(t.kappa), practices: Object.fromEntries(PRACTICES.map(x => [x, a.policy[x] ? 1 : 0])) };
+    // A stated policy is read here and compared by the terms app with the person's terms, or with its defaults when none
+    // were saved, so it is valid either way.
+    if (a?.policy) return { basis: 1, valid: 1, version: t.version, tag: tagOf(t.kappa), practices: Object.fromEntries(PRACTICES.map(x => [x, a.policy[x] ? 1 : 0])) };
     return { basis: 0, valid: 0, version: 0, tag: 0, practices: {} };
   }
   /** true, or the reason to show. Acts only on 0 (agreed) or 15 (no terms stated, and the person allows that). */
@@ -74,10 +76,12 @@ export function createTermsGate({ pid, kappaOf, askTerms, storage, listing, own 
       const c = t.choices;
       const line = [1, 0, t.withdrawn ? 1 : 0, t.set ? 1 : 0, t.version, tagOf(t.kappa), a.basis, a.valid, a.version, a.tag,
         ...PRACTICES.map(x => a.practices[x] ?? 0),
-        c.keep, c.log, c.train, c.share, c.track, c.copy, c.published, c.unstated ?? 1].join(' ');
+        c.keep, c.log, c.train, c.share, c.track, c.copy, c.published, c.unstated ?? 1,
+        // saved, last: 0 when the person never saved terms, so the terms app judges by its own default terms.
+        t.set ? 1 : 0].join(' ');
       const [code, ...rest] = (await askTerms(line)).split('\n');
       const n = Number(code);
-      return n === 0 || n === 15 ? true : (rest.join('\n').replaceAll('{0}', listing.label ?? listing.name ?? 'This provider') || 'terms: refused');
+      return n === 0 || n === 15 ? true : (rest.join('\n').replaceAll('{name}', listing.label ?? listing.name ?? 'This provider').replaceAll('{version}', String(t.version)) || 'terms: refused');
     } catch { return 'terms: the check could not run'; }
   }
   return { take: takeTerms, allow: termsAllow, current: () => personTerms };

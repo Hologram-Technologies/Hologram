@@ -34,8 +34,10 @@ const listings = { '/none': { name: 'plain' }, '/clean': { name: 'clean', terms:
   '/trains': { name: 'trains', label: 'Trainer', terms: { policy: { train: 1, keep: 0, log: 0, share: 0, track: 0, copy: 0 } } } };
 const gate = () => { let kept = null; return createTermsGate({ pid, kappaOf, askTerms, storage: { get: () => kept, set: v => { kept = v; } }, listing: async b => listings[b] }); };
 
-test('with no terms saved, nothing is paid: the terms app says so', async () => {
-  assert.match(await gate().allow('/none', 'x'), /not saved yet/);
+test('with no terms saved, the terms app judges by its default terms: a clean seller is paid, a trainer is not', async () => {
+  const g = gate();
+  assert.equal(await g.allow('/clean', 'x'), true);
+  assert.notEqual(await g.allow('/trains', 'x'), true);
 });
 
 test('with terms saved that allow it, a seller that states none is paid', async () => {
