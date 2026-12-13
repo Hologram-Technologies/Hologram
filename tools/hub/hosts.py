@@ -13,7 +13,12 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
     for its upstream revision: an [[imported]] row (file, source, rev, sha256), or a row naming a record a carrying
     project already keeps (record, parts). One edited byte and the file is hand-written again. A changed hash under an
     unchanged revision is refused, so a record cannot be rewritten around an edit. Imported files and branches are
-    reported apart; outside code new since the base is refused. Only code from outside Hologram's own organisations
+    reported apart; outside code new since the base is refused.
+  - allowance: a one-time [[allowance]] the owner named, listing files by path and BLAKE3 as they are in a source
+    repository at one pinned commit. It applies only in the change that adds it, and only to files new in that change
+    whose bytes match: those are left out of the head's counts. A listed file that differs counts as hand-written; a
+    listed file missing, or already in the base, fails. Once merged it is spent: its row may never change or go, so its
+    name cannot be used again, and the baseline it set may only fall. Only code from outside Hologram's own organisations
     (afflom, UOR-Foundation, Hologram-Technologies) is ever cited: our own carried code counts until it is generated. A generated row may name a file outside the scope too;
   - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
     regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
@@ -90,7 +95,7 @@ def area(p):
 def held_at(ref, imported):
     return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
 
-def repo_counts(ref=None, areas=None, edited=None, held=None):
+def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset()):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
     and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
     names, read = files_at(ref)
@@ -98,10 +103,11 @@ def repo_counts(ref=None, areas=None, edited=None, held=None):
     imported, bad_bytes = imported_at(ref)
     if edited is not None: edited.extend(bad_bytes)
     if held is None: held = held_at(ref, imported)
+    held = set(held) | set(allowed)
     outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
     cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
-    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml"]
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml" and p not in allowed]
     each = {p: count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
@@ -131,6 +137,20 @@ def code_of(text, path):
 
 # κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in shell/toolchain/listing.json),
 # so the gate carries no second implementation of the hash.
+def kappas_at(ref, paths):
+    """BLAKE3 κ of each path's bytes at ref (None: the working tree), in one node process; None where it is absent."""
+    lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
+    blobs = {p: raw_at(ref, p) for p in paths}
+    js = ("import(process.argv[1]).then(m => { const d = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+          " console.log(JSON.stringify(Object.fromEntries(Object.entries(d).map(([p, b]) => [p, m.kappa(Buffer.from(b, 'base64'))])))); })")
+    import base64
+    payload = json.dumps({p: base64.b64encode(b).decode() for p, b in blobs.items() if b is not None})
+    out = json.loads(subprocess.run(["node", "-e", js, lib.as_uri()], input=payload, capture_output=True, text=True, check=True).stdout)
+    return {p: out.get(p) for p in paths}
+
+def allowances_at(ref):
+    return {a["name"]: a for a in ledger_at(ref).get("allowance", [])}
+
 def kappa(path):
     lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
     js = "import(process.argv[1]).then(m => console.log(m.kappa(require('fs').readFileSync(process.argv[2]))))"
@@ -205,11 +225,25 @@ def main():
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
             else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
+            allowed, was_a, is_a = set(), allowances_at(ref), allowances_at(None)
+            for name, a in was_a.items():
+                if is_a.get(name) != a: print(f"ALLOWANCE {name}: a spent allowance stays exactly as it was merged, so it is never used again"); bad += 1
+            for name in sorted(set(is_a) - set(was_a)):
+                a = is_a[name]; listed = {r["file"]: r.get("kappa") for r in a.get("file", [])}
+                if not (a.get("source") and a.get("rev") and a.get("approved") and listed):
+                    print(f"ALLOWANCE {name}: names its source, pinned rev, the owner's words (approved) and its files"); bad += 1
+                print(f"ALLOWANCE {name}: new here, once, {len(listed)} files from {a.get('source')}@{a.get('rev')}; {a.get('approved')}")
+                now_k, then_k = kappas_at(None, list(listed)), kappas_at(ref, list(listed))
+                for f, k in sorted(listed.items()):
+                    if then_k[f] is not None: print(f"ALLOWED  {f}: already in {ref}; an allowance covers only files new in its change"); bad += 1
+                    elif now_k[f] is None: print(f"MISSING  {f}: listed in allowance {name}, not here"); bad += 1
+                    elif now_k[f] != k: print(f"EDITED   {f}: not the bytes at {a.get('rev')}, so it counts as hand-written")
+                    else: allowed.add(f)
             edited, held = [], held_at(None, imported_at(None)[0])
             for f in sorted(held - held_at(ref, imported_at(ref)[0])):
                 print(f"HELD     {f}: newly cited or generated here; left out on both sides, so it moves no count")
             # An edited import was cited at the base and is hand-written now: left out of the base, it shows whole.
-            now_repo = repo_counts(edited=edited, held=held)
+            now_repo = repo_counts(edited=edited, held=held, allowed=allowed)
             then = repo_counts(ref, held=held | set(edited))
             for f in edited: print(f"EDITED   {f}: its bytes are not the recorded upstream's, so it counts as hand-written")
             was_in, is_in = imported_at(ref)[0], imported_at(None)[0]

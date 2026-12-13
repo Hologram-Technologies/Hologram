@@ -533,8 +533,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 85
-lines = 230
+branches = 95
+lines = 264
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
