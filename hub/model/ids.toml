@@ -516,3 +516,47 @@ statement = "A wallet reaches a Prism ID, never in place of one"
 theorems = ["Dashboard.Entry.no_entry_without_the_wallet_signature", "Dashboard.Entry.no_entry_with_a_refused_message", "Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard", "Dashboard.Entry.a_wallet_never_makes_a_second_id_here", "Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to"]
 failure = "refuse: \u0001the_signature_is_not_from_the\u0002"
 negative = "DSH-06"
+
+[[id]]
+id = "TRM-01"
+level = "build"
+suite = "terms"
+statement = "Nothing acts for a person without an agreement to their terms that checks, and a provider with no stated terms is never shown as agreed"
+theorems = ["Terms.Proofs.TRM_01_nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms", "Terms.Proofs.TRM_01_nothing_acts_on_an_agreement_that_does_not_check", "Terms.Proofs.TRM_01_a_party_with_no_stated_terms_is_never_shown_as_agreed"]
+
+[[id]]
+id = "TRM-02"
+level = "build"
+suite = "terms"
+statement = "An agreement covers only the terms and the version it names; a changed term needs a new agreement"
+theorems = ["Terms.Proofs.TRM_02_an_agreement_covers_only_the_terms_it_names", "Terms.Proofs.TRM_02_an_agreement_to_an_older_version_never_covers_a_newer_one"]
+
+[[id]]
+id = "TRM-03"
+level = "build"
+suite = "terms"
+statement = "Withdrawn or unconfirmed terms stop every action, and the default terms forbid training, keeping, logging, sharing and tracking"
+theorems = ["Terms.Proofs.TRM_03_withdrawn_terms_stop_every_action", "Terms.Proofs.TRM_03_nothing_acts_on_terms_the_person_did_not_sign", "Terms.Proofs.TRM_03_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked"]
+
+[[id]]
+id = "TRM-04"
+level = "build"
+suite = "terms"
+statement = "An app or provider never does what the person's terms forbid, and a published policy counts only if the person accepts it"
+theorems = ["Terms.Proofs.TRM_04_a_party_never_does_what_the_terms_forbid", "Terms.Proofs.TRM_04_a_published_policy_counts_only_if_the_person_accepts_it"]
+
+[[id]]
+id = "TRM-05"
+level = "build"
+suite = "terms"
+statement = "A party that agreed to exactly the person's current terms is never refused"
+theorems = ["Terms.Proofs.TRM_05_a_party_that_agreed_to_exactly_these_terms_is_never_refused"]
+
+[[id]]
+id = "TRM-06"
+level = "build"
+suite = "terms"
+statement = "A request that is not a well-formed check or record is refused, and a check that cannot be read never lets anything act"
+theorems = ["Terms.Proofs.TRM_06_a_check_that_cannot_be_read_never_goes"]
+failure = "terms: malformed"
+negative = "TRM-06"
