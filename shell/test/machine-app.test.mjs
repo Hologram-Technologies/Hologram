@@ -179,3 +179,32 @@ test("a command typed before the shell answers is timed from when it answers, an
     if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
   }
 });
+
+// A worker that never says its shell answers holds the first command back four times its time at most, not forever.
+test("a command is typed after four times its time when the shell is never said to answer", async () => {
+  const PROMPT = "/ # ";
+  class SilentWorker {
+    print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
+    postMessage(message) {
+      const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
+      if (message.kind === "input") { this.print(message.text.replace(/\n/g, "\r\n")); for (const line of message.text.split("\n").filter(Boolean)) this.print(`${line}-out\r\n${PROMPT}`); }
+      reply(message.kind === "start" ? { loadMs: 0, resumeMs: 0 } : true);
+    }
+    terminate() {}
+  }
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = SilentWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 50 });
+    const from = Date.now();
+    assert.equal(await machine.run("first"), "first-out");
+    assert.ok(Date.now() - from < 1000, "held back for about four times its time, not forever");
+    assert.equal(await machine.run("second"), "second-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
+});

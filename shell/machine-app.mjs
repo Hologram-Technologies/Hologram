@@ -240,6 +240,9 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   // echoed ahead of its output (a terminal echoes type-ahead at once) and taken for the next answer, every answer
   // after it one behind. So the next command waits for that prompt first (four times as long as an answer), then is typed.
   let behind = null;
+  // The guest's shell answering, or four times a command's time, whichever is first, decided once: a worker that never
+  // says so (Firefox CI, 2026-12-13: none in 25 minutes) holds the first command back at most that long, never forever.
+  const shellAnswers = Promise.race([ready, new Promise((done) => setTimeout(done, 4 * timeoutMs))]);
   async function answer(command) {
     const line = String(command).replace(/\r?\n+$/, "").replace(/\r?\n/g, " ; ");
     if (behind !== null) {
@@ -250,7 +253,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     // A command's time starts once the guest's shell answers: until then the worker holds what is typed (its clock is
     // being set, up to two minutes on a slow guest), and a first command timed from when it was typed ran out of time
     // before the guest saw it, answering "" (Firefox, test 51, 2026-12-13: 35 s, nothing echoed).
-    await ready;
+    await shellAnswers;
     const from = printed.length;
     await call("input", { text: line + "\n" });
     const deadline = performance.now() + timeoutMs;
