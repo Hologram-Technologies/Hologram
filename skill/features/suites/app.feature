@@ -48,7 +48,7 @@ Feature: app
   @EVO-01 @build @rejects
   Scenario: Q never signs a rule step (the rules, the checker, the exam's records, the admission gate): one it signs is refused, whatever else it carries; a rule step comes only from the person or the verifier
     Given the model in app/src/Evolve.lex.tex
-    When prism-code check has Lean's kernel prove Evolve.a_rule_step_q_signs_is_never_accepted, Evolve.a_rule_step_comes_only_from_the_person_or_the_verifier, Evolve.a_signed_chained_rule_step_of_the_person_is_accepted
+    When prism-code check has Lean's kernel prove Evolve.a_rule_step_q_signs_is_never_accepted, Evolve.a_step_from_no_known_signer_is_never_accepted, Evolve.a_rule_step_comes_only_from_the_person_or_the_verifier, Evolve.a_signed_chained_rule_step_of_the_person_is_accepted
     Then q never signs a rule step (the rules, the checker, the exam's records, the admission gate): one it signs is refused, whatever else it carries; a rule step comes only from the person or the verifier
 
   @EVO-02 @build

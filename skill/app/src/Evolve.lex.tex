@@ -18,10 +18,18 @@ definition{name: signerVerifier, parameters: [], result: Nat, body: 3, executabl
 definition{name: stepAccept, parameters: [], result: Nat, body: 1, executable: true}
 
 definition{
+  name: knownSigner,
+  parameters: [signer : Nat],
+  result: Bool,
+  body: ((signer =? 1) || ((signer =? 2) || (signer =? 3))),
+  executable: true
+}
+
+definition{
   name: stepFits,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   result: Bool,
-  body: ((signed =? 1) && ((chained =? 1) && (((kind =? 2) && ((signer =? 1) || ((signer =? 3) && (tightens =? 1)))) || ((kind =? 1) && ((checkerSame =? 1) && ((admits =? 1) && (passes =? 1))))))),
+  body: ((signed =? 1) && ((chained =? 1) && ((knownSigner signer) && (((kind =? 2) && ((signer =? 1) || ((signer =? 3) && (tightens =? 1)))) || ((kind =? 1) && ((checkerSame =? 1) && ((admits =? 1) && (passes =? 1)))))))),
   executable: true
 }
 
@@ -29,7 +37,7 @@ definition{
   name: stepWhy,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   result: Nat,
-  body: (if (not (signed =? 1)) then 2 else (if (not (chained =? 1)) then 3 else (if (kind =? 2) then (if (signer =? 3) then 9 else 4) else (if (not (kind =? 1)) then 8 else (if (not (checkerSame =? 1)) then 5 else (if (not (admits =? 1)) then 6 else 7)))))),
+  body: (if (not (signed =? 1)) then 2 else (if (not (chained =? 1)) then 3 else (if (not ((kind =? 1) || (kind =? 2))) then 8 else (if (not (knownSigner signer)) then 11 else (if (kind =? 2) then (if (signer =? 3) then 9 else 4) else (if (not (checkerSame =? 1)) then 5 else (if (not (admits =? 1)) then 6 else 7))))))),
   executable: true
 }
 
@@ -52,7 +60,7 @@ theorem{
   name: a_rule_step_q_signs_is_never_accepted,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_a_rule_step_q_signs_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_rule_step_q_signs_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_a_rule_step_q_signs_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -67,7 +75,7 @@ theorem{
   name: a_skill_step_never_moves_the_pinned_checker,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_a_skill_step_never_moves_the_pinned_checker signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_skill_step_never_moves_the_pinned_checker, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_a_skill_step_never_moves_the_pinned_checker, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -82,7 +90,7 @@ theorem{
   name: a_skill_that_fails_the_exam_is_never_accepted,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_a_skill_that_fails_the_exam_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_skill_that_fails_the_exam_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_a_skill_that_fails_the_exam_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -97,7 +105,7 @@ theorem{
   name: a_skill_the_pinned_checker_refuses_is_never_accepted,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_a_skill_the_pinned_checker_refuses_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_skill_the_pinned_checker_refuses_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_a_skill_the_pinned_checker_refuses_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -112,7 +120,7 @@ theorem{
   name: an_unsigned_step_is_never_accepted,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_an_unsigned_step_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_an_unsigned_step_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_an_unsigned_step_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -127,7 +135,7 @@ theorem{
   name: a_step_not_from_the_running_model_is_never_accepted,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_a_step_not_from_the_running_model_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_step_not_from_the_running_model_is_never_accepted, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_a_step_not_from_the_running_model_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -135,7 +143,7 @@ theorem{
   name: a_signed_chained_rule_step_of_the_person_is_accepted,
   parameters: [checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((stepAnswer 1 1 2 1 checkerSame admits passes tightens) = (stepAccept)),
-  proof: linear_arithmetic{definitions: [stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -150,7 +158,7 @@ theorem{
   name: an_autonomous_rule_step_never_loosens_the_rules,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_an_autonomous_rule_step_only_tightens signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_an_autonomous_rule_step_only_tightens, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_an_autonomous_rule_step_only_tightens, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -233,6 +241,21 @@ theorem{
 }
 
 definition{
+  name: breaks_a_step_from_no_known_signer_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && (not (knownSigner signer)))
+}
+
+theorem{
+  name: a_step_from_no_known_signer_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_step_from_no_known_signer_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_from_no_known_signer_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: breaks_a_rule_step_comes_only_from_the_person_or_the_verifier,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   result: Bool,
@@ -243,7 +266,7 @@ theorem{
   name: a_rule_step_comes_only_from_the_person_or_the_verifier,
   parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
   statement: ((breaks_a_rule_step_comes_only_from_the_person_or_the_verifier signed chained kind signer checkerSame admits passes tightens) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_rule_step_comes_only_from_the_person_or_the_verifier, stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_a_rule_step_comes_only_from_the_person_or_the_verifier, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -251,7 +274,7 @@ theorem{
   name: a_signed_chained_tightening_by_the_verifier_is_accepted_with_no_person,
   parameters: [checkerSame : Nat, admits : Nat, passes : Nat],
   statement: ((stepAnswer 1 1 2 3 checkerSame admits passes 1) = (stepAccept)),
-  proof: linear_arithmetic{definitions: [stepAccept, stepAnswer, stepFits, stepWhy]},
+  proof: linear_arithmetic{definitions: [knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
   axioms: [Quot.sound, propext]
 }
 

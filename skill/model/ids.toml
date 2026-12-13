@@ -84,7 +84,7 @@ id = "EVO-01"
 level = "build"
 suite = "app"
 statement = "Q never signs a rule step (the rules, the checker, the exam's records, the admission gate): one it signs is refused, whatever else it carries; a rule step comes only from the person or the verifier"
-theorems = ["Evolve.a_rule_step_q_signs_is_never_accepted", "Evolve.a_rule_step_comes_only_from_the_person_or_the_verifier", "Evolve.a_signed_chained_rule_step_of_the_person_is_accepted"]
+theorems = ["Evolve.a_rule_step_q_signs_is_never_accepted", "Evolve.a_step_from_no_known_signer_is_never_accepted", "Evolve.a_rule_step_comes_only_from_the_person_or_the_verifier", "Evolve.a_signed_chained_rule_step_of_the_person_is_accepted"]
 failure = "refused: Q never signs a rule step"
 negative = "EVO-01"
 
