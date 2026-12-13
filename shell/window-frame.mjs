@@ -22,6 +22,7 @@ import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./windo
 import { qMemory } from "./window-frame-memory.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
+import { linuxStream } from "./window-frame-linux.mjs";
 import { messengerAt, fromMessenger, messengerTarget, MESSENGER_SANDBOX } from "./window-frame-messenger.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
@@ -255,7 +256,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
   // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
   // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
-  const ASKED = { "new-chat": () => newChat(), home: () => goHome(), soon: () => {}, search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click() };
+  const ASKED = { "new-chat": () => newChat(), home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click() };
   const VERB = {
     // An event of the model, by its name, and its number: the model decides what it does.
     send: (said) => { const [name, a] = said.split(" "); send(ON[name], Number(a) || 0); },
@@ -1486,8 +1487,17 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     fix.addEventListener("click", (e) => { e.stopPropagation(); askQ(`${words("Assess this in Hologram and fix it or tell me what to do")}: ${heading}. ${text}.`); });
     return el("div", { class: "empty", role: "status" }, icon(iconName), el("b", { text: heading }), el("span", { text: `${text}.` }), el("div", { class: "acts" }, ...actions, fix));
   };
+  // Linux in a browser is the person's own computer's, streamed (window-frame-linux.mjs). The device code is loaded only
+  // when the tab is first opened, by address, so the frame's own bundle does not carry it.
+  const DEVICES_AT = "./machine-devices.mjs", RUNTIME_AT = "./holospace.bundle.mjs";
+  const linux = linuxStream({ rows: SURFACES.FrameLinuxSurface, el, carry: (line) => carryOut(line), notice: (text, acts) => notice(ICON_OF.Linux, words("Linux"), text, acts),
+    load: async () => {
+      const [{ machineDevices }, { holospace }, { desktopLocks }] = await Promise.all([import(DEVICES_AT), import("./account.mjs"), import("./polite-locks.mjs")]);
+      return machineDevices({ h: await holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))) });
+    } });
   const noticeFor = (name, v) => {
     // An app that runs only in the Hologram app says so in a browser, and its button says what pressing it gets: that app, running.
+    if (v.host === HOST.browser && name === words("Linux")) { if (!linux.state()) linux.start(); return linux.node; }
     const needs = v.host === HOST.browser ? APP_ONLY[name] : null;
     if (needs) {
       const get = el("button", { class: "act main", type: "button" }, icon("download"), el("span", { text: words(needs.get) }));
@@ -1606,6 +1616,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       // document loads again when put back, and would lose where the person was. A closed tab's page is let go.
       const open = new Set(v.tabs.map((k) => kindSay(k)));
       for (const [name, page] of pages) if (!open.has(name)) { page.remove(); pages.delete(name); }
+      if (linux.state() && !open.has(words("Linux"))) linux.stop();
       for (const page of pages.values()) { if (page === pictured?.page) continue; if (page.parentNode !== card) card.append(page); page.hidden = page !== held; }
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
       if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch))]));

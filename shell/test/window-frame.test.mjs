@@ -251,3 +251,21 @@ test("every command of the app's native side has a row saying what a browser tab
   // Three states only, and a row that is not the same in a browser says so in words.
   for (const e of rows.values()) assert.ok(["success", "secondary", "outline"].includes(e.variant) && e.text.length > 10, e.id);
 });
+
+test("the Linux tab in a browser: each state's sentence and presses are its model's, and the stream host signs nothing itself", async () => {
+  const rows = SURFACES.FrameLinuxSurface;
+  const host = await readFile(new URL("../window-frame-linux.mjs", import.meta.url), "utf8");
+  const frame = await readFile(new URL("../window-frame.mjs", import.meta.url), "utf8");
+  // Every state the host can be in has a card with a sentence; every press is a line the frame carries out.
+  for (const name of ["looking", "signin", "none", "off", "failed", "shown"]) {
+    assert.ok(host.includes(`"${name}"`), `the host names ${name}`);
+    assert.ok(rows.some((e) => e.parent === `linux-${name}` && e.slot === "card-description" && e.text.length > 10), `${name} has a sentence`);
+  }
+  for (const e of rows.filter((r) => r.slot === "button")) assert.match(e.action, /^(stream|get-app|send signIn)$/, e.id);
+  for (const word of ["stream", '"get-app"']) assert.ok(frame.includes(`${word}: () =>`), `the frame answers ${word}`);
+  // The device code is loaded by the frame, which may sign a device session; this file loads nothing and holds no sentence.
+  assert.doesNotMatch(host, /\bimport\s*\(|\bfrom\s+["']/);
+  assert.doesNotMatch(host, /textContent|text: "[A-Z]/);
+  // Nothing of Linux runs in the page: no emulator, no machine bridge of the page's own.
+  assert.doesNotMatch(host, /v86|wasm|hologramMachine/);
+});

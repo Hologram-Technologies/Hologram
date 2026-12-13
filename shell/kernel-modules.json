@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:8086e1c34d832a6546e140f133412c16ebbb08ea163424696570c60fa01609c7",
+   "blake3": "blake3:7e65a61d8f80f697805dd250f167eb39961353964f66a8bf93e2ba6287811b6f",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1343,6 +1343,11 @@
      "linked": "blake3:fd7b3a95a22942abda71664de1fc59901b549eb74b44afc4c07866ac0c1384c3"
     },
     {
+     "name": "FrameCapabilitiesSurface",
+     "kappa": "blake3:bedc4aa65c9a42b12f0caca4414598149bccc48a93ad0fa7a1e4d79eb8eb3de7",
+     "linked": "blake3:f9a2f746a4404a75755a1c3d888fc2025b2fd9b7a615e76f38da614994e4d8a5"
+    },
+    {
      "name": "FrameChecksSurface",
      "kappa": "blake3:dbef1180a1c75220e55ecf8597b8f9bbc29456d3a3c3e7f8d98c5840f77098f5",
      "linked": "blake3:eedebf2ee7233ea07c55dc022b7c29093cdfaafe061afa5c5de340f76df95344"
@@ -1351,6 +1356,11 @@
      "name": "FrameColumnSurface",
      "kappa": "blake3:d4280240fb635964bf76842689fe46c6c21cfd6dac89aeb9ce270523ceb29311",
      "linked": "blake3:e28093cfa7ce69a5c644e3839449dcf8574e8594cdf0d2fb0d8afbade95fefa4"
+    },
+    {
+     "name": "FrameLinuxSurface",
+     "kappa": "blake3:ac98084704037c90c81ce1f1f7f5fb7efdf32ff5655f17f0d2e857a7abee697d",
+     "linked": "blake3:713e425b5bf65163a0f9edd0076a6a3ae44ba8a89ee56e5f8ad58678d7e7d9d5"
     },
     {
      "name": "FrameShell",

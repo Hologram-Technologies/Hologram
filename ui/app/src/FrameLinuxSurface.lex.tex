@@ -1,0 +1,28 @@
+\begin{lexlean}{FrameLinuxSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "linux", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "linux-looking", parent := "linux", slot := "card", text := "", variant := "default", action := ""}) (cons (record SurfaceElement {id := "linux-looking-says", parent := "linux-looking", slot := "card-description", text := "Looking for your computer", variant := "", action := ""}) (cons (record SurfaceElement {id := "linux-signin", parent := "linux", slot := "card", text := "", variant := "default", action := ""}) (cons (record SurfaceElement {id := "linux-signin-says", parent := "linux-signin", slot := "card-description", text := "Sign in to see the Linux that runs on your computer", variant := "", action := ""}) (cons (record SurfaceElement {id := "linux-signin-go", parent := "linux-signin", slot := "button", text := "Sign in", variant := "default", action := "send signIn"}) (cons (record SurfaceElement {id := "linux-none", parent := "linux", slot := "card", text := "", variant := "default", action := ""}) (cons (record SurfaceElement {id := "linux-none-says", parent := "linux-none", slot := "card-description", text := "None of your devices shares its Linux now. Open the Hologram app on your computer and turn on Share this computer's Linux with my devices", variant := "", action := ""}) (cons (record SurfaceElement {id := "linux-none-again", parent := "linux-none", slot := "button", text := "Look again", variant := "default", action := "stream"}) (cons (record SurfaceElement {id := "linux-none-get", parent := "linux-none", slot := "button", text := "Download the app", variant := "outline", action := "get-app"}) (cons (record SurfaceElement {id := "linux-off", parent := "linux", slot := "card", text := "", variant := "default", action := ""}) (cons (record SurfaceElement {id := "linux-off-says", parent := "linux-off", slot := "card-description", text := "Device linking is off in this browser's network settings", variant := "", action := ""}) (cons (record SurfaceElement {id := "linux-off-again", parent := "linux-off", slot := "button", text := "Look again", variant := "default", action := "stream"}) (cons (record SurfaceElement {id := "linux-failed", parent := "linux", slot := "card", text := "", variant := "default", action := ""}) (cons (record SurfaceElement {id := "linux-failed-says", parent := "linux-failed", slot := "card-description", text := "Your computer's Linux could not be shown", variant := "", action := ""}) (cons (record SurfaceElement {id := "linux-failed-again", parent := "linux-failed", slot := "button", text := "Try again", variant := "default", action := "stream"}) (cons (record SurfaceElement {id := "linux-shown", parent := "linux", slot := "card", text := "", variant := "default", action := ""}) (cons (record SurfaceElement {id := "linux-shown-says", parent := "linux-shown", slot := "card-description", text := "Linux on your computer", variant := "", action := ""}) (nil SurfaceElement)))))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
