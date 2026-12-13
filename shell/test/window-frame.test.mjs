@@ -212,3 +212,14 @@ test("a frame ask whose numbers do not decode is refused", async () => {
   assert.equal(await ask("1 2"), "refused: ask window with its numbers");
   await assert.rejects(run([[ON.look]], "1 2 3"), { code: "frame.refused" });
 });
+
+test("everything the right side shows has a row saying what vouches for it, and none reads verified before its κ path exists", () => {
+  const checks = new Map(SURFACES.FrameChecksSurface.filter((e) => e.slot === "badge").map((e) => [e.id, e]));
+  const key = (name) => `check-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+  // Every tab kind, the chat, Messenger, and every row or icon that opens something.
+  const shown = [...Object.keys(KIND), "chat", "messenger",
+    ...[...SURFACES.FrameColumnSurface, ...SURFACES.HomeDeskSurface].filter((e) => /^(open|kind) /.test(e.action)).map((e) => e.text)];
+  for (const name of shown) assert.ok(checks.has(key(name)), `${name} has no check row`);
+  // Two states only: outline is not verified, success is verified. Nothing is served by κ yet, so nothing may claim it.
+  for (const e of checks.values()) { assert.equal(e.variant, "outline", e.id); assert.match(e.text, /^Not verified: /, e.id); }
+});

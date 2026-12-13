@@ -1,0 +1,28 @@
+\begin{lexlean}{FrameChecksSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "checks", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "check-chat", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-changes", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-browser", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-files", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-terminal", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-linux", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-sidechat", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-session", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-preview", parent := "checks", slot := "badge", text := "Not verified: release list only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-editor", parent := "checks", slot := "badge", text := "Not verified: file labels only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-messenger", parent := "checks", slot := "badge", text := "Not verified: page pin only", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-models", parent := "checks", slot := "badge", text := "Not verified: opens holohub.io", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-storage", parent := "checks", slot := "badge", text := "Not verified: opens holohub.io", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "check-compute", parent := "checks", slot := "badge", text := "Not verified: opens holohub.io", variant := "outline", action := ""}) (nil SurfaceElement))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}

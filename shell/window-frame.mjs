@@ -128,6 +128,10 @@ const ICON_OF = { Home: "home", Network: "net", Models: "cube", Compute: "chip",
 // The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
 const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
 const ENTRIES = COLUMN_ROWS.map((e) => e.text);
+// What vouches for each thing the right side shows is the model's (ui/app/src/FrameChecksSurface.lex.tex): a row per
+// experience, found by its name. Until a row reads verified, what it names is shown with the model's words as its mark.
+const CHECKS = new Map(SURFACES.FrameChecksSurface.map((e) => [e.id, e]));
+const marked = (node, name) => { const c = CHECKS.get(`check-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`); if (c) { node.dataset.check = c.variant; node.title = `${name}. ${c.text}`; } return node; };
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
 
 /**
@@ -258,7 +262,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     kind: (name) => openKind(KIND[name]),
   };
   const carryOut = (line) => { const at = `${line} `.indexOf(" "); (ASKED[line] ?? VERB[line.slice(0, at)])?.(line.slice(at + 1)); };
-  const entries = COLUMN_ROWS.map((e) => { const r = row(e.text, ICON_OF[e.text], () => carryOut(e.action)); r.dataset.asks = e.action; return r; });
+  const entries = COLUMN_ROWS.map((e) => { const r = marked(row(e.text, ICON_OF[e.text], () => carryOut(e.action)), e.text); r.dataset.asks = e.action; return r; });
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -1067,6 +1071,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     el("div", { class: "quicks" }), tiles, dots, el("div", { id: "deskicons" }));
   // The desktop's icons are the model's (ui/app/src/HomeDeskSurface.lex.tex), drawn by the one renderer.
   renderSurface(home.querySelector("#deskicons"), SURFACES.HomeDeskSurface, { onAction: (line) => carryOut(line) });
+  for (const e of SURFACES.HomeDeskSurface) { const n = home.querySelector(`#${e.id}`); if (n && e.action) marked(n, e.text); }
   // Q's orb, on the desktop only: pressed, it puts the caret in Q's box. The person can drag it anywhere on the
   // desktop, and hide it with the small button that shows on it; hidden, a round button beside the others brings it
   // back. Where it is, and whether it is hidden, are kept on this device.
@@ -1549,7 +1554,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const kindSay = (k) => say(v.kinds[k - 1]);
     if (differs("tabs", v.tabs, v.tab, v.kinds)) tabList.replaceChildren(...v.tabs.map((k, i) => {
       const t = kindSay(k);
-      const b = el("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(i + 1 === v.tab) }, icon(ICON_OF[t]), el("span", { text: t }));
+      const b = marked(el("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(i + 1 === v.tab) }, icon(ICON_OF[t]), el("span", { text: t })), t);
       b.addEventListener("click", (e) => { e.stopPropagation(); send(ON.tab, i + 1); });
       const x = el("button", { class: "tabx", type: "button", "aria-label": `${words("Close tab")}: ${t}` }, icon("x", "i sm"));
       x.addEventListener("click", (e) => { e.stopPropagation(); send(ON.closeTab, i + 1); });
