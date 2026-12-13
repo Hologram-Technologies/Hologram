@@ -1,0 +1,6 @@
+name = "PrismHolospaceHubKernel"
+version = "0.1.0"
+defaultTargets = ["PrismHolospaceHubKernel"]
+
+[[lean_lib]]
+name = "PrismHolospaceHubKernel"

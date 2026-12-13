@@ -1,0 +1,114 @@
+\begin{lexlean}{Accounts.Wallet}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: walletPay, parameters: [], result: Nat, body: 1}
+
+definition{name: walletAsk, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: walletFits,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Bool,
+  body: (((not (hasCap =? 1)) || (price <=? cap)) && ((cost <=? balance) && (((spent + held) + cost) <=? perDay)))
+}
+
+definition{
+  name: walletWhy,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Nat,
+  body: (if ((hasCap =? 1) && (cap <? price)) then 0 else (if (balance <? cost) then 1 else 2))
+}
+
+definition{
+  name: walletAnswer,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Nat,
+  body: (if (walletFits hasCap mustAsk price cap balance cost spent held perDay) then (if (mustAsk =? 1) then (walletAsk) else (walletPay)) else (3 + (walletWhy hasCap mustAsk price cap balance cost spent held perDay)))
+}
+
+definition{
+  name: breaks_money_never_moves_above_the_askers_cap,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Bool,
+  body: (((walletAnswer hasCap mustAsk price cap balance cost spent held perDay) <=? 2) && ((hasCap =? 1) && (cap <? price)))
+}
+
+theorem{
+  name: money_never_moves_above_the_askers_cap,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  statement: ((breaks_money_never_moves_above_the_askers_cap hasCap mustAsk price cap balance cost spent held perDay) = false),
+  proof: linear_arithmetic{definitions: [breaks_money_never_moves_above_the_askers_cap, walletAnswer, walletAsk, walletFits, walletPay]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_money_never_moves_without_the_funds,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Bool,
+  body: (((walletAnswer hasCap mustAsk price cap balance cost spent held perDay) <=? 2) && (balance <? cost))
+}
+
+theorem{
+  name: money_never_moves_without_the_funds,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  statement: ((breaks_money_never_moves_without_the_funds hasCap mustAsk price cap balance cost spent held perDay) = false),
+  proof: linear_arithmetic{definitions: [breaks_money_never_moves_without_the_funds, walletAnswer, walletAsk, walletFits, walletPay]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_money_held_in_sessions_counts_against_the_daily_limit,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Bool,
+  body: (((walletAnswer hasCap mustAsk price cap balance cost spent held perDay) <=? 2) && (perDay <? ((spent + held) + cost)))
+}
+
+theorem{
+  name: money_held_in_sessions_counts_against_the_daily_limit,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  statement: ((breaks_money_held_in_sessions_counts_against_the_daily_limit hasCap mustAsk price cap balance cost spent held perDay) = false),
+  proof: linear_arithmetic{definitions: [breaks_money_held_in_sessions_counts_against_the_daily_limit, walletAnswer, walletAsk, walletFits, walletPay]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_asked_for_yes_is_never_skipped,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  result: Bool,
+  body: ((mustAsk =? 1) && ((walletAnswer hasCap mustAsk price cap balance cost spent held perDay) =? (walletPay)))
+}
+
+theorem{
+  name: an_asked_for_yes_is_never_skipped,
+  parameters: [hasCap : Nat, mustAsk : Nat, price : Nat, cap : Nat, balance : Nat, cost : Nat, spent : Nat, held : Nat, perDay : Nat],
+  statement: ((breaks_an_asked_for_yes_is_never_skipped hasCap mustAsk price cap balance cost spent held perDay) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_asked_for_yes_is_never_skipped, walletAnswer, walletAsk, walletFits, walletPay]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: closeDue,
+  parameters: [now : Nat, used : Nat],
+  result: Bool,
+  body: ((used + 1800) <=? now)
+}
+
+definition{
+  name: breaks_a_session_used_in_the_last_half_hour_stays_open,
+  parameters: [now : Nat, used : Nat],
+  result: Bool,
+  body: ((now <? (used + 1800)) && (closeDue now used))
+}
+
+theorem{
+  name: a_session_used_in_the_last_half_hour_stays_open,
+  parameters: [now : Nat, used : Nat],
+  statement: ((breaks_a_session_used_in_the_last_half_hour_stays_open now used) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_session_used_in_the_last_half_hour_stays_open, closeDue]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

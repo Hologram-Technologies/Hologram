@@ -505,6 +505,12 @@ async function guardianShare(Prism, bus, kit, device, onHelp) {
  * secret this page already holds from its unlock; a page that has none (reloaded since) asks the person once.
  */
 export async function recoveryKit() {
+  const kit = await heldKit();
+  return kit ? new Blob([JSON.stringify(kit, null, 1)], { type: "application/json" }) : null;
+}
+
+/** The kit waiting to be saved, opened (a sealed one asks for the fingerprint, face or PIN once), or null. */
+async function heldKit() {
   const sealed = await store("readonly", (s) => s.get(SEALED)).catch(() => null);
   let kit = sealed ? null : await loadOpenKit();
   if (sealed) {
@@ -517,6 +523,163 @@ export async function recoveryKit() {
     if (!sealKey) throw err("account.kit", "Your device couldn't open the recovery kit. Try again.");
     kit = await openKit(sealed, sealKey);
   }
-  if (!kit) return null;
-  return new Blob([JSON.stringify(kit, null, 1)], { type: "application/json" });
+  return kit ?? null;
+}
+
+// ---- Guardians and details: Prism ID's own steps, as the frame takes them (frame/source/frame/panels.mjs), over the
+// same relay bus and in the same store, so a share or a details record kept by either is the other's too.
+
+// A guardian keeps one share of this id's recovery device: with one, the kit alone recovers nothing, and the guardian
+// releases their share once, only after talking to the person. The two devices meet on a topic named by a secret in
+// the link one sends the other; the relay sees neither the secret nor what passes.
+const GUARDIAN = "prism-guardian:";
+const GUARDIAN_OFFER = "prism/guardian-offer/1";
+const GUARDIAN_SHARE = "prism/guardian-share/1";
+const GUARDIAN_KEPT = "prism/guardian-kept/1";
+const GUARD_WAIT = 5 * 60_000;
+const TWO_OF_PAPER_AND = (guardian) => ({ threshold: 2, guardians: [{ paper: true }, guardian] });
+const loadGuarding = () => store("readonly", (s) => s.get("guarding")).then((list) => list ?? [], () => []);
+const saveGuarding = (list) => store("readwrite", (s) => s.put(list, "guarding"));
+const loadGuarded = () => store("readonly", (s) => s.get("guarded")).catch(() => null);
+const saveGuarded = (recovery) => store("readwrite", (s) => s.put(recovery, "guarded"));
+const secretOf = (link, scheme) => {
+  const text = String(link ?? "").trim();
+  const secret = text.startsWith(scheme) ? text.slice(scheme.length) : "";
+  if (!/^[\w-]{43}$/.test(secret)) throw err("account.link", "That isn't the link they sent.");
+  return secret;
+};
+/** The first message of `kind` on `topic` that `accept` takes, live or held by the relay; refused after `ms`. */
+function waitFor(bus, topic, kind, accept = () => true, ms = GUARD_WAIT, signal) {
+  let stop = () => {};
+  const found = new Promise((done, failed) => {
+    const heard = (bytes) => { const message = parse(bytes); if (message?.kind === kind && accept(message)) done(message); };
+    const live = bus.subscribe(topic, heard);
+    const poll = setInterval(() => bus.retained(topic).then((list) => list.forEach(heard), () => {}), 10_000);
+    const late = setTimeout(() => failed(err("account.wait", "The other device didn't answer in time. Try again.")), ms);
+    stop = () => { live(); clearInterval(poll); clearTimeout(late); };
+    signal?.addEventListener("abort", () => failed(err("account.stopped", "Stopped.")), { once: true });
+  });
+  return found.finally(() => stop());
+}
+/** This device's view of the id, brought up to date; refused when this browser holds none. */
+async function heldNow(Prism, bus) {
+  const held = await loadDevice();
+  if (!held) throw err("account.none", "There is no Prism ID on this device yet.");
+  return pull(Prism, bus, held);
+}
+
+/** Whether this id has a guardian already (one it gave a share from this device), and how many ids this device guards. */
+export async function guardianState() {
+  const [guarded, guarding] = await Promise.all([loadGuarded(), loadGuarding()]);
+  return { guarded: Boolean(guarded), guarding: guarding.length };
+}
+
+/**
+ * Add a guardian: `link` is the one their device shows under "Be someone's guardian". The recovery moves to two shares
+ * of two, the paper kit's and theirs, and is kept only once their device kept its share. A kit already saved and
+ * forgotten here is passed as `kitText`. A new kit is then waiting to be saved: the old one no longer recovers alone.
+ */
+export async function addGuardian(link, { kitText = null, network: given, signal } = {}) {
+  const secret = secretOf(link, GUARDIAN);
+  const { Prism, bus } = given ?? (await network());
+  let kit = await heldKit();
+  if (!kit && kitText) { try { kit = JSON.parse(kitText); } catch { kit = null; } }
+  if (!kit) throw err("account.kit", "Choose your recovery kit too.");
+  let held = await heldNow(Prism, bus);
+  if (kit.kind !== "prism/recovery-kit/1" || kit.prism !== held.prism || kit.share?.threshold !== 1) throw err("account.kit", "That isn't this Prism ID's recovery kit, or it already has a guardian.");
+  const topic = await Prism.rendezvousTopic(secret);
+  const { device: guardian } = await waitFor(bus, topic, GUARDIAN_OFFER, () => true, GUARD_WAIT, signal);
+  Prism.checkDeviceRecord(guardian);
+  held = await pull(Prism, bus, held);
+  const replaced = await Prism.replaceRecovery(held, [kit.share], TWO_OF_PAPER_AND(guardian));
+  const theirs = replaced.shares.find((s) => s.guardian !== "paper");
+  const kept = waitFor(bus, topic, GUARDIAN_KEPT, (m) => m.recovery === replaced.recovery, GUARD_WAIT, signal);
+  await bus.publish(topic, json({ kind: GUARDIAN_SHARE, share: theirs }));
+  await kept;
+  await saveDevice(replaced.session);
+  await share(Prism, bus, replaced.session);
+  await saveGuarded(replaced.recovery);
+  await holdKit(replaced.session, replaced.shares.find((s) => s.guardian === "paper"));
+}
+
+/**
+ * Be someone's guardian: `onLink(link)` gives the link to send them; settles once their share is kept on this device,
+ * wrapped to it alone. Stopped by `signal`.
+ */
+export async function beGuardian({ onLink = () => {}, network: given, signal } = {}) {
+  const { Prism, bus } = given ?? (await network());
+  const held = await heldNow(Prism, bus);
+  const secret = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const topic = await Prism.rendezvousTopic(secret);
+  const shared = waitFor(bus, topic, GUARDIAN_SHARE, (m) => m.share?.kind === Prism.KIND.recoveryShare && m.share.guardian === held.device.id, 30 * 60_000, signal);
+  await bus.publish(topic, json({ kind: GUARDIAN_OFFER, device: held.device.record }));
+  onLink(GUARDIAN + secret);
+  const { share: theirs } = await shared;
+  await saveGuarding([...(await loadGuarding()).filter((s) => s.prism !== theirs.prism), theirs]);
+  await bus.publish(topic, json({ kind: GUARDIAN_KEPT, recovery: theirs.recovery }));
+}
+
+/**
+ * Help someone recover: `link` is the one their new device shows. Gives { code, release() }: `code` is the one they
+ * must read to you, by voice or in person, before you release; `release()` gives your share to their new device once,
+ * and forgets it here, so a replayed request finds nothing.
+ */
+export async function findHelpRequest(link, { network: given } = {}) {
+  const secret = secretOf(link, HELP);
+  const { Prism, bus } = given ?? (await network());
+  const held = await heldNow(Prism, bus);
+  const topic = await Prism.rendezvousTopic(secret);
+  const asked = await waitFor(bus, topic, GUARDIAN_HELP, () => true, 15_000);
+  Prism.checkDeviceRecord(asked.device);
+  const kept = (await loadGuarding()).find((s) => s.prism === asked.prism && s.recovery === asked.recovery);
+  if (!kept) throw err("account.share", "You hold no share for that request. It was released already, or it is for someone else.");
+  return {
+    code: await Prism.recoveryCode(asked.prism, asked.device),
+    async release() {
+      const released = await Prism.releaseShare(held.device, kept, asked.device);
+      await saveGuarding((await loadGuarding()).filter((s) => !(s.prism === kept.prism && s.recovery === kept.recovery)));
+      await bus.publish(topic, json({ kind: GUARDIAN_RELEASE, share: released }));
+    },
+  };
+}
+
+// Your details: one record per id, { at, fields, grants }, sealed under the id's private boundary key and kept with the
+// device, so only a device of the id opens it; each change is published, sealed, on a topic only the id's devices
+// derive, and the newest wins. The frame keeps the same record; what each app was granted (grants) is left as it is.
+const DETAIL_KEYS = ["name", "birthDate", "address", "email", "phone"];
+async function detailsTopic(Prism, held) {
+  const { keyId } = await Prism.currentBoundary(held);
+  const mac = await crypto.subtle.sign("HMAC", held.keyring.get(keyId).topic, enc.encode("prism/app-channel/1 prism:details"));
+  return "prism-app:" + Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+const openDetails = (Prism, held, kept) => (kept?.prism === held.prism ? Prism.openPrivate(held, kept.sealed).catch(() => null) : null);
+async function newestDetails(Prism, bus, held) {
+  let best = await openDetails(Prism, held, await store("readonly", (s) => s.get("details")).catch(() => null));
+  const topic = await detailsTopic(Prism, held);
+  for (const bytes of await bus.retained(topic).catch(() => [])) {
+    const heard = await openDetails(Prism, held, { prism: held.prism, sealed: parse(bytes) });
+    if (heard?.at > (best?.at ?? 0)) best = heard;
+  }
+  return { at: 0, fields: {}, grants: {}, ...best };
+}
+/** Your details as this id keeps them: { name, birthDate, address, email, phone }, each only when filled in. */
+export async function details({ network: given } = {}) {
+  const { Prism, bus } = given ?? (await network());
+  return { ...(await newestDetails(Prism, bus, await heldNow(Prism, bus))).fields };
+}
+/** Keep your details: each field given replaces the one kept; an empty one clears it. */
+export async function saveDetails(fields, { network: given } = {}) {
+  const { Prism, bus } = given ?? (await network());
+  const held = await heldNow(Prism, bus);
+  const current = await newestDetails(Prism, bus, held);
+  const next = { ...current.fields };
+  for (const key of DETAIL_KEYS) {
+    if (!(key in (fields ?? {}))) continue;
+    const value = String(fields[key] ?? "").trim();
+    if (value && value.length <= 400) next[key] = value; else delete next[key];
+  }
+  const value = { ...current, fields: next, at: Math.max(Date.now(), current.at + 1) };
+  const kept = { prism: held.prism, sealed: (await Prism.sealPrivate(held, value)).sealed };
+  await store("readwrite", (s) => s.put(kept, "details"));
+  await bus.publish(await detailsTopic(Prism, held), json(kept.sealed)).catch(() => {});
 }

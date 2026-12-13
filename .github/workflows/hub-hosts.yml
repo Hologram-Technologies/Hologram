@@ -1,0 +1,53 @@
+# The hub project's host ledger (tools/hub/hosts.py, hub/model/hosts.toml): every non-LexLean file in the project is
+# listed with the places it still decides something the model should, the ledger matches the code exactly, and the
+# total never rises above the base branch's. The owner's direction is a hub written entirely in LexLean; this is how
+# the remaining share stays visible and only falls.
+name: hub-hosts
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "hub/**"
+      - "payments/**"
+      - "tools/hub/**"
+      - ".github/workflows/hub-hosts.yml"
+  push:
+    branches: [main]
+    paths:
+      - "hub/**"
+      - "payments/**"
+      - "tools/hub/**"
+
+concurrency:
+  group: hub-hosts-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: prism-code at the pinned version, for its BLAKE3
+        run: |
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pc" "prism-code@$(node -p "require('./shell/toolchain/listing.json').prismCode.version")"
+          echo "PRISM_CODE_DIR=$RUNNER_TEMP/pc/node_modules/prism-code" >> "$GITHUB_ENV"
+      - name: Every host file is in the ledger, the ledger is exact, and the total does not rise
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE" 2>/dev/null; then
+            python3 -I tools/hub/hosts.py --base "$BASE"
+          else
+            python3 -I tools/hub/hosts.py
+          fi

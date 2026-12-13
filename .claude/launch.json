@@ -1,23 +1,14 @@
 {
   "version": "0.0.1",
   "configurations": [
+    { "name": "holohub-q", "runtimeExecutable": "node", "runtimeArgs": ["agent/tools/q/serve-holohub.mjs", "8811"], "port": 8811 },
+    { "name": "hologram-shell", "runtimeExecutable": "node", "runtimeArgs": ["shell/dev-serve.mjs", "4173"], "port": 4173 },
     {
-      "name": "holohub-q",
+      "name": "words-preview",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "agent/tools/q/serve-holohub.mjs",
-        "8811"
-      ],
-      "port": 8811
-    },
-    {
-      "name": "hologram-shell",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "shell/dev-serve.mjs",
-        "4173"
-      ],
-      "port": 4173
+      "runtimeArgs": ["words/tools/serve.mjs", "8812"],
+      "env": { "Q_REPO": "C:/hl/src/holospace/.claude/worktrees/readme-1b0733" },
+      "port": 8812
     }
   ]
 }

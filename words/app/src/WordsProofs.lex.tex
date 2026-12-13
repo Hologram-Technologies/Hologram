@@ -1,0 +1,578 @@
+\begin{lexlean}{WordsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{App}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksSlots,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (slots =? 0))
+}
+
+theorem{
+  name: translation_keeps_slots,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksSlots lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksSlots
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNames,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((names =? 0) || (glossary =? 0)))
+}
+
+theorem{
+  name: translation_keeps_names_and_glossary,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksNames lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksNames
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRecord,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (hasRecord =? 0))
+}
+
+theorem{
+  name: translation_needs_a_record,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksRecord lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksRecord
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksFigures,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((figures =? 0) || (kind =? 0)))
+}
+
+theorem{
+  name: translation_keeps_figures_and_sentence_kind,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksFigures lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksFigures
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNegation,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && (negation =? 0))
+}
+
+theorem{
+  name: translation_keeps_negation,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksNegation lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksNegation
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksScript,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: ((((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerTranslated)) && (not (lang =? (App::langEnglish)))) && ((script =? 0) || (size =? 0)))
+}
+
+theorem{
+  name: translation_in_the_language_script_and_length,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksScript lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksScript
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknown,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: (((App::langCount) <=? lang) && (not ((App::verdict lang hasRecord slots names glossary figures kind negation script size) =? (App::answerUnknownLanguage))))
+}
+
+theorem{
+  name: unknown_language_falls_back,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksUnknown lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksUnknown
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTotal,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  result: Bool,
+  body: (not ((App::verdict lang hasRecord slots names glossary figures kind negation script size) <? (App::answerCount)))
+}
+
+theorem{
+  name: every_sentence_has_an_answer,
+  parameters: [lang : Nat, hasRecord : Nat, slots : Nat, names : Nat, glossary : Nat, figures : Nat, kind : Nat, negation : Nat, script : Nat, size : Nat],
+  statement: ((breaksTotal lang hasRecord slots names glossary figures kind negation script size) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerCount,
+      App::answerFiguresChanged,
+      App::answerGlossaryMissed,
+      App::answerKindChanged,
+      App::answerLengthOdd,
+      App::answerNameChanged,
+      App::answerNegationLost,
+      App::answerNoRecord,
+      App::answerSlotsChanged,
+      App::answerTranslated,
+      App::answerUnknownLanguage,
+      App::answerWrongScript,
+      App::langCount,
+      App::langEnglish,
+      App::verdict,
+      breaksTotal
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRefused,
+  parameters: [answer : Nat, lang : Nat],
+  result: Bool,
+  body: (App::showsTranslation (answer + 1) lang)
+}
+
+theorem{
+  name: refused_translation_shows_english,
+  parameters: [answer : Nat, lang : Nat],
+  statement: ((breaksRefused answer lang) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerTranslated,
+      App::langEnglish,
+      App::showsTranslation,
+      breaksRefused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEnglish,
+  parameters: [answer : Nat],
+  result: Bool,
+  body: (App::showsTranslation answer (App::langEnglish))
+}
+
+theorem{
+  name: english_shows_english,
+  parameters: [answer : Nat],
+  statement: ((breaksEnglish answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerTranslated,
+      App::langEnglish,
+      App::showsTranslation,
+      breaksEnglish
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksDirection,
+  parameters: [lang : Nat],
+  result: Bool,
+  body: ((((App::directionOf lang) =? 1) && (not ((lang =? 11) || ((lang =? 20) || ((lang =? 21) || (lang =? 37)))))) || (((lang =? 11) || ((lang =? 20) || ((lang =? 21) || (lang =? 37)))) && (not ((App::directionOf lang) =? 1))))
+}
+
+theorem{
+  name: right_to_left_exactly_the_right_to_left_scripts,
+  parameters: [lang : Nat],
+  statement: ((breaksDirection lang) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::directionOf,
+      breaksDirection
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksChoice,
+  parameters: [current : Nat, chosen : Nat],
+  result: Bool,
+  body: ((chosen <? (App::langCount)) && (not ((App::afterChoose current chosen) =? chosen)))
+}
+
+theorem{
+  name: a_choice_takes_effect_at_once,
+  parameters: [current : Nat, chosen : Nat],
+  statement: ((breaksChoice current chosen) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::afterChoose,
+      App::langCount,
+      breaksChoice
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksKeep,
+  parameters: [current : Nat, chosen : Nat],
+  result: Bool,
+  body: (((App::langCount) <=? chosen) && (not ((App::afterChoose current chosen) =? current)))
+}
+
+theorem{
+  name: an_unknown_choice_changes_nothing,
+  parameters: [current : Nat, chosen : Nat],
+  statement: ((breaksKeep current chosen) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::afterChoose,
+      App::langCount,
+      breaksKeep
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOne,
+  parameters: [chosen : Nat, answer : Nat],
+  result: Bool,
+  body: ((not ((App::shownIn chosen answer) =? chosen)) && (not ((App::shownIn chosen answer) =? (App::langEnglish))))
+}
+
+theorem{
+  name: one_language_at_a_time,
+  parameters: [chosen : Nat, answer : Nat],
+  statement: ((breaksOne chosen answer) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::answerTranslated,
+      App::langEnglish,
+      App::shownIn,
+      App::showsTranslation,
+      breaksOne
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksStored,
+  parameters: [stored : Nat, next : Nat],
+  result: Bool,
+  body: (not ((App::chooseFrom stored 1 next) =? stored))
+}
+
+theorem{
+  name: a_stored_choice_wins,
+  parameters: [stored : Nat, next : Nat],
+  statement: ((breaksStored stored next) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::chooseFrom,
+      breaksStored
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEnglishPref,
+  parameters: [shipped : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  result: Bool,
+  body: (not ((App::tagStep (App::langEnglish) shipped traditional hant rest) =? (App::langEnglish)))
+}
+
+theorem{
+  name: an_english_preference_gives_english,
+  parameters: [shipped : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksEnglishPref shipped traditional hant rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::tagStep,
+      breaksEnglishPref
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHant,
+  parameters: [shipped : Nat, hant : Nat, rest : Nat],
+  result: Bool,
+  body: (not (((App::tagStep 7 shipped 1 hant rest) =? rest) || ((App::tagStep 7 shipped 1 hant rest) =? (App::langHant))))
+}
+
+theorem{
+  name: traditional_chinese_is_not_given_simplified,
+  parameters: [shipped : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksHant shipped hant rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::tagStep,
+      breaksHant
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHantShipped,
+  parameters: [shipped : Nat, rest : Nat],
+  result: Bool,
+  body: (not ((App::tagStep 7 shipped 1 1 rest) =? (App::langHant)))
+}
+
+theorem{
+  name: traditional_chinese_gets_the_traditional_table,
+  parameters: [shipped : Nat, rest : Nat],
+  statement: ((breaksHantShipped shipped rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::tagStep,
+      breaksHantShipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnshipped,
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  result: Bool,
+  body: ((not (lang =? (App::langEnglish))) && ((not ((lang =? 7) && (traditional =? 1))) && (not ((App::tagStep lang 0 traditional hant rest) =? rest))))
+}
+
+theorem{
+  name: an_unshipped_language_is_passed_over,
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksUnshipped lang traditional hant rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::tagStep,
+      breaksUnshipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksShipped,
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  result: Bool,
+  body: ((not (lang =? (App::langEnglish))) && ((not ((lang =? 7) && (traditional =? 1))) && (not ((App::tagStep lang 1 traditional hant rest) =? lang))))
+}
+
+theorem{
+  name: a_shipped_preference_is_taken,
+  parameters: [lang : Nat, traditional : Nat, hant : Nat, rest : Nat],
+  statement: ((breaksShipped lang traditional hant rest) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::tagStep,
+      breaksShipped
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPlace,
+  parameters: [loc : Nat, hant : Nat],
+  result: Bool,
+  body: (not ((App::locationStep loc 0 hant) =? (App::langEnglish)))
+}
+
+theorem{
+  name: an_unknown_place_gives_english,
+  parameters: [loc : Nat, hant : Nat],
+  statement: ((breaksPlace loc hant) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::locationStep,
+      App::tagStep,
+      breaksPlace
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPlaceKnown,
+  parameters: [loc : Nat, hant : Nat],
+  result: Bool,
+  body: ((not (loc =? 7)) && (not ((App::locationStep loc 1 hant) =? loc)))
+}
+
+theorem{
+  name: a_known_place_gives_its_language,
+  parameters: [loc : Nat, hant : Nat],
+  statement: ((breaksPlaceKnown loc hant) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      App::langEnglish,
+      App::langHant,
+      App::locationStep,
+      App::tagStep,
+      breaksPlaceKnown
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
