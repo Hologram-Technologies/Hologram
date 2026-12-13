@@ -1,0 +1,57 @@
+spec = "lexlean/lock/4"
+language = "1.2"
+compiler_semantics = "blake3:236eff02c4f356787edb51c0f82461497ce1b7b03624ac35645bdb5b4cc09bf0"
+project_config_kappa = "blake3:9d98cf1b3e51898c7f58971c43d65a35c5e7cce9880b232872e693e6a8588fac"
+lean_toolchain = "leanprover/lean4:v4.32.2"
+
+[[workspace_file]]
+path = "lake-manifest.json"
+kappa = "blake3:4b87f47f5607fac7ea287ec418674e54debceb7c35eb6012e6e70ddb2ac0760f"
+
+[[workspace_file]]
+path = "lakefile.toml"
+kappa = "blake3:b343943edd4537c288c44ce6db5d881c73ab70c77e4824a1df1343e6c471df41"
+
+[[workspace_file]]
+path = "lean-toolchain"
+kappa = "blake3:a97821a267801086f27c546268ed08ab29cf5a2d15de1258094c5f95ace394aa"
+
+[[package]]
+id = "lexlean.core"
+version = "1.2.0"
+kind = "builtin"
+source = "embedded"
+revision = "compiler-semantics"
+tree_kappa = "blake3:1335378be2ecc63829a21de194b8bb413376cf89a6586c45f65740af5a38dcff"
+manifest_kappa = "blake3:2849b32a5b173ab42d35386a7b3606db9d120c2ae64bec1ddbbf7c3b71089be5"
+imports = []
+
+[[package]]
+id = "lexlean.std.bool"
+version = "1.2.0"
+kind = "builtin"
+source = "embedded"
+revision = "compiler-semantics"
+tree_kappa = "blake3:7becccdde09615bd0fff4866cbaa12076ccc8b1c8417f7a3776ba42c238684e8"
+manifest_kappa = "blake3:cd851a8327cd69875094fccf04164e5fbb4f5ce866667ea48a36fbd7dec66c2a"
+imports = ["lexlean.core@1.2.0"]
+
+[[package]]
+id = "lexlean.std.nat"
+version = "1.2.0"
+kind = "builtin"
+source = "embedded"
+revision = "compiler-semantics"
+tree_kappa = "blake3:35eb218aadbdb0caf4fc8567e0052fc4c21cced95416a2df4c64bab9e87f7d0d"
+manifest_kappa = "blake3:de03ecbd4fb28dc206fb07a6ce449ec8752ad18303939e9343d77e30a32d018d"
+imports = ["lexlean.core@1.2.0", "lexlean.std.bool@1.2.0"]
+
+[[source_package]]
+id = "std"
+version = "1.0.0"
+kind = "path"
+source = "stdlib"
+module_prefix = "LexLeanStd"
+tree_kappa = "blake3:2cd9edbf12297a8ca105e2f20f18d294143cef238c30b6ecc338b2b608b7701a"
+manifest_kappa = "blake3:398fa706aa7c118627d3253d441ad415c45600e9fd4015f243d4d05621263da2"
+imports = []

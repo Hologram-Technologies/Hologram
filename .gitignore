@@ -19,3 +19,9 @@ app/target/
 
 # The voice loop's pinned files, fetched by shell/voice-fetch.mjs for tests on this machine (955 MB): never committed.
 shell/test/.models/*
+
+# The unified-vision slice's block store, written by skill/test/evolve-store.mjs.
+skill/web/store/
+skill/web/view/
+skill/view/.lexlean/
+tools/xtmp/

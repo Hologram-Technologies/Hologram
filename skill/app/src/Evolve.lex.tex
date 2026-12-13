@@ -1,0 +1,466 @@
+\begin{lexlean}{Evolve}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{QSkill}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: kindSkill, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: kindRule, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: signerPerson, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: signerQ, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: signerVerifier, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: stepAccept, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{
+  name: knownSigner,
+  parameters: [signer : Nat],
+  result: Bool,
+  body: ((signer =? 1) || ((signer =? 2) || (signer =? 3))),
+  executable: true
+}
+
+definition{
+  name: stepFits,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: ((signed =? 1) && ((chained =? 1) && ((knownSigner signer) && (((kind =? 2) && ((signer =? 1) || ((signer =? 3) && (tightens =? 1)))) || ((kind =? 1) && ((checkerSame =? 1) && ((admits =? 1) && (passes =? 1)))))))),
+  executable: true
+}
+
+definition{
+  name: stepWhy,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Nat,
+  body: (if (not (signed =? 1)) then 2 else (if (not (chained =? 1)) then 3 else (if (not ((kind =? 1) || (kind =? 2))) then 8 else (if (not (knownSigner signer)) then 11 else (if (kind =? 2) then (if (signer =? 3) then 9 else 4) else (if (not (checkerSame =? 1)) then 5 else (if (not (admits =? 1)) then 6 else 7))))))),
+  executable: true
+}
+
+definition{
+  name: stepAnswer,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Nat,
+  body: (if (stepFits signed chained kind signer checkerSame admits passes tightens) then (stepAccept) else (stepWhy signed chained kind signer checkerSame admits passes tightens)),
+  executable: true
+}
+
+definition{
+  name: breaks_a_rule_step_q_signs_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && ((kind =? 2) && (signer =? 2)))
+}
+
+theorem{
+  name: a_rule_step_q_signs_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_rule_step_q_signs_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_rule_step_q_signs_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_skill_step_never_moves_the_pinned_checker,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && ((not (kind =? 2)) && (not (checkerSame =? 1))))
+}
+
+theorem{
+  name: a_skill_step_never_moves_the_pinned_checker,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_skill_step_never_moves_the_pinned_checker signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_skill_step_never_moves_the_pinned_checker, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_skill_that_fails_the_exam_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && ((not (kind =? 2)) && (not (passes =? 1))))
+}
+
+theorem{
+  name: a_skill_that_fails_the_exam_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_skill_that_fails_the_exam_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_skill_that_fails_the_exam_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_skill_the_pinned_checker_refuses_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && ((not (kind =? 2)) && (not (admits =? 1))))
+}
+
+theorem{
+  name: a_skill_the_pinned_checker_refuses_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_skill_the_pinned_checker_refuses_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_skill_the_pinned_checker_refuses_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_unsigned_step_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && (not (signed =? 1)))
+}
+
+theorem{
+  name: an_unsigned_step_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_an_unsigned_step_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_unsigned_step_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_step_not_from_the_running_model_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && (not (chained =? 1)))
+}
+
+theorem{
+  name: a_step_not_from_the_running_model_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_step_not_from_the_running_model_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_not_from_the_running_model_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_signed_chained_rule_step_of_the_person_is_accepted,
+  parameters: [checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((stepAnswer 1 1 2 1 checkerSame admits passes tightens) = (stepAccept)),
+  proof: linear_arithmetic{definitions: [knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_autonomous_rule_step_only_tightens,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && ((kind =? 2) && ((not (signer =? 1)) && (not (tightens =? 1)))))
+}
+
+theorem{
+  name: an_autonomous_rule_step_never_loosens_the_rules,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_an_autonomous_rule_step_only_tightens signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_autonomous_rule_step_only_tightens, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ratchet,
+  parameters: [current : Nat, target : Nat],
+  result: Nat,
+  body: (if (current <=? target) then target else current),
+  executable: true
+}
+
+definition{
+  name: breaks_the_models_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: ((ratchet current target) <? current)
+}
+
+theorem{
+  name: the_models_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_never_lowers_the_exam current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_never_lowers_the_exam, ratchet]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_models_tightening_reaches_its_target_or_stays,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: (not (((ratchet current target) =? target) || ((ratchet current target) =? current)))
+}
+
+theorem{
+  name: the_models_tightening_reaches_its_target_or_stays,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_reaches_its_target_or_stays current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_reaches_its_target_or_stays, ratchet]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: examCeiling, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{
+  name: ratchetTo,
+  parameters: [current : Nat, target : Nat],
+  result: Nat,
+  body: (ratchet current (if (target <=? (examCeiling)) then target else (examCeiling))),
+  executable: true
+}
+
+definition{
+  name: breaks_the_models_tightening_never_passes_the_ceiling,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: (((examCeiling) <? (ratchetTo current target)) && (current <=? (examCeiling)))
+}
+
+theorem{
+  name: the_models_tightening_never_passes_the_ceiling,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_never_passes_the_ceiling current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_never_passes_the_ceiling, examCeiling, ratchet, ratchetTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_capped_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: ((ratchetTo current target) <? current)
+}
+
+theorem{
+  name: the_capped_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_capped_tightening_never_lowers_the_exam current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_capped_tightening_never_lowers_the_exam, examCeiling, ratchet, ratchetTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_step_from_no_known_signer_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && (not (knownSigner signer)))
+}
+
+theorem{
+  name: a_step_from_no_known_signer_is_never_accepted,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_step_from_no_known_signer_is_never_accepted signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_step_from_no_known_signer_is_never_accepted, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_rule_step_comes_only_from_the_person_or_the_verifier,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  result: Bool,
+  body: (((stepAnswer signed chained kind signer checkerSame admits passes tightens) =? (stepAccept)) && ((kind =? 2) && ((not (signer =? 1)) && (not (signer =? 3)))))
+}
+
+theorem{
+  name: a_rule_step_comes_only_from_the_person_or_the_verifier,
+  parameters: [signed : Nat, chained : Nat, kind : Nat, signer : Nat, checkerSame : Nat, admits : Nat, passes : Nat, tightens : Nat],
+  statement: ((breaks_a_rule_step_comes_only_from_the_person_or_the_verifier signed chained kind signer checkerSame admits passes tightens) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_rule_step_comes_only_from_the_person_or_the_verifier, knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_signed_chained_tightening_by_the_verifier_is_accepted_with_no_person,
+  parameters: [checkerSame : Nat, admits : Nat, passes : Nat],
+  statement: ((stepAnswer 1 1 2 3 checkerSame admits passes 1) = (stepAccept)),
+  proof: linear_arithmetic{definitions: [knownSigner, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+inductive{name: Rec, type_parameters: [], parameters: [], constructors: [{name: r, fields: [(List Nat), (List Nat)]}]}
+
+definition{
+  name: recOk,
+  parameters: [s : QSkill::Skill, x : Rec],
+  result: Bool,
+  body: (match x | Rec.r w c => (((QSkill::len (QSkill::runFlat s w)) =? 0) || (QSkill::eqList (QSkill::runFlat s w) c))),
+  executable: true
+}
+
+definition{
+  name: recFits,
+  parameters: [s : QSkill::Skill, x : Rec],
+  result: Nat,
+  body: (match x | Rec.r w c => (if (0 <? (QSkill::len (QSkill::runFlat s w))) then 1 else 0)),
+  executable: true
+}
+
+definition{
+  name: examAll,
+  parameters: [s : QSkill::Skill, xs : (List Rec)],
+  result: Bool,
+  body: (match xs | List.nil => true | List.cons h r => ((recOk s h) && (examAll s r))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: fitCount,
+  parameters: [s : QSkill::Skill, xs : (List Rec)],
+  result: Nat,
+  body: (match xs | List.nil => 0 | List.cons h r => ((recFits s h) + (fitCount s r))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: examPasses,
+  parameters: [s : QSkill::Skill, xs : (List Rec), minFit : Nat],
+  result: Bool,
+  body: ((examAll s xs) && (minFit <=? (fitCount s xs))),
+  executable: true
+}
+
+theorem{
+  name: a_skill_learned_from_two_runs_passes_their_exam,
+  parameters: [],
+  statement: ((examPasses (QSkill::fromRuns (cons 10 (cons 21 (nil Nat))) (cons (ctor QSkill::Call.c 1 (cons (ctor QSkill::Slot.lit 21) (nil QSkill::Slot))) (nil QSkill::Call)) (cons 10 (cons 22 (nil Nat))) (cons (ctor QSkill::Call.c 1 (cons (ctor QSkill::Slot.lit 22) (nil QSkill::Slot))) (nil QSkill::Call))) (cons (ctor Rec.r (cons 10 (cons 21 (nil Nat))) (cons 1 (cons 1 (cons 21 (nil Nat))))) (cons (ctor Rec.r (cons 10 (cons 22 (nil Nat))) (cons 1 (cons 1 (cons 22 (nil Nat))))) (cons (ctor Rec.r (cons 11 (cons 5 (nil Nat))) (cons 3 (cons 0 (nil Nat)))) (nil Rec)))) 2) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_skill_that_answers_a_recorded_run_differently_fails_the_exam,
+  parameters: [],
+  statement: ((examPasses (ctor QSkill::Skill.s (cons (ctor QSkill::Slot.lit 10) (cons (ctor QSkill::Slot.hole 0) (nil QSkill::Slot))) (cons (ctor QSkill::Call.c 1 (cons (ctor QSkill::Slot.lit 21) (nil QSkill::Slot))) (nil QSkill::Call))) (cons (ctor Rec.r (cons 10 (cons 21 (nil Nat))) (cons 1 (cons 1 (cons 21 (nil Nat))))) (cons (ctor Rec.r (cons 10 (cons 22 (nil Nat))) (cons 1 (cons 1 (cons 22 (nil Nat))))) (nil Rec))) 1) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs,
+  parameters: [],
+  statement: ((examPasses (QSkill::fromRuns (cons 10 (cons 21 (nil Nat))) (cons (ctor QSkill::Call.c 1 (cons (ctor QSkill::Slot.lit 21) (nil QSkill::Slot))) (nil QSkill::Call)) (cons 10 (cons 22 (nil Nat))) (cons (ctor QSkill::Call.c 1 (cons (ctor QSkill::Slot.lit 22) (nil QSkill::Slot))) (nil QSkill::Call))) (cons (ctor Rec.r (cons 10 (cons 21 (nil Nat))) (cons 1 (cons 1 (cons 21 (nil Nat))))) (cons (ctor Rec.r (cons 10 (cons 22 (nil Nat))) (cons 1 (cons 1 (cons 22 (nil Nat))))) (nil Rec))) 3) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{name: noRec, parameters: [], result: Rec, body: (ctor Rec.r (nil Nat) (nil Nat)), executable: true}
+
+definition{
+  name: lastRec,
+  parameters: [xs : (List Rec)],
+  result: Rec,
+  body: (match xs | List.nil => (noRec) | List.cons h r => (match r | List.nil => h | List.cons g t => (lastRec r))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: secondLastRec,
+  parameters: [xs : (List Rec)],
+  result: Rec,
+  body: (match xs | List.nil => (noRec) | List.cons h r => (match r | List.nil => (noRec) | List.cons g t => (match t | List.nil => h | List.cons u v => (secondLastRec r)))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{name: recWords, parameters: [x : Rec], result: (List Nat), body: (match x | Rec.r w c => w), executable: true}
+
+definition{name: recCalls, parameters: [x : Rec], result: (List Nat), body: (match x | Rec.r w c => c), executable: true}
+
+inductive{name: Run, type_parameters: [], parameters: [], constructors: [{name: r, fields: [(List Nat), (List Nat)]}]}
+
+definition{
+  name: recordOf,
+  parameters: [w : (List Nat), out : (List Nat)],
+  result: (List Nat),
+  body: (cons (QSkill::len w) (QSkill::catNat w (cons (QSkill::len out) out))),
+  executable: true
+}
+
+definition{
+  name: logged,
+  parameters: [s : QSkill::Skill, w : (List Nat), log : (List Nat)],
+  result: Run,
+  body: (ctor Run.r (QSkill::runFlat s w) (QSkill::catNat log (recordOf w (QSkill::runFlat s w)))),
+  executable: true
+}
+
+definition{
+  name: outcomeOf,
+  parameters: [x : Run],
+  result: (List Nat),
+  body: (match x | Run.r o l => o),
+  executable: true
+}
+
+definition{
+  name: logOf,
+  parameters: [x : Run],
+  result: (List Nat),
+  body: (match x | Run.r o l => l),
+  executable: true
+}
+
+theorem{
+  name: recording_never_changes_an_outcome,
+  parameters: [s : QSkill::Skill, w : (List Nat), log : (List Nat)],
+  statement: ((outcomeOf (logged s w log)) = (QSkill::runFlat s w)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_log_so_far_changes_an_outcome,
+  parameters: [s : QSkill::Skill, w : (List Nat), a : (List Nat), b : (List Nat)],
+  statement: ((outcomeOf (logged s w a)) = (outcomeOf (logged s w b))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_record_of_a_run_is_its_words_and_its_outcome,
+  parameters: [s : QSkill::Skill, w : (List Nat)],
+  statement: ((logOf (logged s w (nil Nat))) = (recordOf w (QSkill::runFlat s w))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: slotsNums,
+  parameters: [p : (List QSkill::Slot)],
+  result: (List Nat),
+  body: (match p | List.nil => (nil Nat) | List.cons s q => (match s | QSkill::Slot.lit v => (cons 0 (cons v (slotsNums q))) | QSkill::Slot.hole i => (cons 1 (cons i (slotsNums q))))),
+  recursive_argument: p,
+  executable: true
+}
+
+definition{
+  name: callsNums,
+  parameters: [cs : (List QSkill::Call)],
+  result: (List Nat),
+  body: (match cs | List.nil => (nil Nat) | List.cons k r => (match k | QSkill::Call.c t as => (cons t (cons (QSkill::argsLen as) (QSkill::catNat (slotsNums as) (callsNums r)))))),
+  recursive_argument: cs,
+  executable: true
+}
+
+definition{
+  name: skillNums,
+  parameters: [k : QSkill::Skill],
+  result: (List Nat),
+  body: (match k | QSkill::Skill.s p cs => (cons (QSkill::argsLen p) (QSkill::catNat (slotsNums p) (cons (QSkill::lenCalls cs) (callsNums cs))))),
+  executable: true
+}
+
+definition{
+  name: litSlots,
+  parameters: [ns : (List Nat)],
+  result: (List QSkill::Slot),
+  body: (match ns | List.nil => (nil QSkill::Slot) | List.cons h r => (cons (ctor QSkill::Slot.lit h) (litSlots r))),
+  recursive_argument: ns,
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

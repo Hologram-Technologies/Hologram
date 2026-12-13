@@ -15,7 +15,7 @@ import os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "hub" / "model" / "hosts.toml"
-SCOPE = ("dashboard/", "hub/", "payments/", "tools/hub/")
+SCOPE = ("dashboard/", "hub/", "payments/", "skill/test/", "skill/web/", "tools/hub/")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
 

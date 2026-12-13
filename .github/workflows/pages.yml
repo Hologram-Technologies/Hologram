@@ -303,6 +303,10 @@ jobs:
       - name: Verify the skill kernel
         working-directory: skill
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The unified-vision slice (rules 7 and 8) over the skill kernel just built: opened by κ, skill and rule steps,
+      # the exam, runs with no model, undo, and every planted defect refused (skill/test/evolve.test.mjs).
+      - name: The runtime-model slice over the skill kernel
+        run: node --test skill/test/evolve.test.mjs
       # The way kernel, in way/ (made by npx prism-code init): which ticket of a map is takeable, who may settle it, and
       # whether a package may be used (WAY-01 to WAY-05). Opened on demand, never at frame start. The same gates, there.
       - name: The way kernel's kept builds, by their BLAKE3 names

@@ -539,3 +539,54 @@ class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
 removed_by = "The gate's rules (what counts as a branch, the totals, the κ check) stated as a LexLean model the checker is generated from."
+
+[[host]]
+file = "skill/test/evolve-live.test.mjs"
+branches = 0
+lines = 65
+class = "test"
+why = "Drives the slice's page without a reload and reads what it shows."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "skill/test/evolve-store.mjs"
+branches = 0
+lines = 18
+class = "test"
+why = "Writes the slice's block store for the page from the built holo, with one tampered model."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "skill/test/evolve.test.mjs"
+branches = 0
+lines = 167
+class = "test"
+why = "The slice end to end in Node against the built skill kernel, planted defects included."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "skill/web/evolve.mjs"
+branches = 0
+lines = 180
+class = "browser page"
+why = "Carries the unified-vision slice's bytes: reads κ blocks, opens the pinned checker, hashes and checks Ed25519 signatures, stores what the model answers. No conditional."
+removed_by = "A js-std projection of the Evolve requests, BLAKE3 and Ed25519 primitives in the model."
+needs = ["js-projection", "crypto-hash", "crypto-signatures"]
+
+[[host]]
+file = "skill/web/evolve-page.mjs"
+branches = 0
+lines = 100
+class = "browser page"
+why = "Starts the view generated with js-std from skill/view (LexLean PR 728), tells it the model's answers over in-page channels and carries its clicks to evolve.mjs. Draws nothing; no conditional."
+removed_by = "The generated view committed as generated = true once CI re-projects it with a locked js-std lexlean (Payments' terms); the channel wiring then moves into the view model."
+needs = ["js-projection", "browser-dom", "io-http-client"]
+
+[[host]]
+file = "skill/web/evolve.html"
+branches = 0
+lines = 29
+class = "browser page"
+why = "The slice's page shell and style."
+removed_by = "A view the model turns into page elements."
+needs = ["browser-dom"]

@@ -1,0 +1,181 @@
+\begin{lexlean}{Main}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{LexLeanStd.View}
+\title{Natural number addition}
+\begin{semanticmodule}
+structure{
+  name: Shown,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: model, type: String}, {name: checker, type: String}, {name: vectors, type: String}, {name: view, type: String}, {name: log, type: String}]
+}
+
+definition{
+  name: actCount,
+  parameters: [],
+  result: Nat,
+  body: 15,
+  executable: true
+}
+
+definition{
+  name: actName,
+  parameters: [n : Nat],
+  result: String,
+  body: (if (n =? 1) then "auto" else (if (n =? 2) then "tightenByVerifier" else (if (n =? 3) then "propose" else (if (n =? 4) then "run" else (if (n =? 5) then "undoQ" else (if (n =? 6) then "tasks" else (if (n =? 7) then "ruleByPerson" else (if (n =? 8) then "undoByPerson" else (if (n =? 9) then "ruleByQ" else (if (n =? 10) then "recordByQ" else (if (n =? 11) then "failExam" else (if (n =? 12) then "forged" else (if (n =? 13) then "stale" else (if (n =? 14) then "loosenByVerifier" else (if (n =? 15) then "runByQ" else "none"))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: el,
+  parameters: [tag : String, attrs : (List LexLeanStd.View::Attribute), kids : (List LexLeanStd.View::Node)],
+  result: LexLeanStd.View::Node,
+  body: (ctor LexLeanStd.View::Node.element tag attrs kids),
+  executable: true
+}
+
+definition{
+  name: txt,
+  parameters: [t : String],
+  result: LexLeanStd.View::Node,
+  body: (ctor LexLeanStd.View::Node.text t),
+  executable: true
+}
+
+definition{
+  name: at,
+  parameters: [k : String, v : String],
+  result: LexLeanStd.View::Attribute,
+  body: (ctor LexLeanStd.View::Attribute.attribute k v),
+  executable: true
+}
+
+definition{
+  name: noAttrs,
+  parameters: [],
+  result: (List LexLeanStd.View::Attribute),
+  body: (nil LexLeanStd.View::Attribute),
+  executable: true
+}
+
+definition{
+  name: button,
+  parameters: [n : Nat, kind : String, label : String],
+  result: LexLeanStd.View::Node,
+  body: (el "button" (cons (at "data-act" (actName n)) (cons (at "class" kind) (cons (ctor LexLeanStd.View::Attribute.on "click" n) (nil LexLeanStd.View::Attribute)))) (cons (txt label) (nil LexLeanStd.View::Node))),
+  executable: true
+}
+
+definition{
+  name: row,
+  parameters: [label : String, key : String, value : String, rest : (List LexLeanStd.View::Node)],
+  result: (List LexLeanStd.View::Node),
+  body: (cons (el "dt" (noAttrs) (cons (txt label) (nil LexLeanStd.View::Node))) (cons (el "dd" (cons (at "id" key) (noAttrs)) (cons (txt value) (nil LexLeanStd.View::Node))) rest)),
+  executable: true
+}
+
+definition{
+  name: group,
+  parameters: [title : String, buttons : (List LexLeanStd.View::Node), rest : (List LexLeanStd.View::Node)],
+  result: (List LexLeanStd.View::Node),
+  body: (cons (el "h2" (noAttrs) (cons (txt title) (nil LexLeanStd.View::Node))) (cons (el "section" (noAttrs) buttons) rest)),
+  executable: true
+}
+
+definition{
+  name: page,
+  parameters: [s : Shown],
+  result: LexLeanStd.View::Node,
+  body: (el "main" (noAttrs)
+    (cons (el "h1" (noAttrs) (cons (txt "Q's skills") (nil LexLeanStd.View::Node)))
+    (cons (el "p" (cons (at "class" "lede") (noAttrs)) (cons (txt "A model the page runs from. Q improves its skills on its own. Every change is a signed κ step the pinned, proved checker judges with no model call; this page is drawn by code generated from its LexLean model.") (nil LexLeanStd.View::Node)))
+    (cons (el "dl" (noAttrs) (row "model κ" "model" (project s model) (row "checker κ" "checker" (project s checker) (row "checker vectors" "vectors" (project s vectors) (row "AI calls" "ai" "0" (nil LexLeanStd.View::Node))))))
+    (cons (el "pre" (cons (at "id" "view") (noAttrs)) (cons (txt (project s view)) (nil LexLeanStd.View::Node)))
+    (group "Autonomous, no person" (cons (button 1 "person" "Run: Q does three tasks, learns, the checker decides") (cons (button 2 "" "Verifier asks the model to tighten the exam") (nil LexLeanStd.View::Node)))
+    (group "Q" (cons (button 3 "" "Q learns and proposes a skill") (cons (button 4 "" "Run the skill: open note 23") (cons (button 5 "" "Q undoes its last step") (nil LexLeanStd.View::Node))))
+    (group "The person (optional: only to loosen a rule or move the checker)" (cons (button 6 "person" "Confirm Q's two finished tasks") (cons (button 7 "person" "Sign: the exam needs 3 runs") (cons (button 8 "person" "Sign: undo the last step") (nil LexLeanStd.View::Node))))
+    (group "Planted defects" (cons (button 9 "" "Q signs a rule step") (cons (button 10 "" "Q writes its own exam record") (cons (button 11 "" "Q proposes a skill that fails the exam") (cons (button 12 "" "Q signs as the person") (cons (button 13 "" "A step from an older κ") (cons (button 14 "" "The verifier loosens the exam") (cons (button 15 "" "Q records its own run") (nil LexLeanStd.View::Node))))))))
+    (cons (el "pre" (cons (at "id" "log") (noAttrs)) (cons (txt (project s log)) (nil LexLeanStd.View::Node))) (nil LexLeanStd.View::Node))))))))))),
+  executable: true
+}
+
+definition{
+  name: shown,
+  parameters: [s : Shown, requests : (List LexLeanStd.View::Request)],
+  result: (Shown * (List LexLeanStd.View::Request)),
+  body: (s, (cons (ctor LexLeanStd.View::Request.render (page s)) requests)),
+  executable: true
+}
+
+definition{
+  name: textOf,
+  parameters: [data : Bytes],
+  result: String,
+  body: (match (prim utf8_decode data : (Option String))
+    | Option.some text => text
+    | Option.none => ""),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: heard,
+  parameters: [s : Shown, channel : String, t : String],
+  result: Shown,
+  body: (if (prim equal channel "q-model" : Bool) then (record Shown {model := t, checker := (project s checker), vectors := (project s vectors), view := (project s view), log := (project s log)})
+    else (if (prim equal channel "q-checker" : Bool) then (record Shown {model := (project s model), checker := t, vectors := (project s vectors), view := (project s view), log := (project s log)})
+    else (if (prim equal channel "q-vectors" : Bool) then (record Shown {model := (project s model), checker := (project s checker), vectors := t, view := (project s view), log := (project s log)})
+    else (if (prim equal channel "q-view" : Bool) then (record Shown {model := (project s model), checker := (project s checker), vectors := (project s vectors), view := t, log := (project s log)})
+    else (record Shown {model := (project s model), checker := (project s checker), vectors := (project s vectors), view := (project s view), log := (prim join (cons t (cons (project s log) (nil String))) "\n" : String)}))))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: listens,
+  parameters: [],
+  result: (List LexLeanStd.View::Request),
+  body: (cons (ctor LexLeanStd.View::Request.listen "q-model") (cons (ctor LexLeanStd.View::Request.listen "q-checker") (cons (ctor LexLeanStd.View::Request.listen "q-vectors") (cons (ctor LexLeanStd.View::Request.listen "q-view") (cons (ctor LexLeanStd.View::Request.listen "q-log") (nil LexLeanStd.View::Request)))))),
+  executable: true
+}
+
+definition{
+  name: blank,
+  parameters: [],
+  result: Shown,
+  body: (record Shown {model := "opening", checker := "", vectors := "", view := "", log := ""}),
+  executable: true
+}
+
+definition{
+  name: react,
+  parameters: [s : Shown, event : LexLeanStd.View::Event],
+  result: (Shown * (List LexLeanStd.View::Request)),
+  body: (match event
+    | LexLeanStd.View::Event.start => (shown s (nil LexLeanStd.View::Request))
+    | LexLeanStd.View::Event.handler message value => (shown s (cons (ctor LexLeanStd.View::Request.broadcast "q-act" (prim utf8_encode (actName message) : Bytes)) (nil LexLeanStd.View::Request)))
+    | LexLeanStd.View::Event.message from data => (shown s (nil LexLeanStd.View::Request))
+    | LexLeanStd.View::Event.broadcast channel data => (shown (heard s channel (textOf data)) (nil LexLeanStd.View::Request))),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [state : (Option Shown), event : LexLeanStd.View::Event],
+  result: (Shown * (List LexLeanStd.View::Request)),
+  body: (match state
+    | Option.none => (shown (blank) (listens))
+    | Option.some held => (react held event)),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation], targets: [js-std]}
+}
+
+theorem{name: the_first_button_asks_the_host_for_the_autonomous_run, parameters: [], statement: ((actName 1) = "auto"), proof: reflexivity{}, axioms: []}
+
+theorem{name: the_last_button_asks_q_to_record_its_own_run, parameters: [], statement: ((actName 15) = "runByQ"), proof: reflexivity{}, axioms: []}
+
+theorem{name: a_number_past_the_buttons_names_no_act, parameters: [], statement: ((actName 16) = "none"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

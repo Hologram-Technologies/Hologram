@@ -44,3 +44,51 @@ Feature: app
     Given the Holospace shell's test q-skills-hub.test.mjs
     When it is run by node
     Then what it measures is reported in docs/Q-HARNESS.md, and nothing more is asserted
+
+  @EVO-01 @build @rejects
+  Scenario: Q never signs a rule step (the rules, the checker, the exam's records, the admission gate): one it signs is refused, whatever else it carries; a rule step comes only from the person or the verifier
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.a_rule_step_q_signs_is_never_accepted, Evolve.a_step_from_no_known_signer_is_never_accepted, Evolve.a_rule_step_comes_only_from_the_person_or_the_verifier, Evolve.a_signed_chained_rule_step_of_the_person_is_accepted
+    Then q never signs a rule step (the rules, the checker, the exam's records, the admission gate): one it signs is refused, whatever else it carries; a rule step comes only from the person or the verifier
+
+  @EVO-02 @build
+  Scenario: A skill step never moves the pinned checker; a step that changes the checker or the exam rule is a rule step, whoever proposes it
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.a_skill_step_never_moves_the_pinned_checker
+    Then a skill step never moves the pinned checker; a step that changes the checker or the exam rule is a rule step, whoever proposes it
+
+  @EVO-03 @build @rejects
+  Scenario: A skill step is accepted only when the pinned checker admits the skill and the skill passes the exam: every recorded run it fits gets the same calls, and at least the rule's number of runs fit
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.a_skill_the_pinned_checker_refuses_is_never_accepted, Evolve.a_skill_that_fails_the_exam_is_never_accepted, Evolve.a_skill_learned_from_two_runs_passes_their_exam, Evolve.a_skill_that_answers_a_recorded_run_differently_fails_the_exam, Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs
+    Then a skill step is accepted only when the pinned checker admits the skill and the skill passes the exam: every recorded run it fits gets the same calls, and at least the rule's number of runs fit
+
+  @EVO-04 @build @rejects
+  Scenario: A step is accepted only when it is signed and chains from the κ of the model that runs
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.an_unsigned_step_is_never_accepted, Evolve.a_step_not_from_the_running_model_is_never_accepted
+    Then a step is accepted only when it is signed and chains from the κ of the model that runs
+
+  @EVO-05 @build
+  Scenario: Recording a run never changes its outcome: the outcome is the skill's run whatever log came before, and the record is exactly the run's words and outcome
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.recording_never_changes_an_outcome, Evolve.no_log_so_far_changes_an_outcome, Evolve.the_record_of_a_run_is_its_words_and_its_outcome
+    Then recording a run never changes its outcome: the outcome is the skill's run whatever log came before, and the record is exactly the run's words and outcome
+
+  @EVO-06 @build @rejects
+  Scenario: With no person, the verifier may only tighten the rules: it keeps the pinned checker and never lowers the exam; a tightening it signs is accepted, a loosening refused
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.an_autonomous_rule_step_never_loosens_the_rules, Evolve.a_signed_chained_tightening_by_the_verifier_is_accepted_with_no_person
+    Then with no person, the verifier may only tighten the rules: it keeps the pinned checker and never lowers the exam; a tightening it signs is accepted, a loosening refused
+
+  @EVO-07 @build @rejects
+  Scenario: A skill's own run enters the exam only as a rule step the verifier or the person signs, chained from the running model; a run Q records itself keeps the model as it was, and its outcome is the same either way
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.a_rule_step_q_signs_is_never_accepted, Evolve.recording_never_changes_an_outcome
+    Then a skill's own run enters the exam only as a rule step the verifier or the person signs, chained from the running model; a run Q records itself keeps the model as it was, and its outcome is the same either way
+
+  @EVO-08 @build
+  Scenario: The model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was and never past its ceiling of three runs, so new skills stay learnable
+    Given the model in app/src/Evolve.lex.tex
+    When prism-code check has Lean's kernel prove Evolve.the_models_tightening_never_lowers_the_exam, Evolve.the_models_tightening_reaches_its_target_or_stays, Evolve.the_capped_tightening_never_lowers_the_exam, Evolve.the_models_tightening_never_passes_the_ceiling
+    Then the model, not a person or a button, decides how far the exam tightens: to the fewest recorded runs any admitted skill fits, never lower than it was and never past its ceiling of three runs, so new skills stay learnable
