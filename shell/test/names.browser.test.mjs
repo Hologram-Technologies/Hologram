@@ -160,6 +160,24 @@ async function browse(name, { atFetch = name === "webkit" } = {}) {
         Object.defineProperty(response, "url", { value: address });
         return response;
       };
+      // A picture's request passes the route no more than a fetch does, so a picture from another origin is given
+      // the same answers, as a blob (the page's img-src allows blob:); one not answered fails as it would there.
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+      const asked = new WeakMap();
+      Object.defineProperty(HTMLImageElement.prototype, "src", {
+        configurable: true,
+        get() { return asked.get(this) ?? src.get.call(this); },
+        set(value) {
+          const address = String(value);
+          if (!address.startsWith("https://")) return src.set.call(this, value);
+          asked.set(this, address);
+          window.__web(address).then((answer) => {
+            if (answer.off || answer.status !== 200) return src.set.call(this, "https://invalid.invalid/");
+            const bytes = Uint8Array.from(atob(answer.body), (c) => c.charCodeAt(0));
+            src.set.call(this, URL.createObjectURL(new Blob([bytes], { type: "image/png" })));
+          });
+        },
+      });
     });
   }
   const page = await context.newPage();
