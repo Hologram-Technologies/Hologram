@@ -15,19 +15,13 @@ Feature: backdrop
     Then reduced motion, save-data and low memory show the poster and never play
 
   @BD-03 @build
-  Scenario: The rung follows the screen and the measured link: 2160 only for a 4K screen on a fast link
+  Scenario: The default is the original 4K clip, played from its source
     Given the model in app/src/Hub/Backdrop.lex.tex
-    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_06_a_4k_screen_on_a_fast_link_with_av1_gets_2160
-    Then the rung follows the screen and the measured link: 2160 only for a 4K screen on a fast link
+    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_06_the_default_is_the_4k_original
+    Then the default is the original 4K clip, played from its source
 
   @BD-04 @build @rejects
   Scenario: A clip whose bytes do not hash to its kappa is refused
     Given the model in app/src/Hub/Backdrop.lex.tex
     When prism-code check has Lean's kernel prove Hub.Backdrop.BD_08_bytes_that_hash_to_the_kappa_are_accepted
     Then a clip whose bytes do not hash to its kappa is refused
-
-  @BD-05 @build
-  Scenario: Every stream of the default clip runs at sixty frames a second
-    Given the model in app/src/Hub/Backdrop.lex.tex
-    When prism-code check has Lean's kernel prove Hub.Backdrop.BD_11_every_default_stream_runs_at_the_stream_rate
-    Then every stream of the default clip runs at sixty frames a second

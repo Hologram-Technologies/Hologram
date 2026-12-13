@@ -1,6 +1,6 @@
 #bd { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; background: #05060a center / cover no-repeat; }
 :root[data-theme='immersive'][data-backdrop] #bd { display: block; }
-#bd video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1000ms linear; filter: saturate(105%) contrast(104%); }
+#bd video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1000ms linear; }
 #bd video.on { opacity: 1; }
 #bd .shade { position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.280), rgb(0 0 0 / 0.080) 40%, rgb(0 0 0 / 0.420)); }
 @media (prefers-reduced-motion: reduce) { #bd video { display: none; } }
@@ -9,7 +9,3 @@
 #moving .photo { background-size: cover; background-position: center; }
 :root[data-backdrop] #credit { display: none; }
 :root[data-backdrop] #photos .photo[aria-selected='true'] { outline: none; box-shadow: none; }
-#bd canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
-#bd.gpu canvas { display: block; }
-#bd.gpu video { opacity: 0 !important; transition: none; }
-#bd.gpu .shade { display: none; }
