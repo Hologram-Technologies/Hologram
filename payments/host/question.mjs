@@ -6,6 +6,9 @@
 const SIZE = 427;
 
 /** 32 bytes from a hex digest (64 hex digits) or a 20-byte address, left-padded the way Ethereum's ABI pads. */
+// A boolean fact as the one byte the model reads.
+const flag = x => Number(Boolean(x));
+
 export function word32(hex) {
   const h = String(hex).replace(/^(0x|blake3:|sha256:)/, '');
   if (!/^[0-9a-f]*$/i.test(h) || (h.length !== 64 && h.length !== 40)) throw new TypeError(`not a 32-byte digest or 20-byte address: ${hex}`);
@@ -32,9 +35,9 @@ const ZERO = '0'.repeat(64);
 /** The 427-byte question. Amounts are in USDC base units (6 decimals); times in seconds. */
 export function question({ signed, policy, spent, now, offer, offerKappa, request, requestKappa, authorization }) {
   const bytes = join([
-    Uint8Array.of(0x70, (signed.offer ? 1 : 0) | (signed.request ? 2 : 0)),
+    Uint8Array.of(0x70, (flag(signed.offer)) | (signed.request ? 2 : 0)),
     u64(policy.perPayment), u64(policy.perDay), u64(policy.perSeller), u64(policy.askAbove),
-    Uint8Array.of(policy.active ? 1 : 0), word32(policy.onlySeller ?? ZERO),
+    Uint8Array.of(flag(policy.active)), word32(policy.onlySeller ?? ZERO),
     u64(spent.today), u64(spent.seller), u64(now),
     offerBytes(offer), word32(offerKappa), requestBytes(request), word32(requestKappa), authorizationBytes(authorization),
   ]);
@@ -51,24 +54,24 @@ export function cardQuestion({ known, paid, used, sessionRequest, requestKappa, 
   let named;
   try { named = word32(sessionRequest); } catch { named = new Uint8Array(32); }
   const cur = new TextEncoder().encode(String(currency ?? ''));
-  return join([Uint8Array.of(0x63, known ? 1 : 0, paid ? 1 : 0, used ? 1 : 0), named, word32(requestKappa),
+  return join([Uint8Array.of(0x63, flag(known), flag(paid), flag(used)), named, word32(requestKappa),
     cur.length === 3 ? cur : new Uint8Array(3), u64(Number.isSafeInteger(cents) && cents >= 0 ? cents : 0), u64(price)]);
 }
 
 /** 18 bytes: may a card checkout open. The host proposes the cents (price / 10 000, rounded down); the app checks them. */
 export const checkoutQuestion = ({ enabled, price }) =>
-  join([Uint8Array.of(0x6f, enabled ? 1 : 0), u64(Math.floor(price / 10_000)), u64(price)]);
+  join([Uint8Array.of(0x6f, flag(enabled)), u64(Math.floor(price / 10_000)), u64(price)]);
 
 /** 65 bytes: does this payment's request name this call. `service` is the request's service κ; `called` the κ of the body sent. (CRD-07) */
 export const callQuestion = ({ service, called }) => join([Uint8Array.of(0x76), word32(service), word32(called)]);
 
 /** 35 bytes: may this voucher pay this call. Running totals, deposit and unit price in USDC base units. (SES-01..04) */
 export const voucherQuestion = ({ known, signed, cumulative, previous, deposit, unit }) =>
-  join([Uint8Array.of(0x75, known ? 1 : 0, signed ? 1 : 0), ...[cumulative, previous, deposit, unit].map(u64)]);
+  join([Uint8Array.of(0x75, flag(known), flag(signed)), ...[cumulative, previous, deposit, unit].map(u64)]);
 
 /** 27 bytes: may this session close with this refund. (SES-05, SES-06) */
 export const closeQuestion = ({ known, signed, last, deposit, refund }) =>
-  join([Uint8Array.of(0x78, known ? 1 : 0, signed ? 1 : 0), ...[last, deposit, refund].map(u64)]);
+  join([Uint8Array.of(0x78, flag(known), flag(signed)), ...[last, deposit, refund].map(u64)]);
 
 /** Funding rails the platform fee knows. */
 export const RAIL = Object.freeze({ card: 1, usdc: 2, byok: 3 });
@@ -77,7 +80,7 @@ export const RAIL = Object.freeze({ card: 1, usdc: 2, byok: 3 });
 export const fundingQuestion = ({ rail, used = 0, amount, fee }) => join([Uint8Array.of(0x66, rail), ...[used, amount, fee].map(u64)]);
 
 /** 10 bytes: what a call is billed, by whether it completed. (FEE-05) */
-export const billingQuestion = ({ completed, price }) => join([Uint8Array.of(0x7a, completed ? 1 : 0), u64(price)]);
+export const billingQuestion = ({ completed, price }) => join([Uint8Array.of(0x7a, flag(completed)), u64(price)]);
 
 /**
  * The platform fee as a number to propose; the rules app decides whether it is the fee (fundingQuestion). Rounded up
@@ -94,7 +97,7 @@ export function platformFee({ rail, amount, used = 0 }) {
 /** Ask the loaded rules app. Its answer is the decision; no answer is a refusal. */
 /** 59 bytes: what the wallet itself holds before money moves (Accounts.Wallet): the asker's cap, the funds, the daily limit counting money held in sessions, and the asker's wish for the person's yes. */
 export function walletQuestion({ cap, mustAsk = false, price, balance, cost, spent, held, perDay }) {
-  const bytes = join([Uint8Array.of(0x77, cap === undefined ? 0 : 1, mustAsk ? 1 : 0), u64(price), u64(cap ?? 0), u64(balance), u64(cost), u64(spent), u64(held), u64(perDay)]);
+  const bytes = join([Uint8Array.of(0x77, cap === undefined ? 0 : 1, flag(mustAsk)), u64(price), u64(cap ?? 0), u64(balance), u64(cost), u64(spent), u64(held), u64(perDay)]);
   if (bytes.length !== 59) throw new Error(`wallet question is ${bytes.length} bytes, not 59`);
   return bytes;
 }

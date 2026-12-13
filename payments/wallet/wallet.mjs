@@ -418,6 +418,8 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
 const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6, 'device.link': 7, 'device.remove': 8, 'session.step': 10 };
 // The Q grant this key signed, kept here: no page can claim one the person never gave. Level 0 withdraws it.
 let qGrant = JSON.parse(localStorage.getItem('qGrant') ?? 'null');
+// What a refusal says: an Error's message, or whatever was thrown, as text.
+const whyOf = err => String(err?.message ?? err);
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function describe(action, payload) {
   const lines = String(payload?.record ?? '').split('\n').filter(l => /^(train|keep|log|share|track|copy|published|unstated|version) /.test(l));
@@ -558,7 +560,7 @@ const DEVICE = {
   'device.list': async () => { const state = await pid.resolvePrism(session.prism, session.log); return { devices: state.active.map(id => ({ id, role: state.roles[id], class: state.devices[id]?.class, this: id === session.device.id })) }; },
 };
 // Only holohub's own pages link or remove devices; every op runs with one clock reading.
-const deviceOp = (op) => (m, origin) => (PARENTS.includes(origin) ? DEVICE[op](m, origin, Date.now()) : Promise.resolve({ refused: 'sign: not a holohub page' })).catch(err => ({ refused: String(err?.message ?? err) }));
+const deviceOp = (op) => (m, origin) => (PARENTS.includes(origin) ? DEVICE[op](m, origin, Date.now()) : Promise.resolve({ refused: 'sign: not a holohub page' })).catch(err => ({ refused: whyOf(err) }));
 
 // A passkey per device, made and used from this frame's own sheet (the tap there is the activation the browser asks for). The frame
 // checks the signature, the challenge, the origin, the relying party and the person's presence; the rules app decides (PSK-01).
@@ -596,15 +598,15 @@ const ID = {
   state: stateOut,
   // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
   create: m => { if (typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64)); return stateOut(); },
-  unlock: () => unlock().catch(err => ({ unlocked: false, why: String(err?.message ?? err) })),
-  'passkey.create': () => passkeyCreate().catch(err => ({ refused: String(err?.message ?? err) })),
+  unlock: () => unlock().catch(err => ({ unlocked: false, why: whyOf(err) })),
+  'passkey.create': () => passkeyCreate().catch(err => ({ refused: whyOf(err) })),
   ...Object.fromEntries([...Object.keys(DEVICE)].map(op => [op, deviceOp(op)])),
   // A κ-session step, signed by this device's key: the page names the head and the step's κ, never the bytes it signs.
-  'session.sign': (m, origin) => signFor(origin, 'session.step', { head: String(m.head), step: String(m.step) }).then(out => ({ ...out, device: session.device.id })).catch(err => ({ refused: String(err?.message ?? err) })),
-  sign: (m, origin) => signFor(origin, String(m.action), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) })),
+  'session.sign': (m, origin) => signFor(origin, 'session.step', { head: String(m.head), step: String(m.step) }).then(out => ({ ...out, device: session.device.id })).catch(err => ({ refused: whyOf(err) })),
+  sign: (m, origin) => signFor(origin, String(m.action), m.payload ?? {}).catch(err => ({ refused: whyOf(err) })),
 };
 const ON = {
-  'hologram.payask/1': async m => ({ type: 'hologram.payanswer/1', ...await payask(m).catch(err => ({ ok: false, why: String(err?.message ?? err) })) }),
+  'hologram.payask/1': async m => ({ type: 'hologram.payanswer/1', ...await payask(m).catch(err => ({ ok: false, why: whyOf(err) })) }),
   'hologram.wallet/1': async m => { refresh(); return walletAnswer(m.id); },
   'hologram.receipts/1': async () => ({ receipts: ((await get('receipts')) ?? []).map(receiptOut) }),
   // Without a body, a read: the terms this key signed, as verifiers take them, or null when none were saved.

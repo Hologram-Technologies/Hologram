@@ -53,7 +53,7 @@ export function createSession({ dispatch, blake3, sign, vault, store, runtime, k
     const facts = { runtime, runtimeExpected: runtime, prev: head, head, key, grantKey: key, level: LEVEL.own, need: LEVEL.write, signed: Boolean(signed.envelope), headSeq: s.seq, stepSeq: seq };
     const said = await text(stepQuestion(facts));
     if (said !== 'step: accept') return { refused: signed.refused ?? said };
-    const placed = await vault.put(join(stepBytes(runtime, head, seq, input), enc.encode(JSON.stringify({ envelope: signed.envelope, judgedBy }))));
+    const placed = await vault.put(seq, join(stepBytes(runtime, head, seq, input), enc.encode(JSON.stringify({ envelope: signed.envelope, judgedBy }))));
     const agreed = await text(placeQuestion({ asking: 0, unmet: 0, ...placed }));
     if (agreed !== 'place: agree the head') return { refused: agreed };
     const value = word(input, 1), next = { ...s, head: hex(kappa), seq, items: { ...s.items, [input[0]]: value } };

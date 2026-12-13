@@ -48,7 +48,7 @@ test('a settings step moves the head only when the model accepts it and two prov
   const kept = new Map(), placed = [];
   const store = { get: async key => kept.get(key), put: async (key, v) => void kept.set(key, v) };
   let placement = { holders: 2, onDevice: false, providers: 2, need: 2 };
-  const vault = { put: async bytes => (placed.push(bytes), placement) };
+  const vault = { put: async (seq, bytes) => (placed.push(bytes), placement) };
   let signed = { envelope: { sig: 'stand-in' } };
   const sign = async () => signed;
   const s = createSession({ dispatch: b => holo.dispatch(b), blake3, sign, vault, store, runtime: blake3(runtimeLabel('holohub-settings')), key: k(3), judgedBy: 'blake3:stand-in' });

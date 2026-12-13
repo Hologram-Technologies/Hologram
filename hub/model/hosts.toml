@@ -210,8 +210,8 @@ removed_by = "Bindings generated from the holo."
 
 [[host]]
 file = "payments/host/question.mjs"
-branches = 34
-lines = 128
+branches = 22
+lines = 131
 class = "all hosts"
 needs = ["js-projection"]
 why = "Encodes requests to the model's byte layouts."
@@ -524,8 +524,8 @@ removed_by = "A LexLean view rendering the frame."
 
 [[host]]
 file = "payments/wallet/wallet.mjs"
-branches = 241
-lines = 628
+branches = 236
+lines = 630
 class = "accounts frame"
 needs = ["js-projection", "browser-dom", "browser-messaging", "io-storage", "io-http-client", "crypto-signatures"]
 why = "Routes messages, checks offers, keeps lanes and the local balance, words the sheets."
@@ -554,4 +554,20 @@ branches = 0
 lines = 75
 class = "test"
 why = "Checks the session requests against the model."
+removed_by = "Stays: tests check, they do not implement."
+
+[[host]]
+file = "payments/wallet/session-vault.mjs"
+branches = 9
+lines = 53
+class = "accounts frame"
+needs = ["js-projection", "io-storage", "crypto-signatures"]
+removed_by = "Storage's own step vault, or a LexLean projection of the sessions vault."
+
+[[host]]
+file = "payments/wallet/session-vault.test.mjs"
+branches = 0
+lines = 53
+class = "test"
+why = "Checks the sessions vault against the model and Storage's real path."
 removed_by = "Stays: tests check, they do not implement."
