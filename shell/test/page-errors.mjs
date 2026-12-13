@@ -24,5 +24,9 @@ const GATEWAY_REFUSED = /^(?:\w+: )?Fetch API cannot load https?: ?\/+[^ ]*\/ipf
 /** Whether `error` is a public gateway refusing one part, which the page then asks of the next place. */
 export const gatewayRefused = (error) => texts(error).some((text) => GATEWAY_REFUSED.test(text));
 
+// A kept error's stack goes to the test's log, so a failure names the code that raised it, not only its text
+// (test 129's keyboard lock came with no caller). What is kept, and so what a test compares, is the text as before.
+const logged = (error) => console.log(`page error: ${String(error?.stack ?? error)}`);
+
 /** A `pageerror` listener that keeps every error in `errors` but those two. */
-export const noting = (errors) => (error) => { if (!leftEarly(error) && !gatewayRefused(error)) errors.push(String(error)); };
+export const noting = (errors) => (error) => { if (!leftEarly(error) && !gatewayRefused(error)) { logged(error); errors.push(String(error)); } };
