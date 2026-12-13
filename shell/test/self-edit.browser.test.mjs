@@ -180,7 +180,9 @@ async function opened(name, t) {
     // Should it not come, what the chat and the model saw is said with the timeout, not only that it timed out.
     await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 }).catch(async (error) => {
       const said = await chat.locator(".thread").innerText().catch(() => "");
-      throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
+      // Which step the agent's run was in, and for how long (agent-session.mjs marks each).
+      const at = JSON.stringify(await page.evaluate(() => performance.getEntriesByName("agent:step").map((m) => ({ ...m.detail, ms: Math.round(performance.now() - m.startTime) }))));
+      throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the agent's run was at: ${at}; the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
     });
     return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
   };
