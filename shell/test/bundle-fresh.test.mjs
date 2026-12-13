@@ -118,7 +118,7 @@ for (const [start, [bundle, modules]] of Object.entries(STARTS)) {
     for (const url of ["http://localhost:1/", "http://127.0.0.1:2/", "http://[::1]:3/", "https://gethologram.ai/", "tauri://localhost/", "http://tauri.localhost/", "https://localhost/"]) {
       assert.equal(decide(new URL(url)), servedFromCheckout(url), `${start} at ${url}`);
     }
-    if (start !== "worker-start.mjs") assert.match(text, /checkout && !asPublished\(\) \? import\("\.\/bundle-fresh\.mjs"\)/, "a tab measuring the published site from a checkout is not checked");
+    if (start !== "worker-start.mjs") assert.match(text, /checkout && !navigator\.serviceWorker\?\.controller && !asPublished\(\) \? import\("\.\/bundle-fresh\.mjs"\)/, "a tab measuring the published site from a checkout, or one the service worker controls, loads no checker");
     assert.doesNotMatch(text, /^import .* from "\.\/bundle-fresh\.mjs"/m, "bundle-fresh.mjs is not imported where the check is not made");
     assert.match(text, new RegExp(`import\\("\\./bundle-fresh\\.mjs"\\)\\.then\\(\\(m\\) => m\\.freshOrModules\\("\\./${bundle.replace(/\./g, "\\.")}", import\\.meta\\.url\\)\\)\\.catch\\(\\(\\) => true\\)`), "it asks whether its bundle is fresh, and runs the bundle as before if the checker cannot be loaded");
     assert.match(text, new RegExp(`import\\("\\./${modules.replace(/\./g, "\\.")}"\\)`), "and has the modules to run in its place");
