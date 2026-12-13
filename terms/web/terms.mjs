@@ -266,8 +266,8 @@ export async function check({ kind, party }) {
   const text = rest.join("\n");
   const said = Number.isInteger(n) ? (await english())[`say.${n}`] : undefined;
   const reason = said && text.startsWith(said)
-    ? fill(`${translate(said)} ${translate(text.slice(said.length + 1))}`, { name, 0: name })
-    : fill(text, { name, 0: name }); // {0}: a holo built before the slots were named
+    ? fill(`${translate(said)} ${translate(text.slice(said.length + 1))}`, { name })
+    : fill(text, { name });
   // 0: agreed. 15: no terms stated, and the person allows that; it acts, but is never shown as agreed.
   return { go: n === 0 || n === 15, unstated: n === 15, code: Number.isInteger(n) ? n : 14, reason: Number.isInteger(n) ? reason : "That check could not be read." };
 }

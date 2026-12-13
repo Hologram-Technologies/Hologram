@@ -83,7 +83,7 @@ export async function mount(el, { parties, partiesUrl, words: tr, heading = !el.
     const t = await current();
     if (!draft) draft = { ...(t.set ? t.choices : DEFAULTS) };
     const changed = !t.set || CHOICES.some((c) => draft[c] !== t.choices[c]);
-    const status = t.withdrawn ? w.withdrawn : changed ? (t.set ? w.unsaved : w.defaults) : fill(w.saved, { version: t.version, 0: t.version });
+    const status = t.withdrawn ? w.withdrawn : changed ? (t.set ? w.unsaved : w.defaults) : fill(w.saved, { version: t.version });
     const rows = CHOICES.map((c) => h("div", { class: "d-row" },
       h("div", { class: "d-name t-name" }, more(w[`choice.${c}`], w[`hint.${c}`], w.more)),
       h("span"),

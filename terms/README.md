@@ -18,7 +18,9 @@ Modelled on IEEE 7012-2025, machine-readable personal privacy terms, as MyTerms 
   - `hologram.terms-withdrawn/1`, a withdrawal;
   - `hologram.terms-agreement/1`, an agreement, signed by the party itself or matched from its stated policy.
 - The words on screen also come from the model (request `5`).
-- IDs TERMS-01 to TERMS-06 have 11 theorems, all proved by Lean's kernel, and 38 acceptance vectors pass.
+- IDs TERMS-01 to TERMS-06 have 12 theorems, all proved by Lean's kernel, and 45 acceptance vectors pass. Holo blake3:e744423eb564fd9d0af95b7084c440f3d3bd52615f9d90ae384bd1f7f2b0d0a3.
+- A person who never saved terms is judged on the default terms (the owner's word, 2026-12-12: "Use default terms"). The app puts the defaults in place as it reads the request, so the request's own choice numbers do not count then. The check line is 24 numbers, with saved last.
+- Signing goes through the accounts frame (hologram.id/1) when a host passes accountsIdentity; the person's terms can be copied to their private vault (useVault with Storage's recordVault).
 - A provider that states no terms is allowed and labelled until it does (the owner's word, 2026-12-12). This is the person's choice "Allow providers that have not stated any terms", on by default. Such a provider gets its own answer (15) and is never shown as agreed.
 
 ## Planted defect (2026-12-12)
