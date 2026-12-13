@@ -1,0 +1,28 @@
+\begin{lexlean}{HomeDeskSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "desk", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "desk-browser", parent := "desk", slot := "button", text := "Browser", variant := "ghost", action := "kind browser"}) (cons (record SurfaceElement {id := "desk-files", parent := "desk", slot := "button", text := "Files", variant := "ghost", action := "kind files"}) (cons (record SurfaceElement {id := "desk-terminal", parent := "desk", slot := "button", text := "Terminal", variant := "ghost", action := "kind terminal"}) (cons (record SurfaceElement {id := "desk-linux", parent := "desk", slot := "button", text := "Linux", variant := "ghost", action := "kind linux"}) (cons (record SurfaceElement {id := "desk-editor", parent := "desk", slot := "button", text := "Editor", variant := "ghost", action := "kind editor"}) (cons (record SurfaceElement {id := "desk-models", parent := "desk", slot := "button", text := "Models", variant := "ghost", action := "open https://holohub.io/models/"}) (cons (record SurfaceElement {id := "desk-storage", parent := "desk", slot := "button", text := "Storage", variant := "ghost", action := "open https://holohub.io/buckets/"}) (cons (record SurfaceElement {id := "desk-compute", parent := "desk", slot := "button", text := "Compute", variant := "ghost", action := "open https://holohub.io/compute/"}) (cons (record SurfaceElement {id := "desk-network", parent := "desk", slot := "button", text := "Network", variant := "ghost", action := "soon"}) (nil SurfaceElement)))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}

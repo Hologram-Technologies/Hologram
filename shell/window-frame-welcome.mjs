@@ -128,6 +128,27 @@ async function welcome() {
   });
   addEventListener("click", (event) => { if (!event.target.closest?.("#themepop, #welcome-theme")) html.classList.remove("wl-theme"); });
   document.body.append(root);
+  // The welcome and the desktop are one look (FrameShell: entering changes nothing on screen), so the card shows what
+  // the desktop's own card shows: the moving backdrop, the chosen photo, or the Dark or Light surface, kept in step.
+  let drawn = "";
+  const match = () => {
+    if (!root.isConnected) return;
+    const look = html.dataset.theme ?? "immersive", wall = $("#wall"), main = $("#main");
+    const video = html.classList.contains("bd-on");
+    const surface = video ? "" : look === "immersive" && wall
+      ? `${wall.style.backgroundImage || "none"}|${wall.style.backgroundColor}`
+      : `|${main ? getComputedStyle(main).backgroundColor : ""}`;
+    const now = `${look}|${surface}`;
+    if (now !== drawn) {
+      drawn = now;
+      root.classList.toggle("wl-light", look === "light");
+      const [image, color] = surface.split("|");
+      const veil = "radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / .1), rgb(0 0 0 / .5) 75%)";
+      card.style.background = video ? "" : image && image !== "none" ? `${veil}, ${image} center / cover, ${color || "#000"}` : (color || "");
+    }
+    requestAnimationFrame(match);
+  };
+  requestAnimationFrame(match);
 }
 
 // The backdrop: a moving picture behind everything, the default for every new visitor (owner 2026-12-13: "use video
@@ -166,7 +187,7 @@ function backdrop() {
   let told = false;
   const ready = () => { if (told) return; told = true; globalThis.hologramBackdropReady = true; dispatchEvent(new Event("hologram:backdrop")); };
   const photo = () => { try { return Boolean(JSON.parse(localStorage.getItem("holo.wallpaper") ?? "null")); } catch { return false; } };
-  const on = () => html.classList.contains("wl-on") || ((html.dataset.theme ?? "immersive") === "immersive" && !photo());
+  const on = () => (html.dataset.theme ?? "immersive") === "immersive" && !photo();
   const cover = (source, w, h) => {
     const sw = source.videoWidth || source.naturalWidth, sh = source.videoHeight || source.naturalHeight;
     if (!sw || !sh) return false;

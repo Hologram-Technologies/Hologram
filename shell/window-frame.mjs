@@ -8,7 +8,8 @@
 // What is NOT the model's yet, and is said so on the page: the rows of the tree and the messages of the chat are
 // sample data (window-frame-sample.mjs), and the look (colours, type, spacing other than the model's px numbers) is the
 // style sheet's.
-import { FRAME_CODES, FRAME_SAYS } from "./ui-surfaces.mjs";
+import { FRAME_CODES, FRAME_SAYS, SURFACES } from "./ui-surfaces.mjs";
+import { renderSurface } from "./surface-render.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
 import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet, openFit, openKeys } from "./desk-kernel.mjs";
 import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
@@ -51,7 +52,7 @@ export function readFrameAnswer(text) {
   const n = text.trim().split(" ").map(Number);
   const used = FRAME_CODES.stateNumbers + n[FRAME_CODES.stateNumbers - 1];
   const v = n.slice(used);
-  const [splash, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal, welcome, chat, section, tab, effect, titleSay, host, theme, count] = v;
+  const [splash, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal, welcome, chat, section, tab, effect, titleSay, host, theme, desk, count] = v;
   const items = [];
   let at = FRAME_CODES.viewNumbers + 1;
   for (let i = 0; i < count; i += 1, at += 2) items.push({ say: v[at], group: v[at + 1] });
@@ -61,7 +62,7 @@ export function readFrameAnswer(text) {
   const kinds = v.slice(at + 1, at + 1 + v[at]);
   // Then the size class: compact (a phone), narrow or regular, the model's word for this width.
   const size = v[at + 1 + v[at]] ?? 0;
-  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, chat, section, tab, effect, titleSay, host, items } };
+  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, desk: desk === 1, chat, section, tab, effect, titleSay, host, items } };
 }
 
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
@@ -74,6 +75,7 @@ const ICONS = {
   pin: [["path", { d: "M9.6 2.4l4 4-2.2.6-2 2 .2 2.8-1 1-5.4-5.4 1-1 2.8.2 2-2zM5.6 10.4l-3 3" }]],
   note: [["path", { d: "M6.2 11.6V3.8l6-1.2v7.8" }], ["circle", { cx: "4.6", cy: "11.6", r: "1.6" }], ["circle", { cx: "10.6", cy: "10.4", r: "1.6" }]],
   home: [["path", { d: "M2.8 7.4 8 3l5.2 4.4V13H9.8V9.6H6.2V13H2.8z" }]],
+  net: [["circle", { cx: 8, cy: 3.6, r: 1.6 }], ["circle", { cx: 3.6, cy: 12.2, r: 1.6 }], ["circle", { cx: 12.4, cy: 12.2, r: 1.6 }], ["path", { d: "M7.2 5 4.4 10.8M8.8 5l2.8 5.8M5.2 12.2h5.6" }]],
   check: [["path", { d: "m3.5 8.5 3 3 6-7" }]], download: [["path", { d: "M8 2.5v7.5m-3-3 3 3 3-3M3.5 13h9" }]], plus: [["path", { d: "M8 3.5v9M3.5 8h9" }]], search: [["circle", { cx: 7, cy: 7, r: 4 }], ["path", { d: "m10 10 3 3" }]],
   folder: [["path", { d: "M2.5 5V4a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z" }]],
   machine: [["rect", { x: 2.5, y: 3, width: 11, height: 7.5, rx: 1 }], ["path", { d: "M6 13h4M8 10.5V13" }]],
@@ -121,11 +123,11 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 // One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
-// Models, Compute and Storage are rows of their own.
-const HUB_ROWS = ["Models", "Compute", "Storage"];
-const ENTRIES = ["New chat", "Search", "Projects", ...HUB_ROWS, "Apps"].map((t) => (HUB_ROWS.includes(t) ? t : words(t)));
+// The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
+const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
+const ENTRIES = COLUMN_ROWS.map((e) => e.text);
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
 
 /**
@@ -247,7 +249,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
-  const entries = ENTRIES.filter((t) => t !== words("Messenger") || messengerAt(location.origin)).map((t) => row(t, ICON_OF[t], () => { if (globalThis.hologramBar?.row(t)) return; if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); else if (t === "Messenger") { if (view && view.panelMode === MODE.instead) send(ON.panel); showMessenger(true); } }));
+  // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
+  // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
+  const ASKED = { "new-chat": () => newChat(), home: () => goHome(), soon: () => {} };
+  const VERB = {
+    list: (name) => { scope = name; (view?.overlay === OVER.palette ? list : () => send(ON.palette))(); },
+    open: (address) => open(address, "_blank", "noopener"),
+    kind: (name) => openKind(KIND[name]),
+  };
+  const carryOut = (line) => { const at = `${line} `.indexOf(" "); (ASKED[line] ?? VERB[line.slice(0, at)])?.(line.slice(at + 1)); };
+  const entries = COLUMN_ROWS.map((e) => { const r = row(e.text, ICON_OF[e.text], () => carryOut(e.action)); r.dataset.asks = e.action; return r; });
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -1053,7 +1064,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const quick = (label, press) => { const b = el("button", { class: "quick", type: "button", "aria-label": label, title: label }, icon(ICON_OF[label])); b.addEventListener("click", (e) => { e.stopPropagation(); press(); }); return b; };
   const home = el("div", { id: "home", hidden: "" },
     el("div", { class: "top" }, dial, greet),
-    el("div", { class: "quicks" }), tiles, dots);
+    el("div", { class: "quicks" }), tiles, dots, el("div", { id: "deskicons" }));
+  // The desktop's icons are the model's (ui/app/src/HomeDeskSurface.lex.tex), drawn by the one renderer.
+  renderSurface(home.querySelector("#deskicons"), SURFACES.HomeDeskSurface, { onAction: (line) => carryOut(line) });
   // Q's orb, on the desktop only: pressed, it puts the caret in Q's box. The person can drag it anywhere on the
   // desktop, and hide it with the small button that shows on it; hidden, a round button beside the others brings it
   // back. Where it is, and whether it is hidden, are kept on this device.
@@ -1191,7 +1204,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const newChat = () => { wanted = 0; begun = false; send(ON.newChat); tell(""); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text: "" }, location.origin); q?.focus(); };
   // Home is the view with no chat open and nothing beside it: the person's desktop. It is a state the model already
   // has (its welcome), reached by its own events.
-  const goHome = () => { newChat(); if (view && view.panelMode !== MODE.hidden) send(ON.panel); };
+  const goHome = () => { wanted = 0; begun = false; send(ON.home); tell(""); };
   const keys = qKeys({ ask: askKeys, apple });
   // A menu row says its keys, as this system writes them.
   const KEYS_OF = { "New chat": COMMAND.newChat, "Add a tab": COMMAND.addTab, "Close tab": COMMAND.closeTab, "Settings": COMMAND.settings, "Search": COMMAND.search, "Show or hide the panel": COMMAND.panel, "Keys and models": COMMAND.settings };
@@ -1594,6 +1607,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden && !listShown && !v.overlay);
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
+    // Home is the desktop, the model says (its desk): the icons on the backdrop, and no chat box before a chat.
+    talk.classList.toggle("desk", atHome && v.desk);
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
     if (q && (differs("athome", atHome) || !homeTold)) { homeTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "home", on: atHome }, location.origin); }
     orbBox.hidden = !atHome || orbGone || keysOpen; orbBox.inert = v.modal;

@@ -2,7 +2,7 @@
 // voice, one address bar that asks or navigates, then tabs, the assistant and the person. The toolbar is
 // FrameBarSurface (ui/app/src), drawn by surface-render.mjs; each of its actions presses one of the frame's own
 // controls, so the frame keeps every capability and FrameShell stays the authority. The column's rows are the frame's
-// own (window-frame.mjs); holohub.io's three rows open holohub.io, which does not allow itself to be framed.
+// own (window-frame.mjs), from FrameColumnSurface; holohub.io's rows open holohub.io, which does not allow itself to be framed.
 import { renderSurface } from "./surface-render.mjs";
 import { SURFACES } from "./ui-surfaces.mjs";
 
@@ -17,7 +17,6 @@ const GLYPH = {
   "bar-reload": "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4", "bar-voice": "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4",
   "bar-tabs": "M5 7h14M5 12h10M5 17h12", "bar-assist": "M5 5h14v10H10l-5 4z", "bar-more": "M7 10l5 5 5-5",
 };
-const HUB = { Models: "https://holohub.io/models/", Compute: "https://holohub.io/compute/", Storage: "https://holohub.io/buckets/" };
 // The site's wordmark, HOLOGRAM as one stroke (gethologram.ai's lockup).
 const WORD_D = "M3.8,3.8V36.2M52.2,3.8V36.2M3.8,20.5H52.2 M87.8,3.8H122.2A11,11 0 0 1 133.2,14.8V25.2A11,11 0 0 1 122.2,36.2H87.8A11,11 0 0 1 76.8,25.2V14.8A11,11 0 0 1 87.8,3.8Z M157.8,3.8V36.2H200.2 M235.8,3.8H270.2A11,11 0 0 1 281.2,14.8V25.2A11,11 0 0 1 270.2,36.2H235.8A11,11 0 0 1 224.8,25.2V14.8A11,11 0 0 1 235.8,3.8Z M362.2,3.8H316.8A11,11 0 0 0 305.8,14.8V25.2A11,11 0 0 0 316.8,36.2H351.2A11,11 0 0 0 362.2,25.2V20.5H337.2 M386.8,36.2V3.8H427.7A9.5,9.5 0 0 1 437.2,13.3V11.0A9.5,9.5 0 0 1 427.7,20.5H386.8M413.16,20.5L437.2,36.2 M461.8,36.2L489.0,3.8L516.2,36.2 M540.8,36.2V3.8L570.0,27.8L599.2,3.8V36.2";
 const wordmark = () => {
@@ -31,11 +30,6 @@ const press = (b) => { b?.click(); return Boolean(b); };
 const byLabel = (root, l) => [...document.querySelectorAll(`${root} button`)].find((b) => !b.closest("#bar-host") && (b.getAttribute("aria-label") || b.title) === l);
 const rowNamed = (t) => [...document.querySelectorAll("#col .row")].find((r) => r.title === t);
 const key = (k, mods = {}) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...mods }));
-
-globalThis.hologramBar = {
-  /** A column row: holohub.io's open in a tab of their own. True when the row was one of them. */
-  row(t) { if (!HUB[t]) return false; open(HUB[t], "_blank", "noopener"); return true; },
-};
 
 const ACTIONS = {
   fold: () => press($("#colbtn")),

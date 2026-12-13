@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { FRAME_CODES, FRAME_SAYS } from "../ui-surfaces.mjs";
+import { FRAME_CODES, FRAME_SAYS, SURFACES } from "../ui-surfaces.mjs";
 import { readFrameShell } from "../window-frame-read.mjs";
 import { openWindowFrame } from "../desk-kernel.mjs";
 import { readFrameAnswer } from "../window-frame.mjs";
@@ -37,7 +37,7 @@ test("the view waits for the start to end", async () => {
   assert.equal((await run(wide)).view.splash, false);
 });
 
-test("an app opens dark until a look is chosen in it; the desktop keeps its own and entering restores the welcome's", async () => {
+test("an app opens dark until a look is chosen in it; the desktop keeps its own, the welcome's, through entering", async () => {
   const desk = await run(wide);
   assert.equal(desk.view.theme, THEMES.immersive);
   const app = await run([[ON.addTab, KIND.browser]], desk.state);
@@ -48,7 +48,31 @@ test("an app opens dark until a look is chosen in it; the desktop keeps its own 
   assert.equal(back.view.theme, THEMES.immersive);
   const darkDesk = await run([[ON.theme, THEMES.dark]], back.state);
   assert.equal(darkDesk.view.theme, THEMES.dark);
-  assert.equal((await run([[ON.enter]], darkDesk.state)).view.theme, THEMES.immersive);
+  assert.equal((await run([[ON.enter]], darkDesk.state)).view.theme, THEMES.dark);
+});
+
+test("Home shows the desktop with no tab or chat before it, and a new chat leaves it", async () => {
+  const start = await run(wide);
+  assert.equal(start.view.desk, true, "a person lands on the desktop");
+  const chat = await run([[ON.newChat]], start.state);
+  assert.equal(chat.view.desk, false);
+  const tab = await run([[ON.addTab, KIND.browser]], chat.state);
+  assert.equal(tab.view.tab, 1);
+  const home = await run([[ON.home]], tab.state);
+  assert.deepEqual([home.view.desk, home.view.tab, home.view.panelMode, home.view.welcome], [true, 0, MODE.hidden, true]);
+  // While settings is open nothing behind it acts, Home included.
+  const held = await run([[ON.newChat], [ON.settings], [ON.home]], start.state);
+  assert.equal(held.view.desk, false);
+});
+
+test("the column's rows and the desktop's icons are the model's, each asking for something the frame carries out", () => {
+  const rows = SURFACES.FrameColumnSurface.filter((e) => e.action);
+  assert.deepEqual(rows.map((e) => e.text), ["New chat", "Home", "Projects", "Models", "Storage", "Compute", "Network", "Apps"]);
+  const icons = SURFACES.HomeDeskSurface.filter((e) => e.action);
+  assert.ok(icons.length >= 5);
+  // The lines the frame answers (window-frame.mjs ASKED and VERB); a line of any other shape would do nothing.
+  const carried = /^(new-chat|home|soon|list (Projects|Apps)|open https:\/\/holohub\.io\/[a-z]+\/|kind (\w+))$/;
+  for (const e of [...rows, ...icons]) { const m = carried.exec(e.action); assert.ok(m, `${e.id}: ${e.action}`); if (m[3]) assert.ok(KIND[m[3]], `${e.id} names a kind the model has`); }
 });
 
 test("closing settings returns what was behind it and asks focus back", async () => {
