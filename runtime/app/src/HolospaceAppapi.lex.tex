@@ -49,6 +49,14 @@ structure{
 }
 
 definition{
+  name: appapiLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appapiByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -95,9 +103,9 @@ definition{
   name: appapiDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppapiRequest),
-  body: (let e : Nat := (appapiFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appapiParseApi (appapiSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appapiFieldEnd s start (appapiLength s)); (match (appapiParseApi (appapiSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppapiRequest])
-    | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppapiRequest] (record AppapiRequest {api := v1})) else (ctor Option.none [AppapiRequest])))),
+    | Option.some v1 => (if (e =? (appapiLength s)) then (ctor Option.some [AppapiRequest] (record AppapiRequest {api := v1})) else (ctor Option.none [AppapiRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -187,7 +195,7 @@ definition{
   name: appapiDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appapiDecodeField1 value 0)
+  body: (if (112 <? (appapiLength value)) then 0x696e76616c6964 else (match (appapiDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appapiEncodeAnswer (appapiJudge request)))),
   axioms: [Quot.sound, propext],

@@ -4,6 +4,7 @@
 // test/view-drive.browser.test.mjs.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { kernels } from "./helpers.mjs";
 import { DRIVE_TOOLS, driveMode, driveModeOf, driveTable, withDriveTools } from "../agent-drive.mjs";
 
 test("the drive word's table holds its guarantees on every request", async () => {
@@ -12,7 +13,7 @@ test("the drive word's table holds its guarantees on every request", async () =>
   assert.equal(all.length, 864);
   const seen = new Set();
   for (const r of all) {
-    const said = await driveTable(r);
+    const said = await driveTable(r, kernels);
     seen.add(said);
     if (r.target === "other" || r.secret === "yes") assert.equal(said, "refuse", JSON.stringify(r));
     // Own: any site with no card, but a navigation after untrusted content asks.
@@ -24,7 +25,8 @@ test("the drive word's table holds its guarantees on every request", async () =>
   assert.deepEqual([...seen].sort(), ["ask", "do", "refuse"]);
   assert.deepEqual(["ask", "allowlist", "auto", "everything", undefined].map(driveMode), ["manual", "allowlist", "auto", "auto", "manual"]);
   assert.equal(driveModeOf({ mode: "everything" }, "ask"), "own");
-  assert.equal(driveModeOf({}, "everything"), "auto");
+  assert.equal(driveModeOf({}, "everything"), "own", "with the no-cookie reader, the person's Run everything is Own: public reads");
+  assert.equal(driveMode("everything"), "auto", "the run mode alone, as 275 names it");
 });
 
 /** The agent's other tools, standing in: one tool, and what taints the session is recorded. */

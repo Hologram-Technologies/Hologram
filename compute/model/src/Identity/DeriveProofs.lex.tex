@@ -1,0 +1,24 @@
+\begin{lexlean}{Identity.DeriveProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Identity.Derive}
+\importmodule{Identity.Kappa}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: the_descriptor_frames_opcode_and_parameters,
+  parameters: [],
+  statement: ((Identity.Derive::descriptor 258 0x0a (cons 0x61 (nil Bytes)) false) = 0x0201010000000a61),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_derived_label_is_the_kappa_of_its_descriptor,
+  parameters: [],
+  statement: ((Identity.Derive::derive 258 0x0a (cons 0x61 (nil Bytes)) false) = (Identity.Kappa::kappa 0x0201010000000a61)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

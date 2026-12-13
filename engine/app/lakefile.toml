@@ -1,0 +1,6 @@
+name = "hologram_engine_host"
+version = "0.1.0"
+defaultTargets = ["HologramEngineHost"]
+
+[[lean_lib]]
+name = "HologramEngineHost"

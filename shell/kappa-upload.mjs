@@ -16,6 +16,7 @@
 // ID's signAction, one approval of exactly this action); `submit({ head, envelope })` is the host's. The envelope is
 // Prism ID's own JSON and stays beside the blocks, not inside one: the version's address does not depend on who signed.
 import { putObject, writeBucket } from "./kappa-bucket.mjs";
+import * as decide from "./kappa-decide.mjs";
 import { place } from "./kappa-providers.mjs";
 
 export const HEAD_ACTION = "hologram/bucket-head/1";
@@ -61,30 +62,47 @@ const SAME = ["bucket", "version", "prev", "seq", "count", "size", "log"];
  * { admitted, reason }. Nothing here ranks or prefers: each test is true or false.
  */
 export async function admit({ head, envelope }, { verify, prior = null, measure }) {
-  const no = (reason) => ({ admitted: false, reason });
-  let h; try { h = headOf(head ?? {}); } catch (e) { return no(e.code ?? "upload.head"); }
-  const body = envelope?.body;
-  if (!body || body.action !== HEAD_ACTION) return no("not a bucket head action");
-  if (!body.payload || SAME.some((k) => body.payload[k] !== h[k]) || Object.keys(body.payload).some((k) => !SAME.includes(k))) return no("the signed payload is not this head");
-  let space; try { space = namespaceOf(body.prism); } catch { return no("the signer is not a Prism ID"); }
-  if (h.bucket.split("/")[0] !== space) return no("the bucket is not the signer's own");
-  const checked = await verify(envelope);
-  if (!checked || checked.allowed !== true) return no(`Prism ID: ${checked?.reason ?? "refused"}`);
-  if (prior === null ? !(h.seq === 0 && h.prev === null) : !(h.seq === prior.seq + 1 && h.prev === prior.version)) return no("the head does not follow the bucket's current head");
-  const m = await measure(h.version);
-  if (!m) return no("the version cannot be read from any holder");
-  if (m.count !== h.count || m.size !== h.size) return no("count or size is not the version's own");
-  return { admitted: true, reason: "ok" };
+  // The host gathers the facts; the storage rules app decides which, if any, refuses the head (Rules.linkFails).
+  const f = await headFacts({ head, envelope }, { verify, prior, measure });
+  const reason = await decide.link(f);
+  return reason === "ok" ? { admitted: true, reason: "ok" } : { admitted: false, reason: reason === "Prism ID" ? `Prism ID: ${f.checkedReason ?? "refused"}` : reason };
 }
 
-/** Whether a head may be signed after a placement: at least `need` stores hold every block (kappa-rules maySign). */
-export const holders = (rows) => rows.filter((r) => r.failed.length === 0 && r.placed > 0).map((r) => r.name);
+/**
+ * The facts of one signed head that every host can establish (Rules.linkFails, the hub's part): its shape, the action,
+ * the payload, the signer's namespace, Prism ID's verdict, whether it follows `prior`, and the version's own count and
+ * size. Facts about the signer's log are the reader's (kappa-agent-vault) and are true here. Gives the facts and h.
+ */
+export async function headFacts({ head, envelope }, { verify, prior = null, measure }) {
+  const f = { namesLog: true, sameSigner: true, logResolves: true, logIsNamed: true, logKeepsPrior: true };
+  let h = null; try { h = headOf(head ?? {}); f.wellFormed = true; } catch { f.wellFormed = false; }
+  const body = envelope?.body;
+  f.isHeadAction = body?.action === HEAD_ACTION;
+  f.payloadIsHead = Boolean(h && body?.payload && SAME.every((k) => body.payload[k] === h[k]) && Object.keys(body.payload).every((k) => SAME.includes(k)));
+  let space = null; try { space = namespaceOf(body?.prism); f.signerIsPrism = true; } catch { f.signerIsPrism = false; }
+  f.namespaceIsSigner = Boolean(h && space && h.bucket.split("/")[0] === space);
+  // verify records an envelope as seen (replay), so it is asked only of a head whose earlier facts hold.
+  const ready = f.wellFormed && f.isHeadAction && f.payloadIsHead && f.signerIsPrism && f.namespaceIsSigner;
+  const checked = ready ? await Promise.resolve(verify(envelope)).catch(() => null) : null;
+  f.prismAllows = checked?.allowed === true; f.checkedReason = checked?.reason;
+  f.follows = Boolean(h) && (prior === null ? h.seq === 0 && h.prev === null : h.seq === prior.seq + 1 && h.prev === prior.version);
+  const m = h ? await measure(h.version) : null;
+  f.readable = Boolean(m); f.countsTrue = Boolean(m && m.count === h.count && m.size === h.size);
+  return Object.assign(f, { head: h });
+}
+
+/** The stores that hold every block after a placement, as the storage rules app judges each row (Rules.holds). */
+export async function holders(rows) {
+  const out = [];
+  for (const r of rows) if (await decide.holds({ takesWrites: r.writes ?? true, failed: r.failed.length, placed: r.placed, total: r.total ?? r.placed + r.failed.length })) out.push(r.name);
+  return out;
+}
 
 /**
  * files: Map of key -> Uint8Array | { bytes, type }. targets: sources with put. after: { version, seq } of the head
  * this one follows, or null for a bucket's first. Gives { head, envelope, admitted, rows, holders, blocks }.
  */
-export async function upload({ bucket, files, after = null, targets, need = 1, sign, submit, parallel = 8, prism = null, log = null }) {
+export async function upload({ bucket, files, after = null, targets, need = 1, sign, submit, parallel = 8, prism = null, log = null, terms = null, receipts = null }) {
   if (prism !== null && String(bucket).split("/")[0] !== namespaceOf(prism)) refuse("upload.namespace", "this bucket is not this person's own; nothing was placed");
   if (typeof sign !== "function" || typeof submit !== "function") refuse("upload.signer", "an upload needs the person's signer and the host's admission");
   if (!Number.isSafeInteger(need) || need < 1) refuse("upload.need", "at least one store must hold the blocks");
@@ -97,9 +115,17 @@ export async function upload({ bucket, files, after = null, targets, need = 1, s
   const made = writeBucket(entries, after?.version ?? null);
   for (const [c, b] of made.blocks) all.set(c, b);
   const head = headOf({ bucket, version: made.version, prev: after?.version ?? null, seq: after ? after.seq + 1 : 0, count: entries.size, size, log });
-  const rows = await place(all, targets, { parallel });
-  const held = holders(rows);
-  if (held.length < need) refuse("upload.unheld", `${held.length} of the ${need} stores needed hold every block; nothing was signed`, { rows });
+  const rows = await place(all, targets, { parallel, terms, request: made.version, receipts });
+  const held = await holders(rows);
+  // Whether to sign, or why not, is the storage rules app's answer (Rules.refusal); this only lays out the facts.
+  const payments = rows.filter((r) => r.payment).map((r) => ({ name: r.name, ...r.payment }));
+  const unmet = rows.filter((r) => r.terms).map((r) => ({ name: r.name, reason: r.terms }));
+  const answer = await decide.refusal({ held: held.length, need, asking: payments.length, unmet: unmet.length });
+  if (answer !== "sign") {
+    if (answer === "refuse: payment") refuse("providers.payment", `${payments.map((p) => p.name).join(", ")} asks to be paid before holding the blocks; nothing was signed`, { offer: payments[0].offer, request: made.version, bytes: [...all.values()].reduce((n, b) => n + b.length, 0), payments, rows });
+    if (answer === "refuse: terms") refuse("providers.terms", `${unmet.map((u) => u.name).join(", ")} has not agreed to the person's terms (${unmet[0].reason}); nothing was sent to it and nothing was signed`, { reason: unmet[0].reason, unmet, rows });
+    refuse("upload.unheld", `${held.length} of the ${need} stores needed hold every block; nothing was signed`, { rows });
+  }
   const envelope = await sign(HEAD_ACTION, head);
   const admitted = await submit({ head, envelope });
   if (!admitted) refuse("upload.refused", "the host did not admit the head; the blocks are placed but the bucket is unchanged", { rows, head, envelope });

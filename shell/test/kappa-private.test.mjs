@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
 import { openStorage } from "../kappa-storage.mjs";
 import { upload, bucketOf } from "../kappa-upload.mjs";
+import { padTo } from "../kappa-decide.mjs";
+import { readFileSync } from "node:fs";
 import { privateKey, sealBucket, openPrivate, sealKey, openKey, sealedSize, SEGMENT, INDEX, KEY } from "../kappa-private.mjs";
 await ready;
 const Prism = await import("../frame/source/identity/prism-id.mjs");
@@ -56,7 +58,8 @@ test("a holder sees no name, no type and no content: only sizes and a count", as
   assert.equal(all.includes(Buffer.from(bytesOf(4096, 3).subarray(256, 512))), false, "nor a run of the big file's bytes");
   const l = await s.list(bucket, { max: 100 });
   for (const e of l.contents) assert.match(e.key, /^(index|key|[0-9a-f]{32})$/);
-  assert.ok(l.contents.some((e) => e.size === sealedSize(3 * SEGMENT + 1234)), "a size is visible, to within the seal's overhead");
+  const bigSize = sealedSize(await padTo(3 * SEGMENT + 1234));
+  assert.ok(l.contents.some((e) => e.size === bigSize), "only a size's class is visible");
 });
 
 test("what a holder can do to sealed files is caught: altered, cut short, swapped between names, or opened with another key", async () => {
@@ -65,7 +68,8 @@ test("what a holder can do to sealed files is caught: altered, cut short, swappe
   const ids = [...sealed.keys()].filter((k) => /^[0-9a-f]{32}$/.test(k));
   const p = await openPrivate(key, read);
   // the stored key of big.bin is the one whose stored size matches
-  const bigId = ids.find((id) => sealed.get(id).length === sealedSize(3 * SEGMENT + 1234)), exactId = ids.find((id) => sealed.get(id).length === sealedSize(SEGMENT));
+  const bigSize = sealedSize(await padTo(3 * SEGMENT + 1234)), exactSize = sealedSize(await padTo(SEGMENT));
+  const bigId = ids.find((id) => sealed.get(id).length === bigSize), exactId = ids.find((id) => sealed.get(id).length === exactSize);
   const tampered = (change) => async (id, r = {}) => { const b = Uint8Array.from(change(id) ?? sealed.get(id)); return r.start === undefined ? b : b.subarray(r.start, r.end); };
   const flip = (id) => { if (id !== bigId) return null; const b = Uint8Array.from(sealed.get(id)); b[20 + 65552 + 100] ^= 1; return b; };
   const altered = await openPrivate(key, tampered(flip));
@@ -73,7 +77,7 @@ test("what a holder can do to sealed files is caught: altered, cut short, swappe
   await assert.rejects(altered.get("big.bin"), (e) => e.code === "private.sealed");
   const short = await openPrivate(key, tampered((id) => (id === bigId ? sealed.get(id).subarray(0, 20 + 2 * 65552) : null)));
   await assert.rejects(short.get("big.bin"), (e) => e.code === "private.sealed");
-  const swapped = await openPrivate(key, tampered((id) => (id === exactId ? sealed.get(bigId).subarray(0, sealedSize(SEGMENT)) : null)));
+  const swapped = await openPrivate(key, tampered((id) => (id === exactId ? sealed.get(bigId).subarray(0, exactSize) : null)));
   await assert.rejects(swapped.get("exact"), (e) => e.code === "private.sealed");
   await assert.rejects(openPrivate(privateKey(), read), (e) => e.code === "private.sealed");
   await assert.rejects(openPrivate(key, tampered((id) => (id === INDEX ? sealed.get(bigId) : null))), (e) => e.code === "private.sealed");
@@ -88,4 +92,25 @@ test("the same file under the same name seals to the same bytes, so an update st
   const otherKey = await sealBucket(privateKey(), files());
   assert.equal([...otherKey.keys()].filter((k) => one.has(k) && k !== INDEX).length, 0, "another key gives other stored names");
   await assert.rejects(sealBucket(new Uint8Array(5), files()), (e) => e.code === "private.key");
+});
+
+test("a holder sees only each size's class: files of different sizes in one class store the same number of bytes", async () => {
+  const key = privateKey();
+  const sealed = await sealBucket(key, new Map([["a", bytesOf(1, 1)], ["b", bytesOf(4000, 2)], ["c", bytesOf(0, 3)], ["d", bytesOf(4097, 4)], ["e", bytesOf(4300, 5)]]));
+  const sizes = [...sealed].filter(([k]) => k !== INDEX).map(([, b]) => b.length).sort((x, y) => x - y);
+  assert.deepEqual(sizes, [sealedSize(4096), sealedSize(4096), sealedSize(4096), sealedSize(4352), sealedSize(4352)]);
+  assert.equal(sealed.get(INDEX).length, sealedSize(4096), "the index is padded too");
+  const p = await openPrivate(key, async (id, r = {}) => { const b = sealed.get(id); return b && (r.start === undefined ? b : b.subarray(r.start, r.end)); });
+  for (const [name, n, seed] of [["a", 1, 1], ["b", 4000, 2], ["c", 0, 3], ["d", 4097, 4], ["e", 4300, 5]]) assert.ok(same(await p.get(name), bytesOf(n, seed)), `${name} reads back exactly, padding left out`);
+  assert.ok(same(await p.get("e", { start: 4290, end: 4300 }), bytesOf(4300, 5).subarray(4290)), "a range at the end stops at the true size");
+  await assert.rejects(p.get("e", { start: 0, end: 4301 }), (e) => e.code === "private.range", "padding is never readable");
+});
+
+test("a bucket sealed before padding (HPF1) still opens", async () => {
+  const f = JSON.parse(readFileSync(new URL("./fixtures/kappa-private-hpf1.json", import.meta.url), "utf8"));
+  const stored = new Map(Object.entries(f.files).map(([k, v]) => [k, new Uint8Array(Buffer.from(v, "base64"))]));
+  const p = await openPrivate(new Uint8Array(Buffer.from(f.key, "hex")), async (id, r = {}) => { const b = stored.get(id); return b && (r.start === undefined ? b : b.subarray(r.start, r.end)); });
+  assert.deepEqual(p.names(), ["big", "note.txt"]);
+  assert.equal(new TextDecoder().decode(await p.get("note.txt")), "written before padding");
+  assert.ok(same(await p.get("big", { start: 65530, end: 65545 }), new Uint8Array(70000).map((_, i) => i % 251).subarray(65530, 65545)));
 });

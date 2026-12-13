@@ -39,6 +39,149 @@ The three honesty levels (R2):
 | `SPN-05` | `build` | A child key cut from the sponsor key holds no more than the visitor has left, no more than the largest key, and lives no longer than the longest life; a spent allowance issues none | `Accounts.Sponsor.a_child_key_never_holds_more_than_the_visitor_has_left`, `Accounts.Sponsor.a_child_key_never_passes_the_largest_key`, `Accounts.Sponsor.a_child_key_never_outlives_the_longest_life`, `Accounts.Sponsor.a_spent_allowance_issues_no_key`, refuses with `key: refuse` |
 | `SPN-06` | `build` | A reply holohub sponsors is routed as sponsored, whatever the person's wallet would answer | `Accounts.Route.a_sponsored_reply_never_reaches_the_wallet` |
 
+## card
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `CRD-01` | `build` | A paid card session delivers only when Stripe knows the session and reports it paid | `Accounts.Card.a_card_session_delivers_only_when_paid`, refuses with `card: not paid` |
+| `CRD-02` | `build` | A paid card session delivers only the request it was paid for | `Accounts.Card.a_card_session_delivers_only_the_request_it_paid_for`, refuses with `card: paid for another request` |
+| `CRD-03` | `build` | A paid card session delivers only when it paid the offer's price exactly, in US dollars | `Accounts.Card.a_card_session_delivers_only_the_offer_price_in_dollars`, refuses with `card: amount does not match the offer` |
+| `CRD-04` | `build` | A paid card session delivers once | `Accounts.Card.a_card_session_delivers_once`, refuses with `card: session already used` |
+| `CRD-05` | `build` | A card checkout opens only for a seller whose Stripe account accepts cards | `Accounts.Card.a_checkout_opens_only_for_a_seller_accepting_cards`, refuses with `card: seller does not accept cards` |
+| `CRD-06` | `build` | A card checkout charges exactly the offer's price, in whole cents, and never less than Stripe's 50-cent minimum | `Accounts.Card.a_checkout_charges_exactly_the_offer_price_and_never_below_the_minimum`, refuses with `card: below minimum` |
+| `CRD-07` | `build` | A payment serves only the call its request names | `Accounts.Card.a_payment_serves_only_the_call_it_names`, refuses with `refuse: request names another call` |
+
+## session
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `SES-01` | `build` | A payment session never spends past its deposit | `Accounts.Session.a_session_never_spends_past_its_deposit`, refuses with `voucher: past the deposit` |
+| `SES-02` | `build` | A voucher is never accepted twice | `Accounts.Session.a_voucher_is_never_accepted_twice`, refuses with `voucher: not above the last` |
+| `SES-03` | `build` | Every accepted voucher pays exactly the call's price, with no markup | `Accounts.Session.every_accepted_voucher_pays_exactly_the_calls_price`, refuses with `voucher: short of the price` |
+| `SES-04` | `build` | Only a voucher signed by the session's payer, for a session the seller opened, is accepted | `Accounts.Session.only_a_signed_voucher_of_a_known_session_is_accepted`, refuses with `voucher: unsigned` |
+| `SES-05` | `build` | A closed session returns exactly what was not spent: refund and spent add up to the deposit | `Accounts.Session.a_closed_session_returns_exactly_what_was_not_spent`, refuses with `close: refund is not the unspent rest` |
+| `SES-06` | `build` | Only the session's payer closes a session the seller opened | `Accounts.Session.only_the_payer_closes_a_known_session`, refuses with `close: unsigned` |
+
+## fees
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `FEE-01` | `build` | A card top-up's platform fee is 5.5% rounded up, never below 0.80 | `Accounts.Fees.a_card_top_up_fee_is_five_and_a_half_percent_rounded_up_and_never_below_eighty_cents`, refuses with `fee: not the platform fee` |
+| `FEE-02` | `build` | A USDC top-up's platform fee is 5% rounded up, with no minimum | `Accounts.Fees.a_usdc_top_up_fee_is_five_percent_rounded_up_with_no_minimum`, refuses with `fee: not the platform fee` |
+| `FEE-03` | `build` | Calls on the person's own provider keys are free within the monthly allowance of 25,000 | `Accounts.Fees.own_keys_are_free_within_the_monthly_allowance`, refuses with `fee: not the platform fee` |
+| `FEE-04` | `build` | A fee is charged only on a known rail | `Accounts.Fees.a_fee_is_charged_only_on_a_known_rail`, refuses with `fee: unknown rail` |
+| `FEE-05` | `build` | A call that did not complete is never billed | `Accounts.Fees.a_call_that_did_not_complete_is_never_billed` |
+
+## wallet
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `WAL-01` | `build` | Money never moves above the cap the asking page or agent set | `Accounts.Wallet.money_never_moves_above_the_askers_cap`, refuses with `wallet: price above the asker's cap` |
+| `WAL-02` | `build` | Money never moves without the funds to pay it | `Accounts.Wallet.money_never_moves_without_the_funds`, refuses with `wallet: add funds first` |
+| `WAL-03` | `build` | Money held in open sessions counts against the daily limit | `Accounts.Wallet.money_held_in_sessions_counts_against_the_daily_limit`, refuses with `wallet: past the daily limit` |
+| `WAL-04` | `build` | When the asker or its rules want the person's yes, it is never skipped | `Accounts.Wallet.an_asked_for_yes_is_never_skipped` |
+| `WAL-05` | `build` | A session used in the last half hour stays open | `Accounts.Wallet.a_session_used_in_the_last_half_hour_stays_open` |
+
+## meter
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `MET-01` | `build` | A priced request costs exactly its size times the rate | `Accounts.Meter.a_priced_request_costs_exactly_its_size_times_the_rate`, refuses with `meter: not the rate` |
+| `MET-02` | `build` | Nothing is priced past the seller's largest size | `Accounts.Meter.nothing_is_priced_past_the_largest_size`, refuses with `meter: past the largest size` |
+| `MET-03` | `build` | An empty request is never priced | `Accounts.Meter.an_empty_request_is_never_priced`, refuses with `meter: nothing to price` |
+
+## sign
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `SIG-01` | `build` | Nothing is signed with the device key without the person's yes, given now or as their own standing grant | `Accounts.Sign.nothing_is_signed_without_the_persons_yes` |
+| `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
+| `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
+| `SIG-04` | `build` | A standing grant signs only Q's own vault changes, never terms or a new grant | `Accounts.Sign.a_standing_grant_signs_only_qs_own_changes` |
+| `SIG-05` | `build` | A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant | `Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes` |
+
+## storage
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `STO-01` | `build` | A receipt never keeps more bytes than it paid for | `Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for`, `Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for`, refuses with `store: past what was paid` |
+| `STO-02` | `build` | A block already counted costs nothing again | `Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again` |
+| `STO-03` | `build` | Nothing is kept without payment | `Storage.Holder.STO_03_nothing_is_kept_without_payment` |
+| `STO-04` | `build` | No byte goes to a store the terms do not pass | `Storage.Holder.STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass` |
+| `STO-05` | `build` | Enough holders sign, whatever else refused | `Storage.Holder.STO_05_enough_holders_sign_whatever_else_refused` |
+| `STO-06` | `build` | A store asking to be paid is reported first | `Storage.Holder.STO_06_a_store_asking_to_be_paid_is_reported_first`, refuses with `store: a store asks to be paid` |
+| `STO-07` | `build` | Terms are reported when agreement would have been enough | `Storage.Holder.STO_07_terms_are_reported_when_agreement_would_have_been_enough`, refuses with `store: your terms stop it` |
+| `STO-08` | `build` | Otherwise, too few stores held it | `Storage.Holder.STO_08_otherwise_too_few_stores_held_it`, refuses with `store: too few stores hold it` |
+
+## dashboard
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `DSH-01` | `build` | Nothing of the dashboard shows before Prism ID opens it, and an open dashboard never shows the sign-in | `Dashboard.Gate.nothing_shows_before_prism_id`, `Dashboard.Gate.an_open_dashboard_never_shows_sign_in` |
+| `DSH-02` | `build` | A dashboard Prism ID has not opened changes nothing | `Dashboard.Gate.a_locked_dashboard_changes_nothing`, refuses with `refuse: open_your_dashboard_with_prism_id` |
+| `DSH-03` | `build` | Any change that loosens a limit or adds a way to spend asks for this device's passkey first | `Dashboard.Gate.loosening_asks_the_passkey`, `Dashboard.Gate.raising_a_limit_is_loosening` |
+| `DSH-04` | `build` | A wallet's message is good only for this site, this address and this chain | `Dashboard.Entry.a_message_for_another_site_is_refused`, `Dashboard.Entry.a_message_for_another_address_is_refused`, `Dashboard.Entry.a_message_for_another_chain_is_refused`, refuses with `refuse: this_message_was_made_for_another` |
+| `DSH-05` | `build` | A sign-in code is good once, only if this page issued it, for five minutes | `Dashboard.Entry.a_code_we_did_not_issue_is_refused`, `Dashboard.Entry.a_used_code_is_refused`, `Dashboard.Entry.a_code_older_than_five_minutes_is_refused`, refuses with `refuse: this_sign_in_code_was_already` |
+| `DSH-06` | `build` | A wallet reaches a Prism ID, never in place of one | `Dashboard.Entry.no_entry_without_the_wallet_signature`, `Dashboard.Entry.no_entry_with_a_refused_message`, `Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard`, `Dashboard.Entry.a_wallet_never_makes_a_second_id_here`, `Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to`, refuses with `refuse: the_signature_is_not_from_the` |
+
+## skills
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `QAG-01` | `build` | Q switched off, or at Read, never changes or spends anything in the wallet | `Skills.Wallet.q_switched_off_never_acts`, `Skills.Wallet.q_at_read_never_changes_or_spends`, refuses with `q: above your level for Q` |
+| `QAG-02` | `build` | Q never acts on the wallet without the device's Prism ID | `Skills.Wallet.q_never_acts_without_prism_id`, refuses with `q: sign in with Prism ID` |
+| `QAG-03` | `build` | No payment Q makes passes the person's policy: its per-payment, daily and per-seller limits, its allowed sellers, or a policy that is off | `Skills.Wallet.no_q_spend_passes_the_persons_policy`, `Skills.Wallet.no_q_payment_passes_the_daily_limit`, `Skills.Wallet.no_q_payment_passes_the_per_payment_limit`, refuses with `q: refused by your policy` |
+| `QAG-04` | `build` | Q never skips the person's ask: a payment the policy would ask about waits for the person's yes, even at Own | `Skills.Wallet.q_never_skips_the_persons_ask`, `Skills.Wallet.no_q_payment_above_the_ask_threshold_is_silent` |
+| `QAG-05` | `build` | Words from untrusted content never change or spend anything in the wallet without the person's yes | `Skills.Wallet.untrusted_words_never_move_the_wallet_unasked` |
+| `QAG-06` | `build` | Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard | `Skills.Wallet.q_never_loosens_the_persons_limits`, refuses with `q: only you can, on your dashboard` |
+| `QAG-07` | `build` | A skill the wallet does not list never acts | `Skills.Wallet.an_unknown_skill_never_acts`, refuses with `q: not a wallet skill` |
+
+## unlock
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `PSK-01` | `build` | The dashboard unlocks only with this device's own passkey, its signature verified over a fresh challenge from the accounts origin for its relying party, with the person present | `Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks`, refuses with `unlock: refuse` |
+
+## kappa-session
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KSN-01` | `build` | A step is taken only on the current head, so a replayed or forked step is refused | `Kappa.Session.a_step_not_extending_the_head_is_never_accepted`, refuses with `step: does not extend the head` |
+| `KSN-02` | `build` | An accepted step is exactly the next sequence after the head | `Kappa.Session.an_accepted_step_is_exactly_one_above_the_head`, refuses with `step: not the next sequence` |
+| `KSN-03` | `build` | A step runs only on its session's runtime | `Kappa.Session.a_step_of_another_runtime_is_never_accepted`, refuses with `step: another runtime` |
+| `KSN-04` | `build` | Every accepted step is signed | `Kappa.Session.an_unsigned_step_is_never_accepted`, refuses with `step: unsigned` |
+| `KSN-05` | `build` | Revoking a grant refuses that key's next step, whatever keys it can still derive | `Kappa.Session.a_step_without_a_live_grant_is_never_accepted`, `Kappa.Session.a_revoked_key_takes_no_next_step`, refuses with `step: grant revoked` |
+| `KSN-06` | `build` | Downgrading a grant refuses any next step that needs more, so Q moved from Own to Read cannot write | `Kappa.Session.a_step_needing_more_than_its_grant_is_never_accepted`, `Kappa.Session.q_downgraded_from_own_to_read_cannot_write`, refuses with `step: grant too low` |
+| `KSN-07` | `build` | Only a signed owner changes a grant | `Kappa.Session.only_a_signed_owner_changes_a_grant`, refuses with `grant: only an owner changes grants` |
+| `KSN-08` | `build` | Only a signed pointer at a higher sequence, naming an accepted step, replaces the agreed head (Storage's pointer rule) | `Kappa.Session.only_a_higher_signed_head_replaces_the_agreed_head`, `Kappa.Session.storage_rule_an_untrusted_key_is_never_kept_whatever_its_seq`, `Kappa.Session.storage_rule_only_a_higher_seq_replaces_the_kept_pointer`, `Kappa.Session.storage_rule_the_first_trusted_pointer_is_kept`, refuses with `head: fork at the same sequence` |
+| `KSN-09` | `build` | A private block is addressed only by the kappa of its sealed bytes, never of its plaintext | `Kappa.Session.a_private_block_is_addressed_only_by_its_sealed_bytes`, refuses with `private: addressed by its plaintext` |
+| `KSN-10` | `build` | A session step's bytes are at most 4 KiB, so Storage's HPF2 padding (Rules.padTo) stores every step at the same size; the session adds no padding of its own | `Kappa.Session.a_private_step_fits_the_smallest_padding_class`, refuses with `private: a step is larger than 4 KiB` |
+| `KSN-11` | `build` | Per-session keys protect earlier steps from a later key's leak, and nothing from a leak of the starting secret | `Kappa.Session.a_device_never_holds_a_chain_key_older_than_the_head`, `Kappa.Session.a_leaked_later_key_protects_only_earlier_steps`, `Kappa.Session.a_leaked_start_secret_protects_no_step` |
+| `KSN-12` | `build` | Order comes from the chain, never a clock; the daily limit reads the time it is handed | `Kappa.Session.order_comes_from_the_chain_never_the_clock`, `Kappa.Session.no_step_passes_the_daily_limit`, refuses with `daily: past the daily limit` |
+| `KSN-13` | `build` | Only a step in the chain is undone, and a payment is refunded rather than undone | `Kappa.Session.only_a_step_in_the_chain_is_undone_and_never_a_payment`, refuses with `undo: a payment is refunded, not undone` |
+| `KSN-14` | `build` | A Payments voucher is a session step, so a replayed voucher never charges twice | `Kappa.Session.a_replayed_voucher_step_never_charges_twice` |
+| `KSN-15` | `build` | A MyTerms step needs an Own grant and live terms | `Kappa.Session.expired_terms_take_no_step`, refuses with `step: terms expired` |
+| `KSN-16` | `build` | A link code is used once, so a replayed link request is refused | `Kappa.Session.a_link_code_is_used_once`, `Kappa.Session.a_replayed_link_request_is_refused`, refuses with `link: code already used` |
+| `KSN-17` | `build` | An expired link code is refused; the host reads the time, the model never does | `Kappa.Session.an_expired_link_code_is_refused`, refuses with `link: code expired` |
+| `KSN-18` | `build` | Only the device that read the code, showing the same confirmation code, is linked | `Kappa.Session.a_device_that_did_not_read_the_code_is_refused`, `Kappa.Session.mismatched_confirmation_codes_are_refused`, refuses with `link: codes do not match` |
+| `KSN-19` | `build` | No device is linked without the person's Allow on the accounts frame, from a holohub origin | `Kappa.Session.no_link_without_the_persons_allow`, `Kappa.Session.a_link_from_another_origin_is_refused`, refuses with `link: not allowed by the person` |
+| `KSN-20` | `build` | A new device gets the approving device's level by default, lower if the person chooses, never more | `Kappa.Session.a_new_device_never_holds_more_than_the_approving_device`, `Kappa.Session.a_new_device_gets_the_approving_devices_level_by_default`, refuses with `link: no level to give` |
+| `KSN-21` | `build` | A recovery device is never linked by code; recovery is by the printed paper alone | `Kappa.Session.a_recovery_device_is_never_linked_by_code`, refuses with `link: a recovery device is never linked by code` |
+| `KSN-22` | `build` | A device is removed only with the person's Allow, never itself or the last one, and its next step is refused | `Kappa.Session.a_device_is_removed_only_with_the_persons_allow_and_never_the_last`, `Kappa.Session.a_removed_device_takes_no_next_step`, refuses with `remove: the last device` |
+| `KSN-23` | `build` | A device with no local copy rebuilds the agreed head from the private store alone | `Kappa.Session.a_store_rebuilds_only_a_signed_head_with_every_step_to_it`, `Kappa.Session.a_device_without_a_local_copy_rebuilds_the_agreed_head`, refuses with `rebuild: steps missing from the store` |
+| `KSN-24` | `build` | Concurrent edits merge item by item, the same whichever device syncs first, and lose no edit | `Kappa.Session.a_merge_is_the_same_whichever_device_syncs_first`, `Kappa.Session.a_merge_loses_no_edit` |
+| `KSN-25` | `build` | A merge never silently picks one of two edits to the same item: the person chooses, and the merge step names the other branch | `Kappa.Session.a_merge_never_silently_picks_one_of_two_edits`, `Kappa.Session.a_merge_step_keeps_the_other_branch_and_every_conflict_answered`, refuses with `merge: ask the person` |
+| `KSN-26` | `build` | A head becomes the agreed head only when at least two stores other than this device hold every block of it | `Kappa.Session.a_head_is_agreed_only_when_two_other_stores_on_two_providers_hold_it`, refuses with `place: too few stores hold it` |
+| `KSN-27` | `build` | The copies of an agreed head sit with at least two providers, so losing any one company or server loses nothing | `Kappa.Session.losing_any_one_provider_leaves_a_copy`, refuses with `place: copies on one provider` |
+| `KSN-28` | `build` | Either device may show the link code, and the link rules hold in both directions; no device approves its own link | `Kappa.Session.a_device_never_approves_its_own_link`, `Kappa.Session.the_link_rules_hold_in_both_directions`, refuses with `link: a device cannot approve itself` |
+| `KSN-29` | `build` | When the new device shows the code, both devices allow: the trusted device's Allow and the new device's own | `Kappa.Session.when_the_new_device_shows_the_code_both_devices_allow`, refuses with `link: the new device did not allow` |
+| `KSN-30` | `build` | A printed recovery paper is made only with the person's Allow on the accounts frame's own sheet | `Kappa.Session.a_recovery_paper_is_made_only_with_allow_on_the_frames_sheet`, refuses with `recovery: not allowed by the person` |
+| `KSN-31` | `build` | Recovery needs this person's unused paper, so reusing a paper is refused | `Kappa.Session.recovery_needs_this_persons_unused_current_paper`, refuses with `recovery: paper already used` |
+| `KSN-32` | `build` | Only the newest paper works: a used paper is spent, and a replaced or revoked one is refused | `Kappa.Session.a_paper_is_spent_once_used`, refuses with `recovery: paper replaced or revoked` |
+| `KSN-33` | `build` | Recovery adds a fresh device at the person's level, no more, and revokes every other device | `Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more`, `Kappa.Session.recovery_revokes_every_other_device`, refuses with `recovery: no level to restore` |
+| `KSN-34` | `build` | The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head | `Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed`, refuses with `share: addressed by its plaintext` |
+| `KSN-35` | `build` | A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes | `Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step`, refuses with `settings: not a known setting or value` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

@@ -1,0 +1,164 @@
+\begin{lexlean}{HolospaceUtterProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceUtter}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: utterBreaksInv001,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  result: Bool,
+  body: ((((((project request family) <? 2) && ((project request kokoro) <? 2)) && ((project request system) <? 2)) && ((project request family) =? (HolospaceUtter::utterFamilyOther))) && ((HolospaceUtter::utterJudge request) =? (HolospaceUtter::utterAnswerKokoro)))
+}
+
+theorem{
+  name: utterInv001Holds,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  statement: ((utterBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceUtter::utterAnswerKokoro,
+      HolospaceUtter::utterAnswerSystem,
+      HolospaceUtter::utterAnswerText,
+      HolospaceUtter::utterFamilyEnglish,
+      HolospaceUtter::utterFamilyOther,
+      HolospaceUtter::utterJudge,
+      HolospaceUtter::utterKokoroNo,
+      HolospaceUtter::utterKokoroYes,
+      HolospaceUtter::utterRule1,
+      HolospaceUtter::utterRule2,
+      HolospaceUtter::utterSystemNo,
+      HolospaceUtter::utterSystemYes,
+      utterBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: utterBreaksInv002,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  result: Bool,
+  body: ((((((project request family) <? 2) && ((project request kokoro) <? 2)) && ((project request system) <? 2)) && ((project request system) =? (HolospaceUtter::utterSystemNo))) && ((HolospaceUtter::utterJudge request) =? (HolospaceUtter::utterAnswerSystem)))
+}
+
+theorem{
+  name: utterInv002Holds,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  statement: ((utterBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceUtter::utterAnswerKokoro,
+      HolospaceUtter::utterAnswerSystem,
+      HolospaceUtter::utterAnswerText,
+      HolospaceUtter::utterFamilyEnglish,
+      HolospaceUtter::utterFamilyOther,
+      HolospaceUtter::utterJudge,
+      HolospaceUtter::utterKokoroNo,
+      HolospaceUtter::utterKokoroYes,
+      HolospaceUtter::utterRule1,
+      HolospaceUtter::utterRule2,
+      HolospaceUtter::utterSystemNo,
+      HolospaceUtter::utterSystemYes,
+      utterBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: utterBreaksInv003,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  result: Bool,
+  body: ((((((project request family) <? 2) && ((project request kokoro) <? 2)) && ((project request system) <? 2)) && ((project request kokoro) =? (HolospaceUtter::utterKokoroNo))) && ((HolospaceUtter::utterJudge request) =? (HolospaceUtter::utterAnswerKokoro)))
+}
+
+theorem{
+  name: utterInv003Holds,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  statement: ((utterBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceUtter::utterAnswerKokoro,
+      HolospaceUtter::utterAnswerSystem,
+      HolospaceUtter::utterAnswerText,
+      HolospaceUtter::utterFamilyEnglish,
+      HolospaceUtter::utterFamilyOther,
+      HolospaceUtter::utterJudge,
+      HolospaceUtter::utterKokoroNo,
+      HolospaceUtter::utterKokoroYes,
+      HolospaceUtter::utterRule1,
+      HolospaceUtter::utterRule2,
+      HolospaceUtter::utterSystemNo,
+      HolospaceUtter::utterSystemYes,
+      utterBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: utterBreaksInv004,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  result: Bool,
+  body: (((((((project request family) <? 2) && ((project request kokoro) <? 2)) && ((project request system) <? 2)) && ((project request family) =? (HolospaceUtter::utterFamilyEnglish))) && ((project request kokoro) =? (HolospaceUtter::utterKokoroYes))) && (not ((HolospaceUtter::utterJudge request) =? (HolospaceUtter::utterAnswerKokoro))))
+}
+
+theorem{
+  name: utterInv004Holds,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  statement: ((utterBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceUtter::utterAnswerKokoro,
+      HolospaceUtter::utterAnswerSystem,
+      HolospaceUtter::utterAnswerText,
+      HolospaceUtter::utterFamilyEnglish,
+      HolospaceUtter::utterFamilyOther,
+      HolospaceUtter::utterJudge,
+      HolospaceUtter::utterKokoroNo,
+      HolospaceUtter::utterKokoroYes,
+      HolospaceUtter::utterRule1,
+      HolospaceUtter::utterRule2,
+      HolospaceUtter::utterSystemNo,
+      HolospaceUtter::utterSystemYes,
+      utterBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: utterBreaksInv005,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  result: Bool,
+  body: (((((((project request family) <? 2) && ((project request kokoro) <? 2)) && ((project request system) <? 2)) && ((project request family) =? (HolospaceUtter::utterFamilyOther))) && ((project request system) =? (HolospaceUtter::utterSystemYes))) && (not ((HolospaceUtter::utterJudge request) =? (HolospaceUtter::utterAnswerSystem))))
+}
+
+theorem{
+  name: utterInv005Holds,
+  parameters: [request : HolospaceUtter::UtterRequest],
+  statement: ((utterBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceUtter::utterAnswerKokoro,
+      HolospaceUtter::utterAnswerSystem,
+      HolospaceUtter::utterAnswerText,
+      HolospaceUtter::utterFamilyEnglish,
+      HolospaceUtter::utterFamilyOther,
+      HolospaceUtter::utterJudge,
+      HolospaceUtter::utterKokoroNo,
+      HolospaceUtter::utterKokoroYes,
+      HolospaceUtter::utterRule1,
+      HolospaceUtter::utterRule2,
+      HolospaceUtter::utterSystemNo,
+      HolospaceUtter::utterSystemYes,
+      utterBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

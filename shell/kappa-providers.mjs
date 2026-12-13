@@ -17,6 +17,11 @@
 //                   byte range of which file is which block's payload; the block is rebuilt and checked on the device.
 //   registrySource  a kappa-registry (UOR-Foundation/kappa-registry): GET | PUT /v2/<namespace>/blobs/blake3:<hex>,
 //                   the block's κ label, which the registry itself checks on a put.
+//
+// A paid store answers a put with 402 and the κ of its signed offer (header x-hologram-offer). The put then refuses
+// with providers.payment { offer, request }: the person pays through hologram.payask/1 with that request (the bucket
+// version κ being placed) and places again, sending the receipt κ (x-hologram-receipt) with the request
+// (x-hologram-request) on every put. Whether the receipt pays for that version is the store's to check.
 import { blake3, toHex } from "./hash.mjs";
 import { labelOfCid, bytesOfCid } from "./kappa-cid.mjs";
 import { encode, Link, cidOfBlock, PAYLOAD } from "./kappa-blocks.mjs";
@@ -29,6 +34,9 @@ const refuse = (code, message, more = {}) => { throw Object.assign(new Error(mes
 const sha256 = async (bytes, subtle) => hex(await subtle.digest("SHA-256", bytes));
 const hmac = async (key, text, subtle) => new Uint8Array(await subtle.sign("HMAC", await subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), enc.encode(text)));
 // RFC 3986 unreserved characters stay; everything else is percent-encoded, as Signature Version 4 canonical paths are.
+// The headers a put carries for a paid store, and the refusal a 402 becomes.
+const paidHeaders = ({ request = null, receipt = null } = {}) => ({ ...(request ? { "x-hologram-request": String(request) } : {}), ...(receipt ? { "x-hologram-receipt": String(receipt) } : {}) });
+const payment = (name, r, paid) => refuse("providers.payment", `${name}: this store asks to be paid before it holds the blocks`, { status: 402, offer: r.headers.get("x-hologram-offer"), request: paid?.request ?? null });
 const segment = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 /** The headers that sign one S3 request with AWS Signature Version 4 (header form, whole payload hashed). */
@@ -59,8 +67,9 @@ export function s3Source(name, { endpoint, bucket, prefix = "", region = "us-eas
       refuse("providers.s3", `${name}: GET answered ${r.status}`, { status: r.status });
     },
   };
-  if (accessKeyId) source.put = async (cid, bytes, signal) => {
-    const url = urlOf(String(cid)), r = await f(url, { method: "PUT", headers: { ...(await sign("PUT", url, bytes)), "content-type": "application/vnd.ipld.dag-cbor" }, body: bytes, signal });
+  if (accessKeyId) source.put = async (cid, bytes, signal, paid) => {
+    const url = urlOf(String(cid)), r = await f(url, { method: "PUT", headers: { ...(await sign("PUT", url, bytes)), "content-type": "application/vnd.ipld.dag-cbor", ...paidHeaders(paid) }, body: bytes, signal });
+    if (r.status === 402) payment(name, r, paid);
     if (!r.ok) refuse("providers.s3", `${name}: PUT answered ${r.status}`, { status: r.status });
   };
   if (accessKeyId) source.remove = async (cid, signal) => {
@@ -83,8 +92,9 @@ export function registrySource(name, { base, namespace, token = null, fetch: f =
       if (r.status === 404) return null;
       refuse("providers.registry", `${name}: GET answered ${r.status}`, { status: r.status });
     },
-    async put(cid, bytes, signal) {
-      const r = await f(urlOf(cid), { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream" }, body: bytes, signal });
+    async put(cid, bytes, signal, paid) {
+      const r = await f(urlOf(cid), { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream", ...paidHeaders(paid) }, body: bytes, signal });
+      if (r.status === 402) payment(name, r, paid);
       if (!r.ok) refuse("providers.registry", `${name}: PUT answered ${r.status}`, { status: r.status });
     },
   };
@@ -169,8 +179,13 @@ export function providerSource(id, { name = id, region, account, endpoint, ...re
  * Put `blocks` (Map of CID -> bytes) on each of `targets` (sources with put) and read each back. A block whose bytes
  * are not its CID is refused before anything is sent. Gives one row per target: { name, kind, placed, failed: [{ cid,
  * why }] }; a target holds the object only when failed is empty. One target failing does not stop another.
+ *
+ * terms(target) -> { go, reason } is the person's terms check (MyTerms: check({ kind: "store", party })); a target it
+ * does not pass is sent no byte, and its row says terms: reason. request is the κ being paid for (the bucket version);
+ * receipts maps a target's name to the receipt κ the person holds for it. A target that asks to be paid stops at once,
+ * and its row says payment: { offer, request }.
  */
-export async function place(blocks, targets, { parallel = 8, verify = true } = {}) {
+export async function place(blocks, targets, { parallel = 8, verify = true, terms = null, request = null, receipts = null } = {}) {
   const want = new Map();
   for (const [cid, bytes] of blocks) {
     const digest = labelOfCid(String(cid)).label.slice("blake3:".length);
@@ -179,17 +194,26 @@ export async function place(blocks, targets, { parallel = 8, verify = true } = {
   }
   const todo = [...blocks];
   return Promise.all(targets.map(async (t) => {
-    const row = { name: t.name, kind: t.kind ?? "other", placed: 0, failed: [] };
+    const row = { name: t.name, kind: t.kind ?? "other", placed: 0, failed: [], total: todo.length, writes: typeof t.put === "function" };
     if (typeof t.put !== "function") { row.failed = todo.map(([cid]) => ({ cid, why: "this source takes no writes" })); return row; }
+    if (terms) {
+      let said; try { said = await terms(t); } catch (e) { said = { go: false, reason: String(e?.message ?? e) }; }
+      if (said?.go !== true) { row.terms = said?.reason ?? "the person's terms were not met"; row.failed = todo.map(([cid]) => ({ cid, why: `terms: ${row.terms}` })); return row; }
+    }
+    const paid = { request, receipt: (receipts instanceof Map ? receipts.get(t.name) : receipts?.[t.name]) ?? null };
     let at = 0;
     const worker = async () => {
       while (at < todo.length) {
         const [cid, bytes] = todo[at++];
+        if (row.payment) { row.failed.push({ cid, why: "payment required" }); continue; }
         try {
-          await t.put(cid, bytes);
+          await t.put(cid, bytes, undefined, paid);
           if (verify) { const back = await t.get(cid); if (!back || toHex(blake3(back)) !== want.get(String(cid))) throw new Error("read back as other bytes, or not at all"); }
           row.placed += 1;
-        } catch (e) { row.failed.push({ cid, why: String(e?.message ?? e) }); }
+        } catch (e) {
+          if (e?.code === "providers.payment" && !row.payment) row.payment = { offer: e.offer ?? null, request };
+          row.failed.push({ cid, why: String(e?.message ?? e) });
+        }
       }
     };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(parallel, todo.length)) }, worker));

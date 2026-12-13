@@ -1,0 +1,37 @@
+\begin{lexlean}{Space.Lifecycle}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: provisioned, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: running, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: suspended, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: terminated, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: refused, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: boot, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: suspend, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: resume, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: terminate, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{
+  name: step,
+  parameters: [phase : Nat, action : Nat],
+  result: Nat,
+  body: (if (action =? 0) then (if (phase =? 0) then 1 else 4)
+    else (if (action =? 1) then (if (phase =? 1) then 2 else 4)
+    else (if (action =? 2) then (if (phase =? 2) then 1 else 4)
+    else (if (action =? 3) then (if (phase <? 3) then 3 else 4)
+    else 4)))),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

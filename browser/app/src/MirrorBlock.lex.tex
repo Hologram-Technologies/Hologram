@@ -1,0 +1,22 @@
+\begin{lexlean}{MirrorBlock}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: requestOfThePage, parameters: [], result: Nat, body: 0}
+definition{name: requestToAListedHost, parameters: [], result: Nat, body: 1}
+definition{name: requestOther, parameters: [], result: Nat, body: 2}
+
+definition{name: letThrough, parameters: [], result: Nat, body: 0}
+definition{name: stopIt, parameters: [], result: Nat, body: 1}
+
+definition{
+  name: stopRequest,
+  parameters: [kind : Nat, on : Nat, allowed : Nat],
+  result: Nat,
+  body: (if ((on =? 1) && ((allowed =? 0) && (kind =? 1))) then 1 else 0),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,235 @@
+\begin{lexlean}{Number.DecoderProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Bf16}
+\importmodule{Number.F16}
+\importmodule{Number.F32}
+\importmodule{Number.F8e4m3}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: three_halved_is_one,
+  parameters: [],
+  statement: ((Number.Scaled::scaled 3 0 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: three_doubled_is_six,
+  parameters: [],
+  statement: ((Number.Scaled::scaled 3 1 0) = 6),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: five_as_an_integer,
+  parameters: [],
+  statement: ((Number.Scaled::toInt 5 64) = (5 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: minus_five_signed,
+  parameters: [],
+  statement: ((Number.Scaled::signed true 5) = (prim negate (5 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: bf16_one_at_sixteen_bits,
+  parameters: [],
+  statement: ((Number.Bf16::fixedOf (Number.Bf16::bitsOf 128 63) 16) = (65536 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: bf16_minus_two,
+  parameters: [],
+  statement: ((Number.Bf16::fixedOf (Number.Bf16::bitsOf 0 192) 0) = (prim negate (2 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: bf16_smallest_subnormal,
+  parameters: [],
+  statement: ((Number.Bf16::fixedOf (Number.Bf16::bitsOf 1 0) 133) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: bf16_one_and_a_half_truncates_to_one,
+  parameters: [],
+  statement: ((Number.Bf16::fixedOf (Number.Bf16::bitsOf 192 63) 0) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: bf16_minus_one_and_a_half_truncates_toward_zero,
+  parameters: [],
+  statement: ((Number.Bf16::fixedOf (Number.Bf16::bitsOf 192 191) 0) = (prim negate (1 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: bf16_infinity_reads_zero,
+  parameters: [],
+  statement: ((Number.Bf16::fixedOf (Number.Bf16::bitsOf 128 127) 16) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f16_one_at_sixteen_bits,
+  parameters: [],
+  statement: ((Number.F16::fixedOf (Number.F16::bitsOf 0 60) 16) = (65536 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f16_minus_two,
+  parameters: [],
+  statement: ((Number.F16::fixedOf (Number.F16::bitsOf 0 192) 0) = (prim negate (2 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f16_smallest_subnormal,
+  parameters: [],
+  statement: ((Number.F16::fixedOf (Number.F16::bitsOf 1 0) 24) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f16_infinity_is_not_finite,
+  parameters: [],
+  statement: ((Number.F16::isFinite (Number.F16::bitsOf 0 124)) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f32_one_at_sixteen_bits,
+  parameters: [],
+  statement: ((Number.F32::fixedOf (Number.F32::bitsOf 0 0 128 63) 16) = (65536 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f32_minus_two,
+  parameters: [],
+  statement: ((Number.F32::fixedOf (Number.F32::bitsOf 0 0 0 192) 0) = (prim negate (2 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f32_a_tenth_at_twenty_four_bits,
+  parameters: [],
+  statement: ((Number.F32::fixedOf (Number.F32::bitsOf 205 204 204 61) 24) = (1677721 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f32_smallest_subnormal,
+  parameters: [],
+  statement: ((Number.F32::fixedOf (Number.F32::bitsOf 1 0 0 0) 149) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: f32_infinity_is_not_finite,
+  parameters: [],
+  statement: ((Number.F32::isFinite (Number.F32::bitsOf 0 0 128 127)) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: e4m3_one_at_four_bits,
+  parameters: [],
+  statement: ((Number.F8e4m3::fixedOf 56 4) = (16 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: e4m3_largest_is_448,
+  parameters: [],
+  statement: ((Number.F8e4m3::fixedOf 126 0) = (448 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: e4m3_minus_one,
+  parameters: [],
+  statement: ((Number.F8e4m3::fixedOf 184 0) = (prim negate (1 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: e4m3_smallest_subnormal,
+  parameters: [],
+  statement: ((Number.F8e4m3::fixedOf 1 9) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: e4m3_all_ones_is_not_a_number,
+  parameters: [],
+  statement: ((Number.F8e4m3::isFinite 127) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: e4m3_largest_is_finite,
+  parameters: [],
+  statement: ((Number.F8e4m3::isFinite 126) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_f16_mantissa_fits_eleven_bits,
+  parameters: [bits : Nat],
+  statement: ((Number.F16::mantissa bits) < 2048),
+  proof: linear_arithmetic{definitions: [Number.F16::exponentField, Number.F16::fractionField, Number.F16::mantissa]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_f32_mantissa_fits_twenty_four_bits,
+  parameters: [bits : Nat],
+  statement: ((Number.F32::mantissa bits) < 16777216),
+  proof: linear_arithmetic{definitions: [Number.F32::exponentField, Number.F32::fractionField, Number.F32::mantissa]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_e4m3_mantissa_fits_four_bits,
+  parameters: [bits : Nat],
+  statement: ((Number.F8e4m3::mantissa bits) < 16),
+  proof: linear_arithmetic{definitions: [Number.F8e4m3::exponentField, Number.F8e4m3::fractionField, Number.F8e4m3::mantissa]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,95 @@
+\begin{lexlean}{Kernel.RopeProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Rope}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: sine_of_zero,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (0 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: cosine_of_zero,
+  parameters: [],
+  statement: ((Kernel.Rope::cosine (0 : Int)) = (65536 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sine_of_one,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (65536 : Int)) = (55147 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: cosine_of_two,
+  parameters: [],
+  statement: ((Kernel.Rope::cosine (131072 : Int)) = (prim negate (27274 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sine_of_five,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (327680 : Int)) = (prim negate (62844 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: sine_past_a_whole_turn,
+  parameters: [],
+  statement: ((Kernel.Rope::sine (720896 : Int)) = (prim negate (65537 : Int) : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: position_zero_changes_nothing,
+  parameters: [],
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (0 : Int) (4 : Int) (19779055341 : Int)) = (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (cons (0 : Int) (cons (131072 : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_rotation_at_position_three,
+  parameters: [],
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (3 : Int) (4 : Int) (19779055341 : Int)) = (cons (prim negate (64881 : Int) : Int) (cons (prim negate (36684 : Int) : Int) (cons (9248 : Int) (cons (130033 : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_rotation_at_position_four_thousand,
+  parameters: [],
+  statement: ((Kernel.Rope::rope (cons (65536 : Int) (cons (prim negate (32768 : Int) : Int) (nil Int))) (cons (0 : Int) (cons (131072 : Int) (nil Int))) (4000 : Int) (4 : Int) (19779055341 : Int)) = (cons (prim negate (47839 : Int) : Int) (cons (prim negate (75809 : Int) : Int) (cons (prim negate (44794 : Int) : Int) (cons (prim negate (111834 : Int) : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_first_frequency_is_one,
+  parameters: [],
+  statement: ((Kernel.Rope::expNegFine (0 : Int)) = (1073741824 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_frequency_one_log_two_down_is_a_half,
+  parameters: [],
+  statement: ((Kernel.Rope::expNegFine (744261118 : Int)) = (536870912 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

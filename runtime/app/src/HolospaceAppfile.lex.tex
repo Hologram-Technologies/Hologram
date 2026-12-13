@@ -42,6 +42,14 @@ structure{
 }
 
 definition{
+  name: appfileLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appfileByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -96,9 +104,9 @@ definition{
   name: appfileDecodeField2,
   parameters: [s : Bytes, start : Nat, v1 : Nat],
   result: (Option AppfileRequest),
-  body: (let e : Nat := (appfileFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appfileParsePath (appfileSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appfileFieldEnd s start (appfileLength s)); (match (appfileParsePath (appfileSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppfileRequest])
-    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppfileRequest] (record AppfileRequest {op := v1, path := v2})) else (ctor Option.none [AppfileRequest])))),
+    | Option.some v2 => (if (e =? (appfileLength s)) then (ctor Option.some [AppfileRequest] (record AppfileRequest {op := v1, path := v2})) else (ctor Option.none [AppfileRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -107,9 +115,9 @@ definition{
   name: appfileDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppfileRequest),
-  body: (let e : Nat := (appfileFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appfileParseOp (appfileSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appfileFieldEnd s start (appfileLength s)); (match (appfileParseOp (appfileSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppfileRequest])
-    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (appfileDecodeField2 s (e + 1) v1) else (ctor Option.none [AppfileRequest])))),
+    | Option.some v1 => (if (e <? (appfileLength s)) then (appfileDecodeField2 s (e + 1) v1) else (ctor Option.none [AppfileRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -167,7 +175,7 @@ definition{
   name: appfileDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appfileDecodeField1 value 0)
+  body: (if (112 <? (appfileLength value)) then 0x696e76616c6964 else (match (appfileDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appfileEncodeAnswer (appfileJudge request)))),
   axioms: [Quot.sound, propext],

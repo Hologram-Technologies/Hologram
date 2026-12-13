@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Games</title>
+<link rel="stylesheet" href="games.css">
+</head>
+<body>
+<main>
+  <header class="bar">
+    <h1>Games</h1>
+    <input id="find" type="search" placeholder="Find a game" aria-label="Find a game" autocomplete="off">
+    <button id="home" type="button" hidden>Home</button>
+  </header>
+  <div id="found" role="list"></div>
+  <div id="shelf" role="list"></div>
+  <label class="own"><span>Add a game from a file you own</span><small>For any console here. The file stays on this device.</small><input id="own" type="file" accept=".gb,.gbc" multiple></label>
+  <p id="wrong" role="status"></p>
+  <h2>Catalogue</h2>
+  <p class="lede">Games you may already own, by console. Choose one and give it your own file: it is checked, kept on this device, and plays at once. No game file comes from here.</p>
+  <div id="wanted"></div>
+  <input id="pick" type="file" hidden>
+  <h2>Every system</h2>
+  <p class="lede" id="cover"></p>
+  <div id="systems"></div>
+  <p class="credit">Titles and file hashes: the libretro database's No-Intro, Redump and arcade lists, CC-BY-SA-4.0. They name games; they hold none.</p>
+</main>
+<div id="stage" aria-label="Game" role="application">
+  <canvas id="screen"></canvas>
+  <div id="desk">
+    <textarea id="text" spellcheck="false" aria-label="The model of this game" autocapitalize="off" autocomplete="off"></textarea>
+    <div id="note" role="status"></div>
+    <button id="keep" type="button" disabled>Keep as a new game</button>
+  </div>
+  <button id="edit" type="button">Edit</button>
+  <button id="close" type="button">Back</button>
+  <div id="say"></div>
+  <div id="name"><b></b><span></span></div>
+  <div id="hint" role="status"></div>
+</div>
+<script type="module" src="./play.mjs"></script>
+</body>
+</html>

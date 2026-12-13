@@ -1,0 +1,289 @@
+\begin{lexlean}{HolospaceSteerProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceSteer}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: steerBreaksInv001,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: ((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderModel))) && ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerStart)))
+}
+
+theorem{
+  name: steerInv001Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerBreaksInv002,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: ((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderModel))) && ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerInterrupt)))
+}
+
+theorem{
+  name: steerInv002Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerBreaksInv003,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: ((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderTool))) && ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerStart)))
+}
+
+theorem{
+  name: steerInv003Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerBreaksInv004,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: ((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderTool))) && ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerInterrupt)))
+}
+
+theorem{
+  name: steerInv004Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerBreaksInv005,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: ((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderAgent))) && ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerInterrupt)))
+}
+
+theorem{
+  name: steerInv005Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerBreaksInv006,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: (((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderPerson))) && ((project request kind) =? (HolospaceSteer::steerKindStop))) && (not ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerStop))))
+}
+
+theorem{
+  name: steerInv006Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerBreaksInv007,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  result: Bool,
+  body: ((((((((project request sender) <? 4) && ((project request run) <? 2)) && ((project request kind) <? 3)) && ((project request sender) =? (HolospaceSteer::steerSenderPerson))) && ((project request run) =? (HolospaceSteer::steerRunRunning))) && ((project request kind) =? (HolospaceSteer::steerKindQueue))) && ((HolospaceSteer::steerJudge request) =? (HolospaceSteer::steerAnswerInterrupt)))
+}
+
+theorem{
+  name: steerInv007Holds,
+  parameters: [request : HolospaceSteer::SteerRequest],
+  statement: ((steerBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceSteer::steerAnswerHold,
+      HolospaceSteer::steerAnswerInterrupt,
+      HolospaceSteer::steerAnswerRefuse,
+      HolospaceSteer::steerAnswerStart,
+      HolospaceSteer::steerAnswerStop,
+      HolospaceSteer::steerJudge,
+      HolospaceSteer::steerKindNow,
+      HolospaceSteer::steerKindQueue,
+      HolospaceSteer::steerKindStop,
+      HolospaceSteer::steerRule1,
+      HolospaceSteer::steerRule2,
+      HolospaceSteer::steerRule3,
+      HolospaceSteer::steerRule4,
+      HolospaceSteer::steerRule5,
+      HolospaceSteer::steerRule6,
+      HolospaceSteer::steerRunIdle,
+      HolospaceSteer::steerRunRunning,
+      HolospaceSteer::steerSenderAgent,
+      HolospaceSteer::steerSenderModel,
+      HolospaceSteer::steerSenderPerson,
+      HolospaceSteer::steerSenderTool,
+      steerBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

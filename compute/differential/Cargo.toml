@@ -1,0 +1,12 @@
+# Runs the Rust that `lexlean production build` projects from compute/model. The workflow points PACKAGES at the
+# export directory before building; nothing here is hand-written compute.
+[package]
+name = "kappa_diff"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+hologram_compute_kappa = { path = "PACKAGES/hologram_compute_kappa" }
+hologram_compute_chunk_kappa = { path = "PACKAGES/hologram_compute_chunk_kappa" }
+hologram_compute_holo_sealed = { path = "PACKAGES/hologram_compute_holo_sealed" }

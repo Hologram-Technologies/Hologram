@@ -25,6 +25,14 @@ structure{
 }
 
 definition{
+  name: appexternalLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appexternalByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -71,9 +79,9 @@ definition{
   name: appexternalDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppexternalRequest),
-  body: (let e : Nat := (appexternalFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appexternalParseExternal (appexternalSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appexternalFieldEnd s start (appexternalLength s)); (match (appexternalParseExternal (appexternalSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppexternalRequest])
-    | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppexternalRequest] (record AppexternalRequest {external := v1})) else (ctor Option.none [AppexternalRequest])))),
+    | Option.some v1 => (if (e =? (appexternalLength s)) then (ctor Option.some [AppexternalRequest] (record AppexternalRequest {external := v1})) else (ctor Option.none [AppexternalRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -107,7 +115,7 @@ definition{
   name: appexternalDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appexternalDecodeField1 value 0)
+  body: (if (112 <? (appexternalLength value)) then 0x696e76616c6964 else (match (appexternalDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appexternalEncodeAnswer (appexternalJudge request)))),
   axioms: [Quot.sound, propext],

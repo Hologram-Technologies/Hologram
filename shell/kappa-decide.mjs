@@ -1,0 +1,61 @@
+// kappa-decide.mjs: the storage decisions, asked of the built LexLean app (shell/kappa-rules, built by prism-code into
+// kappa-rules/kappa-storage.holo). The hosts beside it fetch, hash-check and store; whenever they must choose, they lay
+// out the facts as bytes and take the app's answer. Nothing here decides: a question is facts in, the answer out.
+//
+// The app is loaded once and verified by its digests (vendor/prism-code loadArchive). A question it cannot answer
+// is a refusal, never a guess.
+import { loadArchive } from "./vendor/prism-code/src/index.mjs";
+
+const HOLO = new URL("./kappa-rules/kappa-storage.holo", import.meta.url);
+let app = null;
+async function bytesOf(url) {
+  if (url.protocol === "file:") { const { readFile } = await import("node:fs/promises"); return new Uint8Array(await readFile(url)); }
+  const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`the storage rules app did not load (${r.status})`), { code: "decide.load" });
+  return new Uint8Array(await r.arrayBuffer());
+}
+const rules = () => (app ??= bytesOf(HOLO).then((b) => loadArchive(b, {})).then((a) => {
+  if (a.identities?.verified !== true) throw Object.assign(new Error("the storage rules app is not the build it says it is"), { code: "decide.load" });
+  return a;
+}));
+
+const u64 = (n) => { if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(`not a count: ${n}`); const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n)); return b; };
+const join = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; };
+/** One question to the app; its answer is text. */
+export async function ask(bytes) { return new TextDecoder().decode(await (await rules()).dispatch(bytes)); }
+
+/** After a placement: "sign", or why not, in the order a caller can act on ("refuse: payment" | "refuse: terms" | "refuse: unheld"). Rules.refusal. */
+export const refusal = ({ held, need, asking, unmet }) => ask(join(Uint8Array.of(0x72), u64(held), u64(need), u64(asking), u64(unmet)));
+/** Whether a store holds an object after a placement. Rules.holds. */
+export const holds = async ({ takesWrites, failed, placed, total }) => (await ask(join(Uint8Array.of(0x68, takesWrites ? 1 : 0), u64(failed), u64(placed), u64(total)))) === "holds";
+
+/**
+ * The facts of one signed head, in the model's order (Rules.linkFails). Each is true when it holds; a fact the host could
+ * not reach because an earlier one failed is false. Gives "ok" or the reason for the first that fails.
+ */
+export const LINK_FACTS = ["wellFormed", "namesLog", "signerIsPrism", "namespaceIsSigner", "sameSigner", "logResolves", "logIsNamed", "logKeepsPrior", "isHeadAction", "payloadIsHead", "prismAllows", "follows", "readable", "countsTrue"];
+export const link = (facts) => ask(join(Uint8Array.of(0x61), Uint8Array.from(LINK_FACTS.map((k) => (facts[k] === true ? 1 : 0)))));
+/** Which head of a vault counts (Rules.chosen): "none", "current" or "fork", from the live chains and their distinct newest ends. */
+export const chosen = ({ live, ends }) => ask(join(Uint8Array.of(0x63), u64(live), u64(ends)));
+/** Whether a head at seqB is later than one at seqA (Rules.laterWins). */
+export const later = async (seqA, seqB) => (await ask(join(Uint8Array.of(0x6c), u64(seqA), u64(seqB)))) === "later";
+
+const bits = (...b) => Uint8Array.from(b.map((x) => (x === true ? 1 : 0)));
+/** Whether a pointer is taken (Rules.pointerFails): "ok" or the code of the first fact that fails, in the model's order. */
+export const pointer = ({ keyOk, sigOk, sizeOk, formKnown, signed }) => ask(join(Uint8Array.of(0x70), bits(keyOk, sigOk, sizeOk, formKnown, signed)));
+/** Whether a checked pointer replaces the one kept (Rules.pointerKept): "keep", "pointer.untrusted", "already kept" or "older than the one kept". */
+export const kept = ({ trusted, haveKept, keptSeq, seq }) => ask(join(Uint8Array.of(0x6b), bits(trusted, haveKept), u64(keptSeq), u64(seq)));
+/** The step one channel promotion meets (ChannelStep.stepOf): moved, already, older, conflict, untrusted, missing or signature. */
+export const step = ({ held, signed, trusted, hasNow, nowSeq, topSeq, same, descends }) =>
+  ask(join(Uint8Array.of(0x73), bits(held, signed, trusted, hasNow, same, descends), u64(nowSeq), u64(topSeq)));
+/** Enough valid signatures for a signer set (ChannelStep.quorum). */
+export const quorum = async (valid, need) => (await ask(join(Uint8Array.of(0x71), u64(valid), u64(need)))) === "enough";
+
+/**
+ * The size a private file of `size` bytes is padded to before it is sealed (Rules.padTo): the model gives the step of
+ * the size's class (Rules.padStep), and the size rounds up to a whole number of steps, 1 byte counting for an empty file.
+ */
+export async function padTo(size) {
+  const step = Number(await ask(join(Uint8Array.of(0x7a), u64(size))));
+  if (!Number.isSafeInteger(step) || step <= 0) throw new Error(`the rules app gave no step for ${size}`);
+  return Math.ceil(Math.max(size, 1) / step) * step;
+}

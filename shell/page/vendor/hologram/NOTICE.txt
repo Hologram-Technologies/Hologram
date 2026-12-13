@@ -1,0 +1,1 @@
+holo-gpu.js is copied unchanged from github.com/Hologram-Technologies/hologram-technologies.github.io (_shared/holo-gpu.js), MIT, read 2026-12-08.
