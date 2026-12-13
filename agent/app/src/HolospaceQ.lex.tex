@@ -73,6 +73,27 @@ structure{
   ]
 }
 
+structure{
+  name: FactRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: source, type: Nat},
+    {name: same, type: Nat},
+    {name: begin, type: Nat},
+    {name: stop, type: Nat},
+    {name: length, type: Nat},
+    {name: quote, type: Nat}
+  ]
+}
+
+definition{
+  name: qFactJudge,
+  parameters: [x : FactRequest],
+  result: Nat,
+  body: (if (((project x source) =? 0) || ((project x same) =? 0)) then 1 else (if (((project x length) <? (project x stop)) || ((project x stop) <? (project x begin))) then 2 else (if ((project x quote) =? 0) then 3 else 0)))
+}
+
 definition{
   name: qInRange,
   parameters: [r : QRequest],

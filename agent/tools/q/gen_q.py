@@ -87,7 +87,22 @@ JUDGE_IN = chain([
     (f"({f('intent')} =? (qIntentRun))", f"(if ({f('amount')} <=? {f('limit')}) then (qAnswerDone) else (qAnswerOverLimit))"),
 ], "(qAnswerDone)")
 
-QHUB = ("\\begin{lexlean}{HolospaceQ}\n" + HEAD + "\\title{Text application model}\n\\begin{semanticmodule}\n" + CONSTS_SRC + STRUCT +
+# A fact Q would keep from a person's file (owner, 2026-12-13): kept only if it names its source by κ, the source is the
+# one it was recorded against, its range lies inside the source, and its quote is that range's text exactly. Otherwise
+# it is held with one reason from a closed list. The request word below compares the bytes; this judge decides.
+FACT_FIELDS = ["source", "same", "begin", "stop", "length", "quote"]
+FACT_ANSWERS = ["found_in_source", "no_source", "range_outside_source", "quote_not_found"]
+g = lambda name: f"(project x {name})"
+FACT_STRUCT = "structure{\n  name: FactRequest,\n  type_parameters: [],\n  parameters: [],\n  fields: [\n" + ",\n".join(
+    f"    {{name: {n}, type: Nat}}" for n in FACT_FIELDS) + "\n  ]\n}\n\n"
+FACT_JUDGE = chain([
+    (f"(({g('source')} =? 0) || ({g('same')} =? 0))", "1"),
+    (f"(({g('length')} <? {g('stop')}) || ({g('stop')} <? {g('begin')}))", "2"),
+    (f"({g('quote')} =? 0)", "3"),
+], "0")
+QFACT = (FACT_STRUCT + f"definition{{\n  name: qFactJudge,\n  parameters: [x : FactRequest],\n  result: Nat,\n  body: {FACT_JUDGE}\n}}\n\n")
+
+QHUB = ("\\begin{lexlean}{HolospaceQ}\n" + HEAD + "\\title{Text application model}\n\\begin{semanticmodule}\n" + CONSTS_SRC + STRUCT + QFACT +
         f"definition{{\n  name: qInRange,\n  parameters: [r : QRequest],\n  result: Bool,\n  body: {IN_RANGE}\n}}\n\n"
         f"definition{{\n  name: qWrongPage,\n  parameters: [r : QRequest],\n  result: Bool,\n  body: {WRONG_PAGE}\n}}\n\n"
         f"definition{{\n  name: qJudgeIn,\n  parameters: [r : QRequest],\n  result: Nat,\n  body: {JUDGE_IN}\n}}\n\n"
@@ -114,6 +129,18 @@ for name, cond in BREAKS.items():
                f"theorem{{\n  name: {name},\n  parameters: [r : HolospaceQ::QRequest],\n  statement: (({br} r) = false),\n"
                f"  proof: linear_arithmetic{{\n    definitions: [\n" + ",\n".join(f"      {d}" for d in DEFS + [br]) +
                "\n    ]\n  },\n  axioms: [Quot.sound, propext]\n}\n\n")
+FJ = "(HolospaceQ::qFactJudge x)"
+FACT_BREAKS = {
+    "nothing_is_kept_without_a_source": [f"({g('source')} =? 0)", f"({FJ} =? 0)"],
+    "a_kept_fact_quotes_its_source_exactly": [f"({FJ} =? 0)", f"((({g('quote')} =? 0) || ({g('length')} <? {g('stop')})) || ({g('stop')} <? {g('begin')}))"],
+    "a_held_fact_always_has_a_reason": [f"(3 <? {FJ})"],
+    "a_changed_source_unbinds_its_facts": [f"({g('same')} =? 0)", f"({FJ} =? 0)"],
+}
+for name, cond in FACT_BREAKS.items():
+    br = "breaks_" + name
+    proofs += (f"definition{{\n  name: {br},\n  parameters: [x : HolospaceQ::FactRequest],\n  result: Bool,\n  body: {fold('&&', cond) if len(cond) > 1 else cond[0]}\n}}\n\n"
+               f"theorem{{\n  name: {name},\n  parameters: [x : HolospaceQ::FactRequest],\n  statement: (({br} x) = false),\n"
+               f"  proof: linear_arithmetic{{\n    definitions: [\n      HolospaceQ::qFactJudge,\n      {br}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
 proofs += "\\end{semanticmodule}\n\\end{lexlean}\n"
 
 # ------------------------------------------------------------------ the words: App
@@ -610,6 +637,27 @@ APP += f"definition{{\n  name: qView,\n  parameters: [page : Nat, level : Nat, s
 import style_q
 APP += f"definition{{\n  name: qStyle,\n  parameters: [mode : Nat],\n  result: Bytes,\n  body: {chain([(f'(mode =? {k})', hx(style_q.lines(k))) for k in range(1, len(style_q.MODES))], hx(style_q.lines(0)))}\n}}\n\n"
 APP += f"definition{{\n  name: qSheet,\n  parameters: [part : Nat],\n  result: Bytes,\n  body: {chain([(f'(part =? {k})', hx(t)) for k, t in enumerate(style_q.parts()) if k], hx(style_q.parts()[0]))}\n}}\n\n"
+FACT_ANSWER_BODY = chain([(f"(a =? {k})", hx(f"{k} {t}" + "\n")) for k, t in enumerate(FACT_ANSWERS) if k], hx(f"0 {FACT_ANSWERS[0]}" + "\n"))
+APP += f"definition{{\n  name: qFactAnswer,\n  parameters: [a : Nat],\n  result: Bytes,\n  body: {FACT_ANSWER_BODY}\n}}\n\n"
+APP += """definition{
+  name: qCut,
+  parameters: [s : Bytes, i : Nat, n : Nat],
+  result: Bytes,
+  body: (match (prim slice s i n : (Option Bytes))
+    | Option.none => 0x
+    | Option.some b => b),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qFact,
+  parameters: [s : Bytes, ns : (List Nat), b : Nat, len : Nat],
+  result: Bytes,
+  body: (qFactAnswer (HolospaceQ::qFactJudge (record HolospaceQ::FactRequest {source := (if (((b + 128) <=? len) && (if (prim equal (qCut s b 64) %s : Bool) then false else true)) then 1 else 0), same := (if (prim equal (qCut s b 64) (qCut s (b + 64) 64) : Bool) then 1 else 0), begin := (nthN ns 1), stop := (nthN ns 2), length := (nthN ns 3), quote := (if (((0 <? (nthN ns 4)) && (((b + 128) + (nthN ns 4)) <=? len)) && (prim equal (qCut s (b + 128) (nthN ns 4)) (qCut s ((b + 128) + (nthN ns 4)) (prim subtract len ((b + 128) + (nthN ns 4)) : Nat)) : Bool)) then 1 else 0)}))),
+  axioms: [Quot.sound, propext]
+}
+
+""" % hx("0" * 64)
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '1') for x in MACHINE], '0')}\n}}\n\n"
 APP += """definition{
@@ -662,7 +710,7 @@ definition{
   name: qWord,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],
   result: Bytes,
-  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (refusal)))))),
+  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (if (((nthN ns 0) =? 6) && ((countN ns) =? 5)) then (qFact s ns start len) else (refusal))))))),
   axioms: [Quot.sound, propext]
 }
 
@@ -848,6 +896,24 @@ vectors.append(("4\n", REFUSAL))
 for _k, _t in enumerate(style_q.parts()):
     vectors.append((f"5 {_k}\n", _t))
 vectors.append((f"5 {len(style_q.parts())}\n", REFUSAL))
+# A fact from a file: kept only when it names its source, the source is unchanged, the range is inside it and the quote
+# is that range's text exactly.
+_K1, _K2 = "ab" * 32, "cd" * 32
+def _fact(begin, stop, length, recorded, current, quote, text):
+    return f"6 {begin} {stop} {length} {len(quote.encode())}\n{recorded}{current}{quote}{text}"
+for (_args, _a) in [
+    ((10, 21, 400, _K1, _K1, "the cat sat", "the cat sat"), 0),     # exact
+    ((10, 22, 400, _K1, _K1, "the cat sat", "the cat sat "), 3),    # range one too long: its text differs
+    ((10, 20, 400, _K1, _K1, "the cat sat", "the cat sa"), 3),      # range one too short
+    ((10, 10, 400, _K1, _K1, "", ""), 3),                           # empty quote
+    ((395, 406, 400, _K1, _K1, "the cat sat", "the cat sat"), 2),   # past the end
+    ((10, 21, 400, _K1, _K2, "the cat sat", "the cat sat"), 1),     # the source changed
+    ((10, 21, 400, "0" * 64, "0" * 64, "the cat sat", "the cat sat"), 1),  # no source
+    ((10, 21, 400, _K1, _K1, "the cat sat", "the dog sat"), 3),     # misquoted
+    ((10, 21, 400, _K1, _K1, "the Cat sat", "the cat sat"), 3),     # no folding
+]:
+    vectors.append((_fact(*_args), f"{_a} {FACT_ANSWERS[_a]}\n"))
+vectors.append(("6 10 21 400\n", REFUSAL))
 vectors.append((f"1 2 1 1 0 0 0 0 0 {len(LANGS)}\nexplain", REFUSAL))
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))

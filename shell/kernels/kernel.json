@@ -97,9 +97,9 @@
     "compact",
     "drive"
    ],
-   "blake3": "blake3:4fa545664e202ba5866674a848317446671590a3e7f3eb647212eeccd70d2fd5",
-   "sha256": "sha256:b61825d90642946b7b6087d35857f4d7dd8d6861bd9226d90bdd1e19d8a83583",
-   "vectors": 819,
+   "blake3": "blake3:7d454f05ad9c77d43f515e75cc56c234c7757dfbaa15fb04ee62cae071de46fc",
+   "sha256": "sha256:8872a49fbf8fb84511bd973a9f726ead02f4ef6790499eb7b095f861cb0edfa0",
+   "vectors": 829,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

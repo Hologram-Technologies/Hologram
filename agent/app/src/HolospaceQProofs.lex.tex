@@ -299,5 +299,85 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
+definition{
+  name: breaks_nothing_is_kept_without_a_source,
+  parameters: [x : HolospaceQ::FactRequest],
+  result: Bool,
+  body: (((project x source) =? 0) && ((HolospaceQ::qFactJudge x) =? 0))
+}
+
+theorem{
+  name: nothing_is_kept_without_a_source,
+  parameters: [x : HolospaceQ::FactRequest],
+  statement: ((breaks_nothing_is_kept_without_a_source x) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQ::qFactJudge,
+      breaks_nothing_is_kept_without_a_source
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_kept_fact_quotes_its_source_exactly,
+  parameters: [x : HolospaceQ::FactRequest],
+  result: Bool,
+  body: (((HolospaceQ::qFactJudge x) =? 0) && ((((project x quote) =? 0) || ((project x length) <? (project x stop))) || ((project x stop) <? (project x begin))))
+}
+
+theorem{
+  name: a_kept_fact_quotes_its_source_exactly,
+  parameters: [x : HolospaceQ::FactRequest],
+  statement: ((breaks_a_kept_fact_quotes_its_source_exactly x) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQ::qFactJudge,
+      breaks_a_kept_fact_quotes_its_source_exactly
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_held_fact_always_has_a_reason,
+  parameters: [x : HolospaceQ::FactRequest],
+  result: Bool,
+  body: (3 <? (HolospaceQ::qFactJudge x))
+}
+
+theorem{
+  name: a_held_fact_always_has_a_reason,
+  parameters: [x : HolospaceQ::FactRequest],
+  statement: ((breaks_a_held_fact_always_has_a_reason x) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQ::qFactJudge,
+      breaks_a_held_fact_always_has_a_reason
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_changed_source_unbinds_its_facts,
+  parameters: [x : HolospaceQ::FactRequest],
+  result: Bool,
+  body: (((project x same) =? 0) && ((HolospaceQ::qFactJudge x) =? 0))
+}
+
+theorem{
+  name: a_changed_source_unbinds_its_facts,
+  parameters: [x : HolospaceQ::FactRequest],
+  statement: ((breaks_a_changed_source_unbinds_its_facts x) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceQ::qFactJudge,
+      breaks_a_changed_source_unbinds_its_facts
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
 \end{semanticmodule}
 \end{lexlean}
