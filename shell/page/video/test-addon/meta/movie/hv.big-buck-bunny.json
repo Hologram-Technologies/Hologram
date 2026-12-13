@@ -1,0 +1,119 @@
+{
+ "meta": {
+  "id": "hv.big-buck-bunny",
+  "type": "movie",
+  "name": "Big Buck Bunny",
+  "poster": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Big_Buck_Bunny_4K.webm/500px-Big_Buck_Bunny_4K.webm.jpg",
+  "posterShape": "landscape",
+  "background": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Big_Buck_Bunny_4K.webm/1280px-Big_Buck_Bunny_4K.webm.jpg",
+  "description": "A large and gentle rabbit is pestered by three small animals until he has had enough, and plans his answer with care.",
+  "releaseInfo": "2008",
+  "runtime": "9 min",
+  "genres": [
+   "Animation",
+   "Comedy"
+  ],
+  "videos": [
+   {
+    "id": "hv.big-buck-bunny",
+    "title": "Big Buck Bunny",
+    "released": "2008-01-01T00:00:00.000Z",
+    "streams": [
+     {
+      "name": "Wikimedia Commons 2160p",
+      "description": "WebM, VP9 and Opus, 1.3 GB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.2160p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-2160",
+       "hologram": {
+        "height": 2160,
+        "seconds": 596,
+        "bytes": 1304811606
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 1440p",
+      "description": "WebM, VP9 and Opus, 629 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.1440p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1440",
+       "hologram": {
+        "height": 1440,
+        "seconds": 596,
+        "bytes": 629402840
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 1080p",
+      "description": "WebM, VP9 and Opus, 300 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.1080p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1080",
+       "hologram": {
+        "height": 1080,
+        "seconds": 596,
+        "bytes": 300466178
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 720p",
+      "description": "WebM, VP9 and Opus, 168 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.720p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-720",
+       "hologram": {
+        "height": 720,
+        "seconds": 596,
+        "bytes": 168474034
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 480p",
+      "description": "WebM, VP9 and Opus, 97 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-480",
+       "hologram": {
+        "height": 480,
+        "seconds": 596,
+        "bytes": 96645673
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 240p",
+      "description": "WebM, VP9 and Opus, 30 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.240p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-240",
+       "hologram": {
+        "height": 240,
+        "seconds": 596,
+        "bytes": 30448117
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "released": "2008-01-01T00:00:00.000Z",
+  "director": [
+   "Blender Studio"
+  ],
+  "links": [],
+  "behaviorHints": {
+   "defaultVideoId": "hv.big-buck-bunny"
+  },
+  "licence": "CC BY 3.0, (c) Blender Foundation"
+ }
+}

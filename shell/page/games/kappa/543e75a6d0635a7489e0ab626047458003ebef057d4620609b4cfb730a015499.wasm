@@ -1,0 +1,228 @@
+// Projected by LexLean 8cc842abbc (ts-std, no certificate) from the model blake3:868a1ae3772bcb1fdd2b3274cdd723a59f1a3e1f430f8b060158dbc90e25b6e2; types removed. Do not edit: read by address.
+export const names = ["OVERFLOW","kind","K_U8","K_U16","K_U32","K_U64","K_I8","K_I16","K_I32","K_I64","NAT_END","INT_LO","INT_HI","NONE","some","ok","err","cons","pair","nat","int","natAdd","natSub","natMul","natQuot","natRem","intAdd","intSub","intMul","intNeg","intQuot","intRem","big","out","fits","fixed","wrap","fxAdd","fxSub","fxMul","fxQuot","fxNeg","fxAnd","fxOr","fxXor","fxNot","fxShl","fxShr","convert","eq","cmpStr","compare","compareBytes","listAppend","bytesAppend","listLen","strLen","listIndex","bytesIndex","listSlice","bytesSlice","utf8Encode","utf8Decode","update","splitExact","join","formatDecimal","canonicalDecimal","parseInt64","parseFixed","bytesOf","unreachable","refuse","isNat","isInt","isFixed","isText","isTag"];
+export const roots = {
+"console": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+
+function f0() {
+  const v1 = null;
+  const v2 = cons(".a78", v1);
+  const v3 = Object.freeze({ c: 0, f0: "z", f1: 2n });
+  const v4 = Object.freeze({ c: 0, f0: "x", f1: 1n });
+  const v5 = Object.freeze({ c: 0, f0: "c", f1: 256n });
+  const v6 = Object.freeze({ c: 0, f0: "a", f1: 1024n });
+  const v7 = Object.freeze({ c: 0, f0: "s", f1: 512n });
+  const v8 = Object.freeze({ c: 0, f0: "d", f1: 2048n });
+  const v9 = Object.freeze({ c: 0, f0: "pad2", f1: 2n });
+  const v10 = Object.freeze({ c: 0, f0: "pad0", f1: 1n });
+  const v11 = Object.freeze({ c: 0, f0: "pad1", f1: 256n });
+  const v12 = Object.freeze({ c: 0, f0: "pad3", f1: 512n });
+  const v13 = Object.freeze({ c: 0, f0: "pad4", f1: 1024n });
+  const v14 = Object.freeze({ c: 0, f0: "pad5", f1: 2048n });
+  const v15 = Object.freeze({ c: 0, f0: "ArrowUp", f1: 16n });
+  const v16 = Object.freeze({ c: 0, f0: "ArrowDown", f1: 32n });
+  const v17 = Object.freeze({ c: 0, f0: "ArrowLeft", f1: 64n });
+  const v18 = Object.freeze({ c: 0, f0: "ArrowRight", f1: 128n });
+  const v19 = Object.freeze({ c: 0, f0: "Enter", f1: 8n });
+  const v20 = Object.freeze({ c: 0, f0: "Shift", f1: 4n });
+  const v21 = Object.freeze({ c: 0, f0: "pad12", f1: 16n });
+  const v22 = Object.freeze({ c: 0, f0: "pad13", f1: 32n });
+  const v23 = Object.freeze({ c: 0, f0: "pad14", f1: 64n });
+  const v24 = Object.freeze({ c: 0, f0: "pad15", f1: 128n });
+  const v25 = Object.freeze({ c: 0, f0: "pad9", f1: 8n });
+  const v26 = Object.freeze({ c: 0, f0: "pad8", f1: 4n });
+  const v27 = Object.freeze({ c: 1, f0: "p", f1: 3n });
+  const v28 = null;
+  const v29 = cons(v27, v28);
+  const v30 = cons(v26, v29);
+  const v31 = cons(v25, v30);
+  const v32 = cons(v24, v31);
+  const v33 = cons(v23, v32);
+  const v34 = cons(v22, v33);
+  const v35 = cons(v21, v34);
+  const v36 = cons(v20, v35);
+  const v37 = cons(v19, v36);
+  const v38 = cons(v18, v37);
+  const v39 = cons(v17, v38);
+  const v40 = cons(v16, v39);
+  const v41 = cons(v15, v40);
+  const v42 = cons(v14, v41);
+  const v43 = cons(v13, v42);
+  const v44 = cons(v12, v43);
+  const v45 = cons(v11, v44);
+  const v46 = cons(v10, v45);
+  const v47 = cons(v9, v46);
+  const v48 = cons(v8, v47);
+  const v49 = cons(v7, v48);
+  const v50 = cons(v6, v49);
+  const v51 = cons(v5, v50);
+  const v52 = cons(v4, v51);
+  const v53 = cons(v3, v52);
+  const v54 = Object.freeze({ c: 0, f0: "Atari 7800", f1: 320n, f2: 240n, f3: 16n, f4: 5992n, f5: 60n, f6: v2, f7: v53 });
+  return v54;
+}
+function run() {
+  return f0();
+}
+
+return run;
+},
+"start": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+function f0() {
+  const v1 = Object.freeze({ c: 0, f0: 0n, f1: 0n });
+  return v1;
+}
+function run() {
+  return f0();
+}
+
+return run;
+},
+"step": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+function f0(v0, v1, v2, v3) {
+  {
+    const v4 = v0.f0;
+    const v5 = v0.f1;
+    const v6 = (v1 === 1n);
+    if (v6) {
+      const v7 = (v4 === 0n);
+      if (v7) {
+        const v8 = natAdd(v5, 1n);
+        if (v8 === OVERFLOW) return OVERFLOW;
+        const v9 = Object.freeze({ c: 0, f0: 0n, f1: v8 });
+        return v9;
+      } else {
+        return v0;
+      }
+    } else {
+      const v10 = (v1 === 3n);
+      if (v10) {
+        const v12 = (v4 === 0n);
+        let v11;
+        if (v12) {
+          v11 = 1n;
+        } else {
+          v11 = 0n;
+        }
+        const v13 = Object.freeze({ c: 0, f0: v11, f1: v5 });
+        return v13;
+      } else {
+        return v0;
+      }
+    }
+  }
+}
+const ck0 = (x) => (isTag(x, 0, 2) && ck1(x.f0) && ck1(x.f1));
+const ck1 = (x) => isNat(x);
+const ck2 = (x) => isText(x);
+function run(a0, a1, a2, a3) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  if (!ck1(a1)) refuse("run: argument 1 is not a value of its type");
+  if (!ck1(a2)) refuse("run: argument 2 is not a value of its type");
+  if (!ck2(a3)) refuse("run: argument 3 is not a value of its type");
+  return f0(a0, a1, a2, a3);
+}
+
+return run;
+},
+"runs": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+function f0(v0) {
+  {
+    const v1 = v0.f0;
+    const v2 = v0.f1;
+    const v3 = (v1 === 0n);
+    if (v3) {
+      return 1n;
+    } else {
+      return 0n;
+    }
+  }
+}
+const ck0 = (x) => (isTag(x, 0, 2) && ck1(x.f0) && ck1(x.f1));
+const ck1 = (x) => isNat(x);
+function run(a0) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  return f0(a0);
+}
+
+return run;
+},
+"view": (OVERFLOW, kind, K_U8, K_U16, K_U32, K_U64, K_I8, K_I16, K_I32, K_I64, NAT_END, INT_LO, INT_HI, NONE, some, ok, err, cons, pair, nat, int, natAdd, natSub, natMul, natQuot, natRem, intAdd, intSub, intMul, intNeg, intQuot, intRem, big, out, fits, fixed, wrap, fxAdd, fxSub, fxMul, fxQuot, fxNeg, fxAnd, fxOr, fxXor, fxNot, fxShl, fxShr, convert, eq, cmpStr, compare, compareBytes, listAppend, bytesAppend, listLen, strLen, listIndex, bytesIndex, listSlice, bytesSlice, utf8Encode, utf8Decode, update, splitExact, join, formatDecimal, canonicalDecimal, parseInt64, parseFixed, bytesOf, unreachable, refuse, isNat, isInt, isFixed, isText, isTag) => {
+
+
+
+function f0(v0, v1, v2, v3) {
+  {
+    const v4 = v0.f0;
+    const v5 = v0.f1;
+    const v7 = (v4 === 0n);
+    let v6;
+    if (v7) {
+      const v8 = f2(v1);
+      if (v8 === OVERFLOW) return OVERFLOW;
+      const v9 = f1(v3, 0n, v8);
+      if (v9 === OVERFLOW) return OVERFLOW;
+      v6 = v9;
+    } else {
+      const v10 = Object.freeze({ c: 2, f0: "#0b1026b0", f1: "Paused" });
+      const v11 = f2(v1);
+      if (v11 === OVERFLOW) return OVERFLOW;
+      const v12 = f1(v3, 0n, v11);
+      if (v12 === OVERFLOW) return OVERFLOW;
+      const v13 = cons(v10, v12);
+      v6 = v13;
+    }
+    const v14 = Object.freeze({ c: 0, f0: v1, f1: v2, f2: v6 });
+    return v14;
+  }
+}
+function f1(v0, v1, v2) {
+  if (v0 === null) {
+    const v5 = null;
+    return v5;
+  } else {
+    const v3 = v0.h;
+    const v4 = v0.t;
+    const v6 = natRem(v1, v2, 0n);
+    const v7 = natMul(v6, 16n);
+    if (v7 === OVERFLOW) return OVERFLOW;
+    const v8 = natQuot(v1, v2, 0n);
+    const v9 = natMul(v8, 16n);
+    if (v9 === OVERFLOW) return OVERFLOW;
+    const v10 = Object.freeze({ c: 1, f0: v7, f1: v9, f2: 16n, f3: v3 });
+    const v11 = natAdd(v1, 1n);
+    if (v11 === OVERFLOW) return OVERFLOW;
+    const v12 = f1(v4, v11, v2);
+    if (v12 === OVERFLOW) return OVERFLOW;
+    const v13 = cons(v10, v12);
+    return v13;
+  }
+}
+function f2(v0) {
+  const v1 = natAdd(v0, 15n);
+  if (v1 === OVERFLOW) return OVERFLOW;
+  const v2 = natQuot(v1, 16n, 0n);
+  return v2;
+}
+const ck0 = (x) => (isTag(x, 0, 2) && ck1(x.f0) && ck1(x.f1));
+const ck1 = (x) => isNat(x);
+const ck2 = (x) => (() => { for (let y = x; y !== null; y = y.t) { if (typeof y !== "object" || Object.keys(y).length !== 2 || !("h" in y) || !("t" in y) || !ck3(y.h)) return false; } return true; })();
+const ck3 = (x) => isText(x);
+function run(a0, a1, a2, a3) {
+  if (!ck0(a0)) refuse("run: argument 0 is not a value of its type");
+  if (!ck1(a1)) refuse("run: argument 1 is not a value of its type");
+  if (!ck1(a2)) refuse("run: argument 2 is not a value of its type");
+  if (!ck2(a3)) refuse("run: argument 3 is not a value of its type");
+  return f0(a0, a1, a2, a3);
+}
+
+return run;
+}
+};

@@ -1,0 +1,189 @@
+/* The games page's style. It takes the home page's own values (html-projection/page/home.css, read 2026-12-08: ink,
+   soft, faint, rule, paper, card, lift, accent, its sans face, 16px cards, 12px pictures, pill fields), so that
+   framed in the home page it reads as one more part of it. In a file so the page's policy can refuse inline style. */
+:root { color-scheme: dark; --ink: #f4f5f7; --soft: #a3a9b3; --faint: #727883; --rule: #23262d; --paper: #0c0d10; --card: #16181d; --lift: #1c1f25; --accent: #5aa2ff; --hold: #1b1e24;
+  --sans: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --ink: #111318; --soft: #565d6b; --faint: #868c97; --rule: #e2e4e8; --paper: #f3f4f6; --card: #ffffff; --lift: #ffffff; --accent: #1b62d9; --hold: #e9ebef; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+main { max-width: 1352px; margin: 0 auto; padding: 14px 16px 64px; }
+
+/* The bar: the page's name, the find field, and Home when the home page frames this one. */
+.bar { display: flex; align-items: center; gap: 22px; padding: 0 0 18px; }
+h1 { flex: none; margin: 0; font: 800 22px var(--sans); letter-spacing: -0.03em; }
+#find { flex: 1; min-width: 0; max-width: 690px; font: 15px var(--sans); color: var(--ink); background: var(--card); border: 1.5px solid var(--rule); border-radius: 999px; padding: 10px 18px; transition: border-color 0.15s; }
+#find::placeholder { color: var(--faint); }
+#find:focus { outline: none; border-color: var(--accent); }
+#home { flex: none; margin-left: auto; font: 600 13.5px var(--sans); color: var(--soft); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: 7px 16px; cursor: pointer; transition: color 0.15s, background 0.15s; }
+#home:hover { color: var(--ink); background: var(--card); }
+p.lede { margin: 0 0 18px; color: var(--soft); font-size: 14px; max-width: 70ch; }
+h2 { margin: 44px 0 4px; font: 750 19px var(--sans); letter-spacing: -0.02em; }
+h3 { margin: 24px 0 10px; font: 650 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The shelf: a game's card is its own first frame, its name, one line, and its address. */
+#shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 14px; }
+.game { display: block; text-align: left; padding: 10px 10px 12px; border: 0; border-radius: 16px; background: var(--card); color: inherit; font: inherit; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+.game:hover, .game:focus-visible { background: var(--lift); transform: translateY(-2px); }
+.game:active { transform: none; }
+.game .picture { position: relative; border-radius: 12px; overflow: hidden; background: #000; }
+.game canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.game img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.game em { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: 999px; background: rgb(12 13 16 / 0.72); backdrop-filter: blur(6px); color: #fff; font: 650 10.5px/1.5 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; }
+.game b { display: block; padding: 11px 4px 0; font: 650 15px/1.3 var(--sans); letter-spacing: -0.01em; }
+.game span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 3px 4px 0; color: var(--soft); font-size: 13px; line-height: 1.4; min-height: 2.8em; }
+.game code { display: block; margin: 7px 4px 0; color: var(--faint); font: 10.5px/1.4 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A title without a file yet (the catalogue, and what the find field turns up). */
+#found:not(:empty) { margin: 0 0 26px; }
+#found h3 { margin-top: 0; }
+.wants { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; }
+.want { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; text-align: left; padding: 11px 12px 11px 14px; border: 0; border-radius: 14px; background: var(--card); color: inherit; font: inherit; cursor: pointer; transition: background 0.15s; }
+.want:hover, .want:focus-visible { background: var(--lift); }
+.want b { font: 650 14px/1.3 var(--sans); letter-spacing: -0.005em; }
+.want span { grid-column: 1; color: var(--faint); font-size: 12.5px; }
+.want i { grid-column: 2; grid-row: 1 / span 2; font: 600 12px var(--sans); color: var(--soft); border: 1px solid var(--rule); border-radius: 999px; padding: 5px 11px; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+.want:hover i, .want:focus-visible i { color: var(--accent); border-color: var(--accent); }
+.own { position: relative; display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding: 14px 16px; max-width: 486px; border: 1.5px dashed var(--rule); border-radius: 16px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.own:hover, .own:focus-within { border-color: var(--accent); background: var(--card); }
+.own span { font: 650 14px var(--sans); }
+.own small { color: var(--soft); font-size: 12.5px; }
+.own input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#wrong { color: #ff8a80; min-height: 1.4em; margin: 10px 0 0; font-size: 13.5px; }
+
+/* Every system the index covers. */
+#systems { columns: 3 280px; column-gap: 32px; }
+.system { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); break-inside: avoid; font-size: 13.5px; color: var(--soft); }
+.system b { font-weight: 500; }
+.system span { text-align: right; font-variant-numeric: tabular-nums; color: var(--faint); }
+.system i { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; color: var(--faint); }
+.system.on b { color: var(--ink); font-weight: 650; }
+.system.on i { color: var(--accent); }
+.credit { margin: 22px 0 0; color: var(--faint); font-size: 12.5px; }
+
+/* Playing: the whole view, black, nothing on it but the game. What is laid over it fades away. */
+#stage { position: fixed; inset: 0; background: #000; display: none; touch-action: none; color: #f4f5f7; }
+#stage.open { display: block; animation: arrive 0.18s ease-out; }
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+#screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#close, #edit { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(12 13 16 / 0.72); backdrop-filter: blur(6px); color: #fff; font: 600 13.5px var(--sans); cursor: pointer; opacity: 0.55; transition: opacity 0.2s, background 0.15s; }
+#edit { right: 92px; }
+#close:hover, #edit:hover, #close:focus-visible, #edit:focus-visible { opacity: 1; background: rgb(40 44 52 / 0.9); }
+#name { position: absolute; left: 18px; top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 1px; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; text-shadow: 0 1px 12px #000; }
+#name b { font: 750 17px var(--sans); letter-spacing: -0.02em; }
+#name span { font: 500 12.5px var(--sans); color: #a3a9b3; }
+#hint { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgb(12 13 16 / 0.72); backdrop-filter: blur(6px); color: #f4f5f7; font: 500 13px var(--sans); letter-spacing: 0.01em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+#hint.on, #name.on { opacity: 1; }
+#say { position: absolute; left: 14px; bottom: max(12px, env(safe-area-inset-bottom)); color: #ffffff99; font: 11.5px/1.4 var(--mono); white-space: pre; pointer-events: none; }
+
+/* Making: the game's model beside the game. */
+#desk { display: none; position: absolute; inset: 0 auto 0 0; width: 44%; background: #111317; border-right: 1px solid #23262d; flex-direction: column; }
+#stage.editing #desk { display: flex; }
+#stage.editing #screen { left: 44%; width: 56%; }
+#stage.editing #say { left: calc(44% + 14px); }
+#stage.editing #name { display: none; }
+#text { flex: 1; width: 100%; resize: none; border: 0; outline: 0; padding: 16px; background: transparent; color: #e3e6ec; font: 13px/1.55 var(--mono); white-space: pre; tab-size: 2; }
+#note { padding: 10px 16px; border-top: 1px solid #23262d; font: 12px/1.5 var(--mono); color: #a3a9b3; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 4.5em; }
+#note.bad { color: #ff8a80; }
+#keep { margin: 0 16px 14px; padding: 8px 16px; border: 1px solid #23262d; border-radius: 999px; background: #16181d; color: #f4f5f7; font: 600 13.5px var(--sans); cursor: pointer; align-self: flex-start; }
+#keep[disabled] { opacity: 0.45; cursor: default; }
+@media (max-width: 720px) { .bar { flex-wrap: wrap; gap: 12px; } #find { flex-basis: 100%; order: 3; } #desk { width: 100%; height: 50%; inset: auto 0 0 0; border-right: 0; border-top: 1px solid #23262d; } #stage.editing #screen { left: 0; width: 100%; height: 50%; } #stage.editing #say { left: 14px; bottom: calc(50% + 10px); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .game:hover, .game:focus-visible { transform: none; } }
+
+/* The shop front (play.mjs): one large picture with its name and Play laid over it, a list beside it that picks,
+   rows of games under a heading with arrows, and plain cards. The colours and the face are the home page's own.
+   Every size is one of the home page's own golden steps: spaces 3 5 8 13 21 34 55, letters 12.5 14.1 16 22.9 32.8 41.7,
+   pictures 1.618 wide to 1 high, the featured picture to its list 4.236 to 1, a game's picture to its facts 1.618 to 1. */
+:root { --s1: 3px; --s2: 5px; --s3: 8px; --s4: 13px; --s5: 21px; --s6: 34px; --s7: 55px; --phi: 1.618; }
+html { scroll-behavior: smooth; }
+main { padding-top: 0; }
+.bar { position: sticky; top: 0; z-index: 3; gap: var(--s4); padding: var(--s4) 0; margin-bottom: var(--s3); background: var(--paper); }
+h1 { font-size: 22.9px; margin-right: var(--s3); }
+#find { flex: 0 1 233px; max-width: none; height: 34px; padding: 0 var(--s4); border: 0; background: var(--hold); font-size: 14.1px; transition: box-shadow 0.15s, flex-basis 0.2s; }
+#find:focus { flex-basis: 377px; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tabs { display: flex; gap: var(--s2); min-width: 0; }
+.tabs button { font: 500 14.1px var(--sans); color: var(--soft); background: transparent; border: 0; border-radius: 8px; padding: var(--s3) var(--s3); cursor: pointer; transition: color 0.15s; }
+.tabs button:hover, .tabs button.on { color: var(--ink); }
+#store h2 { margin: 0; font: 750 22.9px/1.2 var(--sans); letter-spacing: -0.02em; }
+main > h2 { margin-top: var(--s7); font-size: 22.9px; }
+.play { height: 34px; font: 600 14.1px var(--sans); color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 0 var(--s5); cursor: pointer; transition: opacity 0.15s, transform 0.15s; }
+.play:hover, .play:focus-visible { opacity: 0.88; }
+.play:active { transform: scale(0.98); }
+.more, .shut { height: 34px; font: 600 14.1px var(--sans); color: var(--ink); background: var(--hold); border: 0; border-radius: 999px; padding: 0 var(--s4); cursor: pointer; transition: background 0.15s; }
+.more:hover, .shut:hover, .more:focus-visible, .shut:focus-visible { background: var(--rule); }
+.kicker { font: 650 12.5px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
+.about { margin: 0; font-size: 16px; line-height: 1.618; }
+.hero { display: grid; grid-template-columns: minmax(0, 4.236fr) minmax(0, 1fr); gap: var(--s5); align-items: stretch; }
+.hero .stage { position: relative; border-radius: 13px; overflow: hidden; background: #000; aspect-ratio: 1.618 / 1; width: 100%; }
+.hero .art { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: #000; cursor: pointer; }
+.hero .fill, .hero .fill img { display: block; width: 100%; height: 100%; }
+.hero .fill img { object-fit: cover; animation: arrive 0.4s ease-out; }
+.hero .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top right, rgb(6 7 9 / 0.86) 0%, rgb(6 7 9 / 0.5) 34%, rgb(6 7 9 / 0) 61.8%); }
+.hero .over { position: absolute; z-index: 1; left: 0; bottom: 0; width: max(38.2%, 320px); max-width: 100%; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s6); color: #fff; pointer-events: none; }
+.hero .over h2 { font: 800 41.7px/1.1 var(--sans); letter-spacing: -0.03em; color: #fff; }
+.hero .over .about { color: rgb(255 255 255 / 0.86); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hero .acts { display: flex; gap: var(--s3); margin-top: var(--s4); pointer-events: auto; }
+.hero .over .play { color: #0c0d10; background: #fff; }
+.hero .over .more { color: #fff; background: rgb(255 255 255 / 0.16); backdrop-filter: blur(10px); }
+.hero .over .more:hover, .hero .over .more:focus-visible { background: rgb(255 255 255 / 0.26); }
+.picks { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.picks button { position: relative; overflow: hidden; flex: 1; display: flex; align-items: center; gap: var(--s4); min-height: 0; padding: var(--s3) var(--s4); border: 0; border-radius: 8px; background: transparent; color: var(--soft); font: 500 14.1px/1.3 var(--sans); text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.picks button:hover { background: var(--card); color: var(--ink); }
+.picks button.on { background: var(--card); color: var(--ink); }
+/* The one shown fills, left to right, over the seven seconds until the next. */
+.picks button.on::before { content: ""; position: absolute; inset: 0; background: var(--rule); transform-origin: left; animation: fill 7s linear both; }
+.hero:hover .picks button.on::before, .hero:focus-within .picks button.on::before { animation: none; }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.picks .thumb { position: relative; flex: none; width: 55px; aspect-ratio: 1.618 / 1; border-radius: 5px; overflow: hidden; background: var(--hold); }
+.picks .thumb img, .tile .art img, #sheet .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.picks span { position: relative; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.head { display: flex; align-items: center; gap: var(--s3); margin: var(--s7) 0 var(--s4); }
+.head h2 { margin-right: auto !important; }
+.arrow { width: 32px; height: 32px; padding: 0 0 3px; border: 0; border-radius: 50%; background: var(--hold); color: var(--ink); font: 400 20px/1 var(--sans); cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+.arrow:hover { background: var(--rule); }
+.arrow:disabled { opacity: 0.35; cursor: default; }
+.rail { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 4 * var(--s4)) / 5); gap: var(--s4); overflow-x: auto; padding: var(--s1) 2px var(--s3); margin: calc(-1 * var(--s1)) -2px 0; scroll-snap-type: x proximity; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.tile { scroll-snap-align: start; display: block; min-width: 0; text-align: left; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.tile .art { aspect-ratio: 1.618 / 1; border-radius: 8px; overflow: hidden; background: var(--card); transition: filter 0.18s, transform 0.18s; }
+.tile:hover .art, .tile:focus-visible .art { filter: brightness(1.12); transform: translateY(-2px); }
+.tile span { display: block; margin: var(--s4) 0 0; color: var(--faint); font-size: 12.5px; }
+.tile b { display: block; margin: var(--s1) 0 0; font: 700 16px/1.3 var(--sans); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s5); }
+.chips button { font: 500 14.1px var(--sans); color: var(--soft); background: var(--hold); border: 0; border-radius: 999px; padding: var(--s3) var(--s4); cursor: pointer; transition: color 0.15s, background 0.15s; }
+.chips button:hover { color: var(--ink); background: var(--rule); }
+.chips button.on, .chips button.on:hover { color: var(--paper); background: var(--ink); }
+#store .lede:empty { display: none; }
+#store .lede { margin: calc(-1 * var(--s3)) 0 var(--s5); }
+/* The whole shelf, as plain cards: the picture, then the name and one line. */
+#shelf { gap: var(--s6) var(--s4); grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); margin-top: 0; }
+.game, .game:hover, .game:focus-visible { padding: 0; background: transparent; border-radius: 8px; transform: none; }
+.game .picture { border-radius: 8px; transition: filter 0.18s, transform 0.18s; }
+.game canvas { aspect-ratio: 1.618 / 1; }
+.game:hover .picture, .game:focus-visible .picture { filter: brightness(1.12); transform: translateY(-2px); }
+.game b { padding: var(--s4) 0 0; font-weight: 700; }
+.game span { margin: var(--s1) 0 0; }
+.game code { display: none; }
+.game .go { position: absolute; right: var(--s3); bottom: var(--s3); padding: var(--s3) var(--s4); border-radius: 999px; background: #fff; color: #0c0d10; font: 600 12.5px var(--sans); font-style: normal; opacity: 0; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s; }
+.game:hover .go, .game:focus-visible .go { opacity: 1; transform: none; }
+.own { margin-top: var(--s6); }
+/* The details of one game. */
+#sheet { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: var(--s5); background: rgb(6 7 9 / 0.78); backdrop-filter: blur(14px); animation: arrive 0.16s ease-out; overflow-y: auto; }
+#sheet .panel { position: relative; display: grid; grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr); width: min(1100px, 100%); border-radius: 13px; overflow: hidden; background: var(--card); box-shadow: 0 30px 80px rgb(0 0 0 / 0.5); }
+#sheet .left { min-width: 0; }
+#sheet .art { background: #000; aspect-ratio: 1.618 / 1; }
+#sheet .left .about { padding: var(--s5) var(--s6) var(--s6); color: var(--soft); }
+#sheet .side { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s6) var(--s5) var(--s5); min-width: 0; }
+#sheet .tag { font: 650 12.5px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); font-style: normal; }
+#sheet h2 { margin: 0; font: 800 32.8px/1.15 var(--sans); letter-spacing: -0.03em; }
+#sheet .play { margin: var(--s4) 0 var(--s3); height: 34px; font-size: 16px; }
+#sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0; font-size: 12.5px; }
+#sheet dt, #sheet dd { padding: var(--s3) 0; border-top: 1px solid var(--rule); }
+#sheet dt { color: var(--faint); }
+#sheet dd { margin: 0; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sheet .shut { position: absolute; left: var(--s4); top: var(--s4); height: 32px; padding: 0 var(--s4); font-size: 12.5px; background: rgb(12 13 16 / 0.6); color: #fff; backdrop-filter: blur(6px); }
+@media (max-width: 1100px) { .rail { grid-auto-columns: calc((100% - 2 * var(--s4)) / 3); } .hero { grid-template-columns: minmax(0, 2.618fr) minmax(0, 1fr); } .hero .over { padding: var(--s5); } .hero .over h2 { font-size: 32.8px; } }
+@media (max-width: 860px) { .hero, #sheet .panel { grid-template-columns: minmax(0, 1fr); } .hero { gap: var(--s3); } .picks { flex-direction: row; overflow-x: auto; scrollbar-width: none; } .picks button { flex: none; width: 210px; } .hero .stage::after { background: linear-gradient(to top, rgb(6 7 9 / 0.86) 0%, rgb(6 7 9 / 0) 61.8%); } .hero .over { width: 100%; padding: var(--s4); } .hero .over h2 { font-size: 22.9px; } .hero .over .about { display: none; } .tabs { display: none; } #find, #find:focus { flex: 1; } #sheet .left .about { padding: var(--s4) var(--s5) 0; } }
+@media (max-width: 620px) { .rail { grid-auto-columns: 61.8%; } .head { margin-top: var(--s6); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .picks button.on::before { animation: none; } }

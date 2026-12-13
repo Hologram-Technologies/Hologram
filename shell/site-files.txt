@@ -139,6 +139,7 @@ old-webview.js
 open-elsewhere.mjs
 open.mjs
 origin.mjs
+page
 panels.mjs
 persist.mjs
 player.mjs

@@ -1,0 +1,827 @@
+\begin{lexlean}{Model}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Attr,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: flag, fields: [Nat]},
+    {name: num, fields: [Nat, Nat]},
+    {name: tok, fields: [Nat, Nat]},
+    {name: txt, fields: [Nat, String]},
+    {name: ref, fields: [Nat, Nat]},
+    {name: addr, fields: [Nat, Nat, String]},
+    {name: kappa, fields: [Nat, String]},
+    {name: on, fields: [Nat, Nat, Nat]},
+    {name: tone, fields: [Nat, Nat]},
+    {name: key, fields: [Nat]}
+  ]
+}
+
+inductive{
+  name: Draw,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: ink, fields: [Nat, Nat]},
+    {name: rect, fields: [Nat, Nat, Nat, Nat]},
+    {name: disc, fields: [Nat, Nat, Nat]},
+    {name: line, fields: [Nat, Nat, Nat, Nat, Nat]},
+    {name: words, fields: [Nat, Nat, Nat, String]},
+    {name: glow, fields: [Nat, Nat, Nat]},
+    {name: blend, fields: [Nat]}
+  ]
+}
+
+inductive{
+  name: Node,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: text, fields: [Nat, String]},
+    {name: heading, fields: [Nat, String]},
+    {name: image, fields: [String, Nat, Nat, Nat, String]},
+    {name: video, fields: [String, Nat, Nat, Nat, Nat, String, Nat, String]},
+    {name: audio, fields: [String, Nat, Nat, String]},
+    {name: font, fields: [String, Nat, Nat]},
+    {name: link, fields: [Nat, String, (List Node)]},
+    {name: button, fields: [Nat, Nat, Nat, String]},
+    {name: stamp, fields: [Nat, Nat]},
+    {name: field, fields: [Nat, String, String, String]},
+    {name: box, fields: [Nat, Nat, Nat, (List Node)]},
+    {name: embed, fields: [Nat, String, String]},
+    {name: media, fields: [Nat, Nat, String, Nat, Nat, Nat, Nat, String, Nat, String]},
+    {name: place, fields: [Nat, Nat]},
+    {name: el, fields: [Nat, String, (List Attr), (List Node)]},
+    {name: scene, fields: [Nat, Nat, String, (List Draw)]}
+  ]
+}
+
+inductive{
+  name: Need,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: need, fields: [String, (List String), (List String)]}]
+}
+
+inductive{
+  name: Addon,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: addon, fields: [(List Need)]}]
+}
+
+inductive{
+  name: Stream,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: stream, fields: [Nat, Nat, Nat, Nat, Nat]}]
+}
+
+inductive{
+  name: Title,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: title, fields: [String, String, String, String, String, Nat]}]
+}
+
+inductive{
+  name: Episode,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: episode, fields: [String, String, Nat]}]
+}
+
+inductive{
+  name: Tab,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: tab, fields: [String, Nat]}]
+}
+
+inductive{
+  name: Offer,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: offer, fields: [Nat, String, String, Nat]}]
+}
+
+inductive{
+  name: Shown,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: shown, fields: [String, String]}]
+}
+
+inductive{
+  name: Watch,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: watch, fields: [String, String, Nat, Nat, Nat]}]
+}
+
+inductive{
+  name: State,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: state, fields: [String, String, Nat, Nat, (List Watch), (List String)]}]
+}
+
+inductive{
+  name: Step,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: step, fields: [Nat, Nat]}]
+}
+
+definition{
+  name: within,
+  parameters: [word : String, words : (List String)],
+  result: Bool,
+  body: (match words
+    | List.nil => false
+    | List.cons head tail => (if (prim equal head word : Bool) then true else (within word tail))),
+  executable: true,
+  recursive_argument: words
+}
+
+definition{
+  name: starts,
+  parameters: [ident : String, prefix : String],
+  result: Bool,
+  body: (match (prim split_exact ident prefix (2 : UInt32) : (Option (List String)))
+    | Option.none => false
+    | Option.some pieces => (match pieces
+      | List.nil => false
+      | List.cons head tail => (((prim length head : Nat) =? 0) && (1 <? (prim length pieces : Nat))))),
+  executable: true
+}
+
+definition{
+  name: startsAny,
+  parameters: [ident : String, prefixes : (List String)],
+  result: Bool,
+  body: (match prefixes
+    | List.nil => false
+    | List.cons head tail => (if (starts ident head) then true else (startsAny ident tail))),
+  executable: true,
+  recursive_argument: prefixes
+}
+
+definition{
+  name: idFits,
+  parameters: [resource : String, ident : String, prefixes : (List String)],
+  result: Bool,
+  body: (if (prim equal resource "catalog" : Bool) then true else (match prefixes
+    | List.nil => true
+    | List.cons head tail => (startsAny ident prefixes))),
+  executable: true
+}
+
+definition{
+  name: answers,
+  parameters: [resource : String, kind : String, ident : String, needs : (List Need)],
+  result: Bool,
+  body: (match needs
+    | List.nil => false
+    | List.cons head tail => (match head
+      | Need.need name kinds prefixes => (if (((prim equal name resource : Bool) && (within kind kinds)) && (idFits resource ident prefixes)) then true else (answers resource kind ident tail)))),
+  executable: true,
+  recursive_argument: needs
+}
+
+definition{
+  name: asksFrom,
+  parameters: [resource : String, kind : String, ident : String, at : Nat, installed : (List Addon)],
+  result: (List Nat),
+  body: (match installed
+    | List.nil => (nil Nat)
+    | List.cons head tail => (match head
+      | Addon.addon needs => (if (answers resource kind ident needs) then (cons at (asksFrom resource kind ident (at + 1) tail)) else (asksFrom resource kind ident (at + 1) tail)))),
+  executable: true,
+  recursive_argument: installed
+}
+
+definition{
+  name: asks,
+  parameters: [resource : String, kind : String, ident : String, installed : (List Addon)],
+  result: (List Nat),
+  body: (asksFrom resource kind ident 0 installed),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: rung,
+  parameters: [kind : Nat, ready : Nat, desk : Nat],
+  result: Nat,
+  body: (if (kind =? 0) then (if (ready =? 1) then 4 else (if (desk =? 1) then 2 else 0))
+    else (if (kind =? 1) then 3
+    else (if (kind =? 2) then 1
+    else (if (kind =? 3) then (if (desk =? 1) then 2 else 0)
+    else 0)))),
+  executable: true,
+  production: {effects: [], targets: [ts-std]}
+}
+
+definition{
+  name: fit,
+  parameters: [height : Nat, screen : Nat],
+  result: Nat,
+  body: (if (screen <? height) then screen else height),
+  executable: true
+}
+
+definition{
+  name: outranks,
+  parameters: [rungA : Nat, heightA : Nat, heldA : Nat, rungB : Nat, heightB : Nat, heldB : Nat, screen : Nat],
+  result: Nat,
+  body: (if (rungB <? rungA) then 1
+    else (if (rungA <? rungB) then 0
+    else (if ((fit heightB screen) <? (fit heightA screen)) then 1
+    else (if ((fit heightA screen) <? (fit heightB screen)) then 0
+    else (if (heightA <? heightB) then 1
+    else (if (heightB <? heightA) then 0
+    else (if (heldB <? heldA) then 1 else 0))))))),
+  executable: true
+}
+
+definition{
+  name: goesBefore,
+  parameters: [a : Stream, b : Stream, screen : Nat, desk : Nat],
+  result: Bool,
+  body: (match a | Stream.stream atA kindA readyA heightA heldA => (match b | Stream.stream atB kindB readyB heightB heldB =>
+    ((outranks (rung kindA readyA desk) heightA heldA (rung kindB readyB desk) heightB heldB screen) =? 1))),
+  executable: true
+}
+
+definition{
+  name: placed,
+  parameters: [one : Stream, sorted : (List Stream), screen : Nat, desk : Nat],
+  result: (List Stream),
+  body: (match sorted
+    | List.nil => (cons one (nil Stream))
+    | List.cons head tail => (if (goesBefore one head screen desk) then (cons one sorted) else (cons head (placed one tail screen desk)))),
+  executable: true,
+  recursive_argument: sorted
+}
+
+definition{
+  name: sortedFrom,
+  parameters: [streams : (List Stream), sorted : (List Stream), screen : Nat, desk : Nat],
+  result: (List Stream),
+  body: (match streams
+    | List.nil => sorted
+    | List.cons head tail => (sortedFrom tail (placed head sorted screen desk) screen desk)),
+  executable: true,
+  recursive_argument: streams
+}
+
+definition{
+  name: ranked,
+  parameters: [streams : (List Stream), screen : Nat, desk : Nat],
+  result: (List Stream),
+  body: (sortedFrom streams (nil Stream) screen desk),
+  executable: true,
+  production: {effects: [allocation, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: hasTitle,
+  parameters: [ident : String, items : (List Title)],
+  result: Bool,
+  body: (match items
+    | List.nil => false
+    | List.cons head tail => (match head
+      | Title.title other kind name note poster seen => (if (prim equal other ident : Bool) then true else (hasTitle ident tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: joined,
+  parameters: [items : (List Title), kept : (List Title)],
+  result: (List Title),
+  body: (match items
+    | List.nil => (nil Title)
+    | List.cons head tail => (match head
+      | Title.title ident kind name note poster seen => (if (hasTitle ident kept) then (joined tail kept) else (cons head (joined tail (cons head kept)))))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: merged,
+  parameters: [items : (List Title)],
+  result: (List Title),
+  body: (joined items (nil Title)),
+  executable: true,
+  production: {effects: [allocation, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: tenfold,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (n + (n + (n + (n + (n + (n + (n + (n + (n + n))))))))),
+  executable: true
+}
+
+definition{
+  name: stage,
+  parameters: [position : Nat, length : Nat],
+  result: Nat,
+  body: (if (position =? 0) then 0
+    else (if (length <=? position) then 2
+    else (if ((tenfold (prim subtract length position : Nat)) <=? length) then 2 else 1))),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+definition{
+  name: resume,
+  parameters: [position : Nat, length : Nat],
+  result: Nat,
+  body: (if ((stage position length) =? 1) then position else 0),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+definition{
+  name: wanted,
+  parameters: [playhead : Nat, fed : Nat, count : Nat, ahead : Nat],
+  result: Nat,
+  body: (if (fed <? count) then (if (fed <? (playhead + ahead)) then fed else count) else count),
+  executable: true,
+  production: {effects: [overflow], targets: [ts-std]}
+}
+
+definition{
+  name: origin,
+  parameters: [held : Nat],
+  result: Nat,
+  body: (if (held =? 1) then 0 else 1),
+  executable: true
+}
+
+definition{
+  name: dropWatch,
+  parameters: [video : String, items : (List Watch)],
+  result: (List Watch),
+  body: (match items
+    | List.nil => (nil Watch)
+    | List.cons head tail => (match head
+      | Watch.watch other owner position length stamp => (if (prim equal other video : Bool) then (dropWatch video tail) else (cons head (dropWatch video tail))))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: dropWord,
+  parameters: [word : String, words : (List String)],
+  result: (List String),
+  body: (match words
+    | List.nil => (nil String)
+    | List.cons head tail => (if (prim equal head word : Bool) then (dropWord word tail) else (cons head (dropWord word tail)))),
+  executable: true,
+  recursive_argument: words
+}
+
+definition{
+  name: lengthOf,
+  parameters: [video : String, items : (List Watch)],
+  result: Nat,
+  body: (match items
+    | List.nil => 1
+    | List.cons head tail => (match head
+      | Watch.watch other owner position length stamp => (if (prim equal other video : Bool) then (if (length =? 0) then 1 else length) else (lengthOf video tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: start,
+  parameters: [],
+  result: State,
+  body: (ctor State.state "" "" 0 0 (nil Watch) (nil String)),
+  executable: true,
+  production: {effects: [allocation], targets: [ts-std]}
+}
+
+definition{
+  name: turn,
+  parameters: [state : State, event : Nat, argument : Nat, text : String],
+  result: State,
+  body: (match state | State.state owner video length clock watches library =>
+    (if (event =? 20) then (ctor State.state text "" 0 clock watches library)
+    else (if (event =? 21) then (ctor State.state owner text argument clock watches library)
+    else (if (event =? 22) then (if ((prim length video : Nat) =? 0) then state else (ctor State.state owner video length (clock + 1) (cons (ctor Watch.watch video owner argument length (clock + 1)) (dropWatch video watches)) library))
+    else (if (event =? 23) then (ctor State.state owner video length (clock + 1) (cons (ctor Watch.watch text owner (lengthOf text watches) (lengthOf text watches) (clock + 1)) (dropWatch text watches)) library)
+    else (if (event =? 24) then (ctor State.state owner video length clock (dropWatch text watches) library)
+    else (if (event =? 25) then (ctor State.state owner video length clock watches (cons text (dropWord text library)))
+    else (if (event =? 26) then (ctor State.state owner video length clock watches (dropWord text library))
+    else (if (event =? 4) then (ctor State.state owner "" 0 clock watches library)
+    else state))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: unfinished,
+  parameters: [items : (List Watch)],
+  result: (List Watch),
+  body: (match items
+    | List.nil => (nil Watch)
+    | List.cons head tail => (match head
+      | Watch.watch video owner position length stamp => (if ((stage position length) =? 1) then (cons head (unfinished tail)) else (unfinished tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: continuing,
+  parameters: [state : State],
+  result: (List Watch),
+  body: (match state | State.state owner video length clock watches library => (unfinished watches)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: face,
+  parameters: [poster : String, name : String],
+  result: Node,
+  body: (if ((prim length poster : Nat) =? 0) then (ctor Node.el 0 name (cons (ctor Attr.tone 3 2) (nil Attr)) (nil Node)) else (ctor Node.image poster 2 2 3 name)),
+  executable: true
+}
+
+definition{
+  name: bar,
+  parameters: [seen : Nat],
+  result: (List Node),
+  body: (if (seen =? 0) then (nil Node) else (cons (ctor Node.el 29 "" (cons (ctor Attr.num 12 100) (cons (ctor Attr.num 14 seen) (cons (ctor Attr.txt 69 "Watched so far") (nil Attr)))) (nil Node)) (nil Node))),
+  executable: true
+}
+
+definition{
+  name: tile,
+  parameters: [item : Title, n : Nat],
+  result: Node,
+  body: (match item | Title.title ident kind name note poster seen =>
+    (ctor Node.el 27 "" (cons (ctor Attr.on 0 11 n) (cons (ctor Attr.txt 69 name) (cons (ctor Attr.tok 44 0) (nil Attr))))
+      (cons (face poster name) (cons (ctor Node.text 0 name) (cons (ctor Node.text 2 note) (bar seen)))))),
+  executable: true
+}
+
+definition{
+  name: tiles,
+  parameters: [items : (List Title), n : Nat],
+  result: (List Node),
+  body: (match items
+    | List.nil => (nil Node)
+    | List.cons head tail => (cons (ctor Node.box 8 0 0 (cons (tile head n) (nil Node))) (tiles tail (n + 1)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: row,
+  parameters: [items : (List Title), base : Nat],
+  result: Node,
+  body: (ctor Node.box 7 0 0 (tiles items (base + 1))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: upto,
+  parameters: [items : (List Title), left : Nat],
+  result: (List Title),
+  body: (match items
+    | List.nil => (nil Title)
+    | List.cons head tail => (if (left =? 0) then (nil Title) else (cons head (upto tail (prim subtract left 1 : Nat))))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: card,
+  parameters: [items : (List Title)],
+  result: Node,
+  body: (ctor Node.box 7 0 0 (tiles (upto items 3) 1)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: tabNodes,
+  parameters: [tabs : (List Tab), n : Nat],
+  result: (List Node),
+  body: (match tabs
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Tab.tab label pressed => (cons (ctor Node.button 41 n pressed label) (tabNodes tail (n + 1))))),
+  executable: true,
+  recursive_argument: tabs
+}
+
+definition{
+  name: seenWord,
+  parameters: [phase : Nat],
+  result: String,
+  body: (if (phase =? 2) then "Watched" else (if (phase =? 1) then "Started" else "")),
+  executable: true
+}
+
+definition{
+  name: episodeNodes,
+  parameters: [episodes : (List Episode), n : Nat],
+  result: (List Node),
+  body: (match episodes
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Episode.episode name note phase => (cons (ctor Node.box 8 0 0 (cons
+          (ctor Node.el 27 "" (cons (ctor Attr.on 0 42 n) (cons (ctor Attr.tok 44 0) (cons (ctor Attr.tok 61 (if (phase =? 2) then 1 else 0)) (nil Attr))))
+            (cons (ctor Node.text 0 name) (cons (ctor Node.text 2 note) (cons (ctor Node.text 7 (seenWord phase)) (nil Node)))))
+          (nil Node))) (episodeNodes tail (n + 1))))),
+  executable: true,
+  recursive_argument: episodes
+}
+
+definition{
+  name: offerNodes,
+  parameters: [offers : (List Offer)],
+  result: (List Node),
+  body: (match offers
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Offer.offer at label note level => (cons (ctor Node.box 8 0 0 (cons
+          (if (level =? 0)
+            then (ctor Node.el 0 "" (cons (ctor Attr.tone 3 2) (nil Attr)) (cons (ctor Node.text 0 label) (cons (ctor Node.text 2 note) (nil Node))))
+            else (ctor Node.el 27 "" (cons (ctor Attr.on 0 40 (at + 1)) (cons (ctor Attr.tok 44 0) (nil Attr))) (cons (ctor Node.text 0 label) (cons (ctor Node.text 2 note) (nil Node)))))
+          (nil Node))) (offerNodes tail)))),
+  executable: true,
+  recursive_argument: offers
+}
+
+definition{
+  name: actions,
+  parameters: [kept : Nat, trailer : Nat, phase : Nat],
+  result: (List Node),
+  body: (cons (ctor Node.button 43 0 kept (if (kept =? 1) then "In your library" else "Add to library"))
+    (cons (ctor Node.button 44 0 (if (phase =? 2) then 1 else 0) (if (phase =? 2) then "Watched" else "Mark as watched"))
+    (if (trailer =? 1) then (cons (ctor Node.button 45 0 0 "Trailer") (nil Node)) else (nil Node)))),
+  executable: true
+}
+
+definition{
+  name: section,
+  parameters: [name : String, kids : (List Node)],
+  result: (List Node),
+  body: (match kids
+    | List.nil => (nil Node)
+    | List.cons head tail => (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading 2 name) (cons (ctor Node.box 7 0 0 kids) (nil Node)))) (nil Node))),
+  executable: true
+}
+
+definition{
+  name: detail,
+  parameters: [item : Title, about : String, facts : String, kept : Nat, trailer : Nat, phase : Nat, tabs : (List Tab), episodes : (List Episode), offers : (List Offer), waiting : String],
+  result: Node,
+  body: (match item | Title.title ident kind name note poster seen =>
+    (ctor Node.box 15 0 0
+      (cons (ctor Node.box 25 0 0
+        (cons (face poster name)
+        (cons (ctor Node.box 15 0 0
+          (cons (ctor Node.heading 1 name)
+          (cons (ctor Node.text 4 facts)
+          (cons (ctor Node.text 1 about)
+          (cons (ctor Node.box 20 0 0 (actions kept trailer phase))
+          (nil Node))))))
+        (nil Node))))
+      (prim append (match tabs
+          | List.nil => (nil Node)
+          | List.cons head tail => (cons (ctor Node.box 20 0 0 (tabNodes tabs 1)) (nil Node)))
+        (prim append (section "Episodes" (episodeNodes episodes 1))
+          (prim append (section "Streams" (offerNodes offers))
+            (if ((prim length waiting : Nat) =? 0) then (nil Node) else (cons (ctor Node.text 6 waiting) (nil Node))) : (List Node)) : (List Node)) : (List Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: addonNodes,
+  parameters: [items : (List Shown), n : Nat],
+  result: (List Node),
+  body: (match items
+    | List.nil => (nil Node)
+    | List.cons head tail => (match head
+      | Shown.shown name about => (cons (ctor Node.box 17 0 0
+          (cons (ctor Node.box 15 0 0 (cons (ctor Node.text 0 name) (cons (ctor Node.text 2 about) (nil Node))))
+          (cons (ctor Node.box 20 0 0 (cons (ctor Node.button 51 n 0 "Up") (cons (ctor Node.button 52 n 0 "Down") (cons (ctor Node.button 50 n 0 "Remove") (nil Node)))))
+          (nil Node)))) (addonNodes tail (n + 1))))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: addons,
+  parameters: [items : (List Shown), said : String],
+  result: Node,
+  body: (ctor Node.box 15 0 0
+    (cons (ctor Node.heading 1 "Add-ons")
+    (cons (ctor Node.text 1 "An add-on is an address that answers with catalogues, titles, streams or subtitles. You choose which ones this device asks. Hologram bundles none that offer films without a licence.")
+    (cons (ctor Node.el 18 "" (cons (ctor Attr.on 3 53 0) (nil Attr))
+      (cons (ctor Node.el 22 "" (cons (ctor Attr.tok 43 3) (cons (ctor Attr.txt 70 "https://.../manifest.json") (cons (ctor Attr.txt 69 "Address of an add-on manifest") (cons (ctor Attr.ref 84 1) (cons (ctor Attr.flag 1) (cons (ctor Attr.tok 54 0) (nil Attr))))))) (nil Node))
+      (cons (ctor Node.el 27 "Install" (cons (ctor Attr.tok 44 1) (nil Attr)) (nil Node))
+      (nil Node))))
+    (cons (ctor Node.text 6 said)
+    (cons (ctor Node.box 7 0 0 (addonNodes items 1))
+    (nil Node))))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: lead,
+  parameters: [item : Title, about : String, facts : String],
+  result: Node,
+  body: (match item | Title.title ident kind name note poster seen =>
+    (ctor Node.box 25 0 0
+      (cons (face poster name)
+      (cons (ctor Node.box 15 0 0
+        (cons (ctor Node.heading 2 name)
+        (cons (ctor Node.text 4 facts)
+        (cons (ctor Node.text 1 about)
+        (cons (ctor Node.box 20 0 0 (cons (ctor Node.button 46 0 0 "Play") (cons (ctor Node.button 47 0 0 "Details") (nil Node))))
+        (nil Node))))))
+      (nil Node))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+definition{
+  name: carried,
+  parameters: [need : Nat, rate : Nat],
+  result: Bool,
+  body: (if (rate =? 0) then true else (need <=? rate)),
+  executable: true
+}
+
+definition{
+  name: tallest,
+  parameters: [steps : (List Step), screen : Nat, rate : Nat, best : Nat],
+  result: Nat,
+  body: (match steps
+    | List.nil => best
+    | List.cons head tail => (match head
+      | Step.step height need => (if (height <=? screen)
+          then (if (carried need rate) then (if (best <? height) then (tallest tail screen rate height) else (tallest tail screen rate best)) else (tallest tail screen rate best))
+          else (tallest tail screen rate best)))),
+  executable: true,
+  recursive_argument: steps
+}
+
+definition{
+  name: lowest,
+  parameters: [steps : (List Step), best : Nat],
+  result: Nat,
+  body: (match steps
+    | List.nil => best
+    | List.cons head tail => (match head
+      | Step.step height need => (if (best =? 0) then (lowest tail height) else (if (height <? best) then (lowest tail height) else (lowest tail best))))),
+  executable: true,
+  recursive_argument: steps
+}
+
+definition{
+  name: reach,
+  parameters: [steps : (List Step), screen : Nat, rate : Nat],
+  result: Nat,
+  body: (if ((tallest steps screen rate 0) =? 0) then (lowest steps 0) else (tallest steps screen rate 0)),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [ts-std]}
+}
+
+theorem{
+  name: a_stream_that_is_not_web_ready_never_goes_before_a_web_ready_one,
+  parameters: [heightA : Nat, heldA : Nat, heightB : Nat, heldB : Nat, screen : Nat, desk : Nat],
+  statement: (((outranks (rung 0 0 desk) heightA heldA (rung 0 1 desk) heightB heldB screen) <? 1) = true),
+  proof: linear_arithmetic{definitions: [fit, outranks, rung]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_lower_rung_never_goes_before_a_higher_one,
+  parameters: [rungA : Nat, heightA : Nat, heldA : Nat, rungB : Nat, heightB : Nat, heldB : Nat, screen : Nat],
+  statement: (((rungB <? (rungA + 1)) || ((outranks rungA heightA heldA rungB heightB heldB screen) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [fit, outranks]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_two_streams_each_go_before_the_other,
+  parameters: [rungA : Nat, heightA : Nat, heldA : Nat, rungB : Nat, heightB : Nat, heldB : Nat, screen : Nat],
+  statement: ((((outranks rungA heightA heldA rungB heightB heldB screen) + (outranks rungB heightB heldB rungA heightA heldA screen)) <? 2) = true),
+  proof: linear_arithmetic{definitions: [fit, outranks]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_torrent_is_never_offered_to_play_in_a_page,
+  parameters: [ready : Nat],
+  statement: (((rung 3 ready 0) <? 1) = true),
+  proof: linear_arithmetic{definitions: [rung]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_stream_no_higher_than_the_screen_goes_before_a_lower_one_on_the_same_rung,
+  parameters: [level : Nat, heightA : Nat, heightB : Nat, heldA : Nat, heldB : Nat, screen : Nat],
+  statement: ((((screen <? heightA) || (heightA <? (heightB + 1))) || (0 <? (outranks level heightA heldA level heightB heldB screen))) = true),
+  proof: linear_arithmetic{definitions: [fit, outranks]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_watched_video_never_resumes_in_the_middle,
+  parameters: [position : Nat, length : Nat],
+  statement: ((((stage position length) <? 2) || ((resume position length) <? 1)) = true),
+  proof: linear_arithmetic{definitions: [resume, stage, tenfold]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_video_never_resumes_past_where_it_was_left,
+  parameters: [position : Nat, length : Nat],
+  statement: (((resume position length) <? (position + 1)) = true),
+  proof: linear_arithmetic{definitions: [resume, stage, tenfold]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_piece_past_the_last_is_ever_asked_for,
+  parameters: [playhead : Nat, fed : Nat, count : Nat, ahead : Nat],
+  statement: (((wanted playhead fed count ahead) <? (count + 1)) = true),
+  proof: linear_arithmetic{definitions: [wanted]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: reading_stops_once_enough_is_ahead_of_the_playhead,
+  parameters: [playhead : Nat, fed : Nat, count : Nat, ahead : Nat],
+  statement: (((fed <? (playhead + ahead)) || (count <? ((wanted playhead fed count ahead) + 1))) = true),
+  proof: linear_arithmetic{definitions: [wanted]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_piece_held_on_the_device_is_never_asked_of_the_network,
+  parameters: [],
+  statement: ((origin 1) = 0),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_addon_is_not_asked_for_a_type_it_does_not_declare,
+  parameters: [],
+  statement: ((asks "stream" "series" "tt1" (cons (ctor Addon.addon (cons (ctor Need.need "stream" (cons "movie" (nil String)) (nil String)) (nil Need))) (nil Addon))) = (nil Nat)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_addon_is_not_asked_for_a_resource_it_does_not_declare,
+  parameters: [],
+  statement: ((asks "subtitles" "movie" "tt1" (cons (ctor Addon.addon (cons (ctor Need.need "stream" (cons "movie" (nil String)) (nil String)) (nil Need))) (nil Addon))) = (nil Nat)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: marking_watched_takes_a_video_out_of_continue_watching,
+  parameters: [],
+  statement: ((continuing (turn (turn (turn (start) 21 100 "a") 22 40 "") 23 0 "a")) = (nil Watch)),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+theorem{
+  name: a_rendition_the_link_cannot_carry_is_not_chosen_while_one_it_can_carry_fits,
+  parameters: [],
+  statement: ((reach (cons (ctor Step.step 2160 2100) (cons (ctor Step.step 1080 500) (cons (ctor Step.step 480 160) (nil Step)))) 2160 800) = 1080),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: with_no_measured_rate_the_tallest_rendition_the_screen_shows_is_chosen,
+  parameters: [],
+  statement: ((reach (cons (ctor Step.step 2160 2100) (cons (ctor Step.step 1080 500) (nil Step))) 1440 0) = 1080),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
