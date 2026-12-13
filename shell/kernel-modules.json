@@ -374,7 +374,7 @@
   {
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
-   "blake3": "blake3:629e978cbe32221b45c5cbfa2cc19a2621152102e581bdadef7921f06a71cacb",
+   "blake3": "blake3:8d3d40f4230f0b2784fa353ed6bd43e9e953acd45484e70a01eb46892c228e1b",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -400,7 +400,7 @@
     {
      "name": "HolospaceAgent",
      "kappa": "blake3:a19e59334e621b0adbb7e43697f229ab5b2419e06f5ca88672ca3c9ecf34e8ab",
-     "linked": "blake3:d475a34e72e2f343088efbb01888ea46ba24b1fb77539fe28006a0b99f809411"
+     "linked": "blake3:b64a9f98a609924f73e8881e0c14388ad116c874985bb890bba5e2412a0c917b"
     },
     {
      "name": "HolospaceApply",
@@ -704,8 +704,8 @@
     },
     {
      "name": "HolospaceQText",
-     "kappa": "blake3:c041486e840ec6d792af4f949eb69c882c793f0fe0515429a235ac632d35e0b8",
-     "linked": "blake3:2ea8f34101807c41121e95e730539e0a62cb822189d6e82e2bb3e5bb70169c9d"
+     "kappa": "blake3:6d081863afa3954348c835733b2eeb87dd362808818396112892e7055770e94e",
+     "linked": "blake3:766007cff54c7d19d66c1978a88b450796cd7d67d538c797029369f957ef9f91"
     },
     {
      "name": "HolospaceRemember",

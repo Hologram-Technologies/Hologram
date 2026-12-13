@@ -248,7 +248,7 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
   const [head, name, title, steps, ...rest] = out.split("\n");
   const [answer, intent, machine, said = 0] = head.split(" ").map(Number);
-  const own = await wordsOf(said);
+  const [own, choice] = await Promise.all([wordsOf(said), choiceWordsOf(said)]);
   let kappa = null, run = null, unsigned = null;
   const slots = [...p.slots];
   if (answer === 2 && intent === 3) {
@@ -270,7 +270,7 @@ async function askNow(words, { as = "person", confirm = false, untrusted = false
   let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
   if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
   // `machine` is 1 when the answer's language has not been read by a native speaker yet (the kernel says which).
-  return { answer, intent, machine: machine === 1, machineNote: machine === 1 ? own.machine : null, lang: langs[said] ?? "en", said, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
+  return { answer, intent, machine: machine === 1, machineNote: machine === 1 ? own.machine : null, choice, lang: langs[said] ?? "en", said, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
 }
 
 // ---------------------------------------------------------------- the panel
@@ -291,6 +291,7 @@ const ICON = {
   again: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
+  go: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
   act: '<path d="m5 5 7 7-7 7"/><path d="m12 5 7 7-7 7"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
@@ -349,12 +350,16 @@ function qSaid(r, words) {
     iconButton("again", "Ask again", () => send(words), "q-mini"));
   // Always shown, not only on hover: a reader should know before trusting the words.
   const machine = r.machineNote ? h("p", { class: "q-machine", lang: r.lang }, r.machineNote) : null;
-  const row = h("div", { class: "q-turn q-q" }, steps, prose, machine, actions, tools);
-  if (r.answer === 1 || r.answer === 5) {
-    const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = no.disabled = true; await send(words, true); } } }, "Confirm");
-    const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; note("Cancelled. Nothing changed."); } } }, "Cancel");
-    actions.append(yes, no);
-  }
+  // A decision is asked in one card, Q's words as its question: a draft or a run over the limit (1, 5) is confirmed or
+  // not; something above what Q may do (4) is a change of what Q may do. Either way the person may say something else.
+  const c = r.choice;
+  const other = { name: c.other, hint: c.otherhint, send: (t) => send(t) };
+  const asked = r.answer === 1 || r.answer === 5
+    ? askCard(prose, [{ name: c.yes, note: c.yesnote, pick: () => send(words, true) }, { name: c.no, note: c.nonote, pick: () => {} }], other)
+    : r.answer === 4
+      ? askCard(prose, [{ name: c.levelup, note: c.levelupnote, pick: () => showCard("levels") }, { name: c.no, note: c.nonote, pick: () => {} }], other)
+      : null;
+  const row = h("div", { class: "q-turn q-q" }, steps, asked ?? prose, machine, actions, tools);
   if (r.answer === 3) actions.append(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await refresh(); note((await prismId()) ? "You're signed in with this device's Prism ID, kept by your wallet. Q is set to **Read**; change it from the level under the message box." : "This site has no wallet yet, so there is no Prism ID here for Q to act for."); } } }, "Sign in with Prism ID"));
   if (r.run) row.insertBefore(r.run.ok
     ? h("div", { class: "q-run" }, h("p", { dir: "auto" }, r.run.reply),
@@ -386,6 +391,89 @@ async function factWordsOf(l) {
   }
   return factWordsIn.get(l);
 }
+// The question card's words in a language (request 9): what Q's answers to a decision are called.
+const choiceWordsIn = new Map();
+async function choiceWordsOf(l) {
+  if (!choiceWordsIn.has(l)) {
+    const { out } = await dispatch(`9 ${l}\n`);
+    choiceWordsIn.set(l, Object.fromEntries(out.split("\n").filter((x) => x.includes(" ")).map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)])));
+  }
+  return choiceWordsIn.get(l);
+}
+
+// ---------------------------------------------------------------- a decision, as one card
+// When Q needs the person's decision it asks in one card: the question, then each answer as a row with its letter, its
+// name and one line on what follows, then a last row to tell Q something else instead. A letter key (or 1, 2...) picks
+// a row and the arrows move between them; once one is picked the others go and the card keeps the answer. All its
+// words are the kernel's.
+function askCard(question, answers, other) {
+  const card = h("div", { class: "q-ask", role: "group" }, h("div", { class: "q-ask-q", dir: "auto" }, question));
+  const list = h("div", { class: "q-ask-list" });
+  const rows = [];
+  let done = false;
+  const settle = async (row, then) => {
+    if (done) return;
+    done = true;
+    row.setAttribute("aria-pressed", "true");
+    card.dataset.chosen = "";
+    for (const r of rows) { r.tabIndex = -1; if (r !== row) r.setAttribute("aria-hidden", "true"); }
+    row.querySelector(".q-ask-key").replaceChildren(svg(ICON.check, 15));
+    await then();
+  };
+  // A row: `then` runs once it is picked; `onPick`, when given, is the click instead (the last row opens a field).
+  const row = (key, name, note, then, cls = "", onPick = null) => {
+    const r = h("button", { type: "button", class: `q-ask-row${cls}`, "aria-keyshortcuts": key.length === 1 ? key : null },
+      h("span", { class: "q-ask-key", "aria-hidden": "true" }, key.length === 1 ? key : svg(ICON.edit, 15)),
+      h("span", { class: "q-ask-text" }, h("span", { class: "q-ask-name", dir: "auto" }, name), note ? h("span", { class: "q-ask-note", dir: "auto" }, note) : ""),
+      h("span", { class: "q-ask-go", "aria-hidden": "true" }, svg(ICON.go, 16)));
+    r.addEventListener("click", onPick ?? (() => settle(r, then)));
+    rows.push(r);
+    list.append(r);
+    return r;
+  };
+  answers.forEach((a, i) => row(String.fromCharCode(65 + i), a.name, a.note, a.pick));
+  if (other) {
+    const open = () => {
+      if (done) return;
+      // In place of the row, a line to type on: Enter (or the arrow) tells Q, Escape puts the row back.
+      const field = h("input", { type: "text", placeholder: other.hint, "aria-label": other.hint, enterkeyhint: "send", dir: "auto" });
+      const go = h("button", { type: "button", class: "q-send", "aria-label": other.name, disabled: "" }, svg(ICON.up, 16));
+      const line = h("div", { class: "q-ask-field" }, h("span", { class: "q-ask-key", "aria-hidden": "true" }, svg(ICON.edit, 15)), field, go);
+      const tell = () => {
+        const words = field.value.trim();
+        if (!words) return;
+        line.replaceWith(otherRow);
+        otherRow.querySelector(".q-ask-name").textContent = words;
+        settle(otherRow, () => other.send(words));
+      };
+      field.addEventListener("input", () => { go.disabled = !field.value.trim(); });
+      field.addEventListener("keydown", (k) => {
+        if (k.key === "Enter" && !k.isComposing) { k.preventDefault(); tell(); }
+        if (k.key === "Escape") { k.preventDefault(); line.replaceWith(otherRow); otherRow.focus(); }
+        k.stopPropagation();
+      });
+      go.addEventListener("click", tell);
+      otherRow.replaceWith(line);
+      field.focus();
+    };
+    const otherRow = row("", other.name, "", null, " q-ask-other", open);
+  }
+  card.addEventListener("keydown", (e) => {
+    if (done || e.target.tagName === "INPUT" || e.altKey || e.ctrlKey || e.metaKey) return;
+    const at = rows.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      rows[(Math.max(at, 0) + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].focus();
+      return;
+    }
+    const k = e.key.toUpperCase();
+    const i = /^[1-9]$/.test(k) ? Number(k) - 1 : k.length === 1 ? k.charCodeAt(0) - 65 : -1;
+    if (i >= 0 && i < answers.length) { e.preventDefault(); rows[i].click(); }
+  });
+  card.append(list);
+  return card;
+}
+
 async function heldList(fw, redraw) {
   const { book } = await openBook();
   const held = (await book.read()).held;

@@ -271,6 +271,18 @@ def chips_of(u, page):
     return u["chips"].get(page if page in u["chips"] else 1)
 
 
+# The question card's words (choice_texts.py), asked apart from the view (request 9) as the fact words are (request 8):
+# a view in Tamil leaves no room for them. Each a row "<key> <text>", English where a language has none yet.
+from choice_texts import CHOICE
+CHOICE_KEYS = list(CHOICE["en"])
+assert all(set(CHOICE[l]) <= set(CHOICE_KEYS) for l in CHOICE), "a language's card has a word English has not"
+assert set(CHOICE) <= set(LANGS), "a card language Q does not speak"
+
+
+def choice_of(l):
+    return {k: CHOICE.get(l, {}).get(k, CHOICE["en"][k]) for k in CHOICE_KEYS}
+
+
 def fixed_of(u):
     return ("".join(f"{k} {u[k]}\n" for k in VIEW_KEYS + VOICE_KEYS) + "".join(f"levelsay{i} {t}\n" for i, t in enumerate(u["levelsay"])) + LANGS_LINE)
 
@@ -695,6 +707,14 @@ APP += """definition{
 """
 _why = lambda k: fold("||", [f"(qContains s {hx(w)} start (prim subtract len start : Nat))" for w in why_phrases(k)])
 APP += f"definition{{\n  name: qWhy,\n  parameters: [l : Nat, s : Bytes, start : Nat, len : Nat],\n  result: Bytes,\n  body: (if {chain([(f'(l =? {k})', _why(k)) for k in range(1, len(LANGS))], _why(0))} then 0x310a else 0x300a),\n  axioms: [Quot.sound, propext]\n}}\n\n"
+
+def choice_lines(k):
+    return "".join(f"{key} {t}\n" for key, t in choice_of(LANGS[k]).items())
+
+
+for _l in range(len(LANGS)):
+    assert all("\n" not in v for v in choice_of(LANGS[_l]).values()) and len(choice_lines(_l).encode()) <= 4096
+APP += f"definition{{\n  name: qChoiceWords,\n  parameters: [l : Nat],\n  result: Bytes,\n  body: {chain([(f'(l =? {k})', hx(choice_lines(k))) for k in range(1, len(LANGS))], hx(choice_lines(0)))}\n}}\n\n"
 APP += f"definition{{\n  name: qRecord,\n  parameters: [act : Nat, subject : Bytes, amount : Nat],\n  result: Bytes,\n  body: {RECORD_BODY},\n  axioms: [Quot.sound, propext]\n}}\n\n"
 APP += f"definition{{\n  name: qMachine,\n  parameters: [l : Nat],\n  result: Nat,\n  body: {chain([(f'(l =? {LANGS.index(x)})', '1') for x in MACHINE], '0')}\n}}\n\n"
 APP += """definition{
@@ -747,7 +767,7 @@ definition{
   name: qWord,
   parameters: [s : Bytes, ns : (List Nat), start : Nat, len : Nat],
   result: Bytes,
-  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (if (((nthN ns 0) =? 6) && ((countN ns) =? 5)) then (qFact s ns start len) else (if ((((nthN ns 0) =? 7) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qWhy (nthN ns 1) s start len) else (if ((((nthN ns 0) =? 8) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qFactWords (nthN ns 1)) else (refusal))))))))),
+  body: (if (((nthN ns 0) =? 1) && (((countN ns) =? 9) || (((countN ns) =? 10) && ((nthN ns 9) <? %d)))) then (qAsk s ns start) else (if (((((nthN ns 0) =? 2) && ((countN ns) =? 3)) && ((nthN ns 1) <? 3)) && ((start <? len) && (((prim subtract len start : Nat) <=? 96) && (qSubjectOk s start len)))) then (qRecord (nthN ns 1) (qSubjectRun s start len) (nthN ns 2)) else (if (((nthN ns 0) =? 3) && (((countN ns) =? 6) || (((countN ns) =? 7) && ((nthN ns 6) <? %d)))) then (qView (nthN ns 1) (nthN ns 2) (nthN ns 3) (nthN ns 4) (nthN ns 5) (nthN ns 6)) else (if ((((nthN ns 0) =? 4) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qStyle (nthN ns 1)) else (if ((((nthN ns 0) =? 5) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qSheet (nthN ns 1)) else (if (((nthN ns 0) =? 6) && ((countN ns) =? 5)) then (qFact s ns start len) else (if ((((nthN ns 0) =? 7) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qWhy (nthN ns 1) s start len) else (if ((((nthN ns 0) =? 8) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qFactWords (nthN ns 1)) else (if ((((nthN ns 0) =? 9) && ((countN ns) =? 2)) && ((nthN ns 1) <? %d)) then (qChoiceWords (nthN ns 1)) else (refusal)))))))))),
   axioms: [Quot.sound, propext]
 }
 
@@ -760,7 +780,7 @@ definition{
 }
 
 """ % (", ".join(f"{t} : Nat" for t in TS), TA, TA, " ".join(f"({t} + (qHitsAt{k + 1} s i (lowerOf x)))" for k, t in enumerate(TS)), " ".join("0" for _ in TS),
-       hx("refused: a request to Q is a line of numbers, a new line, then the words"), len(LANGS), len(LANGS), len(style_q.MODES), len(style_q.parts()), len(LANGS), len(LANGS))
+       hx("refused: a request to Q is a line of numbers, a new line, then the words"), len(LANGS), len(LANGS), len(style_q.MODES), len(style_q.parts()), len(LANGS), len(LANGS), len(LANGS))
 
 # ------------------------------------------------------------------ acceptance vectors: predicted here, decided by the model
 REFUSAL = "refused: a request to Q is a line of numbers, a new line, then the words"
@@ -960,6 +980,11 @@ vectors.append(("7 0\nwhy is the meeting on thursday", "1\n"))
 vectors.append(("7 0\nwhat is on this page", "0\n"))
 vectors.append((f"7 {len(LANGS)}\nwhy", REFUSAL))
 vectors.append((f"8 {len(LANGS)}\n", REFUSAL))
+# The question card's words in each language (request 9), and a language Q does not have refused.
+for _k in range(len(LANGS)):
+    vectors.append((f"9 {_k}\n", choice_lines(_k)))
+vectors.append((f"9 {len(LANGS)}\n", REFUSAL))
+vectors.append(("9\n", REFUSAL))
 vectors.append((f"1 2 1 1 0 0 0 0 0 {len(LANGS)}\nexplain", REFUSAL))
 vectors.append(("1 2 1 1 0 0 0 0 0\n" + "a" * 1100, REFUSAL))
 vectors.append(("1 2 1 1\nexplain", REFUSAL))
