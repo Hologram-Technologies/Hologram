@@ -323,7 +323,8 @@ const useOf = (o) => (Array.isArray(o.use) ? { use: o.use.filter((n) => typeof n
 const modelOf = (o) => (typeof o.model === "string" && o.model !== "Auto" && o.model.length <= 200 ? { model: o.model } : {});
 const chatOf = (o) => (typeof o.chat === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(o.chat) ? { chat: o.chat } : {});
 const STEERING = new WeakMap();
-const steerTable = async ({ sender, run, kind }) => (sender !== "person" ? "refuse" : kind === "stop" ? "stop" : run === "idle" ? "start" : kind === "now" ? "interrupt" : "hold");
+// The steer word (HK-76), asked of the agent kernel.
+const steerTable = async (facts) => (await import("./agent-kernel.mjs")).ask(await (await import("./api.mjs")).openPinnedKernels(), "steer", facts);
 function steerOf(ai) {
   if (!STEERING.has(ai)) STEERING.set(ai, steering({
     decide: steerTable,

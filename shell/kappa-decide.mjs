@@ -49,3 +49,13 @@ export const step = ({ held, signed, trusted, hasNow, nowSeq, topSeq, same, desc
   ask(join(Uint8Array.of(0x73), bits(held, signed, trusted, hasNow, same, descends), u64(nowSeq), u64(topSeq)));
 /** Enough valid signatures for a signer set (ChannelStep.quorum). */
 export const quorum = async (valid, need) => (await ask(join(Uint8Array.of(0x71), u64(valid), u64(need)))) === "enough";
+
+/**
+ * The size a private file of `size` bytes is padded to before it is sealed (Rules.padTo): the model gives the step of
+ * the size's class (Rules.padStep), and the size rounds up to a whole number of steps, 1 byte counting for an empty file.
+ */
+export async function padTo(size) {
+  const step = Number(await ask(join(Uint8Array.of(0x7a), u64(size))));
+  if (!Number.isSafeInteger(step) || step <= 0) throw new Error(`the rules app gave no step for ${size}`);
+  return Math.ceil(Math.max(size, 1) / step) * step;
+}
