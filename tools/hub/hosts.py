@@ -9,8 +9,12 @@ in LexLean. This counts those places in every host file in scope and holds them 
 The target is 0 (owner: "all code must be a real time generation or projection from canonical model"), and every
 report says how far there is to go. Two counts reach past the hub's scope, over all of Hologram's tracked source:
   - outside: host files and branches not yet in the ledger, so the whole repository is measured, not a part of it;
-  - imported: an [[imported]] row names outside code kept byte-for-byte (file, source, rev, kappa); its κ is checked
-    here, so a hand edit fails, and it is cited, never counted. A generated row may name a file outside the scope too;
+  - imported: outside code kept byte-for-byte is cited, not counted, only while its bytes have the SHA-256 recorded
+    for its upstream revision: an [[imported]] row (file, source, rev, sha256), or a row naming a record a carrying
+    project already keeps (record, parts). One edited byte and the file is hand-written again. A changed hash under an
+    unchanged revision is refused, so a record cannot be rewritten around an edit. Imported files and branches are
+    reported apart; outside code new since the base is refused. Only code from outside Hologram's own organisations
+    (afflom, UOR-Foundation, Hologram-Technologies) is ever cited: our own carried code counts until it is generated. A generated row may name a file outside the scope too;
   - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
     regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
@@ -18,7 +22,7 @@ the LexLean Rust export wrote has a row with generated = true, its κ (checked h
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
 are not counted. Hand-written Rust is counted like any host file. Exits 1 on any failure.
 Usage: python tools/hub/hosts.py [--base REF] [--write] [--repo]"""
-import os, pathlib, re, subprocess, sys, tomllib
+import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "hub" / "model" / "hosts.toml"
@@ -41,33 +45,66 @@ def files_at(ref):
         names = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
         return names, lambda p: (ROOT / p).read_text(encoding="utf-8", errors="replace")
     names = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-    return names, lambda p: subprocess.run(["git", "show", f"{ref}:{p}"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8", "replace")
+    return names, lambda p: raw_at(ref, p).decode("utf-8", "replace")
 
-def held_at(ref):
-    """Files the ledger at ref accounts for outside the hand-written count: generated rows and imported rows."""
-    text = LEDGER.read_text(encoding="utf-8") if ref is None else subprocess.run(
-        ["git", "show", f"{ref}:hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
-    d = tomllib.loads(text or "")
-    return {r["file"] for r in d.get("host", []) if r.get("generated")} | {r["file"] for r in d.get("imported", [])}
+def raw_at(ref, p):
+    """A file's bytes at ref (None: the working tree), or None when it is not there."""
+    if ref is None:
+        return (ROOT / p).read_bytes() if (ROOT / p).is_file() else None
+    r = subprocess.run(["git", "show", f"{ref}:{p}"], cwd=ROOT, capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+def ledger_at(ref):
+    b = raw_at(ref, "hub/model/hosts.toml")
+    return tomllib.loads(b.decode("utf-8") if b else "")
+
+def recorded_at(ref):
+    """Every imported file the ledger at ref names: {file: (source, rev, sha256)}, from its own rows and its records."""
+    out = {}
+    for r in ledger_at(ref).get("imported", []):
+        if "file" in r:
+            out[r["file"]] = (r.get("source"), r.get("rev"), r.get("sha256"))
+            continue
+        b = raw_at(ref, r.get("record", ""))
+        if b is None: continue
+        rec, base = json.loads(b), r["record"].rsplit("/", 1)[0] + "/"
+        for part in r.get("parts", []):
+            p = rec.get(part, {})
+            for f, h in p.get("files", {}).items():
+                out[base + f] = (p.get("repository") or p.get("package"), p.get("commit") or p.get("version"), h)
+    return out
+
+def imported_at(ref):
+    """The recorded files whose bytes at ref have their recorded SHA-256, and those that do not."""
+    ok, edited = {}, []
+    for f, (source, rev, h) in recorded_at(ref).items():
+        b = raw_at(ref, f)
+        if b is not None and h and hashlib.sha256(b).hexdigest() == h: ok[f] = (rev, h)
+        elif b is not None: edited.append(f)
+    return ok, edited
 
 def area(p):
     parts = p.split("/")
     return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "words", "plugins") and len(parts) > 2 else parts[0]
 
-def repo_counts(ref=None, areas=None):
+def repo_counts(ref=None, areas=None, edited=None):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
     and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
     names, read = files_at(ref)
     mine = lambda p: not any(s in "/" + p for s in IMPORTED) and not is_test(p)
-    held = held_at(ref)
+    imported, bad_bytes = imported_at(ref)
+    if edited is not None: edited.extend(bad_bytes)
+    held = {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
     outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
+    cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
     shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml"]
     each = {p: count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
     return {"outside_files": len(outside), "outside_branches": sum(each.values()),
-            "stored_kappa": sum(len(STORED.findall(read(p))) for p in shipped)}
+            "stored_kappa": sum(len(STORED.findall(read(p))) for p in shipped),
+            "imported_files": len(cited), "imported_branches": sum(count_text(read(p), p) for p in cited)}
 
 def is_test(path):
     return path.endswith((".test.mjs", ".test.js")) or "/test/" in path
@@ -114,12 +151,11 @@ def ledger(text):
 def main():
     files, rows, bad = in_scope(), ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}, 0
     generated = {f for f, r in rows.items() if r.get("generated")}
-    imported = tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("imported", [])
-    for r in imported:
-        f = r.get("file", "")
-        if not (ROOT / f).is_file(): print(f"STALE    {f}: imported row names no file"); bad += 1; continue
-        if not (r.get("source") and r.get("rev")): print(f"SOURCE   {f}: an imported file names its source and revision"); bad += 1
-        if r.get("kappa") != kappa(f): print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {kappa(f)}: imported bytes are kept as fetched"); bad += 1
+    for r in tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("imported", []):
+        if "record" in r and not (ROOT / r["record"]).is_file(): print(f"STALE    {r['record']}: imported record is not here"); bad += 1
+        if "file" in r and not (ROOT / r["file"]).is_file(): print(f"STALE    {r['file']}: imported row names no file"); bad += 1
+    for f, (source, rev, h) in recorded_at(None).items():
+        if not (source and rev and h): print(f"SOURCE   {f}: an imported file names its source, revision and SHA-256"); bad += 1
         if f.startswith(SCOPE): print(f"IMPORTED {f}: inside the hub's scope every file is the model's or counted"); bad += 1
     counted = {f: (0 if is_test(f) or f in generated else branches(f)) for f in files}
     for f in sorted(generated):
@@ -164,9 +200,19 @@ def main():
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
             else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
-            now_repo, then = repo_counts(), repo_counts(ref)
+            edited = []
+            now_repo, then = repo_counts(edited=edited), repo_counts(ref)
+            for f in edited: print(f"EDITED   {f}: its bytes are not the recorded upstream's, so it counts as hand-written")
+            was_in, is_in = imported_at(ref)[0], imported_at(None)[0]
+            for f, (rev, h) in is_in.items():
+                if f in was_in and was_in[f][1] != h and was_in[f][0] == rev:
+                    print(f"REIMPORT {f}: its hash changed but its upstream revision {rev} did not: an edit, not an import"); bad += 1
+            # Citing a file already here is a reclassification; outside code new since the base is a rise in imports.
+            for f in sorted(f for f in is_in if raw_at(ref, f) is None):
+                print(f"ROSE     imported {f}: outside code new since {ref}: bring the behavior in by its model"); bad += 1
             for k, v in now_repo.items():
-                if v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
+                if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")
+                elif v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
                 else: print(f"repo     {k} {v} ({then[k]} at {ref}; target {TARGET})")
     total = sum(counted.values())
     print(f"{'FAILED' if bad else 'ok'}     {len(files)} host files, {total} branches")
