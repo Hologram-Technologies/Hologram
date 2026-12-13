@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Runs the 8-bit engine's WebAssembly build in a browser tab, in a worker. With ?root=<CID> the weights are not
+     fetched whole: blocks.js fetches them as κ-addressed blocks, checks each, and hands them to the program through
+     shared memory as it reads (the page must be cross-origin isolated: serve.py). Test page only: the lines the
+     program prints go to the console and to the page. -->
+<html><head><meta charset="utf-8"><title>engine in a tab</title></head>
+<body><pre id="out"></pre>
+<script type="module">
+const out = document.getElementById("out");
+const say = (s) => { console.log(s); out.textContent += s + "\n"; };
+addEventListener("unhandledrejection", (e) => say("wasm: stopped: " + (e.reason?.message ?? e.reason)));
+const q = new URLSearchParams(location.search), root = q.get("root");
+const args = ["/data/qwen.gguf", "/data/layout.txt", q.get("count") || "24"];
+// With ?programs=<CID>, the programs are κ objects too: the manifest block names each program's block list under the
+// model it was generated from; every block is checked before the program is compiled.
+const get = async (cid) => { const r = await fetch("blocks/" + cid); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; };
+async function programBytes(name, url) {
+  const m = q.get("programs");
+  if (!m) return url;
+  const { decode, cidOfBlock } = await import("./shell/kappa-blocks.mjs"), { fromTree } = await import("./shell/kappa-tree.mjs");
+  const block = await get(m);
+  if (!block || cidOfBlock(block) !== m) throw new Error("the programs manifest is not this κ");
+  const manifest = decode(block), link = manifest.programs?.[name];
+  if (manifest.kind !== "hologram.engine-programs/1" || !link) throw new Error(`the manifest names no program ${name}`);
+  const bytes = await fromTree(link.cid, get);
+  say(`wasm: program ${name} loaded by κ (${bytes.length} bytes, every block checked), generated from model ${manifest.model}`);
+  return bytes.buffer;
+}
+const engineName = (q.get("program") || "bench.wasm") === "bench-threads.wasm" ? "threads" : "engine";
+const start = async (weights) => {
+  const worker = new Worker("worker.js");
+  worker.onmessage = (e) => say(e.data);
+  worker.onerror = (e) => say("wasm: stopped: " + e.message);
+  worker.postMessage({ program: await programBytes(engineName, q.get("program") || "bench.wasm"), files: { "qwen.gguf": weights, "layout.txt": "layout.txt" }, args });
+};
+if (!root) start("qwen.gguf");
+else if (!crossOriginIsolated) say("wasm: stopped: the page is not cross-origin isolated, so it cannot share memory");
+else {
+  const loader = new Worker("blocks.js", { type: "module" });
+  loader.onerror = (e) => say("wasm: stopped: the block loader: " + e.message);
+  loader.onmessage = ({ data }) => {
+    if (data.say) say(data.say);
+    if (data.list) { say(`wasm: the block list names ${data.list.count} blocks, ${data.list.size} bytes`); start({ stream: { shared: data.shared, ring: data.ring, ...data.list } }); }
+  };
+  loader.postMessage({ root, base: q.get("nodes") || "blocks/", bytes: q.get("bytes"), plan: await programBytes("loader", "loader.wasm") });
+}
+</script></body></html>

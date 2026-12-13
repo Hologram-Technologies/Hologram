@@ -1,0 +1,42 @@
+\begin{lexlean}{Kernel.Activation}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\importmodule{Kernel.Softmax}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: sigmoid,
+  parameters: [x : Int],
+  result: Int,
+  body: (if (prim less_than x (0 : Int) : Bool)
+    then (Kernel.Norm::divide (prim multiply (Kernel.Softmax::expNeg (prim negate x : Int)) (65536 : Int) : Int) (Number.Scaled::plus (65536 : Int) (Kernel.Softmax::expNeg (prim negate x : Int))))
+    else (Kernel.Norm::divide (4294967296 : Int) (Number.Scaled::plus (65536 : Int) (Kernel.Softmax::expNeg x)))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: silu,
+  parameters: [x : Int],
+  result: Int,
+  body: (Kernel.Norm::divide (prim multiply x (sigmoid x) : Int) (65536 : Int)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: siluEach,
+  parameters: [x : (List Int)],
+  result: (List Int),
+  body: (match x
+    | List.nil => (nil Int)
+    | List.cons v rest => (cons (silu v) (siluEach rest))),
+  recursive_argument: x,
+  axioms: [propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
