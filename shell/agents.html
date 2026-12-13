@@ -159,6 +159,12 @@
   /* The + menu (AgentsPanelMenuSurface): each tab a row with its icon, its name and its keys. */
   .aside-menu { position: absolute; z-index: 6; width: 16rem; margin: 0; padding: 0.3rem; list-style: none; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
   .aside-menu[hidden] { display: none; }
+  .aside-menu hr { border: 0; border-top: 1px solid var(--line); margin: 0.3rem 0.4rem; }
+  .aside-menu button:disabled { opacity: 0.4; cursor: default; }
+  .aside-more-menu { width: 16rem; }
+  .aside-tab button[role=tab] { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .aside-tab button[role=tab] svg { width: 14px; height: 14px; flex: none; opacity: 0.85; }
+  .aside-tab button[role=tab] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .aside-menu ul { margin: 0; padding: 0; list-style: none; }
   .aside-menu li { display: flex; align-items: center; border-radius: 6px; }
   .aside-menu li:hover, .aside-menu li:focus-within { background: var(--surface-2); }
@@ -207,11 +213,14 @@
   /* The live view: each Browser tab's page in a frame of its own, drawn by Chrome at the screen's own pixel density. */
   .aside-frames { position: absolute; top: 2.05rem; left: 0; right: 0; bottom: 0; background: #fff; }
   .aside-frames[hidden], .aside-live[hidden] { display: none; }
-  .aside-words { display: flex; flex-direction: column; height: 100%; }
+  .aside-words { display: flex; flex-direction: column; height: 100%; position: relative; overflow: hidden; }
+  .aside-words.wide > .aside-names { position: absolute; left: 0; top: 0; flex: none; transform-origin: 0 0; }
   .aside-names { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; }
   .aside-live { width: 100%; height: 100%; border: 0; display: block; background: #fff; color-scheme: normal; }
   .aside-path.live { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.75rem; }
   .aside-path.live .spacer { flex: 1; }
+  .aside-path.live > * { white-space: nowrap; flex-shrink: 0; }
+  .aside-path.live > span:not(.spacer) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .aside-mode { font: inherit; font-size: 0.75rem; color: var(--text-2); background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
   .aside-mode:hover { color: var(--text); background: var(--surface-2); }
   .aside-path.loading { background: linear-gradient(90deg, transparent, rgba(106, 168, 255, 0.18), transparent) 0 100% / 40% 1px no-repeat; animation: aside-load 1s linear infinite; }

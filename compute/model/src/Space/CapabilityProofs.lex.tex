@@ -1,0 +1,82 @@
+\begin{lexlean}{Space.CapabilityProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Space.Capability}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: breaksBudgetReflexive,
+  parameters: [budget : Nat],
+  result: Bool,
+  body: (not (Space.Capability::budgetAdmits budget budget))
+}
+
+theorem{
+  name: a_budget_admits_itself,
+  parameters: [budget : Nat],
+  statement: ((breaksBudgetReflexive budget) = false),
+  proof: linear_arithmetic{definitions: [Space.Capability::budgetAdmits, breaksBudgetReflexive]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksBudgetTransitive,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  result: Bool,
+  body: ((Space.Capability::budgetAdmits a b) && ((Space.Capability::budgetAdmits b c) && (not (Space.Capability::budgetAdmits a c))))
+}
+
+theorem{
+  name: budget_delegation_is_transitive,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  statement: ((breaksBudgetTransitive a b c) = false),
+  proof: linear_arithmetic{definitions: [Space.Capability::budgetAdmits, breaksBudgetTransitive]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverWidens,
+  parameters: [parent : Nat, child : Nat],
+  result: Bool,
+  body: ((not (parent =? 0)) && ((Space.Capability::budgetAdmits parent child) && ((child =? 0) || (parent <? child))))
+}
+
+theorem{
+  name: a_bounded_budget_never_delegates_more_or_unbounded,
+  parameters: [parent : Nat, child : Nat],
+  statement: ((breaksNeverWidens parent child) = false),
+  proof: linear_arithmetic{definitions: [Space.Capability::budgetAdmits, breaksNeverWidens]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWeightTransitive,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  result: Bool,
+  body: ((Space.Capability::weightAdmits a b) && ((Space.Capability::weightAdmits b c) && (not (Space.Capability::weightAdmits a c))))
+}
+
+theorem{
+  name: priority_cannot_be_amplified_by_delegation,
+  parameters: [a : Nat, b : Nat, c : Nat],
+  statement: ((breaksWeightTransitive a b c) = false),
+  proof: linear_arithmetic{definitions: [Space.Capability::weightAdmits, breaksWeightTransitive]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksStoreQuota,
+  parameters: [quota : Nat, length : Nat],
+  result: Bool,
+  body: ((not (quota =? 0)) && ((Space.Capability::storeAdmits quota length) && (quota <? length)))
+}
+
+theorem{
+  name: a_store_never_exceeds_its_quota,
+  parameters: [quota : Nat, length : Nat],
+  statement: ((breaksStoreQuota quota length) = false),
+  proof: linear_arithmetic{definitions: [Space.Capability::storeAdmits, breaksStoreQuota]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

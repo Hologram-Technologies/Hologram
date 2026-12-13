@@ -1,0 +1,53 @@
+\begin{lexlean}{Holo.FrameProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Holo.Frame}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: an_empty_archive_is_its_header,
+  parameters: [],
+  statement: ((Holo.Frame::framed (nil Holo.Frame::Section)) = 0x484f4c4f040000000000),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_metadata_section_is_framed_as_hologram_compute_framed_it,
+  parameters: [],
+  statement: ((Holo.Frame::framed (cons record{type: Holo.Frame::Section, fields: [{field: kind, value: 8}, {field: body, value: 0x6869}], type_arguments: []} (nil Holo.Frame::Section))) = 0x484f4c4f0400000001000800000000000000220000000000000002000000000000006869),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksVersions,
+  parameters: [v : Nat],
+  result: Bool,
+  body: ((Holo.Frame::versionReadable v) && ((v <? 2) || (4 <? v)))
+}
+
+theorem{
+  name: only_versions_two_to_four_are_read,
+  parameters: [v : Nat],
+  statement: ((breaksVersions v) = false),
+  proof: linear_arithmetic{definitions: [Holo.Frame::versionReadable, breaksVersions]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksKnownKinds,
+  parameters: [kind : Nat],
+  result: Bool,
+  body: ((Holo.Frame::knownKind kind) && ((kind =? 0) || (16 <? kind)))
+}
+
+theorem{
+  name: section_kinds_are_one_to_sixteen,
+  parameters: [kind : Nat],
+  statement: ((breaksKnownKinds kind) = false),
+  proof: linear_arithmetic{definitions: [Holo.Frame::knownKind, breaksKnownKinds]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

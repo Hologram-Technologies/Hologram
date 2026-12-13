@@ -1,0 +1,123 @@
+{
+ "meta": {
+  "id": "hv.spring",
+  "type": "movie",
+  "name": "Spring",
+  "poster": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Spring_-_Blender_Open_Movie.webm/500px-Spring_-_Blender_Open_Movie.webm.jpg",
+  "posterShape": "landscape",
+  "background": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Spring_-_Blender_Open_Movie.webm/1280px-Spring_-_Blender_Open_Movie.webm.jpg",
+  "description": "A shepherd girl and her dog climb into the mountains to meet the old spirits and turn the season. No words are spoken.",
+  "releaseInfo": "2019",
+  "runtime": "7 min",
+  "genres": [
+   "Animation",
+   "Fantasy"
+  ],
+  "videos": [
+   {
+    "id": "hv.spring",
+    "title": "Spring",
+    "released": "2019-01-01T00:00:00.000Z",
+    "streams": [
+     {
+      "name": "Wikimedia Commons 1080p",
+      "description": "WebM, VP9 and Opus, 95 MB. CC BY 4.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.1080p.vp9.webm",
+      "subtitles": [
+       {
+        "id": "hv.spring.test.en",
+        "url": "../../captions/spring.test.en.vtt.txt",
+        "lang": "eng",
+        "label": "Test captions (English)"
+       }
+      ],
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1080",
+       "hologram": {
+        "height": 1080,
+        "seconds": 464,
+        "bytes": 95487424
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 720p",
+      "description": "WebM, VP9 and Opus, 54 MB. CC BY 4.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.720p.vp9.webm",
+      "subtitles": [
+       {
+        "id": "hv.spring.test.en",
+        "url": "../../captions/spring.test.en.vtt.txt",
+        "lang": "eng",
+        "label": "Test captions (English)"
+       }
+      ],
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-720",
+       "hologram": {
+        "height": 720,
+        "seconds": 464,
+        "bytes": 53811809
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 480p",
+      "description": "WebM, VP9 and Opus, 33 MB. CC BY 4.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.480p.vp9.webm",
+      "subtitles": [
+       {
+        "id": "hv.spring.test.en",
+        "url": "../../captions/spring.test.en.vtt.txt",
+        "lang": "eng",
+        "label": "Test captions (English)"
+       }
+      ],
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-480",
+       "hologram": {
+        "height": 480,
+        "seconds": 464,
+        "bytes": 33100379
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 240p",
+      "description": "WebM, VP9 and Opus, 15 MB. CC BY 4.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.240p.vp9.webm",
+      "subtitles": [
+       {
+        "id": "hv.spring.test.en",
+        "url": "../../captions/spring.test.en.vtt.txt",
+        "lang": "eng",
+        "label": "Test captions (English)"
+       }
+      ],
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-240",
+       "hologram": {
+        "height": 240,
+        "seconds": 464,
+        "bytes": 14866921
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "released": "2019-01-01T00:00:00.000Z",
+  "director": [
+   "Blender Studio"
+  ],
+  "links": [],
+  "behaviorHints": {
+   "defaultVideoId": "hv.spring"
+  },
+  "licence": "CC BY 4.0, (c) Blender Foundation"
+ }
+}

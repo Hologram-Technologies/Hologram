@@ -1,0 +1,54 @@
+\begin{lexlean}{Space.Capability}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: budgetAdmits,
+  parameters: [parent : Nat, child : Nat],
+  result: Bool,
+  body: ((parent =? 0) || ((not (child =? 0)) && (child <=? parent))),
+  executable: true
+}
+
+definition{
+  name: weightAdmits,
+  parameters: [parent : Nat, child : Nat],
+  result: Bool,
+  body: (child <=? (if (parent =? 0) then 1 else parent)),
+  executable: true
+}
+
+structure{
+  name: Budgets,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: storageQuota, type: Nat},
+    {name: memoryMax, type: Nat},
+    {name: cpuPerEvent, type: Nat},
+    {name: weight, type: Nat}
+  ]
+}
+
+definition{
+  name: admits,
+  parameters: [parent : Budgets, child : Budgets],
+  result: Bool,
+  body: ((budgetAdmits (project parent storageQuota) (project child storageQuota))
+    && ((budgetAdmits (project parent memoryMax) (project child memoryMax))
+    && ((budgetAdmits (project parent cpuPerEvent) (project child cpuPerEvent))
+    && (weightAdmits (project parent weight) (project child weight))))),
+  executable: true,
+  production: {effects: [], targets: [rust-std]}
+}
+
+definition{
+  name: storeAdmits,
+  parameters: [quota : Nat, length : Nat],
+  result: Bool,
+  body: ((quota =? 0) || (length <=? quota)),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

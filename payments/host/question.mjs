@@ -106,6 +106,16 @@ export const meterQuestion = ({ units, rate, price, most }) => join([Uint8Array.
  *  4 q.grant.person, 5 q.change, 6 q.undo; granted: the person holds a Q grant they signed on this frame's sheet. */
 export const signQuestion = ({ parent, action, yes, granted }) => Uint8Array.of(0x67, parent ? 1 : 0, action, yes ? 1 : 0, granted ? 1 : 0);
 
+/** Q's wallet skills (Skills.Wallet, QAG-01..07), by name. 1-5 read, 6-9 spend, 10-12 change, 13-16 loosen (Q never). */
+export const SKILL = { balance: 1, 'spent.today': 2, limits: 3, history: 4, 'seller.terms': 5, pay: 6, 'add.funds': 7, 'session.open': 8, 'session.voucher': 9,
+  'session.close': 10, 'limit.tighten': 11, 'seller.remove': 12, 'limit.loosen': 13, 'seller.allow': 14, 'spend.add': 15, 'policy.on': 16 };
+
+/** 64 bytes: may Q do this wallet skill. Only skill and tainted come from Q; the frame fills the rest from its own state. */
+// A skill or level outside 0..255 is written as its low byte; the model answers anything unlisted with "not a wallet skill".
+export const skillQuestion = ({ skill, level, signed, consent, tainted, active, sellerAllowed, amount, perPayment, spentToday, perDay, spentSeller, perSeller, askAbove }) =>
+  join([Uint8Array.of(0x71, skill, level, Number(signed), Number(consent), Number(tainted), Number(active), Number(sellerAllowed)),
+    u64(amount), u64(perPayment), u64(spentToday), u64(perDay), u64(spentSeller), u64(perSeller), u64(askAbove)]);
+
 /** 17 bytes: is a session last used at `used` (seconds) due to close at `now` (seconds). */
 export const idleQuestion = ({ now, used }) => join([Uint8Array.of(0x69), u64(now), u64(used)]);
 

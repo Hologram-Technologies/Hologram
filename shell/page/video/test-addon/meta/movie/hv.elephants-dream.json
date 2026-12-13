@@ -1,0 +1,91 @@
+{
+ "meta": {
+  "id": "hv.elephants-dream",
+  "type": "movie",
+  "name": "Elephants Dream",
+  "poster": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Elephants_Dream_%282006%29.webm/500px-Elephants_Dream_%282006%29.webm.jpg",
+  "posterShape": "landscape",
+  "background": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Elephants_Dream_%282006%29.webm/1280px-Elephants_Dream_%282006%29.webm.jpg",
+  "description": "Two men walk through a vast machine. The older one says it must be obeyed; the younger one is not sure it is there at all. The first open film.",
+  "releaseInfo": "2006",
+  "runtime": "10 min",
+  "genres": [
+   "Animation",
+   "Science fiction"
+  ],
+  "videos": [
+   {
+    "id": "hv.elephants-dream",
+    "title": "Elephants Dream",
+    "released": "2006-01-01T00:00:00.000Z",
+    "streams": [
+     {
+      "name": "Wikimedia Commons 1080p",
+      "description": "WebM, VP9 and Opus, 218 MB. CC BY 2.5, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.1080p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1080",
+       "hologram": {
+        "height": 1080,
+        "seconds": 654,
+        "bytes": 218316481
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 720p",
+      "description": "WebM, VP9 and Opus, 110 MB. CC BY 2.5, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.720p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-720",
+       "hologram": {
+        "height": 720,
+        "seconds": 654,
+        "bytes": 109649800
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 480p",
+      "description": "WebM, VP9 and Opus, 58 MB. CC BY 2.5, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.480p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-480",
+       "hologram": {
+        "height": 480,
+        "seconds": 654,
+        "bytes": 58116846
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 240p",
+      "description": "WebM, VP9 and Opus, 23 MB. CC BY 2.5, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.240p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-240",
+       "hologram": {
+        "height": 240,
+        "seconds": 654,
+        "bytes": 22641689
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "released": "2006-01-01T00:00:00.000Z",
+  "director": [
+   "Blender Studio"
+  ],
+  "links": [],
+  "behaviorHints": {
+   "defaultVideoId": "hv.elephants-dream"
+  },
+  "licence": "CC BY 2.5, (c) Blender Foundation"
+ }
+}
