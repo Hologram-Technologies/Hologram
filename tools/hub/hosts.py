@@ -26,6 +26,33 @@ def in_scope():
 def is_test(path):
     return path.endswith((".test.mjs", ".test.js")) or "/test/" in path
 
+def templates(text):
+    """Blank a template literal's text but keep each ${...} as code, since decisions are made inside them too."""
+    out, i, n = [], 0, len(text)
+    def literal(i):
+        part = ["``"]
+        i += 1
+        while i < n and text[i] != "`":
+            if text[i] == "\\": i += 2; continue
+            if text.startswith("${", i):
+                depth, j = 1, i + 2
+                while j < n and depth:
+                    if text[j] == "`": j = literal(j)[1]; continue
+                    if text[j] in "\"'":
+                        q, j = text[j], j + 1
+                        while j < n and text[j] != q: j += 2 if text[j] == "\\" else 1
+                    depth += (text[j] == "{") - (text[j] == "}") if j < n else 0
+                    j += 1
+                part.append(" (" + templates(text[i + 2:j - 1]) + ") ")
+                i = j
+                continue
+            i += 1
+        return "".join(part), i + 1
+    while i < n:
+        if text[i] == "`": s, i = literal(i); out.append(s); continue
+        out.append(text[i]); i += 1
+    return "".join(out)
+
 def code_of(text, path):
     """The text with comments and string contents removed, so only code is counted."""
     if path.endswith(".html"):
@@ -40,7 +67,7 @@ def code_of(text, path):
         return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
     text = re.sub(r"/\*(?:.|\n)*?\*/", "", text)
     text = re.sub(r"(?<![:\\])//[^\n]*", "", text)
-    text = re.sub(r"`(?:\\.|[^`\\])*`", "``", text)
+    text = templates(text)
     return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
 
 # κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in shell/toolchain/listing.json),
@@ -51,7 +78,7 @@ def kappa(path):
     return subprocess.run(["node", "-e", js, lib.as_uri(), str(ROOT / path)], capture_output=True, text=True, check=True).stdout.strip()
 
 # Each is one place the host decides: a conditional, a loop's test, a short-circuit, a default, a filter.
-JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", r"\?\?", r"\?(?![.?:])", r"\.filter\(", r"\.find\(", r"\.some\(", r"\.every\("]
+JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", r"\?\?", r"(?<!\?)\?(?![.?:])", r"\.filter\(", r"\.find\(", r"\.some\(", r"\.every\("]
 RS = [r"\bif\b", r"\bwhile\b", r"=>", r"&&", r"\|\|", r"\?(?=[;.)\s])", r"\.filter\(", r"\.find\(", r"\.unwrap_or"]
 PY = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\bexcept\b", r"\band\b", r"\bor\b"]
 

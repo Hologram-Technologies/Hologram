@@ -392,7 +392,9 @@ async function begin() {
     const from = asked.get("holo");
     if (from) {
       const ahead = early && from === asked.get("holo") ? await early : null;
-      if (ahead && labelOf(new Uint8Array(ahead)) === address) bytes = new Uint8Array(ahead);
+      // A new project's starter was fetched once already (beginFresh) and is its label: not asked for again.
+      if (handed !== null && labelOf(handed) === address) { bytes = handed; handed = null; }
+      else if (ahead && labelOf(new Uint8Array(ahead)) === address) bytes = new Uint8Array(ahead);
       else {
         const response = await fetch(new URL(from, location.href), { cache: "no-store" });
         if (!response.ok) refuse("app.fetch", `${from} answered ${response.status}`);

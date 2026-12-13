@@ -98,6 +98,7 @@ The three honesty levels (R2):
 | `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
 | `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
 | `SIG-04` | `build` | A standing grant signs only Q's own vault changes, never terms or a new grant | `Accounts.Sign.a_standing_grant_signs_only_qs_own_changes` |
+| `SIG-05` | `build` | A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant | `Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes` |
 
 ## storage
 
@@ -134,6 +135,12 @@ The three honesty levels (R2):
 | `QAG-05` | `build` | Words from untrusted content never change or spend anything in the wallet without the person's yes | `Skills.Wallet.untrusted_words_never_move_the_wallet_unasked` |
 | `QAG-06` | `build` | Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard | `Skills.Wallet.q_never_loosens_the_persons_limits`, refuses with `q: only you can, on your dashboard` |
 | `QAG-07` | `build` | A skill the wallet does not list never acts | `Skills.Wallet.an_unknown_skill_never_acts`, refuses with `q: not a wallet skill` |
+
+## unlock
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `PSK-01` | `build` | The dashboard unlocks only with this device's own passkey, its signature verified over a fresh challenge from the accounts origin for its relying party, with the person present | `Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks`, refuses with `unlock: refuse` |
 
 ## kappa-session
 
