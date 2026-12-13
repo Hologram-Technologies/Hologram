@@ -18,7 +18,10 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
     already in the base (a name and a git URL) and a pinned rev: when it lands, every listed file is fetched from that
     source at that rev (its path there is its path here less `prefix`) and must have the BLAKE3 the row claims, so a
     row cannot vouch for itself. `approved` records the owner's words; the gate cannot check a quotation, and the
-    owner's review and merge of the change that adds the row is the approval. It lands alone first, in a change that
+    owner's review and merge of the change that adds the row is the approval. A source is never this repository: a copy
+    within Hologram is not an import. Files the owner allows by name, which exist in no outside source, name
+    source = "named" and are not fetched; their row is the whole claim, reviewed when it lands alone. No allowance may
+    list a host file that is a byte copy of one already in the base, so nothing hand-written is duplicated uncounted. It lands alone first, in a change that
     adds none of its files, so the row is reviewed on its own and is in the base before it applies. Then, in the change that brings its files, every
     listed file not yet in the base must arrive (else MISSING), and each whose bytes match is left out of the head's
     counts; one that differs counts as hand-written. Its row may never change or go, so its name cannot be used again,
@@ -155,6 +158,12 @@ def kappas_at(ref, paths):
 def sources_at(ref):
     return {s["name"]: s.get("url") for s in ledger_at(ref).get("source", [])}
 
+def same_repo(url):
+    """Whether url names this repository (compared without scheme, credentials, case or a .git suffix)."""
+    norm = lambda u: re.sub(r"\.git$", "", re.sub(r"^[a-z+]+://([^@/]*@)?", "", (u or "").strip().lower()).rstrip("/"))
+    mine = subprocess.run(["git", "config", "--get", "remote.origin.url"], cwd=ROOT, capture_output=True, text=True).stdout
+    return norm(url) in {norm(mine), "github.com/hologram-technologies/hologram"} or norm(url).endswith(":hologram-technologies/hologram")
+
 def source_kappas(url, rev, paths):
     """BLAKE3 of each path as it is in url at rev, fetched now; None for the whole when it cannot be fetched."""
     r = subprocess.run(["git", "fetch", "-q", "--depth", "1", "--no-tags", url, rev], cwd=ROOT, capture_output=True)
@@ -248,7 +257,14 @@ def main():
                 print(f"ALLOWANCE {name}: new here, {len(listed)} files from {a.get('source')}@{a.get('rev')}; {a.get('approved')}; it applies once it is in the base")
                 for f in sorted(f for f in listed if raw_at(None, f) is not None):
                     print(f"ALLOWANCE {f}: lands with its own allowance; the allowance lands alone first, so no change allows itself"); bad += 1
+                names_at_base = files_at(ref)[0]
+                base_hosts = [p for p in names_at_base if p.endswith(HOST) and not any(s in "/" + p for s in IMPORTED)]
+                copies = set(kappas_at(ref, base_hosts).values())
+                for f, k in sorted(listed.items()):
+                    if f.endswith(HOST) and k in copies: print(f"COPY     {f}: its bytes are a hand-written file already in {ref}; a copy is never allowed"); bad += 1
+                if a.get("source") == "named": continue
                 url, prefix = sources_at(ref).get(a.get("source")), a.get("prefix", "")
+                if url and same_repo(url): print(f"SOURCE   {name}: {a.get('source')} is this repository; a copy within Hologram is never an import"); bad += 1; continue
                 if not url: print(f"SOURCE   {name}: {a.get('source')} is not a [[source]] in {ref}; a source is named before an allowance uses it"); bad += 1; continue
                 if any(not f.startswith(prefix) for f in listed): print(f"SOURCE   {name}: every file sits under its prefix {prefix!r}"); bad += 1; continue
                 there = source_kappas(url, str(a.get("rev")), [f[len(prefix):] for f in listed])
