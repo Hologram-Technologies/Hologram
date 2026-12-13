@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "words-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["words/tools/serve.mjs", "8812"],
+      "env": { "Q_REPO": "C:/hl/src/holospace/.claude/worktrees/readme-1b0733" },
+      "port": 8812
+    }
+  ]
+}
