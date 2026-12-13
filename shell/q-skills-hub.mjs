@@ -13,7 +13,7 @@
 import { blake3, toHex } from "./hash.mjs";
 import { toBlocks } from "./kappa-blocks.mjs";
 import { gatewaySource } from "./kappa-sources.mjs";
-import { MOST, recordOfLexlean } from "./q-skills.mjs";
+import { MOST, admit, recordOfLexlean } from "./q-skills.mjs";
 
 export const SKILLS_BUCKET = "hologram/skills";
 export const MODULES = "modules/";
@@ -27,7 +27,7 @@ const dec = new TextDecoder("utf-8", { fatal: true });
  * message }] }. `storage` is an openStorage; `tools` the names of this device's tools. Keys that are not
  * modules/<64 hex>.lex.tex are not modules and are passed over.
  */
-export async function skillsFromHub(storage, { tools, bucket = SKILLS_BUCKET, most = 10000 } = {}) {
+export async function skillsFromHub(storage, { tools, kernels, bucket = SKILLS_BUCKET, most = 10000 } = {}) {
   const skills = [], refused = [];
   let after = "", version = null;
   for (let seen = 0; seen < most;) {
@@ -43,7 +43,9 @@ export async function skillsFromHub(storage, { tools, bucket = SKILLS_BUCKET, mo
         const bytes = parts.length === 1 ? parts[0] : Uint8Array.from(parts.flatMap((p) => [...p]));
         if (toHex(blake3(bytes)) !== m[1]) throw Object.assign(new Error("the text is not the bytes its key names"), { code: "skill.key" });
         let text; try { text = dec.decode(bytes); } catch { throw Object.assign(new Error("the text is not UTF-8"), { code: "skill.text" }); }
-        const record = recordOfLexlean(text, tools);
+        const record = recordOfLexlean(text);
+        // Held to this device's tools by the skill kernel (QSkill.admitRecord), as a record kept here is.
+        if (!(await admit(kernels, record, tools))) throw Object.assign(new Error("the skill kernel does not admit this skill with this device's tools"), { code: "skill.admit" });
         if (record.received) throw Object.assign(new Error("a hub publishes no skill it received"), { code: "skill.received" });
         skills.push({ key: item.key, label: `blake3:${m[1]}`, cid: toBlocks(bytes).root, record });
       } catch (error) {

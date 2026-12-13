@@ -1260,6 +1260,39 @@
      "linked": "blake3:7b9852f4c8fc834f7e55c076985f7632a7bcb9d27bd08d5da405408647ebe0b5"
     }
    ]
+  },
+  {
+   "name": "skill",
+   "holo": "kernels/holospace-skill-kernel.holo",
+   "blake3": "blake3:4b163c73354ce026485ff1f079d2e5bca826f86c17b8f22dd1cbbd82676b1d68",
+   "spec": "lexlean/semantic-module/2",
+   "modules": [
+    {
+     "name": "App",
+     "kappa": "blake3:0da800f49c018ef6f5ba67a12c9d0559dda1f229de0702d10dfdda366fa4380b",
+     "linked": "blake3:52a3dabb7663c8f3d8986f625ce4145b8a63f6f830fbc8ad5b104a34b32eb678"
+    },
+    {
+     "name": "ChannelStep",
+     "kappa": "blake3:5bd0cde1cd76341aa55a1b6280583ff2c5bb39f2163ff50d408eaa4d033506bc",
+     "linked": "blake3:b3515495d34b1ea0da47375fc1f6ae5dec6a014e24229ac747af834252859e8c"
+    },
+    {
+     "name": "Foundation.Bytes",
+     "kappa": "blake3:037bbb217b486072e2229e06de30da497b976ee8ac6405d64346667905510912",
+     "linked": "blake3:7884e4230eefce319c6724efa2208439bb9de0b62a5ad756d20b04396bc12131"
+    },
+    {
+     "name": "Foundation.View.Text.V1.Model",
+     "kappa": "blake3:a870f56453e1f7c8d8906586bc5ab41e8a571f837ec1c3ebf05827e42c19b23b",
+     "linked": "blake3:b650648ec190ec7bd072a4857622db5094fc3bde3687b1c2af76e2d54590a050"
+    },
+    {
+     "name": "QSkill",
+     "kappa": "blake3:83c1d5663d8e2002e15e7dc64eceb1cdaad410b24807c2cf811e8d33c3f07f8e",
+     "linked": "blake3:fad4d94e20b883636eea752303c78c3fa0463f242373d624685eea137c61ba11"
+    }
+   ]
   }
  ]
 }

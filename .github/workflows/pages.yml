@@ -575,6 +575,7 @@ jobs:
           mkdir -p site/net && cp net/app/.prism/site/app.holo net/app/.prism/site/app.holo.json site/net/
           mkdir -p site/fleet && cp fleet/app/.prism/site/app.holo fleet/app/.prism/site/app.holo.json site/fleet/
           mkdir -p site/names && cp names/app/.prism/site/app.holo names/app/.prism/site/app.holo.json site/names/
+          mkdir -p site/skill && cp skill/app/.prism/site/app.holo skill/app/.prism/site/app.holo.json site/skill/
           mkdir -p site/home && cp home/app/.prism/site/app.holo home/app/.prism/site/app.holo.json site/home/
           # The theme's builder is a build step, not a page.
           rm -f site/plymouth/build.mjs
@@ -596,6 +597,7 @@ jobs:
             echo 'site/net/app.holo'
             echo 'site/fleet/app.holo'
             echo 'site/names/app.holo'
+            echo 'site/skill/app.holo'
             echo 'site/home/app.holo'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"

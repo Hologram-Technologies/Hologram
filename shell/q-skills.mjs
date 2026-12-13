@@ -6,10 +6,11 @@
 //   - skillFromRuns(a, b): two runs (the words asked, the calls made) with the same shape, differing only where the words
 //     differ, give one record with a hole there. A call value that differs must be the differing word itself.
 //   - an agent asks for one with skill.save { words, calls }: holes written <name>.
-// The rules here are a HAND-WRITTEN MIRROR of QSkill.lex.tex (admitRecord, leastCaller, silentOk, callAsks,
-// needsConfirm), NOT PROVED: the proofs cover the model, not this file. test/q-skill-records.test.mjs checks the
-// model's named cases against it; checking it against QSkill's own evaluator on every vector and on generated records
-// is still to do, and the aim is to have the evaluator decide.
+// What is decided is the skill kernel's (skill/, QSkill.lex.tex, SKILL-01 and SKILL-04, pinned by κ in
+// kernels/kernel.json): whether a record is admitted (admitRecord), whether it is act class, runs unseen or needs the
+// person (actClass, silentOk, needsConfirm), whether one of its calls asks (callAsks), and the least of two callers
+// (leastCaller). This file holds a record to its bounds, writes it as numbers, and reads the answer: it decides none of
+// those. test/q-skill-kernel.test.mjs held it against the hand-written mirror it replaced on 3,000 records.
 //
 // A hole is always a whole value: a word is never spliced into fixed text. So a skill cannot put a word into the
 // query or host of a fixed address; an address either is fixed in the skill or is wholly the words of the request.
@@ -45,11 +46,12 @@ export const wordsOf = (text) => String(text ?? "").toLowerCase().replace(/\s+/g
 const isHole = (s) => s && typeof s === "object" && Number.isInteger(s.hole);
 const holeText = /^<([a-z][a-z0-9-]{0,15})>$/;
 
-/** The least standing of two callers: person > model > agent; the record keeps the lower. */
-export const leastCaller = (a, b) => FROM[Math.max(FROM.indexOf(a), FROM.indexOf(b))];
 
-/** A record's shape, held to its bounds; anything else, or a key not listed, is refused. Gives the record as kept. */
-export function shapeOf(r, tools) {
+/**
+ * A record's shape, held to its bounds; anything else, or a key not listed, is refused. Gives the record as kept.
+ * Whether it is admitted (its tools, its bound holes, a first call, no fixed phrase taken) is the kernel's: admit.
+ */
+export function shapeOf(r) {
   const keys = new Set(["schema", "words", "calls", "from", "tainted", "traces", "received"]);
   if (!r || typeof r !== "object" || Array.isArray(r)) refuse("skill.shape", "a skill is an object");
   for (const k of Object.keys(r)) if (!keys.has(k)) refuse("skill.shape", `a skill has no ${k}`);
@@ -61,16 +63,13 @@ export function shapeOf(r, tools) {
     else if (!(s && typeof s.lit === "string" && /^[^\s]{1,40}$/.test(s.lit) && s.lit === s.lit.toLowerCase())) refuse("skill.words", "a word is 1 to 40 characters, lower case, with no space");
   }
   if (holes > MOST.holes) refuse("skill.words", `a skill has at most ${MOST.holes} holes`);
-  if (!Array.isArray(r.calls) || r.calls.length < 1 || r.calls.length > MOST.calls) refuse("skill.calls", `a skill has 1 to ${MOST.calls} calls`);
+  if (!Array.isArray(r.calls) || r.calls.length > MOST.calls) refuse("skill.calls", `a skill has at most ${MOST.calls} calls`);
   for (const c of r.calls) {
     if (!c || typeof c.tool !== "string" || c.tool.length < 1 || c.tool.length > MOST.tool) refuse("skill.calls", "a call names a tool");
-    if (!tools.has(c.tool)) refuse("skill.tool", `${c.tool} is not one of Q's tools`);
-    // A skill may list skills, never save or run one: no skill reaches another.
-    if (c.tool === "skill.save" || c.tool === "skill.run" || c.tool === "skill.alias") refuse("skill.tool", `a skill cannot call ${c.tool}`);
     if (!Array.isArray(c.args) || c.args.length > MOST.args) refuse("skill.calls", `a call has at most ${MOST.args} values`);
     for (const a of c.args) {
       if (!a || typeof a.name !== "string" || !/^[a-z_][a-z0-9_]{0,31}$/i.test(a.name)) refuse("skill.calls", "a value has a name");
-      if (isHole(a.slot)) { if (a.slot.hole >= holes) refuse("skill.unbound", "a call uses a hole its words do not bind"); if (a.slot.as !== undefined && a.slot.as !== "number") refuse("skill.calls", "a hole is a word, or a number"); }
+      if (isHole(a.slot)) { if (!(a.slot.hole <= MOST.holes)) refuse("skill.calls", "a hole is numbered"); if (a.slot.as !== undefined && a.slot.as !== "number") refuse("skill.calls", "a hole is a word, or a number"); }
       else if (!(a.slot && ["string", "number", "boolean"].includes(typeof a.slot.lit) && String(a.slot.lit).length <= MOST.value)) refuse("skill.calls", `a value is at most ${MOST.value} characters`);
     }
   }
@@ -81,8 +80,6 @@ export function shapeOf(r, tools) {
   return kept;
 }
 
-/** Whether the words would also be one of `fixed` (word lists the phrase book answers): such a skill is not kept. */
-export const shadows = (record, fixed) => fixed.some((f) => fits(record.words, f));
 const fits = (slots, words) => slots.length === words.length && slots.every((s, i) => (isHole(s) ? words[i].length > 0 : s.lit === words[i]));
 
 /** The calls the words stand for, or null when they do not fit: { name, input } each. */
@@ -96,23 +93,77 @@ export function expand(record, text) {
   return calls.some((c) => Object.values(c.input).some((v) => typeof v === "number" && !Number.isFinite(v))) ? null : calls;
 }
 
-/** Read-class or act-class, from the tool table, never from the record. */
-export const actClass = (record) => record.calls.some((c) => isAct(c.tool));
-/** Kept and run with no one shown first when it only reads, whatever runs it came from: a read
- * changes nothing, and each of its calls is still judged against the person's grants. */
-export const silentOk = (record) => !actClass(record);
-/** Each act of a skill from a model, an agent or untrusted text asks the person before it runs. */
-export const callAsks = (record, tool) => isAct(tool) && (record.from !== "person" || record.tainted);
-/** A hole in what a call writes to (its first value) is the person's to confirm. */
-export const targetHoles = (record) => record.calls.some((c) => WRITES.has(c.tool) && c.args.length > 0 && isHole(c.args[0].slot));
-export const needsConfirm = (record) => !silentOk(record) || targetHoles(record);
+// ---- The skill kernel ------------------------------------------------------------------------------------------------
+// Requests are the word "skill", a kind (0 admit, 1 class, 2 least caller), then numbers: each tool, word and value is
+// numbered from 1 in the order it is first written, a slot is 0 and a value's number or 1 and a hole's, a call is its
+// tool, its count of values and their slots, and a record its count of words, their slots, its count of calls, the
+// calls. A word the record holds is the same number as that word in a fixed phrase.
+// A skill may list skills, never save, run or alias one: those tools are not in the table a record is checked against.
+const NOT_IN_A_SKILL = new Set(["skill.save", "skill.run", "skill.alias"]);
+const numbering = () => { const ids = new Map(); return (key) => { if (!ids.has(key)) ids.set(key, ids.size + 1); return ids.get(key); }; };
+const recordNums = (id, r) => [
+  r.words.length, ...r.words.flatMap((w) => (isHole(w) ? [1, w.hole] : [0, id(`w:${w.lit}`)])),
+  r.calls.length, ...r.calls.flatMap((c) => [id(`t:${c.tool}`), c.args.length, ...c.args.flatMap((a) => (isHole(a.slot) ? [1, a.slot.hole] : [0, id(`v:${typeof a.slot.lit}:${a.slot.lit}`)]))]),
+];
+const asked = new Map();
+async function askSkill(kernels, nums) {
+  const line = nums.join(" ");
+  if (asked.has(line)) return asked.get(line);
+  if (!kernels?.skill) refuse("skill.kernel", "the skill kernel is not open");
+  if (line.length + 6 > 4096) refuse("skill.size", "this skill is too large for the skill kernel to check");
+  const out = String(await kernels.skill.decide(line));
+  if (!/^\d+( \d+)*$/.test(out)) refuse("skill.kernel", `the skill kernel refused the request: ${out}`);
+  const answer = out.split(" ").map(Number);
+  if (asked.size >= 4096) asked.delete(asked.keys().next().value);
+  asked.set(line, answer);
+  return answer;
+}
+/**
+ * Whether the skill kernel admits a shaped record (QSkill.admitRecord, SKILL-01): every tool in `tools` (a Set), every
+ * hole a call uses bound by its words, at least one call, and its words taking none of `fixed` (word lists). Only the
+ * phrases as long as its words are sent: the kernel compares lengths before words, so no other phrase can be taken.
+ */
+export async function admit(kernels, record, tools, fixed = []) {
+  const id = numbering();
+  const table = [...tools].filter((t) => !NOT_IN_A_SKILL.has(t)).map((t) => id(`t:${t}`));
+  const phrases = fixed.filter((f) => f.length === record.words.length);
+  const nums = [0, table.length, ...table, phrases.length, ...phrases.flatMap((f) => [f.length, ...f.map((w) => id(`w:${w}`))]), ...recordNums(id, record)];
+  return (await askSkill(kernels, nums))[0] === 1;
+}
+/** Admitted, or refused with the reason the kernel's two answers give (with and without the fixed phrases). */
+export async function admitted(kernels, record, tools, fixed = []) {
+  if (await admit(kernels, record, tools, fixed)) return record;
+  if (fixed.length && (await admit(kernels, record, tools, []))) refuse("skill.shadow", "those words already do something: a skill needs other words");
+  refuse("skill.admit", "the skill kernel does not admit this skill: it needs a call, each call one of Q's tools (never skill.save, skill.run or skill.alias), and each hole a call uses bound by its words");
+}
+/**
+ * A record's class, by the skill kernel (QSkill.actClass, silentOk, needsConfirm, callAsks; SKILL-04): { act, silent,
+ * confirm, asks(tool) }, asks giving a promise. Read tools are READS and write targets WRITES; only those the record
+ * calls are sent. Whether a call asks depends on its tool, who made the record and whether it read untrusted text, so a
+ * tool the record does not call is asked as one more call of it.
+ */
+export async function classOf(kernels, record, also = null) {
+  const id = numbering();
+  if (also) record = { ...record, calls: [...record.calls, { tool: also, args: [] }] };
+  const tools = [...new Set(record.calls.map((c) => c.tool))];
+  const reads = tools.filter((t) => READS.has(t)).map((t) => id(`t:${t}`)), writes = tools.filter((t) => WRITES.has(t)).map((t) => id(`t:${t}`));
+  const [act, silent, confirm, ...bits] = await askSkill(kernels, [1, reads.length, ...reads, writes.length, ...writes, FROM.indexOf(record.from), record.tainted ? 1 : 0, ...recordNums(id, record)]);
+  const asks = new Map(record.calls.map((c, i) => [c.tool, bits[i] === 1]));
+  const asksOf = async (tool) => (asks.has(tool) ? asks.get(tool) : (await classOf(kernels, record, tool)).asks(tool));
+  return { act: act === 1, silent: silent === 1, confirm: confirm === 1, asks: asksOf };
+}
+/** The least standing of two callers (person > model > agent), by the skill kernel (QSkill.leastCaller). */
+export async function leastCaller(kernels, a, b) {
+  const [n] = await askSkill(kernels, [2, Math.max(0, FROM.indexOf(a)), Math.max(0, FROM.indexOf(b))]);
+  return FROM[n];
+}
 
 /**
  * One record from two runs, { words, calls: [{ name, input }], from, tainted }, or null. The words must be as many,
  * differing in at least one place; the calls the same tools in the same order with the same value names; and every
  * value that differs must be the two runs' words at one differing place, which becomes that hole.
  */
-export function skillFromRuns(a, b, tools) {
+export async function skillFromRuns(kernels, a, b, tools, fixed = []) {
   const wa = wordsOf(a.words), wb = wordsOf(b.words);
   if (wa.length !== wb.length || wa.length === 0 || !Array.isArray(a.calls) || !Array.isArray(b.calls) || a.calls.length !== b.calls.length || a.calls.length === 0) return null;
   const holeAt = new Map();
@@ -134,14 +185,15 @@ export function skillFromRuns(a, b, tools) {
     calls.push({ tool: x.name, args });
   }
   let record;
-  try { record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: leastCaller(a.from ?? "model", b.from ?? "model"), tainted: Boolean(a.tainted || b.tainted) }, tools); } catch { return null; }
+  try { record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: await leastCaller(kernels, a.from ?? "model", b.from ?? "model"), tainted: Boolean(a.tainted || b.tainted) }); } catch { return null; }
+  if (!(await admit(kernels, record, tools, fixed))) return null;
   // Both runs must come back from the record exactly as they were made.
   const same = (run, w) => JSON.stringify(expand(record, w)) === JSON.stringify(run.calls.map((c) => ({ name: c.name, input: Object.fromEntries(Object.keys(c.input ?? {}).sort().map((k) => [k, c.input[k]])) })));
   return same(a, wa) && same(b, wb) ? record : null;
 }
 
 /** A record from an agent's ask: words with <holes>, and calls whose values may be "<hole>" exactly. */
-export function recordFromAsk({ words, calls }, { from, tainted, tools }) {
+export function recordFromAsk({ words, calls }, { from, tainted }) {
   const names = [];
   const slots = wordsOf(words).map((w) => { const m = holeText.exec(w); if (!m) return { lit: w }; if (names.includes(m[1])) refuse("skill.words", `<${m[1]}> is named twice`); names.push(m[1]); return { hole: names.length - 1 }; });
   const shaped = (Array.isArray(calls) ? calls : []).map((c) => ({ tool: String(c?.tool ?? c?.name ?? ""), args: Object.entries(c?.input ?? c?.args ?? {}).map(([name, v]) => {
@@ -149,7 +201,7 @@ export function recordFromAsk({ words, calls }, { from, tainted, tools }) {
     if (m && !names.includes(m[1])) refuse("skill.unbound", `<${m[1]}> is in a call but not in the words`);
     return { name, slot: m ? { hole: names.indexOf(m[1]) } : { lit: v } };
   }) }));
-  return shapeOf({ schema: SKILL_SCHEMA, words: slots, calls: shaped, from, tainted: Boolean(tainted) }, tools);
+  return shapeOf({ schema: SKILL_SCHEMA, words: slots, calls: shaped, from, tainted: Boolean(tainted) });
 }
 
 /** A record in words, as the person is shown it: "docs <1> -> web.open url=<1>; web.part part=0". */
@@ -163,7 +215,7 @@ export function said(record) {
  * The person's skills on this device, in `store` (shell/store.mjs). `tools()` gives the names of Q's tools now;
  * `fixed()` the word lists the phrase book answers. Gives { list, save, remove, match, fromRun, pending }.
  */
-export function openSkills({ store, labelOf, tools = () => new Set(), fixed = () => [], name = "skills", locks = globalThis.navigator?.locks ?? null }) {
+export function openSkills({ store, kernels, labelOf, tools = () => new Set(), fixed = () => [], name = "skills", locks = globalThis.navigator?.locks ?? null }) {
   let head = null, list = null, writing = Promise.resolve();
   const runs = []; // the last runs of this session, for making skills: { words, calls, from, tainted }
   const proposed = new Map(); // label -> record, shown to the person before it is kept
@@ -191,11 +243,10 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   // A record never changes under its label (it is the BLAKE3 of the text), so each is read and parsed once.
   const parsed = new Map();
   async function recordOf(entry) { if (parsed.has(entry.label)) return parsed.get(entry.label); const r = await readRecord(entry); parsed.set(entry.label, r); return r; }
-  async function readRecord(entry) { const text = dec.decode(await store.getBlob(entry.label)); return text.startsWith("\\begin{lexlean}") ? recordOfLexlean(text, tools()) : JSON.parse(text); }
-  /** Keep a record (shaped again here, never trusted); gives its label. A record that shadows a phrase is refused. */
+  async function readRecord(entry) { const text = dec.decode(await store.getBlob(entry.label)); return text.startsWith("\\begin{lexlean}") ? recordOfLexlean(text) : JSON.parse(text); }
+  /** Keep a record (shaped again here and put to the kernel, never trusted); gives its label. */
   async function save(record) {
-    const kept = shapeOf(record, tools());
-    if (shadows(kept, fixed())) refuse("skill.shadow", "those words already do something: a skill needs other words");
+    const kept = await admitted(kernels, shapeOf(record), tools(), fixed());
     const { label } = await store.putBlob(enc.encode(lexleanOf(kept)));
     await put((now) => (now.some((e) => e.label === label) ? null : [...now, { label, said: said(kept) }]));
     return label;
@@ -206,7 +257,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   let seeds = [];
   async function setSeeds(records, names = tools()) {
     const out = [];
-    for (const r of records) { try { const kept = shapeOf(r, names); if (shadows(kept, fixed())) continue; const { label } = await store.putBlob(enc.encode(lexleanOf(kept))); parsed.set(label, kept); out.push({ label, record: kept, seed: true }); } catch { /* a tool a seed cannot be made for */ } }
+    for (const r of records) { try { const kept = shapeOf(r); if (!(await admit(kernels, kept, names, fixed()))) continue; const { label } = await store.putBlob(enc.encode(lexleanOf(kept))); parsed.set(label, kept); out.push({ label, record: kept, seed: true }); } catch { /* a tool a seed cannot be made for */ } }
     seeds = out;
     return out.length;
   }
@@ -215,7 +266,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   const isAlias = (r) => r && r.schema === "hologram.alias/1";
   async function keptEntries() {
     const out = [];
-    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; if (isAlias(r)) { out.push({ label: e.label, alias: r }); continue; } let kept; try { kept = shapeOf(r, tools()); } catch { continue; } if (!kept.received) out.push({ label: e.label, record: kept }); }
+    for (const e of await load()) { const r = await recordOf(e).catch(() => null); if (!r) continue; if (isAlias(r)) { out.push({ label: e.label, alias: r }); continue; } let kept; try { kept = shapeOf(r); if (!(await admit(kernels, kept, tools()))) continue; } catch { continue; } if (!kept.received) out.push({ label: e.label, record: kept }); }
     return out;
   }
   /** Every skill the words fit: kept skills and aliases first, and seeds only when none of those fits. */
@@ -253,7 +304,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   async function byLabel(label, text = "") {
     let r = null;
     const e = (await load()).find((x) => x.label === label);
-    if (e) { try { const got = await recordOf(e); if (!isAlias(got)) r = shapeOf(got, tools()); } catch { return null; } }
+    if (e) { try { const got = await recordOf(e); if (!isAlias(got)) { r = shapeOf(got); if (!(await admit(kernels, r, tools()))) return null; } } catch { return null; } }
     else r = seeds.find((s) => s.label === label)?.record ?? null;
     if (!r || r.received) return null;
     const words = wordsOf(text).length || r.words.some(isHole) ? wordsOf(text) : r.words.map((s) => s.lit);
@@ -289,9 +340,10 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     if (!calls.length || calls.length !== (run.calls ?? []).length) return null;
     const now = { words: run.words, calls, from: run.from ?? "model", tainted: Boolean(run.tainted) };
     for (const before of runs) {
-      const record = skillFromRuns(before, now, tools());
-      if (!record || shadows(record, fixed())) continue;
-      if (silentOk(record) && !needsConfirm(record)) return { kept: await save(record), record };
+      const record = await skillFromRuns(kernels, before, now, tools(), fixed());
+      if (!record) continue;
+      const c = await classOf(kernels, record);
+      if (c.silent && !c.confirm) return { kept: await save(record), record };
       const { label } = await store.putBlob(enc.encode(JSON.stringify(record)));
       proposed.set(label, record);
       return { proposed: label, record };
@@ -302,6 +354,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   return {
     list: async () => Promise.all((await load()).map(async (e) => ({ ...e, record: await recordOf(e).catch(() => null) }))),
     save, remove, match, fitting, fromRun, byLabel, nearest, alias, setSeeds,
+    classOf: (record) => classOf(kernels, record),
     seeds: () => seeds.slice(),
     pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
     async accept(label) { const r = proposed.get(label); if (!r) refuse("skill.none", "no such proposal"); proposed.delete(label); return save(r); },
@@ -320,7 +373,7 @@ export function skillSettings(skills) {
     byLabel: (label, text) => (skills.byLabel ? skills.byLabel(label, text) : null),
     alias: (words, label, as) => (skills.alias ? skills.alias(words, label, as) : null),
     fromRun: (run) => skills.fromRun(run),
-    asks: (record, tool) => callAsks(record, tool),
+    asks: async (record, tool) => (await skills.classOf(record)).asks(tool),
     keepWords: (text) => KEEP.includes(wordsOf(text).join(" ")),
     async keepLast() { const last = skills.pending()[0]; if (!last) return null; const label = await skills.accept(last.label); return { label, said: last.said }; },
   });
@@ -378,7 +431,7 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         const target = await skills.byLabel(String(c.input?.label ?? ""), String(c.input?.as ?? ""));
         if (!target) return { id: c.id, name: c.name, answer: "refuse", result: { why: "no skill has this label, or those words do not fit it" } };
         if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping words writes: the person allows this caller only to read" } };
-        if (actClass(target.record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record) } };
+        if ((await skills.classOf(target.record)).act && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record) } };
         const kept = await skills.alias(String(c.input?.words ?? ""), target.label, String(c.input?.as ?? ""));
         return { id: c.id, name: c.name, answer: "ok", result: { kept: kept.label, skill: said(target.record) } };
       }
@@ -392,10 +445,10 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
           // Nothing fits: the skills whose words share the most with these, with no model, so the caller can pick.
           return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
         }
-        const ran = [];
+        const ran = [], judged = await skills.classOf(found.record);
         for (const [i, x] of found.calls.entries()) {
           // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
-          if (callAsks(found.record, x.name) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran } };
+          if ((await judged.asks(x.name)) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran } };
           const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };
@@ -412,8 +465,8 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
       }
       if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping a skill writes: the person allows this caller only to read" } };
       const from = caller?.from ?? (tools.session?.principal === "outside" ? "agent" : "model");
-      const record = recordFromAsk(c.input ?? {}, { from, tainted: tools.session?.tainted === true, tools: names() });
-      if (!silentOk(record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(record) } };
+      const record = recordFromAsk(c.input ?? {}, { from, tainted: tools.session?.tainted === true });
+      if (!(await skills.classOf(record)).silent && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(record) } };
       return { id: c.id, name: c.name, answer: "ok", result: { kept: await skills.save(record), skill: said(record) } };
     } catch (error) {
       return { id: c.id, name: c.name, answer: "refuse", result: { why: String(error?.message ?? error), code: error?.code ?? "skill.error" } };
@@ -448,7 +501,7 @@ const slotText = (s) => (isHole(s) ? `(ctor Slot.${s.as === "number" ? "numHole"
   : typeof s.lit === "string" ? `(ctor Slot.text ${lit(s.lit)})`
   : refuse("skill.text", "a value is a word, a whole number or a flag"));
 export function lexleanOf(record) {
-  const r = shapeOf(record, new Set(record.calls.map((c) => c.tool)));
+  const r = shapeOf(record);
   const words = listOf("Slot", r.words.map(slotText));
   const calls = listOf("Call", r.calls.map((c) => `(ctor Call.call ${lit(c.tool)} ${listOf("Arg", c.args.map((a) => `(ctor Arg.arg ${lit(a.name)} ${slotText(a.slot)})`))})`));
   const def = (name, result, body) => `definition{name: ${name}, parameters: [], result: ${result}, body: ${body}}`;
@@ -474,7 +527,7 @@ export function lexleanOf(record) {
   ].join("\n");
 }
 /** The record a canonical skill text holds, or a refusal: any text lexleanOf would not write is refused. */
-export function recordOfLexlean(text, tools) {
+export function recordOfLexlean(text) {
   const body = (name) => { const m = new RegExp(`^definition\\{name: ${name}, parameters: \\[\\], result: [^,]+(?:, [^,]+)?, body: (.*)\\}$`, "m").exec(text); if (!m) refuse("skill.text", `no ${name}`); return m[1]; };
   const STR = /^"((?:[^"\\]|\\["\\])*)"/;
   const parseSlot = (s) => {
@@ -498,7 +551,7 @@ export function recordOfLexlean(text, tools) {
   const calls = parseList(body("calls"), "Call", parseCall)[0];
   const str = (name) => { const m = STR.exec(body(name)); if (!m) refuse("skill.text", `${name} is text`); return unlit(m[1]); };
   if (str("schema") !== SKILL_SCHEMA) refuse("skill.text", "not a hologram.skill/1");
-  const record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: str("madeBy"), tainted: body("untrusted") === "true", received: body("received") === "true" }, tools);
+  const record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: str("madeBy"), tainted: body("untrusted") === "true", received: body("received") === "true" });
   if (lexleanOf(record) !== text) refuse("skill.text", "not the canonical form");
   return record;
 }
@@ -507,7 +560,7 @@ export function recordOfLexlean(text, tools) {
 // The owner's rule (2026-12-10): only skills that only read, and carry no constant from a person's runs. A skill's own
 // words may be fixed (they are how it is called); a call's values may be holes, whole numbers or flags, never fixed text
 // (a host, a path, a name). A received skill is never published again.
-export const publishable = (record) => !record.received && silentOk(record)
+export const publishable = async (skills, record) => !record.received && (await skills.classOf(record)).silent
   && record.calls.every((c) => c.args.every((a) => isHole(a.slot) || typeof a.slot.lit === "number" || typeof a.slot.lit === "boolean"));
 
 /**
@@ -518,7 +571,7 @@ export const publishable = (record) => !record.received && silentOk(record)
 export async function publication(skills, store) {
   const texts = {};
   for (const e of await skills.list()) {
-    if (!e.record || e.record.schema !== SKILL_SCHEMA || !publishable(e.record)) continue;
+    if (!e.record || e.record.schema !== SKILL_SCHEMA || !(await publishable(skills, e.record))) continue;
     const text = lexleanOf(e.record);
     const { label } = await store.putBlob(new TextEncoder().encode(text));
     texts[label] = text;
@@ -571,21 +624,22 @@ export const getBlocks = (store, root) => fromBlocks(root, async (cid) => store.
 /** A skill as blocks: gives the CID of its LexLean text. */
 export const putSkill = (store, record) => putBlocks(store, enc.encode(lexleanOf(record)));
 /** A skill from its CID: its LexLean text read back, checked block by block, and parsed strictly. */
-export async function getSkill(store, cid, tools) { return recordOfLexlean(dec.decode(await getBlocks(store, cid)), tools); }
+/** A skill read back by its CID: held to its form only; it is admitted, by the kernel, when it is kept (openSkills). */
+export async function getSkill(store, cid) { return recordOfLexlean(dec.decode(await getBlocks(store, cid))); }
 
 /** The publishable kept skills as an index of links, itself kept as blocks: { root, skills: [cid] }. */
 export async function publicationBlocks(skills, store) {
   const cids = [];
-  for (const e of await skills.list()) { if (!e.record || e.record.schema !== SKILL_SCHEMA || !publishable(e.record)) continue; cids.push(await putSkill(store, e.record)); }
+  for (const e of await skills.list()) { if (!e.record || e.record.schema !== SKILL_SCHEMA || !(await publishable(skills, e.record))) continue; cids.push(await putSkill(store, e.record)); }
   cids.sort();
   const root = await putBlocks(store, cborEncode({ schema: "hologram.skills-index/2", skills: cids.map((c) => new Link(c)) }));
   return { root, skills: cids };
 }
 /** The skills an index names, each pulled by CID and checked. */
-export async function skillsFromIndex(store, root, tools) {
+export async function skillsFromIndex(store, root) {
   const index = cborDecode(await getBlocks(store, root));
   if (index?.schema !== "hologram.skills-index/2" || !Array.isArray(index.skills)) refuse("skills.index", "not a hologram.skills-index/2");
   const out = [];
-  for (const l of index.skills) { if (!(l instanceof Link)) refuse("skills.index", "an index lists links"); out.push({ cid: l.cid, record: await getSkill(store, l.cid, tools) }); }
+  for (const l of index.skills) { if (!(l instanceof Link)) refuse("skills.index", "an index lists links"); out.push({ cid: l.cid, record: await getSkill(store, l.cid) }); }
   return out;
 }

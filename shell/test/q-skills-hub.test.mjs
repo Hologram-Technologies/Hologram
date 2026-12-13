@@ -42,14 +42,14 @@ const names = { name: "names", resolve: async (n) => (n === "hologram/skills" ? 
 const storageOf = (...more) => openStorage({ sources: [names, ...more, heldSource("held", blocks)], policy: { hedge: 5 } });
 
 test("the modules of a bucket are read, each held to its key, the writer's form and this device's tools", async () => {
-  const got = await skillsFromHub(storageOf(), { tools: TOOLS });
+  const got = await skillsFromHub(storageOf(), { tools: TOOLS, kernels });
   assert.equal(got.version, made.version);
   assert.deepEqual(got.skills.map((s) => said(s.record)).sort(), ["docs <1> -> web.open url=<1>", "section <1> -> web.part part=<1>"]);
   const one = got.skills.find((s) => said(s.record).startsWith("docs"));
   assert.equal(one.label, `blake3:${hex(utf8.encode(docs))}`);
   assert.equal(one.cid, toBlocks(utf8.encode(docs)).root, "its address is the CID of its chain's first block");
   assert.equal(one.key, `${MODULES}${hex(utf8.encode(docs))}.lex.tex`);
-  assert.deepEqual(got.refused.map((r) => r.code).sort(), ["skill.key", "skill.received", "skill.text", "skill.tool"]);
+  assert.deepEqual(got.refused.map((r) => r.code).sort(), ["skill.admit", "skill.key", "skill.received", "skill.text"]);
   assert.equal(got.refused.find((r) => r.code === "skill.key").key, `${MODULES}${"0".repeat(64)}.lex.tex`);
   assert.ok(![...got.skills, ...got.refused].some((x) => x.key.includes("SKILL.md") || x.key.endsWith("notes.txt")), "other keys are not modules");
 });
@@ -57,7 +57,7 @@ test("the modules of a bucket are read, each held to its key, the writer's form 
 test("a holder that sends other bytes is struck, and the same skills come back", async () => {
   const liar = { name: "liar", get: async (c) => utf8.encode(`not ${c}`) };
   const storage = openStorage({ sources: [names, liar, heldSource("held", blocks)], policy: { hedge: 5, order: ["liar"] } });
-  const got = await skillsFromHub(storage, { tools: TOOLS });
+  const got = await skillsFromHub(storage, { tools: TOOLS, kernels });
   assert.equal(got.skills.length, 2);
   assert.deepEqual(storage.struck(), ["liar"]);
 });
@@ -70,15 +70,15 @@ test("a module larger than a skill can be is refused before it is read", async (
   const v = writeBucket(big); for (const [c, b] of v.blocks) more.set(c, b);
   const data = new Set(o.blocks.keys()), asked = [];
   const counting = { name: "held", kind: "held", get: async (c) => { if (data.has(c)) asked.push(c); return more.get(c) ?? null; } };
-  const got = await skillsFromHub(openStorage({ sources: [{ name: "names", resolve: async () => v.version }, counting] }), { tools: TOOLS });
+  const got = await skillsFromHub(openStorage({ sources: [{ name: "names", resolve: async () => v.version }, counting] }), { tools: TOOLS, kernels });
   assert.deepEqual(asked, [], "none of its blocks was asked for");
   assert.equal(got.refused.filter((r) => r.code === "skill.size").length, 1);
   assert.equal(got.skills.length, 2);
 });
 
 test("a skill kept from a hub is kept off: it is listed, and its words run nothing", async () => {
-  const store = openStore(memoryBacking(new Map()), kernels), skills = openSkills({ store, tools: () => TOOLS });
-  const got = await skillsFromHub(storageOf(), { tools: TOOLS });
+  const store = openStore(memoryBacking(new Map()), kernels), skills = openSkills({ kernels, store, tools: () => TOOLS });
+  const got = await skillsFromHub(storageOf(), { tools: TOOLS, kernels });
   const kept = await keepFromHub(skills, got.skills.find((s) => said(s.record).startsWith("docs")));
   assert.match(kept, /^blake3:[0-9a-f]{64}$/);
   const listed = await skills.list();
@@ -97,7 +97,7 @@ test("a hub's two routes as sources: its bucket versions name a bucket, its bloc
     return b ? new Response(b, { status: 200 }) : new Response('{"status":"not held"}', { status: 404 });
   };
   const storage = openStorage({ sources: holohubSources("https://hub.example", fetcher) });
-  const got = await skillsFromHub(storage, { tools: TOOLS });
+  const got = await skillsFromHub(storage, { tools: TOOLS, kernels });
   assert.equal(got.skills.length, 2);
   assert.equal(asked[0], "https://hub.example/_hologram/containers/buckets");
   assert.ok(asked.every((u) => u === "https://hub.example/_hologram/containers/buckets" || u.startsWith("https://hub.example/_hologram/containers/ipfs/")), "only the two routes are asked");

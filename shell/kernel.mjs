@@ -40,7 +40,9 @@ bind: "bind", kind: "kind", name: "name", ready: "ready", same: "same", say: "sa
 voice: "voice", turn: "turn", relay: "relay", place: "place", hear: "hear", speak: "speak", end: "end", manner: "manner", tongue: "tongue", utter: "utter",
 appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi",
 // Q, Hologram's agent, the same on holohub.io: its answer is text (lines), not one word.
-q: "q" });
+q: "q",
+// The skill kernel (skill/, QSkill): whether a skill is admitted, its class, and the least of two callers; numbers out.
+skill: "skill" });
 
 /** The κ-label of bytes: BLAKE3, as everywhere in the store. */
 export const kappa = (bytes) => `blake3:${blake3Hex(bytes)}`;
