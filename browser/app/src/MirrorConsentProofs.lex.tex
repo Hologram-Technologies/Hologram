@@ -1,0 +1,40 @@
+\begin{lexlean}{MirrorConsentProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MirrorConsent}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: accept_is_never_pressed,
+  parameters: [on : Nat, inBanner : Nat],
+  statement: (((MirrorConsent::pressConsent 1 on inBanner) =? 0) = true),
+  proof: linear_arithmetic{definitions: [MirrorConsent::pressConsent]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: only_a_decline_button_is_pressed,
+  parameters: [kind : Nat, on : Nat, inBanner : Nat],
+  statement: (((not ((MirrorConsent::pressConsent kind on inBanner) =? 1)) || (kind =? 0)) = true),
+  proof: linear_arithmetic{definitions: [MirrorConsent::pressConsent]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_outside_a_consent_banner_is_pressed,
+  parameters: [kind : Nat, on : Nat],
+  statement: (((MirrorConsent::pressConsent kind on 0) =? 0) = true),
+  proof: linear_arithmetic{definitions: [MirrorConsent::pressConsent]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_is_pressed_when_switched_off,
+  parameters: [kind : Nat, inBanner : Nat],
+  statement: (((MirrorConsent::pressConsent kind 0 inBanner) =? 0) = true),
+  proof: linear_arithmetic{definitions: [MirrorConsent::pressConsent]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

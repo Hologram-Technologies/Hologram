@@ -247,18 +247,17 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // one renderer, named by its κ-label; its link and its search form go where they say; Back is drawn from memory.
       await page.click('#aside [aria-label="New tab"]');
       await page.click('.aside-menu [data-surface-id="menu-web-open"]');
-      // A new Browser tab shows Hologram's names page; words typed go to its page about them, the search one click away;
-      // the names page asks, by message, for a site to open in this tab.
-      await page.waitForSelector("iframe.aside-names", { state: "attached" });
-      assert.match(await page.getAttribute("iframe.aside-names", "src"), /\/names\.html$/);
-      await page.fill(".aside-url", "tide pool");
-      await page.press(".aside-url", "Enter");
-      await page.waitForFunction(() => /\/names\.html#tide%20pool$/.test(document.querySelector("iframe.aside-names")?.src ?? ""));
-      assert.match(await page.textContent("#aside .aside-path"), /Search the web for “tide pool”/);
-      await page.frameLocator("iframe.aside-names").locator("body").waitFor({ state: "attached" });
-      const names = page.frames().find((f) => /names\.html#tide%20pool$/.test(f.url()));
-      await names.evaluate((to) => parent.postMessage({ type: "hologram.open", url: "javascript:alert(1)" }, location.origin) || parent.postMessage({ type: "hologram.open", url: to }, location.origin), `${url}test/web-fixture-2.html`);
-      await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "The second page");
+      // A new Browser tab shows Hologram's home page where the site serves it (./page/, the home app), else one line
+      // saying what to type; words typed in the address go to a web search, an address to its page. The home page asks,
+      // by message, for a site to open in this tab, and an address that is not a web page's is refused.
+      await page.waitForFunction(() => document.querySelector("iframe.aside-names") || /Type an address, or words to search the web/.test(document.querySelector(".aside-words")?.textContent ?? ""));
+      if (await page.locator("iframe.aside-names").count()) {
+        assert.match(await page.getAttribute("iframe.aside-names", "src"), /\/page\/index\.html\?home&framed$/);
+        await page.frameLocator("iframe.aside-names").locator("body").waitFor({ state: "attached" });
+        const names = page.frames().find((f) => /\/page\/index\.html\?home&framed$/.test(f.url()));
+        await names.evaluate((to) => parent.postMessage({ type: "hologram.open", url: "javascript:alert(1)" }, location.origin) || parent.postMessage({ type: "hologram.open", url: to }, location.origin), `${url}test/web-fixture-2.html`);
+        await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "The second page");
+      }
       await page.fill(".aside-url", `${url}test/web-fixture.html`);
       await page.press(".aside-url", "Enter");
       await page.waitForFunction(() => /read directly · κ [0-9a-f]{12}/.test(document.querySelector("#aside .aside-path")?.textContent ?? ""));

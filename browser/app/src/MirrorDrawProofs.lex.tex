@@ -1,0 +1,56 @@
+\begin{lexlean}{MirrorDrawProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MirrorDraw}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: only_plain_nodes_and_style_sheets_are_drawn,
+  parameters: [kind : Nat],
+  statement: (((not ((MirrorDraw::drawNode kind) =? 0)) || ((kind =? 0) || (kind =? 5))) = true),
+  proof: linear_arithmetic{definitions: [MirrorDraw::drawNode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_script_is_never_drawn,
+  parameters: [],
+  statement: (((MirrorDraw::drawNode 1) =? 1) = true),
+  proof: linear_arithmetic{definitions: [MirrorDraw::drawNode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: only_a_frame_holds_its_place,
+  parameters: [kind : Nat],
+  statement: (((not ((MirrorDraw::drawNode kind) =? 2)) || (kind =? 2)) = true),
+  proof: linear_arithmetic{definitions: [MirrorDraw::drawNode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_node_of_no_known_kind_is_dropped,
+  parameters: [kind : Nat],
+  statement: (((not (7 <=? kind)) || ((MirrorDraw::drawNode kind) =? 1)) = true),
+  proof: linear_arithmetic{definitions: [MirrorDraw::drawNode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_node_is_drawn_dropped_or_held,
+  parameters: [kind : Nat],
+  statement: (((MirrorDraw::drawNode kind) <=? 2) = true),
+  proof: linear_arithmetic{definitions: [MirrorDraw::drawNode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: only_plain_attributes_are_kept,
+  parameters: [kind : Nat],
+  statement: (((not ((MirrorDraw::keepAttr kind) =? 0)) || (kind =? 0)) = true),
+  proof: linear_arithmetic{definitions: [MirrorDraw::keepAttr]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
