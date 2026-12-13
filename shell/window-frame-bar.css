@@ -59,6 +59,9 @@ html[data-size="1"] #bar-host :is([data-surface-id="bar-forward"], [data-surface
 html[data-size="1"] #bar-host [data-surface-id="bar-ask"] { min-width: 0; }
 html[data-size="1"] #bar-host [data-surface-id="bar-me"] { margin-right: 8px; }
 #palveil { align-items: start !important; padding-top: 52px !important; }
+/* The list drops from the address bar, as a browser's does: the page behind is quietened, not blacked out. */
+#palveil { background: rgb(0 0 0 / .32) !important; }
+html[data-theme="light"] #palveil { background: rgb(0 0 0 / .12) !important; }
 
 /* The column: rows of 34 px, soft hovers; folded, a rail of icons on one vertical line. */
 #col .row { font-size: 14px; height: 34px !important; padding: 0 10px; border-radius: 8px; gap: 10px; }

@@ -108,7 +108,7 @@ html.bd-on #wall { visibility: hidden; }
 @media (max-width: 520px) { #welcome-theme { font-size: 0; gap: 0; } .wl-word { display: none; } }
 
 /* Light, as the desktop shows it: the welcome is the same look, so its words and controls turn dark on the light card. */
-.wl.wl-light { color: rgb(24 24 27); }
+.wl.wl-light { color: rgb(24 24 27); background: #EFEDE7; }
 .wl.wl-light .wl-card { border-color: rgb(0 0 0 / .1); }
 .wl.wl-light [data-surface-id="welcome-title"], .wl.wl-light .wl-word { color: rgb(24 24 27); }
 .wl.wl-light #welcome-theme { color: rgb(0 0 0 / .72); }
