@@ -96,7 +96,11 @@ async function welcome() {
 
   const ACTIONS = {
     "sign in": signIn,
-    theme: () => { html.classList.add("wl-theme"); $("#themebtn")?.click(); },
+    theme: () => {
+      const r = $("#welcome-theme")?.getBoundingClientRect();
+      if (r) { html.style.setProperty("--wl-pop-t", `${Math.round(r.bottom + 8)}px`); html.style.setProperty("--wl-pop-r", `${Math.round(innerWidth - r.right)}px`); }
+      html.classList.add("wl-theme"); $("#themebtn")?.click();
+    },
     // Manifesto, Agents and Feedback have no page yet: the owner names where each goes.
   };
   const way = (name) => {

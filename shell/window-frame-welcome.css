@@ -50,9 +50,11 @@ html.wl-on #frame { visibility: hidden; }
 [data-surface-id="welcome-foot"] button:hover { color: #fff; }
 
 /* Theme from the welcome: the frame's own Theme panel, lifted over the welcome with only it showing. */
-html.wl-theme #frame { visibility: visible; z-index: 2147483001; background: transparent; }
+/* The Theme panel opened from the welcome is always over it: the frame is lifted above the welcome with only the panel
+   showing, under the button that opened it. */
+html.wl-theme #frame { visibility: visible !important; z-index: 2147483001 !important; background: transparent !important; }
 html.wl-theme #frame > :not(#themepop) { visibility: hidden; }
-html.wl-theme #themepop { top: 76px; right: 29px; left: auto; }
+html.wl-theme #themepop { top: var(--wl-pop-t, 76px) !important; right: var(--wl-pop-r, 29px) !important; left: auto !important; bottom: auto !important; }
 
 /* Sign in's name step: holohub.io's overlay, measured on its search panel: a .55 dim layer; one sheet 56 px down,
    #1e1c1b, a white .15 hairline, radius 10, a 24/48 shadow; a 40 px field; a 38 px foot of 12 px grey hints. */
