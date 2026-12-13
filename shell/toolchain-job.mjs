@@ -394,12 +394,16 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // answer); otherwise it loads the library and hands its image back for the next job.
   let opened = null;
   let keptImage = null;
+  // How this job's Lean kernel was opened, told to the page: "image" (resumed), "library" (loaded afresh: the slow
+  // way, tens of seconds in WebKit) or "kept" (a kernel this worker held open). Null when the job opened none.
+  let leanOpened = null;
   const image = job.kernelImage ? new Uint8Array(job.kernelImage) : null;
   const pinsKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
   const open = () => prove.openKernelFrom(job.kernel.pins, {
     store: kernelStore, fetch: null, load: load ?? prove.loaderFromBlob, resettable: warm !== null,
     image, keepImage: image ? null : (bytes) => { keptImage = bytes; },
   }).then((k) => {
+    leanOpened = k.resumed ? "image" : "library";
     if (k.resumed) say(2, "Lean's kernel resumed from its kept image\n");
     if (k.setAside) { say(2, `the kept kernel image was set aside (${k.setAside}); the library was loaded\n`); keptImage = null; }
     return k;
@@ -410,6 +414,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     if (warm?.kernel?.key === pinsKey) {
       const k = await warm.kernel.opened;
       k.reset();
+      leanOpened = "kept";
       say(2, "Lean's kernel, kept open in this tab, laid back to its library\n");
       return k;
     }
@@ -429,7 +434,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let builtNow = null;
   let knownNow = null;
   let timingsNow = null;
-  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(timingsNow ? { timings: timingsNow } : {}), ...(keptImage ? { keptImage } : {}), ...(warm?.kernel?.ready ? { kernelOpen: warm.kernel.key } : {}) });
+  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(timingsNow ? { timings: timingsNow } : {}), ...(keptImage ? { keptImage } : {}), ...(leanOpened ? { leanOpened } : {}), ...(warm?.kernel?.ready ? { kernelOpen: warm.kernel.key } : {}) });
 
   if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
   if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
