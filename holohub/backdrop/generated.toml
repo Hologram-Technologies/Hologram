@@ -11,8 +11,8 @@ from = "prism-code 0.11.14 src/blake3.mjs, vendored byte for byte"
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
-file = "holohub/web/backdrop/7e24c4ee19f4e0e7ab54bc8e65554b921250997833137bad6c30a5811468865d.mjs"
-kappa = "blake3:7e24c4ee19f4e0e7ab54bc8e65554b921250997833137bad6c30a5811468865d"
+file = "holohub/web/backdrop/9123dc3cf67f8a0fab04725036fac6ea2133d5f21c359af3bdce8fa087db86a9.mjs"
+kappa = "blake3:9123dc3cf67f8a0fab04725036fac6ea2133d5f21c359af3bdce8fa087db86a9"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the page module (request J)"
 branches = 51
@@ -22,24 +22,24 @@ removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
-file = "holohub/web/backdrop/90b244e8b63db479ad727cd0dd0a8e2c2fe012ef0b47aef60e642b8e1ad007f2.css"
-kappa = "blake3:90b244e8b63db479ad727cd0dd0a8e2c2fe012ef0b47aef60e642b8e1ad007f2"
-written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
-what = "the stylesheet (request C)"
-branches = 0
-wgsl_branches = 0
-needs = ["css-projection"]
-removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
-checked_by = "holohub-backdrop.yml"
-
-[[host]]
 file = "holohub/web/backdrop/backdrop.mjs"
-kappa = "blake3:bc6e33e336464e531b5272974e4d7cb27bacc7282cb5277a1dbd8919be255a79"
+kappa = "blake3:b93a52ccd51571abc5028b3e9114977cb067448472ca0f08530fd640572b3d3d"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the loader (request S)"
 branches = 0
 wgsl_branches = 0
 needs = ["js-projection", "browser-dom"]
+removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
+checked_by = "holohub-backdrop.yml"
+
+[[host]]
+file = "holohub/web/backdrop/e190cd28e1b10afb79684879f8817464ff6d2926cf160fa3a618e7c8b2db558e.css"
+kappa = "blake3:e190cd28e1b10afb79684879f8817464ff6d2926cf160fa3a618e7c8b2db558e"
+written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
+what = "the stylesheet (request C)"
+branches = 0
+wgsl_branches = 0
+needs = ["css-projection"]
 removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
 checked_by = "holohub-backdrop.yml"
 
