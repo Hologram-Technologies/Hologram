@@ -123,6 +123,18 @@ The three honesty levels (R2):
 | `DSH-05` | `build` | A sign-in code is good once, only if this page issued it, for five minutes | `Dashboard.Entry.a_code_we_did_not_issue_is_refused`, `Dashboard.Entry.a_used_code_is_refused`, `Dashboard.Entry.a_code_older_than_five_minutes_is_refused`, refuses with `refuse: this_sign_in_code_was_already` |
 | `DSH-06` | `build` | A wallet reaches a Prism ID, never in place of one | `Dashboard.Entry.no_entry_without_the_wallet_signature`, `Dashboard.Entry.no_entry_with_a_refused_message`, `Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard`, `Dashboard.Entry.a_wallet_never_makes_a_second_id_here`, `Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to`, refuses with `refuse: the_signature_is_not_from_the` |
 
+## skills
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `QAG-01` | `build` | Q switched off, or at Read, never changes or spends anything in the wallet | `Skills.Wallet.q_switched_off_never_acts`, `Skills.Wallet.q_at_read_never_changes_or_spends`, refuses with `q: above your level for Q` |
+| `QAG-02` | `build` | Q never acts on the wallet without the device's Prism ID | `Skills.Wallet.q_never_acts_without_prism_id`, refuses with `q: sign in with Prism ID` |
+| `QAG-03` | `build` | No payment Q makes passes the person's policy: its per-payment, daily and per-seller limits, its allowed sellers, or a policy that is off | `Skills.Wallet.no_q_spend_passes_the_persons_policy`, `Skills.Wallet.no_q_payment_passes_the_daily_limit`, `Skills.Wallet.no_q_payment_passes_the_per_payment_limit`, refuses with `q: refused by your policy` |
+| `QAG-04` | `build` | Q never skips the person's ask: a payment the policy would ask about waits for the person's yes, even at Own | `Skills.Wallet.q_never_skips_the_persons_ask`, `Skills.Wallet.no_q_payment_above_the_ask_threshold_is_silent` |
+| `QAG-05` | `build` | Words from untrusted content never change or spend anything in the wallet without the person's yes | `Skills.Wallet.untrusted_words_never_move_the_wallet_unasked` |
+| `QAG-06` | `build` | Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard | `Skills.Wallet.q_never_loosens_the_persons_limits`, refuses with `q: only you can, on your dashboard` |
+| `QAG-07` | `build` | A skill the wallet does not list never acts | `Skills.Wallet.an_unknown_skill_never_acts`, refuses with `q: not a wallet skill` |
+
 ## kappa-session
 
 | ID | Level | Statement | Evidence |

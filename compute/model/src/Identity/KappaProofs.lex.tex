@@ -1,0 +1,47 @@
+\begin{lexlean}{Identity.KappaProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Identity.Kappa}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: the_empty_object_is_one_terminal_block,
+  parameters: [],
+  statement: ((Identity.Kappa::firstBlock 0x) = 0xa1646461746140),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_short_object_is_one_block,
+  parameters: [],
+  statement: ((Identity.Kappa::firstBlock 0x68656c6c6f) = 0xa164646174614568656c6c6f),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_object_of_one_byte_over_a_block_takes_two,
+  parameters: [],
+  statement: ((Identity.Kappa::blockCount 262145) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_tail_block_starts_after_the_short_head,
+  parameters: [],
+  statement: ((Identity.Kappa::startsFrom 1 1) = (cons 1 (cons 0 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_object_has_a_block,
+  parameters: [total : Nat],
+  statement: (0 < (Identity.Kappa::blockCount total)),
+  proof: linear_arithmetic{definitions: [Identity.Kappa::blockCount]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

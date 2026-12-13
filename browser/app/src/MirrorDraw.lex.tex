@@ -1,0 +1,40 @@
+\begin{lexlean}{MirrorDraw}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: nodePlain, parameters: [], result: Nat, body: 0}
+definition{name: nodeScript, parameters: [], result: Nat, body: 1}
+definition{name: nodeFrame, parameters: [], result: Nat, body: 2}
+definition{name: nodePlugin, parameters: [], result: Nat, body: 3}
+definition{name: nodeControl, parameters: [], result: Nat, body: 4}
+definition{name: nodeSheet, parameters: [], result: Nat, body: 5}
+definition{name: nodeHint, parameters: [], result: Nat, body: 6}
+
+definition{name: attrPlain, parameters: [], result: Nat, body: 0}
+definition{name: attrHandler, parameters: [], result: Nat, body: 1}
+definition{name: attrScriptUrl, parameters: [], result: Nat, body: 2}
+definition{name: attrInert, parameters: [], result: Nat, body: 3}
+
+definition{name: drawIt, parameters: [], result: Nat, body: 0}
+definition{name: dropIt, parameters: [], result: Nat, body: 1}
+definition{name: holdItsPlace, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: drawNode,
+  parameters: [kind : Nat],
+  result: Nat,
+  body: (if ((kind =? 0) || (kind =? 5)) then 0 else (if (kind =? 2) then 2 else 1)),
+  executable: true
+}
+
+definition{
+  name: keepAttr,
+  parameters: [kind : Nat],
+  result: Nat,
+  body: (if (kind =? 0) then 0 else 1),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

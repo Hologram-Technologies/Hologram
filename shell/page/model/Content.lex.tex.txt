@@ -1,0 +1,152 @@
+\begin{lexlean}{Content}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+inductive{
+  name: Picture,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: picture, fields: [String, Nat, Nat, Nat, String]}]
+}
+
+inductive{
+  name: Story,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: story, fields: [Nat, String, String, Picture, String, Nat, String, String]}]
+}
+
+inductive{
+  name: Day,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: day, fields: [String, String, String, String]}]
+}
+
+inductive{
+  name: Clip,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: clip, fields: [String, Nat, Nat, Nat, Nat, Picture, String]}]
+}
+
+inductive{
+  name: Wire,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: wire, fields: [Nat, Nat, String]}]
+}
+
+definition{
+  name: lead,
+  parameters: [],
+  result: Story,
+  body: (ctor Story.story 1 "The coastline that is never finished" "Measured with a shorter ruler, the same shore grows longer. A walk along a computed coast, one step of the zoom at a time." (ctor Picture.picture "blake3:e316cf4daf4818bcecffe0294e9886264ba6f0a3f337a7eec1518be73a607fef" 3 1600 900 "A computed fractal coastline in blue and gold.") "coast" 0 "" ""),
+  executable: true
+}
+
+definition{
+  name: stories,
+  parameters: [],
+  result: (List Story),
+  body: (cons (ctor Story.story 2 "Harbour lights go amber to spare the night sky" "A port town swaps its lamps and counts the stars it gets back." (ctor Picture.picture "blake3:443a69dadc18d08c1d63464125d6d5ef4b6136b12e46848df506440877b96cfa" 0 1600 900 "A drawn harbour at dusk: orange sky, three dark ridgelines, still water.") "harbour" 0 "" "")
+    (cons (ctor Story.story 1 "The valley that keeps its own weather record" "Sixty years of notebooks, one thermometer, no gaps." (ctor Picture.picture "blake3:da7543f7963e32169704a304235f85579f8c2158b6b076527832f62ef9a1b6d0" 0 1600 900 "A drawn valley in morning light: pale sky, green ridgelines, a lake.") "valley" 0 "" "")
+    (cons (ctor Story.story 3 "A foundry becomes a concert hall & keeps the cranes" "The <b>loudest</b> room in town learns to be quiet." (ctor Picture.picture "blake3:7a9bc0df1233ea904dc5fc94b52873a9c997fc19675ca2e9b69f45984daa5404" 0 1600 900 "A drawn skyline at sunset: red sky behind purple ridgelines.") "foundry" 1 "" "")
+    (cons (ctor Story.story 1 "Reading a glacier like a ledger" "Each layer is a year; each year is a line of figures." (ctor Picture.picture "blake3:4bf852ab8d9374fe0d9fb29109dab9818ef3bfe159d847097b9d0f828ffdd196" 0 1600 900 "A drawn ice field at noon: white sun, pale blue ridgelines.") "glacier" 0 "" "")
+    (cons (ctor Story.story 2 "The night ferry adds a reading room" "No signal, forty lamps, a shelf that travels." (ctor Picture.picture "blake3:fe70c35f867561b731ab3de4f5ab31b4d13f3ba0c494f87616ad293bc4fe0f39" 0 1600 900 "A drawn fjord at night: teal sky and dark ridgelines.") "ferry" 0 "" "")
+    (cons (ctor Story.story 3 "Pattern makers publish the squares" "A carpet drawn by rule, and the rule on one page." (ctor Picture.picture "blake3:c0f63f8ffa809a447ffbe2384954108c52da4608361db3991ef2c21b0e1c7daf" 1 960 720 "A computed carpet pattern of nested squares.") "carpet" 1 "" "")
+    (cons (ctor Story.story 2 "Dawn shift on the salt flat" "The trucks leave before the colour does." (ctor Picture.picture "blake3:4105d1901dae11e6f1f09cc629d16ebc625215f4694559bfbcba30d268e82f08" 0 1600 900 "A drawn salt flat at dawn: pink sky, rose ridgelines.") "salt" 0 "" "")
+    (cons (ctor Story.story 3 "A colour chart with no edges" "Five soft fields, mixed by arithmetic." (ctor Picture.picture "blake3:a6231d6a28257d5140269595e2c53d4f1298914a7820a32e23a9b54600178e64" 2 1200 800 "Soft radial colour fields, computed.") "colour" 1 "" "")
+    (nil Story))))))))),
+  executable: true
+}
+
+definition{
+  name: clips,
+  parameters: [],
+  result: (List Clip),
+  body: (cons (ctor Clip.clip "blake3:074a9f0953bddf500aa87d210f7aaae9bb1d2a607547cfb90a9f9d62f7362ca8" 5 640 360 8 (ctor Picture.picture "blake3:333ac13479b165232ae0133022fb1237b72b0061a7f9568e35221ce00fa32c4f" 3 640 360 "Still from the clip: a fractal, mid-zoom.") "Eight seconds into a fractal")
+    (cons (ctor Clip.clip "blake3:571c346eedec2e04f5e45945c8e6b6d707b0df278ea8cc9e1ba5d39cab70ef20" 4 640 360 6 (ctor Picture.picture "blake3:633dc18f3da5196ad2b697fa1c0b460fba6f1b195d714ee615663409d1eea800" 3 640 360 "Still from the clip: a grid of light and dark cells.") "A grid of cells, left to itself")
+    (cons (ctor Clip.clip "blake3:5349eb1bfabdb628ab2432f71a9d46ac6b48ef125323bbbad435dd77cd28069e" 5 640 360 10 (ctor Picture.picture "blake3:b0c0a8862e7d3e7173133335495d417d5990e5cbbd43290e52383e4ff29c01b6" 3 640 360 "Still from the clip: soft colour fields.") "Colour fields drifting")
+    (nil Clip)))),
+  executable: true
+}
+
+definition{
+  name: wires,
+  parameters: [],
+  result: (List Wire),
+  body: (cons (ctor Wire.wire 592 2 "Ferry timetable reprinted with the reading room marked.")
+    (cons (ctor Wire.wire 589 1 "Glacier survey: this year's layer is the thinnest on file.")
+    (cons (ctor Wire.wire 586 3 "Concert hall tests its cranes as stage lifts.")
+    (cons (ctor Wire.wire 583 2 "Harbour board votes 7 to 2 for amber lamps.")
+    (cons (ctor Wire.wire 581 1 "Valley thermometer reads 4 degrees at first light.")
+    (cons (ctor Wire.wire 577 3 "Pattern archive opens its first drawer to the public.")
+    (cons (ctor Wire.wire 571 2 "Salt flat crews report clear roads.")
+    (cons (ctor Wire.wire 566 1 "Coast walkers set out with a one-metre ruler.")
+    (nil Wire))))))))),
+  executable: true
+}
+
+definition{
+  name: wiresUntil,
+  parameters: [clock : Nat, items : (List Wire)],
+  result: (List Wire),
+  body: (match items
+    | List.nil => (nil Wire)
+    | List.cons head tail => (match head
+      | Wire.wire minute section line => (if (minute <=? clock) then (cons head (wiresUntil clock tail)) else (wiresUntil clock tail)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: wiresAt,
+  parameters: [clock : Nat],
+  result: (List Wire),
+  body: (wiresUntil clock (wires)),
+  executable: true
+}
+
+definition{
+  name: described,
+  parameters: [items : (List Story)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => (match head
+      | Story.story section headline summary picture slug host kicker also => (match picture
+        | Picture.picture label format wide high alt => (if (0 <? (prim length alt : Nat)) then (described tail) else false)))),
+  executable: true,
+  recursive_argument: items
+}
+
+definition{
+  name: linked,
+  parameters: [items : (List Story)],
+  result: Bool,
+  body: (match items
+    | List.nil => true
+    | List.cons head tail => (match head
+      | Story.story section headline summary picture slug host kicker also => (if (host <? 2) then (linked tail) else false))),
+  executable: true,
+  recursive_argument: items
+}
+
+theorem{
+  name: every_story_here_links_to_one_of_the_two_granted_hosts,
+  parameters: [],
+  statement: ((linked (cons (lead) (stories))) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: every_picture_here_has_alternative_text,
+  parameters: [],
+  statement: ((described (cons (lead) (stories))) = true),
+  proof: decide{},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

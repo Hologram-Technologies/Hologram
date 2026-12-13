@@ -23,6 +23,8 @@ const BAD_TEXT: i32 = -3;
 struct Engine {
     compiler: Option<HfRepoHoloStreamCompiler>,
     model: Option<HoloV13Model>,
+    /// The tokenizer on its own, held from `begin`, so text can be encoded and decoded before any weights arrive.
+    tokenizer: Option<HoloTok13>,
     context: Vec<u32>,
     out: Vec<u8>,
 }
@@ -88,11 +90,12 @@ pub extern "C" fn begin(id: *const u8, id_len: usize, config: *const u8, config_
     };
     let Some(geometry) = config::geometry(config) else { return REFUSED };
     let Ok(tok) = HoloTok13::from_bytes(bytes(tokenizer, tokenizer_len)) else { return REFUSED };
+    let Ok(alone) = HoloTok13::from_bytes(bytes(tokenizer, tokenizer_len)) else { return REFUSED };
     ENGINE.with(|e| {
         let mut e = e.borrow_mut();
         match HfRepoHoloStreamCompiler::from_parts(id, &geometry, tok) {
             Ok(c) => {
-                *e = Engine { compiler: Some(c), ..Engine::default() };
+                *e = Engine { compiler: Some(c), tokenizer: Some(alone), ..Engine::default() };
                 0
             }
             Err(_) => REFUSED,
@@ -141,8 +144,8 @@ pub extern "C" fn encode(t: *const u8, len: usize) -> i32 {
     let Some(t) = text(t, len) else { return BAD_TEXT };
     ENGINE.with(|e| {
         let mut e = e.borrow_mut();
-        let Some(m) = e.model.as_ref() else { return NOT_READY };
-        let ids = m.tokenizer.encode(t);
+        let Some(tok) = e.tokenizer.as_ref() else { return NOT_READY };
+        let ids = tok.encode(t);
         e.out = ids.iter().flat_map(|id| id.to_le_bytes()).collect();
         ids.len() as i32
     })
@@ -154,8 +157,8 @@ pub extern "C" fn decode(ids: *const u32, n: usize) -> i32 {
     let ids = words(ids, n).to_vec();
     ENGINE.with(|e| {
         let mut e = e.borrow_mut();
-        let Some(m) = e.model.as_ref() else { return NOT_READY };
-        e.out = m.tokenizer.decode(&ids).into_bytes();
+        let Some(tok) = e.tokenizer.as_ref() else { return NOT_READY };
+        e.out = tok.decode(&ids).into_bytes();
         e.out.len() as i32
     })
 }

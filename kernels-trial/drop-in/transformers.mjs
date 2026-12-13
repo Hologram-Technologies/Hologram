@@ -7,6 +7,8 @@
 // export and no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes
 // on every device.
 
+import { toBlocks, fromBlocks } from "../../shell/kappa-blocks.mjs";
+
 export const env = {
   remoteHost: "https://holohub.io/",
   remotePathTemplate: "{model}/resolve/{revision}/",
@@ -17,7 +19,11 @@ export const env = {
   fetch: (...args) => globalThis.fetch(...args),
   // Saved conversation states, by the κ of (model, prefix tokens): a prompt that starts the same way as an earlier
   // one loads that state and computes only what follows. Any store with get/set/values works (a peer, the hub).
+  // An entry holds no state bytes, only the state's κ: the CID of the first block of its UOR Containers chain.
   states: new Map(),
+  // The blocks themselves, by CID. Any store with get/set works; a block is used only after its bytes hash to its
+  // name, so the store need not be trusted.
+  blocks: new Map(),
 };
 
 const TASKS = new Set(["text-generation"]);
@@ -52,7 +58,8 @@ class Engine {
     const instance = await instantiate(bytes);
     return new Engine(instance.exports);
   }
-  constructor(x) { this.x = x; this.enc = new TextEncoder(); this.dec = new TextDecoder(); }
+  // As the original's byte-level decoder: a byte-order mark is kept, and a cut character reads as U+FFFD.
+  constructor(x) { this.x = x; this.enc = new TextEncoder(); this.dec = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }); }
   bytes(data) {
     const p = this.x.alloc(data.length);
     new Uint8Array(this.x.memory.buffer, p, data.length).set(data);
@@ -136,16 +143,46 @@ async function weightFiles(model, revision) {
 }
 
 export class PreTrainedTokenizer {
-  constructor(engine, config) { this.engine = engine; this.config = config; }
-  encode(text) { return this.engine.encode(text); }
-  decode(ids, { skip_special_tokens = false } = {}) {
-    const keep = skip_special_tokens ? ids.filter((id) => id !== this.engine.eos) : ids;
-    return this.engine.decode(Array.from(keep, Number));
+  // `tokenizer` is the parsed tokenizer.json: its special added tokens and its normalizer are read here.
+  constructor(engine, config, tokenizer = {}) {
+    this.engine = engine; this.config = config;
+    this.special = new Set((tokenizer.added_tokens ?? []).filter((t) => t.special).map((t) => t.id));
+    this.nfc = tokenizer.normalizer?.type === "NFC";
   }
-  // Qwen's chat form, as its tokenizer_config chat template renders it without tools.
-  apply_chat_template(messages, { add_generation_prompt = true, tokenize = false } = {}) {
-    let text = messages.map((m) => `<|im_start|>${m.role}\n${m.content}<|im_end|>\n`).join("");
-    if (add_generation_prompt) text += "<|im_start|>assistant\n";
+  encode(text) { return this.engine.encode(this.nfc ? text.normalize("NFC") : text); }
+  decode(ids, { skip_special_tokens = false } = {}) {
+    // As the original: an empty list is refused, and every special token is dropped when asked.
+    if (!ids || ids.length === 0) throw new Error("token_ids must be a non-empty array of integers.");
+    const keep = skip_special_tokens ? Array.from(ids).filter((id) => !this.special.has(id)) : ids;
+    return keep.length ? this.engine.decode(Array.from(keep, Number)) : "";
+  }
+  // Qwen3's chat template without tools, ported by hand from its Jinja text and held to the original's answers
+  // (vectors/tokenizer.json). Not a Jinja interpreter: another model family's template is not covered.
+  apply_chat_template(messages, { add_generation_prompt = true, tokenize = false, enable_thinking } = {}) {
+    let text = "", lastQuery = messages.length - 1, open = true;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (open && m.role === "user" && typeof m.content === "string" && !(m.content.startsWith("<tool_response>") && m.content.endsWith("</tool_response>"))) { open = false; lastQuery = i; }
+    }
+    const stripStart = (s) => s.replace(/^\n+/, ""), stripEnd = (s) => s.replace(/\n+$/, "");
+    messages.forEach((m, i) => {
+      let content = typeof m.content === "string" ? m.content : "";
+      if (m.role === "system" && i === 0) text += `<|im_start|>system\n${content}<|im_end|>\n`;
+      else if (m.role === "user" || m.role === "system") text += `<|im_start|>${m.role}\n${content}<|im_end|>\n`;
+      else if (m.role === "assistant") {
+        let reasoning = "";
+        if (typeof m.reasoning_content === "string") reasoning = m.reasoning_content;
+        else if (content.includes("</think>")) {
+          reasoning = stripStart(stripEnd(content.split("</think>")[0]).split("<think>").at(-1));
+          content = stripStart(content.split("</think>").at(-1));
+        }
+        const last = i === messages.length - 1;
+        if (i > lastQuery && (last || reasoning)) text += `<|im_start|>assistant\n<think>\n${stripStart(stripEnd(reasoning))}\n</think>\n\n${stripStart(content)}`;
+        else text += `<|im_start|>assistant\n${content}`;
+        text += "<|im_end|>\n";
+      }
+    });
+    if (add_generation_prompt) text += "<|im_start|>assistant\n" + (enable_thinking === false ? "<think>\n\n</think>\n\n" : "");
     return tokenize ? this.encode(text) : text;
   }
 }
@@ -172,7 +209,7 @@ class TextGenerationPipeline {
   async _call(input, { max_new_tokens = 64, streamer, return_full_text = true } = {}) {
     const chat = Array.isArray(input) && input.length && typeof input[0] === "object";
     const prompt = chat ? this.tokenizer.apply_chat_template(input) : input;
-    const ids = this.engine.encode(prompt);
+    const ids = this.tokenizer.encode(prompt);
     streamer?.put(ids);
     // Every token but the last is the prompt's head: the longest saved head it starts with is loaded, the rest
     // computed and the new head saved under its κ. The last token then gives the first reply token.
@@ -181,11 +218,18 @@ class TextGenerationPipeline {
     let from = null;
     for (const s of env.states.values()) if (s.model === model && s.tokens.length <= head.length && (!from || s.tokens.length > from.tokens.length) && s.tokens.every((t, i) => t === head[i])) from = s;
     this.engine.reset();
-    if (from && !this.engine.loadState(from.state)) from = null;
+    // The saved state is read back block by block, each checked against its κ; a missing or altered block means
+    // the head is computed afresh.
+    const held = from && await fromBlocks(from.kappa, async (cid) => (await env.blocks.get(cid)) ?? null).catch(() => null);
+    if (from && !(held && this.engine.loadState(held))) from = null;
     if (!from) this.engine.reset();
     const fresh = head.slice(from ? from.tokens.length : 0);
     if (fresh.length) this.engine.prefill(fresh);
-    if (head.length && fresh.length) { const state = this.engine.saveState(); env.states.set(keyOf(head), { model, tokens: head, state, kappa: this.engine.kappa(state) }); }
+    if (head.length && fresh.length) {
+      const state = this.engine.saveState(), { root, blocks } = toBlocks(state);
+      for (const [cid, block] of blocks) await env.blocks.set(cid, block);
+      env.states.set(keyOf(head), { model, tokens: head, kappa: root, bytes: state.length, blocks: blocks.size });
+    }
     this.reused = from ? from.tokens.length : 0;
     const out = [];
     let next = this.engine.prefill(ids.slice(-1));
@@ -196,7 +240,7 @@ class TextGenerationPipeline {
       next = this.engine.step(next);
     }
     streamer?.end();
-    const reply = this.tokenizer.decode(out, { skip_special_tokens: true });
+    const reply = out.length ? this.tokenizer.decode(out, { skip_special_tokens: true }) : "";
     const generated_text = chat
       ? [...input, { role: "assistant", content: reply }]
       : (return_full_text ? prompt + reply : reply);
@@ -230,7 +274,7 @@ async function loadModel(model, { revision = "main", progress_callback } = {}) {
   }
   engine.finish();
   progress_callback?.({ status: "ready", model });
-  return { engine, tokenizer: new PreTrainedTokenizer(engine, JSON.parse(config)) };
+  return { engine, tokenizer: new PreTrainedTokenizer(engine, JSON.parse(config), JSON.parse(tokenizer)) };
 }
 
 export async function pipeline(task, model, options = {}) {
@@ -242,7 +286,11 @@ export async function pipeline(task, model, options = {}) {
 }
 
 export const AutoTokenizer = {
-  async from_pretrained(model, options = {}) {
-    return (await loadModel(model, options)).tokenizer;
+  // Only config.json and tokenizer.json are fetched: a tokenizer needs no weights.
+  async from_pretrained(model, { revision = "main" } = {}) {
+    const engine = await Engine.load(env.engineUrl);
+    const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
+    engine.begin(model, config, await compileTokenizer(tokenizer));
+    return new PreTrainedTokenizer(engine, JSON.parse(config), JSON.parse(tokenizer));
   },
 };

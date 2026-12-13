@@ -1,0 +1,119 @@
+{
+ "meta": {
+  "id": "hv.tears-of-steel",
+  "type": "movie",
+  "name": "Tears of Steel",
+  "poster": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/500px-Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.jpg",
+  "posterShape": "landscape",
+  "background": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/1280px-Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.jpg",
+  "description": "In a future Amsterdam a small crew restages one bad afternoon from the past, hoping a machine built in anger can be talked down.",
+  "releaseInfo": "2012",
+  "runtime": "12 min",
+  "genres": [
+   "Science fiction",
+   "Short"
+  ],
+  "videos": [
+   {
+    "id": "hv.tears-of-steel",
+    "title": "Tears of Steel",
+    "released": "2012-01-01T00:00:00.000Z",
+    "streams": [
+     {
+      "name": "Wikimedia Commons 2160p",
+      "description": "WebM, VP9 and Opus, 1.2 GB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.2160p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-2160",
+       "hologram": {
+        "height": 2160,
+        "seconds": 734,
+        "bytes": 1170616223
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 1440p",
+      "description": "WebM, VP9 and Opus, 636 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.1440p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1440",
+       "hologram": {
+        "height": 1440,
+        "seconds": 734,
+        "bytes": 635780228
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 1080p",
+      "description": "WebM, VP9 and Opus, 310 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.1080p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-1080",
+       "hologram": {
+        "height": 1080,
+        "seconds": 734,
+        "bytes": 310154047
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 720p",
+      "description": "WebM, VP9 and Opus, 159 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.720p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-720",
+       "hologram": {
+        "height": 720,
+        "seconds": 734,
+        "bytes": 158610336
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 480p",
+      "description": "WebM, VP9 and Opus, 91 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-480",
+       "hologram": {
+        "height": 480,
+        "seconds": 734,
+        "bytes": 91416943
+       }
+      }
+     },
+     {
+      "name": "Wikimedia Commons 240p",
+      "description": "WebM, VP9 and Opus, 33 MB. CC BY 3.0, Blender Foundation.",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.240p.vp9.webm",
+      "behaviorHints": {
+       "notWebReady": false,
+       "bingeGroup": "open-240",
+       "hologram": {
+        "height": 240,
+        "seconds": 734,
+        "bytes": 32878227
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "released": "2012-01-01T00:00:00.000Z",
+  "director": [
+   "Blender Studio"
+  ],
+  "links": [],
+  "behaviorHints": {
+   "defaultVideoId": "hv.tears-of-steel"
+  },
+  "licence": "CC BY 3.0, (c) Blender Foundation"
+ }
+}

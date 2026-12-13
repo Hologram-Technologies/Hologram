@@ -1,0 +1,63 @@
+\begin{lexlean}{Proofs.DotI8}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.DotI8}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: wrap_fits,
+  parameters: [x : Nat],
+  statement: ((Kernel.DotI8::wrap32 x) < 4294967296),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::wrap32]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: small_byte_is_itself,
+  parameters: [b : Nat],
+  statement: ((b < 128) -> ((Kernel.DotI8::signExtend8 b) = b)),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::signExtend8]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: large_byte_is_negative,
+  parameters: [b : Nat],
+  statement: (((128 <= b) /\ (b < 256)) -> (((Kernel.DotI8::signExtend8 b) + 256) = (b + 4294967296))),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::signExtend8]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: sign_extended_byte_fits,
+  parameters: [b : Nat],
+  statement: ((b < 256) -> ((Kernel.DotI8::signExtend8 b) < 4294967296)),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::signExtend8]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: sign_extended_half_fits,
+  parameters: [a : Nat],
+  statement: ((a < 65536) -> ((Kernel.DotI8::signExtend16 a) < 4294967296)),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::signExtend16]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nibble_at_least_eight_is_minus_eight,
+  parameters: [n : Nat],
+  statement: (((8 <= n) /\ (n < 16)) -> (((Kernel.DotI8::nibbleWeight n) + 8) = n)),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::nibbleWeight, Kernel.DotI8::wrap32]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nibble_below_eight_is_negative,
+  parameters: [n : Nat],
+  statement: ((n < 8) -> (((Kernel.DotI8::nibbleWeight n) + 8) = (n + 4294967296))),
+  proof: linear_arithmetic{definitions: [Kernel.DotI8::nibbleWeight, Kernel.DotI8::wrap32]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

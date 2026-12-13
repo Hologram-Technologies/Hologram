@@ -1,0 +1,45 @@
+\begin{lexlean}{Identity.Derive}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Identity.Kappa}
+\importmodule{LexLeanStd.Order}
+\importmodule{LexLeanStd.Text}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: operands,
+  parameters: [inputs : (List Bytes), commutes : Bool],
+  result: Bytes,
+  body: (LexLeanStd.Text::joinWith (if commutes then (LexLeanStd.Order::sortBytes inputs) else inputs) 0x),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: descriptor,
+  parameters: [opcode : Nat, params : Bytes, inputs : (List Bytes), commutes : Bool],
+  result: Bytes,
+  body: (prim append (Identity.Kappa::bytesOf (Identity.Kappa::little opcode 2)) (prim append (Identity.Kappa::bytesOf (Identity.Kappa::little (prim length params : Nat) 4)) (prim append params (operands inputs commutes) : Bytes) : Bytes) : Bytes),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: derive,
+  parameters: [opcode : Nat, params : Bytes, inputs : (List Bytes), commutes : Bool],
+  result: Bytes,
+  body: (Identity.Kappa::kappa (descriptor opcode params inputs commutes)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: passThrough,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: input,
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
