@@ -338,7 +338,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         out[step] = { median: median(times), worst: worst(times) };
         t.diagnostic(`${name}: ${said[step]}: median ${median(times)} ms, worst ${worst(times)} ms, of ${times.join(", ")}`);
       }
-      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, first, open: openMs, ...out })}`);
+      // How Lean's kernel was opened for these checks (toolchain.mjs LEAN_COLD, IMAGE_UNKEPT): a cold open is tens of
+      // seconds in WebKit, so a slow check says here whether its kernel had no image to resume from, and why.
+      const lean = { cold: 0, unkept: [] };
+      for (const f of page.frames()) {
+        const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
+        if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
+      }
+      t.diagnostic(`${name}: Lean's kernel opened with no image ${lean.cold} time(s) for ${steps.check.length} checks${lean.unkept.length ? `; its image was not kept: ${lean.unkept.join("; ")}` : ""}`);
+      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, first, open: openMs, ...out, leanCold: lean.cold })}`);
 
       // Undo after Keep all puts the person's file back as it was before that keep.
       const last = `text := "Agents ${ROUNDS - 1}"`;
