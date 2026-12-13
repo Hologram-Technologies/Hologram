@@ -8,6 +8,8 @@
 // publisher key the app pins or the person sets. A pointer says only which index κ is newest; the index and every text
 // it lists are still checked by their BLAKE3 when fetched.
 
+import * as decide from "./kappa-decide.mjs";
+
 export const POINTER_SCHEMA = "hologram.skills-index/1";
 export const POINTER_REPOSITORY = "holospace/pointer";
 const LABEL = /^blake3:[0-9a-f]{64}$/;
@@ -59,27 +61,39 @@ export function signedBytes(seq, value) {
  * { key, seq, index } when the signature holds under the key and the value names a κ; refuses anything else.
  */
 export async function checkPointer({ key, seq, value, sig }, subtle = globalThis.crypto.subtle) {
-  if (!(typeof key === "string" && key.length === 64 && HEX.test(key))) refuse("pointer.key", "a key is 32 bytes of hex");
-  if (!(typeof sig === "string" && sig.length === 128 && HEX.test(sig))) refuse("pointer.sig", "a signature is 64 bytes of hex");
-  const v = typeof value === "string" ? enc.encode(value) : new Uint8Array(value);
-  if (v.length > 1000) refuse("pointer.size", "a pointer's value is at most 1000 bytes");
+  // The host gathers the facts; the storage rules app says which, if any, refuses the pointer (Rules.pointerFails).
+  const keyOk = typeof key === "string" && key.length === 64 && HEX.test(key);
+  const sigOk = typeof sig === "string" && sig.length === 128 && HEX.test(sig);
+  const v = typeof value === "string" ? enc.encode(value) : new Uint8Array(value ?? []);
+  const sizeOk = v.length <= 1000;
   const text = dec.decode(v);
   const m = new RegExp(`^${POINTER_SCHEMA} (blake3:[0-9a-f]{64})$`).exec(text);
   const c = text.startsWith(`${CHANNEL_POINTER} `) && PROMOTION.test(text.slice(CHANNEL_POINTER.length + 1)) ? text.slice(CHANNEL_POINTER.length + 1) : null;
   const r = text.startsWith(`${VAULT_POINTER} `) && PROMOTION.test(text.slice(VAULT_POINTER.length + 1)) ? text.slice(VAULT_POINTER.length + 1) : null;
-  if (!m && !c && !r) refuse("pointer.value", `a pointer's value is "${POINTER_SCHEMA} blake3:<hex>", "${CHANNEL_POINTER} <cid>" or "${VAULT_POINTER} <cid>"`);
-  const pub = await subtle.importKey("raw", hexBytes(key), { name: "Ed25519" }, false, ["verify"]);
-  const ok = await subtle.verify({ name: "Ed25519" }, pub, hexBytes(sig), signedBytes(seq, v));
-  if (!ok) refuse("pointer.signature", "the signature does not hold under this key");
+  const formKnown = Boolean(m || c || r);
+  let signed = false;
+  if (keyOk && sigOk && sizeOk && formKnown) {
+    const pub = await subtle.importKey("raw", hexBytes(key), { name: "Ed25519" }, false, ["verify"]);
+    signed = await subtle.verify({ name: "Ed25519" }, pub, hexBytes(sig), signedBytes(seq, v));
+  }
+  const code = await decide.pointer({ keyOk, sigOk, sizeOk, formKnown, signed });
+  if (code !== "ok") refuse(code, WHY[code]);
   return r ? { key, seq, record: r } : c ? { key, seq, promotion: c } : { key, seq, index: m[1] };
 }
+const WHY = {
+  "pointer.key": "a key is 32 bytes of hex",
+  "pointer.sig": "a signature is 64 bytes of hex",
+  "pointer.size": "a pointer's value is at most 1000 bytes",
+  "pointer.value": `a pointer's value is "${POINTER_SCHEMA} blake3:<hex>", "${CHANNEL_POINTER} <cid>" or "${VAULT_POINTER} <cid>"`,
+  "pointer.signature": "the signature does not hold under this key",
+};
 
 /**
  * The pointers a device keeps, per publisher key, in its store: only one that checks, and only with a sequence number
  * above the one kept (an older pointer, or the same one again, changes nothing), and only under a key in `trusted()`:
  * the keys the app pins or the person sets, never one taken from a record. Gives { get, take }.
  */
-export function openPointers({ store, subtle, trusted = () => new Set() }) {
+export function openPointers({ store, subtle, trusted: trusted_ = () => new Set() }) {
   const tagOf = (key) => `key-${key}`;
   async function get(key) {
     const label = await store.getTag(POINTER_REPOSITORY, tagOf(key));
@@ -88,10 +102,13 @@ export function openPointers({ store, subtle, trusted = () => new Set() }) {
   }
   /** Keep `record` if it checks and is newer; gives { kept: true, index } or { kept: false, why }. */
   async function take(record) {
-    if (!trusted().has(String(record?.key))) refuse("pointer.untrusted", "a pointer under a key this device does not trust is ignored");
-    const checked = await checkPointer(record, subtle);
-    const now = await get(checked.key);
-    if (now && now.seq >= checked.seq) return { kept: false, why: now.seq === checked.seq ? "already kept" : `older than the one kept (seq ${now.seq})`, index: now.index };
+    // Whether this pointer replaces the one kept is the storage rules app's answer (Rules.pointerKept).
+    const trusted = trusted_().has(String(record?.key));
+    const checked = trusted ? await checkPointer(record, subtle) : null;
+    const now = checked ? await get(checked.key) : null;
+    const answer = await decide.kept({ trusted, haveKept: Boolean(now), keptSeq: now?.seq ?? 0, seq: checked?.seq ?? 0 });
+    if (answer === "pointer.untrusted") refuse("pointer.untrusted", "a pointer under a key this device does not trust is ignored");
+    if (answer !== "keep") return { kept: false, why: answer === "already kept" ? "already kept" : `older than the one kept (seq ${now.seq})`, index: now.index };
     const plain = { key: record.key, seq: record.seq, value: typeof record.value === "string" ? record.value : dec.decode(record.value), sig: record.sig };
     const { label } = await store.putBlob(enc.encode(JSON.stringify(plain)));
     await store.setTag(POINTER_REPOSITORY, tagOf(checked.key), label, { expect: now ? await store.getTag(POINTER_REPOSITORY, tagOf(checked.key)) : null });

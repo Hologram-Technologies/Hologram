@@ -1,2 +1,3 @@
 /.lexlean/
 /.lake/
+**/session.json
