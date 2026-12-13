@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { b64u, credentialKey, hueOf, initials, nameOfHandle, unb64u, userHandle } from "../account.mjs";
-import { reasonOf } from "../login.mjs";
+import { inApp, reasonOf } from "../login.mjs";
 
 test("a passkey's P-256 key becomes the JWK Prism ID binds, and nothing more", async () => {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -141,4 +141,10 @@ test("the QR code's address opens this site's join, and a pasted address gives b
   assert.equal(linkOf(`https://gethologram.ai/?join=${encodeURIComponent(link)}`), link, "an older page's code still opens");
   assert.equal(linkOf(`  ${link} `), link);
   assert.equal(linkOf("https://gethologram.ai/"), "https://gethologram.ai/");
+});
+
+test("coming in takes a person into the frame on the web only: the desktop app and the phone app keep them on the front door", () => {
+  assert.equal(inApp({}), false, "a browser: on to window-frame.html");
+  assert.equal(inApp({ hologramBrowser: {} }), true, "the desktop app");
+  assert.equal(inApp({ __TAURI_INTERNALS__: {} }), true, "the phone app, which has only Tauri's bridge");
 });

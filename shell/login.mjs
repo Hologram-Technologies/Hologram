@@ -42,7 +42,10 @@ export function reasonOf(error) {
 // Once in, signed in or as a guest, the person is taken into Hologram itself: its window frame (window-frame.html).
 // The welcome page stays the way in; `enter` is what takes them on. Inside the app nothing is opened yet: the app's
 // own desktop holds its Linux and its Browser, which the frame does not reach, so there the person stays where they are.
-export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html"), enter = () => { if (!globalThis.hologramBrowser) location.assign("./window-frame.html"); } } = {}) {
+// The app is the desktop's (hologramBrowser) or the phone's, which has only Tauri's own bridge (__TAURI_INTERNALS__):
+// on the phone too the person stays on the front door, where the probe checks the door word as a guest.
+export const inApp = (g = globalThis) => Boolean(g.hologramBrowser || g.__TAURI_INTERNALS__);
+export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html"), enter = () => { if (!inApp()) location.assign("./window-frame.html"); } } = {}) {
   const screen = $("login");
   let busy = false;
   let state = { account: account.saved(), signedIn: account.unlockedHere() };
@@ -190,7 +193,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     }
   };
   $("cta-login").addEventListener("click", () => {
-    if (state.signedIn) { if (globalThis.hologramBrowser) openApp("assistant"); else enter(); return; }
+    if (state.signedIn) { if (inApp()) openApp("assistant"); else enter(); return; }
     if (account.saved()) { show("unlock"); $("login-unlock").click(); return; }
     show("new");
   });
