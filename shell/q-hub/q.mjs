@@ -1,0 +1,607 @@
+// Q on holohub.io: one "Ask Q" panel on every page, for people and for agents.
+//
+// This file is the thin shell around the Q kernel (qhub/, a LexLean model built to a holo). It decides nothing and
+// writes none of Q's words: what was asked, whether Q may do it, what Q says, the conversation's title, the steps
+// shown, the panel's labels, suggestions and level all come from the kernel's words. It does what a kernel cannot:
+//   1. reads the page's own model (the object holohub drew the page from) and the person's own records on this device;
+//   2. turns them into the kernel's request: a line of numbers, a new line, the person's words;
+//   3. puts the kernel's answer on screen, filling its {n} slots with page values as plain text;
+//   4. signs what the kernel says is done with the person's Prism ID (a non-extractable key on this device) and keeps
+//      it as a record named by the BLAKE3 of its bytes, so every change is listed and can be undone;
+//   5. offers the same ask to an agent in the tab (window.q).
+// Nothing here talks to a server. The kernel runs in this tab; the words never leave it.
+import { load } from "../vendor/prism-code/src/browser.mjs";
+import { blake3Hex } from "../vendor/prism-code/src/blake3.mjs";
+import { createPrism, signAction, verifyAction } from "../frame/source/identity/prism-id.mjs";
+import { Voice } from "./q-voice.mjs";
+import { mountOrb } from "../q/orb.mjs";
+import { runOffer, payRun, showIn } from "./q-wallet.mjs";
+
+const AUDIENCE = "holohub.io";
+const LEVELS = ["Off", "Read", "Write", "Own"]; // only window.q's answer to an agent; the panel shows the kernel's own names
+const PAGES = { home: 0, models: 1, model: 2, storage: 3, vault: 4, compute: 5, other: 6 };
+const INTENT_ACT = { 2: 0, 3: 1, 4: 2 }; // kernel intent -> change record act (vault.new, model.run, vault.delete)
+const YEAR = 365 * 864e5;
+// The wallet's reason, said once: some of its reasons already say nothing was paid.
+const notRun = (why) => { const w = String(why ?? "").trim().replace(/\.+$/, ""); return /nothing was paid/i.test(w) ? `Not run. ${w}.` : `Not run: ${w}. Nothing was paid.`; };
+const dollars = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+// ---------------------------------------------------------------- the device's own records (IndexedDB, never sent)
+const db = new Promise((ok, no) => {
+  const open = indexedDB.open("holohub-q", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("kv");
+  open.onsuccess = () => ok(open.result);
+  open.onerror = () => no(open.error);
+});
+const kv = async (mode, fn) => { const d = await db; return new Promise((ok, no) => { const t = d.transaction("kv", mode); const r = fn(t.objectStore("kv")); t.oncomplete = () => ok(r?.result); t.onerror = () => no(t.error); }); };
+const get = (k) => kv("readonly", (s) => s.get(k));
+const put = (k, v) => kv("readwrite", (s) => s.put(v, k));
+
+// ---------------------------------------------------------------- the kernel
+let kernel = null;
+const kernelReady = load(new URL("../../qhub/holohub-q-kernel.holo", import.meta.url).href).then((k) => {
+  if (!k.identities.verified) throw new Error("Q's kernel failed its identity check");
+  kernel = k;
+  return k;
+});
+// The kernel is a pure function of its request, so an answer once worked out is kept under the BLAKE3 of the request
+// and given again without running the kernel: hologram-compute's KV-dispatch, for Q. Kept in this tab only.
+const memo = new Map();
+const MEMO_MOST = 512;
+async function dispatch(text) {
+  const k = await kernelReady;
+  const t0 = performance.now();
+  const bytes = enc.encode(text);
+  const key = blake3Hex(bytes);
+  let out = memo.get(key);
+  const reused = out !== undefined;
+  if (reused) { memo.delete(key); } else { out = dec.decode(await k.dispatch(bytes)); }
+  memo.set(key, out);
+  if (memo.size > MEMO_MOST) memo.delete(memo.keys().next().value);
+  return { out, ms: performance.now() - t0, reused };
+}
+// The panel's own words for the state it is in, from the kernel's view word.
+async function view(started = false) {
+  const p = page();
+  const s = await prismId();
+  const g = await grantOf("person");
+  const left = Math.max(0, g.limit - (await spentToday()));
+  const { out } = await dispatch(`3 ${p.kind} ${g.level} ${s && g.signed ? 1 : 0} ${left} ${started ? 1 : 0}\n`);
+  const v = { chips: [] };
+  for (const line of out.split("\n")) {
+    const at = line.indexOf(" ");
+    if (at < 0) continue;
+    const k = line.slice(0, at), t = line.slice(at + 1);
+    if (k === "chip") v.chips.push(t); else v[k] = t;
+  }
+  return v;
+}
+
+// ---------------------------------------------------------------- Prism ID: the one way in
+let session = null;
+async function prismId() {
+  if (session) return session;
+  session = (await get("session")) ?? null;
+  return session;
+}
+async function signIn() {
+  session = await createPrism({ deviceClass: "browser", protection: "software" });
+  await put("session", session);
+  return session;
+}
+/** The person's standing grant for Q, read only if their Prism ID signed it. A page cannot set it: unsigned is Off. */
+// One grant for the person and for every agent that works through Q: one level, one budget per day, and every spend,
+// whoever asked, counts against that one budget. The kernel is still told who asks, so an agent's own words and
+// limits (it acts alone only to spend within the budget) stay as proved.
+async function grantOf() {
+  const who = "person";
+  const s = await prismId();
+  if (!s) return { level: 0, limit: 0, signed: false };
+  const envelope = await get(`grant.${who}`);
+  if (!envelope) return { level: 1, limit: 0, signed: true, fresh: true };
+  const ok = await verifyAction(s.prism, s.log, envelope, { audience: AUDIENCE, now: Date.now(), window: YEAR });
+  if (!ok.allowed || envelope.body.action !== `q.grant.${who}`) return { level: 0, limit: 0, signed: false };
+  return { level: envelope.body.payload.level, limit: envelope.body.payload.limit, signed: true };
+}
+async function setGrant(level, limit) {
+  const who = "person";
+  const s = await prismId();
+  // Raising a level or a limit is meant to need the passkey's own prompt (prism-id presence); this device has none
+  // bound yet, so the person's click in Q's settings is the gesture. Stated in the report as not yet enforced.
+  const envelope = await signAction(s, `q.grant.${who}`, { level, limit }, { now: Date.now(), audience: AUDIENCE });
+  await put(`grant.${who}`, envelope);
+}
+
+// ---------------------------------------------------------------- changes: signed, addressed, undoable
+async function changes() { return (await get("changes")) ?? []; }
+async function keepChange(act, subject, amount, note, receipt = null) {
+  const { out } = await dispatch(`2 ${act} ${amount}\n${subject}`);
+  if (out.startsWith("refused")) throw new Error(out);
+  const kappa = `blake3:${blake3Hex(enc.encode(out))}`;
+  const envelope = await signAction(await prismId(), "q.change", { kappa, record: out }, { now: Date.now(), audience: AUDIENCE });
+  const list = await changes();
+  list.unshift({ kappa, act, subject, amount, note, at: Date.now(), envelope, undone: false, receipt });
+  await put("changes", list);
+  return kappa;
+}
+function undo(kappa) { return oneAtATime(() => undoNow(kappa)); }
+async function undoNow(kappa) {
+  const list = await changes();
+  const c = list.find((x) => x.kappa === kappa);
+  // A paid run is not undone: the money has moved, and its receipt stays in the wallet.
+  if (!c || c.undone || c.receipt) return;
+  // An undo is a new signed record naming the one it reverses; nothing is erased.
+  c.undone = await signAction(await prismId(), "q.undo", { kappa }, { now: Date.now(), audience: AUDIENCE });
+  await put("changes", list);
+}
+async function myVaults() {
+  const list = await changes();
+  const gone = new Set(list.filter((c) => c.act === 2 && !c.undone).map((c) => c.subject));
+  return list.filter((c) => c.act === 0 && !c.undone && !gone.has(c.subject)).map((c) => c.subject);
+}
+async function spentToday() {
+  const day = new Date().toDateString();
+  return (await changes()).filter((c) => c.act === 1 && !c.undone && new Date(c.at).toDateString() === day).reduce((n, c) => n + c.amount, 0);
+}
+
+// ---------------------------------------------------------------- the page's own model
+let pageModel = null;
+document.addEventListener("hub:page", (e) => { pageModel = e.detail; });
+function page() {
+  const parts = location.pathname.split("/").filter(Boolean);
+  const at = parts.findIndex((p) => ["models", "buckets", "storage", "compute", "docs", "spaces"].includes(p));
+  const [section, a, b] = at < 0 ? [] : parts.slice(at);
+  const m = pageModel?.kind === "model" ? pageModel.model : null;
+  if (section === "models" && a && b && m) {
+    const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : n >= 1e3 ? `${Math.round(n / 1e3)} thousand` : String(n ?? 0));
+    const size = m.params ? (m.params >= 1e9 ? `${(m.params / 1e9).toFixed(m.params < 1e10 ? 1 : 0)} billion parameters` : `${Math.round(m.params / 1e6)} million parameters`) : m.weightBytes ? `${(m.weightBytes / 1e9).toFixed(1)} GB` : "of unknown size";
+    return { kind: PAGES.model, id: m.id, slots: [m.name ?? m.id, m.org ?? m.id.split("/")[0], (m.task ?? "general tasks").replace(/-/g, " "), m.license ?? "not stated", size, count(m.downloads)] };
+  }
+  if (section === "models" && a && b) return { kind: PAGES.model, id: `${a}/${b}`, slots: [b, a, "general tasks", "not stated", "of unknown size", "an unknown number of"] };
+  if (section === "models") return { kind: PAGES.models, slots: [] };
+  if (section === "buckets" && a && b) return { kind: PAGES.vault, id: `${a}/${b}`, slots: [b, a, "", "", "the files listed on this page"] };
+  if (section === "buckets" || section === "storage") return { kind: PAGES.storage, slots: [] };
+  if (section === "compute") return { kind: PAGES.compute, slots: [] };
+  if (!section) return { kind: PAGES.home, slots: [] };
+  return { kind: PAGES.other, slots: [] };
+}
+
+// ---------------------------------------------------------------- one ask, for a person or an agent
+/**
+ * Ask Q. `as` is "person" or "agent"; `confirm` is the person's own yes to a draft (an agent's yes is not counted:
+ * the kernel ignores it). `untrusted` marks words that came from content Q or the agent read, not from the asker.
+ * Gives { answer, intent, text, ms, kappa? }.
+ */
+// One ask at a time, across every tab of this site: the limit left is read, judged and the receipt kept as one step,
+// so parallel asks (or two tabs) cannot each spend the same money, and no change record overwrites another.
+let inTab = Promise.resolve();
+function oneAtATime(fn) {
+  if (navigator.locks?.request) return navigator.locks.request("holohub-q", fn);
+  const next = inTab.then(fn, fn);
+  inTab = next.catch(() => {});
+  return next;
+}
+function ask(words, options = {}) { return oneAtATime(() => askNow(words, options)); }
+async function askNow(words, { as = "person", confirm = false, untrusted = false } = {}) {
+  const p = page();
+  const s = await prismId();
+  const g = await grantOf(as);
+  const left = Math.max(0, g.limit - (await spentToday()));
+  // A run's price is the seller's own offer, in cents rounded up; with no wallet or seller on this site, it is 0 and
+  // the run is refused below, after the kernel's verdict, with nothing paid.
+  const offer = await runOffer();
+  const amount = offer?.cents ?? 0;
+  const line = [1, p.kind, g.level, s && g.signed ? 1 : 0, as === "agent" ? 1 : 0, confirm ? 1 : 0, amount, left, untrusted ? 1 : 0].join(" ");
+  // The kernel takes at most 1,024 bytes in all: the words are cut at 900 bytes of UTF-8, never inside a character.
+  let clean = "", bytes = 0;
+  // Lower case in every script (the kernel lowers only A to Z), composed the one way, so its words in twelve languages match.
+  for (const ch of String(words).slice(0, 1800).normalize("NFC").toLowerCase()) {
+    const c = ch.codePointAt(0), n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+    if (bytes + n > 900) break;
+    clean += (c <= 0x1f && c !== 0x0a) || c === 0x7f ? " " : ch; bytes += n;
+  }
+  const { out, ms, reused } = await dispatch(`${line}\n${clean}`);
+  const [head, name, title, steps, ...rest] = out.split("\n");
+  const [answer, intent] = head.split(" ").map(Number);
+  let kappa = null, run = null;
+  const slots = [...p.slots];
+  if (answer === 2 && intent === 3) {
+    // The kernel said yes under the person's level and budget; the wallet now pays, under its own limits too, and may
+    // ask the person itself. Only a paid run is kept as a change, with the wallet's receipt.
+    run = offer ? await payRun(offer, clean) : { ok: false, why: "payments are not on this site yet" };
+    run.cents = amount;
+    if (run.ok) kappa = await keepChange(1, p.id, amount, `ran ${p.slots[0]} · paid $${dollars(amount)}`, run.receipt);
+  } else if (answer === 2) {
+    const subject = intent === 2 ? name : p.id;
+    kappa = await keepChange(INTENT_ACT[intent], subject, 0, intent === 2 ? `new vault ${name}` : `deleted ${p.slots[0]}`);
+  }
+  if (intent === 5) slots[8] = (await myVaults()).join(", ") || "none yet";
+  // `markup` is the kernel's text with its {n} slots still in it; the panel fills them as plain text after reading
+  // the markup. `text` is the same filled in plainly, for agents.
+  const markup = rest.join("\n");
+  let text = markup.replace(/\{(\d)\}/g, (_, i) => slots[i] ?? "").replace(/\*\*/g, "");
+  if (run) text += run.ok ? `\n\nReply: ${run.reply}\nReceipt: ${run.receipt}` : `\n\n${notRun(run.why)}`;
+  return { answer, intent, title, steps, markup, slots, text, ms, reused, kappa, run, level: g.level, name };
+}
+
+// ---------------------------------------------------------------- the panel
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (k === "on") for (const [e, f] of Object.entries(v)) el.addEventListener(e, f); else if (v !== false && v != null) el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k != null) el.append(k);
+  return el;
+};
+const svg = (d, size = 18) => { const t = document.createElement("template"); t.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
+const ICON = {
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  fresh: '<path d="M21 12a9 9 0 1 1-4.2-7.6"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  up: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  again: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  act: '<path d="m5 5 7 7-7 7"/><path d="m12 5 7 7-7 7"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+};
+const iconButton = (name, label, onclick, cls = "q-icon") => h("button", { type: "button", class: cls, "aria-label": label, title: label, on: { click: onclick } }, svg(ICON[name], cls === "q-icon" ? 18 : 15));
+
+// Q's markup, drawn with text nodes only: a blank line between paragraphs, "- " list lines, **bold**. The page's own
+// values fill the {n} slots after the markup is read, so a page's data can never add formatting or markup.
+function inline(line, slots) {
+  const out = [];
+  line.split("**").forEach((part, i) => {
+    const filled = part.replace(/\{(\d)\}/g, (_, n) => slots[n] ?? "");
+    if (filled) out.push(i % 2 ? h("strong", {}, filled) : document.createTextNode(filled));
+  });
+  return out;
+}
+function drawMarkup(markup, slots) {
+  // An answer in a right-to-left script (Arabic, Hebrew) reads right to left even when it opens with a Latin name.
+  const box = h("div", { class: "q-prose", dir: /[\u0590-\u08ff]/.test(markup) ? "rtl" : "auto" });
+  for (const block of markup.split("\n\n")) {
+    const lines = block.split("\n");
+    if (lines.every((l) => l.startsWith("- "))) box.append(h("ul", {}, lines.map((l) => h("li", {}, inline(l.slice(2), slots)))));
+    else box.append(h("p", {}, lines.flatMap((l, i) => [i ? h("br") : null, ...inline(l, slots)])));
+  }
+  return box;
+}
+
+let panel, log, input, levelButton, sendButton, empty, chips, titleEl, isOpen = false, started = false, current = null;
+const when = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 45 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+function stamp(t) { const el = h("span", { class: "q-when" }, when(t)); setInterval(() => { el.textContent = when(t); }, 30000); return el; }
+async function copyText(text, button) {
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  button.replaceChildren(svg(ICON.check, 15));
+  setTimeout(() => button.replaceChildren(svg(ICON.copy, 15)), 1200);
+}
+function scrollEnd() { requestAnimationFrame(() => { log.parentElement.scrollTo({ top: log.parentElement.scrollHeight, behavior: "smooth" }); }); }
+
+function youSaid(words) {
+  const t = Date.now();
+  const row = h("div", { class: "q-turn q-you" }, h("div", { class: "q-bubble", dir: "auto" }, words),
+    h("div", { class: "q-meta" }, stamp(t),
+      iconButton("edit", "Edit", () => { input.value = words; grow(); input.focus(); }, "q-mini"),
+      iconButton("copy", "Copy", (e) => copyText(words, e.currentTarget), "q-mini")));
+  log.append(row);
+}
+function qSaid(r, words) {
+  const t = Date.now();
+  const steps = h("details", { class: "q-steps" },
+    h("summary", {}, h("span", { class: "q-spark" }), h("span", { class: "q-steps-text" }, r.steps),
+      h("span", { class: "q-steps-time" }, r.ms < 1 ? "<1 ms" : `${Math.round(r.ms)} ms`), svg(ICON.right, 14)),
+    h("ul", {}, h("li", {}, "Read what is on this page and what is yours on this device"),
+      h("li", {}, r.reused ? "Gave the answer already worked out for exactly this question" : "Asked Q's kernel, in this tab"),
+      h("li", {}, "Sent nothing off this device")));
+  const prose = drawMarkup(r.markup, r.slots);
+  const actions = h("div", { class: "q-actions" });
+  const tools = h("div", { class: "q-meta q-meta-q" },
+    iconButton("copy", "Copy", (e) => copyText(prose.innerText, e.currentTarget), "q-mini"),
+    iconButton("again", "Ask again", () => send(words), "q-mini"), stamp(t));
+  const row = h("div", { class: "q-turn q-q" }, steps, prose, actions, tools);
+  if (r.answer === 1 || r.answer === 5) {
+    const yes = h("button", { type: "button", class: "q-primary", on: { click: async () => { yes.disabled = no.disabled = true; await send(words, true); } } }, "Confirm");
+    const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; note("Cancelled. Nothing changed."); } } }, "Cancel");
+    actions.append(yes, no);
+  }
+  if (r.answer === 3) actions.append(h("button", { type: "button", class: "q-primary", on: { click: async (e) => { e.target.disabled = true; await signIn(); await refresh(); note("You're signed in with a Prism ID made on this device. Its key can't be copied out of this browser. Q is set to **Read**; change it from the level under the message box."); } } }, "Sign in with Prism ID"));
+  if (r.run) row.insertBefore(r.run.ok
+    ? h("div", { class: "q-run" }, h("p", { dir: "auto" }, r.run.reply),
+      h("p", { class: "q-run-meta" }, `Paid $${dollars(r.run.cents)} from your wallet${r.run.asked ? ", after your yes" : ""} · `,
+        h("code", { title: r.run.receipt }, `receipt ${String(r.run.receipt).slice(7, 15)}`)))
+    : h("p", { class: "q-run q-run-no" }, notRun(r.run.why)), actions);
+  if (r.kappa && !r.run) actions.append(h("button", { type: "button", class: "q-quiet", on: { click: async (e) => { await undo(r.kappa); e.target.disabled = true; note("Undone. The change and its undo are both kept, signed."); await refresh(); } } }, "Undo"));
+  if (!actions.childElementCount) actions.remove();
+  log.append(row);
+}
+function note(markup) { empty.hidden = true; log.append(h("div", { class: "q-turn q-q" }, drawMarkup(markup, []))); scrollEnd(); }
+
+async function send(words, confirm = false) {
+  if (!words.trim()) return;
+  empty.hidden = true;
+  if (!confirm) youSaid(words);
+  let r;
+  try { r = await ask(words, { confirm }); } catch (error) { note(`Something went wrong on this device, and nothing changed: ${error?.message ?? error}`); return; }
+  if (!started) { started = true; titleEl.textContent = r.title; }
+  qSaid(r, words);
+  scrollEnd();
+  await refresh();
+  return r;
+}
+
+// ---------------------------------------------------------------- voice, inside the same panel
+let voice = null, stage = null;
+// Voice is a stage in the same panel: the conversation moves up, Hologram's orb takes the middle, what you say and
+// what Q says are shown as they are said, and the conversation keeps every turn as text.
+async function startVoice() {
+  if (voice) return;
+  const v = current ?? (await view(started));
+  const canvas = h("canvas", { width: "480", height: "480", "aria-hidden": "true" });
+  const orbBox = h("div", { class: "q-stage-orb" }, h("img", { class: "q-stage-still", src: new URL("../q/orb-512.webp", import.meta.url).href, alt: "" }), canvas);
+  const state = h("div", { class: "q-stage-state" }, v.voiceloading);
+  const you = h("div", { class: "q-stage-you" }, v.voicehint);
+  const qline = h("div", { class: "q-stage-q" });
+  const end = h("button", { type: "button", class: "q-end", "aria-label": v.voiceend, title: v.voiceend, on: { click: () => voice?.stop("ended") } }, svg(ICON.close, 22));
+  const typeInstead = h("button", { type: "button", class: "q-type-instead", on: { click: () => voice?.stop("typed") } }, v.voicetype);
+  stage = h("div", { class: "q-stage", "data-state": "loading" }, orbBox, state, you, qline,
+    h("div", { class: "q-stage-dock" }, end, typeInstead, h("p", { class: "q-voice-note" }, v.voicelocal)));
+  panel.classList.add("q-voicing");
+  panel.querySelector(".q-body").after(stage);
+  scrollEnd();
+  let orb = null, mode = "idle", level = 0;
+  try { orb = mountOrb(canvas, { debug: true }); orb.onLevel = () => orbBox.classList.add("q-drawn"); if (orb.mode === "webgl") setTimeout(() => orbBox.classList.add("q-drawn"), 400); } catch {}
+  const signal = () => orb?.signal?.({ mode, ...(mode === "listening" || mode === "speaking" ? { level } : {}) });
+  const label = { listening: v.listening, hearing: v.listening, heard: v.listening, thinking: v.heard, speaking: v.speaking, loading: v.voiceloading };
+  voice = new Voice({
+    onLevel: (l) => { level = Number(l) || 0; signal(); },
+    // The one-time download, on the person's yes: the size is the voice's own, the words the kernel's.
+    onAsk: (mb) => new Promise((resolve) => {
+      const yes = h("button", { type: "button", class: "q-primary", on: { click: () => { yes.disabled = no.disabled = true; resolve(true); } } }, v.voiceinstallyes);
+      const no = h("button", { type: "button", class: "q-quiet", on: { click: () => { yes.disabled = no.disabled = true; resolve(false); } } }, v.voicenotnow);
+      you.replaceChildren(drawMarkup(v.voiceinstall, [String(mb)]), h("div", { class: "q-actions q-stage-ask" }, yes, no));
+    }),
+    onState: (st, detail) => {
+      if (!stage) return;
+      if (st === "ended") return endVoice();
+      if (st === "error") { qline.textContent = detail ?? ""; return; }
+      stage.dataset.state = st;
+      state.textContent = label[st] ?? "";
+      mode = st === "hearing" || st === "heard" ? "listening" : st === "loading" ? "thinking" : st;
+      signal();
+      if (st === "loading" && detail) you.textContent = detail;
+      if (st === "listening" && !you.dataset.said) you.textContent = v.voicehint;
+      if (st === "heard" && detail) { you.textContent = detail; you.dataset.said = "1"; qline.textContent = ""; }
+    },
+    onTurn: async (words) => { const r = await send(words); if (r) qline.replaceChildren(drawMarkup(r.markup, r.slots)); return r ? r.text : null; },
+  });
+  stage.stopOrb = () => orb?.stop?.();
+  try { await voice.start(); } catch (error) { const vv = voice; await vv?.stop("failed"); note(`${v.novoice} (${String(error?.message ?? error).slice(0, 120)})`); }
+}
+function endVoice() {
+  voice = null;
+  if (!stage) return;
+  stage.stopOrb?.();
+  stage.remove();
+  stage = null;
+  panel.classList.remove("q-voicing");
+  input.focus({ preventScroll: true });
+}
+
+// Everything the panel says about itself comes from the kernel's view word.
+async function refresh() {
+  const v = await view(started);
+  current = v;
+  input.placeholder = v.placeholder ?? "";
+  empty.querySelector("h2").textContent = v.empty ?? "";
+  empty.querySelector("p").textContent = v.emptytext ?? "";
+  panel.querySelector(".q-private-text").textContent = v.private ?? "";
+  levelButton.replaceChildren(svg(ICON.act, 15), h("span", { class: "q-level-name" }, v.level ?? ""), v.levelsub ? h("span", { class: "q-level-sub" }, v.levelsub) : "");
+  chips.replaceChildren(...(started ? [] : v.chips.map((t) => h("button", { type: "button", on: { click: () => send(t) } }, t))));
+}
+
+// ---------------------------------------------------------------- settings, as Q's own message in the chat
+// What Q may do and the daily budget are a card Q posts in the conversation, with options to click, the way a
+// question is answered in a chat: no sheet over the page. A choice saves at once (signed with Prism ID) and the card
+// redraws in place; opening it again moves the one card to the end.
+let saving = Promise.resolve();
+const BUDGETS = [0, 100, 500, 2000]; // cents
+function card(viewName) {
+  const body = h("div", { class: "q-card" });
+  const draw = async (saved = false) => {
+    const s = await prismId();
+    if (viewName === "changes") {
+      const list = await changes();
+      body.replaceChildren(h("div", { class: "q-card-title" }, "Your changes"),
+        list.length ? h("ul", { class: "q-changes" }, list.slice(0, 30).map((c) => h("li", {}, h("span", {}, `${c.note}${c.undone ? " · undone" : ""}`), h("code", { title: c.kappa }, c.kappa.slice(7, 15)))))
+          : h("p", { class: "q-card-note" }, "Nothing yet. Every change Q makes is listed here, signed, and can be undone."));
+      return;
+    }
+    if (!s) {
+      body.replaceChildren(h("div", { class: "q-card-title" }, "What Q may do"), h("p", { class: "q-card-text" }, "Sign in with your Prism ID to choose what Q may do for you."),
+        h("button", { type: "button", class: "q-primary", on: { click: async () => { await signIn(); await refresh(); draw(); } } }, "Sign in with Prism ID"));
+      return;
+    }
+    const v = current ?? (await view(started));
+    const g = await grantOf();
+    const save = (level, limit) => (saving = saving.then(async () => { await setGrant(level, limit); await refresh(); await draw(true); }));
+    const options = h("div", { class: "q-options", role: "radiogroup", "aria-label": "What Q may do" },
+      LEVELS.slice(1).map((name, i) => {
+        const on = g.level === i + 1;
+        return h("button", { type: "button", role: "radio", class: "q-option", "aria-checked": String(on), on: { click: () => { if (!on) save(i + 1, g.limit); } } },
+          h("span", { class: "q-option-mark" }, on ? svg(ICON.check, 13) : ""),
+          h("span", { class: "q-option-text" }, h("b", {}, name), h("span", {}, v[`levelsay${i + 1}`] ?? "")));
+      }));
+    const custom = !BUDGETS.includes(g.limit);
+    const other = h("input", { type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "Other", value: custom ? (g.limit / 100).toFixed(2) : "", "aria-label": "Another daily budget, in dollars" });
+    other.addEventListener("change", () => { const c = Math.max(0, Math.round(Number(other.value) * 100) || 0); if (c !== g.limit) save(g.level, c); });
+    const budget = h("div", { class: "q-budget", role: "radiogroup", "aria-label": "Daily budget" },
+      BUDGETS.map((c) => h("button", { type: "button", role: "radio", "aria-checked": String(g.limit === c), on: { click: () => { if (g.limit !== c) save(g.level, c); } } }, c ? `$${dollars(c)}` : "None")),
+      h("label", { class: `q-other${custom ? " q-on" : ""}` }, h("span", { "aria-hidden": "true" }, "$"), other));
+    body.replaceChildren(
+      h("div", { class: "q-card-title" }, "What Q may do", h("span", { class: `q-saved${saved ? " q-show" : ""}` }, svg(ICON.check, 12), "Saved")),
+      options,
+      h("div", { class: "q-card-title q-sub" }, "Daily budget", h("span", { class: "q-card-hint" }, "spent without asking")),
+      budget,
+      h("p", { class: "q-card-note" }, "Agents working through Q follow the same. Signed with your Prism ID; a page can't change it."));
+  };
+  draw();
+  return body;
+}
+function showCard(viewName) {
+  const old = log.querySelector(`.q-card-turn[data-view="${viewName}"]`);
+  if (old) old.replaceWith();
+  empty.hidden = true;
+  log.append(h("div", { class: "q-turn q-q q-card-turn", "data-view": viewName }, card(viewName)));
+  scrollEnd();
+}
+
+function grow() { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 200)}px`; sendButton.disabled = !input.value.trim(); }
+function submit() { const w = input.value; if (!w.trim()) return; input.value = ""; grow(); send(w); }
+function newChat() { log.replaceChildren(empty); empty.hidden = false; started = false; titleEl.textContent = "Q"; panel.querySelector(".q-settings")?.remove(); refresh(); input.focus(); }
+
+function mount() {
+  if (document.getElementById("q-panel")) return;
+  input = h("textarea", { rows: "1", placeholder: "", "aria-label": "Ask Q", enterkeyhint: "send" });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
+  input.addEventListener("input", grow);
+  sendButton = h("button", { type: "submit", class: "q-send", "aria-label": "Send", disabled: "" }, svg(ICON.up, 16));
+  levelButton = h("button", { type: "button", class: "q-level", title: "What Q may do", "aria-label": "What Q may do", on: { click: () => showCard("levels") } });
+  log = h("div", { class: "q-log", "aria-live": "polite" });
+  empty = h("div", { class: "q-empty" }, h("div", { class: "q-mark" }, "Q"), h("h2", {}), h("p", {}));
+  chips = h("div", { class: "q-chips" });
+  titleEl = h("span", { class: "q-title" }, "Q");
+  // The wallet's own "Pay?" question appears here, above the message box, when a payment needs the person's yes.
+  const walletHome = h("div", { class: "q-wallet-home" });
+  showIn({ home: (f) => walletHome.append(f), needYes: () => { if (!isOpen) toggle(true); } });
+  panel = h("aside", { id: "q-panel", class: "q-panel", "aria-label": "Ask Q", "aria-hidden": "true", inert: "" }, grip(),
+    h("header", { class: "q-head" },
+      titleEl,
+      h("div", { class: "q-head-tools" },
+        iconButton("history", "Your changes", () => showCard("changes")),
+        iconButton("fresh", "New chat", newChat),
+        iconButton("more", "What Q may do", () => showCard("levels")),
+        iconButton("close", "Close", () => toggle(false)))),
+    h("div", { class: "q-body" }, log),
+    h("div", { class: "q-dock" }, walletHome, chips,
+      h("form", { class: "q-composer", on: { submit: (e) => { e.preventDefault(); submit(); } } }, input,
+        h("div", { class: "q-composer-row" }, levelButton, h("span", { class: "q-private" }, h("span", { class: "q-private-text" })),
+          iconButton("mic", "Talk to Q", () => startVoice(), "q-mic"), sendButton))));
+  log.append(empty);
+  document.body.append(panel);
+  refresh();
+  addEventListener("popstate", () => refresh());
+  document.addEventListener("hub:page", () => refresh());
+  document.addEventListener("click", (e) => { if (!panel.contains(e.target)) setTimeout(refresh, 50); });
+  const button = () => {
+    const tools = document.querySelector(".top-end");
+    if (!tools || document.getElementById("q-open")) return;
+    tools.prepend(h("button", { type: "button", id: "q-open", class: "q-open", "aria-controls": "q-panel", "aria-expanded": "false", "aria-label": "Ask Q", on: { click: () => toggle() } }, h("span", { class: "q-word" }, "Ask "), "Q"));
+  };
+  new MutationObserver(button).observe(document.body, { childList: true, subtree: true });
+  button();
+  addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") { e.preventDefault(); toggle(); }
+    if (e.key === "Escape" && isOpen && panel.contains(document.activeElement)) toggle(false);
+  });
+}
+// On a phone the sheet covers what is visible, even when the page under it is wider than the screen.
+function fitSheet() {
+  const v = visualViewport;
+  if (!v || !panel) return;
+  for (const [k, n] of [["--q-vl", v.offsetLeft], ["--q-vt", v.offsetTop], ["--q-vw", v.width], ["--q-vh", v.height]]) panel.style.setProperty(k, `${n}px`);
+}
+visualViewport?.addEventListener("resize", fitSheet);
+visualViewport?.addEventListener("scroll", fitSheet);
+// The page's own fixed parts (header, menus, veils) end where the panel begins, so the page narrows as one piece.
+const shifted = new Map();
+function shiftFixed(open) {
+  const wide = matchMedia("(min-width: 761px)").matches;
+  if (open && wide) {
+    for (const el of document.body.querySelectorAll("*")) {
+      if (el.closest("#q-panel") || shifted.has(el)) continue;
+      const s = getComputedStyle(el);
+      if (s.position !== "fixed" || s.right !== "0px") continue;
+      shifted.set(el, el.style.right);
+      el.classList.add("q-shifted");
+      el.style.right = "var(--q-w)";
+    }
+  } else {
+    for (const [el, right] of shifted) { el.style.right = right; setTimeout(() => el.classList.remove("q-shifted"), 400); }
+    shifted.clear();
+  }
+}
+// A browser's own side panel narrows the window, so the page's width rules switch with it. Q is inside the page,
+// so while it is open the page's own width rules are judged against the width left beside the panel, not the window's.
+const widthRules = new Map(); // rule -> its own media text
+function eachMediaRule(list, fn) {
+  for (const r of list) {
+    if (r instanceof CSSMediaRule) { fn(r); eachMediaRule(r.cssRules, fn); }
+    else if (r.cssRules) eachMediaRule(r.cssRules, fn);
+  }
+}
+function pxOf(n, unit) { return unit === "px" ? n : n * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16); }
+function fitRules(open) {
+  const wide = matchMedia("(min-width: 761px)").matches;
+  const width = innerWidth - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--q-w")) || 420);
+  for (const sheet of document.styleSheets) {
+    if (sheet.ownerNode?.href?.includes("/q-hub/")) continue;
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; } // another origin's sheet: not readable, left as it is
+    eachMediaRule(rules, (r) => {
+      const own = widthRules.get(r) ?? r.media.mediaText;
+      if (!/\b(min|max)-width\s*:/.test(own)) return;
+      widthRules.set(r, own);
+      const text = open && wide
+        ? own.replace(/\((min|max)-width\s*:\s*([\d.]+)(px|rem|em)\)/g, (_, side, n, unit) => {
+          const at = pxOf(Number(n), unit);
+          return (side === "min" ? width >= at : width <= at) ? "(min-width: 0px)" : "(min-width: 100000px)";
+        })
+        : own;
+      if (r.media.mediaText !== text) r.media.mediaText = text;
+    });
+  }
+}
+addEventListener("resize", () => { if (isOpen) fitRules(true); });
+
+function grip() {
+  const g = h("div", { class: "q-grip", "aria-hidden": "true" });
+  g.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    document.documentElement.classList.add("q-resizing");
+    const move = (m) => { const w = Math.round(Math.min(Math.max(innerWidth - m.clientX, 340), Math.min(720, innerWidth * 0.6))); document.documentElement.style.setProperty("--q-w", `${w}px`); fitRules(true); };
+    const up = () => { g.removeEventListener("pointermove", move); document.documentElement.classList.remove("q-resizing"); try { localStorage.setItem("q.width", getComputedStyle(document.documentElement).getPropertyValue("--q-w").trim()); } catch {} };
+    g.addEventListener("pointermove", move);
+    g.addEventListener("pointerup", up, { once: true });
+  });
+  return g;
+}
+try { const w = localStorage.getItem("q.width"); if (/^\d+px$/.test(w ?? "")) document.documentElement.style.setProperty("--q-w", w); } catch {}
+function toggle(open = !isOpen) {
+  isOpen = open;
+  if (!open) voice?.stop();
+  fitSheet();
+  fitRules(open);
+  shiftFixed(open);
+  panel.toggleAttribute("inert", !open);
+  panel.setAttribute("aria-hidden", String(!open));
+  document.documentElement.classList.toggle("q-is-open", open);
+  document.getElementById("q-open")?.setAttribute("aria-expanded", String(open));
+  if (open) setTimeout(() => input.focus({ preventScroll: true }), 240);
+}
+
+// ---------------------------------------------------------------- agents
+// An agent in this tab (a browser assistant, a test, a script the person runs) asks Q the same way a person does,
+// under the one setting the person signed (level and daily budget). Its own "confirm" is never the person's yes.
+Object.defineProperty(window, "q", { value: Object.freeze({
+  // What an agent changes or spends shows in the panel at once, as the person's own asks do.
+  ask: async (words, { untrusted = false } = {}) => { const r = await ask(words, { as: "agent", untrusted }); if (r.kappa && levelButton) refresh(); return r; },
+  page: () => { const p = page(); return { kind: Object.keys(PAGES)[p.kind], id: p.id ?? null }; },
+  level: async () => LEVELS[(await grantOf("agent")).level],
+}) });
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
