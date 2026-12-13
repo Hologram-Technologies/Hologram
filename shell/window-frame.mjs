@@ -104,6 +104,7 @@ const ICONS = {
   changes: [["rect", { x: 3, y: 2.5, width: 10, height: 11, rx: 1.5 }], ["path", { d: "M8 5v3M6.5 6.5h3M6.5 10.5h3" }]],
   branch: [["circle", { cx: 5, cy: 4, r: 1.4 }], ["circle", { cx: 5, cy: 12, r: 1.4 }], ["circle", { cx: 11, cy: 6, r: 1.4 }], ["path", { d: "M5 5.4v5.2M11 7.4c0 2-2.5 2-6 2.6" }]],
 };
+Object.assign(ICONS, { cube: [["path", { d: "M8 1.8l5.5 3.1v6.2L8 14.2l-5.5-3.1V4.9zM2.5 4.9L8 8l5.5-3.1M8 8v6.2" }]], chip: [["rect", { x: 4.5, y: 4.5, width: 7, height: 7, rx: 1 }], ["path", { d: "M6.5 2v2.5M9.5 2v2.5M6.5 11.5V14M9.5 11.5V14M2 6.5h2.5M2 9.5h2.5M11.5 6.5H14M11.5 9.5H14" }]], db: [["ellipse", { cx: 8, cy: 4, rx: 5, ry: 2 }], ["path", { d: "M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2" }]] });
 const icon = (name, cls = "i") => {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("class", cls); svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true");
@@ -120,8 +121,11 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
-const ENTRIES = ["New chat", "Home", "Search", "Browser", "Projects", "Machines", "Messenger", "Apps"].map(words);
+const ICON_OF = { Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+// One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
+// Models, Compute and Storage are rows of their own.
+const HUB_ROWS = ["Models", "Compute", "Storage"];
+const ENTRIES = ["New chat", "Search", "Projects", ...HUB_ROWS, "Apps"].map((t) => (HUB_ROWS.includes(t) ? t : words(t)));
 const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
 
 /**
@@ -243,7 +247,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
-  const entries = ENTRIES.filter((t) => t !== words("Messenger") || messengerAt(location.origin)).map((t) => row(t, ICON_OF[t], () => { if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); else if (t === "Messenger") { if (view && view.panelMode === MODE.instead) send(ON.panel); showMessenger(true); } }));
+  const entries = ENTRIES.filter((t) => t !== words("Messenger") || messengerAt(location.origin)).map((t) => row(t, ICON_OF[t], () => { if (globalThis.hologramBar?.row(t)) return; if (t === "New chat") newChat(); else if (t === "Home") goHome(); else if (t === "Search") { scope = ""; send(ON.palette); } else if (t === "Apps" || t === "Projects") { scope = t; if (view?.overlay === OVER.palette) list(); else send(ON.palette); } else if (t === "Browser") openKind(KIND.browser); else if (t === "Machines") openKind(KIND.linux); else if (t === "Messenger") { if (view && view.panelMode === MODE.instead) send(ON.panel); showMessenger(true); } }));
   const chatRows = new Map();
   // A row of the tree: a press on its title opens it, its chevron folds its children, and at the right, in fixed
   // columns, its mark with a count and its dot; on hover, and on the current row, the dot gives way to "more".
@@ -1310,7 +1314,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     find.placeholder = scope || words("Search");
     if (scope && !typed) {
             const rows = scope === words("Apps")
-        ? [...Object.values(KIND).filter(offeredKind).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+        ? [...(messengerAt(location.origin) ? [row(words("Messenger"), "chat", () => { send(ON.close); showMessenger(true); })] : []), ...Object.values(KIND).filter(offeredKind).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
           ...offered.map((w) => row(w.name, "app", () => { send(ON.close); goHome(); if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" }); }))]
         : [row(words("New chat"), "plus", () => { send(ON.close); newChat(); }), ...chats.map((p, i) => row(p.name, "folder", () => { send(ON.close); wanted = i + 1; send(ON.chat, i + 1); tell(p.id); }))];
       found.replaceChildren(...rows);

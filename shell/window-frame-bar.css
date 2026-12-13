@@ -1,0 +1,80 @@
+/* The frame as a browser (owner 2026-12-13), as the one-site prototype set it: no top bar, one toolbar
+   (FrameBarSurface) above the desktop's card, a quiet column, the card enclosed with an even margin. */
+#bar { display: none !important; }
+#orbbox { display: none !important; }
+#home [role="tablist"], #home .keys, #keys, #home .keyshint, .keyshint { display: none !important; }
+#home .greet { font-weight: 400; letter-spacing: -0.02em; text-shadow: 0 2px 24px #0008; }
+
+/* One background for everything outside the card: column, strip, margins. */
+html, body { background: #1F1F1F !important; }
+#col, #strip, #acct { background: #1F1F1F !important; }
+#frame, #app { background: transparent !important; }
+#col { border-right: 0 !important; overflow-x: hidden; }
+#col nav { overflow-x: hidden !important; padding: 8px !important; }
+#strip { border-bottom: 0 !important; backdrop-filter: none !important; }
+#strip::before { display: none !important; content: none !important; }
+
+/* The card: an even 8 px margin, 13 px corners, its own hairline; a chosen photo lives inside it. */
+#main { margin: 0 8px 8px 8px !important; border-radius: 13px !important; overflow: hidden; isolation: isolate; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 0 1px #0006, 0 10px 40px #0007; }
+#main > #wall { position: absolute !important; inset: 0 !important; z-index: -1 !important; border-radius: inherit; overflow: hidden; }
+
+/* The toolbar: every control a 32 px box on the strip's centre line. */
+#strip { height: 46px; gap: 4px; padding: 0 8px 0 0 !important; align-items: center !important; }
+#strip > #title, #strip > button[aria-label="More for this chat"], #strip > button[aria-label="Show or hide the panel"],
+#strip > button.ib[aria-label="Back"], #strip > button.ib[aria-label="Forward"] { display: none !important; }
+#strip > .sp, #strip > span:empty { flex: 0 0 0 !important; width: 0 !important; }
+#bar-host, #bar-host [data-surface-id="bar"] { display: contents; }
+#bar-host button { flex-shrink: 0; display: grid; place-items: center; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--t2, #bbb); font-size: 0; cursor: pointer; }
+#bar-host button:hover { background: rgba(255,255,255,.07); color: var(--t, #eee); }
+#bar-host svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#bar-host hr { flex-shrink: 0; width: 1px; height: 22px; margin: 0 6px; border: 0; background: rgba(255,255,255,.08); }
+
+/* The top-left control is the Hologram mark; pressing it folds and opens the column (FrameShell, a = 4). */
+#strip > #colbtn { display: grid !important; place-items: center !important; width: 32px !important; min-width: 32px !important; height: 32px !important; border-radius: 8px; flex-shrink: 0; margin-left: 11px; }
+#strip > #colbtn svg { display: none; }
+#strip > #colbtn::before { content: ""; width: 20px; height: 20px; background: #ececec; -webkit-mask: url(./favicon.svg) center / contain no-repeat; mask: url(./favicon.svg) center / contain no-repeat; }
+#app[data-column="4"] #colbtn { margin-left: 8px !important; }
+
+/* The column's head when open: the wordmark at the left, Fold at the column's right edge. Folded, only the mark. */
+#bar-host [data-surface-id="bar-head"] { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding-right: 16px; box-sizing: border-box; overflow: hidden; }
+#bar-host [data-surface-id="bar-word"] { flex: 1; display: flex; align-items: center; cursor: pointer; color: #ececec; }
+#bar-host .bar-wm { display: block; height: 8px; width: auto; overflow: visible; }
+#bar-host [data-surface-id="bar-fold"] { width: 30px; min-width: 30px; height: 30px; color: #a6a6a6; }
+#app[data-column="4"] #bar-host [data-surface-id="bar-head"] > * { display: none !important; }
+#app[data-column="4"] #bar-host [data-surface-id="bar-head"] { padding: 0 !important; }
+#app:not([data-column="1"]):not([data-column="4"]) #bar-host [data-surface-id="bar-head"] { display: none !important; }
+
+/* The address bar takes all the room between history and the tools at the right. */
+#bar-host [data-surface-id="bar-ask"] { flex: 1 1 auto; min-width: 140px; width: auto; display: flex; justify-content: flex-start; gap: 10px; height: 36px; margin: 0 10px 0 6px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.045); color: var(--t3, #8a8a8a); font-size: 15px; text-align: left; cursor: text; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#bar-host [data-surface-id="bar-ask"]:hover { background: rgba(255,255,255,.07); color: var(--t3, #8a8a8a); }
+#bar-host .bar-mark { width: 18px; height: 18px; flex: none; background: #d9d9d9; -webkit-mask: url(./favicon.svg) center / contain no-repeat; mask: url(./favicon.svg) center / contain no-repeat; }
+#bar-host [data-surface-id="bar-assist"] { width: auto; display: inline-flex; gap: 8px; padding: 0 12px; font-size: 14px; color: var(--t2, #ccc); }
+#bar-host [data-surface-id="bar-assist"][aria-pressed="true"] { background: rgba(255,255,255,.07); color: var(--t, #eee); }
+#bar-host [data-surface-id="bar-assist"] svg { width: 17px; height: 17px; }
+#bar-host [data-surface-id="bar-me"] { width: 24px; min-width: 24px; height: 24px; aspect-ratio: 1; margin-left: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9fd3ff, #2f5f8a 60%, #0d2236); }
+@media (max-width: 1000px) { #bar-host [data-surface-id="bar-assist"] { width: 32px; padding: 0; font-size: 0; } }
+/* Phones (the model's compact size): the column button, Back, the address bar and the account. */
+html[data-size="1"] #bar-host :is([data-surface-id="bar-forward"], [data-surface-id="bar-reload"], [data-surface-id="bar-voice"], [data-surface-id="bar-tabs"], [data-surface-id="bar-assist"], [data-surface-id="bar-more"], hr) { display: none !important; }
+html[data-size="1"] #bar-host [data-surface-id="bar-ask"] { min-width: 0; }
+html[data-size="1"] #bar-host [data-surface-id="bar-me"] { margin-right: 8px; }
+#palveil { align-items: start !important; padding-top: 52px !important; }
+
+/* The column: rows of 34 px, soft hovers; folded, a rail of icons on one vertical line. */
+#col .row { font-size: 14px; height: 34px !important; padding: 0 10px; border-radius: 8px; gap: 10px; }
+#col .row:hover { background: rgb(255 255 255 / 0.06); }
+#col .row[aria-current] { background: rgba(255,255,255,.09); color: #f2f2f2; }
+#app[data-column="4"] #col .tt, #app[data-column="4"] #col [role="tree"] > :not(.row), #app[data-column="4"] #col .tree, #app[data-column="4"] #col .kids, #app[data-column="4"] #col #drawersearch, #app[data-column="4"] #acct > :not(#acctbtn), #app[data-column="4"] #acctbtn > :not(:first-child) { display: none !important; }
+#app[data-column="4"] #col nav { padding: 8px 0 !important; }
+#app[data-column="4"] #col .row { width: 34px !important; height: 34px !important; margin: 0 auto 2px !important; padding: 0 !important; justify-content: center !important; }
+#app[data-column="4"] #acct { padding: 0 !important; justify-content: center !important; }
+#app[data-column="4"] #acctbtn { width: 36px !important; padding: 0 !important; margin: 0 auto !important; justify-content: center !important; }
+#acct { display: flex; align-items: center; border-top: 1px solid rgb(255 255 255 / 0.1) !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+.bar-acct-tools { display: flex; gap: 2px; margin-left: auto; flex: none; }
+#app:not([data-column="4"]) #acctbtn { flex: 1 1 auto; min-width: 0; width: auto !important; }
+
+/* Home, by φ (window-frame-bar.mjs golden()): the greeting where it is put, φ steps for its type. */
+#conv.athome #home:not([hidden]) { display: block !important; }
+#home > .top { position: absolute !important; left: 0; right: 0; top: var(--os-greet, 30%); padding: 0 !important; }
+#home .greet { font-size: 34px !important; line-height: 55px !important; text-align: center; margin: 0 auto !important; }

@@ -11,7 +11,6 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./window-frame-welcome.css">
-<link rel="stylesheet" href="./window-frame-theme.css">
 <title>Hologram</title>
 <style>
   /* Hologram's window frame (window-frame.mjs), a projection of ui/app/src/FrameShell.lex.tex. The widths of the column, the
@@ -741,6 +740,8 @@
   html[data-platform="android"][data-size="1"] :is(.menu, #moremenu, #acctmenu, #barmenu, #addmenu)::before { content: ""; position: absolute; top: 8px; left: 50%; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: var(--t3); opacity: 0.5; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<link rel="stylesheet" href="./window-frame-theme.css">
+<link rel="stylesheet" href="./window-frame-bar.css">
 </head>
 <body>
 <!-- The start: Hologram's mark whole from the first frame, its name under it. Drawn before any script runs. -->
@@ -748,5 +749,6 @@
 <div id="frame"></div>
 <script type="module" src="./window-frame-start.mjs"></script>
 <script type="module" src="./window-frame-welcome.mjs"></script>
+<script type="module" src="./window-frame-bar.mjs"></script>
 </body>
 </html>

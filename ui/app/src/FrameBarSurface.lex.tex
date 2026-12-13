@@ -1,0 +1,28 @@
+\begin{lexlean}{FrameBarSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "bar", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "bar-head", parent := "bar", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "bar-word", parent := "bar-head", slot := "region", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "bar-fold", parent := "bar-head", slot := "button", text := "Fold the column", variant := "ghost", action := "fold"}) (cons (record SurfaceElement {id := "bar-back", parent := "bar", slot := "button", text := "Back", variant := "ghost", action := "back"}) (cons (record SurfaceElement {id := "bar-forward", parent := "bar", slot := "button", text := "Forward", variant := "ghost", action := "forward"}) (cons (record SurfaceElement {id := "bar-reload", parent := "bar", slot := "button", text := "Reload", variant := "ghost", action := "reload"}) (cons (record SurfaceElement {id := "bar-voice", parent := "bar", slot := "button", text := "Voice", variant := "ghost", action := "voice"}) (cons (record SurfaceElement {id := "bar-ask", parent := "bar", slot := "button", text := "Ask anything or navigate…", variant := "ghost", action := "ask"}) (cons (record SurfaceElement {id := "bar-sep-a", parent := "bar", slot := "separator", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "bar-tabs", parent := "bar", slot := "button", text := "Tabs and apps", variant := "ghost", action := "tabs"}) (cons (record SurfaceElement {id := "bar-assist", parent := "bar", slot := "button", text := "Assistant", variant := "ghost", action := "assist"}) (cons (record SurfaceElement {id := "bar-sep-b", parent := "bar", slot := "separator", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "bar-more", parent := "bar", slot := "button", text := "More", variant := "ghost", action := "more"}) (cons (record SurfaceElement {id := "bar-me", parent := "bar", slot := "button", text := "Account", variant := "ghost", action := "account"}) (nil SurfaceElement))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}
