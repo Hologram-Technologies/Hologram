@@ -11,11 +11,22 @@ from = "prism-code 0.11.14 src/blake3.mjs, vendored byte for byte"
 checked_by = "holohub-backdrop.yml"
 
 [[host]]
-file = "holohub/web/backdrop/9123dc3cf67f8a0fab04725036fac6ea2133d5f21c359af3bdce8fa087db86a9.mjs"
-kappa = "blake3:9123dc3cf67f8a0fab04725036fac6ea2133d5f21c359af3bdce8fa087db86a9"
+file = "holohub/web/backdrop/2f661371bdc77545f42488b48fb758a758d3cd0c0542553af41ddfec3b40fb9d.css"
+kappa = "blake3:2f661371bdc77545f42488b48fb758a758d3cd0c0542553af41ddfec3b40fb9d"
+written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
+what = "the stylesheet (request C)"
+branches = 0
+wgsl_branches = 0
+needs = ["css-projection"]
+removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
+checked_by = "holohub-backdrop.yml"
+
+[[host]]
+file = "holohub/web/backdrop/31bc66ab580c2ca32a2c42aaf72583618c69cbc76dd4342be55af30d209300d6.mjs"
+kappa = "blake3:31bc66ab580c2ca32a2c42aaf72583618c69cbc76dd4342be55af30d209300d6"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the page module (request J)"
-branches = 51
+branches = 52
 wgsl_branches = 0
 needs = ["js-projection", "browser-dom", "io-storage", "io-http-client"]
 removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
@@ -23,23 +34,12 @@ checked_by = "holohub-backdrop.yml"
 
 [[host]]
 file = "holohub/web/backdrop/backdrop.mjs"
-kappa = "blake3:b93a52ccd51571abc5028b3e9114977cb067448472ca0f08530fd640572b3d3d"
+kappa = "blake3:af8ab56b5a364b7c061e6ab5f0a8fc92e619a7434ae9d112aa1ae83775ceca95"
 written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
 what = "the loader (request S)"
 branches = 0
 wgsl_branches = 0
 needs = ["js-projection", "browser-dom"]
-removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
-checked_by = "holohub-backdrop.yml"
-
-[[host]]
-file = "holohub/web/backdrop/e190cd28e1b10afb79684879f8817464ff6d2926cf160fa3a618e7c8b2db558e.css"
-kappa = "blake3:e190cd28e1b10afb79684879f8817464ff6d2926cf160fa3a618e7c8b2db558e"
-written = "by hand, as text inside Hub.Backdrop, printed with the model's constants and data spliced in"
-what = "the stylesheet (request C)"
-branches = 0
-wgsl_branches = 0
-needs = ["css-projection"]
 removed_by = "LexLean js-std (LexLean PR 728), once merged, projecting this from Hub.Backdrop definitions"
 checked_by = "holohub-backdrop.yml"
 
@@ -61,5 +61,5 @@ branches = 0
 needs = ["browser-dom"]
 why = "One script tag loads backdrop/backdrop.mjs (the rest of the file is Holohub's)."
 
-# Hand-written branches this feature adds: 0 in host files and 51 in text held inside the model
+# Hand-written branches this feature adds: 0 in host files and 52 in text held inside the model
 #. Only the vendored blake3.mjs is generated.
