@@ -53,10 +53,6 @@ id = "text-parsing"
 what = "A way to parse text formats (HTTP headers, JSON, TOML, source code) inside a model."
 
 [[capability]]
-id = "examples-in-model"
-what = "Acceptance vectors written as LexLean expressions in the model (append, quotient, remainder and a byte table already suffice), so no tool restates a rule."
-
-[[capability]]
 id = "array-codegen"
 what = "Arrays in a model with array code generation in each projection."
 declared_for = "ai-engine"
@@ -152,8 +148,8 @@ needs = ["js-projection"]
 
 [[host]]
 file = "dashboard/web/dashboard.mjs"
-branches = 487
-lines = 740
+branches = 485
+lines = 778
 class = "browser page"
 why = "Carries out what a button means, reads service answers into the model's lines, builds the search index and handles keys, and carries events between the model, the wallet frame and the page."
 removed_by = "Effect plans (the model returns a typed list of effects and one generated runner carries out any list) and a JSON reader in LexLean remove about 275; key events into the model and a host generated from a LexLean host contract remove the rest."
@@ -194,15 +190,6 @@ class = "browser page"
 why = "Runs the hub holo off the page's main thread."
 removed_by = "A host generated from a LexLean host contract."
 needs = ["js-projection", "browser-messaging"]
-
-[[host]]
-file = "hub/tools/vectors.py"
-branches = 133
-lines = 324
-class = "ci"
-needs = ["examples-in-model"]
-why = "Writes the acceptance vectors and their expected answers, restating the rules in Python."
-removed_by = "Vectors stated as examples in the LexLean model, so no second statement of a rule exists."
 
 [[host]]
 file = "payments/host/fees.test.mjs"

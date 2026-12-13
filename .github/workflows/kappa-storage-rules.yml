@@ -6,10 +6,10 @@ name: kappa storage rules
 
 on:
   pull_request:
-    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, .github/workflows/kappa-storage-rules.yml]
+    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, .github/workflows/kappa-storage-rules.yml]
   push:
     branches: [main]
-    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, .github/workflows/kappa-storage-rules.yml]
+    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, .github/workflows/kappa-storage-rules.yml]
 
 permissions:
   contents: read

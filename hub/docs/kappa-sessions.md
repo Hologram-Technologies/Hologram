@@ -50,6 +50,38 @@ A paper works once. A used paper, or one replaced by a newer paper, is refused. 
 | MyTerms terms: the person's signed terms | A step that needs Own and terms that have not expired | Own |
 | Storage head: a signed pointer with a sequence number | The session's agreed head, under the same pointer rule (only a higher sequence replaces it) | Owner's key |
 
+## How it sits on the UOR Containers specification
+
+Hologram's one object format is the UOR Containers specification (github.com/afflom/containers). A session uses it as it stands and adds no format of its own.
+
+- **A step is a specification block.** Each step is one canonical DAG-CBOR block, `{ data }`, whose data is the map `{ kind: "hologram.session/1/step", seq, prev, input, runtime }`. `prev`, `input` and `runtime` are links in the specification's form: CIDv1, DAG-CBOR, BLAKE3-256. The step's κ is BLAKE3-256 over the whole block (RES-06). `stepBytes` in the model writes these bytes exactly, and two vectors check them against the output of the shell's own spec encoder (`shell/kappa-blocks.mjs`). That match is tested by those vectors, not proved.
+- **The runtime is the session's own rules, named by their κ.** `runtime` links to the κ of the `Kappa.Session` module together with the locked modules it imports (Accounts.Session, Storage.Holder and Foundation). Any browser can fetch those sources by κ, check them, run them under the pinned evaluator and reach the same verdict on a step. The κ changes only when the session's rules, or a rule they use, change; an unrelated change elsewhere in the accounts app leaves it alone. Moving a session to new rules takes a step signed at Own (UOR-16).
+- **The head moves only from the current one.** A step that names a stale head is refused and the agreed head is kept, as the specification refuses a change made against a stale base (UOR-07). Only a higher sequence replaces the head.
+- **Devices follow the specification's identity rules.** Linking needs proofs from both an existing device and the new one over the same head, removal needs a device that stays, and losing every device takes a separate recovery step: the printed paper (ID-01).
+- **Two independent providers, every block checked.** A head is agreed only once two stores run by two different providers hold it, as a release needs two independent gateway operators (DIST-16). A device reads its own copy first and works offline. Every block fetched from anywhere is checked against its κ before use (RES-01, RES-02, DIST-10).
+
+## Planned: model-change steps
+
+Every piece of app code is to be generated or projected in real time from its canonical model. A model then changes through the session itself: a model-change step names the old model's κ and the new model's κ, and extends the head like any other step. Every device holding the session sees the step and re-projects the app from the new model.
+
+The part that improves can never touch the part that judges, so there are two kinds:
+
+- **A skill step** changes a skill. Q may sign it, within its grant.
+- **A rule step** changes a rule, a checker or an admission gate. Only the person may sign it, at Own. A step signed by Q that names a rule κ is refused, whatever Q's grant says.
+
+Moving a session to new rules, described above, is a rule step. Both kinds are planned, not built. They follow PR 341, with a proof that Q's rule step is refused and planted vectors that try it.
+
+## What runs without a server
+
+Running steps, checking them, merging and reading the session are all done in the browser, from blocks fetched by κ and checked on arrival. Blocks are kept in the person's chosen stores and can be read through any IPFS gateway; no Hologram server holds or judges them.
+
+Two pieces used Hologram's relay. Payments has decided how each moves off it:
+
+- **Linking a device** is two scans by default: each device scans the other's code, and nothing passes through a server. The relay is kept only for a device with no camera, and the accounts frame's sheet says so when it is used.
+- **Finding the recovery share** needs no relay. The paper carries the seed and the names of the person's stores. The share is found in those stores under a name derived from the seed, and checked by the κ of its sealed bytes. A store list on paper can go out of date, so a new paper is printed whenever the person changes stores.
+
+Both are decided and will be built next. Until they are, adding a device and recovering from the paper still use the relay. Reading and running a session already need no server.
+
 ## Limits today
 
-prism-code 0.11.14 has no BLAKE3 primitive, so the host computes each κ and checks each signature, and hands the model the results. The model defines the exact bytes the host hashes for a new head (`stepBytes`), so the host only moves bytes. The primitives needed are on the capability list in the generated-only plan.
+prism-code 0.11.14 has no BLAKE3 primitive. The host computes each κ and checks each signature, then hands the results to the model. The model writes the exact block the host hashes for a step (`stepBytes`), so the host only moves bytes. The missing primitives are on the capability list in the generated-only plan.

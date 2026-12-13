@@ -2,24 +2,17 @@
 // it, so that "projected" is never said of something that was not.
 //
 // The decision is not made here. `decide({ kind, writer, app, bytes, target, certificate })` gives projected,
-// intact, bindings or refuse: the `project` word's answer (HK-75, provisional; its rule table is written and waits to
-// be placed in the agent kernel, and `projectTable` below is that table until it is). This file is the body: the
+// intact, bindings or refuse: the `project` word's answer (HK-75), which the agent kernel decides; `projectTable`
+// below only asks it. This file is the body: the
 // words shown for each answer, and the rule that a derived file with no answer is not projected.
 //
 // What a tab can establish today, said plainly: nothing here yet produces the facts the word needs. The LexLean in
 // the tab is a check-only build and makes no certified program; no target's validation evidence is pinned in a
 // release; and a certificate cannot be checked here. So every derived file is labelled "not projected" until a
 // caller brings facts it has established. The label is never guessed from where a file lies or what it is named.
-export const projectTable = async ({ kind, writer, app, bytes, target, certificate }) => {
-  if (writer === "agent" || writer === "person") return "refuse";
-  if (app === "unproved") return "refuse";
-  if (bytes === "differ") return "refuse";
-  if (kind === "bindings") return "bindings";
-  if (target === "ungated") return "refuse";
-  if (certificate === "checked") return "projected";
-  if (certificate === "intact") return "intact";
-  return "refuse";
-};
+const word = async (name, facts, k) => (await import("./agent-kernel.mjs")).ask(k ?? (await (await import("./api.mjs")).openPinnedKernels()), name, facts);
+/** The project word (HK-75), asked of the agent kernel. `k`: kernels already open, else the pinned ones. */
+export const projectTable = (facts, k) => word("project", facts, k);
 
 /** Whether a path is a file derived from the model: anything under a .prism/ folder, which only the toolchain writes. */
 export const isDerived = (path) => String(path ?? "").split("/").includes(".prism");

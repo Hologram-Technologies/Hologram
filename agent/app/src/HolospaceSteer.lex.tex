@@ -1,0 +1,197 @@
+\begin{lexlean}{HolospaceSteer}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: steerSenderPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: steerSenderAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: steerSenderModel, parameters: [], result: Nat, body: 2}
+
+definition{name: steerSenderTool, parameters: [], result: Nat, body: 3}
+
+definition{name: steerRunIdle, parameters: [], result: Nat, body: 0}
+
+definition{name: steerRunRunning, parameters: [], result: Nat, body: 1}
+
+definition{name: steerKindQueue, parameters: [], result: Nat, body: 0}
+
+definition{name: steerKindNow, parameters: [], result: Nat, body: 1}
+
+definition{name: steerKindStop, parameters: [], result: Nat, body: 2}
+
+definition{name: steerAnswerStart, parameters: [], result: Nat, body: 0}
+
+definition{name: steerAnswerHold, parameters: [], result: Nat, body: 1}
+
+definition{name: steerAnswerInterrupt, parameters: [], result: Nat, body: 2}
+
+definition{name: steerAnswerStop, parameters: [], result: Nat, body: 3}
+
+definition{name: steerAnswerRefuse, parameters: [], result: Nat, body: 4}
+
+structure{
+  name: SteerRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: sender, type: Nat},
+    {name: run, type: Nat},
+    {name: kind, type: Nat}
+  ]
+}
+
+definition{
+  name: steerByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerParseSender,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x706572736f6e : Bool) then (ctor Option.some [Nat] (steerSenderPerson)) else (if (prim equal value 0x6167656e74 : Bool) then (ctor Option.some [Nat] (steerSenderAgent)) else (if (prim equal value 0x6d6f64656c : Bool) then (ctor Option.some [Nat] (steerSenderModel)) else (if (prim equal value 0x746f6f6c : Bool) then (ctor Option.some [Nat] (steerSenderTool)) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: steerParseRun,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x69646c65 : Bool) then (ctor Option.some [Nat] (steerRunIdle)) else (if (prim equal value 0x72756e6e696e67 : Bool) then (ctor Option.some [Nat] (steerRunRunning)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: steerParseKind,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x7175657565 : Bool) then (ctor Option.some [Nat] (steerKindQueue)) else (if (prim equal value 0x6e6f77 : Bool) then (ctor Option.some [Nat] (steerKindNow)) else (if (prim equal value 0x73746f70 : Bool) then (ctor Option.some [Nat] (steerKindStop)) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: steerSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: steerFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (steerByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (steerFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: steerDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option SteerRequest),
+  body: (let e : Nat := (steerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (steerParseKind (steerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SteerRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [SteerRequest] (record SteerRequest {sender := v1, run := v2, kind := v3})) else (ctor Option.none [SteerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option SteerRequest),
+  body: (let e : Nat := (steerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (steerParseRun (steerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SteerRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (steerDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [SteerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option SteerRequest),
+  body: (let e : Nat := (steerFieldEnd s start (Foundation.Bytes::byteLength s)); (match (steerParseSender (steerSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [SteerRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (steerDecodeField2 s (e + 1) v1) else (ctor Option.none [SteerRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: steerRule1,
+  parameters: [request : SteerRequest],
+  result: Bool,
+  body: ((project request sender) =? (steerSenderAgent))
+}
+
+definition{
+  name: steerRule2,
+  parameters: [request : SteerRequest],
+  result: Bool,
+  body: ((project request sender) =? (steerSenderModel))
+}
+
+definition{
+  name: steerRule3,
+  parameters: [request : SteerRequest],
+  result: Bool,
+  body: ((project request sender) =? (steerSenderTool))
+}
+
+definition{
+  name: steerRule4,
+  parameters: [request : SteerRequest],
+  result: Bool,
+  body: ((project request kind) =? (steerKindStop))
+}
+
+definition{
+  name: steerRule5,
+  parameters: [request : SteerRequest],
+  result: Bool,
+  body: ((project request run) =? (steerRunIdle))
+}
+
+definition{
+  name: steerRule6,
+  parameters: [request : SteerRequest],
+  result: Bool,
+  body: ((project request kind) =? (steerKindNow))
+}
+
+definition{
+  name: steerJudge,
+  parameters: [request : SteerRequest],
+  result: Nat,
+  body: (if (steerRule1 request) then (steerAnswerRefuse) else (if (steerRule2 request) then (steerAnswerRefuse) else (if (steerRule3 request) then (steerAnswerRefuse) else (if (steerRule4 request) then (steerAnswerStop) else (if (steerRule5 request) then (steerAnswerStart) else (if (steerRule6 request) then (steerAnswerInterrupt) else (steerAnswerHold)))))))
+}
+
+definition{
+  name: steerEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (steerAnswerStart)) then 0x7374617274 else (if (code =? (steerAnswerHold)) then 0x686f6c64 else (if (code =? (steerAnswerInterrupt)) then 0x696e74657272757074 else (if (code =? (steerAnswerStop)) then 0x73746f70 else (if (code =? (steerAnswerRefuse)) then 0x726566757365 else 0x696e76616c6964)))))
+}
+
+definition{
+  name: steerDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (steerDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (steerEncodeAnswer (steerJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

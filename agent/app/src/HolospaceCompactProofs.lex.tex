@@ -1,0 +1,254 @@
+\begin{lexlean}{HolospaceCompactProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCompact}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: compactBreaksInv001,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: (((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request item) =? (HolospaceCompact::compactItemRule))) && ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise)))
+}
+
+theorem{
+  name: compactInv001Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactBreaksInv002,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: (((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request item) =? (HolospaceCompact::compactItemMemory))) && ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise)))
+}
+
+theorem{
+  name: compactInv002Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactBreaksInv003,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: (((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request item) =? (HolospaceCompact::compactItemPinned))) && ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise)))
+}
+
+theorem{
+  name: compactInv003Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactBreaksInv004,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: (((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request fill) =? (HolospaceCompact::compactFillUnder))) && ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise)))
+}
+
+theorem{
+  name: compactInv004Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactBreaksInv005,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: (((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request original) =? (HolospaceCompact::compactOriginalMissing))) && ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise)))
+}
+
+theorem{
+  name: compactInv005Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactBreaksInv006,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: (((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request call) =? (HolospaceCompact::compactCallRefused))) && ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise)))
+}
+
+theorem{
+  name: compactInv006Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: compactBreaksInv007,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  result: Bool,
+  body: ((((((((((project request item) <? 5) && ((project request fill) <? 2)) && ((project request original) <? 2)) && ((project request call) <? 2)) && ((project request item) =? (HolospaceCompact::compactItemTurn))) && ((project request fill) =? (HolospaceCompact::compactFillOver))) && ((project request original) =? (HolospaceCompact::compactOriginalKept))) && ((project request call) =? (HolospaceCompact::compactCallAllowed))) && (not ((HolospaceCompact::compactJudge request) =? (HolospaceCompact::compactAnswerSummarise))))
+}
+
+theorem{
+  name: compactInv007Holds,
+  parameters: [request : HolospaceCompact::CompactRequest],
+  statement: ((compactBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCompact::compactAnswerKeep,
+      HolospaceCompact::compactAnswerSummarise,
+      HolospaceCompact::compactCallAllowed,
+      HolospaceCompact::compactCallRefused,
+      HolospaceCompact::compactFillOver,
+      HolospaceCompact::compactFillUnder,
+      HolospaceCompact::compactItemMemory,
+      HolospaceCompact::compactItemPinned,
+      HolospaceCompact::compactItemResult,
+      HolospaceCompact::compactItemRule,
+      HolospaceCompact::compactItemTurn,
+      HolospaceCompact::compactJudge,
+      HolospaceCompact::compactOriginalKept,
+      HolospaceCompact::compactOriginalMissing,
+      HolospaceCompact::compactRule1,
+      HolospaceCompact::compactRule2,
+      compactBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

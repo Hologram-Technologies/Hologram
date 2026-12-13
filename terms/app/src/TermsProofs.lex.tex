@@ -1,0 +1,561 @@
+\begin{lexlean}{TermsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Terms}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaks_nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: ((((Terms::tInRange r) && ((project r basis) =? 0)) && ((project r allowUnstated) =? 0)) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_nothing_acts_without_an_agreement_unless_the_person_allows_unstated_terms
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_party_with_no_stated_terms_is_never_shown_as_agreed,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((Terms::tInRange r) && ((project r basis) =? 0)) && ((Terms::tJudge r) =? 0))
+}
+
+theorem{
+  name: a_party_with_no_stated_terms_is_never_shown_as_agreed,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_a_party_with_no_stated_terms_is_never_shown_as_agreed r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_a_party_with_no_stated_terms_is_never_shown_as_agreed
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_nothing_acts_on_an_agreement_that_does_not_check,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: ((((Terms::tInRange r) && (0 <? (project r basis))) && ((project r valid) =? 0)) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: nothing_acts_on_an_agreement_that_does_not_check,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_nothing_acts_on_an_agreement_that_does_not_check r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_nothing_acts_on_an_agreement_that_does_not_check
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_agreement_covers_only_the_terms_it_names,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: ((((Terms::tInRange r) && (0 <? (project r basis))) && (((project r agreed) <? (project r current)) || ((project r current) <? (project r agreed)))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: an_agreement_covers_only_the_terms_it_names,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_an_agreement_covers_only_the_terms_it_names r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_an_agreement_covers_only_the_terms_it_names
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_agreement_to_an_older_version_never_covers_a_newer_one,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: ((((Terms::tInRange r) && (0 <? (project r basis))) && ((project r agreedVersion) <? (project r version))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: an_agreement_to_an_older_version_never_covers_a_newer_one,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_an_agreement_to_an_older_version_never_covers_a_newer_one r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_an_agreement_to_an_older_version_never_covers_a_newer_one
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_withdrawn_terms_stop_every_action,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((Terms::tInRange r) && ((project r withdrawn) =? 1)) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: withdrawn_terms_stop_every_action,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_withdrawn_terms_stop_every_action r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_withdrawn_terms_stop_every_action
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_nothing_acts_on_terms_the_person_did_not_sign,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: ((((Terms::tInRange r) && ((project r saved) =? 1)) && ((project r termsSigned) =? 0)) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: nothing_acts_on_terms_the_person_did_not_sign,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_nothing_acts_on_terms_the_person_did_not_sign r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_nothing_acts_on_terms_the_person_did_not_sign
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((((Terms::tInRange r) && (0 <? (project r basis))) && ((((((project r allowKeep) =? 0) && ((project r allowLog) =? 0)) && ((project r allowTrain) =? 0)) && ((project r allowShare) =? 0)) && ((project r allowTrack) =? 0))) && ((((((project r trains) =? 1) || ((project r keeps) =? 1)) || ((project r logs) =? 1)) || ((project r shares) =? 1)) || ((project r tracks) =? 1))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_under_the_default_terms_nothing_is_trained_kept_logged_shared_or_tracked
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_party_never_does_what_the_terms_forbid,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: ((((Terms::tInRange r) && (0 <? (project r basis))) && ((((((((project r trains) =? 1) && ((project r allowTrain) =? 0)) || (((project r keeps) =? 1) && ((project r allowKeep) =? 0))) || (((project r logs) =? 1) && ((project r allowLog) =? 0))) || (((project r shares) =? 1) && ((project r allowShare) =? 0))) || (((project r tracks) =? 1) && ((project r allowTrack) =? 0))) || (((project r wantCopy) =? 1) && ((project r copy) =? 0)))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: a_party_never_does_what_the_terms_forbid,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_a_party_never_does_what_the_terms_forbid r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_a_party_never_does_what_the_terms_forbid
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_published_policy_counts_only_if_the_person_accepts_it,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((Terms::tInRange r) && (((project r basis) =? 1) && ((project r acceptPublished) =? 0))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: a_published_policy_counts_only_if_the_person_accepts_it,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_a_published_policy_counts_only_if_the_person_accepts_it r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_a_published_policy_counts_only_if_the_person_accepts_it
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_check_that_cannot_be_read_never_goes,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((((((((((((((((((((5 <=? (project r kind)) || (3 <=? (project r basis))) || (2 <=? (project r withdrawn))) || (2 <=? (project r termsSigned))) || (2 <=? (project r valid))) || (2 <=? (project r keeps))) || (2 <=? (project r logs))) || (2 <=? (project r trains))) || (2 <=? (project r shares))) || (2 <=? (project r tracks))) || (2 <=? (project r copy))) || (2 <=? (project r allowKeep))) || (2 <=? (project r allowLog))) || (2 <=? (project r allowTrain))) || (2 <=? (project r allowShare))) || (2 <=? (project r allowTrack))) || (2 <=? (project r wantCopy))) || (2 <=? (project r acceptPublished))) || (2 <=? (project r allowUnstated))) || (2 <=? (project r saved))) && (((Terms::tJudge r) =? 0) || ((Terms::tJudge r) =? 15)))
+}
+
+theorem{
+  name: a_check_that_cannot_be_read_never_goes,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_a_check_that_cannot_be_read_never_goes r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_a_check_that_cannot_be_read_never_goes
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_party_that_agreed_to_exactly_these_terms_is_never_refused,
+  parameters: [r : Terms::Check],
+  result: Bool,
+  body: (((Terms::tInRange r) && ((((((((((((((((project r saved) =? 1) && ((project r withdrawn) =? 0)) && ((project r termsSigned) =? 1)) && (0 <? (project r basis))) && ((project r valid) =? 1)) && ((project r agreed) <=? (project r current))) && ((project r current) <=? (project r agreed))) && ((project r version) <=? (project r agreedVersion))) && (((project r basis) =? 2) || ((project r acceptPublished) =? 1))) && (((project r trains) =? 0) || ((project r allowTrain) =? 1))) && (((project r keeps) =? 0) || ((project r allowKeep) =? 1))) && (((project r logs) =? 0) || ((project r allowLog) =? 1))) && (((project r shares) =? 0) || ((project r allowShare) =? 1))) && (((project r tracks) =? 0) || ((project r allowTrack) =? 1))) && (((project r wantCopy) =? 0) || ((project r copy) =? 1)))) && (0 <? (Terms::tJudge r)))
+}
+
+theorem{
+  name: a_party_that_agreed_to_exactly_these_terms_is_never_refused,
+  parameters: [r : Terms::Check],
+  statement: ((breaks_a_party_that_agreed_to_exactly_these_terms_is_never_refused r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Terms::tAnswerGo,
+      Terms::tAnswerInvalid,
+      Terms::tAnswerKeeps,
+      Terms::tAnswerLogs,
+      Terms::tAnswerNoAgreement,
+      Terms::tAnswerNoCopy,
+      Terms::tAnswerNotAccepted,
+      Terms::tAnswerOlder,
+      Terms::tAnswerOther,
+      Terms::tAnswerShares,
+      Terms::tAnswerTracks,
+      Terms::tAnswerTrains,
+      Terms::tAnswerUnchecked,
+      Terms::tAnswerUnsigned,
+      Terms::tAnswerUnstated,
+      Terms::tAnswerWithdrawn,
+      Terms::tBasisNone,
+      Terms::tBasisPublished,
+      Terms::tBasisSigned,
+      Terms::tInRange,
+      Terms::tJudge,
+      Terms::tJudgeIn,
+      Terms::tKindInfer,
+      Terms::tKindPay,
+      Terms::tKindQAct,
+      Terms::tKindQRead,
+      Terms::tKindStore,
+      breaks_a_party_that_agreed_to_exactly_these_terms_is_never_refused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

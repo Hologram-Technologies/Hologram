@@ -1,0 +1,305 @@
+\begin{lexlean}{HolospaceTongueProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceTongue}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: tongueBreaksInv001,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request family) =? (HolospaceTongue::tongueFamilyUnheard))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerMoonshine)))
+}
+
+theorem{
+  name: tongueInv001Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv002,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request family) =? (HolospaceTongue::tongueFamilyUnheard))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerWhisper)))
+}
+
+theorem{
+  name: tongueInv002Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv003,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request family) =? (HolospaceTongue::tongueFamilyEuropean))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerMoonshine)))
+}
+
+theorem{
+  name: tongueInv003Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv004,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request family) =? (HolospaceTongue::tongueFamilyOther))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerMoonshine)))
+}
+
+theorem{
+  name: tongueInv004Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv005,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request family) =? (HolospaceTongue::tongueFamilyOther))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerParakeet)))
+}
+
+theorem{
+  name: tongueInv005Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv006,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request whisper) =? (HolospaceTongue::tongueWhisperAbsent))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerWhisper)))
+}
+
+theorem{
+  name: tongueInv006Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv007,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: ((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request large) =? (HolospaceTongue::tongueLargeNo))) && ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerParakeet)))
+}
+
+theorem{
+  name: tongueInv007Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: tongueBreaksInv008,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  result: Bool,
+  body: (((((((project request family) <? 4) && ((project request large) <? 2)) && ((project request whisper) <? 2)) && ((project request family) =? (HolospaceTongue::tongueFamilyEnglish))) && ((project request large) =? (HolospaceTongue::tongueLargeNo))) && (not ((HolospaceTongue::tongueJudge request) =? (HolospaceTongue::tongueAnswerMoonshine))))
+}
+
+theorem{
+  name: tongueInv008Holds,
+  parameters: [request : HolospaceTongue::TongueRequest],
+  statement: ((tongueBreaksInv008 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceTongue::tongueAnswerMoonshine,
+      HolospaceTongue::tongueAnswerNone,
+      HolospaceTongue::tongueAnswerParakeet,
+      HolospaceTongue::tongueAnswerWhisper,
+      HolospaceTongue::tongueFamilyEnglish,
+      HolospaceTongue::tongueFamilyEuropean,
+      HolospaceTongue::tongueFamilyOther,
+      HolospaceTongue::tongueFamilyUnheard,
+      HolospaceTongue::tongueJudge,
+      HolospaceTongue::tongueLargeNo,
+      HolospaceTongue::tongueLargeYes,
+      HolospaceTongue::tongueRule1,
+      HolospaceTongue::tongueRule2,
+      HolospaceTongue::tongueRule3,
+      HolospaceTongue::tongueRule4,
+      HolospaceTongue::tongueRule5,
+      HolospaceTongue::tongueWhisperAbsent,
+      HolospaceTongue::tongueWhisperPinned,
+      tongueBreaksInv008
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
