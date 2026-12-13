@@ -1,6 +1,6 @@
 # κ-sessions: one session model for Hologram
 
-A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-15); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
+A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-25); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
 
 ## What it gives a person
 
@@ -8,11 +8,26 @@ A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather th
 - **One undo timeline.** Q's changes, wallet payments and terms are steps on the same kind of chain, ordered by the chain and never by a clock. Undo names an earlier step. A payment is never undone; it is refunded by a new step.
 - **Revoking an agent works everywhere at once.** Every step must be signed by a key a live grant allows. Revoke the grant, or drop Q from Own to Read, and that key's next step is refused on every device, because each one checks the same grant, not a key it was handed earlier.
 - **No double charges.** A voucher is a step. A replayed or forked step does not extend the current head, so it is refused before any money moves.
-- **Private blocks that infrastructure cannot read or classify by size.** A private block is addressed by the κ of its sealed bytes, never its plaintext, and padded to 4, 16 or 64 KiB, so a holder sees only one of three sizes.
+- **Private blocks that infrastructure cannot read or classify by size.** A private block is addressed by the κ of its sealed bytes, never its plaintext, and padded to 4, 8, 16, 32 or 64 KiB (the size classes of Storage's proposed HPF2), so a holder sees only one of five sizes.
+
+- **The same workspace on every device.** Every step and the signed head are kept in the person's private store, not only in the browser, so a device with no local copy rebuilds the same head from the store alone. The session's head lives inside that private store and is never published on its own: a holder cannot count a person's steps from it. The store's own public record still shows its file count and total size; bucketing those is Storage's choice.
+- **Edits on two devices at once merge by themselves.** Each item is merged on its own. A change made on one device only is kept. When both devices changed the same item differently, nothing is picked silently: the person sees both versions and chooses. The merge comes out the same whichever device syncs first, and work done offline waits and merges when the device reconnects.
+
+## Adding a device
+
+1. On the device you already use, open Add a device. It shows a QR code for five minutes.
+2. On the new device, scan the code with its camera. holohub.io opens and shows six digits.
+3. Your first device asks, on its own Allow sheet: "Link a new device? Allow only if it shows 123 456." Check the digits match and tap Allow. Scan only a code shown on a device you are holding.
+4. The workspace appears on the new device, with the same access as the first one, unless you lowered it on the sheet.
+
+A code works once. An expired code, a second use, or a device that shows different digits is refused. To remove a device, choose it in your device list and tap Allow; its next step is refused everywhere. You cannot remove the device you are using or your last one.
+
+The rules (KSN-16 to KSN-22) do not depend on which device shows the code: the code is used once, both screens show digits bound to the code and the new device's key, and Allow is always tapped on the device you already hold. The protocol is Prism ID's own link offer, wrapped, not a second one.
 
 ## What it does not promise
 
 - Per-session keys come from BLAKE3 derive_key, one chain key per step, each erased once the head moves past it. A later key's leak does not expose earlier steps. A leak of the starting secret exposes every step.
+- Recovery when your only device is lost is not covered yet; a recovery device is never linked by code (KSN-21), and the recovery rule is the owner's to decide.
 - Network metadata is not hidden: who talks to which holder, and when, is still visible.
 - Clocks still matter for rules in human time: the daily spending limit and terms expiry read the time the host hands in through the io-clock boundary. The model never reads a clock itself.
 

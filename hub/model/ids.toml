@@ -602,7 +602,7 @@ negative = "KSN-09"
 id = "KSN-10"
 level = "build"
 suite = "kappa-session"
-statement = "A private block is 4, 16 or 64 KiB, padded to the smallest size that holds it"
+statement = "A private block is 4, 8, 16, 32 or 64 KiB (the size classes of Storage's HPF2), padded to the smallest that holds it"
 theorems = ["Kappa.Session.a_private_block_is_one_of_the_fixed_sizes", "Kappa.Session.a_padded_block_is_a_bucket_that_holds_its_plaintext", "Kappa.Session.a_padded_block_takes_the_smallest_bucket"]
 failure = "private: not a fixed size"
 negative = "KSN-10"
@@ -647,3 +647,91 @@ statement = "A MyTerms step needs an Own grant and live terms"
 theorems = ["Kappa.Session.expired_terms_take_no_step"]
 failure = "step: terms expired"
 negative = "KSN-15"
+
+[[id]]
+id = "KSN-16"
+level = "build"
+suite = "kappa-session"
+statement = "A link code is used once, so a replayed link request is refused"
+theorems = ["Kappa.Session.a_link_code_is_used_once", "Kappa.Session.a_replayed_link_request_is_refused"]
+failure = "link: code already used"
+negative = "KSN-16"
+
+[[id]]
+id = "KSN-17"
+level = "build"
+suite = "kappa-session"
+statement = "An expired link code is refused; the host reads the time, the model never does"
+theorems = ["Kappa.Session.an_expired_link_code_is_refused"]
+failure = "link: code expired"
+negative = "KSN-17"
+
+[[id]]
+id = "KSN-18"
+level = "build"
+suite = "kappa-session"
+statement = "Only the device that read the code, showing the same confirmation code, is linked"
+theorems = ["Kappa.Session.a_device_that_did_not_read_the_code_is_refused", "Kappa.Session.mismatched_confirmation_codes_are_refused"]
+failure = "link: codes do not match"
+negative = "KSN-18"
+
+[[id]]
+id = "KSN-19"
+level = "build"
+suite = "kappa-session"
+statement = "No device is linked without the person's Allow on the accounts frame, from a holohub origin"
+theorems = ["Kappa.Session.no_link_without_the_persons_allow", "Kappa.Session.a_link_from_another_origin_is_refused"]
+failure = "link: not allowed by the person"
+negative = "KSN-19"
+
+[[id]]
+id = "KSN-20"
+level = "build"
+suite = "kappa-session"
+statement = "A new device gets the approving device's level by default, lower if the person chooses, never more"
+theorems = ["Kappa.Session.a_new_device_never_holds_more_than_the_approving_device", "Kappa.Session.a_new_device_gets_the_approving_devices_level_by_default"]
+failure = "link: no level to give"
+negative = "KSN-20"
+
+[[id]]
+id = "KSN-21"
+level = "build"
+suite = "kappa-session"
+statement = "A recovery device is never linked by code; recovery is a separate rule the owner decides"
+theorems = ["Kappa.Session.a_recovery_device_is_never_linked_by_code"]
+failure = "link: a recovery device is never linked by code"
+negative = "KSN-21"
+
+[[id]]
+id = "KSN-22"
+level = "build"
+suite = "kappa-session"
+statement = "A device is removed only with the person's Allow, never itself or the last one, and its next step is refused"
+theorems = ["Kappa.Session.a_device_is_removed_only_with_the_persons_allow_and_never_the_last", "Kappa.Session.a_removed_device_takes_no_next_step"]
+failure = "remove: the last device"
+negative = "KSN-22"
+
+[[id]]
+id = "KSN-23"
+level = "build"
+suite = "kappa-session"
+statement = "A device with no local copy rebuilds the agreed head from the private store alone"
+theorems = ["Kappa.Session.a_store_rebuilds_only_a_signed_head_with_every_step_to_it", "Kappa.Session.a_device_without_a_local_copy_rebuilds_the_agreed_head"]
+failure = "rebuild: steps missing from the store"
+negative = "KSN-23"
+
+[[id]]
+id = "KSN-24"
+level = "build"
+suite = "kappa-session"
+statement = "Concurrent edits merge item by item, the same whichever device syncs first, and lose no edit"
+theorems = ["Kappa.Session.a_merge_is_the_same_whichever_device_syncs_first", "Kappa.Session.a_merge_loses_no_edit"]
+
+[[id]]
+id = "KSN-25"
+level = "build"
+suite = "kappa-session"
+statement = "A merge never silently picks one of two edits to the same item: the person chooses, and the merge step names the other branch"
+theorems = ["Kappa.Session.a_merge_never_silently_picks_one_of_two_edits", "Kappa.Session.a_merge_step_keeps_the_other_branch_and_every_conflict_answered"]
+failure = "merge: ask the person"
+negative = "KSN-25"

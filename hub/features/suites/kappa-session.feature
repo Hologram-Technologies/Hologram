@@ -59,7 +59,7 @@ Feature: kappa-session
     Then prism-code build replays the session vectors, one answered private: addressed by its plaintext
 
   @KSN-10 @build @rejects
-  Scenario: A private block is 4, 16 or 64 KiB, padded to the smallest size that holds it
+  Scenario: A private block is 4, 8, 16, 32 or 64 KiB (the size classes of Storage's HPF2), padded to the smallest that holds it
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.a_private_block_is_one_of_the_fixed_sizes
     Then prism-code build replays the session vectors, one answered private: not a fixed size
@@ -93,3 +93,63 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.expired_terms_take_no_step
     Then prism-code build replays the session vectors, one answered step: terms expired
+
+  @KSN-16 @build @rejects
+  Scenario: A link code is used once, so a replayed link request is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_link_code_is_used_once
+    Then prism-code build replays the session vectors, one answered link: code already used
+
+  @KSN-17 @build @rejects
+  Scenario: An expired link code is refused; the host reads the time, the model never does
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.an_expired_link_code_is_refused
+    Then prism-code build replays the session vectors, one answered link: code expired
+
+  @KSN-18 @build @rejects
+  Scenario: Only the device that read the code, showing the same confirmation code, is linked
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_device_that_did_not_read_the_code_is_refused
+    Then prism-code build replays the session vectors, one answered link: codes do not match
+
+  @KSN-19 @build @rejects
+  Scenario: No device is linked without the person's Allow on the accounts frame, from a holohub origin
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.no_link_without_the_persons_allow
+    Then prism-code build replays the session vectors, one answered link: not allowed by the person
+
+  @KSN-20 @build @rejects
+  Scenario: A new device gets the approving device's level by default, lower if the person chooses, never more
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_new_device_never_holds_more_than_the_approving_device
+    Then prism-code build replays the session vectors, one answered link: no level to give
+
+  @KSN-21 @build @rejects
+  Scenario: A recovery device is never linked by code; recovery is a separate rule the owner decides
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_recovery_device_is_never_linked_by_code
+    Then prism-code build replays the session vectors, one answered link: a recovery device is never linked by code
+
+  @KSN-22 @build @rejects
+  Scenario: A device is removed only with the person's Allow, never itself or the last one, and its next step is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_device_is_removed_only_with_the_persons_allow_and_never_the_last
+    Then prism-code build replays the session vectors, one answered remove: the last device
+
+  @KSN-23 @build @rejects
+  Scenario: A device with no local copy rebuilds the agreed head from the private store alone
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_store_rebuilds_only_a_signed_head_with_every_step_to_it
+    Then prism-code build replays the session vectors, one answered rebuild: steps missing from the store
+
+  @KSN-24 @build
+  Scenario: Concurrent edits merge item by item, the same whichever device syncs first, and lose no edit
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_merge_is_the_same_whichever_device_syncs_first
+    Then prism-code build replays the session vectors
+
+  @KSN-25 @build @rejects
+  Scenario: A merge never silently picks one of two edits to the same item: the person chooses, and the merge step names the other branch
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_merge_never_silently_picks_one_of_two_edits
+    Then prism-code build replays the session vectors, one answered merge: ask the person
