@@ -1,0 +1,38 @@
+\begin{lexlean}{Hub.Proofs.PieceVerified}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\importmodule{Hub.Pieces}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksPieceVerified,
+  parameters: [piece : Hub.Pieces::Piece],
+  result: Bool,
+  body: (((Hub.Pieces::pieceDecision piece) =? (Hub.Pieces::answerDeliver)) && (not ((Hub.Pieces::tableHolds piece) && (Hub.Pieces::bytesHold piece))))
+}
+
+theorem{
+  name: pieceVerifiedHolds,
+  parameters: [piece : Hub.Pieces::Piece],
+  statement: ((breaksPieceVerified piece) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sameDigest,
+      Hub.Pieces::answerDeliver,
+      Hub.Pieces::answerRefuse,
+      Hub.Pieces::answerRetry,
+      Hub.Pieces::answerReuse,
+      Hub.Pieces::bytesHold,
+      Hub.Pieces::cacheHolds,
+      Hub.Pieces::fallback,
+      Hub.Pieces::pieceDecision,
+      Hub.Pieces::tableHolds,
+      breaksPieceVerified
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

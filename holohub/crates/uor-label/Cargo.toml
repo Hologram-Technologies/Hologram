@@ -1,0 +1,40 @@
+[package]
+name = "uor-label"
+description = "Mints the canonical UOR address of a model file and lists the per-tensor leaf each one binds."
+# Build-time and CI infrastructure, like `repo-model` and `repo-conformance`:
+# the index builder runs it to mint labels, and nothing a consumer of this
+# repository builds reaches it. The addresses it prints are shipped; the binary
+# is not.
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The canonical form and the κ-label are this crate's, not ours. `uor-addr`
+# publishes a canonical form per format and mints `blake3:<64hex>` from it; this
+# binary calls that entry point and reads the skeleton it canonicalizes. Pinned
+# to an exact released version because an address that moves is not an address:
+# `CANONICAL_FORM_VERSION` is reported beside every label so a reader can tell
+# which form produced it.
+uor-addr = "=0.4.0"
+# For the two checks this binary makes against the skeleton it is given: that
+# hashing the skeleton reproduces the label `uor-addr` returned, and that each
+# tensor-info entry names the tensor the file calls it. Neither is a second
+# source for the address; both are ways of refusing a skeleton we misread.
+blake3 = "=1.8.7"
+# The tensor's piece table: BLAKE3's tree cut at 1 MiB, the same chaining
+# values and parent rule the browser's fetcher checks a byte range with
+# (`web/piece-hash.wasm` is built from this crate).
+piece-hash = { path = "../piece-hash", version = "=0.1.0" }
+# A safetensors header is JSON, read only for each tensor's name and byte range,
+# which the canonical skeleton does not carry. It is read after `uor-addr` has
+# admitted the file, so it is never the source of an address.
+serde_json = "=1.0.157"
