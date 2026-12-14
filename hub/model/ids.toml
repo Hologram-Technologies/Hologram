@@ -1068,3 +1068,59 @@ level = "build"
 suite = "hci"
 statement = "A support bundle names only namespaces that exist, and its spec never changes"
 theorems = ["Hci.Admission.HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused", "Hci.Admission.HCI_24_a_support_bundles_spec_never_changes", "Hci.Admission.HCI_24_an_unchanged_support_bundle_update_is_admitted"]
+
+[[id]]
+id = "HCI-25"
+level = "build"
+suite = "hci"
+statement = "An image's display name is a label value, required, unique in its namespace, and never changes"
+theorems = ["Hci.Image.HCI_25_an_image_name_that_is_no_label_value_is_refused_first", "Hci.Image.HCI_25_an_image_with_no_display_name_is_refused", "Hci.Image.HCI_25_an_image_whose_display_name_is_taken_is_refused", "Hci.Image.HCI_25_an_image_with_a_free_valid_name_is_admitted", "Hci.Image.HCI_25_an_images_display_name_never_changes", "Hci.Image.HCI_25_an_unchanged_name_is_still_checked_on_update", "Hci.Image.HCI_25_a_missing_name_is_answered_in_harvesters_words"]
+
+[[id]]
+id = "HCI-26"
+level = "build"
+suite = "hci"
+statement = "An image has a URL exactly when its source type is download or restore, and the URL parses"
+theorems = ["Hci.Image.HCI_26_only_download_and_restore_need_a_url", "Hci.Image.HCI_26_a_download_with_no_url_is_refused", "Hci.Image.HCI_26_a_restore_with_no_url_is_refused", "Hci.Image.HCI_26_a_url_that_does_not_parse_is_refused", "Hci.Image.HCI_26_a_url_on_any_other_source_type_is_refused", "Hci.Image.HCI_26_a_parsing_url_where_one_is_needed_is_admitted"]
+
+[[id]]
+id = "HCI-27"
+level = "build"
+suite = "hci"
+statement = "A clone's security parameters are refused in Harvester's order of checks"
+theorems = ["Hci.Image.HCI_27_only_a_clone_has_its_security_parameters_checked", "Hci.Image.HCI_27_a_clone_with_no_parameters_is_refused_first", "Hci.Image.HCI_27_a_clone_naming_no_operation_is_refused_next", "Hci.Image.HCI_27_a_clone_naming_no_source_image_is_refused", "Hci.Image.HCI_27_a_clone_naming_no_source_namespace_is_refused", "Hci.Image.HCI_27_a_clone_is_refused_before_the_source_is_looked_up_when_access_is_denied", "Hci.Image.HCI_27_a_clone_of_a_missing_source_image_is_refused", "Hci.Image.HCI_27_an_encrypted_image_is_never_encrypted_again", "Hci.Image.HCI_27_an_unencrypted_image_is_never_decrypted", "Hci.Image.HCI_27_a_clone_of_an_image_that_is_not_ready_is_refused", "Hci.Image.HCI_27_a_decrypting_clone_needs_no_storage_class", "Hci.Image.HCI_27_an_encrypting_clone_must_name_a_storage_class", "Hci.Image.HCI_27_an_encrypting_clones_storage_class_must_exist_encrypt_and_be_free"]
+
+[[id]]
+id = "HCI-28"
+level = "build"
+suite = "hci"
+statement = "An export names a volume the user may read and that exists, and is not in use on the CDI backend"
+theorems = ["Hci.Image.HCI_28_only_an_export_has_its_volume_checked", "Hci.Image.HCI_28_an_export_naming_no_namespace_is_refused_first", "Hci.Image.HCI_28_an_export_naming_no_volume_is_refused_next", "Hci.Image.HCI_28_an_export_is_refused_before_the_volume_is_looked_up_when_access_is_denied", "Hci.Image.HCI_28_an_export_of_a_missing_volume_is_refused", "Hci.Image.HCI_28_a_volume_in_use_by_a_pod_is_not_exported_on_the_cdi_backend"]
+
+[[id]]
+id = "HCI-29"
+level = "build"
+suite = "hci"
+statement = "An image's storage class names agree at creation and never change once set"
+theorems = ["Hci.Image.HCI_29_two_storage_class_names_on_a_new_image_must_agree", "Hci.Image.HCI_29_one_storage_class_name_or_none_on_a_new_image_is_admitted", "Hci.Image.HCI_29_a_storage_class_may_be_added_where_none_was_set", "Hci.Image.HCI_29_a_set_storage_class_annotation_is_never_removed", "Hci.Image.HCI_29_a_set_storage_class_annotation_never_changes", "Hci.Image.HCI_29_a_set_target_storage_class_never_changes", "Hci.Image.HCI_29_a_new_target_storage_class_must_equal_the_set_annotation", "Hci.Image.HCI_29_a_backing_image_already_referred_to_is_refused_before_its_class"]
+
+[[id]]
+id = "HCI-30"
+level = "build"
+suite = "hci"
+statement = "A new image is checked in Harvester's order for its backend"
+theorems = ["Hci.Image.HCI_30_a_refused_display_name_is_answered_first_on_both_backends", "Hci.Image.HCI_30_the_backing_image_backend_checks_in_harvesters_order", "Hci.Image.HCI_30_the_cdi_backend_checks_in_harvesters_order", "Hci.Image.HCI_30_the_backend_names_are_harvesters", "Hci.Image.HCI_30_the_source_type_names_are_harvesters"]
+
+[[id]]
+id = "HCI-31"
+level = "build"
+suite = "hci"
+statement = "An image update is refused in Harvester's order for its backend, in Harvester's words"
+theorems = ["Hci.Image.HCI_31_changed_storage_class_parameters_are_refused_first_on_a_backing_image", "Hci.Image.HCI_31_the_backing_image_backend_refuses_updates_in_harvesters_order", "Hci.Image.HCI_31_the_cdi_backend_puts_source_type_before_storage_class", "Hci.Image.HCI_31_a_volume_change_matters_only_on_an_export", "Hci.Image.HCI_31_the_update_refusals_use_harvesters_words", "Hci.Image.HCI_31_the_volume_refusals_use_harvesters_words", "Hci.Image.HCI_31_the_url_and_security_refusals_use_harvesters_words", "Hci.Image.HCI_31_a_changed_url_is_answered_in_harvesters_words", "Hci.Image.HCI_31_a_changed_volume_namespace_is_answered_in_harvesters_words"]
+
+[[id]]
+id = "HCI-32"
+level = "build"
+suite = "hci"
+statement = "An image in use by a template version, a volume or a backup is not deleted"
+theorems = ["Hci.Image.HCI_32_an_image_with_no_storage_class_yet_is_always_deletable", "Hci.Image.HCI_32_an_image_in_use_is_refused_template_version_first", "Hci.Image.HCI_32_an_image_used_by_a_volume_or_a_backup_is_refused", "Hci.Image.HCI_32_the_cdi_backend_never_refuses_a_delete"]

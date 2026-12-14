@@ -145,3 +145,51 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Admission.HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused
     Then prism-code build replays the hub vectors
+
+  @HCI-25 @build
+  Scenario: An image's display name is a label value, required, unique in its namespace, and never changes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_25_an_image_name_that_is_no_label_value_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-26 @build
+  Scenario: An image has a URL exactly when its source type is download or restore, and the URL parses
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_26_only_download_and_restore_need_a_url
+    Then prism-code build replays the hub vectors
+
+  @HCI-27 @build
+  Scenario: A clone's security parameters are refused in Harvester's order of checks
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_27_only_a_clone_has_its_security_parameters_checked
+    Then prism-code build replays the hub vectors
+
+  @HCI-28 @build
+  Scenario: An export names a volume the user may read and that exists, and is not in use on the CDI backend
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_28_only_an_export_has_its_volume_checked
+    Then prism-code build replays the hub vectors
+
+  @HCI-29 @build
+  Scenario: An image's storage class names agree at creation and never change once set
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_29_two_storage_class_names_on_a_new_image_must_agree
+    Then prism-code build replays the hub vectors
+
+  @HCI-30 @build
+  Scenario: A new image is checked in Harvester's order for its backend
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_30_a_refused_display_name_is_answered_first_on_both_backends
+    Then prism-code build replays the hub vectors
+
+  @HCI-31 @build
+  Scenario: An image update is refused in Harvester's order for its backend, in Harvester's words
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_31_changed_storage_class_parameters_are_refused_first_on_a_backing_image
+    Then prism-code build replays the hub vectors
+
+  @HCI-32 @build
+  Scenario: An image in use by a template version, a volume or a backup is not deleted
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_32_an_image_with_no_storage_class_yet_is_always_deletable
+    Then prism-code build replays the hub vectors
