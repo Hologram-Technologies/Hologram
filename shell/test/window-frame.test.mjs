@@ -123,12 +123,12 @@ test("the panel's tabs are the model's: added, picked, closed, never more than i
   const two = await run([...wide, [ON.addTab, KIND.browser], [ON.addTab, KIND.linux]]);
   // Linux in front is a whole page, as the Browser is: alone, the chat hidden until asked for.
   assert.deepEqual([two.view.tabs, two.view.tab, two.view.panelMode], [[KIND.browser, KIND.linux], 2, MODE.instead]);
-  assert.deepEqual(two.view.kinds.map(say), ["Changes", "Browser", "Files", "Terminal", "Linux", "Side chat", "Session", "Preview", "Editor"]);
+  assert.deepEqual(two.view.kinds.map(say), ["Changes", "Browser", "Files", "Terminal", "Linux", "Side chat", "Session", "Preview", "Editor", "App"]);
   assert.deepEqual([(await run([[ON.closeTab, 2]], two.state)).view.tabs, (await run([[ON.closeTab, 2]], two.state)).view.tab], [[KIND.browser], 1]);
   assert.deepEqual([(await run([[ON.closeTab, 1]], two.state)).view.tabs, (await run([[ON.closeTab, 1]], two.state)).view.tab], [[KIND.linux], 1]);
   assert.equal((await run([[ON.tab, 1]], two.state)).view.tab, 1);
   assert.equal((await run([[ON.tab, 3]], two.state)).view.tab, 2, "no third tab to pick");
-  assert.equal((await run([[ON.addTab, 10]], two.state)).view.tabs.length, 2, "no tenth kind");
+  assert.equal((await run([[ON.addTab, 11]], two.state)).view.tabs.length, 2, "no eleventh kind");
   assert.equal((await run([...wide, ...Array(12).fill([ON.addTab, KIND.files])])).view.tabs.length, FRAME_CODES.mostTabs);
   assert.equal((await run([...wide, [ON.add]])).view.overlay, OVER.add);
   assert.equal((await run([...wide, [ON.add], [ON.addTab, KIND.files]])).view.overlay, OVER.none);
@@ -348,4 +348,33 @@ test("there is one address bar, the frame's: the chat page draws none when frame
   // Where the tab in view is comes back to the frame's bar, from the chat page only and from this origin only.
   assert.match(chat, /type: "address", text: String\(text\)\.slice\(0, 2000\)/);
   assert.match(host, /event\.source !== q\.contentWindow \|\| event\.origin !== location\.origin[^\n]*event\.data\.type !== "address"/);
+});
+
+test("an app in a tab is shown only once it is judged: holo verified is not verified, and a refusal stays", async () => {
+  const { app: APP } = FRAME_CODES;
+  const added = await run([...wide, [ON.addTab, KIND.app]]);
+  assert.deepEqual(added.view.tabs, [KIND.app]);
+  assert.deepEqual(added.view.apps, [{ state: 1, reason: 0 }], "a new app tab is not verified");
+  assert.equal(FRAME_SAYS[added.view.kinds[KIND.app - 1] - 1], "App");
+  // The verified path's answer for a holo is the interim state, with its own words.
+  const holo = await run([[ON.verdict, 1, APP.holo]], added.state);
+  assert.deepEqual(holo.view.apps, [{ state: 2, reason: 0 }]);
+  assert.ok(FRAME_SAYS.includes("Holo verified, not yet admitted"));
+  assert.deepEqual((await run([[ON.verdict, 1, APP.admitted]], holo.state)).view.apps, [{ state: 3, reason: 0 }]);
+  // A refusal names why, and no later verdict changes it.
+  const refused = await run([[ON.verdict, 1, APP.refused + 4]], added.state);
+  assert.deepEqual(refused.view.apps, [{ state: 4, reason: 5 }]);
+  assert.equal(FRAME_SAYS[FRAME_SAYS.indexOf("malformed") + 4], "holo-kappa");
+  for (const later of [APP.holo, APP.admitted]) assert.equal((await run([[ON.verdict, 1, later]], refused.state)).state, refused.state);
+  // No tab is added already judged, a verdict is for an app tab only, and the size class still ends the view.
+  assert.deepEqual((await run([...wide, [ON.addTab, APP.holo]])).view.tabs, []);
+  const files = await run([...wide, [ON.addTab, KIND.files]]);
+  assert.equal((await run([[ON.verdict, 1, APP.admitted]], files.state)).state, files.state);
+  assert.equal(holo.view.size, added.view.size);
+  assert.deepEqual((await run([[ON.addTab, KIND.files]], holo.state)).view.apps, [{ state: 2, reason: 0 }, { state: 0, reason: 0 }]);
+  // The host draws an app only in the two shown states, by the label of its packaged file, and never falls back.
+  const host = await readFile(new URL("../window-frame.mjs", import.meta.url), "utf8");
+  assert.match(host, /if \(!address \|\| \(a\.state !== 2 && a\.state !== 3\)\) return null;/);
+  assert.match(host, /if \(labelOf\(bytes\) !== address\) return refusal\("holo-kappa"\);/);
+  assert.match(host, /return opened\.verdict === "verified" \? APP\.holo : refusal\("holo-unverified"\);/);
 });

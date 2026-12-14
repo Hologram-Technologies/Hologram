@@ -25,7 +25,7 @@ import { phoneFeel } from "./window-frame-phone.mjs";
 import { linuxStream } from "./window-frame-linux.mjs";
 import { messengerAt, fromMessenger, messengerTarget, MESSENGER_SANDBOX } from "./window-frame-messenger.mjs";
 
-const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE } = FRAME_CODES;
+const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE, app: APP } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
 /** Where the name the person asked to be called is kept on this device (Settings, or typed before going on as a guest). */
 export const CALL_ME = "holo.callme";
@@ -62,8 +62,11 @@ export function readFrameAnswer(text) {
   // What a tab may hold: kind k is the k-th of these, said by its word.
   const kinds = v.slice(at + 1, at + 1 + v[at]);
   // Then the size class: compact (a phone), narrow or regular, the model's word for this width.
-  const size = v[at + 1 + v[at]] ?? 0;
-  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, desk: desk === 1, chat, section, tab, effect, titleSay, host, items } };
+  at += 1 + v[at];
+  // Then, for each tab, where an app in it stands (0 no app, 1 not verified, 2 holo verified, 3 verified, 4 refused) and why it was refused.
+  const apps = tabs.map((_, i) => ({ state: v[at + 2 * i] ?? 0, reason: v[at + 2 * i + 1] ?? 0 }));
+  const size = v[at + 2 * tabs.length] ?? 0;
+  return { state: n.slice(0, used).join(" "), view: { size, theme, tabs, kinds, apps, splash: splash === 1, columnMode, columnWide, panelMode, panelWide, talkWide, overlay, modal: modal === 1, welcome: welcome === 1, desk: desk === 1, chat, section, tab, effect, titleSay, host, items } };
 }
 
 // ---- Drawing: elements made once, then set from each view -----------------------------------------------------------
@@ -124,7 +127,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { App: "cube", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 // One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
 // The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
 const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
@@ -205,7 +208,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const navs = el("span", { id: "navs" }, hist("Back", "back", -1), hist("Forward", "fwd", 1), reload);
   const addr = el("div", { id: "addr" }, addrText);
   const outside = el("button", { class: "ib", id: "outside", type: "button", "aria-label": words("Open in a new tab"), title: words("Open in a new tab") }, icon("out"));
-  const heldNow = () => pages.get(say(view?.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] ?? 0)) ?? null;
+  const heldNow = () => { const k = view?.tabs[view.tab - 1] ?? 0; return (k === KIND.app ? pages.get(`app:${appAddress(view, view.tab - 1)}`) : pages.get(say(view?.kinds[k - 1] ?? 0))) ?? null; };
   reload.addEventListener("click", (e) => { e.stopPropagation(); const held = heldNow(); if (held) held.contentWindow?.location.reload(); else tellNav("reload"); });
   outside.addEventListener("click", (e) => { e.stopPropagation(); const at = heldNow(); if (at) open(at.src, "_blank", "noopener"); });
   // The page in view, put to Q: its title and address go into the chat's box with the ask, for the person to send.
@@ -277,6 +280,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     list: (name) => { scope = name; (view?.overlay === OVER.palette ? list : () => send(ON.palette))(); },
     open: (address) => open(address, "_blank", "noopener"),
     kind: (name) => openKind(KIND[name]),
+    // An app, by the label of its packaged file: opened in a tab, drawn only once it is judged (openAppTab).
+    app: (address) => openAppTab(address.trim()),
   };
   const carryOut = (line) => { const at = `${line} `.indexOf(" "); (ASKED[line] ?? VERB[line.slice(0, at)])?.(line.slice(at + 1)); };
   // The toolbar is the model's too (ui/app/src/FrameBarSurface.lex.tex): drawn here, each press carried out as its
@@ -1384,7 +1389,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The one address bar: what is typed may be gone to in the Browser tab. It is the first row when the words are
     // plainly an address (no space, and a dot or a scheme) or the Browser is the tab in view; under the others otherwise.
     const goRow = () => row(words("Browser"), "globe", () => goWeb(typed), [el("span", { class: "said", text: typed })]);
-    const address = Boolean(typed) && (browsingNow() || (!/\s/.test(typed) && /\.|:\/\//.test(typed)));
+    // An app's own address, the label of its packaged file, opens that app in a tab.
+    if (APP_LABEL.test(typed)) rows.push(row(words("App"), "cube", () => openAppTab(typed), [el("span", { class: "said", text: typed })]));
+    const address = Boolean(typed) && !APP_LABEL.test(typed) && (browsingNow() || (!/\s/.test(typed) && /\.|:\/\//.test(typed)));
     if (address) rows.push(goRow());
     if (typed && !first) rows.push(askRow());
     rows.push(...does.map((o, i) => { const r = doRow(o, typed, Boolean(typed) && (i > 0 || !first)); if (typed && !first) r.classList.add("other"); return r; }));
@@ -1511,7 +1518,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const ask = document.querySelector('#bar-host [data-surface-id="bar-ask"]'), text = ask && [...ask.childNodes].find((n) => n.nodeType === 3);
     if (!text) return;
     barSays ??= text.nodeValue;
-    const shown = view && view.tab > 0 && view.panelMode !== MODE.hidden ? whereNow : "";
+    const appAt = view && view.tabs[view.tab - 1] === KIND.app ? `${appSays(view.apps[view.tab - 1])} · ${appAddress(view, view.tab - 1)}` : "";
+    const shown = view && view.tab > 0 && view.panelMode !== MODE.hidden ? appAt || whereNow : "";
     text.nodeValue = shown || barSays; ask.classList.toggle("at", Boolean(shown));
   };
   addEventListener("message", (event) => {
@@ -1526,7 +1534,55 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   };
   // Linux in a browser is the person's own computer's, streamed (window-frame-linux.mjs). The device code is loaded only
   // when the tab is first opened, by address, so the frame's own bundle does not carry it.
-  const DEVICES_AT = "./machine-devices.mjs", RUNTIME_AT = "./holospace.bundle.mjs";
+  const DEVICES_AT = "./machine-devices.mjs", RUNTIME_AT = "./holospace.bundle.mjs", STORES_AT = "./stores.mjs", APP_AT = "./space.html";
+  // ---- An app in a tab ----------------------------------------------------------------------------------------------
+  // An app is named by the BLAKE3 label of its packaged file. The model holds where each app tab stands (FrameShell:
+  // not verified, holo verified, verified, refused and why); this host holds only the address of each, in tab order,
+  // asks today's verified path about the bytes (the launch verdict over the five facts, open.mjs) and tells the model
+  // the answer. An app is drawn only when the model's view says so; a refused one never is, and nothing else is tried.
+  const APP_LABEL = /^blake3:[0-9a-f]{64}$/, appAddr = [];
+  const REASONS = ["malformed", "unsigned", "signer", "stale", "holo-kappa", "holo-unverified", "asks", "projection", "removed"].map(words);
+  const appIndex = (tabs, i) => tabs.slice(0, i + 1).filter((k) => k === KIND.app).length - 1;
+  const appAddress = (v, i) => (v.tabs[i] === KIND.app ? appAddr[appIndex(v.tabs, i)] ?? "" : "");
+  const appSays = (a) => (a.state === 4 ? `${words("Refused")}: ${REASONS[a.reason - 1] ?? ""}` : a.state === 3 ? words("Verified") : a.state === 2 ? words("Holo verified, not yet admitted") : words("Not verified"));
+  const appUnheld = new Set();
+  const runtime = async () => { const [{ holospace }, { desktopLocks }] = await Promise.all([import("./account.mjs"), import("./polite-locks.mjs")]); return holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))); };
+  // What the verified path says of the app at `address`: a verdict number for the model, or 0 when no bytes were found to judge.
+  async function judgeApp(address) {
+    const refusal = (name) => APP.refused + REASONS.indexOf(name);
+    if (!APP_LABEL.test(address)) return refusal("malformed");
+    const [h, { labelOf }, { learnedStores, pageStores, storeSync }] = await Promise.all([runtime(), import(RUNTIME_AT), import(STORES_AT)]);
+    let bytes = await h.store.getBlob(address).catch(() => null);
+    bytes ??= (await storeSync([...learnedStores(), ...(await pageStores(location.href))]).fetch(address))?.bytes ?? null;
+    if (!bytes) return 0;
+    if (labelOf(bytes) !== address) return refusal("holo-kappa");
+    const opened = await h.open(bytes, { prove: false });
+    return opened.verdict === "verified" ? APP.holo : refusal("holo-unverified");
+  }
+  async function openAppTab(address) {
+    await send(ON.close);
+    const had = view.tabs.filter((k) => k === KIND.app).length;
+    appAddr.push(address);
+    await send(ON.addTab, KIND.app);
+    if (view.tabs.filter((k) => k === KIND.app).length !== had + 1) { appAddr.pop(); return; }
+    const verdict = await judgeApp(address).catch(() => 0);
+    // The tab may have moved or closed while the bytes were judged: the verdict goes to the tab that holds this address now.
+    const nth = appAddr.indexOf(address);
+    const at = nth < 0 ? 0 : view.tabs.findIndex((k, i) => k === KIND.app && appIndex(view.tabs, i) === nth) + 1;
+    if (!at) return;
+    if (verdict) await send(ON.verdict, at, verdict); else { appUnheld.add(address); side.dataset.kind = ""; draw(); }
+  }
+  const appPage = (v, i) => {
+    const a = v.apps[i], address = appAddress(v, i), key = `app:${address}`;
+    if (!address || (a.state !== 2 && a.state !== 3)) return null;
+    if (!pages.has(key)) {
+      const held = el("iframe", { class: "held", title: words("App"), src: `${APP_AT}#app=${address}&embed=1` });
+      held.addEventListener("load", () => held.contentWindow?.postMessage({ holospaceHostTheme: document.documentElement.dataset.theme === "light" ? "light" : "dark" }, location.origin));
+      pages.set(key, held);
+    }
+    return pages.get(key);
+  };
+  const appNotice = (v, i) => { const address = appAddress(v, i); return notice("cube", words("App"), `${appSays(v.apps[i])}${appUnheld.has(address) && v.apps[i].state === 1 ? `: ${words("No store asked holds this app")}` : ""}. ${address}`); };
   const linux = linuxStream({ rows: SURFACES.FrameLinuxSurface, el, carry: (line) => carryOut(line), notice: (text, acts) => notice(ICON_OF.Linux, words("Linux"), text, acts),
     load: async () => {
       const [{ machineDevices }, { holospace }, { desktopLocks }] = await Promise.all([import(DEVICES_AT), import("./account.mjs"), import("./polite-locks.mjs")]);
@@ -1611,12 +1667,14 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     column.hidden = v.columnMode === MODE.hidden; side.hidden = v.panelMode === MODE.hidden; talk.hidden = v.panelMode === MODE.instead;
     tabs.hidden = v.panelMode === MODE.hidden;
     const kindSay = (k) => say(v.kinds[k - 1]);
-    if (differs("tabs", v.tabs, v.tab, v.kinds)) tabList.replaceChildren(...v.tabs.map((k, i) => {
+    if (differs("tabs", v.tabs, v.tab, v.kinds, v.apps.map((a) => `${a.state}.${a.reason}`), appAddr)) tabList.replaceChildren(...v.tabs.map((k, i) => {
       const t = kindSay(k);
       const b = marked(el("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(i + 1 === v.tab) }, icon(ICON_OF[t]), el("span", { text: t })), t);
       b.addEventListener("click", (e) => { e.stopPropagation(); send(ON.tab, i + 1); });
       const x = el("button", { class: "tabx", type: "button", "aria-label": `${words("Close tab")}: ${t}` }, icon("x", "i sm"));
       x.addEventListener("click", (e) => { e.stopPropagation(); send(ON.closeTab, i + 1); });
+      // An app tab says where the app stands and which app it is.
+      if (k === KIND.app) { b.title = `${appSays(v.apps[i])} · ${appAddress(v, i)}`; b.dataset.app = String(v.apps[i].state); }
       return el("span", { class: "tabwrap" }, b, x);
     }));
     const launch = (k) => { const t = kindSay(k); const r = row(t, ICON_OF[t], () => send(ON.addTab, k)); r.setAttribute("role", "menuitem"); return r; };
@@ -1625,6 +1683,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (adding) { addMenu.replaceChildren(...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch)); const at = addBtn.getBoundingClientRect(); addMenu.style.left = px(Math.max(6, Math.min(at.left, root.clientWidth - 236))); addMenu.style.top = px(at.bottom + 4); }
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
+    const appNow = kind === KIND.app ? v.apps[v.tab - 1] : null;
     addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const onLinux = Boolean(kind) && kindSay(kind) === words("Linux"); const place = !kind ? "" : onLinux ? (linuxImage === "ubuntu" ? words("Ubuntu") : linuxImage === "alpine" ? words("Alpine") : words("Linux")) : (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)), named = kind ? titleOf(heldNow()) : "";
     if (onLinux && linuxSaid) addr.title = linuxSaid; else addr.removeAttribute("title");
     if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
@@ -1636,27 +1695,30 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const real = q && kind && (v.panelMode !== MODE.beside || !here.has(kindSay(kind))) ? realOf(kindSay(kind)) : null;
     shownReal = real;
     // A view the chat page draws has its own address and its own way back: the frame does not show a second one.
-    if (real) addr.hidden = outside.hidden = navs.hidden = true;
+    // So has an app: the one address bar says where it stands and which app it is.
+    if (real || appNow) addr.hidden = outside.hidden = navs.hidden = true;
     // The editor is a whole workplace: it takes the main region, the chat a click away in its tab.
     app.toggleAttribute("data-fill", Boolean(kind) && kindSay(kind) === words("Editor") && v.panelMode !== MODE.hidden);
     app.toggleAttribute("data-real", Boolean(real));
     if (real) talk.hidden = false;
     if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
     tellInView();
-    reload.disabled = outside.disabled = askPage.disabled = !(kind && pageOf(kindSay(kind)));
+    reload.disabled = outside.disabled = askPage.disabled = !(kind && (appNow ? appPage(v, v.tab - 1) : pageOf(kindSay(kind))));
     askPage.hidden = !kind; askPage.classList.toggle("named", aloneNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
     tabs.classList.toggle("tight", v.panelWide < 360);
-    if (side.dataset.kind !== String(kind) || !kind) {
-      side.dataset.kind = String(kind);
-      const held = kind ? pageOf(kindSay(kind)) : null;
+    // An app tab is drawn again when where it stands changes: nothing of it is shown before the model says it may be.
+    const bodyKey = appNow ? `${kind}:${v.tab}:${appAddress(v, v.tab - 1)}:${appNow.state}:${appNow.reason}` : String(kind);
+    if (side.dataset.kind !== bodyKey || !kind) {
+      side.dataset.kind = bodyKey;
+      const held = !kind ? null : appNow ? appPage(v, v.tab - 1) : pageOf(kindSay(kind));
       // A held page stays in the card while its tab is open, hidden when another is in view: a frame taken out of the
       // document loads again when put back, and would lose where the person was. A closed tab's page is let go.
-      const open = new Set(v.tabs.map((k) => kindSay(k)));
+      const open = new Set([...v.tabs.map((k) => kindSay(k)), ...appAddr.map((a) => `app:${a}`)]);
       for (const [name, page] of pages) if (!open.has(name)) { page.remove(); pages.delete(name); }
       if (linux.state() && !open.has(words("Linux"))) linux.stop();
       for (const page of pages.values()) { if (page === pictured?.page) continue; if (page.parentNode !== card) card.append(page); page.hidden = page !== held; }
       for (const old of card.querySelectorAll(":scope > .empty, :scope > .launch")) old.remove();
-      if (!held) card.prepend(...(kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch))]));
+      if (!held) card.prepend(...(appNow ? [appNotice(v, v.tab - 1)] : kind ? [noticeFor(kindSay(kind), v)] : [el("div", { class: "launch" }, ...v.kinds.map((_, i) => i + 1).filter(offeredKind).map(launch))]));
     }
     // On a phone the list is a screen of its own, named by its tab; the account menu, which sits in the column, rises
     // from the bottom of the screen instead, since the column is hidden there.
@@ -1776,7 +1838,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         said = await ask(asking); kept.fromModel += 1; timings.push(performance.now() - began);
         keptAnswers.set(asking, said); if (keptAnswers.size > KEPT_MOST) keptAnswers.delete(keptAnswers.keys().next().value);
       } else kept.fromKept += 1;
+      const closing = kind === ON.closeTab && view?.tabs[a - 1] === KIND.app ? appIndex(view.tabs, a - 1) : -1, tabsWere = view?.tabs.length ?? 0;
       const answer = readFrameAnswer(said);
+      // A closed app tab lets go of its address, so the addresses stay in tab order.
+      if (closing >= 0 && answer.view.tabs.length < tabsWere) appAddr.splice(closing, 1);
       if (said === lastSaid && answer.view.effect === 0) { drawn.same += 1; state = answer.state; view = answer.view; named(); return; }
       lastSaid = said;
       state = answer.state; view = answer.view; named();
