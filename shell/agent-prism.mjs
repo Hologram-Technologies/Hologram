@@ -35,7 +35,7 @@ const same = (held, bytes) => Boolean(held && bytes) && (held.bytes ? sameBytes(
 
 /**
  * `project` is a holospace project (holospace.project()) and `shell` its Prism shell with the toolchain attached.
- * Gives exec(line, { verb }) -> { status, out, err } for agentTools. `verb`: the line is one of prism-code's verbs, as
+ * Gives exec(line, { verb }) -> { status, out, err } for agentTools; a line may be a verb's words (an array), run as they are. `verb`: the line is one of prism-code's verbs, as
  * agentTools words it; what it wrote is then the pinned toolchain's. Any other line (run_command) is the agent's own,
  * and what it wrote is the agent's write: one the source word refuses is taken back out of the project, and the
  * refusal is the line's answer.

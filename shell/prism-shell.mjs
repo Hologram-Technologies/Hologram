@@ -232,7 +232,10 @@ const PATH_BUILTINS = new Set(["cd", "ls", "cat", "cp", "mv", "rm", "mkdir"]);
 // `explain` takes diagnostic codes, and `lexlean` LexLean's own arguments (it is given the project's model files and
 // no others): neither names paths of the workspace.
 const PRISM_PATHS = new Set([...TOOLCHAIN_COMMANDS.filter((name) => name !== "explain" && name !== "lexlean"), "vectors", "test", "run", "share", "audit"]);
-/** The arguments of one of prism-code's verbs that name paths: not flags, not the values of TEXT_OPTIONS, and for run only its holo or project. */
+/**
+ * The arguments of one of prism-code's verbs that name paths: not flags, not the values of TEXT_OPTIONS, for run only
+ * its holo or project, and for eval only its --project: eval's own words are requests, which name no path.
+ */
 function prismPaths(name, args) {
   const out = [];
   for (let i = 0; i < args.length; i += 1) {
@@ -241,7 +244,7 @@ function prismPaths(name, args) {
     if ([...TEXT_OPTIONS].some((option) => arg.startsWith(`${option}=`))) continue;
     if (arg.startsWith("--") && arg.includes("=")) { out.push(arg.slice(arg.indexOf("=") + 1)); continue; }
     if (arg.startsWith("-") && arg.length > 1) continue;
-    out.push(arg);
+    if (name !== "eval" || args[i - 1] === "--project") out.push(arg);
   }
   return name === "run" ? out.slice(0, 1) : out;
 }
@@ -322,7 +325,10 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const out = (bytes) => io.out?.(typeof bytes === "string" ? enc.encode(bytes) : bytes);
     const err = (text) => io.err?.(typeof text === "string" ? enc.encode(text) : text);
     let list;
-    try { list = await parse(line, { read, env: state.env, status: state.status }); } catch (error) {
+    // A command given as its words (an array) has no line to read: no quote, operator or variable can be in it, so the
+    // line word has nothing to decide, and the command word decides it as any other. Free text (a request to eval)
+    // is passed so, of any length and with its newlines, never read as shell syntax.
+    try { list = Array.isArray(line) ? [{ pipeline: [{ assigns: [], argv: line.map(String), redirects: [] }] }] : await parse(line, { read, env: state.env, status: state.status }); } catch (error) {
       if (error?.code !== "shell.syntax") throw error;
       err(`prism-shell: ${error.message} (shell.syntax)\n`);
       state.status = 2;
