@@ -1,0 +1,67 @@
+\begin{lexlean}{Hub.Verify}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+
+definition{name: methodGet, parameters: [], result: Nat, body: 0}
+
+definition{name: methodHead, parameters: [], result: Nat, body: 1}
+
+definition{name: methodPut, parameters: [], result: Nat, body: 2}
+
+definition{name: methodPost, parameters: [], result: Nat, body: 3}
+
+definition{name: methodDelete, parameters: [], result: Nat, body: 4}
+
+definition{name: prismSigned, parameters: [], result: Nat, body: 0}
+
+definition{name: prismMissing, parameters: [], result: Nat, body: 1}
+
+definition{name: recordSigned, parameters: [], result: Nat, body: 0}
+
+definition{name: recordPassed, parameters: [], result: Nat, body: 1}
+
+definition{name: hashKnown, parameters: [], result: Nat, body: 0}
+
+definition{name: hashUnknown, parameters: [], result: Nat, body: 1}
+
+definition{name: levelVerified, parameters: [], result: Nat, body: 0}
+
+definition{name: levelAddressed, parameters: [], result: Nat, body: 1}
+
+definition{name: levelPassed, parameters: [], result: Nat, body: 2}
+
+definition{name: formatJson, parameters: [], result: Nat, body: 0}
+
+definition{name: formatHtml, parameters: [], result: Nat, body: 1}
+
+definition{name: routeObject, parameters: [], result: Nat, body: 0}
+
+definition{name: routeResolve, parameters: [], result: Nat, body: 1}
+
+definition{name: routeTree, parameters: [], result: Nat, body: 2}
+
+definition{name: routeHf, parameters: [], result: Nat, body: 3}
+
+definition{name: routeOther, parameters: [], result: Nat, body: 4}
+
+definition{name: isRead, parameters: [method : Nat], result: Bool, body: ((method =? (methodGet)) || (method =? (methodHead)))}
+
+definition{name: objectAdmitted, parameters: [method : Nat, prism : Nat], result: Bool, body: ((isRead method) || (prism =? (prismSigned)))}
+
+definition{name: trustLevel, parameters: [inIndex : Nat, shaState : Nat, blakeState : Nat, kappaState : Nat], result: Nat, body: (if (((inIndex =? (recordSigned)) && (shaState =? (hashKnown))) && (blakeState =? (hashKnown))) then (levelVerified) else (if (kappaState =? (hashKnown)) then (levelAddressed) else (levelPassed)))}
+
+definition{name: sendsSha256, parameters: [shaState : Nat], result: Bool, body: (shaState =? (hashKnown))}
+
+definition{name: sendsBlake3, parameters: [blakeState : Nat], result: Bool, body: (blakeState =? (hashKnown))}
+
+definition{name: errorFormat, parameters: [route : Nat], result: Nat, body: (formatJson)}
+
+definition{name: errorNext, parameters: [route : Nat], result: Bytes, body: (if (route =? (routeObject)) then (prim utf8_encode "/llms.txt#verify" : Bytes) else (prim utf8_encode "/llms.txt" : Bytes))}
+
+definition{name: trustHeader, parameters: [level : Nat], result: Bytes, body: (if (level =? (levelVerified)) then (prim utf8_encode "verified" : Bytes) else (if (level =? (levelAddressed)) then (prim utf8_encode "addressed" : Bytes) else (prim utf8_encode "passed-through" : Bytes)))}
+
+\end{semanticmodule}
+\end{lexlean}
