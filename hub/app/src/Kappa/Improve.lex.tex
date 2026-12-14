@@ -87,7 +87,7 @@ theorem{
   name: IMP_01_an_activation_improve_accepts_session_accepts,
   parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
   statement: ((breaks_an_activation_improve_accepts_session_accepts runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens v j a b) = false),
-  proof: linear_arithmetic{definitions: [breaks_an_activation_improve_accepts_session_accepts, activationAnswer, improveAnswer, Kappa.Session::kindAnswer, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy]},
+  proof: linear_arithmetic{definitions: [Kappa.Session::kindAnswer, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy, activationAnswer, breaks_an_activation_improve_accepts_session_accepts, improveAnswer]},
   axioms: [Quot.sound, propext]
 }
 
