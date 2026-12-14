@@ -253,3 +253,51 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Settings.HCI_42_a_support_bundle_file_name_is_a_dns_label
     Then prism-code build replays the hub vectors
+
+  @HCI-43 @build
+  Scenario: A disk is extents of 262144 bytes under an index of one to three levels of 4096, its size a multiple of 4096
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_43_an_extent_is_one_block_of_262144_bytes
+    Then prism-code build replays the hub vectors
+
+  @HCI-44 @build
+  Scenario: A ranged read fetches only the extents it covers, and an extent never written reads as zero
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level
+    Then prism-code build replays the hub vectors
+
+  @HCI-45 @build
+  Scenario: Every disk block is its address, of a known kind and shape, or it is refused by name
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_45_a_block_that_is_not_its_address_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-46 @build
+  Scenario: A changed extent rewrites at most its index path and the snapshot record
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_46_one_changed_extent_rewrites_at_most_its_path_and_the_record
+    Then prism-code build replays the hub vectors
+
+  @HCI-47 @build
+  Scenario: A disk's head is signed by its owner, moves only from its predecessor, and freezes on rival successors
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_47_an_unsigned_head_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-48 @build
+  Scenario: A clone shares the snapshot and never the head, and a restore yields exactly the snapshot
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_48_a_clone_shares_the_snapshot_and_never_the_head
+    Then prism-code build replays the hub vectors
+
+  @HCI-49 @build
+  Scenario: No block reachable from a kept snapshot or a head is released
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released
+    Then prism-code build replays the hub vectors
+
+  @HCI-50 @build
+  Scenario: A private disk is sealed on the device before it is addressed
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed
+    Then prism-code build replays the hub vectors
