@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:34e022390159204551ed0ea568d14e7a2a77b273949036502b9247046bc468c9",
+   "blake3": "blake3:df6a850731d3a399593f40c17432709cd6dba041693d113691d980723e2e616e",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1315,7 +1315,7 @@
     {
      "name": "App",
      "kappa": "blake3:9fd4bc5a657b38bfecec5fa394adefbfe6530ac531268499b34919c876c7e38c",
-     "linked": "blake3:6e81bd5f1560c12d665fa6221395836e3baa085e9603dfdc6e828d45d160cb98"
+     "linked": "blake3:1a8acfad1423a39a0a0cc9867a8fd593c3ce96ac25ac85b42f636b19378b445a"
     },
     {
      "name": "BrowserViews",
@@ -1369,8 +1369,8 @@
     },
     {
      "name": "FrameShell",
-     "kappa": "blake3:fbb87f3ad232c1e40141bd8fedc2a45c9024af4e20b42cafcc1b44a525b99919",
-     "linked": "blake3:7f3a33ab2e08cefa52f823c7b14e5c94ca610296f154ac3afc3900d8ae384bf6"
+     "kappa": "blake3:897fb39ef5ed68f8778007ff1a72e524da000d115df42c86c8be819bfc865a60",
+     "linked": "blake3:98f4cf5696e92f0256fa39d961922a79fd001001ef6981e35ae996fa8e9125b9"
     },
     {
      "name": "HelperRoles",
@@ -1400,7 +1400,7 @@
     {
      "name": "QDock",
      "kappa": "blake3:970502d39bfd975e4af2464c9afa917f0772784fa997282a7b6c8bd2ab3f9a18",
-     "linked": "blake3:25fecee1df33ebbc0ae477addec8b6f16e66126be1e1f795be1232ce5a6ed18e"
+     "linked": "blake3:06d333add5fbd7de1d3d7467fd47d9fe35c9f9e8b27dd03c96d230c4e65ce0ca"
     },
     {
      "name": "QFit",
@@ -1420,12 +1420,12 @@
     {
      "name": "QHome",
      "kappa": "blake3:f5799ef7e1381c53d50df7b94a7320a4ff374c745fbf056beb809c369d9c4afd",
-     "linked": "blake3:ef7bc8c9cf3c43e6d2d7c5e0c8434644d1f11be9e776bed136d4920814b35f18"
+     "linked": "blake3:ecc61e04cb5289e2969d7d2fa02cadd467cba2ae7ac25c9bf11c05ba609b4f30"
     },
     {
      "name": "QKept",
      "kappa": "blake3:8786bcd2033dcc13195cb31daa1d79fc739c0c1fdbfb680e6c861a5b2b24b6b1",
-     "linked": "blake3:0c5064e786a91b0a8f09e81a2e3b93860edbef6b50c9ae36e12e0df02bf43fa4"
+     "linked": "blake3:9671f79ffb3120e89c99c9c797c2eca70df75021d855a61f34357f8ad38f9970"
     },
     {
      "name": "QKeys",
@@ -1435,22 +1435,22 @@
     {
      "name": "QMatch",
      "kappa": "blake3:64871c7f76caedf4d75fe74af208b0703e0944233dbdf1c20f9fe06a922e4688",
-     "linked": "blake3:de544d96d91a86280a7f0d674cfc606b8bc66acf8875f8010044f4406d456e7f"
+     "linked": "blake3:d830e5621967bd3965c02cddff453390fccf04fc1afd883bc6e4ee1e229f6f6b"
     },
     {
      "name": "QMeans",
      "kappa": "blake3:0d917cb515a5c2948672cab994de34137f4def2c3cad04dbe9cba1a236bb5cd2",
-     "linked": "blake3:4092abd38cdbce6393b701c664b89f18b4846dbdb223ff965ed0c93305d34f0f"
+     "linked": "blake3:6123638a5cafcaf7559c7cf717ac51be3a4c80152e159c35f9a411c210465aeb"
     },
     {
      "name": "QRooms",
      "kappa": "blake3:82caa932b15743f6427b6b28238f60edde35bd0f467f011055652c97f7abb662",
-     "linked": "blake3:7e013abeeff30be995020002494fd4b9156aa7d707f56d572fc25bede58f6717"
+     "linked": "blake3:89e83563894c33802956f3bc4a5753543c6558074ceac06a05d89885967de749"
     },
     {
      "name": "QRules",
      "kappa": "blake3:7b6c6e009757fd199281e889642ccaa8055278a0357c4eb7433fb642f66ec5ff",
-     "linked": "blake3:26e3aabd15400e00448d5e5fec832d07ff53696f10eb60c1ced7ea74546e804e"
+     "linked": "blake3:a1dc858a1f3fff46a117fb0d0fb0925618fd9bf5a379f0041c7dcb3bf9455970"
     },
     {
      "name": "QSet",
@@ -1460,12 +1460,12 @@
     {
      "name": "QWake",
      "kappa": "blake3:42ade5600c4a1acc3aaa7fd6d5f8237495ba7402007dc73be4f51486ab208f1e",
-     "linked": "blake3:2e2e0ca5902e766ae1fe8dbfdc3c347934f463b61a1a23dcd13329eefe7a8a74"
+     "linked": "blake3:881ecfc221a7149424b627239925fa3c1ea6a330e7c6b624b6d4d4d460221c5f"
     },
     {
      "name": "QWakeProofs",
      "kappa": "blake3:0981a0d72aa04eb17f43d3205e38103351589758048b8d90b5713661e4eb1afd",
-     "linked": "blake3:c68e03d8123163ed5f7af7f894006603731eb889e2ef5027d2f601fbd732b61c"
+     "linked": "blake3:3de7ee2f1bf24463a5ac3af5eb58e9849c42d3086ba6fc72e508d5c7f7ddee72"
     },
     {
      "name": "SideProjects",

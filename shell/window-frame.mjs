@@ -1541,10 +1541,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // asks today's verified path about the bytes (the launch verdict over the five facts, open.mjs) and tells the model
   // the answer. An app is drawn only when the model's view says so; a refused one never is, and nothing else is tried.
   const APP_LABEL = /^blake3:[0-9a-f]{64}$/, appAddr = [];
-  const REASONS = ["malformed", "unsigned", "signer", "stale", "holo-kappa", "holo-unverified", "asks", "projection", "removed"].map(words);
+  const REASONS = ["malformed", "unsigned", "signer", "stale", "holo-kappa", "holo-unverified", "asks", "projection", "removed", "claims"].map(words);
   const appIndex = (tabs, i) => tabs.slice(0, i + 1).filter((k) => k === KIND.app).length - 1;
   const appAddress = (v, i) => (v.tabs[i] === KIND.app ? appAddr[appIndex(v.tabs, i)] ?? "" : "");
-  const appSays = (a) => (a.state === 4 ? `${words("Refused")}: ${REASONS[a.reason - 1] ?? ""}` : a.state === 3 ? words("Verified") : a.state === 2 ? words("Holo verified, not yet admitted") : words("Not verified"));
+  const appSays = (a) => (a.state === 4 ? `${words("Refused")}: ${REASONS[a.reason - 1] ?? ""}` : a.state === 3 ? words("Verified: holo and claims") : a.state === 2 ? words("Holo verified, not yet admitted") : words("Not verified"));
   const appUnheld = new Set();
   const runtime = async () => { const [{ holospace }, { desktopLocks }] = await Promise.all([import(ACCOUNT_AT), import("./polite-locks.mjs")]); return holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))); };
   // What the verified path says of the app at `address`: a verdict number for the model, or 0 when no bytes were found to judge.
