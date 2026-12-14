@@ -2418,8 +2418,3 @@ declared_for = "holohub-io (holohub-nostrface.md)"
 id = "build-stamp-semantic-id"
 what = "The build stamps a model's LexLean semantic id into what it renders, so a reader can check the model against the file; a model cannot hold its own id."
 declared_for = "holohub-io (holohub-io-agent-test.md)"
-
-[[capability]]
-id = "site-build-renders-holo"
-what = "The site build runs a built holo with one input per site and file, writes each answer at that site's served path, and a check holds the served bytes equal to the holo's answers."
-declared_for = "holohub-io (holohub-io-agent-test.md)"
