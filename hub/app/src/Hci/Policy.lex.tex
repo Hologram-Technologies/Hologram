@@ -30,6 +30,7 @@ theorem{name: HCI_61_policy_9_refuses_in_harvesters_words, parameters: [], state
 theorem{name: HCI_61_policy_10_refuses_in_harvesters_words, parameters: [], statement: ((policyMessage 10) = "pvcName cannot be modified"), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_61_policy_11_refuses_in_harvesters_words, parameters: [], statement: ((policyMessage 11) = "storageClassParameters of the VM Image cannot be modified"), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_61_policy_12_refuses_in_harvesters_words, parameters: [], statement: ((policyMessage 12) = "securityParameters cannot be modified"), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_61_an_image_is_checked_when_created_and_when_updated, parameters: [], statement: ((((policyOperation 4) =? "CREATE") && ((policyOperation 12) =? "UPDATE")) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_61_an_images_required_fields_are_checked_when_created, parameters: [], statement: ((policyOperation 4) = "CREATE"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_61_an_images_fixed_fields_are_checked_when_updated, parameters: [], statement: ((policyOperation 12) = "UPDATE"), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
