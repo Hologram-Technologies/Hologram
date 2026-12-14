@@ -1,0 +1,28 @@
+\begin{lexlean}{FrameCapabilitiesSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "caps", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "cap-frame", parent := "caps", slot := "badge", text := "The same frame, from the same model", variant := "success", action := ""}) (cons (record SurfaceElement {id := "cap-account", parent := "caps", slot := "badge", text := "Prism ID with this device's biometrics", variant := "success", action := ""}) (cons (record SurfaceElement {id := "cap-devices", parent := "caps", slot := "badge", text := "Microphone and clipboard, asked of the browser", variant := "success", action := ""}) (cons (record SurfaceElement {id := "cap-links", parent := "caps", slot := "badge", text := "A hologram link opens the app", variant := "success", action := ""}) (cons (record SurfaceElement {id := "cap-release", parent := "caps", slot := "badge", text := "Kept for offline by the release list, not yet by its address", variant := "secondary", action := ""}) (cons (record SurfaceElement {id := "cap-browser", parent := "caps", slot := "badge", text := "Hologram's own page for any name; a site's own page only in the app", variant := "secondary", action := ""}) (cons (record SurfaceElement {id := "cap-settings", parent := "caps", slot := "badge", text := "Kept in this browser; a guard is relaxed only in the app", variant := "secondary", action := ""}) (cons (record SurfaceElement {id := "cap-browser-agent", parent := "caps", slot := "badge", text := "Q reads and acts on a site's page only in the app", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "cap-machine", parent := "caps", slot := "badge", text := "Linux runs in the app, on this device", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "cap-machine-screen", parent := "caps", slot := "badge", text := "The Linux tab shows and touches the Linux that runs in your app, on your computer", variant := "secondary", action := ""}) (cons (record SurfaceElement {id := "cap-machine-run", parent := "caps", slot := "badge", text := "Commands in Linux only in the app", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "cap-machine-files", parent := "caps", slot := "badge", text := "Linux files only in the app", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "cap-machine-ports", parent := "caps", slot := "badge", text := "Linux ports only in the app", variant := "outline", action := ""}) (cons (record SurfaceElement {id := "cap-messenger", parent := "caps", slot := "badge", text := "Messenger has no address on the site yet", variant := "outline", action := ""}) (nil SurfaceElement))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}

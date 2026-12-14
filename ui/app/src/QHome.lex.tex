@@ -1,0 +1,158 @@
+\begin{lexlean}{QHome}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{QRules}
+\importmodule{QKept}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: viewsMost, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: perViewMost, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: widgetsMost, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: opLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: opGo, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: opPlace, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: opRemove, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: homeEventNumbers, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: isView, parameters: [v : Nat], result: Bool, body: ((1 <=? v) && (v <=? (viewsMost))), executable: true}
+
+definition{name: viewOf, parameters: [t : (List Nat), w : Nat], result: Nat, body: (QRules::findRule (WindowDesk::numsLength t) t w), executable: true}
+
+definition{
+  name: countOn,
+  parameters: [fuel : Nat, t : (List Nat), view : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else ((if ((WindowDesk::nthOr t 1) =? view) then 1 else 0) + (countOn fewer (WindowDesk::dropNums t 2) view)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: shownOn,
+  parameters: [fuel : Nat, t : (List Nat), view : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 1) =? view) then (cons (WindowDesk::nthOr t 0) (shownOn fewer (WindowDesk::dropNums t 2) view)) else (shownOn fewer (WindowDesk::dropNums t 2) view)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: placed, parameters: [t : (List Nat), w : Nat, v : Nat], result: (List Nat), body: (if ((isView v) && (0 <? w)) then (if ((viewOf t w) =? v) then t else (if ((countOn (WindowDesk::numsLength t) t v) <? (perViewMost)) then (QRules::withRule (QRules::withoutRule (WindowDesk::numsLength t) t w) w v) else t)) else t), executable: true}
+
+definition{name: tableAfter, parameters: [op : Nat, v : Nat, w : Nat, t : (List Nat)], result: (List Nat), body: (if (op =? (opPlace)) then (placed t w v) else (if (op =? (opRemove)) then (QRules::withoutRule (WindowDesk::numsLength t) t w) else t)), executable: true}
+
+definition{name: nowAfter, parameters: [op : Nat, v : Nat, now : Nat], result: Nat, body: (if ((op =? (opGo)) && (isView v)) then v else now), executable: true}
+
+definition{
+  name: tableOk,
+  parameters: [fuel : Nat, t : (List Nat), count : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => ((WindowDesk::numsLength t) =? 0)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) =? 0) then true else (if ((((1 <=? (WindowDesk::nthOr t 0)) && ((WindowDesk::nthOr t 0) <=? count)) && (isView (WindowDesk::nthOr t 1))) && ((1 <? (WindowDesk::numsLength t)) && ((QRules::findRule (WindowDesk::numsLength t) (WindowDesk::dropNums t 2) (WindowDesk::nthOr t 0)) =? 0))) then (tableOk fewer (WindowDesk::dropNums t 2) count) else false))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: homeNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (nowAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 4)) (cons (WindowDesk::numsLength (shownOn (WindowDesk::numsLength (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::dropNums list (homeEventNumbers)))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::dropNums list (homeEventNumbers))) (nowAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 4)))) (QKept::appendNums (shownOn (WindowDesk::numsLength (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::dropNums list (homeEventNumbers)))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::dropNums list (homeEventNumbers))) (nowAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 4))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::dropNums list (homeEventNumbers)))))), executable: true}
+
+definition{name: homeOk, parameters: [list : (List Nat)], result: Bool, body: (((((homeEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (opRemove))) && (((WindowDesk::nthOr list 1) <=? (viewsMost)) && (((WindowDesk::nthOr list 2) <=? (WindowDesk::nthOr list 3)) && ((WindowDesk::nthOr list 3) <=? (widgetsMost))))) && (((isView (WindowDesk::nthOr list 4)) && ((((WindowDesk::nthOr list 0) =? (opLook)) || ((WindowDesk::nthOr list 0) =? (opGo))) || (1 <=? (WindowDesk::nthOr list 2)))) && (((((WindowDesk::nthOr list 0) =? (opLook)) || ((WindowDesk::nthOr list 0) =? (opRemove))) || (isView (WindowDesk::nthOr list 1))) && (tableOk (WindowDesk::numsLength (WindowDesk::dropNums list (homeEventNumbers))) (WindowDesk::dropNums list (homeEventNumbers)) (WindowDesk::nthOr list 3))))), executable: true}
+
+definition{name: homeRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20686f6d65207769746820697473206e756d62657273}
+
+definition{
+  name: homeAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (homeOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (homeNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (homeRefusal)) else (homeRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: there_are_three_views_and_no_other,
+  parameters: [],
+  statement: (((((isView 1) && (isView 2)) && ((isView 3) && (not (isView 0)))) && (not (isView 4))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_placed_on_another_view_is_kept_and_not_shown_here,
+  parameters: [],
+  statement: ((homeNums (cons 2 (cons 2 (cons 5 (cons 5 (cons 1 (nil Nat))))))) = (cons 1 (cons 0 (cons 5 (cons 2 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: going_to_a_view_shows_what_is_placed_there_in_the_order_placed,
+  parameters: [],
+  statement: ((homeNums (cons 1 (cons 2 (cons 0 (cons 5 (cons 1 (cons 5 (cons 2 (cons 3 (cons 1 (cons 4 (cons 2 (nil Nat))))))))))))) = (cons 2 (cons 2 (cons 5 (cons 4 (cons 5 (cons 2 (cons 3 (cons 1 (cons 4 (cons 2 (nil Nat)))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_is_on_one_view_at_a_time,
+  parameters: [],
+  statement: ((placed (cons 5 (cons 2 (cons 3 (cons 1 (nil Nat))))) 5 3) = (cons 3 (cons 1 (cons 5 (cons 3 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_view_holds_six_widgets_at_most,
+  parameters: [],
+  statement: ((placed (cons 1 (cons 1 (cons 2 (cons 1 (cons 3 (cons 1 (cons 4 (cons 1 (cons 5 (cons 1 (cons 6 (cons 1 (nil Nat))))))))))))) 7 1) = (cons 1 (cons 1 (cons 2 (cons 1 (cons 3 (cons 1 (cons 4 (cons 1 (cons 5 (cons 1 (cons 6 (cons 1 (nil Nat)))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_placed_where_it_is_changes_nothing,
+  parameters: [],
+  statement: ((placed (cons 5 (cons 2 (cons 3 (cons 1 (nil Nat))))) 5 2) = (cons 5 (cons 2 (cons 3 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_removed_leaves_the_others_as_they_were,
+  parameters: [],
+  statement: ((tableAfter 3 0 3 (cons 5 (cons 2 (cons 3 (cons 1 (cons 4 (cons 2 (nil Nat)))))))) = (cons 5 (cons 2 (cons 4 (cons 2 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: going_to_a_view_moves_no_widget,
+  parameters: [],
+  statement: ((tableAfter 1 3 0 (cons 5 (cons 2 (cons 3 (cons 1 (nil Nat)))))) = (cons 5 (cons 2 (cons 3 (cons 1 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_the_desktop_s_is_not_taken,
+  parameters: [],
+  statement: ((((homeOk (cons 0 (cons 0 (cons 0 (cons 5 (cons 1 (cons 5 (cons 2 (nil Nat))))))))) && ((not (homeOk (cons 0 (cons 0 (cons 0 (cons 5 (cons 0 (nil Nat)))))))) && (not (homeOk (cons 1 (cons 4 (cons 0 (cons 5 (cons 1 (nil Nat)))))))))) && (((not (homeOk (cons 2 (cons 1 (cons 0 (cons 5 (cons 1 (nil Nat)))))))) && (not (homeOk (cons 2 (cons 1 (cons 6 (cons 5 (cons 1 (nil Nat))))))))) && ((not (homeOk (cons 0 (cons 0 (cons 0 (cons 5 (cons 1 (cons 5 (cons 4 (nil Nat)))))))))) && ((not (homeOk (cons 0 (cons 0 (cons 0 (cons 5 (cons 1 (cons 5 (cons 2 (cons 5 (cons 1 (nil Nat)))))))))))) && ((not (homeOk (cons 0 (cons 0 (cons 0 (cons 13 (cons 1 (nil Nat)))))))) && (not (homeOk (cons 1 (cons 0 (cons 0 (cons 5 (cons 1 (nil Nat))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

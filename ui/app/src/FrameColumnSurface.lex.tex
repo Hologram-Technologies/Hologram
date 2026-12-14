@@ -1,0 +1,28 @@
+\begin{lexlean}{FrameColumnSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "col-rows", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "col-new", parent := "col-rows", slot := "button", text := "New chat", variant := "ghost", action := "new-chat"}) (cons (record SurfaceElement {id := "col-agent", parent := "col-rows", slot := "button", text := "New agent", variant := "ghost", action := "new-agent"}) (cons (record SurfaceElement {id := "col-home", parent := "col-rows", slot := "button", text := "Home", variant := "ghost", action := "home"}) (cons (record SurfaceElement {id := "col-projects", parent := "col-rows", slot := "button", text := "Projects", variant := "ghost", action := "list Projects"}) (cons (record SurfaceElement {id := "col-models", parent := "col-rows", slot := "button", text := "Models", variant := "ghost", action := "open https://holohub.io/models/"}) (cons (record SurfaceElement {id := "col-storage", parent := "col-rows", slot := "button", text := "Storage", variant := "ghost", action := "open https://holohub.io/buckets/"}) (cons (record SurfaceElement {id := "col-compute", parent := "col-rows", slot := "button", text := "Compute", variant := "ghost", action := "open https://holohub.io/compute/"}) (cons (record SurfaceElement {id := "col-network", parent := "col-rows", slot := "button", text := "Network", variant := "ghost", action := "soon"}) (cons (record SurfaceElement {id := "col-apps", parent := "col-rows", slot := "button", text := "Apps", variant := "ghost", action := "list Apps"}) (nil SurfaceElement)))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
 \title{Text application model}
 \begin{semanticmodule}
 structure{
@@ -212,21 +213,45 @@ structure{
   ]
 }
 
+definition{
+  name: layouts,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (cons (snapLeft) (cons (snapRight) (nil Nat))) (cons (cons (snapLeftTwoThirds) (cons (snapRightThird) (nil Nat))) (cons (cons (snapLeftThird) (cons (snapMiddleThird) (cons (snapRightThird) (nil Nat)))) (cons (cons (snapTopLeft) (cons (snapTopRight) (cons (snapBottomLeft) (cons (snapBottomRight) (nil Nat))))) (nil (List Nat))))))
+}
+
 structure{
   name: Desk,
   type_parameters: [],
   parameters: [],
   fields: [
     {name: windows, type: (List Window)},
-    {name: top, type: Nat}
+    {name: top, type: Nat},
+    {name: held, type: Nat},
+    {name: mode, type: Nat},
+    {name: ox, type: Nat},
+    {name: oy, type: Nat},
+    {name: start, type: Box},
+    {name: preview, type: Nat},
+    {name: offer, type: Nat}
   ]
 }
+
+definition{name: noBox, parameters: [], result: Box, body: (record Box {x := 0, y := 0, w := 0, h := 0}), executable: true}
 
 definition{
   name: initial,
   parameters: [],
   result: Desk,
-  body: (record Desk {windows := (nil Window), top := 10}),
+  body: (record Desk {windows := (nil Window), top := 10, held := 0, mode := 0, ox := 0, oy := 0, start := (noBox), preview := 0, offer := 0}),
+  executable: true
+}
+
+definition{
+  name: deskWith,
+  parameters: [desk : Desk, list : (List Window), front : Nat],
+  result: Desk,
+  body: (record Desk {windows := list, top := front, held := (project desk held), mode := (project desk mode), ox := (project desk ox), oy := (project desk oy), start := (project desk start), preview := (project desk preview), offer := (project desk offer)}),
   executable: true
 }
 
@@ -239,7 +264,12 @@ structure{
     {name: app, type: Nat},
     {name: snap, type: Nat},
     {name: box, type: Box},
-    {name: area, type: Box}
+    {name: screen, type: View},
+    {name: px, type: Nat},
+    {name: py, type: Nat},
+    {name: mode, type: Nat},
+    {name: max, type: Bool},
+    {name: min, type: Bool}
   ]
 }
 
@@ -254,6 +284,66 @@ definition{name: eventMinimise, parameters: [], result: Nat, body: 4, executable
 definition{name: eventToggleMax, parameters: [], result: Nat, body: 5, executable: true}
 
 definition{name: eventDrop, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: eventOpenView, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{name: eventGrab, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: eventMove, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{name: eventRelease, parameters: [], result: Nat, body: 10, executable: true}
+
+definition{name: eventSnapTo, parameters: [], result: Nat, body: 11, executable: true}
+
+definition{name: eventDock, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{name: eventRefit, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{name: eventRestore, parameters: [], result: Nat, body: 14, executable: true}
+
+definition{name: eventOffer, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: eventWithdraw, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{name: gripMove, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: gripEast, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: gripSouth, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: gripWest, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: gripSouthEast, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: gripSouthWest, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: narrowBelow, parameters: [], result: Nat, body: 720, executable: true}
+
+definition{name: barMargin, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: areaWith,
+  parameters: [screen : View, margin : Nat],
+  result: Box,
+  body: (record Box {x := margin, y := ((project screen top) + margin), w := (prim subtract (project screen w) (prim multiply 2 margin : Nat) : Nat), h := (prim subtract (prim subtract (project screen h) (project screen top) : Nat) (prim multiply 2 margin : Nat) : Nat)}),
+  executable: true
+}
+
+definition{
+  name: areaOf,
+  parameters: [screen : View],
+  result: Box,
+  body: (areaWith screen (if (0 <? (project screen top)) then (barMargin) else 0)),
+  executable: true
+}
+
+definition{
+  name: narrowOf,
+  parameters: [screen : View],
+  result: Bool,
+  body: ((project screen w) <? (narrowBelow)),
+  executable: true
+}
 
 definition{
   name: isOpen,
@@ -282,6 +372,28 @@ definition{
   parameters: [w : Window, max : Bool, min : Bool, snap : Nat, z : Nat, box : Box],
   result: Window,
   body: (record Window {app := (project w app), box := box, max := max, min := min, snap := snap, z := z}),
+  executable: true
+}
+
+definition{
+  name: findIn,
+  parameters: [list : (List Window), app : Nat],
+  result: (Option Window),
+  body: (match list
+    | List.nil => (ctor Option.none [Window])
+    | List.cons head rest => (if ((project head app) =? app) then (ctor Option.some [Window] head) else (findIn rest app))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: replaceIn,
+  parameters: [list : (List Window), app : Nat, next : Window],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then next else head) (replaceIn rest app next))),
+  recursive_argument: list,
   executable: true
 }
 
@@ -330,6 +442,39 @@ definition{
 }
 
 definition{
+  name: snapIn,
+  parameters: [list : (List Window), app : Nat, snap : Nat],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then (withWindow head (snap =? (snapFull)) (project head min) (if (((snapFull) <? snap) && (snap <=? (snapLast))) then snap else (snapNone)) (project head z) (project head box)) else head) (snapIn rest app snap))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: setBoxIn,
+  parameters: [list : (List Window), app : Nat, box : Box],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (if ((project head app) =? app) then (withWindow head (project head max) (project head min) (project head snap) (project head z) box) else head) (setBoxIn rest app box))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: refitIn,
+  parameters: [list : (List Window), area : Box],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (cons (withWindow head (project head max) (project head min) (project head snap) (project head z) (fit (project head box) area)) (refitIn rest area))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
   name: removeIn,
   parameters: [list : (List Window), app : Nat],
   result: (List Window),
@@ -362,11 +507,21 @@ definition{
   executable: true
 }
 
+definition{name: mostWindows, parameters: [], result: Nat, body: 27, executable: true}
+
+definition{
+  name: hasRoom,
+  parameters: [list : (List Window)],
+  result: Bool,
+  body: ((windowCount list) <? (mostWindows)),
+  executable: true
+}
+
 definition{
   name: focus,
   parameters: [desk : Desk, app : Nat],
   result: Desk,
-  body: (if (isOpen (project desk windows) app) then (record Desk {windows := (focusIn (project desk windows) app ((project desk top) + 1)), top := ((project desk top) + 1)}) else desk),
+  body: (if (isOpen (project desk windows) app) then (deskWith desk (focusIn (project desk windows) app ((project desk top) + 1)) ((project desk top) + 1)) else desk),
   executable: true
 }
 
@@ -374,7 +529,7 @@ definition{
   name: launch,
   parameters: [desk : Desk, app : Nat, area : Box],
   result: Desk,
-  body: (if (isOpen (project desk windows) app) then (focus desk app) else (focus (record Desk {windows := (cons (record Window {app := app, box := (placeNew (windowCount (project desk windows)) area), max := true, min := false, snap := (snapNone), z := 0}) (project desk windows)), top := (project desk top)}) app)),
+  body: (if (isOpen (project desk windows) app) then (focus desk app) else (if (not (hasRoom (project desk windows))) then desk else (focus (deskWith desk (cons (record Window {app := app, box := (placeNew (windowCount (project desk windows)) area), max := true, min := false, snap := (snapNone), z := 0}) (project desk windows)) (project desk top)) app))),
   executable: true
 }
 
@@ -383,8 +538,193 @@ definition{
   parameters: [desk : Desk, app : Nat],
   result: Desk,
   body: (match (frontAt (removeIn (project desk windows) app) (frontZ (removeIn (project desk windows) app)))
-    | Option.none => (record Desk {windows := (removeIn (project desk windows) app), top := (project desk top)})
-    | Option.some next => (focus (record Desk {windows := (removeIn (project desk windows) app), top := (project desk top)}) next)),
+    | Option.none => (deskWith desk (removeIn (project desk windows) app) (project desk top))
+    | Option.some next => (focus (deskWith desk (removeIn (project desk windows) app) (project desk top)) next)),
+  executable: true
+}
+
+definition{name: folderW, parameters: [], result: Nat, body: 820, executable: true}
+
+definition{name: folderH, parameters: [], result: Nat, body: 520, executable: true}
+
+definition{
+  name: viewBox,
+  parameters: [count : Nat, w : Nat, h : Nat, area : Box],
+  result: Box,
+  body: (if (w =? 0) then (fit (record Box {x := (project (placeNew count area) x), y := (project (placeNew count area) y), w := (natMin (folderW) (prim subtract (project area w) 48 : Nat)), h := (natMin (folderH) (prim subtract (project area h) 48 : Nat))}) area)
+    else (fit (record Box {x := ((project area x) + (prim quotient (prim subtract (project area w) w : Nat) 2 0 : Nat)), y := ((project area y) + (prim quotient (prim multiply 5 (prim subtract (project area h) h : Nat) : Nat) 12 0 : Nat)), w := w, h := h}) area)),
+  executable: true
+}
+
+definition{
+  name: openView,
+  parameters: [desk : Desk, app : Nat, w : Nat, h : Nat, max : Bool, area : Box],
+  result: Desk,
+  body: (if (isOpen (project desk windows) app) then (focus desk app) else (if (not (hasRoom (project desk windows))) then desk else (focus (deskWith desk (cons (record Window {app := app, box := (viewBox (windowCount (project desk windows)) w h area), max := max, min := false, snap := (snapNone), z := 0}) (project desk windows)) (project desk top)) app))),
+  executable: true
+}
+
+definition{
+  name: shownBox,
+  parameters: [w : Window, area : Box, narrow : Bool],
+  result: Box,
+  body: (if ((project w max) || narrow) then area else (if (0 <? (project w snap)) then (snapBox (project w snap) area) else (project w box))),
+  executable: true
+}
+
+definition{name: grabDrop, parameters: [], result: Nat, body: 16, executable: true}
+
+definition{
+  name: grabbed,
+  parameters: [w : Window, grip : Nat, px : Nat, py : Nat, area : Box],
+  result: Window,
+  body: (if ((grip =? (gripMove)) && ((project w max) || (0 <? (project w snap)))) then (withWindow w false (project w min) (snapNone) (project w z) (record Box {x := (prim subtract px (prim quotient (prim multiply (project (project w box) w) (prim subtract px (project (shownBox w area false) x) : Nat) : Nat) (project (shownBox w area false) w) 0 : Nat) : Nat), y := (prim subtract py (grabDrop) : Nat), w := (project (project w box) w), h := (project (project w box) h)}))
+    else (if ((0 <? (project w snap)) && (not (grip =? (gripMove)))) then (withWindow w (project w max) (project w min) (snapNone) (project w z) (shownBox w area false)) else w)),
+  executable: true
+}
+
+definition{
+  name: grabWith,
+  parameters: [desk : Desk, app : Nat, grip : Nat, px : Nat, py : Nat, area : Box, next : Window],
+  result: Desk,
+  body: (record Desk {windows := (replaceIn (project desk windows) app next), top := (project desk top), held := (app + 1), mode := grip, ox := px, oy := py, start := (shownBox next area false), preview := (snapNone), offer := 0}),
+  executable: true
+}
+
+definition{
+  name: grab,
+  parameters: [desk : Desk, app : Nat, grip : Nat, px : Nat, py : Nat, area : Box, narrow : Bool],
+  result: Desk,
+  body: (if (narrow || ((grip =? 0) || ((gripSouthWest) <? grip))) then desk else (match (findIn (project desk windows) app)
+    | Option.none => desk
+    | Option.some w => (grabWith desk app grip px py area (grabbed w grip px py area)))),
+  executable: true
+}
+
+definition{
+  name: gripsLeft,
+  parameters: [grip : Nat],
+  result: Bool,
+  body: ((grip =? (gripWest)) || (grip =? (gripSouthWest))),
+  executable: true
+}
+
+definition{
+  name: gripsRight,
+  parameters: [grip : Nat],
+  result: Bool,
+  body: ((grip =? (gripEast)) || (grip =? (gripSouthEast))),
+  executable: true
+}
+
+definition{
+  name: gripsBottom,
+  parameters: [grip : Nat],
+  result: Bool,
+  body: ((grip =? (gripSouth)) || ((grip =? (gripSouthEast)) || (grip =? (gripSouthWest)))),
+  executable: true
+}
+
+definition{
+  name: draggedRaw,
+  parameters: [desk : Desk, px : Nat, py : Nat],
+  result: Box,
+  body: (record Box {
+    x := (if (((project desk mode) =? (gripMove)) || (gripsLeft (project desk mode))) then (prim subtract ((project (project desk start) x) + px) (project desk ox) : Nat) else (project (project desk start) x)),
+    y := (if ((project desk mode) =? (gripMove)) then (prim subtract ((project (project desk start) y) + py) (project desk oy) : Nat) else (project (project desk start) y)),
+    w := (if (gripsRight (project desk mode)) then (prim subtract ((project (project desk start) w) + px) (project desk ox) : Nat) else (if (gripsLeft (project desk mode)) then (prim subtract ((project (project desk start) w) + (project desk ox)) px : Nat) else (project (project desk start) w))),
+    h := (if (gripsBottom (project desk mode)) then (prim subtract ((project (project desk start) h) + py) (project desk oy) : Nat) else (project (project desk start) h))
+  }),
+  executable: true
+}
+
+definition{
+  name: movedBox,
+  parameters: [raw : Box, screen : View],
+  result: Box,
+  body: (record Box {x := (project raw x), y := (natMax (project screen top) (project raw y)), w := (project raw w), h := (project raw h)}),
+  executable: true
+}
+
+definition{
+  name: dragged,
+  parameters: [desk : Desk, px : Nat, py : Nat, screen : View, area : Box],
+  result: Box,
+  body: (if ((project desk mode) =? (gripMove)) then (movedBox (draggedRaw desk px py) screen) else (fit (draggedRaw desk px py) area)),
+  executable: true
+}
+
+definition{
+  name: moveTo,
+  parameters: [desk : Desk, px : Nat, py : Nat, screen : View, area : Box],
+  result: Desk,
+  body: (if ((project desk held) =? 0) then desk else (record Desk {windows := (setBoxIn (project desk windows) (prim subtract (project desk held) 1 : Nat) (dragged desk px py screen area)), top := (project desk top), held := (project desk held), mode := (project desk mode), ox := (project desk ox), oy := (project desk oy), start := (project desk start), preview := (if ((project desk mode) =? (gripMove)) then (snapAt px py screen) else (snapNone)), offer := (project desk offer)})),
+  executable: true
+}
+
+definition{
+  name: release,
+  parameters: [desk : Desk, px : Nat, py : Nat, screen : View, area : Box],
+  result: Desk,
+  body: (if ((project desk held) =? 0) then desk else (record Desk {windows := (dropIn (project desk windows) (prim subtract (project desk held) 1 : Nat) (if ((project desk mode) =? (gripMove)) then (snapAt px py screen) else (snapNone)) (dragged desk px py screen area) area), top := (project desk top), held := 0, mode := 0, ox := 0, oy := 0, start := (noBox), preview := (snapNone), offer := (project desk offer)})),
+  executable: true
+}
+
+definition{
+  name: snapTo,
+  parameters: [desk : Desk, app : Nat, snap : Nat],
+  result: Desk,
+  body: (focus (deskWith desk (snapIn (project desk windows) app snap) (project desk top)) app),
+  executable: true
+}
+
+definition{
+  name: dockClick,
+  parameters: [desk : Desk, app : Nat, area : Box],
+  result: Desk,
+  body: (match (frontAt (project desk windows) (frontZ (project desk windows)))
+    | Option.none => (launch desk app area)
+    | Option.some front => (if (front =? app) then (deskWith desk (minimiseIn (project desk windows) app) (project desk top)) else (launch desk app area))),
+  executable: true
+}
+
+definition{
+  name: restore,
+  parameters: [desk : Desk, app : Nat, box : Box, snap : Nat, max : Bool, min : Bool, area : Box],
+  result: Desk,
+  body: (if ((isOpen (project desk windows) app) || (not (hasRoom (project desk windows)))) then desk else (deskWith desk (cons (record Window {app := app, box := (fit box area), max := max, min := min, snap := (if (snap <=? (snapLast)) then snap else (snapNone)), z := ((project desk top) + 1)}) (project desk windows)) ((project desk top) + 1))),
+  executable: true
+}
+
+definition{
+  name: offerFor,
+  parameters: [desk : Desk, offer : Nat],
+  result: Desk,
+  body: (record Desk {windows := (project desk windows), top := (project desk top), held := (project desk held), mode := (project desk mode), ox := (project desk ox), oy := (project desk oy), start := (project desk start), preview := (project desk preview), offer := offer}),
+  executable: true
+}
+
+definition{
+  name: stepIn,
+  parameters: [desk : Desk, event : Event, area : Box],
+  result: Desk,
+  body: (if ((project event kind) =? (eventLaunch)) then (launch desk (project event app) area)
+    else (if ((project event kind) =? (eventFocus)) then (focus desk (project event app))
+    else (if ((project event kind) =? (eventClose)) then (close desk (project event app))
+    else (if ((project event kind) =? (eventMinimise)) then (deskWith desk (minimiseIn (project desk windows) (project event app)) (project desk top))
+    else (if ((project event kind) =? (eventToggleMax)) then (deskWith desk (toggleMaxIn (project desk windows) (project event app)) (project desk top))
+    else (if ((project event kind) =? (eventDrop)) then (deskWith desk (dropIn (project desk windows) (project event app) (project event snap) (project event box) area) (project desk top))
+    else (if ((project event kind) =? (eventOpenView)) then (openView desk (project event app) (project (project event box) w) (project (project event box) h) (project event max) area)
+    else (if ((project event kind) =? (eventGrab)) then (grab desk (project event app) (project event mode) (project event px) (project event py) area (narrowOf (project event screen)))
+    else (if ((project event kind) =? (eventMove)) then (moveTo desk (project event px) (project event py) (project event screen) area)
+    else (if ((project event kind) =? (eventRelease)) then (release desk (project event px) (project event py) (project event screen) area)
+    else (if ((project event kind) =? (eventSnapTo)) then (snapTo desk (project event app) (project event snap))
+    else (if ((project event kind) =? (eventDock)) then (dockClick desk (project event app) area)
+    else (if ((project event kind) =? (eventRefit)) then (deskWith desk (refitIn (project desk windows) area) (project desk top))
+    else (if ((project event kind) =? (eventRestore)) then (restore desk (project event app) (project event box) (project event snap) (project event max) (project event min) area)
+    else (if ((project event kind) =? (eventOffer)) then (if (isOpen (project desk windows) (project event app)) then (offerFor desk ((project event app) + 1)) else desk)
+    else (if ((project event kind) =? (eventWithdraw)) then (offerFor desk 0)
+    else desk)))))))))))))))),
   executable: true
 }
 
@@ -392,13 +732,7 @@ definition{
   name: step,
   parameters: [desk : Desk, event : Event],
   result: Desk,
-  body: (if ((project event kind) =? (eventLaunch)) then (launch desk (project event app) (project event area))
-    else (if ((project event kind) =? (eventFocus)) then (focus desk (project event app))
-    else (if ((project event kind) =? (eventClose)) then (close desk (project event app))
-    else (if ((project event kind) =? (eventMinimise)) then (record Desk {windows := (minimiseIn (project desk windows) (project event app)), top := (project desk top)})
-    else (if ((project event kind) =? (eventToggleMax)) then (record Desk {windows := (toggleMaxIn (project desk windows) (project event app)), top := (project desk top)})
-    else (if ((project event kind) =? (eventDrop)) then (record Desk {windows := (dropIn (project desk windows) (project event app) (project event snap) (project event box) (project event area)), top := (project desk top)})
-    else desk)))))),
+  body: (stepIn desk event (areaOf (project event screen))),
   executable: true
 }
 
@@ -422,12 +756,34 @@ definition{
   result: Shown,
   body: (record Shown {
     app := (project w app),
-    box := (if ((project w max) || narrow) then area else (if (0 <? (project w snap)) then (snapBox (project w snap) area) else (project w box))),
+    box := (shownBox w area narrow),
     hidden := (project w min),
     max := ((project w max) || narrow),
     snapped := (0 <? (project w snap)),
     z := (project w z)
   }),
+  executable: true
+}
+
+definition{
+  name: insertByZ,
+  parameters: [w : Window, list : (List Window)],
+  result: (List Window),
+  body: (match list
+    | List.nil => (cons w (nil Window))
+    | List.cons head rest => (if ((project head z) <=? (project w z)) then (cons w (cons head rest)) else (cons head (insertByZ w rest)))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: frontFirst,
+  parameters: [list : (List Window)],
+  result: (List Window),
+  body: (match list
+    | List.nil => (nil Window)
+    | List.cons head rest => (insertByZ head (frontFirst rest))),
+  recursive_argument: list,
   executable: true
 }
 
@@ -446,8 +802,283 @@ definition{
   name: view,
   parameters: [desk : Desk, area : Box, narrow : Bool],
   result: (List Shown),
-  body: (viewOf (project desk windows) area narrow),
+  body: (viewOf (frontFirst (project desk windows)) area narrow),
   executable: true
+}
+
+definition{
+  name: frontApp,
+  parameters: [desk : Desk],
+  result: Nat,
+  body: (match (frontAt (project desk windows) (frontZ (project desk windows)))
+    | Option.none => 0
+    | Option.some front => (front + 1)),
+  executable: true
+}
+
+definition{name: natOfBool, parameters: [b : Bool], result: Nat, body: (if b then 1 else 0), executable: true}
+
+definition{
+  name: boxNums,
+  parameters: [b : Box, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project b x) (cons (project b y) (cons (project b w) (cons (project b h) tail)))),
+  executable: true
+}
+
+definition{
+  name: windowsNums,
+  parameters: [list : (List Window), tail : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => tail
+    | List.cons head rest => (cons (project head app) (boxNums (project head box) (cons (natOfBool (project head max)) (cons (natOfBool (project head min)) (cons (project head snap) (cons (project head z) (windowsNums rest tail)))))))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: deskNums,
+  parameters: [desk : Desk, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project desk top) (cons (project desk held) (cons (project desk mode) (cons (project desk ox) (cons (project desk oy) (boxNums (project desk start) (cons (project desk preview) (cons (project desk offer) (cons (windowCount (project desk windows)) (windowsNums (project desk windows) tail)))))))))),
+  executable: true
+}
+
+definition{
+  name: eventNums,
+  parameters: [event : Event, tail : (List Nat)],
+  result: (List Nat),
+  body: (cons (project event kind) (cons (project event app) (cons (project event snap) (boxNums (project event box) (cons (project (project event screen) top) (cons (project (project event screen) w) (cons (project (project event screen) h) (cons (project event px) (cons (project event py) (cons (project event mode) (cons (natOfBool (project event max)) (cons (natOfBool (project event min)) tail)))))))))))),
+  executable: true
+}
+
+definition{
+  name: shownNums,
+  parameters: [list : (List Shown), tail : (List Nat)],
+  result: (List Nat),
+  body: (match list
+    | List.nil => tail
+    | List.cons head rest => (cons (project head app) (boxNums (project head box) (cons (natOfBool (project head hidden)) (cons (natOfBool (project head max)) (cons (natOfBool (project head snapped)) (cons (project head z) (shownNums rest tail)))))))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: viewNums,
+  parameters: [desk : Desk, area : Box, narrow : Bool],
+  result: (List Nat),
+  body: (cons (frontApp desk) (cons (project desk held) (cons (project desk offer) (cons (natOfBool (0 <? (project desk preview))) (boxNums (if (0 <? (project desk preview)) then (snapBox (project desk preview) area) else (noBox)) (cons (windowCount (project desk windows)) (shownNums (view desk area narrow) (nil Nat)))))))),
+  executable: true
+}
+
+definition{
+  name: answerOf,
+  parameters: [next : Desk, screen : View],
+  result: (List Nat),
+  body: (deskNums next (viewNums next (areaOf screen) (narrowOf screen))),
+  executable: true
+}
+
+structure{
+  name: DeskAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: Event},
+    {name: desk, type: Desk}
+  ]
+}
+
+definition{
+  name: answerNums,
+  parameters: [ask : DeskAsk],
+  result: (List Nat),
+  body: (answerOf (step (project ask desk) (project ask event)) (project (project ask event) screen)),
+  executable: true
+}
+
+definition{
+  name: nthOr,
+  parameters: [list : (List Nat), i : Nat],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (match i
+      | Nat.zero => head
+      | Nat.succ j => (nthOr rest j))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: dropNums,
+  parameters: [list : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (match count
+    | Nat.zero => list
+    | Nat.succ fewer => (match list
+      | List.nil => (nil Nat)
+      | List.cons head rest => (dropNums rest fewer))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: numsLength,
+  parameters: [list : (List Nat)],
+  result: Nat,
+  body: (match list
+    | List.nil => 0
+    | List.cons head rest => (1 + (numsLength rest))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: boxAt,
+  parameters: [list : (List Nat), i : Nat],
+  result: Box,
+  body: (record Box {x := (nthOr list i), y := (nthOr list (i + 1)), w := (nthOr list (i + 2)), h := (nthOr list (i + 3))}),
+  executable: true
+}
+
+definition{
+  name: windowAt,
+  parameters: [list : (List Nat)],
+  result: Window,
+  body: (record Window {app := (nthOr list 0), box := (boxAt list 1), max := (0 <? (nthOr list 5)), min := (0 <? (nthOr list 6)), snap := (nthOr list 7), z := (nthOr list 8)}),
+  executable: true
+}
+
+definition{name: windowNumbers, parameters: [], result: Nat, body: 9, executable: true}
+
+definition{
+  name: windowsAt,
+  parameters: [count : Nat, list : (List Nat)],
+  result: (List Window),
+  body: (match count
+    | Nat.zero => (nil Window)
+    | Nat.succ fewer => (cons (windowAt list) (windowsAt fewer (dropNums list (windowNumbers))))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: eventAt,
+  parameters: [list : (List Nat)],
+  result: Event,
+  body: (record Event {kind := (nthOr list 0), app := (nthOr list 1), snap := (nthOr list 2), box := (boxAt list 3), screen := (record View {top := (nthOr list 7), w := (nthOr list 8), h := (nthOr list 9)}), px := (nthOr list 10), py := (nthOr list 11), mode := (nthOr list 12), max := (0 <? (nthOr list 13)), min := (0 <? (nthOr list 14))}),
+  executable: true
+}
+
+definition{name: eventNumbers, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: deskNumbers, parameters: [], result: Nat, body: 12, executable: true}
+
+definition{
+  name: deskAt,
+  parameters: [list : (List Nat)],
+  result: Desk,
+  body: (record Desk {windows := (windowsAt (nthOr list 11) (dropNums list (deskNumbers))), top := (nthOr list 0), held := (nthOr list 1), mode := (nthOr list 2), ox := (nthOr list 3), oy := (nthOr list 4), start := (boxAt list 5), preview := (nthOr list 9), offer := (nthOr list 10)}),
+  executable: true
+}
+
+definition{
+  name: decodeAsk,
+  parameters: [list : (List Nat)],
+  result: (Option DeskAsk),
+  body: (if ((numsLength list) =? (eventNumbers)) then (ctor Option.some [DeskAsk] (record DeskAsk {event := (eventAt list), desk := (initial)})) else (if (((nthOr list 26) <=? (mostWindows)) && ((numsLength list) =? (((eventNumbers) + (deskNumbers)) + (prim multiply (windowNumbers) (nthOr list 26) : Nat)))) then (ctor Option.some [DeskAsk] (record DeskAsk {event := (eventAt list), desk := (deskAt (dropNums list (eventNumbers)))})) else (ctor Option.none [DeskAsk]))),
+  executable: true
+}
+
+definition{
+  name: byteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: numbersText,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => true
+      | Option.some d => (((d =? 32) || ((48 <=? d) && (d <=? 57))) && (numbersText s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: parseNums,
+  parameters: [s : Bytes, i : Nat, acc : Nat, inNumber : Bool, fuel : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (if inNumber then (cons acc (nil Nat)) else (nil Nat))
+    | Nat.succ rest => (match (byteAt s i)
+      | Option.none => (if inNumber then (cons acc (nil Nat)) else (nil Nat))
+      | Option.some d => (if (d =? 32) then (if inNumber then (cons acc (parseNums s (i + 1) 0 false rest)) else (parseNums s (i + 1) 0 false rest)) else (parseNums s (i + 1) ((prim multiply acc 10 : Nat) + (prim subtract d 48 : Nat)) true rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: digitByte,
+  parameters: [d : Nat],
+  result: Bytes,
+  body: (if (d =? 0) then 0x30 else (if (d =? 1) then 0x31 else (if (d =? 2) then 0x32 else (if (d =? 3) then 0x33 else (if (d =? 4) then 0x34 else (if (d =? 5) then 0x35 else (if (d =? 6) then 0x36 else (if (d =? 7) then 0x37 else (if (d =? 8) then 0x38 else 0x39)))))))))
+}
+
+definition{
+  name: digitsOf,
+  parameters: [n : Nat, fuel : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x
+    | Nat.succ rest => (if (n <? 10) then (digitByte n) else (prim append (digitsOf (prim quotient n 10 0 : Nat) rest) (digitByte (prim remainder n 10 0 : Nat)) : Bytes))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{name: digitsMost, parameters: [], result: Nat, body: 20, executable: true}
+
+definition{
+  name: numsAfter,
+  parameters: [list : (List Nat)],
+  result: Bytes,
+  body: (match list
+    | List.nil => 0x
+    | List.cons head rest => (prim append (prim append 0x20 (digitsOf head (digitsMost)) : Bytes) (numsAfter rest) : Bytes)),
+  axioms: [Quot.sound, propext],
+  recursive_argument: list
+}
+
+definition{
+  name: numsText,
+  parameters: [list : (List Nat)],
+  result: Bytes,
+  body: (match list
+    | List.nil => 0x
+    | List.cons head rest => (prim append (digitsOf head (digitsMost)) (numsAfter rest) : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: deskRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206465736b207769746820697473206e756d62657273}
+
+definition{
+  name: deskAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (numbersText s from (Foundation.Bytes::byteLength s)) then (match (decodeAsk (parseNums s from 0 false (Foundation.Bytes::byteLength s)))
+    | Option.none => (deskRefusal)
+    | Option.some ask => (numsText (answerNums ask))) else (deskRefusal)),
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -513,7 +1144,7 @@ theorem{
 theorem{
   name: a_launched_app_opens_one_maximised_window,
   parameters: [],
-  statement: ((view (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 1920, h := 1080}), hidden := false, max := true, snapped := false, z := 11}) (nil Shown))),
+  statement: ((view (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 1920, h := 1080}), hidden := false, max := true, snapped := false, z := 11}) (nil Shown))),
   proof: reflexivity{},
   axioms: []
 }
@@ -521,7 +1152,7 @@ theorem{
 theorem{
   name: launching_an_open_app_opens_no_second_window,
   parameters: [],
-  statement: ((windowCount (project (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) windows)) = 1),
+  statement: ((windowCount (project (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) windows)) = 1),
   proof: reflexivity{},
   axioms: []
 }
@@ -529,7 +1160,7 @@ theorem{
 theorem{
   name: closing_the_only_window_leaves_the_desk_empty,
   parameters: [],
-  statement: ((windowCount (project (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 3, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) windows)) = 0),
+  statement: ((windowCount (project (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 3, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) windows)) = 0),
   proof: reflexivity{},
   axioms: []
 }
@@ -537,7 +1168,7 @@ theorem{
 theorem{
   name: closing_the_front_window_focuses_the_next,
   parameters: [],
-  statement: ((project (step (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 1, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 3, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) top) = 13),
+  statement: ((project (step (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 1, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 3, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) top) = 13),
   proof: reflexivity{},
   axioms: []
 }
@@ -545,7 +1176,7 @@ theorem{
 theorem{
   name: a_window_dropped_on_the_left_edge_shows_the_left_half,
   parameters: [],
-  statement: ((view (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 6, app := 0, snap := 2, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 957, h := 1080}), hidden := false, max := false, snapped := true, z := 11}) (nil Shown))),
+  statement: ((view (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 6, app := 0, snap := 2, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 957, h := 1080}), hidden := false, max := false, snapped := true, z := 11}) (nil Shown))),
   proof: reflexivity{},
   axioms: []
 }
@@ -553,9 +1184,33 @@ theorem{
 theorem{
   name: a_narrow_screen_shows_every_window_whole,
   parameters: [],
-  statement: ((view (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Event {kind := 6, app := 0, snap := 2, box := (record Box {x := 0, y := 0, w := 0, h := 0}), area := (record Box {x := 0, y := 0, w := 1920, h := 1080})})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) true) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 1920, h := 1080}), hidden := false, max := true, snapped := true, z := 11}) (nil Shown))),
+  statement: ((view (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 6, app := 0, snap := 2, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) true) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 1920, h := 1080}), hidden := false, max := true, snapped := true, z := 11}) (nil Shown))),
   proof: reflexivity{},
   axioms: []
 }
+theorem{
+  name: a_window_dragged_to_the_left_edge_shows_the_left_half,
+  parameters: [],
+  statement: ((view (step (step (step (initial) (record Event {kind := 1, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 0, mode := 0, max := false, min := false})) (record Event {kind := 8, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 500, py := 10, mode := 1, max := false, min := false})) (record Event {kind := 10, app := 0, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 0, w := 1920, h := 1080}), px := 0, py := 500, mode := 0, max := false, min := false})) (record Box {x := 0, y := 0, w := 1920, h := 1080}) false) = (cons (record Shown {app := 0, box := (record Box {x := 0, y := 0, w := 957, h := 1080}), hidden := false, max := false, snapped := true, z := 11}) (nil Shown))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_encoded_ask_decodes_to_itself,
+  parameters: [],
+  statement: ((decodeAsk (eventNums (record Event {kind := 8, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 32, w := 1440, h := 900}), px := 700, py := 40, mode := 1, max := false, min := false}) (deskNums (record Desk {windows := (cons (record Window {app := 1, box := (record Box {x := 10, y := 20, w := 800, h := 600}), max := false, min := true, snap := 3, z := 12}) (cons (record Window {app := 0, box := (record Box {x := 4, y := 36, w := 1200, h := 780}), max := true, min := false, snap := 0, z := 11}) (nil Window))), top := 12, held := 2, mode := 1, ox := 700, oy := 40, start := (record Box {x := 4, y := 36, w := 1432, h := 860}), preview := 2, offer := 1}) (nil Nat)))) = (ctor Option.some [DeskAsk] (record DeskAsk {event := (record Event {kind := 8, app := 1, snap := 0, box := (record Box {x := 0, y := 0, w := 0, h := 0}), screen := (record View {top := 32, w := 1440, h := 900}), px := 700, py := 40, mode := 1, max := false, min := false}), desk := (record Desk {windows := (cons (record Window {app := 1, box := (record Box {x := 10, y := 20, w := 800, h := 600}), max := false, min := true, snap := 3, z := 12}) (cons (record Window {app := 0, box := (record Box {x := 4, y := 36, w := 1200, h := 780}), max := true, min := false, snap := 0, z := 11}) (nil Window))), top := 12, held := 2, mode := 1, ox := 700, oy := 40, start := (record Box {x := 4, y := 36, w := 1432, h := 860}), preview := 2, offer := 1})}))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_desk_answer_is_the_view_of_its_step,
+  parameters: [ask : DeskAsk],
+  statement: ((answerNums ask) = (deskNums (step (project ask desk) (project ask event)) (viewNums (step (project ask desk) (project ask event)) (areaOf (project (project ask event) screen)) (narrowOf (project (project ask event) screen))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
 \end{semanticmodule}
 \end{lexlean}

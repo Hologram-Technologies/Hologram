@@ -1,0 +1,148 @@
+\begin{lexlean}{QMeans}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{QRules}
+\importmodule{QMatch}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: meansMost, parameters: [], result: Nat, body: 100, executable: true}
+
+definition{name: wordMost, parameters: [], result: Nat, body: 4808584372417849, executable: true}
+
+definition{name: meansEventNumbers, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: frameCommands, parameters: [], result: Nat, body: 13, executable: true}
+
+definition{
+  name: inWords,
+  parameters: [w : Nat, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ fewer => ((QMatch::has (QMatch::wordsOf i) w) || (inWords w (i + 1) fewer))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{name: aWord, parameters: [w : Nat], result: Bool, body: (((0 <? w) && (w <? (wordMost))) && (not (QMatch::has (QMatch::smallWords) w))), executable: true}
+
+definition{name: namesACommand, parameters: [w : Nat], result: Bool, body: (inWords w 1 (QMatch::commandsCount)), axioms: [Quot.sound, propext]}
+
+definition{name: target, parameters: [w : Nat], result: Bool, body: ((aWord w) && (inWords w 1 (frameCommands))), axioms: [Quot.sound, propext]}
+
+definition{name: mayMean, parameters: [x : Nat, y : Nat], result: Bool, body: (((aWord x) && (not (namesACommand x))) && (target y)), axioms: [Quot.sound, propext]}
+
+definition{name: keepPair, parameters: [t : (List Nat), x : Nat, y : Nat, most : Nat], result: (List Nat), body: (if (mayMean x y) then (QRules::within (QRules::withRule (QRules::undone t x) x y) most) else t), axioms: [Quot.sound, propext]}
+
+definition{name: found, parameters: [t : (List Nat), x : Nat], result: Nat, body: (if (mayMean x (QRules::findRule (WindowDesk::numsLength t) t x)) then (QRules::findRule (WindowDesk::numsLength t) t x) else 0), axioms: [Quot.sound, propext]}
+
+definition{name: tableAfter, parameters: [op : Nat, x : Nat, y : Nat, t : (List Nat)], result: (List Nat), body: (if (op =? (QRules::opKeep)) then (keepPair t x y (meansMost)) else (if (op =? (QRules::opUndo)) then (QRules::undone t x) else t)), axioms: [Quot.sound, propext]}
+
+definition{name: meansNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (WindowDesk::nthOr list 0) (QMatch::folded (WindowDesk::nthOr list 1)) (QMatch::folded (WindowDesk::nthOr list 2)) (WindowDesk::dropNums list (meansEventNumbers))) (QMatch::folded (WindowDesk::nthOr list 1))) (tableAfter (WindowDesk::nthOr list 0) (QMatch::folded (WindowDesk::nthOr list 1)) (QMatch::folded (WindowDesk::nthOr list 2)) (WindowDesk::dropNums list (meansEventNumbers)))), axioms: [Quot.sound, propext]}
+
+definition{name: meansOk, parameters: [list : (List Nat)], result: Bool, body: ((((meansEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (QRules::opUndo))) && (((WindowDesk::numsLength list) <=? ((meansEventNumbers) + (prim multiply (meansMost) 2 : Nat))) && ((prim multiply (prim quotient ((WindowDesk::numsLength list) + 1) 2 0 : Nat) 2 : Nat) =? ((WindowDesk::numsLength list) + 1)))), executable: true}
+
+definition{name: meansRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206d65616e73207769746820697473206e756d62657273}
+
+definition{
+  name: meansAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (meansOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (meansNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (meansRefusal)) else (meansRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: a_person_s_yes_keeps_that_one_word_means_another,
+  parameters: [],
+  statement: ((keepPair (nil Nat) 236684477175 22955708 100) = (cons 236684477175 (cons 22955708 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_word_that_names_a_command_never_means_another,
+  parameters: [],
+  statement: (((WindowDesk::numsLength (keepPair (nil Nat) 204658 22955708 100)) + (WindowDesk::numsLength (keepPair (nil Nat) 849984919 22955708 100))) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_small_word_never_means_another,
+  parameters: [],
+  statement: ((keepPair (nil Nat) 27681 22955708 100) = (nil Nat)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_word_means_only_a_word_of_the_frame_s_commands,
+  parameters: [],
+  statement: ((((WindowDesk::numsLength (keepPair (nil Nat) 236684477175 48984856 100)) + (WindowDesk::numsLength (keepPair (nil Nat) 236684477175 849984919 100))) + (WindowDesk::numsLength (keepPair (nil Nat) 236684477175 27681 100))) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_meaning_never_leads_to_another_meaning,
+  parameters: [],
+  statement: (((WindowDesk::numsLength (keepPair (cons 236684477175 (cons 22955708 (nil Nat))) 22955708 204658 100)) + (WindowDesk::numsLength (keepPair (cons 236684477175 (cons 22955708 (nil Nat))) 36692481 236684477175 100))) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_meaning_undone_is_gone_and_the_others_are_as_they_were,
+  parameters: [],
+  statement: ((QRules::undone (cons 236684477175 (cons 22955708 (cons 31674 (cons 6408947692 (nil Nat))))) 236684477175) = (cons 31674 (cons 6408947692 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_same_word_kept_again_takes_its_new_meaning,
+  parameters: [],
+  statement: ((keepPair (cons 236684477175 (cons 22955708 (cons 31674 (cons 6408947692 (nil Nat))))) 236684477175 204658 100) = (cons 31674 (cons 6408947692 (cons 236684477175 (cons 204658 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_table_at_its_bound_lets_its_oldest_meaning_go,
+  parameters: [],
+  statement: ((keepPair (cons 236684477175 (cons 22955708 (cons 31674 (cons 6408947692 (nil Nat))))) 36692481 22955708 2) = (cons 31674 (cons 6408947692 (cons 36692481 (cons 22955708 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_meaning_is_found_only_while_it_may_be_kept,
+  parameters: [],
+  statement: ((((found (cons 236684477175 (cons 48984856 (nil Nat))) 236684477175) + (found (cons 204658 (cons 22955708 (nil Nat))) 204658)) + (found (cons 236684477175 (cons 22955708 (nil Nat))) 236684477175)) = 22955708),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_to_keep_answers_the_meaning_and_the_table_after,
+  parameters: [],
+  statement: ((meansNums (cons 1 (cons 236684477175 (cons 22955708 (cons 31674 (cons 6408947692 (nil Nat))))))) = (cons 22955708 (cons 31674 (cons 6408947692 (cons 236684477175 (cons 22955708 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_whose_table_is_not_pairs_is_not_taken,
+  parameters: [],
+  statement: (((not (meansOk (cons 0 (cons 236684477175 (cons 0 (cons 5 (nil Nat))))))) && ((not (meansOk (cons 3 (cons 236684477175 (cons 0 (nil Nat)))))) && (meansOk (cons 0 (cons 236684477175 (cons 0 (cons 236684477175 (cons 22955708 (nil Nat))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

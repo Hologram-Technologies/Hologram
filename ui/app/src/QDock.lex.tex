@@ -1,0 +1,225 @@
+\begin{lexlean}{QDock}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{QRules}
+\importmodule{QKept}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: anchoredMost, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: widgetsMost, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: opLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: opAnchor, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: opUnanchor, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: opPlays, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: opStops, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: opGone, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: dockEventNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: isAnchored, parameters: [f : Nat], result: Bool, body: ((f =? 1) || (f =? 3)), executable: true}
+
+definition{name: isPlaying, parameters: [f : Nat], result: Bool, body: ((f =? 2) || (f =? 3)), executable: true}
+
+definition{name: flagOf, parameters: [t : (List Nat), w : Nat], result: Nat, body: (QRules::findRule (WindowDesk::numsLength t) t w), executable: true}
+
+definition{
+  name: replaceFlag,
+  parameters: [fuel : Nat, t : (List Nat), w : Nat, f : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? w) then (if (f =? 0) then (replaceFlag fewer (WindowDesk::dropNums t 2) w f) else (cons w (cons f (replaceFlag fewer (WindowDesk::dropNums t 2) w f)))) else (cons (WindowDesk::nthOr t 0) (cons (WindowDesk::nthOr t 1) (replaceFlag fewer (WindowDesk::dropNums t 2) w f)))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: putFlag, parameters: [t : (List Nat), w : Nat, f : Nat], result: (List Nat), body: (if ((flagOf t w) =? 0) then (if (f =? 0) then t else (QRules::withRule t w f)) else (replaceFlag (WindowDesk::numsLength t) t w f)), executable: true}
+
+definition{
+  name: hushed,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 1) =? 2) then (hushed fewer (WindowDesk::dropNums t 2)) else (cons (WindowDesk::nthOr t 0) (cons (if ((WindowDesk::nthOr t 1) =? 3) then 1 else (WindowDesk::nthOr t 1)) (hushed fewer (WindowDesk::dropNums t 2))))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: anchoredCount,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else ((if (isAnchored (WindowDesk::nthOr t 1)) then 1 else 0) + (anchoredCount fewer (WindowDesk::dropNums t 2))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: playingCount,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else ((if (isPlaying (WindowDesk::nthOr t 1)) then 1 else 0) + (playingCount fewer (WindowDesk::dropNums t 2))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: anchor, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (if (isAnchored (flagOf t w)) then t else (if ((anchoredCount (WindowDesk::numsLength t) t) <? (anchoredMost)) then (putFlag t w (if (isPlaying (flagOf t w)) then 3 else 1)) else t)), executable: true}
+
+definition{name: unanchor, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag t w (if (isPlaying (flagOf t w)) then 2 else 0)), executable: true}
+
+definition{name: plays, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag (hushed (WindowDesk::numsLength t) t) w (if (isAnchored (flagOf t w)) then 3 else 2)), executable: true}
+
+definition{name: stops, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag t w (if (isAnchored (flagOf t w)) then 1 else 0)), executable: true}
+
+definition{name: tableAfter, parameters: [op : Nat, w : Nat, t : (List Nat)], result: (List Nat), body: (if (op =? (opAnchor)) then (anchor t w) else (if (op =? (opUnanchor)) then (unanchor t w) else (if (op =? (opPlays)) then (plays t w) else (if (op =? (opStops)) then (stops t w) else (if (op =? (opGone)) then (stops t w) else t))))), executable: true}
+
+definition{
+  name: shown,
+  parameters: [fuel : Nat, t : (List Nat), view : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? view) then (shown fewer (WindowDesk::dropNums t 2) view) else (cons (WindowDesk::nthOr t 0) (shown fewer (WindowDesk::dropNums t 2) view))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: tableOk,
+  parameters: [fuel : Nat, t : (List Nat), count : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => ((WindowDesk::numsLength t) =? 0)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) =? 0) then true else (if ((((1 <=? (WindowDesk::nthOr t 0)) && ((WindowDesk::nthOr t 0) <=? count)) && ((1 <=? (WindowDesk::nthOr t 1)) && ((WindowDesk::nthOr t 1) <=? 3))) && ((1 <? (WindowDesk::numsLength t)) && ((QRules::findRule (WindowDesk::numsLength t) (WindowDesk::dropNums t 2) (WindowDesk::nthOr t 0)) =? 0))) then (tableOk fewer (WindowDesk::dropNums t 2) count) else false))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: dockNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (WindowDesk::numsLength (shown (WindowDesk::numsLength (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers)))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::nthOr list 3))) (QKept::appendNums (shown (WindowDesk::numsLength (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers)))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::nthOr list 3)) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers))))), executable: true}
+
+definition{name: dockOk, parameters: [list : (List Nat)], result: Bool, body: (((((dockEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (opGone))) && (((WindowDesk::nthOr list 2) <=? (widgetsMost)) && ((WindowDesk::nthOr list 1) <=? (WindowDesk::nthOr list 2)))) && ((((WindowDesk::nthOr list 0) =? (opLook)) || (1 <=? (WindowDesk::nthOr list 1))) && (((WindowDesk::nthOr list 3) <=? (WindowDesk::nthOr list 2)) && ((tableOk (WindowDesk::numsLength (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::dropNums list (dockEventNumbers)) (WindowDesk::nthOr list 2)) && ((playingCount (WindowDesk::numsLength (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::dropNums list (dockEventNumbers))) <=? 1))))), executable: true}
+
+definition{name: dockRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20646f636b207769746820697473206e756d62657273}
+
+definition{
+  name: dockAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (dockOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (dockNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (dockRefusal)) else (dockRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: a_widget_that_plays_is_in_the_dock_though_nobody_anchored_it,
+  parameters: [],
+  statement: ((plays (nil Nat) 2) = (cons 2 (cons 2 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_one_widget_plays_at_a_time,
+  parameters: [],
+  statement: (((playingCount 6 (plays (cons 1 (cons 3 (cons 2 (cons 1 (cons 3 (cons 2 (nil Nat))))))) 4)) =? 1) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: when_another_plays_the_one_before_leaves_unless_it_is_anchored,
+  parameters: [],
+  statement: ((plays (cons 1 (cons 3 (cons 2 (cons 1 (cons 3 (cons 2 (nil Nat))))))) 4) = (cons 1 (cons 1 (cons 2 (cons 1 (cons 4 (cons 2 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_widget_in_view_is_never_in_the_dock,
+  parameters: [],
+  statement: ((shown 6 (cons 1 (cons 1 (cons 2 (cons 3 (cons 4 (cons 2 (nil Nat))))))) 2) = (cons 1 (cons 4 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_that_stops_stays_only_if_it_is_anchored,
+  parameters: [],
+  statement: ((QKept::appendNums (stops (cons 2 (cons 3 (cons 4 (cons 2 (nil Nat))))) 2) (stops (cons 2 (cons 3 (cons 4 (cons 2 (nil Nat))))) 4)) = (cons 2 (cons 1 (cons 4 (cons 2 (cons 2 (cons 3 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: anchoring_keeps_a_widget_in_its_place_and_playing,
+  parameters: [],
+  statement: ((anchor (cons 1 (cons 1 (cons 4 (cons 2 (cons 5 (cons 1 (nil Nat))))))) 4) = (cons 1 (cons 1 (cons 4 (cons 3 (cons 5 (cons 1 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: letting_go_of_an_anchor_leaves_the_others_as_they_were,
+  parameters: [],
+  statement: ((unanchor (cons 1 (cons 1 (cons 2 (cons 1 (cons 3 (cons 3 (nil Nat))))))) 2) = (cons 1 (cons 1 (cons 3 (cons 3 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_let_go_while_it_plays_stays_until_it_stops,
+  parameters: [],
+  statement: ((stops (unanchor (cons 1 (cons 1 (cons 3 (cons 3 (nil Nat))))) 3) 3) = (cons 1 (cons 1 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_column_holds_three_anchored_widgets_at_most,
+  parameters: [],
+  statement: ((anchor (cons 1 (cons 1 (cons 2 (cons 1 (cons 3 (cons 3 (nil Nat))))))) 4) = (cons 1 (cons 1 (cons 2 (cons 1 (cons 3 (cons 3 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_widget_whose_page_is_gone_stays_only_if_it_is_anchored,
+  parameters: [],
+  statement: ((QKept::appendNums (tableAfter 5 2 (cons 2 (cons 3 (cons 4 (cons 2 (nil Nat)))))) (tableAfter 5 4 (cons 2 (cons 3 (cons 4 (cons 2 (nil Nat))))))) = (cons 2 (cons 1 (cons 4 (cons 2 (cons 2 (cons 3 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_answers_what_the_dock_shows_and_the_table_after,
+  parameters: [],
+  statement: ((dockNums (cons 3 (cons 4 (cons 5 (cons 1 (cons 1 (cons 1 (cons 2 (cons 2 (nil Nat)))))))))) = (cons 1 (cons 4 (cons 1 (cons 1 (cons 4 (cons 2 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_table_that_is_not_the_dock_s_is_not_taken,
+  parameters: [],
+  statement: (((((dockOk (cons 0 (cons 0 (cons 5 (cons 0 (cons 1 (cons 1 (cons 2 (cons 3 (nil Nat)))))))))) && (not (dockOk (cons 0 (cons 0 (cons 5 (cons 0 (cons 1 (cons 1 (cons 1 (cons 2 (nil Nat)))))))))))) && ((not (dockOk (cons 0 (cons 0 (cons 5 (cons 0 (cons 6 (cons 1 (nil Nat))))))))) && (not (dockOk (cons 0 (cons 0 (cons 5 (cons 0 (cons 1 (cons 4 (nil Nat))))))))))) && (((not (dockOk (cons 0 (cons 0 (cons 5 (cons 0 (cons 1 (cons 2 (cons 2 (cons 3 (nil Nat))))))))))) && (not (dockOk (cons 1 (cons 0 (cons 5 (cons 0 (nil Nat)))))))) && ((not (dockOk (cons 1 (cons 6 (cons 5 (cons 0 (nil Nat))))))) && (not (dockOk (cons 0 (cons 0 (cons 9 (cons 0 (nil Nat)))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

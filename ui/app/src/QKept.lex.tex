@@ -1,0 +1,238 @@
+\begin{lexlean}{QKept}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{QRules}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: keptMost, parameters: [], result: Nat, body: 48, executable: true}
+
+definition{name: setMost, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: wordMost, parameters: [], result: Nat, body: 4808584372417849, executable: true}
+
+definition{name: keptEventNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{
+  name: takeNums,
+  parameters: [list : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (match count
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (cons (WindowDesk::nthOr list 0) (takeNums (WindowDesk::dropNums list 1) fewer))),
+  recursive_argument: count,
+  executable: true
+}
+
+definition{
+  name: appendNums,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: (List Nat),
+  body: (match a
+    | List.nil => b
+    | List.cons head rest => (cons head (appendNums rest b))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{
+  name: ascending,
+  parameters: [list : (List Nat), prev : Nat],
+  result: Bool,
+  body: (match list
+    | List.nil => true
+    | List.cons head rest => (((prev <? head) && (head <? (wordMost))) && (ascending rest head))),
+  recursive_argument: list,
+  executable: true
+}
+
+definition{
+  name: sameNums,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: Bool,
+  body: (match a
+    | List.nil => ((WindowDesk::numsLength b) =? 0)
+    | List.cons head rest => (((0 <? (WindowDesk::numsLength b)) && ((WindowDesk::nthOr b 0) =? head)) && (sameNums rest (WindowDesk::dropNums b 1)))),
+  recursive_argument: a,
+  executable: true
+}
+
+definition{name: setOk, parameters: [ws : (List Nat)], result: Bool, body: (((0 <? (WindowDesk::numsLength ws)) && ((WindowDesk::numsLength ws) <=? (setMost))) && (ascending ws 0)), executable: true}
+
+definition{name: setAt, parameters: [t : (List Nat)], result: (List Nat), body: (takeNums (WindowDesk::dropNums t 1) (WindowDesk::nthOr t 0)), executable: true}
+
+definition{name: restAfter, parameters: [t : (List Nat)], result: (List Nat), body: (WindowDesk::dropNums t ((WindowDesk::nthOr t 0) + 2)), executable: true}
+
+definition{name: commandAt, parameters: [t : (List Nat)], result: Nat, body: (WindowDesk::nthOr t ((WindowDesk::nthOr t 0) + 1)), executable: true}
+
+definition{
+  name: findSet,
+  parameters: [fuel : Nat, t : (List Nat), ws : (List Nat)],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else (if (sameNums ws (setAt t)) then (commandAt t) else (findSet fewer (restAfter t) ws)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: withoutSet,
+  parameters: [fuel : Nat, t : (List Nat), ws : (List Nat)],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if (sameNums ws (setAt t)) then (withoutSet fewer (restAfter t) ws) else (appendNums (takeNums t ((WindowDesk::nthOr t 0) + 2)) (withoutSet fewer (restAfter t) ws))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: countSets,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else (1 + (countSets fewer (restAfter t))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: tableOk,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => ((WindowDesk::numsLength t) =? 0)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) =? 0) then true else (if ((((1 <=? (WindowDesk::nthOr t 0)) && ((WindowDesk::nthOr t 0) <=? (setMost))) && (((WindowDesk::nthOr t 0) + 2) <=? (WindowDesk::numsLength t))) && (ascending (setAt t) 0)) then (tableOk fewer (restAfter t)) else false))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: within, parameters: [t : (List Nat), most : Nat], result: (List Nat), body: (if (most <? (countSets (WindowDesk::numsLength t) t)) then (restAfter t) else t), executable: true}
+
+definition{name: undone, parameters: [t : (List Nat), ws : (List Nat)], result: (List Nat), body: (withoutSet (WindowDesk::numsLength t) t ws), executable: true}
+
+definition{name: keepSet, parameters: [t : (List Nat), ws : (List Nat), c : Nat, by : Nat, most : Nat], result: (List Nat), body: (if (((by =? (QRules::byPerson)) && (QRules::ours c)) && (setOk ws)) then (within (appendNums (undone t ws) (cons (WindowDesk::numsLength ws) (appendNums ws (cons c (nil Nat))))) most) else t), executable: true}
+
+definition{name: found, parameters: [t : (List Nat), ws : (List Nat)], result: Nat, body: (if (QRules::ours (findSet (WindowDesk::numsLength t) t ws)) then (findSet (WindowDesk::numsLength t) t ws) else 0), executable: true}
+
+definition{name: tableAfter, parameters: [op : Nat, c : Nat, by : Nat, ws : (List Nat), t : (List Nat)], result: (List Nat), body: (if (op =? (QRules::opKeep)) then (keepSet t ws c by (keptMost)) else (if (op =? (QRules::opUndo)) then (undone t ws) else t)), executable: true}
+
+definition{name: setOf, parameters: [list : (List Nat)], result: (List Nat), body: (takeNums (WindowDesk::dropNums list (keptEventNumbers)) (WindowDesk::nthOr list 3)), executable: true}
+
+definition{name: tableOf, parameters: [list : (List Nat)], result: (List Nat), body: (WindowDesk::dropNums list ((keptEventNumbers) + (WindowDesk::nthOr list 3))), executable: true}
+
+definition{name: keptNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (setOf list) (tableOf list)) (setOf list)) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (setOf list) (tableOf list))), executable: true}
+
+definition{name: keptOk, parameters: [list : (List Nat)], result: Bool, body: ((((keptEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (QRules::opUndo))) && (((((keptEventNumbers) + (WindowDesk::nthOr list 3)) <=? (WindowDesk::numsLength list)) && (setOk (setOf list))) && ((tableOk (WindowDesk::numsLength (tableOf list)) (tableOf list)) && ((countSets (WindowDesk::numsLength (tableOf list)) (tableOf list)) <=? (keptMost))))), executable: true}
+
+definition{
+  name: keptAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (keptOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (keptNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (QRules::rulesRefusal)) else (QRules::rulesRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: only_a_person_s_pick_of_one_of_the_frame_s_commands_keeps_a_word_set,
+  parameters: [],
+  statement: ((keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 1901 1 48) = (cons 2 (cons 679177 (cons 26704030 (cons 1901 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: words_not_a_person_s_pick_or_a_command_not_the_frame_s_keep_nothing,
+  parameters: [],
+  statement: (((WindowDesk::numsLength (keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 1901 0 48)) + (WindowDesk::numsLength (keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 9999 1 48))) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rule_answers_only_the_very_word_set_it_was_kept_under,
+  parameters: [],
+  statement: (((((found (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 679177 (cons 26704030 (nil Nat)))) =? 1901) && ((found (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 679177 (nil Nat))) =? 0)) && (((found (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 679177 (cons 26704030 (cons 48984856 (nil Nat))))) =? 0) && ((found (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 679177 (cons 48984856 (nil Nat)))) =? 0))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: two_word_sets_never_share_a_rule,
+  parameters: [],
+  statement: ((((found (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 31674 (nil Nat))) =? 1402) && ((found (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 48984856 (nil Nat))) =? 0)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_word_set_out_of_order_or_empty_or_too_long_keeps_nothing,
+  parameters: [],
+  statement: ((((WindowDesk::numsLength (keepSet (nil Nat) (cons 26704030 (cons 679177 (nil Nat))) 1901 1 48)) + (WindowDesk::numsLength (keepSet (nil Nat) (nil Nat) 1901 1 48))) + ((WindowDesk::numsLength (keepSet (nil Nat) (cons 8793 (cons 257683 (cons 2504198 (cons 4662274 (cons 7767078 (nil Nat)))))) 1901 1 48)) + (WindowDesk::numsLength (keepSet (nil Nat) (cons 679177 (cons 679177 (nil Nat))) 1901 1 48)))) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rule_undone_is_gone_and_the_others_are_as_they_were,
+  parameters: [],
+  statement: ((undone (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 679177 (cons 26704030 (nil Nat)))) = (cons 1 (cons 31674 (cons 1402 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_same_word_set_kept_again_takes_its_new_command,
+  parameters: [],
+  statement: ((keepSet (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 679177 (cons 26704030 (nil Nat))) 1902 1 48) = (cons 1 (cons 31674 (cons 1402 (cons 2 (cons 679177 (cons 26704030 (cons 1902 (nil Nat))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_table_at_its_bound_lets_its_oldest_rule_go,
+  parameters: [],
+  statement: ((keepSet (cons 2 (cons 679177 (cons 26704030 (cons 1901 (cons 1 (cons 31674 (cons 1402 (nil Nat)))))))) (cons 48984856 (nil Nat)) 1902 1 2) = (cons 1 (cons 31674 (cons 1402 (cons 1 (cons 48984856 (cons 1902 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rule_is_found_only_while_its_command_is_the_frame_s,
+  parameters: [],
+  statement: ((found (cons 1 (cons 31674 (cons 9999 (nil Nat)))) (cons 31674 (nil Nat))) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_table_that_is_not_word_sets_is_not_taken,
+  parameters: [],
+  statement: ((((tableOk 4 (cons 2 (cons 679177 (cons 26704030 (cons 1901 (nil Nat)))))) && (tableOk 0 (nil Nat))) && ((not (tableOk 1 (cons 5 (nil Nat)))) && ((not (tableOk 4 (cons 2 (cons 26704030 (cons 679177 (cons 1901 (nil Nat))))))) && (not (tableOk 4 (cons 2 (cons 679177 (cons 1901 (nil Nat))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_to_keep_answers_the_command_and_the_table_after,
+  parameters: [],
+  statement: ((keptNums (cons 1 (cons 1901 (cons 1 (cons 2 (cons 679177 (cons 26704030 (cons 1 (cons 31674 (cons 1402 (nil Nat))))))))))) = (cons 1901 (cons 1 (cons 31674 (cons 1402 (cons 2 (cons 679177 (cons 26704030 (cons 1901 (nil Nat)))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_without_a_word_set_or_with_a_broken_table_is_not_taken,
+  parameters: [],
+  statement: ((((not (keptOk (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))) && (not (keptOk (cons 0 (cons 0 (cons 0 (cons 2 (cons 679177 (nil Nat))))))))) && ((not (keptOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 31674 (cons 5 (nil Nat))))))))) && (keptOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 31674 (cons 2 (cons 679177 (cons 26704030 (cons 1901 (nil Nat))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

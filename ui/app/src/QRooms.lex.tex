@@ -1,0 +1,133 @@
+\begin{lexlean}{QRooms}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{WindowDesk}
+\importmodule{QKept}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: roomsMost, parameters: [], result: Nat, body: 50, executable: true}
+
+definition{name: sectionsMost, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: countMost, parameters: [], result: Nat, body: 99, executable: true}
+
+definition{name: opLook, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: opOpen, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: roomEventNumbers, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: capped, parameters: [n : Nat], result: Nat, body: (if (n <=? (countMost)) then n else (countMost)), executable: true}
+
+definition{
+  name: unreadOf,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 3) then 0 else ((if ((WindowDesk::nthOr t 2) =? 0) then (WindowDesk::nthOr t 1) else 0) + (unreadOf fewer (WindowDesk::dropNums t 3))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: inSection,
+  parameters: [fuel : Nat, t : (List Nat), section : Nat, at : Nat],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (nil Nat)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 3) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? section) then (cons at (inSection fewer (WindowDesk::dropNums t 3) section (at + 1))) else (inSection fewer (WindowDesk::dropNums t 3) section (at + 1))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: orderOf, parameters: [t : (List Nat)], result: (List Nat), body: (QKept::appendNums (inSection (WindowDesk::numsLength t) t 1 1) (QKept::appendNums (inSection (WindowDesk::numsLength t) t 2 1) (QKept::appendNums (inSection (WindowDesk::numsLength t) t 3 1) (inSection (WindowDesk::numsLength t) t 4 1)))), executable: true}
+
+definition{
+  name: tableOk,
+  parameters: [fuel : Nat, t : (List Nat)],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => ((WindowDesk::numsLength t) =? 0)
+    | Nat.succ fewer => (if ((WindowDesk::numsLength t) =? 0) then true else (if (((2 <? (WindowDesk::numsLength t)) && (1 <=? (WindowDesk::nthOr t 0))) && (((WindowDesk::nthOr t 0) <=? (sectionsMost)) && ((WindowDesk::nthOr t 2) <=? 1))) then (tableOk fewer (WindowDesk::dropNums t 3)) else false))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: openAfter, parameters: [op : Nat, room : Nat, open : Nat], result: Nat, body: (if (op =? (opOpen)) then room else open), executable: true}
+
+definition{name: roomsNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (capped (unreadOf (WindowDesk::numsLength (WindowDesk::dropNums list (roomEventNumbers))) (WindowDesk::dropNums list (roomEventNumbers)))) (cons (openAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2)) (cons (WindowDesk::nthOr list 3) (orderOf (WindowDesk::dropNums list (roomEventNumbers)))))), executable: true}
+
+definition{name: roomsOk, parameters: [list : (List Nat)], result: Bool, body: (((((roomEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (opOpen))) && (((WindowDesk::nthOr list 3) <=? (roomsMost)) && ((WindowDesk::numsLength (WindowDesk::dropNums list (roomEventNumbers))) =? ((WindowDesk::nthOr list 3) + ((WindowDesk::nthOr list 3) + (WindowDesk::nthOr list 3)))))) && ((((WindowDesk::nthOr list 1) <=? (WindowDesk::nthOr list 3)) && ((WindowDesk::nthOr list 2) <=? (WindowDesk::nthOr list 3))) && ((((WindowDesk::nthOr list 0) =? (opLook)) || (1 <=? (WindowDesk::nthOr list 1))) && (tableOk (WindowDesk::numsLength (WindowDesk::dropNums list (roomEventNumbers))) (WindowDesk::dropNums list (roomEventNumbers)))))), executable: true}
+
+definition{name: roomsRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20726f6f6d73207769746820697473206e756d62657273}
+
+definition{
+  name: roomsAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (roomsOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (roomsNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (roomsRefusal)) else (roomsRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+
+theorem{
+  name: rows_are_in_the_order_of_their_sections_and_as_sent_within_one,
+  parameters: [],
+  statement: ((orderOf (cons 4 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (nil Nat))))))))))))))))) = (cons 3 (cons 5 (cons 2 (cons 4 (cons 1 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_muted_conversation_is_not_counted,
+  parameters: [],
+  statement: ((roomsNums (cons 0 (cons 0 (cons 0 (cons 3 (cons 4 (cons 2 (cons 0 (cons 1 (cons 0 (cons 0 (cons 3 (cons 7 (cons 1 (nil Nat))))))))))))))) = (cons 2 (cons 0 (cons 3 (cons 2 (cons 3 (cons 1 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_count_on_the_heading_stops_at_ninety_nine,
+  parameters: [],
+  statement: ((roomsNums (cons 0 (cons 0 (cons 0 (cons 2 (cons 4 (cons 80 (cons 0 (cons 4 (cons 80 (cons 0 (nil Nat)))))))))))) = (cons 99 (cons 0 (cons 2 (cons 1 (cons 2 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_row_pressed_is_the_one_open,
+  parameters: [],
+  statement: ((roomsNums (cons 1 (cons 3 (cons 1 (cons 3 (cons 4 (cons 2 (cons 0 (cons 1 (cons 0 (cons 0 (cons 3 (cons 7 (cons 1 (nil Nat))))))))))))))) = (cons 2 (cons 3 (cons 3 (cons 2 (cons 3 (cons 1 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: looking_leaves_the_open_row_as_it_was,
+  parameters: [],
+  statement: ((roomsNums (cons 0 (cons 0 (cons 2 (cons 3 (cons 4 (cons 2 (cons 0 (cons 1 (cons 0 (cons 0 (cons 3 (cons 7 (cons 1 (nil Nat))))))))))))))) = (cons 2 (cons 2 (cons 3 (cons 2 (cons 3 (cons 1 (nil Nat)))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_conversations_is_an_empty_heading,
+  parameters: [],
+  statement: ((roomsNums (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))) = (cons 0 (cons 0 (cons 0 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_the_heading_s_is_not_taken,
+  parameters: [],
+  statement: (((roomsOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 4 (cons 0 (cons 0 (nil Nat))))))))) && ((not (roomsOk (cons 2 (cons 0 (cons 0 (cons 0 (nil Nat))))))) && ((not (roomsOk (cons 0 (cons 0 (cons 0 (cons 51 (nil Nat))))))) && ((not (roomsOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 5 (cons 0 (cons 0 (nil Nat)))))))))) && ((not (roomsOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))) && ((not (roomsOk (cons 0 (cons 0 (cons 0 (cons 1 (cons 4 (cons 0 (cons 2 (nil Nat)))))))))) && ((not (roomsOk (cons 0 (cons 0 (cons 0 (cons 2 (cons 4 (cons 0 (cons 0 (nil Nat)))))))))) && ((not (roomsOk (cons 1 (cons 0 (cons 0 (cons 1 (cons 4 (cons 0 (cons 0 (nil Nat)))))))))) && ((not (roomsOk (cons 1 (cons 2 (cons 0 (cons 1 (cons 4 (cons 0 (cons 0 (nil Nat)))))))))) && (not (roomsOk (cons 0 (cons 0 (cons 2 (cons 1 (cons 4 (cons 0 (cons 0 (nil Nat))))))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
