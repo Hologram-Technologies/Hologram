@@ -10,6 +10,7 @@ definition{
   parameters: [v : Int],
   result: Int,
   body: (if (prim less_than v (0 : Int) : Bool) then (prim negate v : Int) else v),
+  axioms: [propext],
   executable: true
 }
 
@@ -18,6 +19,7 @@ definition{
   parameters: [x : (List Int)],
   result: Int,
   body: (prim list_fold (fun [] (best : Int) (v : Int) => (if (prim less_than best (magnitude v) : Bool) then (magnitude v) else best)) (0 : Int) x : Int),
+  axioms: [propext],
   executable: true
 }
 
@@ -29,6 +31,7 @@ definition{
     | Nat.zero => unit
     | Nat.succ r => (if (prim less_than most (prim multiply (128 : Int) unit : Int) : Bool) then unit else (unitFrom most (prim multiply (2 : Int) unit : Int) r))),
   recursive_argument: fuel,
+  axioms: [propext],
   executable: true
 }
 
@@ -37,6 +40,7 @@ definition{
   parameters: [x : (List Int)],
   result: Int,
   body: (unitFrom (largest x) (1 : Int) 64),
+  axioms: [propext],
   executable: true
 }
 
@@ -53,6 +57,7 @@ definition{
   parameters: [c : Int],
   result: Int,
   body: (if (prim less_than (127 : Int) c : Bool) then (127 : Int) else c),
+  axioms: [propext],
   executable: true
 }
 
@@ -63,6 +68,7 @@ definition{
   body: (if (prim less_than v (0 : Int) : Bool)
     then (prim negate (capped (rounded (prim negate v : Int) unit)) : Int)
     else (capped (rounded v unit))),
+  axioms: [propext],
   executable: true
 }
 
@@ -74,6 +80,7 @@ definition{
     | List.nil => (nil Int)
     | List.cons v rest => (cons (codeOf v unit) (narrowed rest unit))),
   recursive_argument: x,
+  axioms: [propext],
   executable: true
 }
 
