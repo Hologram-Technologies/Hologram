@@ -4,6 +4,22 @@
 \title{addition}
 \begin{semanticmodule}
 definition{
+  name: same,
+  parameters: [a : Nat, b : Nat],
+  result: Bool,
+  body: (a =? b),
+  executable: true
+}
+
+definition{
+  name: below,
+  parameters: [a : Nat, b : Nat],
+  result: Bool,
+  body: (a <? b),
+  executable: true
+}
+
+definition{
   name: leFrom,
   parameters: [bs : (List Nat), k : Nat],
   result: Nat,
@@ -133,7 +149,7 @@ definition{
   name: stringIs,
   parameters: [bs : (List Nat), word : (List Nat)],
   result: Bool,
-  body: (if ((leFrom bs 8) =? (count word)) then (startsWith (dropN bs 8) word) else false),
+  body: (if (same (leFrom bs 8) (count word)) then (startsWith (dropN bs 8) word) else false),
   executable: true
 }
 
@@ -160,7 +176,7 @@ definition{
   name: afterArray,
   parameters: [bs : (List Nat)],
   result: (Nat * (List Nat)),
-  body: (if (holds bs 12) then (if ((leFrom bs 4) =? 8) then (afterStrings (dropN bs 12) (leFrom (dropN bs 4) 8)) else (if ((scalarSize (leFrom bs 4)) =? 0) then (refused 3) else (afterBytes (dropN bs 12) (prim multiply (scalarSize (leFrom bs 4)) (leFrom (dropN bs 4) 8) : Nat)))) else (refused 1)),
+  body: (if (holds bs 12) then (if (same (leFrom bs 4) 8) then (afterStrings (dropN bs 12) (leFrom (dropN bs 4) 8)) else (if (same (scalarSize (leFrom bs 4)) 0) then (refused 3) else (afterBytes (dropN bs 12) (prim multiply (scalarSize (leFrom bs 4)) (leFrom (dropN bs 4) 8) : Nat)))) else (refused 1)),
   executable: true
 }
 
@@ -168,7 +184,7 @@ definition{
   name: afterValue,
   parameters: [bs : (List Nat), knd : Nat],
   result: (Nat * (List Nat)),
-  body: (if (knd =? 8) then (if (stringFits bs) then (reached (stringRest bs)) else (refused 1)) else (if (knd =? 9) then (afterArray bs) else (if ((scalarSize knd) =? 0) then (refused 3) else (afterBytes bs (scalarSize knd))))),
+  body: (if (knd =? 8) then (if (stringFits bs) then (reached (stringRest bs)) else (refused 1)) else (if (knd =? 9) then (afterArray bs) else (if (same (scalarSize knd) 0) then (refused 3) else (afterBytes bs (scalarSize knd))))),
   executable: true
 }
 
@@ -194,7 +210,7 @@ definition{
   result: (Nat * (List Nat)),
   body: (match n
     | Nat.zero => (reached bs)
-    | Nat.succ r => (if ((first (afterPair bs)) =? 0) then (afterPairs (second (afterPair bs)) r) else (afterPair bs))),
+    | Nat.succ r => (if (same (first (afterPair bs)) 0) then (afterPairs (second (afterPair bs)) r) else (afterPair bs))),
   executable: true,
   recursive_argument: n
 }
@@ -205,7 +221,7 @@ definition{
   result: (List Nat),
   body: (match n
     | Nat.zero => (nil Nat)
-    | Nat.succ r => (if ((first (afterPair bs)) =? 0) then (if (stringIs bs key) then (stringRest bs) else (valueOf (second (afterPair bs)) r key)) else (nil Nat))),
+    | Nat.succ r => (if (same (first (afterPair bs)) 0) then (if (stringIs bs key) then (stringRest bs) else (valueOf (second (afterPair bs)) r key)) else (nil Nat))),
   executable: true,
   recursive_argument: n
 }
@@ -214,7 +230,7 @@ definition{
   name: textOf,
   parameters: [value : (List Nat)],
   result: (List Nat),
-  body: (if ((leFrom value 4) =? 8) then (stringBytes (dropN value 4)) else (nil Nat)),
+  body: (if (same (leFrom value 4) 8) then (stringBytes (dropN value 4)) else (nil Nat)),
   executable: true
 }
 
@@ -284,7 +300,7 @@ definition{
   name: headed,
   parameters: [bs : (List Nat)],
   result: Bool,
-  body: (if (holds bs 24) then (if ((leFrom bs 4) =? 1179993927) then (if ((leFrom (dropN bs 4) 4) =? 2) then true else ((leFrom (dropN bs 4) 4) =? 3)) else false) else false),
+  body: (if (holds bs 24) then (if (same (leFrom bs 4) 1179993927) then (if (same (leFrom (dropN bs 4) 4) 2) then true else (same (leFrom (dropN bs 4) 4) 3)) else false) else false),
   executable: true
 }
 
@@ -324,7 +340,7 @@ definition{
   name: endOf,
   parameters: [bs : (List Nat)],
   result: (Nat * (List Nat)),
-  body: (if ((first (tensorsOf bs)) =? 0) then (afterTensors (second (tensorsOf bs)) (tensorCount bs)) else (tensorsOf bs)),
+  body: (if (same (first (tensorsOf bs)) 0) then (afterTensors (second (tensorsOf bs)) (tensorCount bs)) else (tensorsOf bs)),
   executable: true
 }
 
@@ -356,7 +372,7 @@ definition{
   name: alignment,
   parameters: [bs : (List Nat)],
   result: Nat,
-  body: (if ((numberOf (valueOf (pairsOf bs) (pairCount bs) (alignmentKey 0))) =? 0) then 32 else (numberOf (valueOf (pairsOf bs) (pairCount bs) (alignmentKey 0)))),
+  body: (if (same (numberOf (valueOf (pairsOf bs) (pairCount bs) (alignmentKey 0))) 0) then 32 else (numberOf (valueOf (pairsOf bs) (pairCount bs) (alignmentKey 0)))),
   executable: true
 }
 
@@ -372,7 +388,7 @@ definition{
   name: dataStart,
   parameters: [bs : (List Nat)],
   result: Nat,
-  body: (if ((first (endOf bs)) =? 0) then (roundUp (prim subtract (count bs) (count (second (endOf bs))) : Nat) (alignment bs)) else 0),
+  body: (if (same (first (endOf bs)) 0) then (roundUp (prim subtract (count bs) (count (second (endOf bs))) : Nat) (alignment bs)) else 0),
   executable: true
 }
 
@@ -388,7 +404,7 @@ definition{
   name: sameBytes,
   parameters: [word : (List Nat), other : (List Nat)],
   result: Bool,
-  body: (if ((count word) =? (count other)) then (startsWith word other) else false),
+  body: (if (same (count word) (count other)) then (startsWith word other) else false),
   executable: true
 }
 
@@ -437,7 +453,7 @@ definition{
   name: verdict,
   parameters: [bs : (List Nat)],
   result: Nat,
-  body: (if ((first (endOf bs)) =? 0) then (if (listed (servedArchitectures 0) (architecture bs)) then (if (tensorsServed (second (tensorsOf bs)) (tensorCount bs)) then 0 else 5) else 4) else (first (endOf bs))),
+  body: (if (same (first (endOf bs)) 0) then (if (listed (servedArchitectures 0) (architecture bs)) then (if (tensorsServed (second (tensorsOf bs)) (tensorCount bs)) then 0 else 5) else 4) else (first (endOf bs))),
   executable: true
 }
 definition{
@@ -559,7 +575,7 @@ definition{
   name: headWidth,
   parameters: [bs : (List Nat)],
   result: Nat,
-  body: (if ((shapeFact bs (headWidthKey 0)) =? 0)
+  body: (if (same (shapeFact bs (headWidthKey 0)) 0)
     then (prim quotient (shapeFact bs (widthKey 0)) (shapeFact bs (headsKey 0)) 0 : Nat)
     else (shapeFact bs (headWidthKey 0))),
   executable: true
@@ -600,8 +616,8 @@ definition{
   parameters: [value : (List Nat)],
   result: (List (List Nat)),
   body: (if (holds value 16)
-    then (if ((leFrom value 4) =? 9)
-      then (if ((leFrom (dropN value 4) 4) =? 8) then (stringsFrom (dropN value 16) (leFrom (dropN value 8) 8) (nil (List Nat))) else (nil (List Nat)))
+    then (if (same (leFrom value 4) 9)
+      then (if (same (leFrom (dropN value 4) 4) 8) then (stringsFrom (dropN value 16) (leFrom (dropN value 8) 8) (nil (List Nat))) else (nil (List Nat)))
       else (nil (List Nat)))
     else (nil (List Nat))),
   executable: true
@@ -647,7 +663,7 @@ definition{
   result: Nat,
   body: (match j
     | Nat.zero => r
-    | Nat.succ k => (if (n <? (prim multiply (r + (pow2 k)) (r + (pow2 k)) : Nat)) then (rootBits n r k) else (rootBits n (r + (pow2 k)) k))),
+    | Nat.succ k => (if (below n (prim multiply (r + (pow2 k)) (r + (pow2 k)) : Nat)) then (rootBits n r k) else (rootBits n (r + (pow2 k)) k))),
   recursive_argument: j,
   executable: true
 }
@@ -664,7 +680,7 @@ definition{
   name: floatOf,
   parameters: [value : (List Nat)],
   result: Nat,
-  body: (if (holds value 8) then (if ((leFrom value 4) =? 6) then (leFrom (dropN value 4) 4) else 0) else 0),
+  body: (if (holds value 8) then (if (same (leFrom value 4) 6) then (leFrom (dropN value 4) 4) else 0) else 0),
   executable: true
 }
 
@@ -698,11 +714,11 @@ definition{
   result: Nat,
   body: (if (2147483647 <? bits)
     then 0
-    else (if ((exponentOf bits) <? 102)
+    else (if (below (exponentOf bits) 102)
       then 0
-      else (if (150 <? (exponentOf bits))
+      else (if (below 150 (exponentOf bits))
         then 0
-        else (if ((exponentOf bits) <? 126)
+        else (if (below (exponentOf bits) 126)
           then (halfUp (mantissaOf bits) (pow2 (prim subtract 126 (exponentOf bits) : Nat)))
           else (prim multiply (mantissaOf bits) (pow2 (prim subtract (exponentOf bits) 126 : Nat)) : Nat))))),
   executable: true
@@ -734,7 +750,7 @@ definition{
   name: ready,
   parameters: [bs : (List Nat)],
   result: Nat,
-  body: (if ((verdict bs) =? 0) then (if ((spread bs) =? 0) then 6 else 0) else (verdict bs)),
+  body: (if (same (verdict bs) 0) then (if (same (spread bs) 0) then 6 else 0) else (verdict bs)),
   executable: true
 }
 definition{
@@ -786,7 +802,7 @@ definition{
   name: recordDim,
   parameters: [rec : (List Nat), k : Nat],
   result: Nat,
-  body: (if (k <? (recordDims rec)) then (leFrom (dropN rec (4 + (prim multiply 8 k : Nat))) 8) else 0),
+  body: (if (below k (recordDims rec)) then (leFrom (dropN rec (4 + (prim multiply 8 k : Nat))) 8) else 0),
   executable: true
 }
 
@@ -811,7 +827,7 @@ definition{
   parameters: [rec : (List Nat)],
   result: Bool,
   body: (if (holds rec 4)
-    then (((recordKind rec) =? 8) && ((0 <? (recordDim rec 0)) && (((prim remainder (recordDim rec 0) 32 0 : Nat) =? 0) && ((prim remainder (recordOffset rec) 2 0 : Nat) =? 0))))
+    then ((same (recordKind rec) 8) && ((below 0 (recordDim rec 0)) && ((same (prim remainder (recordDim rec 0) 32 0 : Nat) 0) && (same (prim remainder (recordOffset rec) 2 0 : Nat) 0))))
     else false),
   executable: true
 }
@@ -820,7 +836,7 @@ definition{
   name: gainsServed,
   parameters: [rec : (List Nat)],
   result: Bool,
-  body: (if (holds rec 4) then (((recordKind rec) =? 0) && ((prim remainder (recordOffset rec) 4 0 : Nat) =? 0)) else false),
+  body: (if (holds rec 4) then ((same (recordKind rec) 0) && (same (prim remainder (recordOffset rec) 4 0 : Nat) 0)) else false),
   executable: true
 }
 
@@ -931,7 +947,7 @@ definition{
   name: endsServed,
   parameters: [ts : (List Nat), n : Nat, width : Nat],
   result: Bool,
-  body: ((matrixServed (tensorNamed ts n (embeddingName 0))) && ((gainsServed (tensorNamed ts n (lastNormName 0))) && ((recordDim (tensorNamed ts n (embeddingName 0)) 0) =? width))),
+  body: ((matrixServed (tensorNamed ts n (embeddingName 0))) && ((gainsServed (tensorNamed ts n (lastNormName 0))) && (same (recordDim (tensorNamed ts n (embeddingName 0)) 0) width))),
   executable: true
 }
 
@@ -945,7 +961,7 @@ definition{
   name: placed,
   parameters: [bs : (List Nat)],
   result: Bool,
-  body: (if ((first (tensorsOf bs)) =? 0)
+  body: (if (same (first (tensorsOf bs)) 0)
     then ((endsServed (second (tensorsOf bs)) (tensorCount bs) (shapeFact bs (widthKey 0))) && (layersServed (second (tensorsOf bs)) (tensorCount bs) 0 (blocks bs)))
     else false),
   executable: true
@@ -955,7 +971,7 @@ definition{
   name: opened,
   parameters: [bs : (List Nat)],
   result: Nat,
-  body: (if ((ready bs) =? 0) then (if (placed bs) then 0 else 7) else (ready bs)),
+  body: (if (same (ready bs) 0) then (if (placed bs) then 0 else 7) else (ready bs)),
   executable: true
 }
 
@@ -990,7 +1006,7 @@ definition{
   name: plan,
   parameters: [bs : (List Nat)],
   result: (List Nat),
-  body: (if ((opened bs) =? 0) then (planFrom (second (tensorsOf bs)) (tensorCount bs) bs) else (nil Nat)),
+  body: (if (same (opened bs) 0) then (planFrom (second (tensorsOf bs)) (tensorCount bs) bs) else (nil Nat)),
   executable: true
 }
 \end{semanticmodule}
