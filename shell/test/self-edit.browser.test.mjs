@@ -257,7 +257,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
-        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
+        // The busiest threads on the runner just after the check, by name: a second sample of top, so the figures are
+        // of the last second and not since each process began. Whatever keeps the runner at load 3 is named here.
+        let busiest = "not read";
+        try {
+          const top = execSync("top -H -b -d 1 -n 2 -w 200", { encoding: "utf8", timeout: 15000 });
+          busiest = top.slice(top.lastIndexOf("PID")).split("\n").slice(1, 9).map((line) => line.trim().split(/\s+/)).map((f) => `${f[8]}% ${f.slice(11).join(" ")}`).join("; ");
+        } catch (error) { busiest = `not read: ${String(error?.message ?? error).slice(0, 80)}`; }
+        t.diagnostic(`${name}: after a check of ${checkMs} ms the busiest threads were: ${busiest}`);
+        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors (${cpus()[0].model}): ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
@@ -354,7 +362,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const lean = { cold: 0, unkept: [] };
       for (const f of page.frames()) {
         const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
-        for (const job of timed.slice(0, 6)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
+        const images = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-kept").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const image of images) t.diagnostic(`${name}: Lean's kernel image gzipped in the page: ${image}`);
+        const ranJobs = await f.evaluate(() => performance.getEntriesByName("holospace:job-ran").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        t.diagnostic(`${name}: every job this frame's host ran, in order (${f.url().split("/").pop().slice(0, 40)}): ${ranJobs.slice(0, 40).join(" ")}`);
+        const asks = await f.evaluate(() => performance.getEntriesByName("holospace:lexlean-asked").map((m) => m.detail)).catch(() => []);
+        if (asks.length) t.diagnostic(`${name}: LexLean was asked ${asks.length} time(s) over a project and ran ${asks.filter((a) => !a.reused).length}; the rest were answered by the label of what was asked: ${asks.slice(0, 60).map((a) => `${a.reused ? "reused" : "ran"} ${a.args.replace("--diagnostic-format json ", "")} ${a.key.slice(-6)}`).join("; ")}`);
+        const recalls = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-recalled").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const recall of recalls.slice(0, 12)) t.diagnostic(`${name}: Lean's kernel image gunzipped in the page: ${recall}`);
+        for (const job of timed.slice(0, 12)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
         const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
         if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
       }

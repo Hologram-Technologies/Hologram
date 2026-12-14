@@ -112,7 +112,8 @@ test("after a command outlives its answer's time, its answer is trimmed, the nex
     }
     postMessage(message) {
       const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
-      if (message.kind === "start") return reply({ loadMs: 0, resumeMs: 0 });
+      // As the real worker does once its clock is set: the shell answers, and commands may be timed.
+      if (message.kind === "start") { setTimeout(() => this.onmessage?.({ data: { kind: "ready", answered: true } }), 0); return reply({ loadMs: 0, resumeMs: 0 }); }
       if (message.kind === "input") {
         this.print(message.text.replace(/\n/g, "\r\n"));
         for (const line of message.text.split("\n").filter(Boolean)) this.lines.push(line);
@@ -132,6 +133,75 @@ test("after a command outlives its answer's time, its answer is trimmed, the nex
     assert.equal(await machine.run("slow"), "running", "what it printed when its time was up, without the line ending");
     assert.equal(await machine.run("fast"), "fast-out");
     assert.equal(await machine.run("again"), "again-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
+});
+
+// The first command is timed from when the guest's shell answers, not from when it was typed: a guest slow to set its
+// clock holds what is typed, and the command must not run out of time before the guest has seen it.
+test("a command typed before the shell answers is timed from when it answers, and gets its own answer", async () => {
+  const PROMPT = "/ # ";
+  let worker = null;
+  class SlowWorker {
+    constructor() { worker = this; this.held = []; this.answered = false; }
+    print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
+    answer() {
+      this.answered = true;
+      this.onmessage?.({ data: { kind: "ready", answered: true } });
+      for (const text of this.held.splice(0)) this.type(text);
+    }
+    type(text) { this.print(text.replace(/\n/g, "\r\n")); for (const line of text.split("\n").filter(Boolean)) this.print(`${line}-out\r\n${PROMPT}`); }
+    postMessage(message) {
+      const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
+      if (message.kind === "start") return reply({ loadMs: 0, resumeMs: 0 });
+      if (message.kind === "input") { if (this.answered) this.type(message.text); else this.held.push(message.text); return reply(true); }
+      reply(null);
+    }
+    terminate() {}
+  }
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = SlowWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 100 });
+    const asked = machine.run("first");
+    // The shell answers three times later than a command's time.
+    setTimeout(() => worker.answer(), 300);
+    assert.equal(await asked, "first-out", "the first command waited for the shell, then was answered in its own time");
+    assert.equal(await machine.run("second"), "second-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
+});
+
+// A worker that never says its shell answers holds the first command back four times its time at most, not forever.
+test("a command is typed after four times its time when the shell is never said to answer", async () => {
+  const PROMPT = "/ # ";
+  class SilentWorker {
+    print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
+    postMessage(message) {
+      const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
+      if (message.kind === "input") { this.print(message.text.replace(/\n/g, "\r\n")); for (const line of message.text.split("\n").filter(Boolean)) this.print(`${line}-out\r\n${PROMPT}`); }
+      reply(message.kind === "start" ? { loadMs: 0, resumeMs: 0 } : true);
+    }
+    terminate() {}
+  }
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = SilentWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 50 });
+    const from = Date.now();
+    assert.equal(await machine.run("first"), "first-out");
+    assert.ok(Date.now() - from < 1000, "held back for about four times its time, not forever");
+    assert.equal(await machine.run("second"), "second-out");
     machine.stop?.();
   } finally {
     globalThis.Worker = saved[0];
