@@ -205,22 +205,13 @@ async function projectRead(workspace, dir, explicit) {
 }
 
 /**
- * Whether this page runs in WebKit and not a Chromium or Gecko engine. In WebKit (Playwright's WebKit 26), a job in a
- * worker kept open from earlier jobs at times did not answer until its time ran out, where the same job in a fresh
- * worker answered, so there each job keeps its own worker, as before (README, Known limits).
- */
-const webKitOnly = () => {
-  const agent = globalThis.navigator?.userAgent ?? "";
-  return /AppleWebKit/.test(agent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(agent);
-};
-
-/**
  * Jobs in a worker kept open between them, one job at a time: the worker keeps prism-code's modules, LexLean and Lean's
  * kernel open (toolchain-job.mjs keptOpen), so the next job opens none of them again. A job that is killed, runs out
  * of time or fails ends the worker, and the next starts a new one. With `keep: false`, every job has a worker of its
- * own, ended after it, as before.
+ * own, ended after it. Every engine keeps the worker: WebKit had one a job until 2026-12-14, and there each fresh
+ * worker compiled LexLean again, whose pass then took about 20 s in a browser that had run for a while (0.3 s kept).
  */
-export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = !webKitOnly() } = {}) {
+export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = true } = {}) {
   let live = 0;
   // What each kept worker holds, by label (see the hand-off below); a worker that ends takes its set with it.
   const heldBy = new WeakMap();
@@ -377,6 +368,9 @@ export function parseArgs(argv, { values = [], flags = [] }) {
 export const LEAN_COLD = "holospace:lean-cold";
 export const IMAGE_UNKEPT = "holospace:lean-image-unkept";
 const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail: { command } });
+/** A mark for each job's own account of its time, by stage (toolchain-job.mjs gate): where a slow job spent it. */
+export const JOB_TIMINGS = "holospace:job-timings";
+const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
 export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.meta.url), store = null, fetchBytes, kernel, kernelFetch = (url) => globalThis.fetch(url), host = workerHost() } = {}) {
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
@@ -909,6 +903,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (result.remember) await keepVerdict(result.remember).catch(() => {});
       if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
       if (result.builtNow && holoCopy) await keepBuild(result.builtNow, holoCopy).catch(() => {});
+      jobTimed(command, result);
       if (result.leanOpened === "library") leanCold(command);
       if (result.keptImage) { keepImage(new Uint8Array(result.keptImage)).catch((error) => unkept(String(error?.message ?? error))); }
       if (key && result.code === EXIT.OK) {

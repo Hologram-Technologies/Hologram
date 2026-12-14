@@ -238,6 +238,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
       const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };
+      // What the first checks answered, beside how long the page waited for each: a wait far longer than the job's own
+      // time is spent outside the job (the queue, the store, the page), not in Lean's kernel.
+      const checkAnswers = [];
       // When the Preview's stage is drawn is noted in the page, by the wall clock this test reads too.
       await page.evaluate(() => {
         globalThis.__drawn = [];
@@ -254,6 +257,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
+        checkAnswers.push(`${checkMs} ms: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
@@ -338,6 +342,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(resultsOf(typed.bodies[3])[0]?.text ?? "", /snapshot\.stale/, "a stale snapshot is refused, and nothing typed");
       assert.equal(await page.inputValue('.aside-surface [data-surface-id="agent-skill-query"]'), "lexlean");
       if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, `self-edit-${name}-preview.png`) });
+      for (const answer of checkAnswers.slice(0, 4)) t.diagnostic(`${name}: prism.check answered after ${answer}`);
       const said = { first: "send to the model's first request", read: "surface.read", patch: "surface.patch", drawn: "the model's patch to the Preview drawn from Q's branch", check: "prism.check after the patch", total: "the whole turn (the model answers at once)", keep: "Keep all to the person's project" };
       const out = {};
       for (const [step, times] of Object.entries(steps)) {
@@ -348,6 +353,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // seconds in WebKit, so a slow check says here whether its kernel had no image to resume from, and why.
       const lean = { cold: 0, unkept: [] };
       for (const f of page.frames()) {
+        const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const job of timed.slice(0, 6)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
         const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
         if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
       }
