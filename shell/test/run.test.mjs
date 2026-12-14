@@ -60,3 +60,11 @@ test("the parts of a split job hold every browser file exactly once, and a part 
   const workflow = readFileSync(new URL("../../.github/workflows/shell-test.yml", import.meta.url), "utf8");
   assert.deepEqual([...workflow.matchAll(/of: "(\d\/\d)"/g)].map((m) => m[1]), ["1/3", "2/3", "3/3"]);
 });
+
+// A budget held out is one named step of one engine, with its reason, and the budget's own number is left as it was.
+test("the one self-edit budget not held is WebKit's check, with its reason, and the budget itself is unchanged", () => {
+  const source = readFileSync(new URL("./self-edit.browser.test.mjs", import.meta.url), "utf8");
+  const table = source.slice(source.indexOf("export const BUDGET_HELD_OUT"), source.indexOf("/** Cursor-like goals"));
+  assert.deepEqual([...table.matchAll(/^  (\w+): Object\.freeze\(\{ (\w+): "([^"]{40,})"/gm)].map((m) => `${m[1]}.${m[2]}`), ["webkit.check"]);
+  assert.match(source, /webkit: \{ open: 12000, patch: 3000, check: 20000, keep: 6000 \}/);
+});
