@@ -153,11 +153,12 @@ export function answerBetween(seen, echoed, back) {
  * no command after it did (gethologram.ai, 2026-12-14). A prompt with no directory in it (`# `) is its own text.
  */
 export function promptAt(seen, prompt) {
-  const cut = /^(.*:)[^:]*([#$] )$/s.exec(prompt);
-  if (!cut) return seen.lastIndexOf(prompt);
-  const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // The prompt as a pattern, its own characters read as text: with a directory, any run of the line stands where the
+  // directory was; with none, the whole prompt is its own text. Decided by which half of the pattern matched.
+  const literal = (text) => text.replace(/[^A-Za-z0-9 ]/g, "\\$&");
+  const shape = prompt.replace(/^(.*:)[^:]*([#$] )$|^(.*)$/s, (all, head = "", tail = "", whole = "") => `${literal(head)}${"[^\\r\\n]*".repeat(Number(all !== whole))}${literal(tail)}${literal(whole)}`);
   let at = -1;
-  for (const found of seen.matchAll(new RegExp(`${literal(cut[1])}[^\\r\\n]*?${literal(cut[2])}`, "g"))) at = found.index;
+  for (const found of seen.matchAll(new RegExp(shape, "g"))) at = found.index;
   return at;
 }
 
