@@ -364,6 +364,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
         const images = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-kept").map((m) => JSON.stringify(m.detail))).catch(() => []);
         for (const image of images) t.diagnostic(`${name}: Lean's kernel image gzipped in the page: ${image}`);
+        const ranJobs = await f.evaluate(() => performance.getEntriesByName("holospace:job-ran").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        t.diagnostic(`${name}: every job this frame's host ran, in order (${f.url().split("/").pop().slice(0, 40)}): ${ranJobs.slice(0, 40).join(" ")}`);
         const recalls = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-recalled").map((m) => JSON.stringify(m.detail))).catch(() => []);
         for (const recall of recalls.slice(0, 12)) t.diagnostic(`${name}: Lean's kernel image gunzipped in the page: ${recall}`);
         for (const job of timed.slice(0, 12)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);

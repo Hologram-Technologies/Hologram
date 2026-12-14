@@ -237,10 +237,14 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       // A job killed while it waits never starts.
       let started = null;
       let killed = false;
+      const asked = performance.now();
       const turn = queue.then(() => {
         if (killed) return;
+        const began = performance.now();
         started = startNow(job, options);
-        return started.done.catch(() => {});
+        // Every job this host ran, in order: what it was, how long it waited for the job before it, how long it ran.
+        const ran = (how) => globalThis.performance?.mark?.(JOB_RAN, { detail: { command: job.command, how, askedAt: Math.round(asked), waitedMs: Math.round(began - asked), ranMs: Math.round(performance.now() - began) } });
+        return started.done.then(() => ran("done"), () => ran("failed"));
       });
       queue = turn;
       const done = turn.then(() => (started ? started.done : Promise.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))));
@@ -380,6 +384,7 @@ const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail
 /** A mark for each job's own account of its time, by stage (toolchain-job.mjs gate): where a slow job spent it. */
 export const JOB_TIMINGS = "holospace:job-timings";
 export const IMAGE_KEPT = "holospace:lean-image-kept";
+export const JOB_RAN = "holospace:job-ran";
 export const IMAGE_RECALLED = "holospace:lean-image-recalled";
 const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
