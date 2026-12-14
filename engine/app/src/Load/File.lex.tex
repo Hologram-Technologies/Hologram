@@ -164,7 +164,7 @@ definition{
   result: (Nat * Nat),
   body: (match n
     | Nat.zero => (at, 0)
-    | Nat.succ r => (if (Load.Gguf::below (afterPair w at) 8) then (at, n) else (pairStop w (afterPair w at) r))),
+    | Nat.succ r => (if (Load.Gguf::below (afterPair w at) 8) then (at, 1) else (pairStop w (afterPair w at) r))),
   recursive_argument: n,
   axioms: [Quot.sound, propext],
   executable: true
