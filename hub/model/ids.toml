@@ -1453,6 +1453,20 @@ suite = "hci"
 statement = "A private disk is sealed on the device before it is addressed"
 theorems = ["Hci.Disk.HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed"]
 
+[[id]]
+id = "HCI-51"
+level = "build"
+suite = "hci"
+statement = "Hologram HCI's words are reached through one route, first byte 0xF0, by a table of concern and word; a request is answered only at its row's exact length"
+theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.Route.HCI_51_a_word_with_no_row_has_no_length", "Hci.Route.HCI_51_eight_numbers_make_sixty_seven_bytes"]
+
+[[id]]
+id = "HCI-52"
+level = "build"
+suite = "hci"
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_eight_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk"]
+
 # Oci: an OCI image as a record, checked by digest before anything runs (written by the Containers session).
 
 [[id]]
