@@ -3,7 +3,10 @@
 # hub's workflow had beyond these (the kernel through the SDK image, uor-label and hub-iroh, the client comparison,
 # the one-command runner) follow with the publish path.
 #
-# holohub/ carries no copy of shell's files, so the job places them first (.github/actions/hub-shell-files).
+# holohub/ carries no copy of shell's files, so each job places them first (.github/actions/hub-shell-files).
+#
+# The second job is holohub's conformance suite: every registered ID has a scenario and a test that holds it, and
+# CONFORMANCE.md equals the register. It ran only on a developer's machine until now.
 name: hub-runner
 
 on:
@@ -106,3 +109,24 @@ jobs:
         run: node tests/containers/publish.mjs
       - name: "A record names its revision descriptor only once it is read as that record's (HK-87)"
         run: node tests/containers/index.mjs
+
+  conformance:
+    name: every registered ID is held by its test, and CONFORMANCE.md equals the register
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: holohub
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hub-shell-files
+      - name: The Rust toolchain holohub pins
+        # rust-toolchain.toml names it; rustup, already on the runner, installs exactly that.
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: CONFORMANCE.md equals the register (CM-01)
+        run: cargo run -q --locked -p xtask -- check-model
+      - name: Every ID's test holds
+        run: cargo test --locked -p repo-conformance
