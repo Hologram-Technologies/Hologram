@@ -69,7 +69,7 @@ id = "PAGE-01"
 level = "build"
 suite = "page"
 statement = "A story shows its source's own picture first, a made tile only when there is none, and every picture has alternative text"
-theorems = ["Home.Page.Model.the_sources_own_picture_is_always_the_one_shown", "Home.Page.Model.a_picture_of_a_named_subject_is_shown_before_a_made_tile", "Home.Page.Model.a_made_tile_is_shown_only_when_there_is_no_picture", "Page.Content.every_picture_here_has_alternative_text"]
+theorems = ["Home.Page.Model.the_sources_own_picture_is_always_the_one_shown", "Home.Page.Model.a_picture_of_a_named_subject_is_shown_before_a_made_tile", "Home.Page.Model.a_made_tile_is_shown_only_when_there_is_no_picture", "Home.Page.Content.every_picture_here_has_alternative_text"]
 
 [[id]]
 id = "PAGE-02"
@@ -160,7 +160,7 @@ id = "PAGE-14"
 level = "build"
 suite = "page"
 statement = "Every source, request and story link names only a granted host"
-theorems = ["Home.Page.Model.every_source_reads_only_a_granted_host", "Home.Page.Model.every_request_reads_only_a_granted_host", "Page.Content.every_story_here_links_to_one_of_the_two_granted_hosts"]
+theorems = ["Home.Page.Model.every_source_reads_only_a_granted_host", "Home.Page.Model.every_request_reads_only_a_granted_host", "Home.Page.Content.every_story_here_links_to_one_of_the_two_granted_hosts"]
 
 [[id]]
 id = "PAGE-15"

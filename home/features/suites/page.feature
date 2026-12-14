@@ -6,7 +6,7 @@ Feature: page
   @PAGE-01 @build
   Scenario: A story shows its source's own picture first, a made tile only when there is none, and every picture has alternative text
     Given the model in app/src/Page
-    When prism-code check has Lean's kernel prove Home.Page.Model.the_sources_own_picture_is_always_the_one_shown, Home.Page.Model.a_picture_of_a_named_subject_is_shown_before_a_made_tile, Home.Page.Model.a_made_tile_is_shown_only_when_there_is_no_picture and Page.Content.every_picture_here_has_alternative_text
+    When prism-code check has Lean's kernel prove Home.Page.Model.the_sources_own_picture_is_always_the_one_shown, Home.Page.Model.a_picture_of_a_named_subject_is_shown_before_a_made_tile, Home.Page.Model.a_made_tile_is_shown_only_when_there_is_no_picture and Home.Page.Content.every_picture_here_has_alternative_text
     Then the rule holds for every input the model allows
 
   @PAGE-02 @build
@@ -84,7 +84,7 @@ Feature: page
   @PAGE-14 @build
   Scenario: Every source, request and story link names only a granted host
     Given the model in app/src/Page
-    When prism-code check has Lean's kernel prove Home.Page.Model.every_source_reads_only_a_granted_host, Home.Page.Model.every_request_reads_only_a_granted_host and Page.Content.every_story_here_links_to_one_of_the_two_granted_hosts
+    When prism-code check has Lean's kernel prove Home.Page.Model.every_source_reads_only_a_granted_host, Home.Page.Model.every_request_reads_only_a_granted_host and Home.Page.Content.every_story_here_links_to_one_of_the_two_granted_hosts
     Then the rule holds for every input the model allows
 
   @PAGE-15 @open
