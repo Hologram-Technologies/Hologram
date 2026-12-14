@@ -16,7 +16,8 @@
 #   one test that reads the whole tree, documents among them (owner, 2026-12-07: "Yes, skip docs"). No other test
 #   reads docs/. CHANGED, when set, stands in for the pull request's changed paths, one per line.
 # - A ready pull request into `main` that changes the hub project alone runs the Node tests alone (owner, 2026-12-14:
-#   "Yes, skip them"). The hub project is the hosts gate's own scope, hub/, dashboard/, payments/ and tools/hub/, and
+#   "Yes, skip them"). The hub project is the hosts gate's own scope, hub/, dashboard/, payments/ and tools/hub/, with
+#   holohub/, holohub.io's hosts beside the hub's model (owner, 2026-12-14: "proceed"), and
 #   with it any file under .github/ but this workflow's own three (this script, ci-kappa.mjs, shell-test.yml): no
 #   browser test opens a file from there, and such a pull request answers to the hub's own checks (hub-model,
 #   hub-hosts, foundation-once). The engine's two folders, engine/ and kernels-trial/, are held the same way (owner,
@@ -39,7 +40,7 @@ base=${BASE:-}
 repo=${REPO:-}
 out=${GITHUB_OUTPUT:-/dev/stdout}
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
-WHOLE=("chromium, online and offline" "chromium, online and offline, x86-64 machine" "firefox, online and offline" "firefox, online and offline, x86-64 machine" "webkit, online and offline" "shell")
+WHOLE=("chromium, online and offline" "chromium, online and offline, x86-64 machine" "firefox, online and offline" "firefox, online and offline, x86-64 machine" "webkit, online and offline, part 1/3" "webkit, online and offline, part 2/3" "webkit, online and offline, part 3/3" "shell")
 
 kappa=${KAPPA:-$(node "$(dirname "${BASH_SOURCE[0]}")/ci-kappa.mjs")}
 
@@ -79,7 +80,7 @@ hub_only() {
     [ -n "$path" ] || continue
     case "$path" in
       .github/ci-plan.sh|.github/ci-kappa.mjs|.github/workflows/shell-test.yml) return 1 ;;
-      hub/*|dashboard/*|payments/*|tools/hub/*|engine/*|kernels-trial/*|.github/*) ;;
+      hub/*|holohub/*|dashboard/*|payments/*|tools/hub/*|engine/*|kernels-trial/*|.github/*) ;;
       *) return 1 ;;
     esac
   done <<< "$changed"

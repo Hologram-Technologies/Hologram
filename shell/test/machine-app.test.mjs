@@ -1,7 +1,7 @@
 // What a command line answers, read from what Alpine's shell printed for it (machine-app.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { answerBetween, echoEnd, fetchAcross, plain } from "../machine-app.mjs";
+import { answerBetween, echoEnd, fetchAcross, plain, promptAt } from "../machine-app.mjs";
 import { labelOf } from "../store.mjs";
 
 // What the shell answered after a command: past its echo, up to the prompt, as run() reads it.
@@ -92,6 +92,55 @@ test("a machine's part is asked of the next place when one throttles, lacks it o
     globalThis.fetch = async () => new Response("no", { status: 403 });
     await assert.rejects(fetchAcross(["https://busy.test/x/"], { rounds: 1 })(`https://busy.test/x/${hex}`), { code: "machine.fetch" });
   } finally { globalThis.fetch = real; }
+});
+
+// A shell's prompt names its directory, so `cd` changes it. The prompt is found wherever the shell stands.
+test("the prompt is found after cd changed the directory it names, and a prompt with no directory is its own text", () => {
+  assert.equal(promptAt("cd /tmp; pwd\n/tmp\nlocalhost:/tmp# ", "localhost:/workspace# "), 18);
+  assert.equal(promptAt("pwd\n/root/a b\nroot@holo-debian:~/a b# ", "root@holo-debian:~# "), 14);
+  assert.equal(promptAt("ls\nlocalhost:/workspace# ", "localhost:/workspace# "), 3, "where it was recorded, as before");
+  assert.equal(promptAt("one\nlocalhost:/a# two\nlocalhost:/b# ", "localhost:/workspace# "), 22, "the last one");
+  assert.equal(promptAt("echo localhost:\nlocalhost:\n", "localhost:/workspace# "), -1, "not back yet");
+  assert.equal(promptAt("id\nuid=0\n# ", "# "), 9);
+  assert.equal(promptAt("a.b:x$ ", "a.b:~$ "), 0, "the prompt's own characters are read as text, not as a pattern");
+  assert.equal(promptAt("aXb:x$ ", "a.b:~$ "), -1);
+});
+
+// After `cd`, the command answers and so does every command after it (it did not: the recorded prompt never came back).
+test("a command that changes the shell's directory answers, and so does the next", async () => {
+  const PROMPT = "localhost:/workspace# ";
+  class FakeWorker {
+    constructor() { this.dir = "/workspace"; }
+    print(text) { setTimeout(() => this.onmessage?.({ data: { kind: "output", text } }), 0); }
+    postMessage(message) {
+      const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
+      if (message.kind === "start") { setTimeout(() => this.onmessage?.({ data: { kind: "ready", answered: true } }), 0); return reply({ loadMs: 0, resumeMs: 0 }); }
+      if (message.kind === "input") {
+        const line = message.text.replace(/\n$/, "");
+        const to = /^cd (\S+); pwd$/.exec(line);
+        if (to) this.dir = to[1];
+        this.print(`${line}\r\n${this.dir}\r\nlocalhost:${this.dir}# `);
+        return reply(true);
+      }
+      reply(null);
+    }
+    terminate() {}
+  }
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = FakeWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 400 });
+    const began = performance.now();
+    assert.equal(await machine.run("cd /tmp; pwd"), "/tmp");
+    assert.equal(await machine.run("pwd"), "/tmp");
+    assert.ok(performance.now() - began < 350, "neither waited out its time");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
 });
 
 // A command that outlives its answer's time: what it printed so far is its answer, line endings dropped, and the next
