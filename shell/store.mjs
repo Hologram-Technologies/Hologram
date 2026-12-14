@@ -76,12 +76,13 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const path = blobPath(label);
     const bytes = await backing.get(path);
     if (bytes === null) return null;
-    const answer = await kernels.admission.decide(`${labelOf(bytes) === label ? "matches" : "differs"} blake3 runtime none`);
+    const found = labelOf(bytes);
+    const answer = await kernels.admission.decide(`${found === label ? "matches" : "differs"} blake3 runtime none`);
     if (answer === "accept") return bytes;
     // Only the tab that writes the store removes anything from it; one that only reads refuses the bytes and leaves them.
     if (discards()) await backing.delete(path);
     present.delete(label);
-    refuse("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"}`);
+    refuse("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"} (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`);
   }
 
   /**
