@@ -1,0 +1,41 @@
+\begin{lexlean}{Kappa.App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: admissionRefusal, parameters: [wellFormed : Bool, signed : Bool, signerIsPerson : Bool, current : Bool, notRemoved : Bool, holoNamed : Bool, holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], result: Nat, body: (if wellFormed then (if signed then (if signerIsPerson then (if current then (if notRemoved then (if holoNamed then (if holoVerified then (if registerNamed then (if contractPassed then (if registerInFolder then (if asksWithinGrant then (if ((projection =? 0) || (projection =? 1)) then 0 else 110) else 109) else 108) else 108) else 108) else 107) else 106) else 105) else 104) else 103) else 102) else 101), executable: true}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 101) then "malformed" else (if (code =? 102) then "unsigned" else (if (code =? 103) then "signer" else (if (code =? 104) then "stale" else (if (code =? 105) then "removed" else (if (code =? 106) then "holo-kappa" else (if (code =? 107) then "holo-unverified" else (if (code =? 108) then "claims" else (if (code =? 109) then "asks" else (if (code =? 110) then "projection" else (if (code =? 111) then "not-asked" else ""))))))))))), executable: true}
+definition{name: callRefusal, parameters: [admitted : Bool, asked : Bool], result: Nat, body: (if admitted then (if asked then 0 else 111) else 111), executable: true}
+definition{name: boundRefusal, parameters: [limit : Nat, asked : Nat], result: Nat, body: (if (asked <=? limit) then 0 else 109), executable: true}
+theorem{name: APP_01_a_record_that_is_not_well_formed_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, f : Bool, g : Bool, h : Bool, i : Bool, j : Bool, n : Nat], statement: ((admissionRefusal false a b c d e f g h i j n) = 101), proof: reflexivity{}, axioms: []}
+theorem{name: APP_02_an_unsigned_record_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, f : Bool, g : Bool, h : Bool, i : Bool, n : Nat], statement: ((admissionRefusal true false a b c d e f g h i n) = 102), proof: reflexivity{}, axioms: []}
+theorem{name: APP_03_a_record_another_signer_made_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, f : Bool, g : Bool, h : Bool, n : Nat], statement: ((admissionRefusal true true false a b c d e f g h n) = 103), proof: reflexivity{}, axioms: []}
+theorem{name: APP_04_a_record_older_than_the_one_held_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, f : Bool, g : Bool, n : Nat], statement: ((admissionRefusal true true true false a b c d e f g n) = 104), proof: reflexivity{}, axioms: []}
+theorem{name: APP_05_a_removed_app_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, f : Bool, n : Nat], statement: ((admissionRefusal true true true true false a b c d e f n) = 105), proof: reflexivity{}, axioms: []}
+theorem{name: APP_06_a_holo_that_is_not_the_one_named_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, n : Nat], statement: ((admissionRefusal true true true true true false a b c d e n) = 106), proof: reflexivity{}, axioms: []}
+theorem{name: APP_07_a_holo_that_did_not_verify_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, n : Nat], statement: ((admissionRefusal true true true true true true false a b c d n) = 107), proof: reflexivity{}, axioms: []}
+theorem{name: APP_08_a_record_naming_no_register_is_refused, parameters: [a : Bool, b : Bool, c : Bool, n : Nat], statement: ((admissionRefusal true true true true true true true false a b c n) = 108), proof: reflexivity{}, axioms: []}
+theorem{name: APP_08_a_register_whose_contract_check_did_not_pass_is_refused, parameters: [a : Bool, b : Bool, n : Nat], statement: ((admissionRefusal true true true true true true true true false a b n) = 108), proof: reflexivity{}, axioms: []}
+theorem{name: APP_08_a_holo_built_from_a_folder_without_that_register_is_refused, parameters: [a : Bool, n : Nat], statement: ((admissionRefusal true true true true true true true true true false a n) = 108), proof: reflexivity{}, axioms: []}
+theorem{name: APP_09_asks_beyond_the_grant_are_refused, parameters: [n : Nat], statement: ((admissionRefusal true true true true true true true true true true false n) = 109), proof: reflexivity{}, axioms: []}
+theorem{name: APP_10_a_projection_that_does_not_match_is_refused, parameters: [], statement: ((admissionRefusal true true true true true true true true true true true 2) = 110), proof: reflexivity{}, axioms: []}
+theorem{name: APP_10_an_app_with_no_projection_yet_is_admitted, parameters: [], statement: ((admissionRefusal true true true true true true true true true true true 0) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: APP_11_a_record_passing_every_check_is_admitted, parameters: [], statement: ((admissionRefusal true true true true true true true true true true true 1) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: APP_12_a_call_the_app_did_not_ask_for_is_never_answered, parameters: [], statement: ((callRefusal true false) = 111), proof: reflexivity{}, axioms: []}
+theorem{name: APP_12_an_app_that_was_not_admitted_is_never_answered, parameters: [a : Bool], statement: ((callRefusal false a) = 111), proof: reflexivity{}, axioms: []}
+theorem{name: APP_12_an_asked_call_of_an_admitted_app_is_answered, parameters: [], statement: ((callRefusal true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: APP_13_a_bound_above_the_default_is_refused, parameters: [], statement: ((((boundRefusal 67108864 67108865) =? 109) && ((boundRefusal 67108864 67108864) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_101_is_named_malformed, parameters: [], statement: ((refusalName 101) = "malformed"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_102_is_named_unsigned, parameters: [], statement: ((refusalName 102) = "unsigned"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_103_is_named_signer, parameters: [], statement: ((refusalName 103) = "signer"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_104_is_named_stale, parameters: [], statement: ((refusalName 104) = "stale"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_105_is_named_removed, parameters: [], statement: ((refusalName 105) = "removed"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_106_is_named_holo_kappa, parameters: [], statement: ((refusalName 106) = "holo-kappa"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_107_is_named_holo_unverified, parameters: [], statement: ((refusalName 107) = "holo-unverified"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_108_is_named_claims, parameters: [], statement: ((refusalName 108) = "claims"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_109_is_named_asks, parameters: [], statement: ((refusalName 109) = "asks"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_110_is_named_projection, parameters: [], statement: ((refusalName 110) = "projection"), proof: reflexivity{}, axioms: []}
+theorem{name: APP_14_refusal_111_is_named_not_asked, parameters: [], statement: ((refusalName 111) = "not-asked"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

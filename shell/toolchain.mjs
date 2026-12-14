@@ -210,8 +210,8 @@ async function projectRead(workspace, dir, explicit) {
  * worker answered, so there each job keeps its own worker, as before (README, Known limits).
  */
 const webKitOnly = () => {
-  const agent = globalThis.navigator?.userAgent ?? "";
-  return /AppleWebKit/.test(agent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(agent);
+  const [webKit, another] = [/AppleWebKit/, /Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/].map((engine) => engine.test(String(globalThis.navigator?.userAgent)));
+  return webKit > another;
 };
 
 /**
@@ -237,10 +237,14 @@ export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.
       // A job killed while it waits never starts.
       let started = null;
       let killed = false;
+      const asked = performance.now();
       const turn = queue.then(() => {
         if (killed) return;
+        const began = performance.now();
         started = startNow(job, options);
-        return started.done.catch(() => {});
+        // Every job this host ran, in order: what it was, how long it waited for the job before it, how long it ran.
+        const ran = (how) => globalThis.performance?.mark?.(JOB_RAN, { detail: { command: job.command, how, askedAt: Math.round(asked), waitedMs: Math.round(began - asked), ranMs: Math.round(performance.now() - began) } });
+        return started.done.then(() => ran("done"), () => ran("failed"));
       });
       queue = turn;
       const done = turn.then(() => (started ? started.done : Promise.reject(Object.assign(new Error("killed"), { code: "engine.killed" }))));
@@ -377,6 +381,14 @@ export function parseArgs(argv, { values = [], flags = [] }) {
 export const LEAN_COLD = "holospace:lean-cold";
 export const IMAGE_UNKEPT = "holospace:lean-image-unkept";
 const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail: { command } });
+/** A mark for each job's own account of its time, by stage (toolchain-job.mjs gate): where a slow job spent it. */
+export const JOB_TIMINGS = "holospace:job-timings";
+export const IMAGE_KEPT = "holospace:lean-image-kept";
+export const JOB_RAN = "holospace:job-ran";
+/** A mark for each ask of LexLean over a project: its arguments, the label of the ask, and whether an answer was reused. */
+export const LEXLEAN_ASKED = "holospace:lexlean-asked";
+export const IMAGE_RECALLED = "holospace:lean-image-recalled";
+const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
 export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.meta.url), store = null, fetchBytes, kernel, kernelFetch = (url) => globalThis.fetch(url), host = workerHost() } = {}) {
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
@@ -540,7 +552,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (host.holds?.(`kernel open ${["loader", "kernel", "library"].map((name) => kernel[name].kappa).join(" ")}`)) return null;
     const key = await imageKey(hashing, kernelLabels);
     const gz = imageHeld?.key === key ? imageHeld.gz : await tagBlob(IMAGES, key);
-    return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+    const from = performance.now();
+    const raw = gz ? await through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+    globalThis.performance?.mark?.(IMAGE_RECALLED, { detail: { rawBytes: Number(raw?.length), gunzipMs: Math.round(performance.now() - from), sinceLoadMs: Math.round(performance.now()) } });
+    return raw;
   };
   /**
    * Each theorem's verdict, by prism-code's Merkle key over its statement and the definitions it depends on (the
@@ -560,7 +575,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   };
   const keepImage = async (raw) => {
     const key = await imageKey(hashing, kernelLabels);
+    const from = performance.now();
     const gz = await through(raw, new CompressionStream("gzip"));
+    // How large the image is and how long gzipping it took in this page: a mark a page can read (IMAGE_KEPT).
+    globalThis.performance?.mark?.(IMAGE_KEPT, { detail: { rawBytes: raw.length, gzBytes: gz.length, gzipMs: Math.round(performance.now() - from), sinceLoadMs: Math.round(performance.now()) } });
     imageHeld = { key, gz };
     if (!keeps()) return unkept("the store keeps nothing");
     await keepTagged(IMAGES, key, gz).catch((error) => unkept(String(error?.message ?? error)));
@@ -909,6 +927,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (result.remember) await keepVerdict(result.remember).catch(() => {});
       if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
       if (result.builtNow && holoCopy) await keepBuild(result.builtNow, holoCopy).catch(() => {});
+      jobTimed(command, result);
       if (result.leanOpened === "library") leanCold(command);
       if (result.keptImage) { keepImage(new Uint8Array(result.keptImage)).catch((error) => unkept(String(error?.message ?? error))); }
       if (key && result.code === EXIT.OK) {
@@ -962,6 +981,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     return result.code;
   };
 
+  // LexLean's answers by the label of what was asked (lexleanOn), newest last. A handful: an editor asks about the
+  // state it shows and the one before it.
+  const lexleanAnswers = new Map();
+  const LEXLEAN_ANSWERS_KEPT = 8;
   /**
    * LexLean itself over the project at `dir` of `workspace`, with `overlay` ([[path from dir, bytes]]) laid over the
    * workspace's files: an editor's text as it stands, saved or not. Reads only; gives { code, stdout, stderr, model }
@@ -974,7 +997,22 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (project.error) return null;
     const files = new Map(await modelBytes(workspace, dir, project.model, fileBytes));
     for (const [path, bytes] of overlay) files.set(String(path).replace(/^\/+/, ""), bytes);
-    const result = await host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done;
+    // LexLean's answer is a function of the pinned LexLean, its arguments and the exact files, so it is named by their
+    // BLAKE3 label and asked once: a second ask for the same label, while the first runs or after it, is given the
+    // first's answer and starts no job. An editor, a preview and an agent that ask about one state of a model make one
+    // pass, not one each queued in front of the next check (a pass is 20 s where the engine is slow).
+    const said = String(args.length) + "\u0000" + args.map(String).join("\u0000");
+    const key = labelOf(enc.encode(JSON.stringify([pin.label, (await read()).lexlean.kappa, project.model, said, treeKey(labelled([...files]))])));
+    let asked = lexleanAnswers.get(key);
+    performance.mark(LEXLEAN_ASKED, { detail: { args: args.map(String).join(" "), key: key.slice(0, 20), reused: asked !== undefined } });
+    if (asked === undefined) {
+      asked = (async () => host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done)();
+      lexleanAnswers.set(key, asked);
+      asked.catch(() => lexleanAnswers.delete(key));
+      // The oldest goes once more than a handful are held: below that the index names no key and nothing is dropped.
+      lexleanAnswers.delete([...lexleanAnswers.keys()][lexleanAnswers.size - LEXLEAN_ANSWERS_KEPT - 1]);
+    }
+    const result = await asked;
     return { code: result.code, stdout: result.stdout ?? "", stderr: result.stderr ?? "", model: project.model };
   };
   /** LexLean's own entry for each diagnostic code: { explanations: { code: text }, unknown: [code] }. */
