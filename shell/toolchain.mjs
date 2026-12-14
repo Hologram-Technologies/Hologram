@@ -205,13 +205,22 @@ async function projectRead(workspace, dir, explicit) {
 }
 
 /**
+ * Whether this page runs in WebKit and not a Chromium or Gecko engine. In WebKit (Playwright's WebKit 26), a job in a
+ * worker kept open from earlier jobs at times did not answer until its time ran out, where the same job in a fresh
+ * worker answered, so there each job keeps its own worker, as before (README, Known limits).
+ */
+const webKitOnly = () => {
+  const [webKit, another] = [/AppleWebKit/, /Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/].map((engine) => engine.test(String(globalThis.navigator?.userAgent)));
+  return webKit > another;
+};
+
+/**
  * Jobs in a worker kept open between them, one job at a time: the worker keeps prism-code's modules, LexLean and Lean's
  * kernel open (toolchain-job.mjs keptOpen), so the next job opens none of them again. A job that is killed, runs out
  * of time or fails ends the worker, and the next starts a new one. With `keep: false`, every job has a worker of its
- * own, ended after it. Every engine keeps the worker: WebKit had one a job until 2026-12-14, and there each fresh
- * worker compiled LexLean again, whose pass then took about 20 s in a browser that had run for a while (0.3 s kept).
+ * own, ended after it, as before.
  */
-export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = true } = {}) {
+export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = !webKitOnly() } = {}) {
   let live = 0;
   // What each kept worker holds, by label (see the hand-off below); a worker that ends takes its set with it.
   const heldBy = new WeakMap();
