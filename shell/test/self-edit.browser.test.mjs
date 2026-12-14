@@ -353,6 +353,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // seconds in WebKit, so a slow check says here whether its kernel had no image to resume from, and why.
       const lean = { cold: 0, unkept: [] };
       for (const f of page.frames()) {
+        const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const job of timed.slice(0, 6)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
         const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
         if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
       }

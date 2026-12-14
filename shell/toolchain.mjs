@@ -377,6 +377,9 @@ export function parseArgs(argv, { values = [], flags = [] }) {
 export const LEAN_COLD = "holospace:lean-cold";
 export const IMAGE_UNKEPT = "holospace:lean-image-unkept";
 const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail: { command } });
+/** A mark for each job's own account of its time, by stage (toolchain-job.mjs gate): where a slow job spent it. */
+export const JOB_TIMINGS = "holospace:job-timings";
+const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
 export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.meta.url), store = null, fetchBytes, kernel, kernelFetch = (url) => globalThis.fetch(url), host = workerHost() } = {}) {
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
@@ -909,6 +912,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (result.remember) await keepVerdict(result.remember).catch(() => {});
       if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
       if (result.builtNow && holoCopy) await keepBuild(result.builtNow, holoCopy).catch(() => {});
+      jobTimed(command, result);
       if (result.leanOpened === "library") leanCold(command);
       if (result.keptImage) { keepImage(new Uint8Array(result.keptImage)).catch((error) => unkept(String(error?.message ?? error))); }
       if (key && result.code === EXIT.OK) {
