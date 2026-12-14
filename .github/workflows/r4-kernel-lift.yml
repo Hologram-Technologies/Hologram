@@ -452,7 +452,7 @@ jobs:
     # A measurement, not a gate: the 8-bit model (Quant.Cached, the arithmetic of llama.cpp's Q8_0 blocks written
     # in LexLean and exact in integers) on Qwen3-0.6B's 8-bit file fetched through holohub.io, next to llama.cpp's
     # float engine on the same file and the same machine: the same tokens, and tokens a second.
-    needs: dot-i4
+    needs: [dot-i4, engine]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -464,11 +464,16 @@ jobs:
         with:
           name: uor-forward
           path: ${{ runner.temp }}/forward
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/wasm
       - name: The 8-bit file and the tokenizer through holohub.io
         run: |
           mkdir -p "$RUNNER_TEMP/q8" && cd "$RUNNER_TEMP/q8"
           curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           curl -fsSL --retry 5 -o tokenizer.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/tokenizer.json"
+          curl -fsSL --retry 5 -o config.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/config.json"
           ls -l; nproc; grep -m1 "model name" /proc/cpuinfo
           python3 "$GITHUB_WORKSPACE/kernels-trial/tools/gguf_layout.py" qwen.gguf layout.txt 785,6722,315,9625,374
       - name: The layout read from the file's own header by the LexLean model, next to the Python tool's
@@ -642,6 +647,17 @@ jobs:
           echo "-- one block altered"
           (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 5 2>&1 | grep -E "stopped|tokens|done" | cut -c1-300 | tee "$RUNNER_TEMP/altered.out" | head -4)
           cp "$RUNNER_TEMP/bad-block" "$RUNNER_TEMP/tab/blocks/$bad"
+          # pipeline('text-generation') in the tab: the drop-in, the engine's program behind it, the model from the
+          # hub's routes on this server.
+          k="$GITHUB_WORKSPACE/kernels-trial"; hub="$RUNNER_TEMP/tab/hub/Qwen"
+          mkdir -p "$RUNNER_TEMP/tab/drop-in" "$RUNNER_TEMP/tab/tools/browser" "$RUNNER_TEMP/tab/test" "$hub/Qwen3-0.6B/resolve/main" "$hub/Qwen3-0.6B-GGUF/resolve/main"
+          cp "$k/drop-in/transformers.mjs" "$RUNNER_TEMP/wasm/r4-engine.wasm" "$RUNNER_TEMP/wasm/r4-tokenizer.wasm" "$RUNNER_TEMP/tab/drop-in/"
+          cp "$RUNNER_TEMP/bench-256mb.wasm" "$RUNNER_TEMP/tab/drop-in/bench.wasm"
+          cp "$k/tools/browser/worker.js" "$RUNNER_TEMP/tab/tools/browser/"; cp "$k/test/pipeline.html" "$RUNNER_TEMP/tab/test/"
+          cp "$RUNNER_TEMP/q8/config.json" "$RUNNER_TEMP/q8/tokenizer.json" "$hub/Qwen3-0.6B/resolve/main/"
+          ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          echo "-- pipeline('text-generation') in the tab, through the drop-in"
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
           kill $srv || true
           echo "--- V8 with a large stack"
           (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14)
@@ -654,6 +670,7 @@ jobs:
           fail=0
           grep -qF "$want" "$RUNNER_TEMP/streamed.out" && echo "gate: streamed tab gives the reference tokens" || { echo "gate FAILED: the streamed tab did not give: $want"; fail=1; }
           if grep -q "stopped" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
+          grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
           exit $fail
       - name: The 8-bit model opens the file itself (no layout file) and generates
         env:
@@ -674,6 +691,10 @@ jobs:
           for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" .; done
           cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm || true
           cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
+          # The drop-in and its test page, laid out as served: test/pipeline.html imports ../drop-in/transformers.mjs.
+          mkdir -p drop-in tools/browser test
+          cp "$GITHUB_WORKSPACE/kernels-trial/drop-in/transformers.mjs" "$RUNNER_TEMP/wasm/r4-engine.wasm" "$RUNNER_TEMP/wasm/r4-tokenizer.wasm" drop-in/
+          cp bench.wasm drop-in/bench.wasm; cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/kernels-trial/test/pipeline.html" test/
           ls -l
       - uses: actions/upload-artifact@v4
         with:
@@ -746,37 +767,6 @@ jobs:
             cmp -s "$RUNNER_TEMP/cpu.out" "$RUNNER_TEMP/vt.out" && echo "vtensor: same text as the CPU backend, byte for byte" || echo "vtensor: text differs from the CPU backend"
           done
           exit 0
-
-  real-e2e:
-    # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style
-    # endpoints into the integer engine, then the same prompt through the float model in PyTorch. Each step records
-    # what happened and exits 0; read the two result lines.
-    needs: engine
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: r4-engine
-          path: ${{ runner.temp }}/wasm
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Qwen3-0.6B through holohub.io in the integer engine
-        working-directory: kernels-trial/drop-in
-        run: |
-          free -m | head -2
-          node --max-old-space-size=12000 real-e2e.mjs "$RUNNER_TEMP/wasm" "$RUNNER_TEMP/real.json" Qwen/Qwen3-0.6B 4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: The same prompt through the float model
-        run: |
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet transformers
-          python kernels-trial/tools/float_reference.py "$RUNNER_TEMP/real.json" 2>&1 | grep -E "float reference|Error|error" | head -20
 
   iroh:
     # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified
