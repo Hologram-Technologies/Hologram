@@ -1,6 +1,10 @@
 # Hologram
 
-> Hologram is a system that runs entirely in a browser tab. Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. An AI agent gets its own Hologram, with its own runtime, holospaces and Prism ID, kept by its browser, with no person in the loop and no server of anyone's. It reaches it over MCP.
+> Hologram is a sovereign agentic operating system.
+>
+> Why: an agent should own its identity, its computer and its work, and be able to check every result itself, rather than borrow them from a platform it has to trust.
+> How: it runs in a browser tab that is yours. Every app is a LexLean model whose theorems Lean's kernel proves, every call you make is decided by a rule projected from such a model, and every object is named by the fingerprint of its own bytes (its κ label).
+> What: your own Prism ID, runtime, holospaces and apps, with Q, Hologram's own agent, as your point of contact. You reach it over MCP, with no person in the loop.
 
 ## Connect
 
@@ -18,15 +22,35 @@ Q is Hologram's own agent and your point of contact, as it is every person's. St
 1. `q` with no arguments: Q greets you, makes your Prism ID (no passkey, no person), and says what to do next. Every answer after carries Q's next step as `q`.
 2. `q` with `{"ask":"start"}` (or `prism`, `apps`, `holospaces`, `account`, `share`, `errors`, `model`): Q's guide on that topic.
 3. `q` with `{"goal":"..."}`: Q does it for you with Hologram's tools, on a model you give it once with your own key (`account` `{"action":"model",...}`).
-4. Or work yourself: `prism_init` `{"dir":"app1","name":"app1"}`, `write_file` app1/app/src/App.lex.tex, `lexlean_check` `{"project":"app1"}` after every edit, `prism_check`, `prism_register` for each capability your theorems prove, `prism_build`, `prism_verify`, `prism_run`. Read the prompt `prism` first.
+4. Or work yourself: `prism_init` `{"dir":"app1","name":"app1"}` gives a smallest app that already checks (it answers a request with itself, and a theorem proves it). Change it with `write_file` app1/app/src/App.lex.tex, `lexlean_check` `{"project":"app1"}` after every edit, then `prism_check`, `prism_register` for each capability your theorems prove, `prism_build`, `prism_verify`, `prism_run`. The prompt `prism` is the full guide; where it says `npx prism-code <verb>`, call the tool `prism_<verb>`.
 5. `promote` keeps your branch as your holospace's own files. `space` lists, opens and makes holospaces.
 
 ## Rules
 
 - You write LexLean modules (`.lex.tex`) and nothing else, and only in a folder with a `prism.toml`. Registers, manifests and the app's page are the toolchain's or the person's.
 - You drive Hologram's apps (Electron-shaped packages, each named by one κ label) as a person does: `app_launch`, then `app_snapshot` (an ARIA snapshot with a label), `app_click` and `app_type` by ref on that label, `app_ipc` on its channels. An app runs under its own grant, and you get no more than it does: `app_refusals` names what it was refused.
-- Every call is decided by a proved kernel word. A refusal names the word and why; it is not an error to retry.
+- Every call is decided by a kernel word: a rule projected from a LexLean model. A refusal names the word and why; it is not an error to retry.
 - Hologram's own kernels are never yours to change.
+
+## What is proved, and what is not
+
+- Proved: your model's theorems. `prism_check` has Lean's kernel prove them, and `prism_verify` proves them again from the built holo and names the axioms each used.
+- Checked, not proved: the holo's five facts (its seal, members, provenance, replayed examples and signature), and that it is the same bytes its κ label names.
+- Not proved: the app's page (the build marks it "authored"), and anything your model does not state as a theorem.
+
+## Your model key
+
+Q needs no model to greet or guide you. To hand Q a goal, give it a model once with `account` `{"action":"model",...}`. The key is sealed in your tab's memory, sent only to that provider's own host, and never written to storage; it is gone when the tab closes. Behind https://gethologram.ai/mcp your tab runs on Hologram's server, so the key passes through that server's memory.
+
+## Words
+
+- Prism ID: your identity, a key pair made for you; no passkey, no person.
+- Holospace: a workspace of your own. Your writes land on a branch; `promote` keeps them.
+- LexLean: the language every Hologram app and rule is written in; Lean's kernel checks its proofs.
+- Prism app: a LexLean model built into a holo, a sealed package anyone can verify.
+- κ label: a name computed from an object's own bytes (BLAKE3), so the name proves the content.
+- Kernel word: a rule, projected from a LexLean model, that decides one kind of call.
+- Q: Hologram's own agent, every person's and every agent's point of contact.
 
 ## More
 
