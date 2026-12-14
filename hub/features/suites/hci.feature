@@ -51,7 +51,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-09 @build
-  Scenario: A backup lock expires 150 seconds after it was last written
+  Scenario: A backup lock expires 150 counted ticks after it was last written; its age reaches the model as ticks and never as two clock readings
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds
     Then prism-code build replays the hub vectors
@@ -312,4 +312,46 @@ Feature: hci
   Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
+    Then prism-code build replays the hub vectors
+
+  @HCI-53 @build
+  Scenario: Hologram HCI meets the unchanged stack at seven named sockets and no other
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_53_there_are_seven_sockets_and_no_eighth
+    Then prism-code build replays the hub vectors
+
+  @HCI-54 @build
+  Scenario: The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_54_a_digest_outside_the_pinned_set_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-55 @build
+  Scenario: The machine image source serves only a catalogued image, answers 200 or 206, and answers an error and never bytes for an image with a damaged block
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_55_an_image_outside_the_catalogue_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-56 @build
+  Scenario: A rule with no signature check is a ValidatingAdmissionPolicy; only a signature check uses a hook, which fails closed on judge objects alone and refuses a change the person did not sign
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_56_a_rule_with_no_signature_check_is_a_policy_object
+    Then prism-code build replays the hub vectors
+
+  @HCI-57 @build
+  Scenario: A second Addon with the same chart and a changed chart name are refused, and attaching is one action
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_57_a_second_addon_with_the_same_chart_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-58 @build
+  Scenario: A third-party storage driver is admitted only with its profile annotation, its csi-driver-config entry, online expansion, snapshots, clones and shared access; Harvester's own backup works only on Longhorn V1
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_58_a_driver_without_the_profile_annotation_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-59 @build
+  Scenario: Installer presets apply only when a cluster is created, and the configuration is served only when it is its address
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Sockets.HCI_59_presets_apply_only_when_a_cluster_is_created
     Then prism-code build replays the hub vectors
