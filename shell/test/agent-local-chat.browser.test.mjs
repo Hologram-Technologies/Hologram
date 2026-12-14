@@ -11,7 +11,7 @@ import { open, readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 
 const MODEL = "Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf";
 const skip = process.env.MODELS === "0" || !["wllama.index.js", "wllama.wasm", MODEL].every((f) => existsSync(new URL(`./.models/${f}`, import.meta.url))) ? "MODELS=0 or no test/.models" : false;

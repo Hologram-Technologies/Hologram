@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { HELD_OUT, testFiles } from "./run.mjs";
+import { HELD_OUT, TEST_TIMEOUT_MS, testFiles } from "./run.mjs";
+import { withLimit } from "./browser-test.mjs";
 
 const here = new URL("./", import.meta.url);
 const all = readdirSync(here).filter((name) => name.endsWith(".test.mjs")).sort();
@@ -28,4 +29,18 @@ test("package.json's scripts call the runner and name no test file", () => {
   assert.equal(scripts.test, "node test/run.mjs node");
   assert.equal(scripts["test:browser"], "node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs && node test/run.mjs browser");
   for (const [name, line] of Object.entries(scripts)) assert.ok(!/test\/[\w.-]+\.test\.mjs/.test(line), `${name} names a test file`);
+});
+
+test("every browser test file takes its test from browser-test.mjs, so a hang fails by name within the limit", () => {
+  for (const name of testFiles().browser) {
+    const text = readFileSync(new URL(name, here), "utf8");
+    assert.ok(text.includes('import test from "./browser-test.mjs";'), `${name} takes test from browser-test.mjs`);
+    assert.ok(!/from "node:test"/.test(text), `${name} takes nothing from node:test directly`);
+  }
+});
+
+test("a browser test with no timeout of its own is held to TEST_TIMEOUT_MS; one with its own keeps it", () => {
+  assert.equal(withLimit().timeout, TEST_TIMEOUT_MS);
+  assert.deepEqual(withLimit({ skip: "why" }), { skip: "why", timeout: TEST_TIMEOUT_MS });
+  assert.equal(withLimit({ timeout: 1_200_000 }).timeout, 1_200_000);
 });

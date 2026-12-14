@@ -29,3 +29,10 @@ Feature: sign
     When prism-code check has Lean's kernel prove Accounts.Sign.a_standing_grant_signs_only_qs_own_changes
     Then prism-code build replays q.change under the person's grant, answered sign: do
     And terms.set under the grant alone is answered sign: ask the person
+
+  @SIG-05 @build
+  Scenario: A device is linked or removed only on the person's own yes, never under Q's grant
+    Given the model in app/src/Accounts/
+    When prism-code check has Lean's kernel prove Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes
+    Then prism-code build replays device.link and device.remove with the person's yes, answered sign: do
+    And under Q's grant alone, answered sign: ask the person

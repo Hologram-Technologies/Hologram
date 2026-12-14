@@ -82,10 +82,22 @@ try {
   const genMs = Date.now() - start;
   const second = await generate("hello", { max_new_tokens: 12 });
   const reused = generate.pipeline.reused;
-  const saved = [...t.env.states.values()].map((s) => ({ tokens: s.tokens.length, bytes: s.state.length, kappa: s.kappa }));
+  const saved = [...t.env.states.values()].map((s) => ({ tokens: s.tokens.length, bytes: s.bytes, blocks: s.blocks, kappa: s.kappa }));
   console.log(JSON.stringify({ loadMs, genMs, first, streamedPieces: streamed.length, requests: seen.length, reused, saved }));
   assert.equal(typeof first[0].generated_text, "string");
   assert.deepEqual(second, first, "the same prompt gives the same bytes, the second time from the saved state");
   assert.ok(reused > 0, "the second run loaded the first run's saved head");
+  // The saved state is a UOR Containers chain named by the CID of its first block (dag-cbor, BLAKE3).
+  assert.ok(saved.length > 0 && saved.every((s) => /^bafyr4i/.test(s.kappa)), "a saved state is named by a containers CID");
+  assert.ok(saved.every((s) => t.env.blocks.has(s.kappa)), "its first block is held under that name");
+  // One altered byte in a held block: the block no longer hashes to its name, so the state is refused, the head
+  // is computed afresh, and the reply is still the same bytes.
+  const victim = saved[saved.length - 1].kappa, original = t.env.blocks.get(victim), altered = original.slice();
+  altered[altered.length - 1] ^= 1;
+  t.env.blocks.set(victim, altered);
+  const third = await generate("hello", { max_new_tokens: 12 });
+  assert.equal(generate.pipeline.reused, 0, "an altered block is not used");
+  assert.deepEqual(third, first, "and the reply is unchanged");
+  console.log(JSON.stringify({ stateKappa: victim, alteredBlockRefused: true }));
   console.log("tiny end to end: ok");
 } finally { server.close(); }

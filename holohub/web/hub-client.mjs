@@ -10,7 +10,7 @@
 // `data/index/root.json` with Sigstore keyless signing (GitHub's OIDC token,
 // a Fulcio certificate, an entry in the Rekor transparency log), published as
 // `data/index/index.sigstore.json`. The trust anchors are public and pinned
-// in the hub's Prism model, screen 3 (Hub.Site, `trust.policy`):
+// in the hub's Prism model, screen 3 (`app/tools/site_spec.py`, `trust.policy`):
 //   identity            https://github.com/Hologram-Technologies/hub/.github/workflows/pages.yml@refs/heads/main
 //   indexPredicateType  https://hologram.foundation/hub/index/v1
 //   fulcioIntermediate  the sigstore-intermediate certificate, P-384

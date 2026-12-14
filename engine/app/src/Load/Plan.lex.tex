@@ -1,0 +1,124 @@
+\begin{lexlean}{Load.Plan}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: payload,
+  parameters: [unused : Nat],
+  result: Nat,
+  body: 262144,
+  executable: true
+}
+
+definition{
+  name: parallel,
+  parameters: [unused : Nat],
+  result: Nat,
+  body: 16,
+  executable: true
+}
+
+definition{
+  name: ring,
+  parameters: [unused : Nat],
+  result: Nat,
+  body: 128,
+  executable: true
+}
+
+definition{
+  name: tries,
+  parameters: [unused : Nat],
+  result: Nat,
+  body: 3,
+  executable: true
+}
+
+definition{
+  name: blockCount,
+  parameters: [size : Nat],
+  result: Nat,
+  body: (if (prim less_than size 1 : Bool) then 1 else (prim quotient (prim subtract (size + (payload 0)) 1 : Nat) (payload 0) 0 : Nat)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: firstLength,
+  parameters: [size : Nat],
+  result: Nat,
+  body: (prim subtract size (prim multiply (payload 0) (prim subtract (blockCount size) 1 : Nat) : Nat) : Nat),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: offsetOf,
+  parameters: [size : Nat, k : Nat],
+  result: Nat,
+  body: (if (prim less_than k 1 : Bool) then 0 else ((firstLength size) + (prim multiply (payload 0) (prim subtract k 1 : Nat) : Nat))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: lengthOf,
+  parameters: [size : Nat, k : Nat],
+  result: Nat,
+  body: (if (prim less_than k 1 : Bool) then (firstLength size) else (payload 0)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: orderAt,
+  parameters: [i : Nat],
+  result: Nat,
+  body: i,
+  executable: true
+}
+
+definition{
+  name: mayStart,
+  parameters: [k : Nat, consumed : Nat],
+  result: Nat,
+  body: (if (prim less_than k (consumed + (ring 0)) : Bool) then 1 else 0),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: sourceAfter,
+  parameters: [attempt : Nat, sources : Nat],
+  result: Nat,
+  body: (if (prim less_than attempt (prim multiply (tries 0) sources : Nat) : Bool) then (prim remainder attempt sources 0 : Nat) else sources),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: choice,
+  parameters: [question : Nat, a : Nat, b : Nat],
+  result: Nat,
+  body: (match question
+    | Nat.zero => (parallel 0)
+    | Nat.succ q1 => (match q1
+      | Nat.zero => (ring 0)
+      | Nat.succ q2 => (match q2
+        | Nat.zero => (mayStart a b)
+        | Nat.succ q3 => (match q3
+          | Nat.zero => (sourceAfter a b)
+          | Nat.succ q4 => (match q4
+            | Nat.zero => (blockCount a)
+            | Nat.succ q5 => (match q5
+              | Nat.zero => (offsetOf a b)
+              | Nat.succ q6 => (match q6
+                | Nat.zero => (lengthOf a b)
+                | Nat.succ q7 => (orderAt a)))))))),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

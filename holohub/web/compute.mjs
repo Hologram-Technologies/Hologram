@@ -1,5 +1,5 @@
 // The Compute page's two decisions, carried out exactly as the kernel's rule tables say (HK-102 hubLocal, HK-103
-// hubOrder). The tables (Hub.HolospaceHub* in the model) are what the kernel's model is rendered from and Lean proves;
+// hubOrder). The tables (app/tools/specs/) are what the kernel's model is rendered from and Lean proves;
 // tests/compute/words.mjs holds this file to them on every request, sharing no code.
 //
 // Nothing here measures a provider or ranks one: the reader picks one fact, and the rows are put in the order that

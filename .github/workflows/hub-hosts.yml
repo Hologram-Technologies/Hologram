@@ -6,18 +6,11 @@ name: hub-hosts
 
 on:
   workflow_dispatch:
+  # Every change, not only the hub's: the gate also counts hand-written code and stored κ across all of Hologram, and a
+  # rise anywhere must be seen.
   pull_request:
-    paths:
-      - "hub/**"
-      - "payments/**"
-      - "tools/hub/**"
-      - ".github/workflows/hub-hosts.yml"
   push:
     branches: [main]
-    paths:
-      - "hub/**"
-      - "payments/**"
-      - "tools/hub/**"
 
 concurrency:
   group: hub-hosts-${{ github.ref }}
@@ -29,7 +22,7 @@ permissions:
 jobs:
   ledger:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

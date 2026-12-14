@@ -8,7 +8,7 @@ import * as pid from '/shell/frame/source/identity/prism-id.mjs';
 import { unwrap } from '/shell/kappa-blocks.mjs';
 import { kappa as kappaOf } from '/shell/hash.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '/payments/host/objects.mjs';
-import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
+import { question, voucherQuestion, fundingQuestion, walletQuestion, idleQuestion, signQuestion, skillQuestion, SKILL, unlockQuestion, platformFee, RAIL, ask } from '/payments/host/question.mjs';
 import { createTermsGate, TERMS_KAPPA } from '/payments/wallet/terms.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '/payments/privy/authorize.mjs';
 
@@ -415,7 +415,7 @@ async function payaskNow({ url, body = '', max, by = 'page', ask: mustAsk = fals
 
 // --- The device's one Prism ID (hologram.id/1): this origin holds the key, and signs for holohub's pages only listed
 // actions, each after the person's yes on this frame's own sheet. Accounts.Sign decides; this lays out the question.
-const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6 };
+const SIGNABLE = { 'terms.set': 1, 'terms.withdraw': 2, 'terms.match': 3, 'q.grant.person': 4, 'q.change': 5, 'q.undo': 6, 'device.link': 7, 'device.remove': 8 };
 // The Q grant this key signed, kept here: no page can claim one the person never gave. Level 0 withdraws it.
 let qGrant = JSON.parse(localStorage.getItem('qGrant') ?? 'null');
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -449,33 +449,178 @@ async function signFor(origin, action, payload) {
   return { envelope };
 }
 
+// Q asks for a wallet skill. Q names only the skill, amount, seller and whether untrusted words asked; the level is the grant this
+// key signed, the yes is the person's on this frame's sheet, and every limit and spend figure is this frame's own (QAG-01..07).
+async function qSkill(origin, m) {
+  // An unknown name is skill 0 and a missing grant is level 0 once written as a byte; the model refuses both.
+  const skill = SKILL[String(m.skill)], amount = Math.max(0, Math.round(Number(m.amount) || 0)), seller = String(m.seller);
+  const spent = spentToday(), unit = x => Math.round(x * 1e6);
+  const q = consent => ask(app, skillQuestion({ skill, level: Number(PARENTS.includes(origin)) * Number(qGrant?.level), signed: Boolean(session.prism), consent, tainted: m.tainted !== false,
+    active: true, sellerAllowed: true, amount, perPayment: unit(limits.perPayment), spentToday: spent.total + heldInSessions(), perDay: unit(limits.perDay),
+    spentSeller: spent.bySeller[seller] ?? 0, perSeller: unit(limits.perDay), askAbove: unit(limits.askAbove) }));
+  let answer = await q(false);
+  if (answer === 'q: ask the person' && await confirmWith(`Let Q ${escapeHtml(String(m.skill))}${amount ? ` for <strong>${usdc(amount)} USDC</strong>` : ''}?`, amount ? 'Pay' : 'Allow')) answer = await q(true);
+  return answer;
+}
+
+// Linking a device by QR is Prism ID's own protocol: Stitch.PrismId.linkOfferAccepted decides the accept (the person confirmed the
+// matching code, the secret matches, the offer is unused and unexpired). The rules app decides whether this key may sign it at all:
+// only for holohub, only on the person's own yes, never under Q's grant (SIG-05). One offer is pending at a time.
+let linkOffer = null, linkJoin = null, joinShown = null;
+// The other direction: the new device shows the QR (its record and a fresh secret) and the trusted device scans it. The offer's
+// secret is derived from the QR's secret and the trusted device's Prism ID, so a device that photographed the QR and offers its own
+// Prism ID produces another code; and the new device asks the person to compare codes on its own sheet before it joins.
+const JOIN_URI = 'prism-join:';
+const joinSecret = async (secret, prism) => pid.toBase64Url(Uint8Array.from((await pid.kappa({ kind: 'prism/join-secret/1', secret, prism })).slice(7).match(/../g), h => parseInt(h, 16)));
+const codeShown = code => `<strong>${code.slice(0, 3)} ${code.slice(3)}</strong>`;
+async function personAllows(origin, action, sheet, button) {
+  const q = yes => ask(app, signQuestion({ parent: PARENTS.includes(origin), action: SIGNABLE[action], yes, granted: Number(qGrant?.level) > 0 }));
+  const first = await q(false);
+  if (first !== 'sign: ask the person') return first;
+  return (await confirmWith(sheet, button)) ? q(true) : 'sign: the person said no';
+}
+const fresh = () => session.log.size === 1 && !lastTerms && !qGrant && balance === 0n;
+const DEVICE = {
+  'link.start': async (m, origin, now) => {
+    const made = await pid.createLinkOffer(session, { now });
+    linkOffer = made.pending;
+    return { uri: made.uri, qr: pid.linkQr(made.uri), expires: made.offer.expires };
+  },
+  'link.join': async (m, origin, now) => {
+    // A Prism ID that already signed, holds terms or a Q grant, or holds money is never replaced by joining another.
+    if (!fresh()) return { refused: 'link: this device already acts as its own Prism ID' };
+    const offer = pid.parseLinkUri(String(m.uri ?? ''));
+    if (offer.prism === session.prism) return { refused: 'link: this device is already on that Prism ID' };
+    linkJoin = offer;
+    return { request: await pid.requestLink(session.device, offer), code: await pid.linkCode(offer.secret, session.device.record) };
+  },
+  'link.confirm': async (m, origin, now) => {
+    if (!linkOffer || linkOffer.used) return { refused: 'link: no link is waiting; start again' };
+    const code = await pid.linkCode(linkOffer.offer.secret, m.request?.device);
+    const said = await personAllows(origin, 'device.link', `Link a new device to your Prism ID?<div class="muted">Allow only if the other screen shows <strong>${code.slice(0, 3)} ${code.slice(3)}</strong>.</div>`, 'Allow');
+    if (said !== 'sign: do') return { refused: said };
+    const done = await pid.acceptLinkRequest(session, linkOffer, m.request, { now, confirmCode: code });
+    session = done.session; await put('session', session); linkOffer = null;
+    return { response: done.response };
+  },
+  'link.complete': async (m, origin, now) => {
+    if (!linkJoin || !fresh()) return { refused: 'link: no link is waiting; start again' };
+    session = await pid.completeLink(session.device, linkJoin, m.response); await put('session', session); linkJoin = null;
+    return { prism: session.prism };
+  },
+  'join.start': async (m, origin, now) => {
+    if (!fresh()) return { refused: 'link: this device already acts as its own Prism ID' };
+    const secret = pid.toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    joinShown = { secret, expires: now + 300000 };
+    // A device record (post-quantum keys included) is too long for a QR: the code carries its fingerprint, and the page publishes the
+    // record on the rendezvous topic, where the scanning device takes it only if it has that fingerprint.
+    return { uri: JOIN_URI + pid.toBase64Url(pid.canonicalBytes({ kind: 'prism/join/1', secret, device: await pid.kappa(session.device.record), expires: joinShown.expires })), record: session.device.record, expires: joinShown.expires };
+  },
+  'join.accept': async (m, origin, now) => {
+    const text = String(m.uri ?? ''), at = text.indexOf(JOIN_URI);
+    if (at < 0) return { refused: 'link: not a device code' };
+    const join = JSON.parse(new TextDecoder().decode(pid.fromBase64Url(text.slice(at + JOIN_URI.length))));
+    if (join.kind !== 'prism/join/1' || typeof join.secret !== 'string' || !(now < join.expires)) return { refused: 'link: this code has expired; show a new one' };
+    if (!m.record || await pid.kappa(m.record) !== join.device) return { refused: 'link: that device record is not the one the code names' };
+    pid.checkDeviceRecord(m.record);
+    join.device = m.record;
+    const offer = { kind: pid.KIND.offer, prism: session.prism, role: 'member', scope: [], secret: await joinSecret(join.secret, session.prism), expires: Math.min(join.expires, now + 300000) };
+    const pending = { offer, used: false }, code = await pid.linkCode(offer.secret, join.device);
+    const said = await personAllows(origin, 'device.link', `Add this device to your Prism ID?<div class="muted">Allow only if the other screen shows ${codeShown(code)}.</div>`, 'Allow');
+    if (said !== 'sign: do') return { refused: said, code };
+    const done = await pid.acceptLinkRequest(session, pending, await pid.requestLink({ record: join.device }, offer), { now, confirmCode: code });
+    session = done.session; await put('session', session);
+    return { code, response: { ...done.response, offer: { role: offer.role, scope: offer.scope, expires: offer.expires } } };
+  },
+  'join.complete': async (m, origin, now) => {
+    if (!joinShown || !(now < joinShown.expires) || !fresh()) return { refused: 'link: no device code is waiting; show a new one' };
+    const { offer: shape = {}, ...response } = m.response ?? {};
+    const prism = String(response.prism ?? '');
+    if (!pid.isKappa(prism) || !Array.isArray(response.records) || shape.role !== 'member') return { refused: 'link: that answer is not a link for this device' };
+    const offer = { kind: pid.KIND.offer, prism, role: shape.role, scope: shape.scope ?? [], secret: await joinSecret(joinShown.secret, prism), expires: shape.expires };
+    const code = await pid.linkCode(offer.secret, session.device.record);
+    const said = await personAllows(origin, 'device.link', `Join this Prism ID?<div class="muted">Allow only if your other device shows ${codeShown(code)}.</div>`, 'Join');
+    if (said !== 'sign: do') return { refused: said, code };
+    session = await pid.completeLink(session.device, offer, response); await put('session', session); joinShown = null;
+    return { prism: session.prism, code };
+  },
+  'device.remove': async (m, origin, now) => {
+    const state = await pid.resolvePrism(session.prism, session.log);
+    const id = String(m.device ?? '');
+    if (!state.active.includes(id)) return { refused: 'device: not one of your devices' };
+    if (id === session.device.id) return { refused: 'device: remove this device from another one' };
+    if (state.active.filter(d => state.roles[d] === 'member').length < 2) return { refused: 'device: your last device stays' };
+    const said = await personAllows(origin, 'device.remove', 'Remove this device?<div class="muted">It can no longer act for you, and your keys change on the devices you keep.</div>', 'Remove');
+    if (said !== 'sign: do') return { refused: said };
+    session = await pid.revokeDevice(session, id); await put('session', session);
+    return { removed: id };
+  },
+  'device.list': async () => { const state = await pid.resolvePrism(session.prism, session.log); return { devices: state.active.map(id => ({ id, role: state.roles[id], class: state.devices[id]?.class, this: id === session.device.id })) }; },
+};
+// Only holohub's own pages link or remove devices; every op runs with one clock reading.
+const deviceOp = (op) => (m, origin) => (PARENTS.includes(origin) ? DEVICE[op](m, origin, Date.now()) : Promise.resolve({ refused: 'sign: not a holohub page' })).catch(err => ({ refused: String(err?.message ?? err) }));
+
+// A passkey per device, made and used from this frame's own sheet (the tap there is the activation the browser asks for). The frame
+// checks the signature, the challenge, the origin, the relying party and the person's presence; the rules app decides (PSK-01).
+let unlockedUntil = 0;
+const derToRaw = der => { const out = new Uint8Array(64); let i = 3; for (const at of [0, 32]) { let n = der[i]; let v = der.slice(i + 1, i + 1 + n); i += n + 2; while (v.length > 32 && v[0] === 0) v = v.slice(1); out.set(v, at + 32 - v.length); } return out; };
+async function passkeyCreate() {
+  if (!(await confirmWith('Make a passkey for this device?<div class="muted">You will open your dashboard with this device\'s face, fingerprint or screen lock. The passkey never leaves this device.</div>', 'Make passkey'))) return { refused: 'unlock: the person said no' };
+  const name = localStorage.getItem('name') || 'Prism ID';
+  const made = await navigator.credentials.create({ publicKey: { rp: { id: location.hostname, name: 'holohub' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name, displayName: name },
+    challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }, attestation: 'none' } });
+  await put('passkey', { id: pid.toBase64Url(new Uint8Array(made.rawId)), spki: pid.toBase64Url(new Uint8Array(made.response.getPublicKey())) });
+  return { made: true };
+}
+async function unlock() {
+  const key = await get('passkey');
+  if (!key) return { unlocked: false, why: 'no passkey yet' };
+  if (!(await confirmWith('Open your dashboard?', 'Unlock'))) return { unlocked: false, why: 'unlock: the person said no' };
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const got = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: pid.fromBase64Url(key.id) }], userVerification: 'required' } });
+  const data = new Uint8Array(got.response.authenticatorData), client = JSON.parse(new TextDecoder().decode(got.response.clientDataJSON));
+  const pub = await crypto.subtle.importKey('spki', pid.fromBase64Url(key.spki), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  const signed = new Uint8Array([...data, ...new Uint8Array(await crypto.subtle.digest('SHA-256', got.response.clientDataJSON))]);
+  const party = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(location.hostname)));
+  const answer = await ask(app, unlockQuestion({ signature: await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, derToRaw(new Uint8Array(got.response.signature)), signed),
+    challenge: client.type === 'webauthn.get' && client.challenge === pid.toBase64Url(challenge), origin: client.origin === location.origin, party: party.every((b, i) => b === data[i]), present: (data[32] & 0x04) !== 0 }));
+  if (answer !== 'unlock: open') return { unlocked: false, why: answer };
+  unlockedUntil = Date.now() + 15 * 60 * 1000;
+  return { unlocked: true, until: unlockedUntil };
+}
+
+// One handler per message type, and per hologram.id/1 op; each answers what follows type and id, or null for no reply.
+// The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
+const stateOut = async () => ({ prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: Date.now() < unlockedUntil, passkey: Boolean(await get('passkey')) });
+const ID = {
+  state: stateOut,
+  // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
+  create: m => { if (typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64)); return stateOut(); },
+  unlock: () => unlock().catch(err => ({ unlocked: false, why: String(err?.message ?? err) })),
+  'passkey.create': () => passkeyCreate().catch(err => ({ refused: String(err?.message ?? err) })),
+  ...Object.fromEntries([...Object.keys(DEVICE)].map(op => [op, deviceOp(op)])),
+  sign: (m, origin) => signFor(origin, String(m.action), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) })),
+};
+const ON = {
+  'hologram.payask/1': async m => ({ type: 'hologram.payanswer/1', ...await payask(m).catch(err => ({ ok: false, why: String(err?.message ?? err) })) }),
+  'hologram.wallet/1': async m => { refresh(); return walletAnswer(m.id); },
+  'hologram.receipts/1': async () => ({ receipts: ((await get('receipts')) ?? []).map(receiptOut) }),
+  // Without a body, a read: the terms this key signed, as verifiers take them, or null when none were saved.
+  'hologram.terms/1': async m => (m.terms ? { answer: await takeTerms(m) } : { body: lastTerms && ownBody(lastTerms, lastWithdrawn) }),
+  'hologram.id/1': async (m, origin) => ({ op: m.op, ...await (ID[m.op] ?? (() => ({ refused: 'id: unknown op' })))(m, origin) }),
+  'hologram.qskill/1': async (m, origin) => ({ answer: await qSkill(origin, m) }),
+  'hologram.close/1': async () => ({ closed: await closeSessions() }),
+  'hologram.policy/1': async () => Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])),
+  'hologram.open/1': async m => {
+    $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize();
+    const at = $({ limits: 'perPayment' }[m.sheet] ?? 'sheet'); at.scrollIntoView(); at.focus();
+    return null;
+  },
+};
 addEventListener('message', async e => {
   if (e.origin !== parentOrigin || e.source !== parent) return;
-  const m = e.data ?? {};
-  if (m.type === 'hologram.payask/1') {
-    let answer; try { answer = await payask(m); } catch (err) { answer = { ok: false, why: String(err?.message ?? err) }; }
-    tell({ type: 'hologram.payanswer/1', id: m.id, ...answer });
-  } else if (m.type === 'hologram.wallet/1') { tell(walletAnswer(m.id)); refresh(); }
-  else if (m.type === 'hologram.receipts/1') tell({ type: 'hologram.receipts/1', id: m.id, receipts: ((await get('receipts')) ?? []).map(receiptOut) });
-  // The asker only opens the frame's own sheet; what changes there is the person's and the rules app's call.
-  // Without a body, a read: the terms this key signed, as verifiers take them, or null when none were saved.
-  else if (m.type === 'hologram.terms/1' && !m.terms) tell({ type: 'hologram.terms/1', id: m.id, body: lastTerms ? ownBody(lastTerms, lastWithdrawn) : null });
-  else if (m.type === 'hologram.terms/1') tell({ type: 'hologram.terms/1', id: m.id, answer: await takeTerms(m) });
-  else if (m.type === 'hologram.id/1') {
-    // The key exists from the frame's first start; create only names it. Names are the person's own words, kept here.
-    if (m.op === 'create' && typeof m.name === 'string') localStorage.setItem('name', m.name.trim().slice(0, 64));
-    const out = m.op === 'state' || m.op === 'create' ? { prism: session.prism, log: ownBody(null).log, name: localStorage.getItem('name') ?? '', unlocked: false }
-      : m.op === 'unlock' ? { unlocked: false, why: 'no passkey yet' }
-      : m.op === 'sign' ? await signFor(e.origin, String(m.action ?? ''), m.payload ?? {}).catch(err => ({ refused: String(err?.message ?? err) }))
-      : { refused: 'id: unknown op' };
-    tell({ type: 'hologram.id/1', id: m.id, op: m.op, ...out });
-  }
-  else if (m.type === 'hologram.close/1') tell({ type: 'hologram.close/1', id: m.id, closed: await closeSessions() });
-  else if (m.type === 'hologram.policy/1') tell({ type: 'hologram.policy/1', id: m.id, ...Object.fromEntries(Object.keys(LIMITS).map(k => [k, String(Math.round(limits[k] * 1e6))])) });
-  else if (m.type === 'hologram.open/1') {
-    $('sheet').hidden = false; $('cryptoBox').hidden = m.sheet !== 'funds'; resize();
-    if (m.sheet === 'limits') { $('perPayment').scrollIntoView(); $('perPayment').focus(); }
-  }
+  const m = Object(e.data), out = await (ON[m.type] ?? (async () => null))(m, e.origin);
+  if (out) tell({ type: m.type, id: m.id, ...out });
 });
 tell({ type: 'hologram.ready/1', readyMs, firstVisit, address: wallet.address });
 resize();

@@ -518,6 +518,81 @@ failure = "refuse: \u0001the_signature_is_not_from_the\u0002"
 negative = "DSH-06"
 
 [[id]]
+id = "QAG-01"
+level = "build"
+suite = "skills"
+statement = "Q switched off, or at Read, never changes or spends anything in the wallet"
+theorems = ["Skills.Wallet.q_switched_off_never_acts", "Skills.Wallet.q_at_read_never_changes_or_spends"]
+failure = "q: above your level for Q"
+negative = "QAG-01"
+
+[[id]]
+id = "QAG-02"
+level = "build"
+suite = "skills"
+statement = "Q never acts on the wallet without the device's Prism ID"
+theorems = ["Skills.Wallet.q_never_acts_without_prism_id"]
+failure = "q: sign in with Prism ID"
+negative = "QAG-02"
+
+[[id]]
+id = "QAG-03"
+level = "build"
+suite = "skills"
+statement = "No payment Q makes passes the person's policy: its per-payment, daily and per-seller limits, its allowed sellers, or a policy that is off"
+theorems = ["Skills.Wallet.no_q_spend_passes_the_persons_policy", "Skills.Wallet.no_q_payment_passes_the_daily_limit", "Skills.Wallet.no_q_payment_passes_the_per_payment_limit"]
+failure = "q: refused by your policy"
+negative = "QAG-03"
+
+[[id]]
+id = "QAG-04"
+level = "build"
+suite = "skills"
+statement = "Q never skips the person's ask: a payment the policy would ask about waits for the person's yes, even at Own"
+theorems = ["Skills.Wallet.q_never_skips_the_persons_ask", "Skills.Wallet.no_q_payment_above_the_ask_threshold_is_silent"]
+
+[[id]]
+id = "QAG-05"
+level = "build"
+suite = "skills"
+statement = "Words from untrusted content never change or spend anything in the wallet without the person's yes"
+theorems = ["Skills.Wallet.untrusted_words_never_move_the_wallet_unasked"]
+
+[[id]]
+id = "QAG-06"
+level = "build"
+suite = "skills"
+statement = "Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard"
+theorems = ["Skills.Wallet.q_never_loosens_the_persons_limits"]
+failure = "q: only you can, on your dashboard"
+negative = "QAG-06"
+
+[[id]]
+id = "QAG-07"
+level = "build"
+suite = "skills"
+statement = "A skill the wallet does not list never acts"
+theorems = ["Skills.Wallet.an_unknown_skill_never_acts"]
+failure = "q: not a wallet skill"
+negative = "QAG-07"
+
+[[id]]
+id = "SIG-05"
+level = "build"
+suite = "sign"
+statement = "A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant"
+theorems = ["Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes"]
+
+[[id]]
+id = "PSK-01"
+level = "build"
+suite = "unlock"
+statement = "The dashboard unlocks only with this device's own passkey, its signature verified over a fresh challenge from the accounts origin for its relying party, with the person present"
+theorems = ["Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks"]
+failure = "unlock: refuse"
+negative = "PSK-01"
+
+[[id]]
 id = "KSN-01"
 level = "build"
 suite = "kappa-session"
@@ -825,3 +900,66 @@ statement = "A Dashboard setting becomes a step only for a known item and value,
 theorems = ["Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step"]
 failure = "settings: not a known setting or value"
 negative = "KSN-35"
+
+[[id]]
+id = "HCI-01"
+level = "build"
+suite = "hci"
+statement = "A backup block is accepted only when its bytes are its name and its size is within the cap"
+theorems = ["Hci.BackupTarget.HCI_01_a_block_whose_bytes_are_not_its_name_is_refused", "Hci.BackupTarget.HCI_01_an_empty_or_oversized_block_is_refused", "Hci.BackupTarget.HCI_01_a_true_block_up_to_the_cap_is_accepted"]
+
+[[id]]
+id = "HCI-02"
+level = "build"
+suite = "hci"
+statement = "A backup is never signed while its record is unreadable or a listed block is missing"
+theorems = ["Hci.BackupTarget.HCI_02_an_unreadable_record_is_never_signed", "Hci.BackupTarget.HCI_02_a_backup_with_a_missing_block_is_never_signed"]
+
+[[id]]
+id = "HCI-03"
+level = "build"
+suite = "hci"
+statement = "A backup is signed only when enough storage backends hold every block"
+theorems = ["Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed", "Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed"]
+
+[[id]]
+id = "HCI-04"
+level = "build"
+suite = "hci"
+statement = "A lock file is never part of the signed backup history"
+theorems = ["Hci.BackupTarget.HCI_04_a_lock_is_never_part_of_the_signed_history"]
+
+[[id]]
+id = "HCI-05"
+level = "build"
+suite = "hci"
+statement = "A block a kept backup reaches is never deleted"
+theorems = ["Hci.BackupTarget.HCI_05_a_block_a_kept_backup_reaches_is_never_deleted", "Hci.BackupTarget.HCI_05_a_lock_can_always_be_deleted"]
+
+[[id]]
+id = "HCI-06"
+level = "build"
+suite = "hci"
+statement = "A damaged object is answered as an error, never as bytes"
+theorems = ["Hci.BackupTarget.HCI_06_a_damaged_object_is_an_error_never_bytes", "Hci.BackupTarget.HCI_06_a_missing_object_is_not_found"]
+
+[[id]]
+id = "HCI-07"
+level = "build"
+suite = "hci"
+statement = "No byte goes to a storage backend whose terms fail, or to a paid one without approval"
+theorems = ["Hci.BackupTarget.HCI_07_no_byte_goes_to_a_paid_backend_without_approval", "Hci.BackupTarget.HCI_07_no_byte_goes_to_a_backend_whose_terms_fail", "Hci.BackupTarget.HCI_07_a_free_backend_whose_terms_pass_needs_no_approval"]
+
+[[id]]
+id = "HCI-08"
+level = "build"
+suite = "hci"
+statement = "Both S3 list forms are served, and no other"
+theorems = ["Hci.BackupTarget.HCI_08_both_list_forms_are_served_and_no_other"]
+
+[[id]]
+id = "HCI-09"
+level = "build"
+suite = "hci"
+statement = "A backup lock expires 150 seconds after it was last written"
+theorems = ["Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds"]

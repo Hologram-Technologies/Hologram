@@ -98,6 +98,7 @@ The three honesty levels (R2):
 | `SIG-02` | `build` | Nothing is signed for a page that is not holohub | `Accounts.Sign.nothing_is_signed_for_a_page_that_is_not_holohub`, refuses with `sign: not a holohub page` |
 | `SIG-03` | `build` | An action not on the list is never signed | `Accounts.Sign.an_action_not_listed_is_never_signed`, refuses with `sign: not an action this key signs` |
 | `SIG-04` | `build` | A standing grant signs only Q's own vault changes, never terms or a new grant | `Accounts.Sign.a_standing_grant_signs_only_qs_own_changes` |
+| `SIG-05` | `build` | A device is linked to the person's Prism ID, or removed from it, only on the person's own yes on this frame's sheet: never under Q's grant | `Accounts.Sign.a_device_is_linked_or_removed_only_on_the_persons_own_yes` |
 
 ## storage
 
@@ -122,6 +123,24 @@ The three honesty levels (R2):
 | `DSH-04` | `build` | A wallet's message is good only for this site, this address and this chain | `Dashboard.Entry.a_message_for_another_site_is_refused`, `Dashboard.Entry.a_message_for_another_address_is_refused`, `Dashboard.Entry.a_message_for_another_chain_is_refused`, refuses with `refuse: this_message_was_made_for_another` |
 | `DSH-05` | `build` | A sign-in code is good once, only if this page issued it, for five minutes | `Dashboard.Entry.a_code_we_did_not_issue_is_refused`, `Dashboard.Entry.a_used_code_is_refused`, `Dashboard.Entry.a_code_older_than_five_minutes_is_refused`, refuses with `refuse: this_sign_in_code_was_already` |
 | `DSH-06` | `build` | A wallet reaches a Prism ID, never in place of one | `Dashboard.Entry.no_entry_without_the_wallet_signature`, `Dashboard.Entry.no_entry_with_a_refused_message`, `Dashboard.Entry.a_wallet_alone_never_opens_a_dashboard`, `Dashboard.Entry.a_wallet_never_makes_a_second_id_here`, `Dashboard.Entry.a_wallet_opens_only_the_id_it_is_linked_to`, refuses with `refuse: the_signature_is_not_from_the` |
+
+## skills
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `QAG-01` | `build` | Q switched off, or at Read, never changes or spends anything in the wallet | `Skills.Wallet.q_switched_off_never_acts`, `Skills.Wallet.q_at_read_never_changes_or_spends`, refuses with `q: above your level for Q` |
+| `QAG-02` | `build` | Q never acts on the wallet without the device's Prism ID | `Skills.Wallet.q_never_acts_without_prism_id`, refuses with `q: sign in with Prism ID` |
+| `QAG-03` | `build` | No payment Q makes passes the person's policy: its per-payment, daily and per-seller limits, its allowed sellers, or a policy that is off | `Skills.Wallet.no_q_spend_passes_the_persons_policy`, `Skills.Wallet.no_q_payment_passes_the_daily_limit`, `Skills.Wallet.no_q_payment_passes_the_per_payment_limit`, refuses with `q: refused by your policy` |
+| `QAG-04` | `build` | Q never skips the person's ask: a payment the policy would ask about waits for the person's yes, even at Own | `Skills.Wallet.q_never_skips_the_persons_ask`, `Skills.Wallet.no_q_payment_above_the_ask_threshold_is_silent` |
+| `QAG-05` | `build` | Words from untrusted content never change or spend anything in the wallet without the person's yes | `Skills.Wallet.untrusted_words_never_move_the_wallet_unasked` |
+| `QAG-06` | `build` | Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard | `Skills.Wallet.q_never_loosens_the_persons_limits`, refuses with `q: only you can, on your dashboard` |
+| `QAG-07` | `build` | A skill the wallet does not list never acts | `Skills.Wallet.an_unknown_skill_never_acts`, refuses with `q: not a wallet skill` |
+
+## unlock
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `PSK-01` | `build` | The dashboard unlocks only with this device's own passkey, its signature verified over a fresh challenge from the accounts origin for its relying party, with the person present | `Accounts.Unlock.only_this_devices_passkey_with_the_person_present_unlocks`, refuses with `unlock: refuse` |
 
 ## kappa-session
 
@@ -162,6 +181,20 @@ The three honesty levels (R2):
 | `KSN-33` | `build` | Recovery adds a fresh device at the person's level, no more, and revokes every other device | `Kappa.Session.a_recovered_device_gets_the_persons_level_and_no_more`, `Kappa.Session.recovery_revokes_every_other_device`, refuses with `recovery: no level to restore` |
 | `KSN-34` | `build` | The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head | `Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed`, refuses with `share: addressed by its plaintext` |
 | `KSN-35` | `build` | A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes | `Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step`, refuses with `settings: not a known setting or value` |
+
+## hci
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `HCI-01` | `build` | A backup block is accepted only when its bytes are its name and its size is within the cap | `Hci.BackupTarget.HCI_01_a_block_whose_bytes_are_not_its_name_is_refused`, `Hci.BackupTarget.HCI_01_an_empty_or_oversized_block_is_refused`, `Hci.BackupTarget.HCI_01_a_true_block_up_to_the_cap_is_accepted` |
+| `HCI-02` | `build` | A backup is never signed while its record is unreadable or a listed block is missing | `Hci.BackupTarget.HCI_02_an_unreadable_record_is_never_signed`, `Hci.BackupTarget.HCI_02_a_backup_with_a_missing_block_is_never_signed` |
+| `HCI-03` | `build` | A backup is signed only when enough storage backends hold every block | `Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed`, `Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed` |
+| `HCI-04` | `build` | A lock file is never part of the signed backup history | `Hci.BackupTarget.HCI_04_a_lock_is_never_part_of_the_signed_history` |
+| `HCI-05` | `build` | A block a kept backup reaches is never deleted | `Hci.BackupTarget.HCI_05_a_block_a_kept_backup_reaches_is_never_deleted`, `Hci.BackupTarget.HCI_05_a_lock_can_always_be_deleted` |
+| `HCI-06` | `build` | A damaged object is answered as an error, never as bytes | `Hci.BackupTarget.HCI_06_a_damaged_object_is_an_error_never_bytes`, `Hci.BackupTarget.HCI_06_a_missing_object_is_not_found` |
+| `HCI-07` | `build` | No byte goes to a storage backend whose terms fail, or to a paid one without approval | `Hci.BackupTarget.HCI_07_no_byte_goes_to_a_paid_backend_without_approval`, `Hci.BackupTarget.HCI_07_no_byte_goes_to_a_backend_whose_terms_fail`, `Hci.BackupTarget.HCI_07_a_free_backend_whose_terms_pass_needs_no_approval` |
+| `HCI-08` | `build` | Both S3 list forms are served, and no other | `Hci.BackupTarget.HCI_08_both_list_forms_are_served_and_no_other` |
+| `HCI-09` | `build` | A backup lock expires 150 seconds after it was last written | `Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds` |
 
 ## Cited authorities
 

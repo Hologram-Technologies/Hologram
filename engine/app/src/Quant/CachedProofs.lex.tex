@@ -1,0 +1,49 @@
+\begin{lexlean}{Quant.CachedProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.BlockDot}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Cached}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_small_byte_is_itself,
+  parameters: [],
+  statement: ((Kernel.BlockDot::signedByte 127) = (127 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_top_byte_is_minus_one,
+  parameters: [],
+  statement: ((Number.Scaled::plus (Kernel.BlockDot::signedByte 255) (1 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_lowest_byte_is_minus_128,
+  parameters: [],
+  statement: ((Number.Scaled::plus (Kernel.BlockDot::signedByte 128) (128 : Int)) = (0 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_row_of_1024_takes_1088_bytes,
+  parameters: [],
+  statement: ((Kernel.BlockDot::rowBytes 1024) = 1088),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: dropping_leaves_the_rest,
+  parameters: [],
+  statement: ((Kernel.BlockDot::dropped 2 (cons (1 : Int) (cons (2 : Int) (cons (3 : Int) (nil Int))))) = (cons (3 : Int) (nil Int))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
