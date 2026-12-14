@@ -159,13 +159,52 @@ definition{
 }
 
 definition{
+  name: pairStop,
+  parameters: [w : Bytes, at : Nat, n : Nat],
+  result: (Nat * Nat),
+  body: (match n
+    | Nat.zero => (at, 0)
+    | Nat.succ r => (if (Load.Gguf::below (afterPair w at) 8) then (at, n) else (pairStop w (afterPair w at) r))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: pairsEnd,
+  parameters: [w : Bytes, stop : (Nat * Nat)],
+  result: Nat,
+  body: (if ((second stop) =? 0) then (first stop) else (afterPair w (first stop))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: afterPairs,
   parameters: [w : Bytes, at : Nat, n : Nat],
   result: Nat,
+  body: (pairsEnd w (pairStop w at n)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: keyStart,
+  parameters: [w : Bytes, at : Nat, n : Nat, key : (List Nat)],
+  result: Nat,
   body: (match n
-    | Nat.zero => at
-    | Nat.succ r => (if (Load.Gguf::below (afterPair w at) 8) then (afterPair w at) else (afterPairs w (afterPair w at) r))),
+    | Nat.zero => 0
+    | Nat.succ r => (if (Load.Gguf::below (afterPair w at) 8) then 0 else (if (strIs w at key) then at else (keyStart w (afterPair w at) r key)))),
   recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: endOrZero,
+  parameters: [w : Bytes, at : Nat],
+  result: Nat,
+  body: (if (at =? 0) then 0 else (strEnd w at)),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -174,10 +213,7 @@ definition{
   name: valueOf,
   parameters: [w : Bytes, at : Nat, n : Nat, key : (List Nat)],
   result: Nat,
-  body: (match n
-    | Nat.zero => 0
-    | Nat.succ r => (if (Load.Gguf::below (afterPair w at) 8) then 0 else (if (strIs w at key) then (strEnd w at) else (valueOf w (afterPair w at) r key)))),
-  recursive_argument: n,
+  body: (endOrZero w (keyStart w at n key)),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -351,13 +387,22 @@ definition{
 }
 
 definition{
-  name: tensorNamed,
+  name: tensorStart,
   parameters: [w : Bytes, t : Nat, n : Nat, name : (List Nat)],
   result: Nat,
   body: (match n
     | Nat.zero => 0
-    | Nat.succ r => (if (tensorFits w t) then (if (strIs w t name) then (strEnd w t) else (tensorNamed w (recordEnd w (strEnd w t)) r name)) else 0)),
+    | Nat.succ r => (if (tensorFits w t) then (if (strIs w t name) then t else (tensorStart w (recordEnd w (strEnd w t)) r name)) else 0)),
   recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tensorNamed,
+  parameters: [w : Bytes, t : Nat, n : Nat, name : (List Nat)],
+  result: Nat,
+  body: (endOrZero w (tensorStart w t n name)),
   axioms: [Quot.sound, propext],
   executable: true
 }

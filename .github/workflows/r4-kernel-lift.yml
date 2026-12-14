@@ -649,6 +649,19 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate_q8"
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
           exit 0
+      - name: The 8-bit model opens the file itself (no layout file) and generates
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+          QWEN_EXPECT: ${{ github.workspace }}/kernels-trial/tools/q8_expect.txt
+        run: |
+          cd "$RUNNER_TEMP/forward/uor_open_q8"
+          cat "$GITHUB_WORKSPACE/kernels-trial/test/open_q8.rs" >> src/lib.rs
+          python3 "$GITHUB_WORKSPACE/kernels-trial/bridge/patch_q8.py" . 2>&1 | tail -3
+          for n in 24 64; do
+            QWEN_COUNT=$n timeout 1800 cargo test --release open_and_generate -- --nocapture 2>&1 | grep -E "^error|^ +--> |open q8|q8 bridge time|panicked|overflow|test result" | sed "s/^open q8/open q8, $n tokens/" | cut -c1-700 | head -10
+          done
+          # A gate: 64 tokens from the file alone must be llama.cpp's reference tokens.
+          QWEN_COUNT=64 timeout 1800 cargo test --release open_and_generate -- --nocapture 2>&1 | grep -q "open q8: equal to llama.cpp's reference"
       - name: The tab's programs and page, kept for a run in another browser
         run: |
           mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"
