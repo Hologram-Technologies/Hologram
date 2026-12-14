@@ -20,6 +20,9 @@ import { appTools, folderFiles } from "./agent-apps.mjs";
 import { projectsOf, qDoor } from "./agent-q.mjs";
 
 const SPACES = "agent-tab/space";
+// The branch as it last stood, kept after every change: a tab that closes (a hosted tab sleeps after ten idle minutes)
+// opens it again as it was, still not promoted.
+const BRANCHES = "agent-tab/branch";
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -55,21 +58,29 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "network", consent: new Set() };
   const decided = async (effect) => (await askAll(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none", controls: "no" }]]))[0];
   const fail = (error, message) => ({ answer: "ok", result: { error, message } });
+  // The tools that only read: after any other call the branch is kept (keepBranch).
+  const READS = new Set(mcpToolList().filter((t) => t.annotations.readOnlyHint).map((t) => t.name));
+
+  /** Puts the files of a kept checkpoint record in place of /workspace; no record leaves it as it is. */
+  async function filesFrom(vfs, kept) {
+    if (!kept) return vfs.fs.mkdir("/workspace", { recursive: true });
+    vfs.fs.rm("/workspace", { recursive: true, force: true });
+    vfs.fs.mkdir("/workspace", { recursive: true });
+    for (const [path, label] of Object.entries(JSON.parse(dec.decode(await store.getBlob(kept))).files)) {
+      const at = `/workspace/${path}`;
+      vfs.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
+      vfs.fs.writeFile(at, await store.getBlob(label));
+    }
+  }
+  /** The branch kept as it stands, under the holospace's name. */
+  const keepBranch = async (note) => store.setTag(BRANCHES, space.name, (await space.branch.checkpoint(note)).label);
 
   /** A holospace of the agent's: its files, kept under a tag as a checkpoint record, opened on a branch of its own. */
   async function openSpace(name) {
     const live = createVfs();
-    live.fs.mkdir("/workspace", { recursive: true });
-    const kept = await store.getTag(SPACES, name);
-    if (kept) {
-      const record = JSON.parse(dec.decode(await store.getBlob(kept)));
-      for (const [path, label] of Object.entries(record.files)) {
-        const at = `/workspace/${path}`;
-        live.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
-        live.fs.writeFile(at, await store.getBlob(label));
-      }
-    }
+    await filesFrom(live, await store.getTag(SPACES, name));
     const branch = await openBranch({ kernels, store, live, session: `tab-${name}` });
+    await filesFrom(branch.vfs, await store.getTag(BRANCHES, name));
     const id = labelOf(enc.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${id}"\n`) } });
     const tools = agentTools({ kernels, branch, store, exec: prismExec({ project, shell: project.shell({ toolchain }), branch }), runMode: "auto" });
@@ -85,6 +96,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     if (out.answer !== "apply") return out;
     const point = await space.branch.checkpoint(`kept ${space.name}`);
     await store.setTag(SPACES, space.name, point.label);
+    await store.setTag(BRANCHES, space.name, point.label);
     return { ...out, label: point.label };
   }
 
@@ -160,6 +172,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
       return out.answer === "apply" ? { answer: "ok", result: { promoted: out.changes.map((c) => ({ path: c.path, change: c.change })), label: out.label } } : fail("agent.apply", `the apply word answered ${out.answer}`);
     }
     const [out] = await space.tools.call([{ id: `c${n++}`, name, input: args }], caller);
+    if (!READS.has(name)) await keepBranch(`after ${name}`);
     return out;
   }
   const skill = async () => {
