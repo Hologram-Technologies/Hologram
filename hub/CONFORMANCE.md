@@ -248,6 +248,8 @@ The three honesty levels (R2):
 | `HCI-48` | `build` | A clone shares the snapshot and never the head, and a restore yields exactly the snapshot | `Hci.Disk.HCI_48_a_clone_shares_the_snapshot_and_never_the_head`, `Hci.Disk.HCI_48_a_restore_yields_exactly_the_snapshot` |
 | `HCI-49` | `build` | No block reachable from a kept snapshot or a head is released | `Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released` |
 | `HCI-50` | `build` | A private disk is sealed on the device before it is addressed | `Hci.Disk.HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed` |
+| `HCI-51` | `build` | Hologram HCI's words are reached through one route, first byte 0xF0, by a table of concern and word; a request is answered only at its row's exact length | `Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length`, `Hci.Route.HCI_51_a_word_with_no_row_has_no_length`, `Hci.Route.HCI_51_eight_numbers_make_sixty_seven_bytes` |
+| `HCI-52` | `build` | The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed | `Hci.Route.HCI_52_concern_zero_has_no_row`, `Hci.Route.HCI_52_concern_eight_has_no_row`, `Hci.Route.HCI_52_concern_1_is_names`, `Hci.Route.HCI_52_concern_2_is_admission`, `Hci.Route.HCI_52_concern_3_is_image`, `Hci.Route.HCI_52_concern_4_is_settings`, `Hci.Route.HCI_52_concern_5_is_backupTarget`, `Hci.Route.HCI_52_concern_6_is_kinds`, `Hci.Route.HCI_52_concern_7_is_disk` |
 
 ## app
 
