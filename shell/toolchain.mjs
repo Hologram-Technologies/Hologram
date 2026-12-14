@@ -220,7 +220,7 @@ const webKitOnly = () => {
  * of time or fails ends the worker, and the next starts a new one. With `keep: false`, every job has a worker of its
  * own, ended after it, as before.
  */
-export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = !webKitOnly() } = {}) {
+export function workerHost({ entry = new URL("./toolchain-job.mjs", import.meta.url), keep = true } = {}) {
   let live = 0;
   // What each kept worker holds, by label (see the hand-off below); a worker that ends takes its set with it.
   const heldBy = new WeakMap();
