@@ -1145,3 +1145,52 @@ level = "build"
 suite = "hci"
 statement = "A setting with no check for the operation is admitted, and a checked one answers with its check's refusal"
 theorems = ["Hci.Settings.HCI_35_a_setting_outside_the_table_is_admitted_on_every_operation", "Hci.Settings.HCI_35_a_setting_with_no_check_for_the_operation_is_admitted", "Hci.Settings.HCI_35_a_checked_setting_answers_with_its_checks_refusal", "Hci.Settings.HCI_35_an_operation_that_is_not_create_update_or_delete_checks_nothing"]
+
+[[id]]
+id = "HCI-36"
+level = "build"
+suite = "hci"
+statement = "A setting's default is checked before its value, an empty one is admitted, and the refused side is named"
+theorems = ["Hci.Settings.HCI_36_the_default_is_checked_before_the_value", "Hci.Settings.HCI_36_the_refused_side_is_named_in_harvesters_words", "Hci.Settings.HCI_36_a_refused_default_is_named_default", "Hci.Settings.HCI_36_an_empty_setting_is_admitted_by_every_simple_check"]
+
+[[id]]
+id = "HCI-37"
+level = "build"
+suite = "hci"
+statement = "Four settings take a number that is never negative, each refused in Harvester's words"
+theorems = ["Hci.Settings.HCI_37_a_value_that_is_no_number_is_refused_first", "Hci.Settings.HCI_37_a_negative_number_is_refused", "Hci.Settings.HCI_37_the_support_bundle_timeout_refusal_uses_harvesters_words", "Hci.Settings.HCI_37_the_support_bundle_expiration_refusal_uses_harvesters_words", "Hci.Settings.HCI_37_the_node_collection_timeout_refusal_uses_harvesters_words", "Hci.Settings.HCI_37_the_grace_period_refusal_uses_harvesters_words"]
+
+[[id]]
+id = "HCI-38"
+level = "build"
+suite = "hci"
+statement = "The kubeconfig token lifetime is a number from zero to one hundred years of minutes"
+theorems = ["Hci.Settings.HCI_38_a_token_lifetime_over_one_hundred_years_is_refused", "Hci.Settings.HCI_38_a_token_lifetime_of_exactly_one_hundred_years_is_admitted", "Hci.Settings.HCI_38_a_negative_token_lifetime_is_refused_before_the_limit", "Hci.Settings.HCI_38_a_token_lifetime_that_is_no_number_is_refused_first"]
+
+[[id]]
+id = "HCI-39"
+level = "build"
+suite = "hci"
+statement = "The maximum hot-plug ratio is a number from 1 to 20"
+theorems = ["Hci.Settings.HCI_39_the_hotplug_ratio_is_from_one_to_twenty", "Hci.Settings.HCI_39_a_hotplug_ratio_that_is_no_number_is_refused_first"]
+
+[[id]]
+id = "HCI-40"
+level = "build"
+suite = "hci"
+statement = "Certificates rotate when expiring within 1 to 8759 hours"
+theorems = ["Hci.Settings.HCI_40_certificates_rotate_between_one_hour_and_one_hour_short_of_a_year", "Hci.Settings.HCI_40_zero_hours_is_refused_in_harvesters_words", "Hci.Settings.HCI_40_a_rotation_value_that_does_not_parse_is_refused_first"]
+
+[[id]]
+id = "HCI-41"
+level = "build"
+suite = "hci"
+statement = "Overcommit is JSON with CPU, memory and storage each at least 100 percent, checked in that order"
+theorems = ["Hci.Settings.HCI_41_overcommit_is_never_under_one_hundred_percent_cpu_first", "Hci.Settings.HCI_41_the_refused_overcommit_field_is_named_in_harvesters_words", "Hci.Settings.HCI_41_overcommit_that_is_not_json_is_refused_first"]
+
+[[id]]
+id = "HCI-42"
+level = "build"
+suite = "hci"
+statement = "A support bundle file name is a DNS label"
+theorems = ["Hci.Settings.HCI_42_a_support_bundle_file_name_is_a_dns_label"]

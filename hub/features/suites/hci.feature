@@ -211,3 +211,45 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Settings.HCI_35_a_setting_outside_the_table_is_admitted_on_every_operation
     Then prism-code build replays the hub vectors
+
+  @HCI-36 @build
+  Scenario: A setting's default is checked before its value, an empty one is admitted, and the refused side is named
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_36_the_default_is_checked_before_the_value
+    Then prism-code build replays the hub vectors
+
+  @HCI-37 @build
+  Scenario: Four settings take a number that is never negative, each refused in Harvester's words
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_37_a_value_that_is_no_number_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-38 @build
+  Scenario: The kubeconfig token lifetime is a number from zero to one hundred years of minutes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_38_a_token_lifetime_over_one_hundred_years_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-39 @build
+  Scenario: The maximum hot-plug ratio is a number from 1 to 20
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_39_the_hotplug_ratio_is_from_one_to_twenty
+    Then prism-code build replays the hub vectors
+
+  @HCI-40 @build
+  Scenario: Certificates rotate when expiring within 1 to 8759 hours
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_40_certificates_rotate_between_one_hour_and_one_hour_short_of_a_year
+    Then prism-code build replays the hub vectors
+
+  @HCI-41 @build
+  Scenario: Overcommit is JSON with CPU, memory and storage each at least 100 percent, checked in that order
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_41_overcommit_is_never_under_one_hundred_percent_cpu_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-42 @build
+  Scenario: A support bundle file name is a DNS label
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_42_a_support_bundle_file_name_is_a_dns_label
+    Then prism-code build replays the hub vectors
