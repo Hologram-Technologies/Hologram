@@ -1811,3 +1811,17 @@ level = "build"
 suite = "oci"
 statement = "A block already kept is never fetched again, and a peer is asked before the registry"
 theorems = ["Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again", "Oci.Image.OCI_24_a_peer_is_asked_before_the_registry", "Oci.Image.OCI_24_the_registry_is_asked_only_when_no_copy_and_no_peer_has_it"]
+
+[[id]]
+id = "OCI-25"
+level = "build"
+suite = "oci"
+statement = "A tag becomes a digest only by the person's pin, the registry or a named signer's index; a peer alone or two sources that disagree are refused, and the record names which was trusted"
+theorems = ["Oci.Image.OCI_25_a_pinned_digest_is_trusted_and_nothing_else_is_asked", "Oci.Image.OCI_25_a_tag_resolved_by_a_peer_alone_is_refused", "Oci.Image.OCI_25_two_sources_that_disagree_are_refused", "Oci.Image.OCI_25_an_index_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_25_the_record_names_which_resolution_was_trusted"]
+
+[[id]]
+id = "OCI-26"
+level = "build"
+suite = "oci"
+statement = "An image record is kind 0xF1 with its reference and manifest digest, and each layer entry has its digest, block list and size"
+theorems = ["Oci.Image.OCI_26_an_image_record_holds_kind_byte_0xF1", "Oci.Image.OCI_26_a_record_of_another_kind_is_refused", "Oci.Image.OCI_26_a_record_without_its_manifest_digest_is_refused", "Oci.Image.OCI_26_a_layer_entry_without_its_block_list_is_refused", "Oci.Image.OCI_26_a_whole_record_and_entry_are_accepted"]

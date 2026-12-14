@@ -145,3 +145,15 @@ Feature: oci
     Given the model in app/src/Oci/
     When prism-code check has Lean's kernel prove Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again
     Then prism-code build replays the hub vectors
+
+  @OCI-25 @build
+  Scenario: A tag becomes a digest only by the person's pin, the registry or a named signer's index; a peer alone or two sources that disagree are refused, and the record names which was trusted
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Image.OCI_25_a_pinned_digest_is_trusted_and_nothing_else_is_asked
+    Then prism-code build replays the hub vectors
+
+  @OCI-26 @build
+  Scenario: An image record is kind 0xF1 with its reference and manifest digest, and each layer entry has its digest, block list and size
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Image.OCI_26_an_image_record_holds_kind_byte_0xF1
+    Then prism-code build replays the hub vectors
