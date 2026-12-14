@@ -1,0 +1,150 @@
+name: edge
+
+# The edge runner must look exactly like huggingface.co to a Hugging Face
+# client. This runs the client (huggingface_hub, pinned) against
+# huggingface.co, against the edge, and against the edge with every file
+# pinned to IPFS (the only way to test the edge's own headers: a client follows
+# a redirect to Hugging Face and then reads Hugging Face's), and fails on any
+# difference. The edge runs the kernel this revision builds, for models,
+# datasets and Spaces alike.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request supersedes the run of the last one.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  conformance:
+    name: a Hugging Face client sees no difference
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the exact event revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Install the Hugging Face client
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/hf"
+          "$RUNNER_TEMP/hf/bin/pip" install --quiet huggingface_hub==2.4.0 hf_xet==1.8.0
+      - name: The edge starts against the kernel the hub is serving
+        # The edge is deployed apart from the kernel, so it must start against
+        # a holo older than itself. A screen that gains a field must not stop
+        # the edge that has not met it.
+        shell: bash
+        run: node tests/edge/older-kernel.mjs https://hologram-technologies.github.io/hub/app/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: Take the kernel an earlier run built from the same inputs
+        # The holo is a function of app/, the SDK image prismpm.lock pins, the Justfile and the Rust toolchain, so a build
+        # is named by the hash of exactly those files. Every consumer loads it through the kernel, which checks its digests
+        # and replays every example, so an entry that is not what its key says fails loudly. Main's runs fill the cache
+        # every pull request reads.
+        id: kernel_restore
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/.prism/build
+          key: kernel-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/**', '!app/.prism/**', 'prismpm.lock', 'Justfile', 'rust-toolchain.toml') }}
+      - name: Build the kernel through the locked SDK
+        if: steps.kernel_restore.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/.*"sdk_image":"\([^"]*\)".*/\1/p' prismpm.lock)
+          if [[ ! $image =~ ^[a-z0-9.-]+(:[0-9]{1,5})?/[a-z0-9./_-]+@sha256:[0-9a-f]{64}$ ]]; then
+            printf '%s\n' 'prismpm.lock does not select an immutable SDK image' >&2
+            exit 64
+          fi
+          docker_config=$(mktemp -d)
+          trap 'rm -rf "$docker_config"' EXIT
+          printf '{}\n' >"$docker_config/config.json"
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --group-add "$(stat -c '%g' /var/run/docker.sock)" \
+            --tmpfs /tmp:rw,exec,nosuid,size=2g \
+            --volume "$PWD:$PWD" \
+            --volume /var/run/docker.sock:/var/run/docker.sock \
+            --volume "$docker_config:/tmp/prismpm-home/.docker:ro" \
+            --workdir "$PWD" \
+            --env DOCKER_CONFIG=/tmp/prismpm-home/.docker \
+            --env BUILDX_CONFIG=/tmp/prismpm-buildx \
+            --env HOME=/tmp/prismpm-home \
+            --env PRISMPM_EPHEMERAL_HOME=1 \
+            "$image" just app
+      - name: Keep the kernel for every later run with the same inputs
+        if: steps.kernel_restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/.prism/build
+          key: ${{ steps.kernel_restore.outputs.cache-primary-key }}
+      - name: Place the holo
+        id: place
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          holos=(app/.prism/build/*/*.holo)
+          if [[ ${#holos[@]} -ne 1 ]]; then
+            printf 'expected one holo, found %d\n' "${#holos[@]}" >&2
+            exit 64
+          fi
+          mkdir -p "$RUNNER_TEMP/kernel"
+          cp "${holos[0]}" "$RUNNER_TEMP/kernel/app.holo"
+          echo "path=$RUNNER_TEMP/kernel/app.holo" >> "$GITHUB_OUTPUT"
+          echo "kernel: ${{ steps.kernel_restore.outputs.cache-hit == 'true' && 'reused from an earlier build of the same inputs' || 'built' }}, $(sha256sum < "${holos[0]}" | cut -c1-16)"
+      - name: Serve the kernel to the steps below
+        shell: bash
+        run: |
+          (cd "$RUNNER_TEMP/kernel" && python3 -m http.server 8790 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8790/app.holo && break; sleep 1; done
+      - name: Every public read huggingface.co answers with no token is answered as it answers it (HK-72)
+        shell: bash
+        run: node tests/edge/public-reads.mjs http://127.0.0.1:8790/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: An MCP client sees huggingface.co's server through the edge, its session carried both ways (HK-73)
+        shell: bash
+        run: node tests/edge/mcp.mjs http://127.0.0.1:8790/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: An Ollama or llama.cpp client pulls a GGUF model through the edge as from huggingface.co (HK-106)
+        shell: bash
+        run: node tests/edge/registry.mjs http://127.0.0.1:8790/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: A deploy under a running edge leaves no model refused, and bytes no root names are still refused
+        shell: bash
+        run: node tests/edge/reopen.mjs http://127.0.0.1:8790/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: A page with no server checks the signed root, a record and a file by BLAKE3, and refuses each defect by its code
+        shell: bash
+        run: node tests/index/client.mjs http://127.0.0.1:8790/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: The kernel decides how far a claim is taken, exactly as the hubClaim rule table says (HK-114)
+        shell: bash
+        run: node tests/sources/claim.mjs http://127.0.0.1:8790/app.holo
+      - name: The edge is read-only on every route, and HEAD answers as GET does
+        shell: bash
+        run: node tests/edge/methods.mjs http://127.0.0.1:8790/app.holo https://hologram-technologies.github.io/hub/data/index/
+      - name: The edge answers as huggingface.co does
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOLO_URL=http://127.0.0.1:8790/app.holo INDEX_URL=https://hologram-technologies.github.io/hub/data/index/ node edge/serve.mjs 8787 > "$RUNNER_TEMP/edge.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/health > /dev/null && break; sleep 1; done
+          cat "$RUNNER_TEMP/edge.log"
+          py="$RUNNER_TEMP/hf/bin/python"
+          "$py" tests/edge/observe.py "$RUNNER_TEMP/ref" > "$RUNNER_TEMP/ref.json"
+          HF_ENDPOINT=http://127.0.0.1:8787 "$py" tests/edge/observe.py "$RUNNER_TEMP/edge" > "$RUNNER_TEMP/edge.json"
+          PINNED=1 HF_ENDPOINT=http://127.0.0.1:8787/via/ipfs "$py" tests/edge/observe.py "$RUNNER_TEMP/pinned" > "$RUNNER_TEMP/pinned.json"
+          echo "== through the edge"
+          "$py" tests/edge/compare.py "$RUNNER_TEMP/ref.json" "$RUNNER_TEMP/edge.json"
+          echo "== through the edge, every file from IPFS"
+          "$py" tests/edge/compare.py "$RUNNER_TEMP/ref.json" "$RUNNER_TEMP/pinned.json"
