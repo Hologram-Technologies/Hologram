@@ -1,6 +1,6 @@
 # The net kernel and the link: what Phase 1 built
 
-2026-12-03. Phase 1 of `holo-build-verdant-networking-prompt.md`, in part. The study behind it is `docs/VERDANT-NETWORKING-STUDY.md`. This page says what exists, what was measured, and what Phase 1 still owes.
+2026-12-03. Phase 1 of `docs/prompts/holo-build-verdant-networking-prompt.md`, in part. The study behind it is `docs/VERDANT-NETWORKING-STUDY.md`. This page says what exists, what was measured, and what Phase 1 still owes.
 
 ## Answer
 
