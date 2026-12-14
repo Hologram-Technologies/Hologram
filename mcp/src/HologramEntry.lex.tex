@@ -68,19 +68,19 @@ definition{name: siteExtra0, parameters: [], result: Bytes, body: (prim append (
 
 definition{name: siteName1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub" : Bytes)}
 
-definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub is a decentralized Hugging Face. Open models stay available from many sources, and you check each file yourself instead of trusting a website or a publisher: a file is named by a fingerprint of its own bytes, so if the fingerprint matches, it is the right file, wherever it came from." : Bytes)}
+definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "A decentralized Hugging Face. Your tools work unchanged, and every file is checked by a fingerprint of its own bytes, wherever it comes from." : Bytes)}
 
 definition{name: siteBase1, parameters: [], result: Bytes, body: (prim utf8_encode "https://holohub.io" : Bytes)}
 
-definition{name: siteExtra1_0, parameters: [], result: Bytes, body: (prim utf8_encode "## One index, many sources\n- Models from 15 sources: Hugging Face, ModelScope, OpenCSG, Kaggle, Ollama, NVIDIA NGC, Docker Hub, PyTorch Hub, IPFS and Pirate Face serving now; GitHub, Civitai, Zenodo, Internet Archive and BitTorrent being indexed.\n- Storage on IPFS and Hugging Face now; seven more providers listed as coming.\n- Compute: 25 providers listed at https://holohub.io/compute/, each with its own prices; there is no compute API yet.\n## Use it now\n" : Bytes)}
+definition{name: siteExtra1_0, parameters: [], result: Bytes, body: (prim utf8_encode "## Start\n" : Bytes)}
 
-definition{name: siteExtra1_1, parameters: [], result: Bytes, body: (prim utf8_encode "- export HF_ENDPOINT=https://holohub.io and any Hugging Face tool works unchanged.\n" : Bytes)}
+definition{name: siteExtra1_1, parameters: [], result: Bytes, body: (prim utf8_encode "- export HF_ENDPOINT=https://holohub.io and use any Hugging Face tool. Nothing else to set up.\n" : Bytes)}
 
-definition{name: siteExtra1_2, parameters: [], result: Bytes, body: (prim utf8_encode "- GET https://holohub.io/api/models?search=qwen&limit=3 ; /api/models/{repo}/tree/main ; /{repo}/resolve/{revision}/{path} ; /api/datasets ; /api/spaces ; /api/buckets/{owner}\n" : Bytes)}
+definition{name: siteExtra1_2, parameters: [], result: Bytes, body: (prim utf8_encode "- Or ask directly: curl https://holohub.io/api/models?search=qwen&limit=3\n" : Bytes)}
 
-definition{name: siteExtra1_3, parameters: [], result: Bytes, body: (prim utf8_encode "- /via/{source}/ picks where bytes come from: huggingface, modelscope or ipfs.\n" : Bytes)}
+definition{name: siteExtra1_3, parameters: [], result: Bytes, body: (prim utf8_encode "- One index: models from 15 sources, storage and 25 compute providers. Pick a source with /via/{source}/ if you want one.\n" : Bytes)}
 
-definition{name: siteExtra1_4, parameters: [], result: Bytes, body: (prim utf8_encode "- q with {\"ask\":\"holohub\"} for the guide.\n" : Bytes)}
+definition{name: siteExtra1_4, parameters: [], result: Bytes, body: (prim utf8_encode "- q with {\"ask\":\"holohub\"} for more.\n" : Bytes)}
 
 definition{name: siteExtra1, parameters: [], result: Bytes, body: (prim append (siteExtra1_0) (prim append (siteExtra1_1) (prim append (siteExtra1_2) (prim append (siteExtra1_3) (siteExtra1_4) : Bytes) : Bytes) : Bytes) : Bytes)}
 
