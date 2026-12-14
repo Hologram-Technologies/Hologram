@@ -2,7 +2,7 @@
  "schema": "hologram/agent-entry/1",
  "name": "hologram",
  "title": "Hologram for agents",
- "description": "An agent's own Hologram: runtime, holospaces and Prism ID in a browser tab, reached over MCP with no person in the loop.",
+ "description": "Hologram, a sovereign agentic operating system: your own Prism ID, runtime, holospaces and apps, every call decided by rules projected from proved LexLean models. Start with the tool q.",
  "instructions": "https://gethologram.ai/llms.txt",
  "protocolVersions": [
   "2026-07-28",

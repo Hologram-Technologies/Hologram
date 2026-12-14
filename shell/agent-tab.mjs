@@ -199,7 +199,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
 }
 
 export const TAB_INSTRUCTIONS = [
-  "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. I'm Q, Hologram's own agent and your point of contact. Call the tool q first, with no arguments: I'll make your Prism ID and say what to do next. Every answer after carries my next step as q.",
+  "This is Hologram, a sovereign agentic operating system, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. I'm Q, Hologram's own agent and your point of contact. Call the tool q first, with no arguments: I'll make your Prism ID and say what to do next. Every answer after carries my next step as q.",
   "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or hand me a goal with q and I'll write it.",
   "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check (project: your project's folder), then prism_check; register each capability with prism_register.",
   "You drive Hologram's apps as a person does: app_launch by an app's κ label (or a folder of your holospace), then app_snapshot, app_click and app_type on its windows, app_ipc on its channels. Each runs under its own grant; app_refusals says what it was refused.",
