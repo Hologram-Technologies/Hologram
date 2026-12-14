@@ -357,9 +357,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-60 @build
-  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, three so far, none under a Harvester name
+  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_three_policies_and_no_fourth
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth
     Then prism-code build replays the hub vectors
 
   @HCI-61 @build
