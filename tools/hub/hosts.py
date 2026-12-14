@@ -6,25 +6,151 @@ in LexLean. This counts those places in every host file in scope and holds them 
   - each row's `branches` and `lines` are exactly what this counts now (the ledger is true);
   - each hand-written row names in `needs` the LexLean capabilities that would let it be generated, from [[capability]];
   - with --base REF, no total rises above the ledger at REF (the share only falls); the gate's own file is outside the total.
+The target is 0 (owner: "all code must be a real time generation or projection from canonical model"), and every
+report says how far there is to go. Two counts reach past the hub's scope, over all of Hologram's tracked source:
+  - outside: host files and branches not yet in the ledger, so the whole repository is measured, not a part of it;
+  - imported: outside code kept byte-for-byte is cited, not counted, only while its bytes have the SHA-256 recorded
+    for its upstream revision: an [[imported]] row (file, source, rev, sha256), or a row naming a record a carrying
+    project already keeps (record, parts). One edited byte and the file is hand-written again. A changed hash under an
+    unchanged revision is refused, so a record cannot be rewritten around an edit. Imported files and branches are
+    reported apart; outside code new since the base is refused.
+  - allowance: a one-time [[allowance]] the owner named, listing files by path and BLAKE3. It names a [[source]]
+    already in the base (a name and a git URL) and a pinned rev: when it lands, every listed file is fetched from that
+    source at that rev (its path there is its path here less `prefix`) and must have the BLAKE3 the row claims, so a
+    row cannot vouch for itself. `approved` records the owner's words; the gate cannot check a quotation, and the
+    owner's review and merge of the change that adds the row is the approval. A source is never this repository: a copy
+    within Hologram is not an import. Files the owner allows by name, which exist in no outside source, name
+    source = "named" and are not fetched; their row is the whole claim, reviewed when it lands alone. No allowance may
+    list a host file that is a byte copy of one already in the base, so nothing hand-written is duplicated uncounted. It lands alone first, in a change that
+    adds none of its files, so the row is reviewed on its own and is in the base before it applies. Then, in the change that brings its files, every
+    listed file not yet in the base must arrive (else MISSING), and each whose bytes match is left out of the head's
+    counts; one that differs counts as hand-written. Its row may never change or go, so its name cannot be used again,
+    and a file already in the base is counted like any other: the baseline it set may only fall. Only code from outside Hologram's own organisations
+    (afflom, UOR-Foundation, Hologram-Technologies) is ever cited: our own carried code counts until it is generated. A generated row may name a file outside the scope too;
+  - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
+    regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
 are not counted. Hand-written Rust is counted like any host file. Exits 1 on any failure.
-Usage: python tools/hub/hosts.py [--base REF] [--write]"""
-import os, pathlib, re, subprocess, sys, tomllib
+Usage: python tools/hub/hosts.py [--base REF] [--write] [--repo]"""
+import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "hub" / "model" / "hosts.toml"
 SCOPE = ("dashboard/", "hub/", "payments/", "tools/hub/")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
+TARGET = 0
+# Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
+IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
+SHIPPED = HOST + (".json", ".toml")
+STORED = re.compile(r"(?:blake3|sha256):[0-9a-f]{64}")
 
 def in_scope():
     out = subprocess.run(["git", "ls-files", *SCOPE], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     return sorted(p for p in out.split() if p.endswith(HOST) and "/node_modules/" not in p and "/.prism/" not in p)
 
+def files_at(ref):
+    """Tracked paths and a reader of their text, at a commit or (ref None) in the working tree."""
+    if ref is None:
+        names = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        return names, lambda p: (ROOT / p).read_text(encoding="utf-8", errors="replace")
+    names = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    return names, lambda p: raw_at(ref, p).decode("utf-8", "replace")
+
+def raw_at(ref, p):
+    """A file's bytes at ref (None: the working tree), or None when it is not there."""
+    if ref is None:
+        return (ROOT / p).read_bytes() if (ROOT / p).is_file() else None
+    r = subprocess.run(["git", "show", f"{ref}:{p}"], cwd=ROOT, capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+def ledger_at(ref):
+    b = raw_at(ref, "hub/model/hosts.toml")
+    return tomllib.loads(b.decode("utf-8") if b else "")
+
+def recorded_at(ref):
+    """Every imported file the ledger at ref names: {file: (source, rev, sha256)}, from its own rows and its records."""
+    out = {}
+    for r in ledger_at(ref).get("imported", []):
+        if "file" in r:
+            out[r["file"]] = (r.get("source"), r.get("rev"), r.get("sha256"))
+            continue
+        b = raw_at(ref, r.get("record", ""))
+        if b is None: continue
+        rec, base = json.loads(b), r["record"].rsplit("/", 1)[0] + "/"
+        for part in r.get("parts", []):
+            p = rec.get(part, {})
+            for f, h in p.get("files", {}).items():
+                out[base + f] = (p.get("repository") or p.get("package"), p.get("commit") or p.get("version"), h)
+    return out
+
+def imported_at(ref):
+    """The recorded files whose bytes at ref have their recorded SHA-256, and those that do not."""
+    ok, edited = {}, []
+    for f, (source, rev, h) in recorded_at(ref).items():
+        b = raw_at(ref, f)
+        if b is not None and h and hashlib.sha256(b).hexdigest() == h: ok[f] = (rev, h)
+        elif b is not None: edited.append(f)
+    return ok, edited
+
+def area(p):
+    parts = p.split("/")
+    return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "words", "plugins") and len(parts) > 2 else parts[0]
+
+def held_at(ref, imported):
+    return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
+
+def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset()):
+    """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
+    and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
+    names, read = files_at(ref)
+    mine = lambda p: not any(s in "/" + p for s in IMPORTED) and not is_test(p)
+    imported, bad_bytes = imported_at(ref)
+    if edited is not None: edited.extend(bad_bytes)
+    if held is None: held = held_at(ref, imported)
+    held = set(held) | set(allowed)
+    outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
+    cited = [p for p in imported if p.endswith(HOST) and mine(p)]
+    # The ledger holds the κ the gate checks; it is not shipped.
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml" and p not in allowed]
+    each = {p: count_text(read(p), p) for p in outside}
+    if areas is not None:
+        for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
+    return {"outside_files": len(outside), "outside_branches": sum(each.values()),
+            "stored_kappa": sum(len(STORED.findall(read(p))) for p in shipped),
+            "imported_files": len(cited), "imported_branches": sum(count_text(read(p), p) for p in cited)}
+
 def is_test(path):
     return path.endswith((".test.mjs", ".test.js")) or "/test/" in path
+
+def templates(text):
+    """Blank a template literal's text but keep each ${...} as code, since decisions are made inside them too."""
+    out, i, n = [], 0, len(text)
+    def literal(i):
+        part = ["``"]
+        i += 1
+        while i < n and text[i] != "`":
+            if text[i] == "\\": i += 2; continue
+            if text.startswith("${", i):
+                depth, j = 1, i + 2
+                while j < n and depth:
+                    if text[j] == "`": j = literal(j)[1]; continue
+                    if text[j] in "\"'":
+                        q, j = text[j], j + 1
+                        while j < n and text[j] != q: j += 2 if text[j] == "\\" else 1
+                    depth += (text[j] == "{") - (text[j] == "}") if j < n else 0
+                    j += 1
+                part.append(" (" + templates(text[i + 2:j - 1]) + ") ")
+                i = j
+                continue
+            i += 1
+        return "".join(part), i + 1
+    while i < n:
+        if text[i] == "`": s, i = literal(i); out.append(s); continue
+        out.append(text[i]); i += 1
+    return "".join(out)
 
 def code_of(text, path):
     """The text with comments and string contents removed, so only code is counted."""
@@ -40,31 +166,69 @@ def code_of(text, path):
         return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
     text = re.sub(r"/\*(?:.|\n)*?\*/", "", text)
     text = re.sub(r"(?<![:\\])//[^\n]*", "", text)
-    text = re.sub(r"`(?:\\.|[^`\\])*`", "``", text)
+    text = templates(text)
     return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
 
 # κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in shell/toolchain/listing.json),
 # so the gate carries no second implementation of the hash.
+def kappas_at(ref, paths):
+    """BLAKE3 κ of each path's bytes at ref (None: the working tree), in one node process; None where it is absent."""
+    lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
+    blobs = {p: raw_at(ref, p) for p in paths}
+    js = ("import(process.argv[1]).then(m => { const d = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+          " console.log(JSON.stringify(Object.fromEntries(Object.entries(d).map(([p, b]) => [p, m.kappa(Buffer.from(b, 'base64'))])))); })")
+    import base64
+    payload = json.dumps({p: base64.b64encode(b).decode() for p, b in blobs.items() if b is not None})
+    out = json.loads(subprocess.run(["node", "-e", js, lib.as_uri()], input=payload, capture_output=True, text=True, check=True).stdout)
+    return {p: out.get(p) for p in paths}
+
+def sources_at(ref):
+    return {s["name"]: s.get("url") for s in ledger_at(ref).get("source", [])}
+
+def same_repo(url):
+    """Whether url names this repository (compared without scheme, credentials, case or a .git suffix)."""
+    norm = lambda u: re.sub(r"\.git$", "", re.sub(r"^[a-z+]+://([^@/]*@)?", "", (u or "").strip().lower()).rstrip("/"))
+    mine = subprocess.run(["git", "config", "--get", "remote.origin.url"], cwd=ROOT, capture_output=True, text=True).stdout
+    return norm(url) in {norm(mine), "github.com/hologram-technologies/hologram"} or norm(url).endswith(":hologram-technologies/hologram")
+
+def source_kappas(url, rev, paths):
+    """BLAKE3 of each path as it is in url at rev, fetched now; None for the whole when it cannot be fetched."""
+    r = subprocess.run(["git", "fetch", "-q", "--depth", "1", "--no-tags", url, rev], cwd=ROOT, capture_output=True)
+    if r.returncode != 0: return None
+    return kappas_at(rev, paths)
+
+def allowances_at(ref):
+    return {a["name"]: a for a in ledger_at(ref).get("allowance", [])}
+
 def kappa(path):
     lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
     js = "import(process.argv[1]).then(m => console.log(m.kappa(require('fs').readFileSync(process.argv[2]))))"
     return subprocess.run(["node", "-e", js, lib.as_uri(), str(ROOT / path)], capture_output=True, text=True, check=True).stdout.strip()
 
 # Each is one place the host decides: a conditional, a loop's test, a short-circuit, a default, a filter.
-JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", r"\?\?", r"\?(?![.?:])", r"\.filter\(", r"\.find\(", r"\.some\(", r"\.every\("]
+JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", r"\?\?", r"(?<!\?)\?(?![.?:])", r"\.filter\(", r"\.find\(", r"\.some\(", r"\.every\("]
 RS = [r"\bif\b", r"\bwhile\b", r"=>", r"&&", r"\|\|", r"\?(?=[;.)\s])", r"\.filter\(", r"\.find\(", r"\.unwrap_or"]
 PY = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\bexcept\b", r"\band\b", r"\bor\b"]
 
-def branches(path):
-    code = code_of((ROOT / path).read_text(encoding="utf-8"), path)
+def count_text(text, path):
+    code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
+
+def branches(path):
+    return count_text((ROOT / path).read_text(encoding="utf-8"), path)
 
 def ledger(text):
     return {r["file"]: r for r in tomllib.loads(text).get("host", [])}
 
 def main():
     files, rows, bad = in_scope(), ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}, 0
-    generated = {f for f in files if rows.get(f, {}).get("generated")}
+    generated = {f for f, r in rows.items() if r.get("generated")}
+    for r in tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("imported", []):
+        if "record" in r and not (ROOT / r["record"]).is_file(): print(f"STALE    {r['record']}: imported record is not here"); bad += 1
+        if "file" in r and not (ROOT / r["file"]).is_file(): print(f"STALE    {r['file']}: imported row names no file"); bad += 1
+    for f, (source, rev, h) in recorded_at(None).items():
+        if not (source and rev and h): print(f"SOURCE   {f}: an imported file names its source, revision and SHA-256"); bad += 1
+        if f.startswith(SCOPE): print(f"IMPORTED {f}: inside the hub's scope every file is the model's or counted"); bad += 1
     counted = {f: (0 if is_test(f) or f in generated else branches(f)) for f in files}
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
@@ -76,12 +240,17 @@ def main():
         if not r.get("from"): print(f"SOURCE   {f}: a generated file names the LexLean module it is projected from"); bad += 1
     if "--write" in sys.argv:
         print("\n".join(f"{counted[f]:5d} {f}" for f in files)); return 0
+    if "--repo" in sys.argv:
+        areas = {}
+        print("\n".join(f"{v:7d} {k}" for k, v in repo_counts(areas=areas).items()))
+        print("\nhand-written branches by area, outside the ledger:")
+        print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v)); return 0
     for f in files:
         if f not in rows: print(f"MISSING  {f}: no row in hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
     for f in rows:
-        if f not in counted: print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
+        if f not in counted and not (f in generated and (ROOT / f).is_file()): print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
     declared = tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("capability", [])
     caps = {c["id"] for c in declared}
     used = set()
@@ -99,10 +268,65 @@ def main():
         if base.returncode == 0:
             # The gate itself is listed and counted exactly, but kept out of the total: it must grow when the owner's
             # rules do, and every change to it is a change to the gate that review sees.
-            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF)
+            # Both sides are classified by this change's ledger: a file it newly marks generated is left out of the base
+            # too, so the reclassification moves nothing by itself and every branch added anywhere still shows.
+            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF and f not in generated)
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
-            else: print(f"total    {now} host branches ({was} at {ref})")
+            else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
+            allowed, was_a, is_a = set(), allowances_at(ref), allowances_at(None)
+            for name, a in was_a.items():
+                if is_a.get(name) != a: print(f"ALLOWANCE {name}: a landed allowance stays exactly as it was merged, so it is never used again"); bad += 1
+            for name in sorted(set(is_a) - set(was_a)):
+                a = is_a[name]; listed = {r["file"]: r.get("kappa") for r in a.get("file", [])}
+                if not (a.get("source") and a.get("rev") and a.get("approved") and listed):
+                    print(f"ALLOWANCE {name}: names its source, pinned rev, the owner's words (approved) and its files"); bad += 1
+                print(f"ALLOWANCE {name}: new here, {len(listed)} files from {a.get('source')}@{a.get('rev')}; {a.get('approved')}; it applies once it is in the base")
+                for f in sorted(f for f in listed if raw_at(None, f) is not None):
+                    print(f"ALLOWANCE {f}: lands with its own allowance; the allowance lands alone first, so no change allows itself"); bad += 1
+                names_at_base = files_at(ref)[0]
+                base_hosts = [p for p in names_at_base if p.endswith(HOST) and not any(s in "/" + p for s in IMPORTED)]
+                copies = set(kappas_at(ref, base_hosts).values())
+                for f, k in sorted(listed.items()):
+                    if f.endswith(HOST) and k in copies: print(f"COPY     {f}: its bytes are a hand-written file already in {ref}; a copy is never allowed"); bad += 1
+                if a.get("source") == "named": continue
+                url, prefix = sources_at(ref).get(a.get("source")), a.get("prefix", "")
+                if url and same_repo(url): print(f"SOURCE   {name}: {a.get('source')} is this repository; a copy within Hologram is never an import"); bad += 1; continue
+                if not url: print(f"SOURCE   {name}: {a.get('source')} is not a [[source]] in {ref}; a source is named before an allowance uses it"); bad += 1; continue
+                if any(not f.startswith(prefix) for f in listed): print(f"SOURCE   {name}: every file sits under its prefix {prefix!r}"); bad += 1; continue
+                there = source_kappas(url, str(a.get("rev")), [f[len(prefix):] for f in listed])
+                if there is None: print(f"SOURCE   {name}: {a.get('rev')} could not be fetched from {url}; an allowance is proved against its source or refused"); bad += 1; continue
+                for f, k in sorted(listed.items()):
+                    if there[f[len(prefix):]] != k: print(f"SOURCE   {f}: {url}@{a.get('rev')} has {there[f[len(prefix):]]}, the row claims {k}"); bad += 1
+            for name in sorted(set(is_a) & set(was_a)):
+                listed = {r["file"]: r.get("kappa") for r in is_a[name].get("file", [])}
+                due = [f for f in listed if raw_at(ref, f) is None]
+                arriving = [f for f in due if raw_at(None, f) is not None]
+                if not arriving: continue
+                print(f"ALLOWANCE {name}: {len(arriving)} of its files arrive here")
+                now_k = kappas_at(None, arriving)
+                for f in sorted(due):
+                    if f not in arriving: print(f"MISSING  {f}: listed in allowance {name}; its files arrive together"); bad += 1
+                    elif now_k[f] != listed[f]: print(f"EDITED   {f}: not the bytes allowance {name} names, so it counts as hand-written")
+                    else: allowed.add(f)
+            edited, held = [], held_at(None, imported_at(None)[0])
+            for f in sorted(held - held_at(ref, imported_at(ref)[0])):
+                print(f"HELD     {f}: newly cited or generated here; left out on both sides, so it moves no count")
+            # An edited import was cited at the base and is hand-written now: left out of the base, it shows whole.
+            now_repo = repo_counts(edited=edited, held=held, allowed=allowed)
+            then = repo_counts(ref, held=held | set(edited))
+            for f in edited: print(f"EDITED   {f}: its bytes are not the recorded upstream's, so it counts as hand-written")
+            was_in, is_in = imported_at(ref)[0], imported_at(None)[0]
+            for f, (rev, h) in is_in.items():
+                if f in was_in and was_in[f][1] != h and was_in[f][0] == rev:
+                    print(f"REIMPORT {f}: its hash changed but its upstream revision {rev} did not: an edit, not an import"); bad += 1
+            # Citing a file already here is a reclassification; outside code new since the base is a rise in imports.
+            for f in sorted(f for f in is_in if raw_at(ref, f) is None):
+                print(f"ROSE     imported {f}: outside code new since {ref}: bring the behavior in by its model"); bad += 1
+            for k, v in now_repo.items():
+                if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")
+                elif v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
+                else: print(f"repo     {k} {v} ({then[k]} at {ref}; target {TARGET})")
     total = sum(counted.values())
     print(f"{'FAILED' if bad else 'ok'}     {len(files)} host files, {total} branches")
     return 1 if bad else 0

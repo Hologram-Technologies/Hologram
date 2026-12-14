@@ -373,6 +373,11 @@ export function parseArgs(argv, { values = [], flags = [] }) {
  *   host        what runs a job: workerHost() in a page; in Node, an object with the same start()
  * Gives { label, version(), listing(), listingBytes(), admit(path), modules(), template(), job(command, extra), runner(command, options) }.
  */
+/** Performance marks a page can count: a job that opened Lean's kernel with no image, and an image no store kept. */
+export const LEAN_COLD = "holospace:lean-cold";
+export const IMAGE_UNKEPT = "holospace:lean-image-unkept";
+const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail: { command } });
+
 export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.meta.url), store = null, fetchBytes, kernel, kernelFetch = (url) => globalThis.fetch(url), host = workerHost() } = {}) {
   if (!LABEL.test(pin?.label ?? "")) refuse("toolchain.pin", `${JSON.stringify(pin?.label)} is not the BLAKE3 label of a toolchain`);
   if (!kernel?.loader || !kernel?.kernel || !kernel?.library) refuse("toolchain.kernel", "the toolchain proves with Lean's kernel, and was given no pins for it");
@@ -518,9 +523,23 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     await keepTagged(BUILDS, key, enc.encode(JSON.stringify(meta)));
   };
   /** The kernel's memory with its library loaded, kept gzipped; null when none is kept or it does not read. */
+  // The last image made is also held here, gzipped (about 10 MB): a store that cannot keep or give it back (WebKit, at
+  // times, in CI: every check then opened Lean's kernel afresh, about fifty seconds each) costs nothing while this page
+  // is open. The store is still asked, for the next page.
+  let imageHeld = null;
+  // Seen from outside, as performance marks: each job that opened Lean's kernel with no image (LEAN_COLD), and the first
+  // time an image could not be kept in the store, with why (IMAGE_UNKEPT, once a page), so a slow check says why.
+  let unkeptSaid = false;
+  const unkept = (reason) => {
+    if (unkeptSaid) return;
+    unkeptSaid = true;
+    console.warn(`Lean's kernel image is held in this page only: ${reason}`);
+    globalThis.performance?.mark?.(IMAGE_UNKEPT, { detail: { reason } });
+  };
   const recallImage = async () => {
     if (host.holds?.(`kernel open ${["loader", "kernel", "library"].map((name) => kernel[name].kappa).join(" ")}`)) return null;
-    const gz = await tagBlob(IMAGES, imageKey(hashing, kernelLabels));
+    const key = await imageKey(hashing, kernelLabels);
+    const gz = imageHeld?.key === key ? imageHeld.gz : await tagBlob(IMAGES, key);
     return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
   };
   /**
@@ -539,7 +558,13 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     for (const [key, value] of fresh) { merged.delete(key); merged.set(key, value); }
     await keepTagged(KNOWN, knownKey(), enc.encode(JSON.stringify([...merged].slice(-KNOWN_MOST))));
   };
-  const keepImage = async (raw) => keepTagged(IMAGES, imageKey(hashing, kernelLabels), await through(raw, new CompressionStream("gzip")));
+  const keepImage = async (raw) => {
+    const key = await imageKey(hashing, kernelLabels);
+    const gz = await through(raw, new CompressionStream("gzip"));
+    imageHeld = { key, gz };
+    if (!keeps()) return unkept("the store keeps nothing");
+    await keepTagged(IMAGES, key, gz).catch((error) => unkept(String(error?.message ?? error)));
+  };
 
   /** Everything a job is given, each part held to its label. */
   async function job(command, extra = {}) {
@@ -884,7 +909,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (result.remember) await keepVerdict(result.remember).catch(() => {});
       if (Array.isArray(result.known)) await keepKnown(known, result.known).catch(() => {});
       if (result.builtNow && holoCopy) await keepBuild(result.builtNow, holoCopy).catch(() => {});
-      if (result.keptImage) keepImage(new Uint8Array(result.keptImage)).catch(() => {});
+      if (result.leanOpened === "library") leanCold(command);
+      if (result.keptImage) { keepImage(new Uint8Array(result.keptImage)).catch((error) => unkept(String(error?.message ?? error))); }
       if (key && result.code === EXIT.OK) {
         // Kept under the files as they were and as they are once the build's own writes (CONFORMANCE.md, a lock) land,
         // so the next build of an unchanged project is answered too.
@@ -912,7 +938,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     // image where there is one), so the first command opens none of it.
     if (host.keeps) {
       const result = await host.start(await job("warm", { kernelImage: await recallImage().catch(() => null) })).done;
-      if (result.keptImage) keepImage(new Uint8Array(result.keptImage)).catch(() => {});
+      if (result.leanOpened === "library") leanCold("warm");
+      if (result.keptImage) { keepImage(new Uint8Array(result.keptImage)).catch((error) => unkept(String(error?.message ?? error))); }
     }
   };
 
