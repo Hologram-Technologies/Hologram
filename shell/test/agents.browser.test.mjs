@@ -61,6 +61,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
+      const consoleLines = [];
+      page.on("console", (message) => consoleLines.push(`${message.type()}: ${message.text()}`.slice(0, 400)));
       await page.addInitScript(() => { window.violations = []; document.addEventListener("securitypolicyviolation", (event) => window.violations.push(`${event.violatedDirective} ${event.blockedURI}`)); });
       // Every host the page asks: its own, the toolchain's κ folder (answered from the mirror) and the provider.
       const hosts = new Set();
@@ -147,7 +149,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.keyboard.press("Escape");
       await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
       await chat.locator("textarea").press("Enter");
-      await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 });
+      // (On a timeout, what the page reached is printed before the failure: the thread as it stands, the agent's last
+      // step, the toolchain's jobs and LexLean's asks, and every page error and console line.)
+      try { await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 }); }
+      catch (error) {
+        const marks = await page.evaluate(() => Object.fromEntries(["agent:step", "holospace:job-ran", "holospace:lexlean-asked"]
+          .map((name) => [name, performance.getEntriesByName(name).map((m) => ({ at: Math.round(m.startTime), ...m.detail }))]))).catch((e) => String(e));
+        const thread = await chat.locator(".thread").innerText({ timeout: 5_000 }).catch((e) => String(e));
+        console.log(`# ${name} test 20 stalled:`, JSON.stringify({ thread, marks, errors, console: consoleLines.slice(-60) }, null, 1));
+        throw error;
+      }
 
       assert.ok((await placed()).gap <= 14, "with a thread, the composer is docked to the bottom");
 
