@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -354,4 +354,22 @@ Feature: hci
   Scenario: Installer presets apply only when a cluster is created, and the configuration is served only when it is its address
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Sockets.HCI_59_presets_apply_only_when_a_cluster_is_created
+    Then prism-code build replays the hub vectors
+
+  @HCI-60 @build
+  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, three so far, none under a Harvester name
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_three_policies_and_no_fourth
+    Then prism-code build replays the hub vectors
+
+  @HCI-61 @build
+  Scenario: Each generated policy refuses with the message the admission model states, so the object and the rule cannot drift apart
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words
+    Then prism-code build replays the hub vectors
+
+  @HCI-62 @build
+  Scenario: A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Route.HCI_62_only_the_manifest_word_answers_long_text
     Then prism-code build replays the hub vectors

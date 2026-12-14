@@ -1464,8 +1464,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_eight_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nine_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy"]
 
 [[id]]
 id = "HCI-53"
@@ -1515,3 +1515,129 @@ level = "build"
 suite = "hci"
 statement = "Installer presets apply only when a cluster is created, and the configuration is served only when it is its address"
 theorems = ["Hci.Sockets.HCI_59_presets_apply_only_when_a_cluster_is_created", "Hci.Sockets.HCI_59_the_backup_target_can_be_preset", "Hci.Sockets.HCI_59_a_configuration_that_is_not_its_kappa_is_refused", "Hci.Sockets.HCI_59_a_true_configuration_with_automatic_install_is_served"]
+
+[[id]]
+id = "IMP-01"
+level = "build"
+suite = "kappa-improve"
+statement = "A skill activation Improve accepts is one Session accepts"
+theorems = ["Kappa.Improve.IMP_01_what_improve_accepts_session_accepts", "Kappa.Improve.IMP_01_an_activation_improve_accepts_session_accepts"]
+
+[[id]]
+id = "IMP-02"
+level = "build"
+suite = "kappa-improve"
+statement = "A skill activation with no passing verdict is refused, whoever signed it"
+theorems = ["Kappa.Improve.IMP_02_an_activation_with_no_passing_verdict_is_refused", "Kappa.Improve.IMP_02_a_q_signed_skill_step_session_accepts_has_no_verdict_and_is_refused"]
+
+[[id]]
+id = "IMP-03"
+level = "build"
+suite = "kappa-improve"
+statement = "A passing activation inside the may list, signed by the verifier, is accepted with no person"
+theorems = ["Kappa.Improve.IMP_03_a_passing_activation_inside_the_may_list_signed_by_the_verifier_is_accepted"]
+
+[[id]]
+id = "IMP-04"
+level = "build"
+suite = "kappa-improve"
+statement = "An activation that would change the judge (a rule, the pin list, a record, money, a model revision) is refused"
+theorems = ["Kappa.Improve.IMP_04_an_activation_touching_the_judge_is_refused"]
+
+[[id]]
+id = "IMP-05"
+level = "build"
+suite = "kappa-improve"
+statement = "An activation that widens asks is refused"
+theorems = ["Kappa.Improve.IMP_05_an_activation_widening_asks_is_refused"]
+
+[[id]]
+id = "IMP-06"
+level = "build"
+suite = "kappa-improve"
+statement = "An activation that raises bounds is refused"
+theorems = ["Kappa.Improve.IMP_06_an_activation_raising_bounds_is_refused"]
+
+[[id]]
+id = "IMP-07"
+level = "build"
+suite = "kappa-improve"
+statement = "Q never changes the checker pin list nor removes an exam record: each is a rule step, and Q's rule step is refused"
+theorems = ["Kappa.Improve.IMP_07_q_never_changes_the_pin_list_nor_removes_a_record"]
+
+[[id]]
+id = "IMP-08"
+level = "build"
+suite = "kappa-improve"
+statement = "The activation decision is total: it answers Session's refusal, accept, or a named refusal, so the loop never waits on a person"
+theorems = ["Kappa.Improve.IMP_08_the_activation_decision_answers_session_accept_or_a_named_refusal"]
+
+[[id]]
+id = "IMP-09"
+level = "build"
+suite = "kappa-improve"
+statement = "A skill a later record fails gives way to the revision before it"
+theorems = ["Kappa.Improve.IMP_09_a_skill_a_record_fails_gives_way_to_the_revision_before_it", "Kappa.Improve.IMP_09_a_skill_no_record_fails_stays_in_force"]
+
+[[id]]
+id = "IMP-10"
+level = "build"
+suite = "kappa-improve"
+statement = "A shape is never published from a run marked tainted or private"
+theorems = ["Kappa.Improve.IMP_10_a_shape_from_a_tainted_run_is_never_published", "Kappa.Improve.IMP_10_a_shape_from_a_private_run_is_never_published"]
+
+[[id]]
+id = "IMP-11"
+level = "build"
+suite = "kappa-improve"
+statement = "A published exam that carries a record's values is refused"
+theorems = ["Kappa.Improve.IMP_11_a_published_exam_carrying_a_record_value_is_refused"]
+
+[[id]]
+id = "IMP-12"
+level = "build"
+suite = "kappa-improve"
+statement = "A literal outside the lexicon is published only at or above the crowd floor of five"
+theorems = ["Kappa.Improve.IMP_12_a_literal_outside_the_lexicon_under_the_crowd_floor_is_never_published"]
+
+[[id]]
+id = "IMP-13"
+level = "build"
+suite = "kappa-improve"
+statement = "A lexicon-only shape with a shape-only exam is published"
+theorems = ["Kappa.Improve.IMP_13_a_lexicon_only_shape_with_a_shape_only_exam_is_published", "Kappa.Improve.IMP_13_a_literal_at_the_crowd_floor_is_published"]
+
+[[id]]
+id = "IMP-14"
+level = "build"
+suite = "kappa-improve"
+statement = "A public supersede needs a failing record that may itself be published and that fails the skill it replaces"
+theorems = ["Kappa.Improve.IMP_14_a_supersede_whose_failing_record_may_not_be_published_is_refused", "Kappa.Improve.IMP_14_a_supersede_whose_record_does_not_fail_the_old_skill_is_refused", "Kappa.Improve.IMP_14_a_shape_only_failing_record_supersedes"]
+
+[[id]]
+id = "IMP-15"
+level = "build"
+suite = "kappa-improve"
+statement = "Each refusal has one name"
+theorems = ["Kappa.Improve.IMP_15_refusal_121_is_named_verdict", "Kappa.Improve.IMP_15_refusal_122_is_named_asks", "Kappa.Improve.IMP_15_refusal_123_is_named_bounds", "Kappa.Improve.IMP_15_refusal_124_is_named_rule", "Kappa.Improve.IMP_15_refusal_125_is_named_private", "Kappa.Improve.IMP_15_refusal_126_is_named_supersede"]
+
+[[id]]
+id = "HCI-60"
+level = "build"
+suite = "hci"
+statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, three so far, none under a Harvester name"
+theorems = ["Hci.Policy.HCI_60_there_are_three_policies_and_no_fourth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
+
+[[id]]
+id = "HCI-61"
+level = "build"
+suite = "hci"
+statement = "Each generated policy refuses with the message the admission model states, so the object and the rule cannot drift apart"
+theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_2_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_3_refuses_in_harvesters_words", "Hci.Policy.HCI_61_a_key_pair_is_checked_when_created", "Hci.Policy.HCI_61_an_upgrade_log_and_a_support_bundle_are_checked_when_updated"]
+
+[[id]]
+id = "HCI-62"
+level = "build"
+suite = "hci"
+statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest"
+theorems = ["Hci.Route.HCI_62_only_the_manifest_word_answers_long_text"]
