@@ -48,7 +48,7 @@ export function markTiming(cx, cy) {
 }
 
 /**
- * The boot's rule, as home/app/src/App.lex.tex states it and Lean's kernel proves it (HOME-01, HOME-02): the step the
+ * The boot's rule, as hub/app/src/Home/Boot.lex.tex states it and Lean's kernel proves it (HOME-01, HOME-02): the step the
  * splash may show is the least of the checks done, the steps the clock allows and the checks in all; the greeter
  * appears only when every check has answered and that step is the last. verifyBoot holds every decision the page made
  * to the verified app's own answers.

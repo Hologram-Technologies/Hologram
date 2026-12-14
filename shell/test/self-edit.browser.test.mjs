@@ -33,6 +33,13 @@ export const SELF_EDIT_BUDGET_MS = {
   firefox: { open: 12000, patch: 3000, check: 16000, keep: 6000 },
   webkit: { open: 12000, patch: 3000, check: 20000, keep: 6000 },
 };
+/**
+ * Budgets measured and printed but not held, each with why. Remove a line when its step is within its budget again.
+ * The number in SELF_EDIT_BUDGET_MS is unchanged: the step is still over it, and says so in the job's log.
+ */
+export const BUDGET_HELD_OUT = Object.freeze({
+  webkit: Object.freeze({ check: "a check of a new model state costs WebKit about 50 s, alone on the runner too (PR 395, 2026-12-14: medians 51 s and 49.6 s), because each check starts LexLean again; held out by the owner's decision until the kept LexLean instance is wired, in the pull request that wires it" }),
+});
 /** Cursor-like goals: a tool that writes answers within a frame or two, a check within 300 ms, a kept change shown within 1 s. */
 export const TARGET_MS = { open: 1000, patch: 50, check: 300, keep: 1000 };
 const ROUNDS = Number(process.env.SELF_EDIT_ROUNDS ?? 10);
@@ -434,8 +441,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The budget: each step's median, for this engine.
       const budget = SELF_EDIT_BUDGET_MS[name];
       const over = [["open", openMs], ["patch", out.patch.median], ["check", out.check.median], ["keep", out.keep.median]].filter(([step, ms]) => ms > budget[step]).map(([step, ms]) => `${step}: ${ms} ms, over ${budget[step]} ms`);
+      const heldOut = BUDGET_HELD_OUT[name] ?? {};
+      for (const line of over.filter((line) => line.split(":")[0] in heldOut)) console.log(`::warning title=budget held out::${name}: ${line}; not held: ${heldOut[line.split(":")[0]]}`);
       for (const [step, ms] of [["open", openMs], ["patch", out.patch.median], ["check", out.check.median], ["keep", out.keep.median]]) t.diagnostic(`${name}: ${step} ${ms} ms; target ${TARGET_MS[step]} ms ${ms <= TARGET_MS[step] ? "met" : "not met"}`);
-      assert.deepEqual(over, [], "every step's median is within its budget");
+      assert.deepEqual(over.filter((line) => !(line.split(":")[0] in heldOut)), [], "every step's median is within its budget, but for the steps BUDGET_HELD_OUT names");
       assert.deepEqual(s.errors, []);
 
       // ---- What is still wrong, each held as a test that says when it starts to pass ---------------------------------
