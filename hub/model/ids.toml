@@ -1012,3 +1012,31 @@ level = "build"
 suite = "hci"
 statement = "An object being deleted is finalized, never reconciled"
 theorems = ["Hci.Kinds.HCI_16_an_object_being_deleted_is_finalized_never_reconciled"]
+
+[[id]]
+id = "HCI-17"
+level = "build"
+suite = "hci"
+statement = "Each kind's name is Harvester's own, checked at the first and last kind of every API group"
+theorems = ["Hci.Names.HCI_17_row_1_is_named_VirtualMachineImage", "Hci.Names.HCI_17_row_18_is_named_Preference", "Hci.Names.HCI_17_row_19_is_named_BlockDevice", "Hci.Names.HCI_17_row_21_is_named_NetworkFilesystem", "Hci.Names.HCI_17_row_22_is_named_ClusterNetwork", "Hci.Names.HCI_17_row_26_is_named_HostNetworkConfig", "Hci.Names.HCI_17_row_27_is_named_IPPool", "Hci.Names.HCI_17_row_28_is_named_VirtualMachineNetworkConfig", "Hci.Names.HCI_17_row_29_is_named_LoadBalancer", "Hci.Names.HCI_17_row_30_is_named_IPPool", "Hci.Names.HCI_17_row_31_is_named_PCIDevice", "Hci.Names.HCI_17_row_39_is_named_Node", "Hci.Names.HCI_17_row_40_is_named_CloudInit", "Hci.Names.HCI_17_row_43_is_named_Hugepage", "Hci.Names.HCI_17_row_44_is_named_VmwareSource", "Hci.Names.HCI_17_row_47_is_named_VirtualMachineImport"]
+
+[[id]]
+id = "HCI-18"
+level = "build"
+suite = "hci"
+statement = "Each kind is served in Harvester's API group and version"
+theorems = ["Hci.Names.HCI_18_row_1_is_in_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_19_is_in_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_22_is_in_network_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_27_is_in_network_harvesterhci_io_v1alpha1", "Hci.Names.HCI_18_row_29_is_in_loadbalancer_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_31_is_in_devices_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_40_is_in_node_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_44_is_in_migration_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_the_managed_dhcp_kinds_are_served_at_v1alpha1", "Hci.Names.HCI_18_the_core_kinds_are_served_at_v1beta1"]
+
+[[id]]
+id = "HCI-19"
+level = "build"
+suite = "hci"
+statement = "Two kinds share the name IPPool and are told apart by their group"
+theorems = ["Hci.Names.HCI_19_two_kinds_share_the_name_ippool", "Hci.Names.HCI_19_the_two_ippool_kinds_are_in_different_groups"]
+
+[[id]]
+id = "HCI-20"
+level = "build"
+suite = "hci"
+statement = "A number that is no kind has no name and no group"
+theorems = ["Hci.Names.HCI_20_a_number_that_is_no_kind_has_no_name", "Hci.Names.HCI_20_a_number_past_the_table_has_no_name_or_group", "Hci.Names.HCI_20_a_number_past_the_table_has_no_group"]

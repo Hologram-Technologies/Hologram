@@ -97,3 +97,27 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Kinds.HCI_16_an_object_being_deleted_is_finalized_never_reconciled
     Then prism-code build replays the hub vectors
+
+  @HCI-17 @build
+  Scenario: Each kind's name is Harvester's own, checked at the first and last kind of every API group
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_17_row_1_is_named_VirtualMachineImage
+    Then prism-code build replays the hub vectors
+
+  @HCI-18 @build
+  Scenario: Each kind is served in Harvester's API group and version
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_18_row_1_is_in_harvesterhci_io_v1beta1
+    Then prism-code build replays the hub vectors
+
+  @HCI-19 @build
+  Scenario: Two kinds share the name IPPool and are told apart by their group
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_19_two_kinds_share_the_name_ippool
+    Then prism-code build replays the hub vectors
+
+  @HCI-20 @build
+  Scenario: A number that is no kind has no name and no group
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_20_a_number_that_is_no_kind_has_no_name
+    Then prism-code build replays the hub vectors
