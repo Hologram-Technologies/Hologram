@@ -249,6 +249,25 @@ The three honesty levels (R2):
 | `HCI-49` | `build` | No block reachable from a kept snapshot or a head is released | `Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released` |
 | `HCI-50` | `build` | A private disk is sealed on the device before it is addressed | `Hci.Disk.HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed` |
 
+## app
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `APP-01` | `build` | An admission record that is not well formed is refused before anything else is read | `Kappa.App.APP_01_a_record_that_is_not_well_formed_is_refused_first` |
+| `APP-02` | `build` | An unsigned admission record is refused | `Kappa.App.APP_02_an_unsigned_record_is_refused` |
+| `APP-03` | `build` | An admission record is accepted only from the person's own signer | `Kappa.App.APP_03_a_record_another_signer_made_is_refused` |
+| `APP-04` | `build` | An admission record older than the one held is refused | `Kappa.App.APP_04_a_record_older_than_the_one_held_is_refused` |
+| `APP-05` | `build` | A removed app is refused | `Kappa.App.APP_05_a_removed_app_is_refused` |
+| `APP-06` | `build` | An app is admitted only when its holo is the one the record names | `Kappa.App.APP_06_a_holo_that_is_not_the_one_named_is_refused` |
+| `APP-07` | `build` | An app is admitted only when its holo verified | `Kappa.App.APP_07_a_holo_that_did_not_verify_is_refused` |
+| `APP-08` | `build` | An app is admitted only when the record names its register, the contract check over that register passed, and the holo was built from the folder that holds it | `Kappa.App.APP_08_a_record_naming_no_register_is_refused`, `Kappa.App.APP_08_a_register_whose_contract_check_did_not_pass_is_refused`, `Kappa.App.APP_08_a_holo_built_from_a_folder_without_that_register_is_refused` |
+| `APP-09` | `build` | An app is admitted only when what it asks for is within the grant | `Kappa.App.APP_09_asks_beyond_the_grant_are_refused` |
+| `APP-10` | `build` | A projection, when one exists, must match; an app with none yet is still admitted | `Kappa.App.APP_10_a_projection_that_does_not_match_is_refused`, `Kappa.App.APP_10_an_app_with_no_projection_yet_is_admitted` |
+| `APP-11` | `build` | A record passing every check is admitted | `Kappa.App.APP_11_a_record_passing_every_check_is_admitted` |
+| `APP-12` | `build` | A view call is answered only for an admitted app that asked for it | `Kappa.App.APP_12_a_call_the_app_did_not_ask_for_is_never_answered`, `Kappa.App.APP_12_an_app_that_was_not_admitted_is_never_answered`, `Kappa.App.APP_12_an_asked_call_of_an_admitted_app_is_answered` |
+| `APP-13` | `build` | A record may lower a bound and never raise it | `Kappa.App.APP_13_a_bound_above_the_default_is_refused` |
+| `APP-14` | `build` | Each refusal has one name the frame and every host key on | `Kappa.App.APP_14_refusal_101_is_named_malformed`, `Kappa.App.APP_14_refusal_102_is_named_unsigned`, `Kappa.App.APP_14_refusal_103_is_named_signer`, `Kappa.App.APP_14_refusal_104_is_named_stale`, `Kappa.App.APP_14_refusal_105_is_named_removed`, `Kappa.App.APP_14_refusal_106_is_named_holo_kappa`, `Kappa.App.APP_14_refusal_107_is_named_holo_unverified`, `Kappa.App.APP_14_refusal_108_is_named_claims`, `Kappa.App.APP_14_refusal_109_is_named_asks`, `Kappa.App.APP_14_refusal_110_is_named_projection`, `Kappa.App.APP_14_refusal_111_is_named_not_asked` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
