@@ -257,7 +257,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
-        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
+        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors (${cpus()[0].model}): ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
