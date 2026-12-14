@@ -2419,3 +2419,8 @@ declared_for = "containers (containers-results.md)"
 id = "registry-token"
 what = "Fetching a registry's anonymous pull token inside the carrier, per pull: never stored, logged, sent to a peer or put in a route request, never the person's own credential. Integrity does not rest on it: every block is checked by CID and every layer by its digest."
 declared_for = "containers (containers-results.md)"
+
+[[capability]]
+id = "std-dependency"
+what = "hub/app cannot depend on compute/std (project/2, LexLean 0.4.6) under the pinned LexLean 0.4.3, which reads project/1 and lock/2 only; so Oci cannot import its Sha256, and OCI-09's layer digest stays a model word waiting on it. Never copied."
+declared_for = "containers (containers-results.md)"
