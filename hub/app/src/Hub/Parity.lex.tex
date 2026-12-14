@@ -1,0 +1,54 @@
+\begin{lexlean}{Hub.Parity}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Site}
+\title{Text application model}
+\begin{semanticmodule}
+
+definition{name: webRepo, parameters: [], result: Nat, body: 0}
+
+definition{name: webDatasetRepo, parameters: [], result: Nat, body: 1}
+
+definition{name: webSpaceRepo, parameters: [], result: Nat, body: 2}
+
+definition{name: webModels, parameters: [], result: Nat, body: 3}
+
+definition{name: webDatasets, parameters: [], result: Nat, body: 4}
+
+definition{name: webSpaces, parameters: [], result: Nat, body: 5}
+
+definition{name: webDocs, parameters: [], result: Nat, body: 6}
+
+definition{name: webHome, parameters: [], result: Nat, body: 7}
+
+definition{name: webCount, parameters: [], result: Nat, body: 8}
+
+definition{name: webRoute, parameters: [path : Nat], result: Nat, body: (if (path =? (webRepo)) then (Hub.Site::routeModel) else (if (path =? (webDatasetRepo)) then (Hub.Site::routeModel) else (if (path =? (webSpaceRepo)) then (Hub.Site::routeSpaces) else (if (path =? (webModels)) then (Hub.Site::routeModels) else (if (path =? (webDatasets)) then (Hub.Site::routeModels) else (if (path =? (webSpaces)) then (Hub.Site::routeSpaces) else (if (path =? (webDocs)) then (Hub.Site::routeDocs) else (Hub.Site::routeHome))))))))}
+
+definition{name: flagAbsent, parameters: [], result: Nat, body: 0}
+
+definition{name: flagOne, parameters: [], result: Nat, body: 1}
+
+definition{name: flagTrue, parameters: [], result: Nat, body: 2}
+
+definition{name: flagFalse, parameters: [], result: Nat, body: 3}
+
+definition{name: flagZero, parameters: [], result: Nat, body: 4}
+
+definition{name: flagOn, parameters: [flag : Nat], result: Bool, body: ((flag =? (flagOne)) || (flag =? (flagTrue)))}
+
+definition{name: bodyForm, parameters: [], result: Nat, body: 0}
+
+definition{name: bodyJson, parameters: [], result: Nat, body: 1}
+
+definition{name: bodyOther, parameters: [], result: Nat, body: 2}
+
+definition{name: bodyRead, parameters: [body : Nat], result: Bool, body: ((body =? (bodyForm)) || (body =? (bodyJson)))}
+
+definition{name: expandOnly, parameters: [expandCount : Nat], result: Bool, body: (not (expandCount =? 0))}
+
+definition{name: historyShown, parameters: [upstream : Nat, limit : Nat], result: Nat, body: (if (limit =? 0) then upstream else (if (limit <? upstream) then limit else upstream))}
+
+\end{semanticmodule}
+\end{lexlean}

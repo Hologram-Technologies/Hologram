@@ -1,0 +1,101 @@
+\begin{lexlean}{Hub.ParityProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Site}
+\importmodule{Hub.Parity}
+\title{Text application model}
+\begin{semanticmodule}
+
+definition{
+  name: breaksEveryHuggingFacePathLands,
+  parameters: [path : Nat],
+  result: Bool,
+  body: (not (Hub.Site::hasScreen (Hub.Parity::webRoute path)))
+}
+
+theorem{
+  name: everyHuggingFacePathLandsHolds,
+  parameters: [path : Nat],
+  statement: ((breaksEveryHuggingFacePathLands path) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::webDatasetRepo, Hub.Parity::webDatasets, Hub.Parity::webDocs, Hub.Parity::webModels, Hub.Parity::webRepo, Hub.Parity::webRoute, Hub.Parity::webSpaceRepo, Hub.Parity::webSpaces, Hub.Site::hasScreen, Hub.Site::routeCount, Hub.Site::routeDocs, Hub.Site::routeHome, Hub.Site::routeModel, Hub.Site::routeModels, Hub.Site::routeSpaces, breaksEveryHuggingFacePathLands]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRepoPagesOpenTheRepo,
+  parameters: [path : Nat],
+  result: Bool,
+  body: (((path =? (Hub.Parity::webRepo)) || (path =? (Hub.Parity::webDatasetRepo))) && (not ((Hub.Parity::webRoute path) =? (Hub.Site::routeModel))))
+}
+
+theorem{
+  name: repoPagesOpenTheRepoHolds,
+  parameters: [path : Nat],
+  statement: ((breaksRepoPagesOpenTheRepo path) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::webDatasetRepo, Hub.Parity::webDatasets, Hub.Parity::webDocs, Hub.Parity::webModels, Hub.Parity::webRepo, Hub.Parity::webRoute, Hub.Parity::webSpaceRepo, Hub.Parity::webSpaces, Hub.Site::hasScreen, Hub.Site::routeCount, Hub.Site::routeDocs, Hub.Site::routeHome, Hub.Site::routeModel, Hub.Site::routeModels, Hub.Site::routeSpaces, breaksRepoPagesOpenTheRepo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRecursiveOneAndTrueAgree,
+  parameters: [flag : Nat],
+  result: Bool,
+  body: (not ((Hub.Parity::flagOn (Hub.Parity::flagOne)) && (Hub.Parity::flagOn (Hub.Parity::flagTrue))))
+}
+
+theorem{
+  name: recursiveOneAndTrueAgreeHolds,
+  parameters: [flag : Nat],
+  statement: ((breaksRecursiveOneAndTrueAgree flag) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::flagOn, Hub.Parity::flagOne, Hub.Parity::flagTrue, breaksRecursiveOneAndTrueAgree]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPathsInfoReadsFormAndJson,
+  parameters: [body : Nat],
+  result: Bool,
+  body: (not ((Hub.Parity::bodyRead (Hub.Parity::bodyForm)) && (Hub.Parity::bodyRead (Hub.Parity::bodyJson))))
+}
+
+theorem{
+  name: pathsInfoReadsFormAndJsonHolds,
+  parameters: [body : Nat],
+  statement: ((breaksPathsInfoReadsFormAndJson body) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::bodyForm, Hub.Parity::bodyJson, Hub.Parity::bodyRead, breaksPathsInfoReadsFormAndJson]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHistoryIsWhole,
+  parameters: [upstream : Nat],
+  result: Bool,
+  body: (not ((Hub.Parity::historyShown upstream 0) =? upstream))
+}
+
+theorem{
+  name: historyIsWholeHolds,
+  parameters: [upstream : Nat],
+  statement: ((breaksHistoryIsWhole upstream) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::historyShown, breaksHistoryIsWhole]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHistoryNeverInvented,
+  parameters: [upstream : Nat, limit : Nat],
+  result: Bool,
+  body: (upstream <? (Hub.Parity::historyShown upstream limit))
+}
+
+theorem{
+  name: historyNeverInventedHolds,
+  parameters: [upstream : Nat, limit : Nat],
+  statement: ((breaksHistoryNeverInvented upstream limit) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::historyShown, breaksHistoryNeverInvented]},
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
