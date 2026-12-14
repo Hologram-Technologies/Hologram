@@ -1045,6 +1045,8 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
   };
   return { toggle: () => show(root.hidden), open, openFile, showKind: (kind, wide = false) => { openKind(kind, { quiet: true }); widen(wide); }, hide: () => { if (!root.hidden) show(false); }, refresh, surfaceChanged, isOpen: () => !root.hidden, kind: () => (root.hidden ? null : tabs[active]?.kind ?? null), web, hands,
     // What was typed in the one address bar (the frame's): an address is gone to, words show Hologram's page for them.
+    // The frame's back, forward and reload act on the tab in view here, as this panel's own buttons did.
+    nav: (what) => { if (["back", "forward", "reload"].includes(what)) act(`panel ${what}`); },
     go: (typed) => { openKind("web", { quiet: true }); const tab = tabs[active]; if (tab?.kind !== "web") return; const to = addressOf(typed, null); if (to) navigate(tab, to); else showWords(tab, typed); },
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

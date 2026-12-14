@@ -138,7 +138,9 @@ const marked = (node, name) => { const c = CHECKS.get(`check-${name.toLowerCase(
 const SET_CARDS = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, starts: c.variant === "muted", name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
 const SET_FIRST = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
 const SET_MORE = SET_CARDS.filter((c) => !SET_FIRST.includes(c.name));
-const SECTIONS = [...SET_FIRST, ...SET_MORE.map((m) => m.name)];
+// Last, the register of what Hologram does and where each thing stands (ui/app/src/HologramFeaturesSurface.lex.tex), named by its own title.
+const REGISTER = SURFACES.HologramFeaturesSurface, REGISTER_NAME = REGISTER.find((e) => e.parent === "feat" && e.slot === "card-title").text;
+const SECTIONS = [...SET_FIRST, ...SET_MORE.map((m) => m.name), REGISTER_NAME];
 
 /**
  * The phone's own system, for the look: "ios" or "android", else "". The model decides what shows; how it looks follows
@@ -195,12 +197,16 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const addrText = el("span", { class: "tt" });
   const reload = el("button", { class: "ib sm", type: "button", "aria-label": words("Reload"), title: words("Reload") }, icon("reload", "i sm"));
   // The page's own history, as a browser's bar has it: back and forward act on the page in view, where it lets them.
-  const hist = (name, glyph, by) => { const b = el("button", { class: "ib sm hist", type: "button", "aria-label": words(name), title: words(name) }, icon(glyph, "i sm")); b.addEventListener("click", (e) => { e.stopPropagation(); try { heldNow()?.contentWindow?.history.go(by); } catch { /* another site's page */ } }); return b; };
+  // Back, forward and reload act on the page in view: a page the frame holds by its own history, a tab the chat page
+  // draws (the Browser among them) by asking the chat page, which keeps that tab's history.
+  const tellNav = (what) => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "nav", what }, location.origin);
+  const goBy = (by) => { const held = heldNow(); if (!held) return tellNav(by < 0 ? "back" : "forward"); try { held.contentWindow?.history.go(by); } catch { /* another site's page */ } };
+  const hist = (name, glyph, by) => { const b = el("button", { class: "ib sm hist", type: "button", "aria-label": words(name), title: words(name) }, icon(glyph, "i sm")); b.addEventListener("click", (e) => { e.stopPropagation(); goBy(by); }); return b; };
   const navs = el("span", { id: "navs" }, hist("Back", "back", -1), hist("Forward", "fwd", 1), reload);
   const addr = el("div", { id: "addr" }, addrText);
   const outside = el("button", { class: "ib", id: "outside", type: "button", "aria-label": words("Open in a new tab"), title: words("Open in a new tab") }, icon("out"));
   const heldNow = () => pages.get(say(view?.kinds[(view.tabs[view.tab - 1] ?? 0) - 1] ?? 0)) ?? null;
-  reload.addEventListener("click", (e) => { e.stopPropagation(); heldNow()?.contentWindow?.location.reload(); });
+  reload.addEventListener("click", (e) => { e.stopPropagation(); const held = heldNow(); if (held) held.contentWindow?.location.reload(); else tellNav("reload"); });
   outside.addEventListener("click", (e) => { e.stopPropagation(); const at = heldNow(); if (at) open(at.src, "_blank", "noopener"); });
   // The page in view, put to Q: its title and address go into the chat's box with the ask, for the person to send.
   // The title is the page's own text: it is set as text there, never as markup.
@@ -267,7 +273,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const VERB = {
     // An event of the model, by its name, and its number: the model decides what it does.
     send: (said) => { const [name, a] = said.split(" "); send(ON[name], Number(a) || 0); },
-    history: (by) => { try { heldNow()?.contentWindow?.history.go(Number(by)); } catch { /* another site's page */ } },
+    history: (by) => goBy(Number(by)),
     list: (name) => { scope = name; (view?.overlay === OVER.palette ? list : () => send(ON.palette))(); },
     open: (address) => open(address, "_blank", "noopener"),
     kind: (name) => openKind(KIND[name]),
@@ -1267,7 +1273,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t] ?? "gear", () => send(ON.section, i + 1)));
-  const sectionOrder = [sections[0], sections[1], ...SET_MORE.flatMap((m, i) => [...(m.starts ? [el("hr")] : []), sections[5 + i]]), sections[2], sections[3], sections[4]];
+  const sectionOrder = [sections[0], sections[1], ...SET_MORE.flatMap((m, i) => [...(m.starts ? [el("hr")] : []), sections[5 + i]]), sections[2], sections[3], sections[4], el("hr"), sections[SECTIONS.length - 1]];
   // The switches of Settings are their model's (QSet.lex.tex, the set word): a press is asked of it and its answer stands,
   // kept on this device. Each is told to Q's page and to every page held, by name, for its owner to act on; the frame
   // itself acts on one, less motion, which stops its transitions and animations.
@@ -1734,6 +1740,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         if (name) sw.addEventListener("click", (e) => sets.flip(name, { byPerson: e.isTrusted === true })); else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       }));
+    if (paneNew && SECTIONS[v.section - 1] === REGISTER_NAME) {
+      const host = el("div", { class: "setrows register" });
+      renderSurface(host, REGISTER.filter((e) => e.id !== "feat-t"), {});
+      pane.append(host);
+    }
     // A section of FrameSettingsSurface: its rows are the model's, drawn by the one surface renderer; a press is a line.
     if (paneNew && SET_CARDS.some((c) => c.name === SECTIONS[v.section - 1])) {
       const root = SET_CARDS.find((c) => c.name === SECTIONS[v.section - 1]).id, all = SURFACES.FrameSettingsSurface, under = new Set([root]);

@@ -93,8 +93,8 @@ test("while settings is open nothing behind it acts, and a section is picked onl
   const open = await run([...wide, [ON.settings]]);
   for (const event of [[ON.column], [ON.panel], [ON.account], [ON.more], [ON.palette], [ON.newChat], [ON.chat, 5], [ON.tab, 1], [ON.addTab, KIND.files], [ON.closeTab, 1], [ON.add]]) assert.equal((await run([event], open.state)).state, open.state, `event ${event[0]} acted behind the overlay`);
   assert.equal((await run([[ON.section, 3]], open.state)).view.section, 3);
-  assert.equal((await run([[ON.section, 10]], open.state)).view.section, 10, "the tenth section is the last");
-  assert.equal((await run([[ON.section, 11]], open.state)).view.section, 1, "no eleventh section");
+  assert.equal((await run([[ON.section, 11]], open.state)).view.section, 11, "the eleventh section is the last");
+  assert.equal((await run([[ON.section, 12]], open.state)).view.section, 1, "no twelfth section");
   assert.equal((await run([...wide, [ON.section, 3]])).view.section, 1, "no section is picked with settings closed");
 });
 
@@ -295,7 +295,7 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
   assert.deepEqual(sections.map((s) => name(s.id)), ["General", "Q and models", "Storage", "Compute", "Network", "Usage", "Wallet"]);
   // The frame model admits as many sections as are drawn: its first five and these.
   const shell = await readFile(new URL("../../ui/app/src/FrameShell.lex.tex", import.meta.url), "utf8");
-  assert.match(shell, new RegExp(`name: mostSections, parameters: \\[\\], result: Nat, body: ${5 + sections.length - 2},`));
+  assert.match(shell, new RegExp(`name: mostSections, parameters: \\[\\], result: Nat, body: ${5 + sections.length - 2 + 1},`));
   for (const s of sections) for (const row of all.filter((e) => e.parent === s.id && e.slot === "card")) {
     const kids = all.filter((e) => e.parent === row.id);
     const state = kids.find((e) => e.slot === "badge"), press = kids.find((e) => e.slot === "button");

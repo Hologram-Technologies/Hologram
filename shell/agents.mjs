@@ -315,6 +315,7 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
   if (event.data.type === "panel") { const kind = event.data.kind; frameKind = ["changes", "file", "terminal", "session", "preview", "web"].includes(kind) ? kind : null; if (["changes", "file", "terminal", "session", "preview", "web"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
   // The frame's address bar is the one address bar: what was typed there is gone to in the Browser tab.
+  if (event.data.type === "nav" && typeof event.data.what === "string") { panel.nav(event.data.what); return; }
   if (event.data.type === "go" && typeof event.data.text === "string") { frameKind = "web"; panel.go(event.data.text.slice(0, 2000)); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
