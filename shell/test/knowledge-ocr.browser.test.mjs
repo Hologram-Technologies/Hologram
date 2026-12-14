@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { existsSync } from "node:fs";
 const skip = process.env.MODELS === "0" || !existsSync(new URL("./.models/eng.traineddata.gz", import.meta.url)) ? "MODELS=0 or no test/.models" : false;
 
