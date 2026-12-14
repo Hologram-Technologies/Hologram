@@ -1,6 +1,6 @@
 Feature: oci
 
-  An OCI image as Hologram takes it: the decisions that refuse a wrong digest, a missing layer, an unchecked image, an unsigned conversion, a partial check, and a block that is not its label; what is kept by label and fetched only once. The decisions only; the host that carries and hashes the bytes is not here yet.
+  An OCI image as Hologram takes it: the decisions that refuse a wrong digest, a missing layer, an unchecked image, an unsigned conversion, a partial check, a layer no named host can unpack, and an image over its size caps. Fetching and checking each block is the hub reader (Hub.HolospaceHubBlock), not repeated here. The decisions only; the host that carries and hashes the bytes is not here yet.
 
   @OCI-01 @build
   Scenario: An image named by a tag with no pinned digest is refused first
@@ -129,31 +129,13 @@ Feature: oci
     Then prism-code build replays the hub vectors
 
   @OCI-22 @build
-  Scenario: A block kept by its label is never fetched again, a peer is asked before the registry, and a block no one holds is refused
+  Scenario: A layer is unpacked only by a named host, and a zstd layer where the engine has none is refused by name
     Given the model in app/src/Oci/
-    When prism-code check has Lean's kernel prove Oci.Image.OCI_22_a_block_kept_by_its_label_is_never_fetched_again
+    When prism-code check has Lean's kernel prove Oci.Image.OCI_22_a_gzip_layer_is_unpacked_only_by_the_named_host
     Then prism-code build replays the hub vectors
 
   @OCI-23 @build
-  Scenario: A block whose bytes are not its label is refused and never kept
+  Scenario: An image naming more blocks or more bytes than its caps is refused before anything is fetched
     Given the model in app/src/Oci/
-    When prism-code check has Lean's kernel prove Oci.Image.OCI_23_a_block_whose_bytes_are_not_its_label_is_refused
-    Then prism-code build replays the hub vectors
-
-  @OCI-24 @build
-  Scenario: A layer is unpacked only by a named host, and a zstd layer where the engine has none is refused by name
-    Given the model in app/src/Oci/
-    When prism-code check has Lean's kernel prove Oci.Image.OCI_24_a_gzip_layer_is_unpacked_only_by_the_named_host
-    Then prism-code build replays the hub vectors
-
-  @OCI-25 @build
-  Scenario: A kept layer costs nothing to fetch again, and only a checked layer is kept
-    Given the model in app/src/Oci/
-    When prism-code check has Lean's kernel prove Oci.Image.OCI_25_a_kept_layer_costs_nothing_to_fetch_again
-    Then prism-code build replays the hub vectors
-
-  @OCI-26 @build
-  Scenario: A block from a peer is checked exactly as one from the registry
-    Given the model in app/src/Oci/
-    When prism-code check has Lean's kernel prove Oci.Image.OCI_26_a_block_from_a_peer_is_checked_exactly_as_one_from_the_registry
+    When prism-code check has Lean's kernel prove Oci.Image.OCI_23_an_image_naming_more_blocks_than_its_cap_is_refused
     Then prism-code build replays the hub vectors
