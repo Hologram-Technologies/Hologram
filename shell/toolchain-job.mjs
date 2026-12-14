@@ -338,6 +338,10 @@ function lockOf(m, modelFiles) {
  */
 export async function runJob(job, { mount, load = null, say = () => {}, warm = null }) {
   const started = performance.now();
+  // When each part of the job's setup was done, in ms from its start, said back with the gate's own stages: a job far
+  // longer than its gate spent the rest here (mounting prism-code, importing it, compiling LexLean, labelling Lean's files).
+  const setup = {};
+  const reached = (part) => { setup[part] = Math.round(performance.now() - started); };
   // `warm` is what a worker kept open from its earlier jobs (keptOpen()): prism-code's modules mounted, by the
   // toolchain's label; LexLean compiled, by its label; Lean's kernel opened, by its three pins. Each is used only on
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
@@ -346,6 +350,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
   if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
+  reached("mounted");
   if (job.command === "inspect") {
     const [inspection, archive] = await Promise.all([imp("inspect.mjs"), imp("archive.mjs")]);
     let value;
@@ -363,6 +368,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
+  reached("imported");
   let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
   if (!admitted && !job.lexlean.bytes) throw Object.assign(new Error(`this worker does not hold LexLean ${job.lexlean.kappa}`), { code: "toolchain.unheld" });
   if (!admitted) {
@@ -370,6 +376,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     if (warm) warm.lexlean.set(job.lexlean.kappa, admitted);
   }
   job = { ...job, admitted: admitted.module };
+  reached("lexleanCompiled");
   // explain asks LexLean alone: no project, no kernel, nothing written.
   if (job.command === "explain") return explainJob(job, lexlean);
   if (job.command === "lexlean") return lexleanJob(job, lexlean);
@@ -382,6 +389,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     for (const bytes of job.kernel.files) await kernelStore.put(bytes);
     if (warm) warm.kernelStores.set(kernelKey, kernelStore);
   }
+  reached("kernelFilesLabelled");
   // The evaluator guest, by its label, as the page sent it once.
   if (job.evaluatorKappa) {
     if (job.evaluator) { if (warm) warm.evaluators.set(job.evaluatorKappa, job.evaluator); }
@@ -534,7 +542,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
   remember = gated.remember ?? null;
   knownNow = out.known ?? null;
-  timingsNow = out.timings ?? null;
+  timingsNow = { ...setup, ...out.timings };
   if (out.theoremsRemembered) say(2, `${out.theoremsRemembered.remembered} of ${out.theoremsRemembered.of} theorems' verdicts remembered from earlier runs on the same statements and definitions; the rest judged now\n`);
   writes = [...writes, ...gated.writes];
   if (job.command === "check") {
