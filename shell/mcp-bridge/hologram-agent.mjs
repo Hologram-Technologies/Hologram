@@ -109,8 +109,8 @@ export async function hologramRuntime({ dir, home, allow = "write", promote = fa
   // Q (decision A6): on the model the agent grants with its own key, in this process only. agent.run runs Q on a goal on
   // this runtime's branch, every model call decided by the model word and every tool by the tool word, as in a tab;
   // the session continues from one call to the next. With no model granted, Q's calls are refused by the model word (D7).
-  const { withAgentRun, RUN } = await import("../agent-headless.mjs");
-  const session = await qSession({ kernels: h.kernels, store: h.store, live, branch, tools, model, fetch: fetchModel });
+  const { withAgentRun, RUN, qSession } = await import("../agent-headless.mjs");
+  const session = await qSession({ kernels: h.kernels, store: h.store, live, branch, tools, model, fetch: fetchModel, providers: MODEL_PROVIDERS, usage: `--model names one of ${Object.keys(MODEL_PROVIDERS).join(", ")} and a model, with its key in the environment` });
   const qTools = withAgentRun(tools, session, { kernels: h.kernels });
   const { askAll } = await import("../agent-kernel.mjs");
   const { mcpToolList } = await import("../agent-tools.mjs");
@@ -153,24 +153,6 @@ export const MODEL_PROVIDERS = Object.freeze({
   openai: { env: "OPENAI_API_KEY", host: "api.openai.com", route: "/v1/", header: "authorization", prefix: "Bearer " },
   featherless: { env: "FEATHERLESS_API_KEY", host: "api.featherless.ai", route: "/v1/", header: "authorization", prefix: "Bearer " },
 });
-
-/**
- * Q's session over the runtime's branch. `model` is { provider, model, key } or null. The key is sealed in a vault held
- * in this process, attached only to its provider's host by the secret and egress words, and never written anywhere.
- */
-async function qSession({ kernels, store, live, branch, tools, model, fetch }) {
-  const [{ agentSession }, { createVault, memoryStorage }, providers, { createMemo }] = await Promise.all([import("../agent-session.mjs"), import("../agent-vault.mjs"), import("../agent-providers.mjs"), import("../agent-memo.mjs")]);
-  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
-  let grant = null, provider = null;
-  if (model) {
-    const p = MODEL_PROVIDERS[model.provider];
-    if (!p || typeof model.model !== "string" || !model.model || typeof model.key !== "string" || !model.key) throw Object.assign(new Error(`--model names one of ${Object.keys(MODEL_PROVIDERS).join(", ")} and a model, with its key in the environment`), { code: "usage" });
-    await vault.grant({ name: model.provider, host: p.host, route: p.route, header: p.header, value: `${p.prefix ?? ""}${model.key}` });
-    provider = model.provider === "anthropic" ? providers.anthropic : model.provider === "featherless" ? providers.featherless : providers.openaiCompatible();
-    grant = { model: model.model, secret: model.provider, providerClass: "standard" };
-  }
-  return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
-}
 
 /**
  * Hologram for an agent: a runtime over the folder it opened, the agent's own holospaces under its home, and its
@@ -216,12 +198,19 @@ export async function hologramAgent({ dir, home, allow = "write", promote = fals
     try { account = await createAgentAccount(rt.kernels, Prism); } catch (e) { return fail(e.code ?? "account.refused", e.message); }
     return { answer: "ok", result: { prism: account.prism, device: account.device.id, kind: "agent", lasts: "this process" } };
   }
-  return {
-    get runtime() { return rt; },
+  // Q is this runtime's door as it is the tab's (agent-q.mjs): q first in the list, every call held to its tool's
+  // schema, and Q's next step added to each answer.
+  const [{ qDoor, projectsOf }, { RUN }] = await Promise.all([import("../agent-q.mjs"), import("../agent-headless.mjs")]);
+  const { list, call } = qDoor({
     list: async () => [...await rt.list(), SPACE, ACCOUNT],
-    call: async (name, args) => (name === SPACE.name ? space(args ?? {}) : name === ACCOUNT.name ? accountTool(args ?? {}) : rt.call(name, args)),
-    skill: () => rt.skill(),
-  };
+    dispatch: (name, args) => (name === SPACE.name ? space(args) : name === ACCOUNT.name ? accountTool(args) : rt.call(name, args)),
+    decided,
+    account: () => account,
+    create: () => accountTool({ action: "create" }),
+    where: () => ({ space: current.name, projects: projectsOf(rt.branch), model }),
+    run: RUN.name,
+  });
+  return { get runtime() { return rt; }, list, call, skill: () => rt.skill() };
 }
 
 

@@ -97,6 +97,11 @@ id = "io-log"
 what = "An effect for writing logs."
 declared_for = "uopython, anima"
 
+[[capability]]
+id = "schema-projection"
+what = "LexLean projects a record type to JSON Schema 2020-12 in OpenAI's strict form, and a catalogue of operations to MCP tools/list, OpenAI function tools and an OpenAPI 3.1 document, with the argument check each call passes as a projected decision (spec 8a.1)."
+declared_for = "q"
+
 [[host]]
 file = "dashboard/test/account-standin.mjs"
 branches = 0

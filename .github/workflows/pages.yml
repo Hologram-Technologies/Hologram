@@ -45,6 +45,8 @@ on:
       - "home/**"
       - "hub/app/src/Home/**"
       - ".github/actions/home-model/**"
+      - "hub/app/src/Skill/**"
+      - ".github/actions/skill-model/**"
   workflow_dispatch:
 
 permissions:
@@ -298,8 +300,10 @@ jobs:
           path: |
             skill/app/.prism
             skill/app/session.json
-          key: kernel-skill-${{ env.TOOLS }}-${{ hashFiles('skill/**') }}
+          key: kernel-skill-${{ env.TOOLS }}-${{ hashFiles('skill/**', 'hub/app/src/Skill/**') }}
           restore-keys: kernel-skill-${{ env.TOOLS }}-
+      # The skill kernel's QSkill is the one model's Skill folder (hub/app/src/Skill), placed here for the build.
+      - uses: ./.github/actions/skill-model
       - name: Build the skill kernel
         working-directory: skill
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
