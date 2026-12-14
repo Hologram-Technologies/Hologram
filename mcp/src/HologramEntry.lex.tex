@@ -1,4 +1,4 @@
-\begin{lexlean}{Hub.Entry}
+\begin{lexlean}{HologramEntry}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
@@ -38,17 +38,17 @@ definition{name: kindNone, parameters: [], result: Nat, body: 2}
 
 definition{name: commonLine0, parameters: [], result: Bytes, body: (prim utf8_encode "## Connect\n" : Bytes)}
 
-definition{name: commonLine1, parameters: [], result: Bytes, body: (prim utf8_encode "- Agents over MCP: https://gethologram.ai/mcp (stdio: npx -y hologram-agent; browser: https://gethologram.ai/agent.html). Call q first, with no arguments.\n" : Bytes)}
+definition{name: commonLine1, parameters: [], result: Bytes, body: (prim utf8_encode "- Agents over MCP: https://gethologram.ai/mcp (stdio: npx -y hologram-agent; browser: https://gethologram.ai/agent.html). Call q first, with no arguments. From holohub.io the address carries ?from=holohub, which Q reads only to choose your next step, never for any grant.\n" : Bytes)}
 
-definition{name: commonLine2, parameters: [], result: Bytes, body: (prim utf8_encode "- People: open the site; Q is in the corner. One tap with a passkey makes or opens your Prism ID.\n" : Bytes)}
+definition{name: commonLine2, parameters: [], result: Bytes, body: (prim utf8_encode "- People: open the site and ask Q. The same Q, the same Prism ID, on both sites.\n" : Bytes)}
 
 definition{name: commonLine3, parameters: [], result: Bytes, body: (prim utf8_encode "## Access\n" : Bytes)}
 
 definition{name: commonLine4, parameters: [], result: Bytes, body: (prim utf8_encode "- Reading needs nothing: no account, no key, no Prism ID.\n" : Bytes)}
 
-definition{name: commonLine5, parameters: [], result: Bytes, body: (prim utf8_encode "- Anything that writes, spends or opens your account needs your signed Prism ID. Q makes it in one call; its key never leaves your device or your agent's runtime.\n" : Bytes)}
+definition{name: commonLine5, parameters: [], result: Bytes, body: (prim utf8_encode "- The dashboard opens only with a Prism ID, and writes need one. Q makes your Prism ID with your first q call.\n" : Bytes)}
 
-definition{name: commonLine6, parameters: [], result: Bytes, body: (prim utf8_encode "- Check the bytes, not the host: every file is named by the hash of its bytes (kappa, BLAKE3).\n" : Bytes)}
+definition{name: commonLine6, parameters: [], result: Bytes, body: (prim utf8_encode "- Check the bytes, not the host: each file is checked against the hash of its bytes.\n" : Bytes)}
 
 definition{name: commonLine7, parameters: [], result: Bytes, body: (prim utf8_encode "## More\n" : Bytes)}
 
@@ -56,7 +56,7 @@ definition{name: commonText, parameters: [], result: Bytes, body: (prim append (
 
 definition{name: siteName0, parameters: [], result: Bytes, body: (prim utf8_encode "Hologram" : Bytes)}
 
-definition{name: siteLead0, parameters: [], result: Bytes, body: (prim utf8_encode "Hologram runs entirely in a browser tab. Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves." : Bytes)}
+definition{name: siteLead0, parameters: [], result: Bytes, body: (prim utf8_encode "Hologram is a sovereign agentic operating system." : Bytes)}
 
 definition{name: siteBase0, parameters: [], result: Bytes, body: (prim utf8_encode "https://gethologram.ai" : Bytes)}
 
@@ -68,7 +68,7 @@ definition{name: siteExtra0, parameters: [], result: Bytes, body: (prim append (
 
 definition{name: siteName1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub" : Bytes)}
 
-definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub is the decentralized Hugging Face: one index of open models, datasets, storage and compute from many sources, every file checked by the hash of its bytes." : Bytes)}
+definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub is the decentralized Hugging Face: one index of open models, datasets, storage and compute from many sources, each file checked against the hash of its bytes." : Bytes)}
 
 definition{name: siteBase1, parameters: [], result: Bytes, body: (prim utf8_encode "https://holohub.io" : Bytes)}
 
@@ -92,9 +92,11 @@ definition{name: base, parameters: [site : Nat], result: Bytes, body: (if (site 
 
 definition{name: extra, parameters: [site : Nat], result: Bytes, body: (if (site =? (siteHolohub)) then (siteExtra1) else (siteExtra0))}
 
-definition{name: llms, parameters: [site : Nat], result: Bytes, body: (prim append (prim utf8_encode "# " : Bytes) (prim append (name site) (prim append (prim utf8_encode "\n\n> " : Bytes) (prim append (lead site) (prim append (prim utf8_encode "\n\n" : Bytes) (prim append (extra site) (prim append (commonText) (prim append (prim utf8_encode "- Machine-readable entry: " : Bytes) (prim append (base site) (prim utf8_encode "/.well-known/mcp.json\n- The same entry serves https://gethologram.ai and https://holohub.io.\n" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+definition{name: mcpUrl, parameters: [site : Nat], result: Bytes, body: (if (site =? (siteHolohub)) then (prim utf8_encode "https://gethologram.ai/mcp?from=holohub" : Bytes) else (prim utf8_encode "https://gethologram.ai/mcp" : Bytes))}
 
-definition{name: mcpJson, parameters: [site : Nat], result: Bytes, body: (prim append (prim utf8_encode "{\"schema\":\"hologram/agent-entry/1\",\"name\":\"" : Bytes) (prim append (name site) (prim append (prim utf8_encode "\",\"description\":\"" : Bytes) (prim append (lead site) (prim append (prim utf8_encode "\",\"instructions\":\"" : Bytes) (prim append (base site) (prim utf8_encode "/llms.txt\",\"first\":\"q\",\"identity\":\"Prism ID\",\"anonymousReads\":true,\"endpoints\":[{\"kind\":\"https\",\"url\":\"https://gethologram.ai/mcp\",\"auth\":\"Authorization: Bearer <token from q>\"},{\"kind\":\"stdio\",\"command\":\"npx -y hologram-agent\"},{\"kind\":\"browser\",\"url\":\"https://gethologram.ai/agent.html\"}]}\n" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+definition{name: llms, parameters: [site : Nat], result: Bytes, body: (prim append (prim utf8_encode "# " : Bytes) (prim append (name site) (prim append (prim utf8_encode "\n\n> " : Bytes) (prim append (lead site) (prim append (prim utf8_encode "\n\n" : Bytes) (prim append (extra site) (prim append (commonText) (prim append (prim utf8_encode "- Machine-readable entry: " : Bytes) (prim append (base site) (prim utf8_encode "/.well-known/mcp.json\n- The same entry serves https://gethologram.ai and https://holohub.io. Both copies are rendered from one LexLean model, mcp/src/HologramEntry.lex.tex in Hologram-Technologies/Hologram, whose theorems Lean's kernel proves: reading needs nothing, writes need a Prism ID, both sites have the same doors. Check that model, not this host.\n" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: mcpJson, parameters: [site : Nat], result: Bytes, body: (prim append (prim utf8_encode "{\"schema\":\"hologram/agent-entry/1\",\"name\":\"" : Bytes) (prim append (name site) (prim append (prim utf8_encode "\",\"description\":\"" : Bytes) (prim append (lead site) (prim append (prim utf8_encode "\",\"instructions\":\"" : Bytes) (prim append (base site) (prim append (prim utf8_encode "/llms.txt\",\"first\":\"q\",\"identity\":\"Prism ID\",\"model\":\"Hologram-Technologies/Hologram mcp/src/HologramEntry.lex.tex\",\"anonymousReads\":true,\"endpoints\":[{\"kind\":\"https\",\"url\":\"" : Bytes) (prim append (mcpUrl site) (prim utf8_encode "\",\"auth\":\"Authorization: Bearer <token from q>\"},{\"kind\":\"stdio\",\"command\":\"npx -y hologram-agent\"},{\"kind\":\"browser\",\"url\":\"https://gethologram.ai/agent.html\"}]}\n" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
 
 definition{name: doorKind, parameters: [site : Nat, door : Nat], result: Nat, body: (if (door =? (doorLlms)) then (kindText) else (if (door =? (doorMcp)) then (kindJson) else (kindNone)))}
 
