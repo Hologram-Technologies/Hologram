@@ -207,6 +207,13 @@ The three honesty levels (R2):
 | `HCI-07` | `build` | No byte goes to a storage backend whose terms fail, or to a paid one without approval | `Hci.BackupTarget.HCI_07_no_byte_goes_to_a_paid_backend_without_approval`, `Hci.BackupTarget.HCI_07_no_byte_goes_to_a_backend_whose_terms_fail`, `Hci.BackupTarget.HCI_07_a_free_backend_whose_terms_pass_needs_no_approval` |
 | `HCI-08` | `build` | Both S3 list forms are served, and no other | `Hci.BackupTarget.HCI_08_both_list_forms_are_served_and_no_other` |
 | `HCI-09` | `build` | A backup lock expires 150 seconds after it was last written | `Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds` |
+| `HCI-10` | `build` | Each of the 47 Harvester resource kinds belongs to exactly one API group, and no other number is a kind | `Hci.Kinds.HCI_10_every_kind_belongs_to_one_group_and_no_other_number_is_a_kind` |
+| `HCI-11` | `build` | Attached beside Harvester, Hologram writes no Harvester kind | `Hci.Kinds.HCI_11_attached_beside_harvester_hologram_writes_no_harvester_kind`, `Hci.Kinds.HCI_11_attached_beside_harvester_every_object_is_left_alone` |
+| `HCI-12` | `build` | A number that is no kind is never written | `Hci.Kinds.HCI_12_a_number_that_is_no_kind_is_never_written` |
+| `HCI-13` | `build` | A kind has exactly one controller: Harvester's until its wave, then Hologram's | `Hci.Kinds.HCI_13_a_kind_has_exactly_one_controller_harvester_until_its_wave_then_hologram` |
+| `HCI-14` | `build` | At the last wave Hologram controls every group from its first kind to its last | `Hci.Kinds.HCI_14_at_the_last_wave_hologram_controls_each_group_from_first_kind_to_last` |
+| `HCI-15` | `build` | An object already up to date is not written again | `Hci.Kinds.HCI_15_an_object_already_up_to_date_is_not_written_again` |
+| `HCI-16` | `build` | An object being deleted is finalized, never reconciled | `Hci.Kinds.HCI_16_an_object_being_deleted_is_finalized_never_reconciled` |
 
 ## Cited authorities
 

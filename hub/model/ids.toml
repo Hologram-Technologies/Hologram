@@ -1067,3 +1067,52 @@ level = "build"
 suite = "hci"
 statement = "A backup lock expires 150 seconds after it was last written"
 theorems = ["Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds"]
+
+[[id]]
+id = "HCI-10"
+level = "build"
+suite = "hci"
+statement = "Each of the 47 Harvester resource kinds belongs to exactly one API group, and no other number is a kind"
+theorems = ["Hci.Kinds.HCI_10_every_kind_belongs_to_one_group_and_no_other_number_is_a_kind"]
+
+[[id]]
+id = "HCI-11"
+level = "build"
+suite = "hci"
+statement = "Attached beside Harvester, Hologram writes no Harvester kind"
+theorems = ["Hci.Kinds.HCI_11_attached_beside_harvester_hologram_writes_no_harvester_kind", "Hci.Kinds.HCI_11_attached_beside_harvester_every_object_is_left_alone"]
+
+[[id]]
+id = "HCI-12"
+level = "build"
+suite = "hci"
+statement = "A number that is no kind is never written"
+theorems = ["Hci.Kinds.HCI_12_a_number_that_is_no_kind_is_never_written"]
+
+[[id]]
+id = "HCI-13"
+level = "build"
+suite = "hci"
+statement = "A kind has exactly one controller: Harvester's until its wave, then Hologram's"
+theorems = ["Hci.Kinds.HCI_13_a_kind_has_exactly_one_controller_harvester_until_its_wave_then_hologram"]
+
+[[id]]
+id = "HCI-14"
+level = "build"
+suite = "hci"
+statement = "At the last wave Hologram controls every group from its first kind to its last"
+theorems = ["Hci.Kinds.HCI_14_at_the_last_wave_hologram_controls_each_group_from_first_kind_to_last"]
+
+[[id]]
+id = "HCI-15"
+level = "build"
+suite = "hci"
+statement = "An object already up to date is not written again"
+theorems = ["Hci.Kinds.HCI_15_an_object_already_up_to_date_is_not_written_again"]
+
+[[id]]
+id = "HCI-16"
+level = "build"
+suite = "hci"
+statement = "An object being deleted is finalized, never reconciled"
+theorems = ["Hci.Kinds.HCI_16_an_object_being_deleted_is_finalized_never_reconciled"]
