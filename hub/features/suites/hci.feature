@@ -301,3 +301,15 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Disk.HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed
     Then prism-code build replays the hub vectors
+
+  @HCI-51 @build
+  Scenario: Hologram HCI's words are reached through one route, first byte 0xF0, by a table of concern and word; a request is answered only at its row's exact length
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length
+    Then prism-code build replays the hub vectors
+
+  @HCI-52 @build
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
+    Then prism-code build replays the hub vectors
