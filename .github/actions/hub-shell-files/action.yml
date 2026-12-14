@@ -57,6 +57,8 @@ runs:
         ROWS
         )
         # path, its pinned SHA-256, why it stands, and the item that removes it.
+        # Not listed because the rules never reach it: a LICENSE, which is licence text, not behaviour, and the same MIT
+        # text wherever a package is vendored (holohub/try/vendor/prism-code/LICENSE equals shell's).
         EXEMPT=$(cat <<'ROWS'
         holohub/web/kappa/kappa-blocks.mjs 8f7c4433e2ced8ac64959a868ea132d0abc23a7258381be0918a1470fd2d149e the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
         holohub/web/kappa/kappa-bucket.mjs 93d8c8c213902e4a177b70f5db2dd5157fa51fcb7462454f0426690a1d2f2a81 the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
