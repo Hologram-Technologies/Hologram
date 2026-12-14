@@ -1,7 +1,8 @@
 Feature: skill-evolve
 
   The exam a learned skill must pass, and the record a run leaves: QSkill's skill, judged by pure functions over
-  recorded runs, with no model. The records and the runs are handed in; the model decides.
+  recorded runs, with no model. The records and the runs are handed in; the model decides. Skill/ is this machinery
+  (form, judging, exam); Skills/ holds the skills themselves, one module a domain.
 
   @EVO-01 @build
   Scenario: The exam's tightening never lowers it, reaches its target or stays, and never passes the ceiling
