@@ -1004,3 +1004,66 @@ level = "build"
 suite = "kappa-session"
 statement = "A failed activation keeps the serving generation, and each request finishes on the generation that admitted it"
 theorems = ["Kappa.Session.a_failed_activation_keeps_the_serving_generation", "Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it"]
+
+[[id]]
+id = "HCI-01"
+level = "build"
+suite = "hci"
+statement = "A backup block is accepted only when its bytes are its name and its size is within the cap"
+theorems = ["Hci.BackupTarget.HCI_01_a_block_whose_bytes_are_not_its_name_is_refused", "Hci.BackupTarget.HCI_01_an_empty_or_oversized_block_is_refused", "Hci.BackupTarget.HCI_01_a_true_block_up_to_the_cap_is_accepted"]
+
+[[id]]
+id = "HCI-02"
+level = "build"
+suite = "hci"
+statement = "A backup is never signed while its record is unreadable or a listed block is missing"
+theorems = ["Hci.BackupTarget.HCI_02_an_unreadable_record_is_never_signed", "Hci.BackupTarget.HCI_02_a_backup_with_a_missing_block_is_never_signed"]
+
+[[id]]
+id = "HCI-03"
+level = "build"
+suite = "hci"
+statement = "A backup is signed only when enough storage backends hold every block"
+theorems = ["Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed", "Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed"]
+
+[[id]]
+id = "HCI-04"
+level = "build"
+suite = "hci"
+statement = "A lock file is never part of the signed backup history"
+theorems = ["Hci.BackupTarget.HCI_04_a_lock_is_never_part_of_the_signed_history"]
+
+[[id]]
+id = "HCI-05"
+level = "build"
+suite = "hci"
+statement = "A block a kept backup reaches is never deleted"
+theorems = ["Hci.BackupTarget.HCI_05_a_block_a_kept_backup_reaches_is_never_deleted", "Hci.BackupTarget.HCI_05_a_lock_can_always_be_deleted"]
+
+[[id]]
+id = "HCI-06"
+level = "build"
+suite = "hci"
+statement = "A damaged object is answered as an error, never as bytes"
+theorems = ["Hci.BackupTarget.HCI_06_a_damaged_object_is_an_error_never_bytes", "Hci.BackupTarget.HCI_06_a_missing_object_is_not_found"]
+
+[[id]]
+id = "HCI-07"
+level = "build"
+suite = "hci"
+statement = "No byte goes to a storage backend whose terms fail, or to a paid one without approval"
+theorems = ["Hci.BackupTarget.HCI_07_no_byte_goes_to_a_paid_backend_without_approval", "Hci.BackupTarget.HCI_07_no_byte_goes_to_a_backend_whose_terms_fail", "Hci.BackupTarget.HCI_07_a_free_backend_whose_terms_pass_needs_no_approval"]
+
+[[id]]
+id = "HCI-08"
+level = "build"
+suite = "hci"
+statement = "Both S3 list forms are served, and no other"
+theorems = ["Hci.BackupTarget.HCI_08_both_list_forms_are_served_and_no_other"]
+
+[[id]]
+id = "HCI-09"
+level = "build"
+suite = "hci"
+statement = "A backup lock expires 150 seconds after it was last written"
+theorems = ["Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds"]
