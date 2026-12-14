@@ -902,6 +902,110 @@ failure = "settings: not a known setting or value"
 negative = "KSN-35"
 
 [[id]]
+id = "KSN-36"
+level = "build"
+suite = "kappa-session"
+statement = "Q never signs a rule step: the part that improves never touches the part that judges"
+theorems = ["Kappa.Session.a_rule_step_q_signs_is_never_accepted", "Kappa.Session.a_rule_step_q_signs_answers_thirteen"]
+failure = "step: Q never signs a rule step"
+negative = "KSN-36"
+
+[[id]]
+id = "KSN-37"
+level = "build"
+suite = "kappa-session"
+statement = "A rule step comes only from the person, or from the verifier when it only tightens the rules"
+theorems = ["Kappa.Session.a_rule_step_comes_only_from_the_person_or_the_verifier", "Kappa.Session.an_autonomous_rule_step_never_loosens_the_rules", "Kappa.Session.a_tightening_rule_step_by_the_verifier_is_accepted_with_no_person", "Kappa.Session.a_rule_step_of_the_person_is_accepted"]
+failure = "step: the verifier only tightens the rules"
+negative = "KSN-37"
+
+[[id]]
+id = "KSN-38"
+level = "build"
+suite = "kappa-session"
+statement = "A step is a skill step or a rule step, and nothing else is accepted"
+theorems = ["Kappa.Session.a_step_of_no_known_kind_or_signer_is_never_accepted"]
+failure = "step: neither a skill step nor a rule step"
+negative = "KSN-38"
+
+[[id]]
+id = "KSN-39"
+level = "build"
+suite = "kappa-session"
+statement = "A step's signer is the person, Q or the verifier, and no other is accepted"
+theorems = ["Kappa.Session.a_step_of_no_known_kind_or_signer_is_never_accepted"]
+failure = "step: not a known signer"
+negative = "KSN-39"
+
+[[id]]
+id = "KSN-40"
+level = "build"
+suite = "kappa-session"
+statement = "Step kinds only add refusals: every earlier step rule still holds for skill and rule steps"
+theorems = ["Kappa.Session.step_kinds_keep_every_step_rule", "Kappa.Session.a_skill_step_of_q_downgraded_to_read_is_still_too_low"]
+
+[[id]]
+id = "KSN-41"
+level = "build"
+suite = "kappa-session"
+statement = "A model revision is accepted only as an accepted rule step whose record follows the running model"
+theorems = ["Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model"]
+failure = "revision: does not follow the running model"
+negative = "KSN-41"
+
+[[id]]
+id = "KSN-42"
+level = "build"
+suite = "kappa-session"
+statement = "A model revision whose record does not match its address is refused"
+theorems = ["Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model"]
+failure = "revision: record does not match its address"
+negative = "KSN-42"
+
+[[id]]
+id = "KSN-43"
+level = "build"
+suite = "kappa-session"
+statement = "A model revision is always a rule step, so Q never publishes one"
+theorems = ["Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model", "Kappa.Session.q_never_publishes_a_model_revision"]
+failure = "revision: a model revision is a rule step"
+negative = "KSN-43"
+
+[[id]]
+id = "KSN-44"
+level = "build"
+suite = "kappa-session"
+statement = "A generation is served only after it verifies"
+theorems = ["Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound"]
+failure = "activation: keep serving; not verified"
+negative = "KSN-44"
+
+[[id]]
+id = "KSN-45"
+level = "build"
+suite = "kappa-session"
+statement = "A generation is served only when the agreed model revision lists it among its artifacts"
+theorems = ["Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound"]
+failure = "activation: keep serving; not bound to the model revision"
+negative = "KSN-45"
+
+[[id]]
+id = "KSN-46"
+level = "build"
+suite = "kappa-session"
+statement = "A generation is served only from an agreed model revision"
+theorems = ["Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound"]
+failure = "activation: keep serving; revision not agreed"
+negative = "KSN-46"
+
+[[id]]
+id = "KSN-47"
+level = "build"
+suite = "kappa-session"
+statement = "A failed activation keeps the serving generation, and each request finishes on the generation that admitted it"
+theorems = ["Kappa.Session.a_failed_activation_keeps_the_serving_generation", "Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it"]
+
+[[id]]
 id = "HCI-01"
 level = "build"
 suite = "hci"
