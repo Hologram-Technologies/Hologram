@@ -1639,5 +1639,19 @@ theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Polic
 id = "HCI-62"
 level = "build"
 suite = "hci"
-statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest"
-theorems = ["Hci.Route.HCI_62_only_the_manifest_word_answers_long_text"]
+statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest and the kind definition"
+theorems = ["Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text"]
+
+[[id]]
+id = "HCI-63"
+level = "build"
+suite = "hci"
+statement = "Each of Harvester's eighteen core kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is"
+theorems = ["Hci.Crd.HCI_63_the_core_groups_eighteen_kinds_are_defined_and_no_other", "Hci.Crd.HCI_63_a_kind_with_no_definition_has_no_singular_name"]
+
+[[id]]
+id = "HCI-64"
+level = "build"
+suite = "hci"
+statement = "Each generated definition carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own"
+theorems = ["Hci.Crd.HCI_64_a_setting_is_cluster_scoped", "Hci.Crd.HCI_64_an_image_is_namespaced", "Hci.Crd.HCI_64_only_the_setting_is_cluster_scoped", "Hci.Crd.HCI_64_a_key_pair_is_kp", "Hci.Crd.HCI_64_a_setting_and_an_upgrade_have_no_short_name", "Hci.Crd.HCI_64_four_kinds_keep_a_status_subresource"]
