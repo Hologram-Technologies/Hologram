@@ -614,5 +614,128 @@ definition{name: merges, parameters: [bs : (List Nat)], result: (List (List Nat)
 definition{name: template, parameters: [bs : (List Nat)], result: (List Nat), body: (textOf (valueAt bs (templateKey 0))), executable: true}
 
 definition{name: endToken, parameters: [bs : (List Nat)], result: Nat, body: (numberOf (valueAt bs (endTokenKey 0))), executable: true}
+definition{
+  name: epsilonKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 108 (cons 97 (cons 121 (cons 101 (cons 114 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 95 (cons 114 (cons 109 (cons 115 (cons 95 (cons 101 (cons 112 (cons 115 (cons 105 (cons 108 (cons 111 (cons 110 (nil Nat)))))))))))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: baseKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 114 (cons 111 (cons 112 (cons 101 (cons 46 (cons 102 (cons 114 (cons 101 (cons 113 (cons 95 (cons 98 (cons 97 (cons 115 (cons 101 (nil Nat)))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: pow2,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (match n
+    | Nat.zero => 1
+    | Nat.succ r => (prim multiply 2 (pow2 r) : Nat)),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
+  name: rootBits,
+  parameters: [n : Nat, r : Nat, j : Nat],
+  result: Nat,
+  body: (match j
+    | Nat.zero => r
+    | Nat.succ k => (if (n <? (prim multiply (r + (pow2 k)) (r + (pow2 k)) : Nat)) then (rootBits n r k) else (rootBits n (r + (pow2 k)) k))),
+  recursive_argument: j,
+  executable: true
+}
+
+definition{
+  name: scaleFor,
+  parameters: [head : Nat],
+  result: Nat,
+  body: (if (head =? 0) then 0 else (prim quotient ((rootBits (prim quotient 17179869184 head 0 : Nat) 0 18) + 1) 2 0 : Nat)),
+  executable: true
+}
+
+definition{
+  name: floatOf,
+  parameters: [value : (List Nat)],
+  result: Nat,
+  body: (if (holds value 8) then (if ((leFrom value 4) =? 6) then (leFrom (dropN value 4) 4) else 0) else 0),
+  executable: true
+}
+
+definition{
+  name: exponentOf,
+  parameters: [bits : Nat],
+  result: Nat,
+  body: (prim remainder (prim quotient bits 8388608 0 : Nat) 256 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: mantissaOf,
+  parameters: [bits : Nat],
+  result: Nat,
+  body: ((prim remainder bits 8388608 0 : Nat) + 8388608),
+  executable: true
+}
+
+definition{
+  name: halfUp,
+  parameters: [m : Nat, unit : Nat],
+  result: Nat,
+  body: (prim quotient (m + (prim quotient unit 2 0 : Nat)) unit 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: fixed24,
+  parameters: [bits : Nat],
+  result: Nat,
+  body: (if (2147483647 <? bits)
+    then 0
+    else (if ((exponentOf bits) <? 102)
+      then 0
+      else (if (150 <? (exponentOf bits))
+        then 0
+        else (if ((exponentOf bits) <? 126)
+          then (halfUp (mantissaOf bits) (pow2 (prim subtract 126 (exponentOf bits) : Nat)))
+          else (prim multiply (mantissaOf bits) (pow2 (prim subtract (exponentOf bits) 126 : Nat)) : Nat))))),
+  executable: true
+}
+
+definition{
+  name: spreadFor,
+  parameters: [bits : Nat],
+  result: Nat,
+  body: (if (bits =? 0) then 19779055341 else (if (bits =? 1176256512) then 19779055341 else 0)),
+  executable: true
+}
+
+definition{name: attentionScale, parameters: [bs : (List Nat)], result: Nat, body: (scaleFor (headWidth bs)), executable: true}
+
+definition{name: epsilon, parameters: [bs : (List Nat)], result: Nat, body: (fixed24 (floatOf (valueAt bs (joined (architecture bs) (epsilonKey 0))))), executable: true}
+
+definition{name: spread, parameters: [bs : (List Nat)], result: Nat, body: (spreadFor (floatOf (valueAt bs (joined (architecture bs) (baseKey 0))))), executable: true}
+
+definition{
+  name: constants,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (cons (attentionScale bs) (cons (spread bs) (cons (epsilon bs) (nil Nat)))),
+  executable: true
+}
+
+definition{
+  name: ready,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (if ((verdict bs) =? 0) then (if ((spread bs) =? 0) then 6 else 0) else (verdict bs)),
+  executable: true
+}
 \end{semanticmodule}
 \end{lexlean}

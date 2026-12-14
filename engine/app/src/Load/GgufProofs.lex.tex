@@ -162,5 +162,84 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+theorem{
+  name: a_head_of_64_scales_by_8192,
+  parameters: [],
+  statement: ((Load.Gguf::scaleFor 64) = 8192),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_head_of_128_rounds_to_5793,
+  parameters: [],
+  statement: ((Load.Gguf::scaleFor 128) = 5793),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_head_of_96_rounds_to_6689,
+  parameters: [],
+  statement: ((Load.Gguf::scaleFor 96) = 6689),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_millionth_is_17_at_24_bits,
+  parameters: [],
+  statement: ((Load.Gguf::fixed24 897988541) = 17),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_hundred_thousandth_is_168,
+  parameters: [],
+  statement: ((Load.Gguf::fixed24 925353388) = 168),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_is_two_to_the_24,
+  parameters: [],
+  statement: ((Load.Gguf::fixed24 1065353216) = 16777216),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_negative_float_is_refused,
+  parameters: [],
+  statement: ((Load.Gguf::fixed24 3045472189) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_constants_are_read,
+  parameters: [],
+  statement: ((Load.Gguf::constants (cons 71 (cons 71 (cons 85 (cons 70 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 5 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 103 (cons 101 (cons 110 (cons 101 (cons 114 (cons 97 (cons 108 (cons 46 (cons 97 (cons 114 (cons 99 (cons 104 (cons 105 (cons 116 (cons 101 (cons 99 (cons 116 (cons 117 (cons 114 (cons 101 (cons 8 (cons 0 (cons 0 (cons 0 (cons 5 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 22 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 101 (cons 109 (cons 98 (cons 101 (cons 100 (cons 100 (cons 105 (cons 110 (cons 103 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 26 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 104 (cons 101 (cons 97 (cons 100 (cons 95 (cons 99 (cons 111 (cons 117 (cons 110 (cons 116 (cons 4 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 26 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 107 (cons 101 (cons 121 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (cons 4 (cons 0 (cons 0 (cons 0 (cons 128 (cons 0 (cons 0 (cons 0 (cons 38 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 108 (cons 97 (cons 121 (cons 101 (cons 114 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 95 (cons 114 (cons 109 (cons 115 (cons 95 (cons 101 (cons 112 (cons 115 (cons 105 (cons 108 (cons 111 (cons 110 (cons 6 (cons 0 (cons 0 (cons 0 (cons 189 (cons 55 (cons 134 (cons 53 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) = (cons 5793 (cons 19779055341 (cons 17 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unknown_rotation_base_is_refused,
+  parameters: [],
+  statement: ((Load.Gguf::spread (cons 71 (cons 71 (cons 85 (cons 70 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 6 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 103 (cons 101 (cons 110 (cons 101 (cons 114 (cons 97 (cons 108 (cons 46 (cons 97 (cons 114 (cons 99 (cons 104 (cons 105 (cons 116 (cons 101 (cons 99 (cons 116 (cons 117 (cons 114 (cons 101 (cons 8 (cons 0 (cons 0 (cons 0 (cons 5 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 22 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 101 (cons 109 (cons 98 (cons 101 (cons 100 (cons 100 (cons 105 (cons 110 (cons 103 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 26 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 104 (cons 101 (cons 97 (cons 100 (cons 95 (cons 99 (cons 111 (cons 117 (cons 110 (cons 116 (cons 4 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 26 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 107 (cons 101 (cons 121 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (cons 4 (cons 0 (cons 0 (cons 0 (cons 128 (cons 0 (cons 0 (cons 0 (cons 38 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 108 (cons 97 (cons 121 (cons 101 (cons 114 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 95 (cons 114 (cons 109 (cons 115 (cons 95 (cons 101 (cons 112 (cons 115 (cons 105 (cons 108 (cons 111 (cons 110 (cons 6 (cons 0 (cons 0 (cons 0 (cons 189 (cons 55 (cons 134 (cons 53 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 114 (cons 111 (cons 112 (cons 101 (cons 46 (cons 102 (cons 114 (cons 101 (cons 113 (cons 95 (cons 98 (cons 97 (cons 115 (cons 101 (cons 6 (cons 0 (cons 0 (cons 0 (cons 0 (cons 36 (cons 244 (cons 72 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_usual_rotation_base_is_served,
+  parameters: [],
+  statement: ((Load.Gguf::spread (cons 71 (cons 71 (cons 85 (cons 70 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 6 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 103 (cons 101 (cons 110 (cons 101 (cons 114 (cons 97 (cons 108 (cons 46 (cons 97 (cons 114 (cons 99 (cons 104 (cons 105 (cons 116 (cons 101 (cons 99 (cons 116 (cons 117 (cons 114 (cons 101 (cons 8 (cons 0 (cons 0 (cons 0 (cons 5 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 22 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 101 (cons 109 (cons 98 (cons 101 (cons 100 (cons 100 (cons 105 (cons 110 (cons 103 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 26 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 104 (cons 101 (cons 97 (cons 100 (cons 95 (cons 99 (cons 111 (cons 117 (cons 110 (cons 116 (cons 4 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 26 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 107 (cons 101 (cons 121 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (cons 4 (cons 0 (cons 0 (cons 0 (cons 128 (cons 0 (cons 0 (cons 0 (cons 38 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 108 (cons 97 (cons 121 (cons 101 (cons 114 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 95 (cons 114 (cons 109 (cons 115 (cons 95 (cons 101 (cons 112 (cons 115 (cons 105 (cons 108 (cons 111 (cons 110 (cons 6 (cons 0 (cons 0 (cons 0 (cons 189 (cons 55 (cons 134 (cons 53 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (cons 46 (cons 114 (cons 111 (cons 112 (cons 101 (cons 46 (cons 102 (cons 114 (cons 101 (cons 113 (cons 95 (cons 98 (cons 97 (cons 115 (cons 101 (cons 6 (cons 0 (cons 0 (cons 0 (cons 0 (cons 64 (cons 28 (cons 70 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) = 19779055341),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
