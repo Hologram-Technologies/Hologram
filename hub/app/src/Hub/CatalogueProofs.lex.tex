@@ -1,0 +1,361 @@
+\begin{lexlean}{Hub.CatalogueProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Catalogue}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksRunsNeedsKappa,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  result: Bool,
+  body: ((Hub.Catalogue::answerRuns (Hub.Catalogue::answer row)) && (not (Hub.Catalogue::rowHasKappa row)))
+}
+
+theorem{
+  name: runsNeedsKappaHolds,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  statement: ((breaksRunsNeedsKappa row) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::accessOpen,
+      Hub.Catalogue::answer,
+      Hub.Catalogue::answerGated,
+      Hub.Catalogue::answerNoAddress,
+      Hub.Catalogue::answerNotProved,
+      Hub.Catalogue::answerNotServed,
+      Hub.Catalogue::answerRuns,
+      Hub.Catalogue::answerRunsElsewhere,
+      Hub.Catalogue::answerRunsHere,
+      Hub.Catalogue::answerRunsHereSlowly,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::namedByKappaFile,
+      Hub.Catalogue::namedByKappaTensor,
+      Hub.Catalogue::rowGated,
+      Hub.Catalogue::rowHasKappa,
+      Hub.Catalogue::rowServed,
+      Hub.Catalogue::rowUnproved,
+      Hub.Catalogue::sizeFits,
+      Hub.Catalogue::sizeSlow,
+      breaksRunsNeedsKappa
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGatedNeverRuns,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  result: Bool,
+  body: ((Hub.Catalogue::rowGated row) && (not ((Hub.Catalogue::answer row) =? (Hub.Catalogue::answerGated))))
+}
+
+theorem{
+  name: gatedNeverRunsHolds,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  statement: ((breaksGatedNeverRuns row) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::accessOpen,
+      Hub.Catalogue::answer,
+      Hub.Catalogue::answerGated,
+      Hub.Catalogue::answerNoAddress,
+      Hub.Catalogue::answerNotProved,
+      Hub.Catalogue::answerNotServed,
+      Hub.Catalogue::answerRunsElsewhere,
+      Hub.Catalogue::answerRunsHere,
+      Hub.Catalogue::answerRunsHereSlowly,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::namedByKappaFile,
+      Hub.Catalogue::namedByKappaTensor,
+      Hub.Catalogue::rowGated,
+      Hub.Catalogue::rowHasKappa,
+      Hub.Catalogue::rowServed,
+      Hub.Catalogue::rowUnproved,
+      Hub.Catalogue::sizeFits,
+      Hub.Catalogue::sizeSlow,
+      breaksGatedNeverRuns
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRunsNeedsEngine,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  result: Bool,
+  body: ((Hub.Catalogue::answerRuns (Hub.Catalogue::answer row)) && (not (Hub.Catalogue::rowServed row)))
+}
+
+theorem{
+  name: runsNeedsEngineHolds,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  statement: ((breaksRunsNeedsEngine row) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::accessOpen,
+      Hub.Catalogue::answer,
+      Hub.Catalogue::answerGated,
+      Hub.Catalogue::answerNoAddress,
+      Hub.Catalogue::answerNotProved,
+      Hub.Catalogue::answerNotServed,
+      Hub.Catalogue::answerRuns,
+      Hub.Catalogue::answerRunsElsewhere,
+      Hub.Catalogue::answerRunsHere,
+      Hub.Catalogue::answerRunsHereSlowly,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::namedByKappaFile,
+      Hub.Catalogue::namedByKappaTensor,
+      Hub.Catalogue::rowGated,
+      Hub.Catalogue::rowHasKappa,
+      Hub.Catalogue::rowServed,
+      Hub.Catalogue::rowUnproved,
+      Hub.Catalogue::sizeFits,
+      Hub.Catalogue::sizeSlow,
+      breaksRunsNeedsEngine
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTooLargeNeverHere,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  result: Bool,
+  body: (((project row size) =? (Hub.Catalogue::sizeTooLarge)) && (((Hub.Catalogue::answer row) =? (Hub.Catalogue::answerRunsHere)) || ((Hub.Catalogue::answer row) =? (Hub.Catalogue::answerRunsHereSlowly))))
+}
+
+theorem{
+  name: tooLargeNeverHereHolds,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  statement: ((breaksTooLargeNeverHere row) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::accessOpen,
+      Hub.Catalogue::answer,
+      Hub.Catalogue::answerGated,
+      Hub.Catalogue::answerNoAddress,
+      Hub.Catalogue::answerNotProved,
+      Hub.Catalogue::answerNotServed,
+      Hub.Catalogue::answerRunsElsewhere,
+      Hub.Catalogue::answerRunsHere,
+      Hub.Catalogue::answerRunsHereSlowly,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::namedByKappaFile,
+      Hub.Catalogue::namedByKappaTensor,
+      Hub.Catalogue::rowGated,
+      Hub.Catalogue::rowHasKappa,
+      Hub.Catalogue::rowServed,
+      Hub.Catalogue::rowUnproved,
+      Hub.Catalogue::sizeFits,
+      Hub.Catalogue::sizeSlow,
+      Hub.Catalogue::sizeTooLarge,
+      breaksTooLargeNeverHere
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnswerInRange,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  result: Bool,
+  body: (not ((Hub.Catalogue::answer row) <? (Hub.Catalogue::answerCount)))
+}
+
+theorem{
+  name: answerInRangeHolds,
+  parameters: [row : Hub.Catalogue::CatalogueRow],
+  statement: ((breaksAnswerInRange row) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::accessOpen,
+      Hub.Catalogue::answer,
+      Hub.Catalogue::answerCount,
+      Hub.Catalogue::answerGated,
+      Hub.Catalogue::answerNoAddress,
+      Hub.Catalogue::answerNotProved,
+      Hub.Catalogue::answerNotServed,
+      Hub.Catalogue::answerRunsElsewhere,
+      Hub.Catalogue::answerRunsHere,
+      Hub.Catalogue::answerRunsHereSlowly,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::namedByKappaFile,
+      Hub.Catalogue::namedByKappaTensor,
+      Hub.Catalogue::rowGated,
+      Hub.Catalogue::rowHasKappa,
+      Hub.Catalogue::rowServed,
+      Hub.Catalogue::rowUnproved,
+      Hub.Catalogue::sizeFits,
+      Hub.Catalogue::sizeSlow,
+      breaksAnswerInRange
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksServedOnlyGguf,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  result: Bool,
+  body: (((Hub.Catalogue::engineOf facts) =? (Hub.Catalogue::engineProved)) && (not ((project facts format) =? (Hub.Catalogue::formatGguf))))
+}
+
+theorem{
+  name: servedOnlyGgufHolds,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  statement: ((breaksServedOnlyGguf facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::architectureQwen3,
+      Hub.Catalogue::engineNotServed,
+      Hub.Catalogue::engineOf,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::factsServed,
+      Hub.Catalogue::formatGguf,
+      Hub.Catalogue::ggufVersionNewest,
+      Hub.Catalogue::ggufVersionOldest,
+      breaksServedOnlyGguf
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksServedNeedsProof,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  result: Bool,
+  body: (((Hub.Catalogue::engineOf facts) =? (Hub.Catalogue::engineProved)) && ((project facts proved) =? 0))
+}
+
+theorem{
+  name: servedNeedsProofHolds,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  statement: ((breaksServedNeedsProof facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::architectureQwen3,
+      Hub.Catalogue::engineNotServed,
+      Hub.Catalogue::engineOf,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::factsServed,
+      Hub.Catalogue::formatGguf,
+      Hub.Catalogue::ggufVersionNewest,
+      Hub.Catalogue::ggufVersionOldest,
+      breaksServedNeedsProof
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksServedNeedsEveryTensor,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  result: Bool,
+  body: (((Hub.Catalogue::engineOf facts) =? (Hub.Catalogue::engineProved)) && (not ((project facts unservedTensors) =? 0)))
+}
+
+theorem{
+  name: servedNeedsEveryTensorHolds,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  statement: ((breaksServedNeedsEveryTensor facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::architectureQwen3,
+      Hub.Catalogue::engineNotServed,
+      Hub.Catalogue::engineOf,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::factsServed,
+      Hub.Catalogue::formatGguf,
+      Hub.Catalogue::ggufVersionNewest,
+      Hub.Catalogue::ggufVersionOldest,
+      breaksServedNeedsEveryTensor
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEngineInRange,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  result: Bool,
+  body: (not ((Hub.Catalogue::engineOf facts) <? (Hub.Catalogue::engineCount)))
+}
+
+theorem{
+  name: engineInRangeHolds,
+  parameters: [facts : Hub.Catalogue::FileFacts],
+  statement: ((breaksEngineInRange facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::architectureQwen3,
+      Hub.Catalogue::engineCount,
+      Hub.Catalogue::engineNotServed,
+      Hub.Catalogue::engineOf,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::factsServed,
+      Hub.Catalogue::formatGguf,
+      Hub.Catalogue::ggufVersionNewest,
+      Hub.Catalogue::ggufVersionOldest,
+      breaksEngineInRange
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOtherFormatNeverRuns,
+  parameters: [row : Hub.Catalogue::CatalogueRow, facts : Hub.Catalogue::FileFacts],
+  result: Bool,
+  body: ((((project row engine) =? (Hub.Catalogue::engineOf facts)) && (not ((project facts format) =? (Hub.Catalogue::formatGguf)))) && (Hub.Catalogue::answerRuns (Hub.Catalogue::answer row)))
+}
+
+theorem{
+  name: otherFormatNeverRunsHolds,
+  parameters: [row : Hub.Catalogue::CatalogueRow, facts : Hub.Catalogue::FileFacts],
+  statement: ((breaksOtherFormatNeverRuns row facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Catalogue::accessOpen,
+      Hub.Catalogue::answer,
+      Hub.Catalogue::answerGated,
+      Hub.Catalogue::answerNoAddress,
+      Hub.Catalogue::answerNotProved,
+      Hub.Catalogue::answerNotServed,
+      Hub.Catalogue::answerRuns,
+      Hub.Catalogue::answerRunsElsewhere,
+      Hub.Catalogue::answerRunsHere,
+      Hub.Catalogue::answerRunsHereSlowly,
+      Hub.Catalogue::architectureQwen3,
+      Hub.Catalogue::engineNotServed,
+      Hub.Catalogue::engineOf,
+      Hub.Catalogue::engineProved,
+      Hub.Catalogue::engineUnproved,
+      Hub.Catalogue::factsServed,
+      Hub.Catalogue::formatGguf,
+      Hub.Catalogue::ggufVersionNewest,
+      Hub.Catalogue::ggufVersionOldest,
+      Hub.Catalogue::namedByKappaFile,
+      Hub.Catalogue::namedByKappaTensor,
+      Hub.Catalogue::rowGated,
+      Hub.Catalogue::rowHasKappa,
+      Hub.Catalogue::rowServed,
+      Hub.Catalogue::rowUnproved,
+      Hub.Catalogue::sizeFits,
+      Hub.Catalogue::sizeSlow,
+      breaksOtherFormatNeverRuns
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

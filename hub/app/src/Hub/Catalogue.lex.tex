@@ -1,0 +1,152 @@
+\begin{lexlean}{Hub.Catalogue}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: namedByNameOnly, parameters: [], result: Nat, body: 0}
+
+definition{name: namedBySecondName, parameters: [], result: Nat, body: 1}
+
+definition{name: namedByKappaFile, parameters: [], result: Nat, body: 2}
+
+definition{name: namedByKappaTensor, parameters: [], result: Nat, body: 3}
+
+definition{name: namedCount, parameters: [], result: Nat, body: 4}
+
+definition{name: accessOpen, parameters: [], result: Nat, body: 0}
+
+definition{name: accessGated, parameters: [], result: Nat, body: 1}
+
+definition{name: accessCount, parameters: [], result: Nat, body: 2}
+
+definition{name: engineNotServed, parameters: [], result: Nat, body: 0}
+
+definition{name: engineUnproved, parameters: [], result: Nat, body: 1}
+
+definition{name: engineProved, parameters: [], result: Nat, body: 2}
+
+definition{name: engineCount, parameters: [], result: Nat, body: 3}
+
+definition{name: sizeFits, parameters: [], result: Nat, body: 0}
+
+definition{name: sizeSlow, parameters: [], result: Nat, body: 1}
+
+definition{name: sizeTooLarge, parameters: [], result: Nat, body: 2}
+
+definition{name: sizeCount, parameters: [], result: Nat, body: 3}
+
+definition{name: answerRunsHere, parameters: [], result: Nat, body: 0}
+
+definition{name: answerRunsHereSlowly, parameters: [], result: Nat, body: 1}
+
+definition{name: answerRunsElsewhere, parameters: [], result: Nat, body: 2}
+
+definition{name: answerNoAddress, parameters: [], result: Nat, body: 3}
+
+definition{name: answerNotServed, parameters: [], result: Nat, body: 4}
+
+definition{name: answerGated, parameters: [], result: Nat, body: 5}
+
+definition{name: answerNotProved, parameters: [], result: Nat, body: 6}
+
+definition{name: answerCount, parameters: [], result: Nat, body: 7}
+
+structure{
+  name: CatalogueRow,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: access, type: Nat}, {name: named, type: Nat}, {name: engine, type: Nat}, {name: size, type: Nat}]
+}
+
+definition{
+  name: rowInRange,
+  parameters: [row : CatalogueRow],
+  result: Bool,
+  body: (((((project row access) <? (accessCount)) && ((project row named) <? (namedCount))) && ((project row engine) <? (engineCount))) && ((project row size) <? (sizeCount)))
+}
+
+definition{
+  name: rowGated,
+  parameters: [row : CatalogueRow],
+  result: Bool,
+  body: (not ((project row access) =? (accessOpen)))
+}
+
+definition{
+  name: rowHasKappa,
+  parameters: [row : CatalogueRow],
+  result: Bool,
+  body: (((project row named) =? (namedByKappaFile)) || ((project row named) =? (namedByKappaTensor)))
+}
+
+definition{
+  name: rowServed,
+  parameters: [row : CatalogueRow],
+  result: Bool,
+  body: ((project row engine) =? (engineProved))
+}
+
+definition{
+  name: rowUnproved,
+  parameters: [row : CatalogueRow],
+  result: Bool,
+  body: ((project row engine) =? (engineUnproved))
+}
+
+definition{
+  name: answer,
+  parameters: [row : CatalogueRow],
+  result: Nat,
+  body: (if (rowGated row) then (answerGated) else (if (not (rowHasKappa row)) then (answerNoAddress) else (if (rowUnproved row) then (answerNotProved) else (if (not (rowServed row)) then (answerNotServed) else (if ((project row size) =? (sizeFits)) then (answerRunsHere) else (if ((project row size) =? (sizeSlow)) then (answerRunsHereSlowly) else (answerRunsElsewhere)))))))
+}
+
+definition{
+  name: answerRuns,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (((code =? (answerRunsHere)) || (code =? (answerRunsHereSlowly))) || (code =? (answerRunsElsewhere)))
+}
+
+definition{name: formatGguf, parameters: [], result: Nat, body: 0}
+
+definition{name: formatSafetensors, parameters: [], result: Nat, body: 1}
+
+definition{name: formatOnnx, parameters: [], result: Nat, body: 2}
+
+definition{name: formatOther, parameters: [], result: Nat, body: 3}
+
+definition{name: formatCount, parameters: [], result: Nat, body: 4}
+
+definition{name: architectureQwen3, parameters: [], result: Nat, body: 0}
+
+definition{name: architectureOther, parameters: [], result: Nat, body: 1}
+
+definition{name: architectureCount, parameters: [], result: Nat, body: 2}
+
+definition{name: ggufVersionOldest, parameters: [], result: Nat, body: 2}
+
+definition{name: ggufVersionNewest, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: FileFacts,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: format, type: Nat}, {name: ggufVersion, type: Nat}, {name: architecture, type: Nat}, {name: unservedTensors, type: Nat}, {name: proved, type: Nat}]
+}
+
+definition{
+  name: factsServed,
+  parameters: [facts : FileFacts],
+  result: Bool,
+  body: (((((project facts format) =? (formatGguf)) && (((project facts ggufVersion) =? (ggufVersionOldest)) || ((project facts ggufVersion) =? (ggufVersionNewest)))) && ((project facts architecture) =? (architectureQwen3))) && ((project facts unservedTensors) =? 0))
+}
+
+definition{
+  name: engineOf,
+  parameters: [facts : FileFacts],
+  result: Nat,
+  body: (if (not (factsServed facts)) then (engineNotServed) else (if ((project facts proved) =? 0) then (engineUnproved) else (engineProved)))
+}
+\end{semanticmodule}
+\end{lexlean}
