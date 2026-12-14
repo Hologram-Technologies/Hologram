@@ -841,7 +841,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   // about 90 s when it does (and in Chromium and Firefox every time). v64 is the older engine; Alpine in WebKit is covered
   // by the test after this one, on Hologram's own x86-64 core, which is what the Holo Linux catalog runs.
   const v64Skip = name === "webkit" && "v64's boot to Alpine's prompt does not finish reliably in WebKit on CI's runners; Alpine in WebKit is tested on Hologram's x86-64 core";
-  test(`${name}: x86-64 Linux boots on v64 to Alpine's root shell, answers, and comes back after a reload`, { skip: v64Skip }, async () => {
+  // Its own limit: its waits below allow Firefox 20 minutes, and its boot alone has taken 425 to 517 s on passing runs,
+  // so the ten minutes every test without a limit gets (browser-test.mjs) cut it by chance near 600 s (673 s and 689 s
+  // on 2026-12-14). Twenty minutes is inside the job's step limit.
+  test(`${name}: x86-64 Linux boots on v64 to Alpine's root shell, answers, and comes back after a reload`, { skip: v64Skip, timeout: 1_200_000 }, async () => {
     const browser = await playwright[name].launch();
     try {
       const page = await browser.newPage();
