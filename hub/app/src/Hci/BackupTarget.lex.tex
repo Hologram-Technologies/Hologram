@@ -12,7 +12,7 @@ definition{name: deleteRefusal, parameters: [isLock : Bool, reachableFromKeptBac
 definition{name: readAnswer, parameters: [found : Bool, everyBlockVerified : Bool], result: Nat, body: (if found then (if everyBlockVerified then 0 else 2) else 1), executable: true}
 definition{name: placeRefusal, parameters: [termsPass : Bool, paid : Bool, approved : Bool], result: Nat, body: (if termsPass then (if paid then (if approved then 0 else 2) else 0) else 1), executable: true}
 definition{name: listFormServed, parameters: [form : Nat], result: Bool, body: ((form =? 1) || (form =? 2)), executable: true}
-definition{name: lockLive, parameters: [now : Nat, modified : Nat], result: Bool, body: (now <=? (modified + 150)), executable: true}
+definition{name: lockLive, parameters: [ageTicks : Nat], result: Bool, body: (ageTicks <=? 150), executable: true}
 theorem{name: HCI_01_a_block_whose_bytes_are_not_its_name_is_refused, parameters: [l : Nat, c : Nat], statement: ((blockRefusal false l c) = 1), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_01_an_empty_or_oversized_block_is_refused, parameters: [], statement: ((((blockRefusal true 0 2097152) =? 2) && ((blockRefusal true 2097153 2097152) =? 2)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_01_a_true_block_up_to_the_cap_is_accepted, parameters: [], statement: ((((blockRefusal true 1 2097152) =? 0) && ((blockRefusal true 2097152 2097152) =? 0)) = true), proof: reflexivity{}, axioms: []}
@@ -29,6 +29,6 @@ theorem{name: HCI_07_no_byte_goes_to_a_paid_backend_without_approval, parameters
 theorem{name: HCI_07_no_byte_goes_to_a_backend_whose_terms_fail, parameters: [p : Bool, a : Bool], statement: ((placeRefusal false p a) = 1), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_07_a_free_backend_whose_terms_pass_needs_no_approval, parameters: [a : Bool], statement: ((placeRefusal true false a) = 0), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_08_both_list_forms_are_served_and_no_other, parameters: [], statement: ((((listFormServed 1) && (listFormServed 2)) && ((if (listFormServed 0) then false else true) && (if (listFormServed 3) then false else true))) = true), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_09_a_lock_expires_after_150_seconds, parameters: [], statement: (((lockLive 1150 1000) && (if (lockLive 1151 1000) then false else true)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_09_a_lock_expires_after_150_seconds, parameters: [], statement: ((((lockLive 0) && (lockLive 150)) && (if (lockLive 151) then false else true)) = true), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
