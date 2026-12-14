@@ -2422,5 +2422,5 @@ declared_for = "containers (containers-results.md)"
 
 [[capability]]
 id = "std-dependency"
-what = "hub/app cannot depend on compute/std (project/2, LexLean 0.4.6) under the pinned LexLean 0.4.3, which reads project/1 and lock/2 only; so Oci cannot import its Sha256, and OCI-09's layer digest stays a model word waiting on it. Never copied."
+what = "hub/app cannot depend on compute/std (project/2, LexLean 0.4.6) under the pinned LexLean 0.4.3: prism-code 0.11.14 refuses to lock any source package (lock.unresolved, tried 2026-12-14); so Oci cannot import its Sha256, and OCI-09's layer digest stays a model word waiting on it. Never copied."
 declared_for = "containers (containers-results.md)"
