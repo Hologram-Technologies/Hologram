@@ -614,6 +614,7 @@ jobs:
           rustup target add wasm32-unknown-unknown > /dev/null 2>&1
           ( cd "$RUNNER_TEMP/forward/uor_load_plan" && { grep -n "pub fn run" src/lib.rs | head -2; true; } && cat "$GITHUB_WORKSPACE/kernels-trial/tools/browser/loader_shim.rs" >> src/lib.rs \
             && sed -i 's/unsafe_code = "forbid"/unsafe_code = "allow"/; s/warnings = "deny"/warnings = "allow"/' Cargo.toml \
+            && sed -i '1s/forbid(unsafe_code)/allow(unsafe_code)/' src/lib.rs \
             && python3 -c 'import re,sys; p="Cargo.toml"; t=open(p).read(); t=re.sub(r"\[lib\]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n", t) if "[lib]" in t else t + "\n[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"; open(p, "w").write(t)' \
             && cargo build --release --target wasm32-unknown-unknown 2>&1 | grep -E "^error|^ +--> |Finished" | head -6 \
             && cp target/wasm32-unknown-unknown/release/*.wasm "$RUNNER_TEMP/tab/loader.wasm" && ls -l "$RUNNER_TEMP/tab/loader.wasm" )
@@ -648,6 +649,18 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate_q8"
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
           exit 0
+      - name: The tab's programs and page, kept for a run in another browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"
+          for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" .; done
+          cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm || true
+          cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
+          cp "$RUNNER_TEMP/q8/layout.txt" layout.txt
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-tab-kit
+          path: ${{ runner.temp }}/tab-kit
 
   generated-source:
     # For reading only: the generated Rust of the save and resume crates, printed whole so the device's entry points
