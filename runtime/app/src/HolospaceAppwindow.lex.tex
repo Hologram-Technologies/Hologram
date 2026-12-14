@@ -36,6 +36,14 @@ structure{
 }
 
 definition{
+  name: appwindowLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appwindowByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -90,9 +98,9 @@ definition{
   name: appwindowDecodeField2,
   parameters: [s : Bytes, start : Nat, v1 : Nat],
   result: (Option AppwindowRequest),
-  body: (let e : Nat := (appwindowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appwindowParseRoom (appwindowSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appwindowFieldEnd s start (appwindowLength s)); (match (appwindowParseRoom (appwindowSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppwindowRequest])
-    | Option.some v2 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppwindowRequest] (record AppwindowRequest {origin := v1, room := v2})) else (ctor Option.none [AppwindowRequest])))),
+    | Option.some v2 => (if (e =? (appwindowLength s)) then (ctor Option.some [AppwindowRequest] (record AppwindowRequest {origin := v1, room := v2})) else (ctor Option.none [AppwindowRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -101,9 +109,9 @@ definition{
   name: appwindowDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppwindowRequest),
-  body: (let e : Nat := (appwindowFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appwindowParseOrigin (appwindowSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appwindowFieldEnd s start (appwindowLength s)); (match (appwindowParseOrigin (appwindowSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppwindowRequest])
-    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (appwindowDecodeField2 s (e + 1) v1) else (ctor Option.none [AppwindowRequest])))),
+    | Option.some v1 => (if (e <? (appwindowLength s)) then (appwindowDecodeField2 s (e + 1) v1) else (ctor Option.none [AppwindowRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -153,7 +161,7 @@ definition{
   name: appwindowDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appwindowDecodeField1 value 0)
+  body: (if (112 <? (appwindowLength value)) then 0x696e76616c6964 else (match (appwindowDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appwindowEncodeAnswer (appwindowJudge request)))),
   axioms: [Quot.sound, propext],

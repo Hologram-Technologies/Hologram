@@ -31,6 +31,14 @@ structure{
 }
 
 definition{
+  name: appipcLength,
+  parameters: [value : Bytes],
+  result: Nat,
+  body: (prim length value : Nat),
+  executable: true
+}
+
+definition{
   name: appipcByteAt,
   parameters: [s : Bytes, i : Nat],
   result: (Option Nat),
@@ -77,9 +85,9 @@ definition{
   name: appipcDecodeField1,
   parameters: [s : Bytes, start : Nat],
   result: (Option AppipcRequest),
-  body: (let e : Nat := (appipcFieldEnd s start (Foundation.Bytes::byteLength s)); (match (appipcParseChannel (appipcSliceOf s start (prim subtract e start : Nat)))
+  body: (let e : Nat := (appipcFieldEnd s start (appipcLength s)); (match (appipcParseChannel (appipcSliceOf s start (prim subtract e start : Nat)))
     | Option.none => (ctor Option.none [AppipcRequest])
-    | Option.some v1 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [AppipcRequest] (record AppipcRequest {channel := v1})) else (ctor Option.none [AppipcRequest])))),
+    | Option.some v1 => (if (e =? (appipcLength s)) then (ctor Option.some [AppipcRequest] (record AppipcRequest {channel := v1})) else (ctor Option.none [AppipcRequest])))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -121,7 +129,7 @@ definition{
   name: appipcDispatch,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (appipcDecodeField1 value 0)
+  body: (if (112 <? (appipcLength value)) then 0x696e76616c6964 else (match (appipcDecodeField1 value 0)
     | Option.none => 0x696e76616c6964
     | Option.some request => (appipcEncodeAnswer (appipcJudge request)))),
   axioms: [Quot.sound, propext],

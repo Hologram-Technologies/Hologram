@@ -1,0 +1,39 @@
+\begin{lexlean}{Hub.Proofs.Links}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Site}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksLinks,
+  parameters: [link : Nat],
+  result: Bool,
+  body: ((link <? (Hub.Site::linkCount)) && (not (Hub.Site::hasScreen (Hub.Site::linkRoute link))))
+}
+
+theorem{
+  name: linksHold,
+  parameters: [link : Nat],
+  statement: ((breaksLinks link) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Site::hasScreen,
+      Hub.Site::linkCount,
+      Hub.Site::linkRoute,
+      Hub.Site::routeBuckets,
+      Hub.Site::routeChrome,
+      Hub.Site::routeCompute,
+      Hub.Site::routeCount,
+      Hub.Site::routeDocs,
+      Hub.Site::routeHome,
+      Hub.Site::routeModel,
+      Hub.Site::routeModels,
+      Hub.Site::routeSpaces,
+      breaksLinks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

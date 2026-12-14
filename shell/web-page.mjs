@@ -237,14 +237,22 @@ export function addressOf(typed, search = SEARCH) {
 }
 
 const MOST_BYTES = 6 * 1024 * 1024;
+const HOPS = 5;
+const redirectRefused = (message) => Object.assign(new Error(message), { code: "web.redirect" });
 /**
  * The page at `url`, read in this browser: directly when the site lets a page read it, else through the router
  * extension when one is installed (`extension`: its id, and `routerFetch`). Gives { bytes, type, url, via }; refuses
  * with code web.unreadable, saying what would read it, when neither can.
+ *
+ * `hop(host)`, when given, is asked before each redirect is followed: a fetch Q makes passes the person's grant here,
+ * so a granted site that moves elsewhere is refused before any request reaches the other host. A browser hides where
+ * a redirect goes (an opaque answer), and then the move is refused as one Q cannot see. Without `hop` (the person's
+ * own browsing), redirects are followed as a browser follows them.
  */
-export async function webFetch(url, { fetch = globalThis.fetch, extension = null, routerFetch = null } = {}) {
+export async function webFetch(url, { fetch = globalThis.fetch, extension = null, routerFetch = null, hop = null } = {}) {
   const u = new URL(url);
   if (!/^https?:$/.test(u.protocol)) throw Object.assign(new Error("only http and https pages are read"), { code: "web.scheme" });
+  if (typeof hop === "function") return hopByHop(u, { fetch, hop });
   try {
     const r = await fetch(u.href, { credentials: "omit", redirect: "follow", cache: "no-store", headers: { accept: "text/html, text/plain;q=0.9, */*;q=0.1" } });
     const bytes = new Uint8Array(await r.arrayBuffer());
@@ -261,6 +269,30 @@ export async function webFetch(url, { fetch = globalThis.fetch, extension = null
       }
     }
     throw Object.assign(new Error(`${u.host} does not let a page read it. The Hologram browser extension reads any site inside your browser, with nothing of yours sent.`), { code: "web.unreadable" });
+  }
+}
+
+/** webFetch for Q: each redirect judged by `hop` before it is followed; https never steps down to http. */
+async function hopByHop(start, { fetch, hop }) {
+  let at = start;
+  for (let hops = 0; ; hops += 1) {
+    let r;
+    try { r = await fetch(at.href, { credentials: "omit", redirect: "manual", cache: "no-store", headers: { accept: "text/html, text/plain;q=0.9, */*;q=0.1" } }); }
+    catch { throw Object.assign(new Error(`${at.host} does not let a page read it, and Q reads it only directly, so that every move it makes is judged first.`), { code: "web.unreadable" }); }
+    if (r.type === "opaqueredirect") throw redirectRefused(`${at.host} moves this page to another address, and this browser does not show Q where before going: not followed. Open it yourself in the Browser tab.`);
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
+      if (hops + 1 > HOPS) throw redirectRefused(`${start.host} moved the page more than ${HOPS} times: not followed`);
+      let next;
+      try { next = new URL(r.headers.get("location"), at); } catch { throw redirectRefused(`${at.host} moves the page to an address that is not one`); }
+      if (!/^https?:$/.test(next.protocol)) throw redirectRefused(`${at.host} moves the page off the web: not followed`);
+      if (at.protocol === "https:" && next.protocol === "http:") throw redirectRefused(`${at.host} moves the page to plain http: not followed`);
+      if (!hop(next.host.toLowerCase())) throw redirectRefused(`${at.host} moves the page to ${next.host}, which is not a host the person granted: not followed. They can open it in the Browser tab, or add it under Web pages in Customize.`);
+      at = next;
+      continue;
+    }
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes.length > MOST_BYTES) throw Object.assign(new Error("the page is over 6 MB"), { code: "web.size" });
+    return { bytes, type: r.headers.get("content-type") ?? "", url: at.href, via: "direct", status: r.status, hops };
   }
 }
 

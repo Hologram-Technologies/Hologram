@@ -1,0 +1,23 @@
+\begin{lexlean}{Hub.Proofs.Surface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksSurface,
+  parameters: [method : Nat, kind : Nat, op : Nat],
+  result: Bool,
+  body: ((not ((Hub.Kernel::readAnswer method kind op) =? 0)) && ((Hub.Kernel::route method kind op) =? 4))
+}
+
+theorem{
+  name: surfaceHolds,
+  parameters: [method : Nat, kind : Nat, op : Nat],
+  statement: ((breaksSurface method kind op) = false),
+  proof: linear_arithmetic{definitions: [Hub.Kernel::route, breaksSurface]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

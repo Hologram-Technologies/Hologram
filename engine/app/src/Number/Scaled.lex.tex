@@ -1,0 +1,74 @@
+\begin{lexlean}{Number.Scaled}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: byteAt,
+  parameters: [b : Bytes, i : Nat],
+  result: Nat,
+  body: (match (prim index b i : (Option UInt8))
+    | Option.none => 0
+    | Option.some p => (prim to_nat p : Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: double,
+  parameters: [m : Nat, k : Nat],
+  result: Nat,
+  body: (match k
+    | Nat.zero => m
+    | Nat.succ r => (double (prim multiply 2 m : Nat) r)),
+  recursive_argument: k,
+  executable: true
+}
+
+definition{
+  name: truncateDown,
+  parameters: [m : Nat, k : Nat],
+  result: Nat,
+  body: (match k
+    | Nat.zero => m
+    | Nat.succ r => (truncateDown (prim quotient m 2 0 : Nat) r)),
+  recursive_argument: k,
+  executable: true
+}
+
+definition{
+  name: scaled,
+  parameters: [m : Nat, up : Nat, down : Nat],
+  result: Nat,
+  body: (if (up <? down) then (truncateDown m (prim subtract down up : Nat)) else (double m (prim subtract up down : Nat))),
+  executable: true
+}
+
+definition{
+  name: toInt,
+  parameters: [n : Nat, fuel : Nat],
+  result: Int,
+  body: (match fuel
+    | Nat.zero => (0 : Int)
+    | Nat.succ r => (prim subtract (prim multiply (2 : Int) (toInt (prim quotient n 2 0 : Nat) r) : Int) (prim negate (if ((prim remainder n 2 0 : Nat) =? 0) then (0 : Int) else (1 : Int)) : Int) : Int)),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: signed,
+  parameters: [negative : Bool, magnitude : Nat],
+  result: Int,
+  body: (if negative then (prim negate (toInt magnitude 64) : Int) else (toInt magnitude 64)),
+  executable: true
+}
+
+definition{
+  name: plus,
+  parameters: [a : Int, b : Int],
+  result: Int,
+  body: (prim subtract a (prim negate b : Int) : Int),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

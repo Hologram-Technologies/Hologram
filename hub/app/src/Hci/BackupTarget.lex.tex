@@ -1,0 +1,34 @@
+\begin{lexlean}{Hci.BackupTarget}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: blockRefusal, parameters: [nameIsContent : Bool, len : Nat, cap : Nat], result: Nat, body: (if nameIsContent then (if ((1 <=? len) && (len <=? cap)) then 0 else 2) else 1), executable: true}
+definition{name: recordComplete, parameters: [listed : Nat, held : Nat], result: Bool, body: ((1 <=? listed) && (held =? listed)), executable: true}
+definition{name: backupRefusal, parameters: [recordReadable : Bool, listed : Nat, held : Nat, backends : Nat, need : Nat], result: Nat, body: (if recordReadable then (if (recordComplete listed held) then (if ((1 <=? need) && (need <=? backends)) then 0 else 3) else 2) else 1), executable: true}
+definition{name: inHistory, parameters: [isLock : Bool], result: Bool, body: (if isLock then false else true), executable: true}
+definition{name: deleteRefusal, parameters: [isLock : Bool, reachableFromKeptBackup : Bool], result: Nat, body: (if isLock then 0 else (if reachableFromKeptBackup then 1 else 0)), executable: true}
+definition{name: readAnswer, parameters: [found : Bool, everyBlockVerified : Bool], result: Nat, body: (if found then (if everyBlockVerified then 0 else 2) else 1), executable: true}
+definition{name: placeRefusal, parameters: [termsPass : Bool, paid : Bool, approved : Bool], result: Nat, body: (if termsPass then (if paid then (if approved then 0 else 2) else 0) else 1), executable: true}
+definition{name: listFormServed, parameters: [form : Nat], result: Bool, body: ((form =? 1) || (form =? 2)), executable: true}
+definition{name: lockLive, parameters: [ageTicks : Nat], result: Bool, body: (ageTicks <=? 150), executable: true}
+theorem{name: HCI_01_a_block_whose_bytes_are_not_its_name_is_refused, parameters: [l : Nat, c : Nat], statement: ((blockRefusal false l c) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_01_an_empty_or_oversized_block_is_refused, parameters: [], statement: ((((blockRefusal true 0 2097152) =? 2) && ((blockRefusal true 2097153 2097152) =? 2)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_01_a_true_block_up_to_the_cap_is_accepted, parameters: [], statement: ((((blockRefusal true 1 2097152) =? 0) && ((blockRefusal true 2097152 2097152) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_02_an_unreadable_record_is_never_signed, parameters: [l : Nat, h : Nat, s : Nat, n : Nat], statement: ((backupRefusal false l h s n) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_02_a_backup_with_a_missing_block_is_never_signed, parameters: [], statement: ((((backupRefusal true 8 7 3 2) =? 2) && ((backupRefusal true 0 0 3 2) =? 2)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_03_a_backup_on_too_few_backends_is_never_signed, parameters: [], statement: ((((backupRefusal true 8 8 1 2) =? 3) && (((backupRefusal true 8 8 0 1) =? 3) && ((backupRefusal true 8 8 2 0) =? 3))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_03_a_complete_backup_on_enough_backends_is_signed, parameters: [], statement: ((((backupRefusal true 8 8 2 2) =? 0) && ((backupRefusal true 1 1 3 2) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_04_a_lock_is_never_part_of_the_signed_history, parameters: [], statement: ((inHistory true) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_05_a_block_a_kept_backup_reaches_is_never_deleted, parameters: [], statement: ((deleteRefusal false true) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_05_a_lock_can_always_be_deleted, parameters: [r : Bool], statement: ((deleteRefusal true r) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_06_a_damaged_object_is_an_error_never_bytes, parameters: [], statement: ((readAnswer true false) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_06_a_missing_object_is_not_found, parameters: [v : Bool], statement: ((readAnswer false v) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_07_no_byte_goes_to_a_paid_backend_without_approval, parameters: [], statement: ((placeRefusal true true false) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_07_no_byte_goes_to_a_backend_whose_terms_fail, parameters: [p : Bool, a : Bool], statement: ((placeRefusal false p a) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_07_a_free_backend_whose_terms_pass_needs_no_approval, parameters: [a : Bool], statement: ((placeRefusal true false a) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_08_both_list_forms_are_served_and_no_other, parameters: [], statement: ((((listFormServed 1) && (listFormServed 2)) && ((if (listFormServed 0) then false else true) && (if (listFormServed 3) then false else true))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_09_a_lock_expires_after_150_seconds, parameters: [], statement: ((((lockLive 0) && (lockLive 150)) && (if (lockLive 151) then false else true)) = true), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

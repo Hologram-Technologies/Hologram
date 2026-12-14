@@ -1,0 +1,29 @@
+{
+ "profile": "hologram/shelf/1",
+ "sample": true,
+ "note": "SAMPLE DATA. Every balance, price, name and address in this file is made up. No address here is real; send nothing to any of them.",
+ "currency": "USD",
+ "assets": [
+  { "id": "usdt", "name": "Tether USD", "symbol": "USDT", "decimals": 6, "price": "1.00",
+   "held": [
+    { "network": "Tron", "units": "820000000", "address": "SAMPLE-NOT-A-REAL-ADDRESS-tron-1" },
+    { "network": "Ethereum", "units": "430500000", "address": "SAMPLE-NOT-A-REAL-ADDRESS-evm-1" }
+   ] },
+  { "id": "btc", "name": "Bitcoin", "symbol": "BTC", "decimals": 8, "price": "97250.00",
+   "held": [ { "network": "Bitcoin", "units": "1840000", "address": "SAMPLE-NOT-A-REAL-ADDRESS-btc-1" } ] },
+  { "id": "xaut", "name": "Tether Gold", "symbol": "XAUT", "decimals": 6, "price": "2655.40",
+   "held": [ { "network": "Ethereum", "units": "150000", "address": "SAMPLE-NOT-A-REAL-ADDRESS-evm-1" } ] },
+  { "id": "eth", "name": "Ether", "symbol": "ETH", "decimals": 18, "price": "3610.00",
+   "held": [ { "network": "Ethereum", "units": "42000000000000000", "address": "SAMPLE-NOT-A-REAL-ADDRESS-evm-1" } ] }
+ ],
+ "people": [
+  { "name": "Ada", "addresses": [ { "network": "Tron", "address": "SAMPLE-NOT-A-REAL-ADDRESS-ada-tron" }, { "network": "Bitcoin", "address": "SAMPLE-NOT-A-REAL-ADDRESS-ada-btc" } ] },
+  { "name": "Grace", "addresses": [ { "network": "Ethereum", "address": "SAMPLE-NOT-A-REAL-ADDRESS-grace-evm" } ] }
+ ],
+ "activity": [
+  { "way": "in", "who": "Ada", "asset": "usdt", "units": "250000000", "when": "Today" },
+  { "way": "out", "who": "Grace", "asset": "usdt", "units": "40000000", "when": "Yesterday" },
+  { "way": "in", "who": "SAMPLE-NOT-A-REAL-ADDRESS-x", "asset": "btc", "units": "500000", "when": "3 Dec" }
+ ],
+ "fees": { "Tron": "0.00", "Ethereum": "1.20", "Bitcoin": "0.85" }
+}

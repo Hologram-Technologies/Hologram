@@ -18,10 +18,10 @@ import { execFileSync, execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { cpus, loadavg, tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
@@ -182,7 +182,9 @@ async function opened(name, t) {
     // Should it not come, what the chat and the model saw is said with the timeout, not only that it timed out.
     await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 }).catch(async (error) => {
       const said = await chat.locator(".thread").innerText().catch(() => "");
-      throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
+      // Which step the agent's run was in, and for how long (agent-session.mjs marks each).
+      const at = JSON.stringify(await page.evaluate(() => performance.getEntriesByName("agent:step").map((m) => ({ ...m.detail, ms: Math.round(performance.now() - m.startTime) }))));
+      throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the agent's run was at: ${at}; the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
     });
     return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
   };
@@ -238,6 +240,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
       const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };
+      // What the first checks answered, beside how long the page waited for each: a wait far longer than the job's own
+      // time is spent outside the job (the queue, the store, the page), not in Lean's kernel.
+      const checkAnswers = [];
       // When the Preview's stage is drawn is noted in the page, by the wall clock this test reads too.
       await page.evaluate(() => {
         globalThis.__drawn = [];
@@ -254,6 +259,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
+        // The busiest threads on the runner just after the check, by name: a second sample of top, so the figures are
+        // of the last second and not since each process began. Whatever keeps the runner at load 3 is named here.
+        let busiest = "not read";
+        try {
+          const top = execSync("top -H -b -d 1 -n 2 -w 200", { encoding: "utf8", timeout: 15000 });
+          busiest = top.slice(top.lastIndexOf("PID")).split("\n").slice(1, 9).map((line) => line.trim().split(/\s+/)).map((f) => `${f[8]}% ${f.slice(11).join(" ")}`).join("; ");
+        } catch (error) { busiest = `not read: ${String(error?.message ?? error).slice(0, 80)}`; }
+        t.diagnostic(`${name}: after a check of ${checkMs} ms the busiest threads were: ${busiest}`);
+        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors (${cpus()[0].model}): ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
@@ -296,6 +310,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Pointing Q at a part of the preview names that element to the chat: its module as a pill, its id in a line.
       await page.click('.aside-tab [role=tab]:has-text("Preview")');
       await page.waitForSelector(".aside-surface [data-surface-id]");
+      // The marks are put away until asked for: the Browser bar's marks button (or Ctrl+Shift+M) brings them out.
+      const marksOut = async () => { if (!(await page.isVisible('#aside [aria-label="Point Q at a part of the screen"]'))) await page.click("#aside .aside-markup"); };
+      await marksOut();
       await page.click('#aside [aria-label="Point Q at a part of the screen"]');
       assert.equal(await page.getAttribute('#aside [aria-label="Point Q at a part of the screen"]', "aria-pressed"), "true");
       await page.click('.aside-surface [data-surface-id="agents"]');
@@ -307,6 +324,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await pill.click();
       await chat.locator("textarea").fill("");
       // A box drawn around the heading names it by its id, as the model calls it.
+      await marksOut();
       await page.click('#aside [aria-label="Box a part of the screen"]');
       const heading = await page.locator('.aside-surface [data-surface-id="agents"]').boundingBox();
       await page.mouse.move(heading.x - 6, heading.y - 6);
@@ -334,13 +352,32 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(resultsOf(typed.bodies[3])[0]?.text ?? "", /snapshot\.stale/, "a stale snapshot is refused, and nothing typed");
       assert.equal(await page.inputValue('.aside-surface [data-surface-id="agent-skill-query"]'), "lexlean");
       if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, `self-edit-${name}-preview.png`) });
+      for (const answer of checkAnswers.slice(0, 4)) t.diagnostic(`${name}: prism.check answered after ${answer}`);
       const said = { first: "send to the model's first request", read: "surface.read", patch: "surface.patch", drawn: "the model's patch to the Preview drawn from Q's branch", check: "prism.check after the patch", total: "the whole turn (the model answers at once)", keep: "Keep all to the person's project" };
       const out = {};
       for (const [step, times] of Object.entries(steps)) {
         out[step] = { median: median(times), worst: worst(times) };
         t.diagnostic(`${name}: ${said[step]}: median ${median(times)} ms, worst ${worst(times)} ms, of ${times.join(", ")}`);
       }
-      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, first, open: openMs, ...out })}`);
+      // How Lean's kernel was opened for these checks (toolchain.mjs LEAN_COLD, IMAGE_UNKEPT): a cold open is tens of
+      // seconds in WebKit, so a slow check says here whether its kernel had no image to resume from, and why.
+      const lean = { cold: 0, unkept: [] };
+      for (const f of page.frames()) {
+        const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        const images = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-kept").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const image of images) t.diagnostic(`${name}: Lean's kernel image gzipped in the page: ${image}`);
+        const ranJobs = await f.evaluate(() => performance.getEntriesByName("holospace:job-ran").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        t.diagnostic(`${name}: every job this frame's host ran, in order (${f.url().split("/").pop().slice(0, 40)}): ${ranJobs.slice(0, 40).join(" ")}`);
+        const asks = await f.evaluate(() => performance.getEntriesByName("holospace:lexlean-asked").map((m) => m.detail)).catch(() => []);
+        if (asks.length) t.diagnostic(`${name}: LexLean was asked ${asks.length} time(s) over a project and ran ${asks.filter((a) => !a.reused).length}; the rest were answered by the label of what was asked: ${asks.slice(0, 60).map((a) => `${a.reused ? "reused" : "ran"} ${a.args.replace("--diagnostic-format json ", "")} ${a.key.slice(-6)}`).join("; ")}`);
+        const recalls = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-recalled").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const recall of recalls.slice(0, 12)) t.diagnostic(`${name}: Lean's kernel image gunzipped in the page: ${recall}`);
+        for (const job of timed.slice(0, 12)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
+        const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
+        if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
+      }
+      t.diagnostic(`${name}: Lean's kernel opened with no image ${lean.cold} time(s) for ${steps.check.length} checks${lean.unkept.length ? `; its image was not kept: ${lean.unkept.join("; ")}` : ""}`);
+      console.log(`# self-edit ${name} ${JSON.stringify({ ready: s.ready, first, open: openMs, ...out, leanCold: lean.cold })}`);
 
       // Undo after Keep all puts the person's file back as it was before that keep.
       const last = `text := "Agents ${ROUNDS - 1}"`;
