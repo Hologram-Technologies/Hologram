@@ -9,31 +9,31 @@
 
 definition{
   name: breaksObjectReadsNeedNothing,
-  parameters: [method : Nat, prism : Nat],
+  parameters: [method : Nat, admitted : Nat],
   result: Bool,
-  body: ((Hub.Verify::isRead method) && (not (Hub.Verify::objectAdmitted method prism)))
+  body: ((Hub.Verify::isRead method) && (not (Hub.Verify::objectAnswered method admitted)))
 }
 
 theorem{
   name: objectReadsNeedNothingHolds,
-  parameters: [method : Nat, prism : Nat],
-  statement: ((breaksObjectReadsNeedNothing method prism) = false),
-  proof: linear_arithmetic{definitions: [Hub.Verify::isRead, Hub.Verify::methodGet, Hub.Verify::methodHead, Hub.Verify::objectAdmitted, Hub.Verify::prismSigned, breaksObjectReadsNeedNothing]},
+  parameters: [method : Nat, admitted : Nat],
+  statement: ((breaksObjectReadsNeedNothing method admitted) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::admittedYes, Hub.Verify::isRead, Hub.Verify::methodGet, Hub.Verify::methodHead, Hub.Verify::objectAnswered, breaksObjectReadsNeedNothing]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: breaksObjectChangesNeedSignedPrism,
-  parameters: [method : Nat, prism : Nat],
+  name: breaksChangeOnlyWhenAdmitted,
+  parameters: [method : Nat, admitted : Nat],
   result: Bool,
-  body: ((Hub.Verify::objectAdmitted method prism) && ((not (Hub.Verify::isRead method)) && (not (prism =? (Hub.Verify::prismSigned)))))
+  body: ((Hub.Verify::objectAnswered method admitted) && ((not (Hub.Verify::isRead method)) && (not (admitted =? (Hub.Verify::admittedYes)))))
 }
 
 theorem{
-  name: objectChangesNeedSignedPrismHolds,
-  parameters: [method : Nat, prism : Nat],
-  statement: ((breaksObjectChangesNeedSignedPrism method prism) = false),
-  proof: linear_arithmetic{definitions: [Hub.Verify::isRead, Hub.Verify::methodGet, Hub.Verify::methodHead, Hub.Verify::objectAdmitted, Hub.Verify::prismSigned, breaksObjectChangesNeedSignedPrism]},
+  name: changeOnlyWhenAdmittedHolds,
+  parameters: [method : Nat, admitted : Nat],
+  statement: ((breaksChangeOnlyWhenAdmitted method admitted) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::admittedYes, Hub.Verify::isRead, Hub.Verify::methodGet, Hub.Verify::methodHead, Hub.Verify::objectAnswered, breaksChangeOnlyWhenAdmitted]},
   axioms: [Quot.sound, propext]
 }
 
