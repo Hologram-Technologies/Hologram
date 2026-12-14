@@ -68,11 +68,11 @@ definition{name: siteExtra0, parameters: [], result: Bytes, body: (prim append (
 
 definition{name: siteName1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub" : Bytes)}
 
-definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub is the decentralized Hugging Face: one index of open models, datasets, storage and compute from many sources, each file checked against the hash of its bytes." : Bytes)}
+definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub is a decentralized Hugging Face. Open models stay available from many sources, and you check each file yourself instead of trusting a website or a publisher: a file is named by a fingerprint of its own bytes, so if the fingerprint matches, it is the right file, wherever it came from." : Bytes)}
 
 definition{name: siteBase1, parameters: [], result: Bytes, body: (prim utf8_encode "https://holohub.io" : Bytes)}
 
-definition{name: siteExtra1_0, parameters: [], result: Bytes, body: (prim utf8_encode "## Use it now\n" : Bytes)}
+definition{name: siteExtra1_0, parameters: [], result: Bytes, body: (prim utf8_encode "## One index, many sources\n- Models from 15 sources: Hugging Face, ModelScope, OpenCSG, Kaggle, Ollama, NVIDIA NGC, Docker Hub, PyTorch Hub, IPFS and Pirate Face serving now; GitHub, Civitai, Zenodo, Internet Archive and BitTorrent being indexed.\n- Storage on IPFS and Hugging Face now; seven more providers listed as coming.\n- Compute: 25 providers listed at https://holohub.io/compute/, each with its own prices; there is no compute API yet.\n## Use it now\n" : Bytes)}
 
 definition{name: siteExtra1_1, parameters: [], result: Bytes, body: (prim utf8_encode "- export HF_ENDPOINT=https://holohub.io and any Hugging Face tool works unchanged.\n" : Bytes)}
 
