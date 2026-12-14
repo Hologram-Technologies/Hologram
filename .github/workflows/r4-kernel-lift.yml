@@ -139,7 +139,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_open_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -567,14 +567,20 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
           # Appending: the same tokens fed to an empty state in two pieces must give the bytes saved above in one.
           cd "$RUNNER_TEMP/forward/uor_extend_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |extend:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
-          # The file-opening engine (Quant.Open), patched, built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
+          # The file-opening program: the reader's plan (uor_gguf_plan) and the 8-bit generator (uor_generate_q8), patched, built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
           # time to the first token and per token after it, as a browser tab would see them on this processor.
           rustup target add wasm32-wasip1 > /dev/null 2>&1
-          cp -r "$RUNNER_TEMP/forward/uor_open_q8" "$RUNNER_TEMP/forward/uor_open_q8_wasm"
-          cd "$RUNNER_TEMP/forward/uor_open_q8_wasm" && rm -rf target
+          # The reader is its own production root (two roots, each proved by LexLean's preservation on its own); the program
+          # calls the reader, then the generator on the reader's numbers. Its Bytes is opened to the program, nothing else.
+          cp -r "$RUNNER_TEMP/forward/uor_gguf_plan" "$RUNNER_TEMP/forward/plan_dep" && rm -rf "$RUNNER_TEMP/forward/plan_dep/target"
+          sed -i 's/pub struct Bytes(Rc<\[u8\]>);/pub struct Bytes(pub Rc<[u8]>);/' "$RUNNER_TEMP/forward/plan_dep/src/lib.rs"
+          grep -c "pub struct Bytes(pub Rc" "$RUNNER_TEMP/forward/plan_dep/src/lib.rs"
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_wasm"
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_wasm" && rm -rf target
           python3 "$b/patch_q8.py" . 2>&1 | tail -1
           cat "$t/wasm_bench.rs" >> src/lib.rs
-          mkdir -p src/bin && echo 'fn main() { uor_open_q8::bench_main() }' > src/bin/bench.rs
+          cargo add --path "$RUNNER_TEMP/forward/plan_dep" 2>&1 | tail -1
+          mkdir -p src/bin && echo 'fn main() { uor_generate_q8::bench_main() }' > src/bin/bench.rs
           RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
           cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-256mb.wasm"
           RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> " | head -4
@@ -676,19 +682,15 @@ jobs:
           if grep -q "stopped" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
           grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
           exit $fail
-      - name: The 8-bit model opens the file itself (no layout file) and generates
+      - name: The 8-bit program opens the file itself (no layout file) and generates, native
         env:
-          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
           QWEN_EXPECT: ${{ github.workspace }}/kernels-trial/tools/q8_expect.txt
         run: |
-          cd "$RUNNER_TEMP/forward/uor_open_q8"
-          cat "$GITHUB_WORKSPACE/kernels-trial/test/open_q8.rs" >> src/lib.rs
-          python3 "$GITHUB_WORKSPACE/kernels-trial/bridge/patch_q8.py" . 2>&1 | tail -3
-          for n in 24 64; do
-            QWEN_COUNT=$n timeout 1800 cargo test --release open_and_generate -- --nocapture 2>&1 | grep -E "^error|^ +--> |open q8|q8 bridge time|panicked|overflow|test result" | sed "s/^open q8/open q8, $n tokens/" | cut -c1-700 | head -10
-          done
+          # The program the tab runs, built natively: the reader's plan, then the generator, on the file alone.
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_wasm"
+          (ulimit -s unlimited; timeout 1800 cargo run --release --bin bench -- "$RUNNER_TEMP/q8/qwen.gguf" 64 785 6722 315 9625 374 2>&1) | grep -E "^error|^ +--> |^wasm:|panicked" | sed 's/^wasm:/native:/' | cut -c1-700 | tee "$RUNNER_TEMP/open.out" | head -12
           # A gate: 64 tokens from the file alone must be llama.cpp's reference tokens.
-          QWEN_COUNT=64 timeout 1800 cargo test --release open_and_generate -- --nocapture 2>&1 | grep -q "open q8: equal to llama.cpp's reference"
+          grep -qF "native: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | sed 's/ $//')" "$RUNNER_TEMP/open.out"
       - name: The tab's programs and page, kept for a run in another browser
         run: |
           mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"

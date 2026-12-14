@@ -1,6 +1,7 @@
-// ---- Appended by CI to a patched copy of uor_open_q8 (Quant.Open.generate) for the WebAssembly build. A program, not
-// ---- a test: arguments are the GGUF file, how many tokens to generate, then the prompt's token ids. The model opens
-// ---- the file itself (no layout file). It reports the time to the first new token and the time per token after it.
+// ---- Appended by CI to a patched copy of uor_generate_q8 for the WebAssembly build, with uor_gguf_plan (Load.File.plan)
+// ---- beside it as a dependency. A program, not a test: arguments are the GGUF file, how many tokens to generate, then
+// ---- the prompt's token ids. The LexLean reader opens the file's header and gives the layout (no layout file); the
+// ---- generator runs on it. It reports the time to the first new token and the time per token after it.
 pub fn bench_main() {
     use std::time::Instant;
     use std::io::Write;
@@ -9,6 +10,7 @@ pub fn bench_main() {
     let args: Vec<String> = std::env::args().collect();
     let count: u64 = args[2].parse().unwrap();
     let tokens: Vec<u64> = args[3..].iter().map(|n| n.parse().unwrap()).collect();
+    let nats = |v: &[u64]| -> List<u64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) };
     let t = Instant::now();
     // Read in 8 MB pieces: one 640 MB read is not what a page does, and some hosts handle it badly.
     let file = {
@@ -20,13 +22,21 @@ pub fn bench_main() {
         out
     };
     println!("wasm: {} bytes read", file.len());
-    let w = Bytes(std::rc::Rc::from(&file[..]));
+    // The header is small next to the file: the reader sees the first 32 MB, enough for any vocabulary we serve.
+    let head = uor_gguf_plan::Bytes(std::rc::Rc::from(&file[..file.len().min(32 << 20)]));
+    let p: Vec<u64> = uor_gguf_plan::run(head).unwrap().items().to_vec();
+    // A refused file (codes 1 to 7 in Load.File.opened) gives a short plan: stop before generating anything.
+    assert!(p.len() > 12, "wasm: the file was refused by the reader");
+    assert_eq!((p.len() - 12) % 11, 0, "wasm: the reader's plan is misshapen");
+    println!("wasm: the reader opened the header: data at {}, {} layers", p[0], (p.len() - 12) / 11);
+    let w = Bytes(std::rc::Rc::from(&file[p[0] as usize..]));
     drop(file);
     println!("wasm: weights read into memory in {:.2} s", t.elapsed().as_secs_f64());
-    let prompt = tokens.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l));
+    let layers = p[12..].chunks(11).rev().fold(List::nil(), |l, x| List::cons(nats(x), l));
+    let prompt = nats(&tokens);
     let go = |n: u64| -> (Vec<u64>, f64) {
         let t = Instant::now();
-        let got = run(w.clone(), prompt.clone(), n);
+        let got = run(w.clone(), p[1], p[2], layers.clone(), nats(&p[3..9]), p[9] as i64, p[10] as i64, p[11] as i64, prompt.clone(), n);
         (got.map(|l| l.items().to_vec()).unwrap_or_default(), t.elapsed().as_secs_f64())
     };
     let (first, ttft) = go(1);

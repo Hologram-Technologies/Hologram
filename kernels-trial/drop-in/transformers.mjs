@@ -4,8 +4,8 @@
 // `TextStreamer`. A model id resolves against `env.remoteHost` (holohub by default), which answers the
 // Hugging Face routes unchanged. The weights are a GGUF file from the repository <name>-GGUF (Q8_0 unless
 // `model_file_name` says otherwise); config.json and tokenizer.json come from <name>. The engine is LexLean's
-// generated program (Quant.Open.generate): it opens the file itself, reads its layout from the header and
-// generates, with no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes on
+// generated code, two roots in one program: Load.File.plan opens the file and reads its layout from the header, and
+// Quant.Cached.generate generates on it, with no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes on
 // every device. For now the program runs whole per call, in a worker, and tokenizing is still R4's
 // (r4-engine.wasm); both are a stopgap until the engine has a call surface and the tokenizer is LexLean's.
 

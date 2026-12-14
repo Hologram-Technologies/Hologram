@@ -1,8 +1,8 @@
 {
   "expect": {
     "lock_kappa": "blake3:3ab7056105887f551d30df4124c213d2c155cbda3f35b6d88053faa17a65d613",
-    "semantic_id": "blake3:49181e2cf66b0d05a9655f85aad1b633ed5722ae981e713c96fc93a068486317",
-    "source_id": "blake3:487b5f27dd7a08038b0fc6be1adeac93d5419ed0c9e7ebff3c8ba9b599fdaeea"
+    "semantic_id": "blake3:531c5a4e284c2558c6620b671a7cb9bdefb6fc7b5133eee2a1fc229ca0da5600",
+    "source_id": "blake3:e137d17c1bd8c7212b9955e6b0e404589100f989078290603d27edb0ea20f477"
   },
   "roots": [
     {
@@ -323,19 +323,6 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Quant.Batch.generate",
-      "targets": [
-        {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "uor_open_q8",
-        "version": "0.1.0"
-      },
-      "root": "HologramEngine.Quant.Open.generate",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
