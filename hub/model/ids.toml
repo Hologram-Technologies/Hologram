@@ -1464,8 +1464,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_eight_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nine_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy"]
 
 [[id]]
 id = "HCI-53"
@@ -1634,3 +1634,10 @@ level = "build"
 suite = "hci"
 statement = "Each generated policy refuses with the message the admission model states, so the object and the rule cannot drift apart"
 theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_2_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_3_refuses_in_harvesters_words", "Hci.Policy.HCI_61_a_key_pair_is_checked_when_created", "Hci.Policy.HCI_61_an_upgrade_log_and_a_support_bundle_are_checked_when_updated"]
+
+[[id]]
+id = "HCI-62"
+level = "build"
+suite = "hci"
+statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest"
+theorems = ["Hci.Route.HCI_62_only_the_manifest_word_answers_long_text"]
