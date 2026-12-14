@@ -1,0 +1,48 @@
+\begin{lexlean}{Oci.Image}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: platformChoice, parameters: [hasAmd64 : Bool, hasRiscv64 : Bool], result: Nat, body: (if hasAmd64 then 1 else (if hasRiscv64 then 2 else 0)), executable: true}
+definition{name: platformName, parameters: [p : Nat], result: String, body: (if (p =? 1) then "linux/amd64" else (if (p =? 2) then "linux/riscv64" else "")), executable: true}
+definition{name: manifestRefusal, parameters: [pinned : Bool, wellFormed : Bool, digestMatches : Bool, platform : Nat, configMatches : Bool, layersNamed : Nat, diffIds : Nat], result: Nat, body: (if pinned then (if wellFormed then (if digestMatches then (if (platform =? 0) then 4 else (if configMatches then (if (layersNamed =? 0) then 6 else (if (layersNamed =? diffIds) then 0 else 6)) else 5)) else 3) else 2) else 1), executable: true}
+definition{name: layerRefusal, parameters: [present : Bool, sizeMatches : Bool, digestMatches : Bool, mediaKnown : Bool, diffMatches : Bool, kappaMatches : Bool], result: Nat, body: (if present then (if sizeMatches then (if digestMatches then (if mediaKnown then (if diffMatches then (if kappaMatches then 0 else 12) else 11) else 10) else 9) else 8) else 7), executable: true}
+definition{name: imageRefusal, parameters: [manifest : Nat, firstLayerRefusal : Nat, layersNamed : Nat, layersChecked : Nat], result: Nat, body: (if (manifest =? 0) then (if (firstLayerRefusal =? 0) then (if (layersChecked =? layersNamed) then 0 else 7) else firstLayerRefusal) else manifest), executable: true}
+definition{name: runRefusal, parameters: [verified : Bool, image : Nat], result: Nat, body: (if verified then image else 13), executable: true}
+definition{name: shownState, parameters: [verified : Bool, image : Nat, signatureChecked : Bool], result: Nat, body: (if verified then (if (image =? 0) then (if signatureChecked then 2 else 1) else 3) else 0), executable: true}
+definition{name: stateName, parameters: [s : Nat], result: String, body: (if (s =? 0) then "not verified" else (if (s =? 1) then "digest checked" else (if (s =? 2) then "digest and signature checked" else (if (s =? 3) then "refused" else "")))), executable: true}
+definition{name: drawn, parameters: [s : Nat], result: Bool, body: (if (s =? 3) then false else true), executable: true}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "oci.tag" else (if (code =? 2) then "oci.malformed" else (if (code =? 3) then "oci.manifest" else (if (code =? 4) then "oci.platform" else (if (code =? 5) then "oci.config" else (if (code =? 6) then "oci.layers" else (if (code =? 7) then "oci.missing" else (if (code =? 8) then "oci.size" else (if (code =? 9) then "oci.digest" else (if (code =? 10) then "oci.media" else (if (code =? 11) then "oci.diff" else (if (code =? 12) then "oci.kappa" else (if (code =? 13) then "oci.unverified" else ""))))))))))))), executable: true}
+theorem{name: OCI_01_a_tag_with_no_digest_is_refused_first, parameters: [a : Bool, b : Bool, p : Nat, c : Bool, n : Nat, m : Nat], statement: ((refusalName (manifestRefusal false a b p c n m)) = "oci.tag"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_02_a_manifest_that_is_not_well_formed_is_refused, parameters: [b : Bool, p : Nat, c : Bool, n : Nat, m : Nat], statement: ((refusalName (manifestRefusal true false b p c n m)) = "oci.malformed"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused, parameters: [p : Nat, c : Bool, n : Nat, m : Nat], statement: ((refusalName (manifestRefusal true true false p c n m)) = "oci.manifest"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_04_an_image_with_no_build_the_machine_runs_is_refused, parameters: [c : Bool, n : Nat, m : Nat], statement: ((refusalName (manifestRefusal true true true (platformChoice false false) c n m)) = "oci.platform"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_04_amd64_is_chosen_before_riscv64, parameters: [r : Bool], statement: ((platformName (platformChoice true r)) = "linux/amd64"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_04_riscv64_is_chosen_when_amd64_is_absent, parameters: [], statement: ((platformName (platformChoice false true)) = "linux/riscv64"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused, parameters: [n : Nat, m : Nat], statement: ((refusalName (manifestRefusal true true true 1 false n m)) = "oci.config"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_06_a_manifest_naming_no_layer_is_refused, parameters: [m : Nat], statement: ((refusalName (manifestRefusal true true true 1 true 0 m)) = "oci.layers"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_06_layers_and_config_must_name_the_same_count, parameters: [], statement: ((((manifestRefusal true true true 1 true 3 2) =? 6) && ((manifestRefusal true true true 1 true 3 3) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_07_a_missing_layer_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool], statement: ((refusalName (layerRefusal false a b c d e)) = "oci.missing"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_08_a_layer_of_the_wrong_size_is_refused, parameters: [b : Bool, c : Bool, d : Bool, e : Bool], statement: ((refusalName (layerRefusal true false b c d e)) = "oci.size"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused, parameters: [c : Bool, d : Bool, e : Bool], statement: ((refusalName (layerRefusal true true false c d e)) = "oci.digest"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_10_a_layer_in_a_form_that_cannot_be_unpacked_is_refused, parameters: [d : Bool, e : Bool], statement: ((refusalName (layerRefusal true true true false d e)) = "oci.media"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_11_an_unpacked_layer_that_is_not_the_configs_diff_id_is_refused, parameters: [e : Bool], statement: ((refusalName (layerRefusal true true true true false e)) = "oci.diff"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_12_stored_blocks_that_are_not_the_recorded_kappa_are_refused, parameters: [], statement: ((refusalName (layerRefusal true true true true true false)) = "oci.kappa"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_12_a_layer_passing_every_check_is_accepted, parameters: [], statement: ((layerRefusal true true true true true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_13_a_refused_manifest_refuses_the_image_whatever_its_layers, parameters: [f : Nat, n : Nat, k : Nat], statement: ((imageRefusal 3 f n k) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_13_one_refused_layer_refuses_the_image_by_that_layers_name, parameters: [n : Nat, k : Nat], statement: ((refusalName (imageRefusal 0 9 n k)) = "oci.digest"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_13_an_image_with_a_layer_not_yet_checked_is_refused_as_missing, parameters: [], statement: ((refusalName (imageRefusal 0 0 3 2)) = "oci.missing"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_13_an_image_with_every_layer_checked_is_accepted, parameters: [], statement: ((imageRefusal 0 0 3 3) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_14_an_image_that_was_not_checked_never_runs, parameters: [i : Nat], statement: ((refusalName (runRefusal false i)) = "oci.unverified"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_14_a_checked_image_runs_only_when_nothing_refused_it, parameters: [], statement: ((((runRefusal true 0) =? 0) && ((runRefusal true 9) =? 9)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_15_an_image_that_was_not_checked_is_shown_as_not_verified, parameters: [i : Nat, s : Bool], statement: ((stateName (shownState false i s)) = "not verified"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_15_a_checked_image_with_no_signature_reads_digest_checked, parameters: [], statement: ((stateName (shownState true 0 false)) = "digest checked"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_15_a_signature_is_named_only_when_it_was_checked, parameters: [], statement: ((stateName (shownState true 0 true)) = "digest and signature checked"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_15_a_refused_image_is_shown_as_refused, parameters: [s : Bool], statement: ((stateName (shownState true 9 s)) = "refused"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_15_a_refused_image_is_never_drawn, parameters: [s : Bool], statement: ((drawn (shownState true 9 s)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_16_refusal_7_is_named_missing, parameters: [], statement: ((refusalName 7) = "oci.missing"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_16_refusal_9_is_named_digest, parameters: [], statement: ((refusalName 9) = "oci.digest"), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_16_refusal_13_is_named_unverified, parameters: [], statement: ((refusalName 13) = "oci.unverified"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
