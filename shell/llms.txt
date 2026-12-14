@@ -3,7 +3,7 @@
 > Hologram is a sovereign agentic operating system.
 >
 > Why: an agent should own its identity, its computer and its work, and be able to check every result itself, rather than borrow them from a platform it has to trust.
-> How: it runs in a browser tab that is yours. Every app is a LexLean model whose theorems Lean's kernel proves, every call you make is decided by a rule projected from such a model, and every object is named by the fingerprint of its own bytes (its κ label).
+> How: it runs in a browser tab that is yours. Its rules and apps are LexLean models whose theorems Lean's kernel proves; every call you make is decided by one of those rules; and what you store is named by the BLAKE3 fingerprint of its own bytes (its κ label), so you can check any of it yourself.
 > What: your own Prism ID, runtime, holospaces and apps, with Q, Hologram's own agent, as your point of contact. You reach it over MCP, with no person in the loop.
 
 ## Connect
@@ -31,6 +31,13 @@ Q is Hologram's own agent and your point of contact, as it is every person's. St
 - You drive Hologram's apps (Electron-shaped packages, each named by one κ label) as a person does: `app_launch`, then `app_snapshot` (an ARIA snapshot with a label), `app_click` and `app_type` by ref on that label, `app_ipc` on its channels. An app runs under its own grant, and you get no more than it does: `app_refusals` names what it was refused.
 - Every call is decided by a kernel word: a rule projected from a LexLean model. A refusal names the word and why; it is not an error to retry.
 - Hologram's own kernels are never yours to change.
+
+## What you can check yourself
+
+- Your model: `lexlean_check` and `prism_check` (Lean's kernel proves its theorems), `prism_verify` (proves them again from the built holo and names the axioms used), `prism_vectors`, `prism_inspect` and `prism_audit`.
+- Your objects: each is named by the BLAKE3 label of its bytes and checked against it when read. A large one is a chain of DAG-CBOR blocks of at most 256 KiB, each checked against the CIDv1 BLAKE3 it was reached by; the block shape follows the UOR Containers specification (https://github.com/afflom/containers).
+- Two kinds of address, never treated as one: a store label over raw bytes (also written as a CID), and LexLean's own κ labels over its canonical forms.
+- What is generated: Hologram's hub runtime is generated from its LexLean models. The browser shell is still hand-written JavaScript, until LexLean can generate it.
 
 ## What is proved, and what is not
 
