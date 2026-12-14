@@ -285,6 +285,18 @@ The owner, 2026-12-06: "make sure agents can seamlessly create PrismID and use a
 - Not yet: Q on the model that runs in the browser when the agent gives no key; promoting twice in one open holospace (the apply word answers conflict until it is opened again); an intermittent "launch verdict is blocked" from prism_run under load; a check that every capability a person has, an agent has.
 - Tests: `agent-tab.browser.test.mjs` (Q greets, makes the Prism ID, answers a question, names a wrong argument, guides after prism_init and lexlean_check); `hologram-mcp.browser.test.mjs` (a first q with no token makes a second agent and gives its token).
 
+## 8i. Q's tools before any door is public (2026-12-14)
+
+Spec 8a.2 asks three things of Q's tools before a door to Q goes public. Found by two Claude agents building apps through `hologram-agent --node`.
+
+- A model folder is checked with its project's contract. `prism_check` and `prism_build` given `<project>/app` run at the nearest folder above it with a `prism.toml`, where the register (`model/ids.toml`) is. Before, prism-code ran at `app`, found no register, checked no contract (R1 to R6), and the launch verdict then opened the holo as verified.
+- Every call is held to its tool's schema, in the tab and in the node runtime alike, at two layers: Q's door (`qDoor` in `shell/agent-q.mjs`, shared by `agent-tab.mjs` and `hologram-agent --node`) and the tool table itself (`agentTools` call), so the in-tab agent's own calls are held too. A name a tool does not take is answered `tool.arguments`, naming what it takes. Where a tool refuses an argument by design, the reason is said beside it; it is listed in the tool's `_meta["hologram/refuses"]` (prism_register: `failure` and `negative` are the person's to register, R5). `--node` now offers `q` first, as the tab does.
+- `prism_eval` and `prism_run` hand their words to the Prism shell as words, not as a line: no line is read, so a request of any length, with its newlines (a step request `s<state>\n<event>`), is passed as it is; the kernel's command word still decides the call. eval's requests are no longer taken for paths; only `--project` is.
+- A verb that fails (any status but 0) is the call's error: its result carries `error: "verb.failed"` beside the whole report, and every door answers it with MCP's `isError: true` (`outcomeOf` in `agent-surface.mjs`, one copy for mcp-serve, the UOR core's effects and WebMCP). MCP's spec puts an error the model can act on in the result with `isError`, not in a protocol error; an OpenAI-shaped door carries the same text as the function call's output.
+- Not yet: the catalogue stated once in LexLean, with MCP tools/list, OpenAI function tools, OpenAPI 3.1 and this argument check projected from it (spec 8a.1). It needs the LexLean capability `schema-projection` (hub/model/hosts.toml); until then the check is the hand-written one above.
+- The UOR core's catalogue (`mcp/src/HologramCatalogue.lex.tex`) is rendered again; the pinned core (`hologram-core.json`) carries the old descriptions until it is rebuilt and pinned in a commit of its own.
+- Tests: `shell/test/q-tools.test.mjs` (each defect planted back fails its test); `agents-gate.test.mjs` (q first and the schema in `--node`; the renamed-theorem reproduction run by the pinned toolchain at `probe` and at `probe/app`).
+
 ## 9. Not verified
 
 1. The UOR core's speed in WebAssembly. (Settled 2026-12-05: its generated Rust, `mcp_step` at `2f307e2`, builds for `wasm32-unknown-unknown` unchanged, in 33 s, a 3.3 MB library; not yet linked into a module or run.)
