@@ -23,7 +23,7 @@ definition{
   name: activationAnswer,
   parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, verdictPassed : Bool, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
   result: Nat,
-  body: (improveAnswer (stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) verdictPassed touchesJudge asksNoWider boundsNoHigher)
+  body: (improveAnswer (Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) verdictPassed touchesJudge asksNoWider boundsNoHigher)
 }
 
 definition{
@@ -80,14 +80,14 @@ definition{
   name: breaks_an_activation_improve_accepts_session_accepts,
   parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
   result: Bool,
-  body: (((activationAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens v j a b) =? 1) && (not ((stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1)))
+  body: (((activationAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens v j a b) =? 1) && (not ((Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1)))
 }
 
 theorem{
   name: IMP_01_an_activation_improve_accepts_session_accepts,
   parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
   statement: ((breaks_an_activation_improve_accepts_session_accepts runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens v j a b) = false),
-  proof: linear_arithmetic{definitions: [breaks_an_activation_improve_accepts_session_accepts, activationAnswer, improveAnswer, kindAnswer, stepAccept, stepAnswer, stepFits, stepKindAnswer, stepWhy]},
+  proof: linear_arithmetic{definitions: [breaks_an_activation_improve_accepts_session_accepts, activationAnswer, improveAnswer, Kappa.Session::kindAnswer, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy]},
   axioms: [Quot.sound, propext]
 }
 
@@ -142,7 +142,7 @@ theorem{
 theorem{
   name: IMP_07_q_never_changes_the_pin_list_nor_removes_a_record,
   parameters: [t : Nat],
-  statement: ((kindAnswer 2 2 t) = 13),
+  statement: ((Kappa.Session::kindAnswer 2 2 t) = 13),
   proof: reflexivity{},
   axioms: []
 }
