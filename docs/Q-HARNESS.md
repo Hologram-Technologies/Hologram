@@ -525,7 +525,7 @@ main and what was measured; nothing more is asserted.
   line was added on the owner's word before any skill was published, so labels made by pull request 274's builds
   before it are not read. No test of the shell runs LexLean on a skill text.
 - **Admission is not the proved model's.** `shapeOf`, `silentOk`, `callAsks` and `needsConfirm` are a hand-written
-  mirror of `skill/app/src/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
+  mirror of `hub/app/src/Skill/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
   and nothing in the shell opens it. No test compares the mirror with the kernel on generated records.
 - **Planted defects** (each applied to `q-skills.mjs`, run with `node --test test/q-skill-schema.test.mjs
   test/q-skill-records.test.mjs`, then restored to 26 of 26 passing):

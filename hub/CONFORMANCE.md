@@ -300,6 +300,17 @@ The three honesty levels (R2):
 | `IMP-14` | `build` | A public supersede needs a failing record that may itself be published and that fails the skill it replaces | `Kappa.Improve.IMP_14_a_supersede_whose_failing_record_may_not_be_published_is_refused`, `Kappa.Improve.IMP_14_a_supersede_whose_record_does_not_fail_the_old_skill_is_refused`, `Kappa.Improve.IMP_14_a_shape_only_failing_record_supersedes` |
 | `IMP-15` | `build` | Each refusal has one name | `Kappa.Improve.IMP_15_refusal_121_is_named_verdict`, `Kappa.Improve.IMP_15_refusal_122_is_named_asks`, `Kappa.Improve.IMP_15_refusal_123_is_named_bounds`, `Kappa.Improve.IMP_15_refusal_124_is_named_rule`, `Kappa.Improve.IMP_15_refusal_125_is_named_private`, `Kappa.Improve.IMP_15_refusal_126_is_named_supersede` |
 
+## skill-evolve
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `EVO-01` | `build` | The exam's tightening never lowers it, reaches its target or stays, and never passes the ceiling | `Skill.Evolve.the_models_tightening_never_lowers_the_exam`, `Skill.Evolve.the_models_tightening_reaches_its_target_or_stays`, `Skill.Evolve.the_models_tightening_never_passes_the_ceiling`, `Skill.Evolve.the_capped_tightening_never_lowers_the_exam` |
+| `EVO-02` | `build` | A skill learned from two runs passes the exam of those runs | `Skill.Evolve.a_skill_learned_from_two_runs_passes_their_exam` |
+| `EVO-03` | `build` | A skill that answers a recorded run differently fails the exam | `Skill.Evolve.a_skill_that_answers_a_recorded_run_differently_fails_the_exam` |
+| `EVO-04` | `build` | A stricter exam refuses a skill with too few fitting runs | `Skill.Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs` |
+| `EVO-05` | `build` | Recording a run never changes its outcome, whatever was logged before | `Skill.Evolve.recording_never_changes_an_outcome`, `Skill.Evolve.no_log_so_far_changes_an_outcome` |
+| `EVO-06` | `build` | The record of a run is its words and its outcome | `Skill.Evolve.the_record_of_a_run_is_its_words_and_its_outcome` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.

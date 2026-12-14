@@ -1641,3 +1641,45 @@ level = "build"
 suite = "hci"
 statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest"
 theorems = ["Hci.Route.HCI_62_only_the_manifest_word_answers_long_text"]
+
+[[id]]
+id = "EVO-01"
+level = "build"
+suite = "skill-evolve"
+statement = "The exam's tightening never lowers it, reaches its target or stays, and never passes the ceiling"
+theorems = ["Skill.Evolve.the_models_tightening_never_lowers_the_exam", "Skill.Evolve.the_models_tightening_reaches_its_target_or_stays", "Skill.Evolve.the_models_tightening_never_passes_the_ceiling", "Skill.Evolve.the_capped_tightening_never_lowers_the_exam"]
+
+[[id]]
+id = "EVO-02"
+level = "build"
+suite = "skill-evolve"
+statement = "A skill learned from two runs passes the exam of those runs"
+theorems = ["Skill.Evolve.a_skill_learned_from_two_runs_passes_their_exam"]
+
+[[id]]
+id = "EVO-03"
+level = "build"
+suite = "skill-evolve"
+statement = "A skill that answers a recorded run differently fails the exam"
+theorems = ["Skill.Evolve.a_skill_that_answers_a_recorded_run_differently_fails_the_exam"]
+
+[[id]]
+id = "EVO-04"
+level = "build"
+suite = "skill-evolve"
+statement = "A stricter exam refuses a skill with too few fitting runs"
+theorems = ["Skill.Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs"]
+
+[[id]]
+id = "EVO-05"
+level = "build"
+suite = "skill-evolve"
+statement = "Recording a run never changes its outcome, whatever was logged before"
+theorems = ["Skill.Evolve.recording_never_changes_an_outcome", "Skill.Evolve.no_log_so_far_changes_an_outcome"]
+
+[[id]]
+id = "EVO-06"
+level = "build"
+suite = "skill-evolve"
+statement = "The record of a run is its words and its outcome"
+theorems = ["Skill.Evolve.the_record_of_a_run_is_its_words_and_its_outcome"]
