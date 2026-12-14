@@ -121,3 +121,27 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Names.HCI_20_a_number_that_is_no_kind_has_no_name
     Then prism-code build replays the hub vectors
+
+  @HCI-21 @build
+  Scenario: A key pair is admitted only with a public key that parses, and refused in Harvester's words
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_21_a_key_pair_with_no_public_key_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-22 @build
+  Scenario: A version's checksum, when given, must be SHA-512
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_22_a_version_with_no_checksum_is_admitted
+    Then prism-code build replays the hub vectors
+
+  @HCI-23 @build
+  Scenario: An upgrade log is refused in Harvester's order of checks, and its upgrade name never changes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_23_an_upgrade_log_not_from_the_controller_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-24 @build
+  Scenario: A support bundle names only namespaces that exist, and its spec never changes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused
+    Then prism-code build replays the hub vectors

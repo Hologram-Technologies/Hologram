@@ -1040,3 +1040,31 @@ level = "build"
 suite = "hci"
 statement = "A number that is no kind has no name and no group"
 theorems = ["Hci.Names.HCI_20_a_number_that_is_no_kind_has_no_name", "Hci.Names.HCI_20_a_number_past_the_table_has_no_name_or_group", "Hci.Names.HCI_20_a_number_past_the_table_has_no_group"]
+
+[[id]]
+id = "HCI-21"
+level = "build"
+suite = "hci"
+statement = "A key pair is admitted only with a public key that parses, and refused in Harvester's words"
+theorems = ["Hci.Admission.HCI_21_a_key_pair_with_no_public_key_is_refused_first", "Hci.Admission.HCI_21_a_key_pair_whose_key_does_not_parse_is_refused", "Hci.Admission.HCI_21_a_key_pair_with_a_parsing_key_is_admitted", "Hci.Admission.HCI_21_the_key_pair_refusals_use_harvesters_words", "Hci.Admission.HCI_21_a_missing_key_is_answered_in_harvesters_words"]
+
+[[id]]
+id = "HCI-22"
+level = "build"
+suite = "hci"
+statement = "A version's checksum, when given, must be SHA-512"
+theorems = ["Hci.Admission.HCI_22_a_version_with_no_checksum_is_admitted", "Hci.Admission.HCI_22_a_version_whose_checksum_is_not_sha512_is_refused"]
+
+[[id]]
+id = "HCI-23"
+level = "build"
+suite = "hci"
+statement = "An upgrade log is refused in Harvester's order of checks, and its upgrade name never changes"
+theorems = ["Hci.Admission.HCI_23_an_upgrade_log_not_from_the_controller_is_refused_first", "Hci.Admission.HCI_23_an_upgrade_log_naming_no_upgrade_is_refused_next", "Hci.Admission.HCI_23_an_upgrade_log_outside_the_system_namespace_is_refused", "Hci.Admission.HCI_23_an_upgrade_log_for_an_unknown_upgrade_is_refused", "Hci.Admission.HCI_23_an_upgrade_log_is_refused_when_logging_is_off", "Hci.Admission.HCI_23_an_upgrade_log_is_refused_once_the_upgrade_has_moved_on", "Hci.Admission.HCI_23_a_second_upgrade_log_for_one_upgrade_is_refused", "Hci.Admission.HCI_23_an_upgrade_log_passing_every_check_is_admitted", "Hci.Admission.HCI_23_an_upgrade_logs_upgrade_name_never_changes", "Hci.Admission.HCI_23_the_controller_only_refusal_uses_harvesters_words"]
+
+[[id]]
+id = "HCI-24"
+level = "build"
+suite = "hci"
+statement = "A support bundle names only namespaces that exist, and its spec never changes"
+theorems = ["Hci.Admission.HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused", "Hci.Admission.HCI_24_a_support_bundles_spec_never_changes", "Hci.Admission.HCI_24_an_unchanged_support_bundle_update_is_admitted"]

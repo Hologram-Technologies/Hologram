@@ -1,0 +1,38 @@
+\begin{lexlean}{Hci.Admission}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: keyPairRefusal, parameters: [keyGiven : Bool, keyParses : Bool], result: Nat, body: (if keyGiven then (if keyParses then 0 else 2) else 1), executable: true}
+definition{name: keyPairMessage, parameters: [code : Nat], result: String, body: (if (code =? 1) then "public key is required" else (if (code =? 2) then "key is not in valid OpenSSH public key format" else "")), executable: true}
+definition{name: versionRefusal, parameters: [checksumGiven : Bool, checksumIsSha512 : Bool], result: Nat, body: (if checksumGiven then (if checksumIsSha512 then 0 else 1) else 0), executable: true}
+definition{name: upgradeLogCreateRefusal, parameters: [fromController : Bool, upgradeNamed : Bool, inSystemNamespace : Bool, upgradeFound : Bool, logEnabled : Bool, upgradeOpenForLog : Bool, noOtherLog : Bool], result: Nat, body: (if fromController then (if upgradeNamed then (if inSystemNamespace then (if upgradeFound then (if logEnabled then (if upgradeOpenForLog then (if noOtherLog then 0 else 7) else 6) else 5) else 4) else 3) else 2) else 1), executable: true}
+definition{name: upgradeLogCreateMessage, parameters: [code : Nat], result: String, body: (if (code =? 1) then "upgradelog can only be created by the harvester controller" else (if (code =? 2) then "upgradeName field is not specified" else "")), executable: true}
+definition{name: upgradeLogUpdateRefusal, parameters: [upgradeNameChanged : Bool], result: Nat, body: (if upgradeNameChanged then 1 else 0), executable: true}
+definition{name: upgradeLogUpdateMessage, parameters: [code : Nat], result: String, body: (if (code =? 1) then "spec.upgradeName is immutable and cannot be changed" else ""), executable: true}
+definition{name: supportBundleCreateRefusal, parameters: [missingNamespaces : Nat], result: Nat, body: (if (missingNamespaces =? 0) then 0 else 1), executable: true}
+definition{name: supportBundleUpdateRefusal, parameters: [specChanged : Bool], result: Nat, body: (if specChanged then 1 else 0), executable: true}
+definition{name: supportBundleUpdateMessage, parameters: [code : Nat], result: String, body: (if (code =? 1) then "modifying the spec of an existing support bundle is not allowed" else ""), executable: true}
+theorem{name: HCI_21_a_key_pair_with_no_public_key_is_refused_first, parameters: [p : Bool], statement: ((keyPairRefusal false p) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_21_a_key_pair_whose_key_does_not_parse_is_refused, parameters: [], statement: ((keyPairRefusal true false) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_21_a_key_pair_with_a_parsing_key_is_admitted, parameters: [], statement: ((keyPairRefusal true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_21_the_key_pair_refusals_use_harvesters_words, parameters: [], statement: ((keyPairMessage (keyPairRefusal true false)) = "key is not in valid OpenSSH public key format"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_21_a_missing_key_is_answered_in_harvesters_words, parameters: [], statement: ((keyPairMessage 1) = "public key is required"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_22_a_version_with_no_checksum_is_admitted, parameters: [s : Bool], statement: ((versionRefusal false s) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_22_a_version_whose_checksum_is_not_sha512_is_refused, parameters: [], statement: ((versionRefusal true false) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_not_from_the_controller_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, f : Bool], statement: ((upgradeLogCreateRefusal false a b c d e f) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_naming_no_upgrade_is_refused_next, parameters: [b : Bool, c : Bool, d : Bool, e : Bool, f : Bool], statement: ((upgradeLogCreateRefusal true false b c d e f) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_outside_the_system_namespace_is_refused, parameters: [c : Bool, d : Bool, e : Bool, f : Bool], statement: ((upgradeLogCreateRefusal true true false c d e f) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_for_an_unknown_upgrade_is_refused, parameters: [d : Bool, e : Bool, f : Bool], statement: ((upgradeLogCreateRefusal true true true false d e f) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_is_refused_when_logging_is_off, parameters: [e : Bool, f : Bool], statement: ((upgradeLogCreateRefusal true true true true false e f) = 5), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_is_refused_once_the_upgrade_has_moved_on, parameters: [f : Bool], statement: ((upgradeLogCreateRefusal true true true true true false f) = 6), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_a_second_upgrade_log_for_one_upgrade_is_refused, parameters: [], statement: ((upgradeLogCreateRefusal true true true true true true false) = 7), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_log_passing_every_check_is_admitted, parameters: [], statement: ((upgradeLogCreateRefusal true true true true true true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_an_upgrade_logs_upgrade_name_never_changes, parameters: [], statement: ((upgradeLogUpdateMessage (upgradeLogUpdateRefusal true)) = "spec.upgradeName is immutable and cannot be changed"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_23_the_controller_only_refusal_uses_harvesters_words, parameters: [], statement: ((upgradeLogCreateMessage 1) = "upgradelog can only be created by the harvester controller"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused, parameters: [], statement: ((((supportBundleCreateRefusal 1) =? 1) && ((supportBundleCreateRefusal 0) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_24_a_support_bundles_spec_never_changes, parameters: [], statement: ((supportBundleUpdateMessage (supportBundleUpdateRefusal true)) = "modifying the spec of an existing support bundle is not allowed"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_24_an_unchanged_support_bundle_update_is_admitted, parameters: [], statement: ((supportBundleUpdateRefusal false) = 0), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
