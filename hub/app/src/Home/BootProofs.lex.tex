@@ -1,0 +1,48 @@
+\begin{lexlean}{Home.BootProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Home.Boot}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: breaksNeverAhead, parameters: [done : Nat, allowed : Nat, total : Nat], result: Bool, body: (not ((Home.Boot::stepOf done allowed total) <=? done))}
+
+theorem{
+  name: never_ahead_of_the_checks,
+  parameters: [done : Nat, allowed : Nat, total : Nat],
+  statement: ((breaksNeverAhead done allowed total) = false),
+  proof: linear_arithmetic{definitions: [Home.Boot::stepOf, breaksNeverAhead]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: breaksPaced, parameters: [done : Nat, allowed : Nat, total : Nat], result: Bool, body: (not ((Home.Boot::stepOf done allowed total) <=? allowed))}
+
+theorem{
+  name: never_ahead_of_the_clock,
+  parameters: [done : Nat, allowed : Nat, total : Nat],
+  statement: ((breaksPaced done allowed total) = false),
+  proof: linear_arithmetic{definitions: [Home.Boot::stepOf, breaksPaced]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: breaksWithin, parameters: [done : Nat, allowed : Nat, total : Nat], result: Bool, body: (not ((Home.Boot::stepOf done allowed total) <=? total))}
+
+theorem{
+  name: never_past_the_last_step,
+  parameters: [done : Nat, allowed : Nat, total : Nat],
+  statement: ((breaksWithin done allowed total) = false),
+  proof: linear_arithmetic{definitions: [Home.Boot::stepOf, breaksWithin]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: breaksGreeterEarly, parameters: [done : Nat, allowed : Nat, total : Nat], result: Bool, body: ((Home.Boot::greeterOf done allowed total) && ((not (done =? total)) || (not (total <=? allowed))))}
+
+theorem{
+  name: greeter_only_after_every_check,
+  parameters: [done : Nat, allowed : Nat, total : Nat],
+  statement: ((breaksGreeterEarly done allowed total) = false),
+  proof: linear_arithmetic{definitions: [Home.Boot::greeterOf, Home.Boot::stepOf, breaksGreeterEarly]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

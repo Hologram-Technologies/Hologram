@@ -1,6 +1,6 @@
 # Holo Build: implementation plan
 
-2026-12-03. Status: proposed. This is the work order for `holo-build-cursor-replacement-prompt.md`; the map it closes is `docs/CURSOR-CAPABILITY-MAP.md`. The prompt says what must be true; this says in what order to build it and what each step waits on.
+2026-12-03. Status: proposed. This is the work order for `docs/prompts/holo-build-cursor-replacement-prompt.md`; the map it closes is `docs/CURSOR-CAPABILITY-MAP.md`. The prompt says what must be true; this says in what order to build it and what each step waits on.
 
 ## 1. Answer
 
