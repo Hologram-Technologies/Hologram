@@ -193,3 +193,21 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Image.HCI_32_an_image_with_no_storage_class_yet_is_always_deletable
     Then prism-code build replays the hub vectors
+
+  @HCI-33 @build
+  Scenario: The settings Harvester checks at admission are rows in one table, under Harvester's own names
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_33_setting_1_is_vm_force_reset_policy
+    Then prism-code build replays the hub vectors
+
+  @HCI-34 @build
+  Scenario: Each setting is checked on exactly the operations Harvester registers a check for
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_34_twenty_nine_settings_are_checked_on_create
+    Then prism-code build replays the hub vectors
+
+  @HCI-35 @build
+  Scenario: A setting with no check for the operation is admitted, and a checked one answers with its check's refusal
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_35_a_setting_outside_the_table_is_admitted_on_every_operation
+    Then prism-code build replays the hub vectors
