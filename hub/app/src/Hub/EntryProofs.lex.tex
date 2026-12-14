@@ -1,0 +1,84 @@
+\begin{lexlean}{Hub.EntryProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Entry}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksSameDoorsOnBothSites,
+  parameters: [door : Nat],
+  result: Bool,
+  body: (not ((Hub.Entry::doorKind (Hub.Entry::siteHologram) door) =? (Hub.Entry::doorKind (Hub.Entry::siteHolohub) door)))
+}
+
+theorem{
+  name: sameDoorsOnBothSitesHolds,
+  parameters: [door : Nat],
+  statement: ((breaksSameDoorsOnBothSites door) = false),
+  proof: linear_arithmetic{definitions: [Hub.Entry::doorKind, Hub.Entry::doorLlms, Hub.Entry::doorMcp, Hub.Entry::kindJson, Hub.Entry::kindNone, Hub.Entry::kindText, Hub.Entry::siteHologram, Hub.Entry::siteHolohub, breaksSameDoorsOnBothSites]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEveryDoorAnswers,
+  parameters: [site : Nat, door : Nat],
+  result: Bool,
+  body: ((door <? (Hub.Entry::doorCount)) && ((Hub.Entry::doorKind site door) =? (Hub.Entry::kindNone)))
+}
+
+theorem{
+  name: everyDoorAnswersHolds,
+  parameters: [site : Nat, door : Nat],
+  statement: ((breaksEveryDoorAnswers site door) = false),
+  proof: linear_arithmetic{definitions: [Hub.Entry::doorCount, Hub.Entry::doorKind, Hub.Entry::doorLlms, Hub.Entry::doorMcp, Hub.Entry::kindJson, Hub.Entry::kindNone, Hub.Entry::kindText, breaksEveryDoorAnswers]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksReadingNeedsNothing,
+  parameters: [prism : Nat],
+  result: Bool,
+  body: (not (Hub.Entry::admitted (Hub.Entry::actionRead) prism))
+}
+
+theorem{
+  name: readingNeedsNothingHolds,
+  parameters: [prism : Nat],
+  statement: ((breaksReadingNeedsNothing prism) = false),
+  proof: linear_arithmetic{definitions: [Hub.Entry::actionCount, Hub.Entry::actionRead, Hub.Entry::admitted, Hub.Entry::needsPrism, Hub.Entry::prismSigned, breaksReadingNeedsNothing]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWritingNeedsSignedPrism,
+  parameters: [action : Nat, prism : Nat],
+  result: Bool,
+  body: ((Hub.Entry::admitted action prism) && ((not (action =? (Hub.Entry::actionRead))) && (not (prism =? (Hub.Entry::prismSigned)))))
+}
+
+theorem{
+  name: writingNeedsSignedPrismHolds,
+  parameters: [action : Nat, prism : Nat],
+  statement: ((breaksWritingNeedsSignedPrism action prism) = false),
+  proof: linear_arithmetic{definitions: [Hub.Entry::actionCount, Hub.Entry::actionRead, Hub.Entry::admitted, Hub.Entry::needsPrism, Hub.Entry::prismSigned, breaksWritingNeedsSignedPrism]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSignedPrismOpensEveryAction,
+  parameters: [action : Nat],
+  result: Bool,
+  body: ((action <? (Hub.Entry::actionCount)) && (not (Hub.Entry::admitted action (Hub.Entry::prismSigned))))
+}
+
+theorem{
+  name: signedPrismOpensEveryActionHolds,
+  parameters: [action : Nat],
+  statement: ((breaksSignedPrismOpensEveryAction action) = false),
+  proof: linear_arithmetic{definitions: [Hub.Entry::actionCount, Hub.Entry::actionRead, Hub.Entry::admitted, Hub.Entry::needsPrism, Hub.Entry::prismSigned, breaksSignedPrismOpensEveryAction]},
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

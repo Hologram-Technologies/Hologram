@@ -1,0 +1,108 @@
+\begin{lexlean}{Hub.Entry}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: siteHologram, parameters: [], result: Nat, body: 0}
+
+definition{name: siteHolohub, parameters: [], result: Nat, body: 1}
+
+definition{name: siteCount, parameters: [], result: Nat, body: 2}
+
+definition{name: doorLlms, parameters: [], result: Nat, body: 0}
+
+definition{name: doorMcp, parameters: [], result: Nat, body: 1}
+
+definition{name: doorCount, parameters: [], result: Nat, body: 2}
+
+definition{name: actionRead, parameters: [], result: Nat, body: 0}
+
+definition{name: actionWrite, parameters: [], result: Nat, body: 1}
+
+definition{name: actionSpend, parameters: [], result: Nat, body: 2}
+
+definition{name: actionAccount, parameters: [], result: Nat, body: 3}
+
+definition{name: actionCount, parameters: [], result: Nat, body: 4}
+
+definition{name: prismSigned, parameters: [], result: Nat, body: 0}
+
+definition{name: prismMissing, parameters: [], result: Nat, body: 1}
+
+definition{name: kindText, parameters: [], result: Nat, body: 0}
+
+definition{name: kindJson, parameters: [], result: Nat, body: 1}
+
+definition{name: kindNone, parameters: [], result: Nat, body: 2}
+
+definition{name: commonLine0, parameters: [], result: Bytes, body: (prim utf8_encode "## Connect\n" : Bytes)}
+
+definition{name: commonLine1, parameters: [], result: Bytes, body: (prim utf8_encode "- Agents over MCP: https://gethologram.ai/mcp (stdio: npx -y hologram-agent; browser: https://gethologram.ai/agent.html). Call q first, with no arguments.\n" : Bytes)}
+
+definition{name: commonLine2, parameters: [], result: Bytes, body: (prim utf8_encode "- People: open the site; Q is in the corner. One tap with a passkey makes or opens your Prism ID.\n" : Bytes)}
+
+definition{name: commonLine3, parameters: [], result: Bytes, body: (prim utf8_encode "## Access\n" : Bytes)}
+
+definition{name: commonLine4, parameters: [], result: Bytes, body: (prim utf8_encode "- Reading needs nothing: no account, no key, no Prism ID.\n" : Bytes)}
+
+definition{name: commonLine5, parameters: [], result: Bytes, body: (prim utf8_encode "- Anything that writes, spends or opens your account needs your signed Prism ID. Q makes it in one call; its key never leaves your device or your agent's runtime.\n" : Bytes)}
+
+definition{name: commonLine6, parameters: [], result: Bytes, body: (prim utf8_encode "- Check the bytes, not the host: every file is named by the hash of its bytes (kappa, BLAKE3).\n" : Bytes)}
+
+definition{name: commonLine7, parameters: [], result: Bytes, body: (prim utf8_encode "## More\n" : Bytes)}
+
+definition{name: commonText, parameters: [], result: Bytes, body: (prim append (commonLine0) (prim append (commonLine1) (prim append (commonLine2) (prim append (commonLine3) (prim append (commonLine4) (prim append (commonLine5) (prim append (commonLine6) (commonLine7) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: siteName0, parameters: [], result: Bytes, body: (prim utf8_encode "Hologram" : Bytes)}
+
+definition{name: siteLead0, parameters: [], result: Bytes, body: (prim utf8_encode "Hologram runs entirely in a browser tab. Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves." : Bytes)}
+
+definition{name: siteBase0, parameters: [], result: Bytes, body: (prim utf8_encode "https://gethologram.ai" : Bytes)}
+
+definition{name: siteExtra0_0, parameters: [], result: Bytes, body: (prim utf8_encode "## First calls\n" : Bytes)}
+
+definition{name: siteExtra0_1, parameters: [], result: Bytes, body: (prim utf8_encode "- q, then q with {\"ask\":\"start\"} for the guide; q with {\"goal\":\"...\"} to have Q do it.\n" : Bytes)}
+
+definition{name: siteExtra0, parameters: [], result: Bytes, body: (prim append (siteExtra0_0) (siteExtra0_1) : Bytes)}
+
+definition{name: siteName1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub" : Bytes)}
+
+definition{name: siteLead1, parameters: [], result: Bytes, body: (prim utf8_encode "HoloHub is the decentralized Hugging Face: one index of open models, datasets, storage and compute from many sources, every file checked by the hash of its bytes." : Bytes)}
+
+definition{name: siteBase1, parameters: [], result: Bytes, body: (prim utf8_encode "https://holohub.io" : Bytes)}
+
+definition{name: siteExtra1_0, parameters: [], result: Bytes, body: (prim utf8_encode "## Use it now\n" : Bytes)}
+
+definition{name: siteExtra1_1, parameters: [], result: Bytes, body: (prim utf8_encode "- export HF_ENDPOINT=https://holohub.io and any Hugging Face tool works unchanged.\n" : Bytes)}
+
+definition{name: siteExtra1_2, parameters: [], result: Bytes, body: (prim utf8_encode "- GET https://holohub.io/api/models?search=qwen&limit=3 ; /api/models/{repo}/tree/main ; /{repo}/resolve/{revision}/{path} ; /api/datasets ; /api/spaces ; /api/buckets/{owner}\n" : Bytes)}
+
+definition{name: siteExtra1_3, parameters: [], result: Bytes, body: (prim utf8_encode "- /via/{source}/ picks where bytes come from: huggingface, modelscope or ipfs.\n" : Bytes)}
+
+definition{name: siteExtra1_4, parameters: [], result: Bytes, body: (prim utf8_encode "- q with {\"ask\":\"holohub\"} for the guide.\n" : Bytes)}
+
+definition{name: siteExtra1, parameters: [], result: Bytes, body: (prim append (siteExtra1_0) (prim append (siteExtra1_1) (prim append (siteExtra1_2) (prim append (siteExtra1_3) (siteExtra1_4) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: name, parameters: [site : Nat], result: Bytes, body: (if (site =? (siteHolohub)) then (siteName1) else (siteName0))}
+
+definition{name: lead, parameters: [site : Nat], result: Bytes, body: (if (site =? (siteHolohub)) then (siteLead1) else (siteLead0))}
+
+definition{name: base, parameters: [site : Nat], result: Bytes, body: (if (site =? (siteHolohub)) then (siteBase1) else (siteBase0))}
+
+definition{name: extra, parameters: [site : Nat], result: Bytes, body: (if (site =? (siteHolohub)) then (siteExtra1) else (siteExtra0))}
+
+definition{name: llms, parameters: [site : Nat], result: Bytes, body: (prim append (prim utf8_encode "# " : Bytes) (prim append (name site) (prim append (prim utf8_encode "\n\n> " : Bytes) (prim append (lead site) (prim append (prim utf8_encode "\n\n" : Bytes) (prim append (extra site) (prim append (commonText) (prim append (prim utf8_encode "- Machine-readable entry: " : Bytes) (prim append (base site) (prim utf8_encode "/.well-known/mcp.json\n- The same entry serves https://gethologram.ai and https://holohub.io.\n" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: mcpJson, parameters: [site : Nat], result: Bytes, body: (prim append (prim utf8_encode "{\"schema\":\"hologram/agent-entry/1\",\"name\":\"" : Bytes) (prim append (name site) (prim append (prim utf8_encode "\",\"description\":\"" : Bytes) (prim append (lead site) (prim append (prim utf8_encode "\",\"instructions\":\"" : Bytes) (prim append (base site) (prim utf8_encode "/llms.txt\",\"first\":\"q\",\"identity\":\"Prism ID\",\"anonymousReads\":true,\"endpoints\":[{\"kind\":\"https\",\"url\":\"https://gethologram.ai/mcp\",\"auth\":\"Authorization: Bearer <token from q>\"},{\"kind\":\"stdio\",\"command\":\"npx -y hologram-agent\"},{\"kind\":\"browser\",\"url\":\"https://gethologram.ai/agent.html\"}]}\n" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: doorKind, parameters: [site : Nat, door : Nat], result: Nat, body: (if (door =? (doorLlms)) then (kindText) else (if (door =? (doorMcp)) then (kindJson) else (kindNone)))}
+
+definition{name: answer, parameters: [site : Nat, door : Nat], result: Bytes, body: (if (not (site <? (siteCount))) then 0x000400 else (if ((doorKind site door) =? (kindText)) then (llms site) else (if ((doorKind site door) =? (kindJson)) then (mcpJson site) else 0x000400)))}
+
+definition{name: needsPrism, parameters: [action : Nat], result: Bool, body: (not (action =? (actionRead)))}
+
+definition{name: admitted, parameters: [action : Nat, prism : Nat], result: Bool, body: ((action <? (actionCount)) && ((not (needsPrism action)) || (prism =? (prismSigned))))}
+
+\end{semanticmodule}
+\end{lexlean}
