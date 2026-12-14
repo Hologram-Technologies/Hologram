@@ -27,7 +27,7 @@ definition{name: holohubLlmsLine00, parameters: [], result: Bytes, body: 0x23204
 
 definition{name: holohubLlmsLine01, parameters: [], result: Bytes, body: 0x0a}
 
-definition{name: holohubLlmsLine02, parameters: [], result: Bytes, body: 0x3e20486f6c6f487562206973206120646563656e7472616c697a65642048756767696e6720466163653a206f6e6520696e646578206f66206d6f64656c732066726f6d20313520736f75726365732c20776974682073746f7261676520616e6420323520636f6d707574652070726f7669646572732c207468617420796f75722048756767696e67204661636520746f6f6c732075736520756e6368616e6765642e0a}
+definition{name: holohubLlmsLine02, parameters: [], result: Bytes, body: 0x3e20486f6c6f487562206973206120646563656e7472616c697a65642048756767696e6720466163653a206f6e6520696e646578206f66206d6f64656c732066726f6d206d616e7920736f75726365732c20776869636820796f75722048756767696e67204661636520746f6f6c732075736520756e6368616e6765642e0a}
 
 definition{name: holohubLlmsLine03, parameters: [], result: Bytes, body: 0x3e0a}
 
@@ -43,11 +43,9 @@ definition{name: holohubLlmsLine08, parameters: [], result: Bytes, body: 0x2d206
 
 definition{name: holohubLlmsLine09, parameters: [], result: Bytes, body: 0x2d204f722061736b206469726563746c793a20606375726c202268747470733a2f2f686f6c6f6875622e696f2f6170692f6d6f64656c733f7365617263683d7177656e266c696d69743d3322600a}
 
-definition{name: holohubLlmsLine10, parameters: [], result: Bytes, body: 0x2d205069636b206120736f75726365207769746820602f7669612f7b736f757263657d2f6020696620796f752077616e74206f6e652e0a}
+definition{name: holohubLlmsLine10, parameters: [], result: Bytes, body: 0x0a}
 
-definition{name: holohubLlmsLine11, parameters: [], result: Bytes, body: 0x0a}
-
-definition{name: holohubLlmsHead, parameters: [], result: Bytes, body: (prim append (holohubLlmsLine00) (prim append (holohubLlmsLine01) (prim append (holohubLlmsLine02) (prim append (holohubLlmsLine03) (prim append (holohubLlmsLine04) (prim append (holohubLlmsLine05) (prim append (holohubLlmsLine06) (prim append (holohubLlmsLine07) (prim append (holohubLlmsLine08) (prim append (holohubLlmsLine09) (prim append (holohubLlmsLine10) (holohubLlmsLine11) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+definition{name: holohubLlmsHead, parameters: [], result: Bytes, body: (prim append (holohubLlmsLine00) (prim append (holohubLlmsLine01) (prim append (holohubLlmsLine02) (prim append (holohubLlmsLine03) (prim append (holohubLlmsLine04) (prim append (holohubLlmsLine05) (prim append (holohubLlmsLine06) (prim append (holohubLlmsLine07) (prim append (holohubLlmsLine08) (prim append (holohubLlmsLine09) (holohubLlmsLine10) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
 
 definition{name: llmsBodyLine00, parameters: [], result: Bytes, body: 0x232320436f6e6e6563740a}
 
