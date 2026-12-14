@@ -268,6 +268,32 @@ The three honesty levels (R2):
 | `APP-13` | `build` | A record may lower a bound and never raise it | `Kappa.App.APP_13_a_bound_above_the_default_is_refused` |
 | `APP-14` | `build` | Each refusal has one name the frame and every host key on | `Kappa.App.APP_14_refusal_101_is_named_malformed`, `Kappa.App.APP_14_refusal_102_is_named_unsigned`, `Kappa.App.APP_14_refusal_103_is_named_signer`, `Kappa.App.APP_14_refusal_104_is_named_stale`, `Kappa.App.APP_14_refusal_105_is_named_removed`, `Kappa.App.APP_14_refusal_106_is_named_holo_kappa`, `Kappa.App.APP_14_refusal_107_is_named_holo_unverified`, `Kappa.App.APP_14_refusal_108_is_named_claims`, `Kappa.App.APP_14_refusal_109_is_named_asks`, `Kappa.App.APP_14_refusal_110_is_named_projection`, `Kappa.App.APP_14_refusal_111_is_named_not_asked` |
 
+## oci
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `OCI-01` | `build` | An image named by a tag with no pinned digest is refused first | `Oci.Image.OCI_01_a_tag_with_no_digest_is_refused_first` |
+| `OCI-02` | `build` | A manifest that is not well formed is refused | `Oci.Image.OCI_02_a_manifest_that_is_not_well_formed_is_refused` |
+| `OCI-03` | `build` | A manifest whose bytes are not its digest is refused | `Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused` |
+| `OCI-04` | `build` | An image with no build the machine runs is refused, and the build chosen is the fastest the machine runs | `Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused`, `Oci.Image.OCI_04_a_webassembly_build_is_chosen_before_any_emulated_one`, `Oci.Image.OCI_04_amd64_is_chosen_before_riscv64`, `Oci.Image.OCI_04_riscv64_is_chosen_when_amd64_is_absent` |
+| `OCI-05` | `build` | A config whose bytes are not its digest is refused | `Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused` |
+| `OCI-06` | `build` | A manifest whose layer list is empty or disagrees with the config is refused | `Oci.Image.OCI_06_a_manifest_naming_no_layer_is_refused`, `Oci.Image.OCI_06_layers_and_config_must_name_the_same_count` |
+| `OCI-07` | `build` | A missing layer is refused first | `Oci.Image.OCI_07_a_missing_layer_is_refused_first` |
+| `OCI-08` | `build` | A layer of the wrong size is refused | `Oci.Image.OCI_08_a_layer_of_the_wrong_size_is_refused` |
+| `OCI-09` | `build` | A layer whose bytes are not its digest is refused | `Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused` |
+| `OCI-10` | `build` | A layer in a form that cannot be unpacked is refused | `Oci.Image.OCI_10_a_layer_in_a_form_that_cannot_be_unpacked_is_refused` |
+| `OCI-11` | `build` | An unpacked layer that is not the config's diff_id is refused | `Oci.Image.OCI_11_an_unpacked_layer_that_is_not_the_configs_diff_id_is_refused` |
+| `OCI-12` | `build` | Stored blocks that are not the recorded label are refused | `Oci.Image.OCI_12_stored_blocks_that_are_not_the_recorded_kappa_are_refused`, `Oci.Image.OCI_12_a_layer_passing_every_check_is_accepted` |
+| `OCI-13` | `build` | One refused or unchecked layer refuses the whole image | `Oci.Image.OCI_13_a_refused_manifest_refuses_the_image_whatever_its_layers`, `Oci.Image.OCI_13_one_refused_layer_refuses_the_image_by_that_layers_name`, `Oci.Image.OCI_13_an_image_with_a_layer_not_yet_checked_is_refused_as_missing`, `Oci.Image.OCI_13_an_image_with_every_layer_checked_is_accepted` |
+| `OCI-14` | `build` | An image that was not checked never runs | `Oci.Image.OCI_14_an_image_that_was_not_checked_never_runs`, `Oci.Image.OCI_14_a_checked_image_runs_only_when_nothing_refused_it` |
+| `OCI-15` | `build` | An image is shown as what was checked: not checked, digest checked, digest and signature checked, or refused | `Oci.Image.OCI_15_an_image_that_was_not_checked_is_shown_as_not_checked`, `Oci.Image.OCI_15_a_checked_image_with_no_signature_reads_digest_checked`, `Oci.Image.OCI_15_a_signature_is_named_only_when_it_was_checked`, `Oci.Image.OCI_15_a_refused_image_is_shown_as_refused`, `Oci.Image.OCI_15_a_refused_image_is_never_drawn` |
+| `OCI-16` | `build` | Every refusal has one dotted name under oci | `Oci.Image.OCI_16_refusal_7_is_named_missing`, `Oci.Image.OCI_16_refusal_9_is_named_digest`, `Oci.Image.OCI_16_refusal_13_is_named_unchecked` |
+| `OCI-17` | `build` | A conversion is believed only when redone here or signed by a signer the policy names | `Oci.Image.OCI_17_a_conversion_with_no_signature_that_was_not_redone_here_is_refused`, `Oci.Image.OCI_17_a_conversion_signed_by_a_signer_the_policy_does_not_name_is_refused`, `Oci.Image.OCI_17_a_conversion_redone_here_needs_no_signature`, `Oci.Image.OCI_17_a_conversion_of_a_refused_image_is_refused_by_the_images_name` |
+| `OCI-18` | `build` | A converted image never reads digest checked | `Oci.Image.OCI_18_a_signed_conversion_reads_converted_by_signer_and_never_digest_checked`, `Oci.Image.OCI_18_a_conversion_redone_here_reads_converted_here`, `Oci.Image.OCI_18_an_unsigned_conversion_is_never_drawn` |
+| `OCI-19` | `build` | A partial digest check starts nothing unless a named signer vouches, and a failed block refuses the image and stops its machine | `Oci.Image.OCI_19_a_failed_block_refuses_the_image_whoever_signed`, `Oci.Image.OCI_19_a_failed_block_stops_the_machine`, `Oci.Image.OCI_19_an_unsigned_record_with_a_block_not_yet_passed_starts_nothing`, `Oci.Image.OCI_19_an_incomplete_record_from_a_signer_the_policy_does_not_name_starts_nothing`, `Oci.Image.OCI_19_an_incomplete_record_from_a_named_signer_may_start` |
+| `OCI-20` | `build` | Only the last block passing reads digest checked | `Oci.Image.OCI_20_an_incomplete_check_never_reads_digest_checked`, `Oci.Image.OCI_20_an_unsigned_incomplete_check_reads_in_progress`, `Oci.Image.OCI_20_only_the_last_block_passing_reads_digest_checked`, `Oci.Image.OCI_20_a_failed_block_reads_refused` |
+| `OCI-21` | `build` | An image that needs control of the host is refused | `Oci.Image.OCI_21_an_image_that_needs_the_host_is_refused` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
