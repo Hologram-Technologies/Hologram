@@ -1,0 +1,21 @@
+\begin{lexlean}{Quant.Open}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.File}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Cached}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: generate,
+  parameters: [w : Bytes, tokens : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (if ((Load.File::opened w) =? 0)
+    then (Quant.Cached::generate w (Load.File::entryOf w (Load.File::embedding w) 1 (Load.File::dataStart w)) (Load.File::entryOf w (Load.File::lastNorm w) 0 (Load.File::dataStart w)) (Load.File::layers w (Load.File::dataStart w)) (Load.File::dims w) (Number.Scaled::toInt (Load.File::attentionScale w) 64) (Number.Scaled::toInt (Load.File::spread w) 64) (Number.Scaled::toInt (Load.File::epsilon w) 64) tokens count)
+    else (nil Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

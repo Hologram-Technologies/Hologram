@@ -991,8 +991,7 @@ definition{
   parameters: [bs : (List Nat)],
   result: (List Nat),
   body: (if ((opened bs) =? 0) then (planFrom (second (tensorsOf bs)) (tensorCount bs) bs) else (nil Nat)),
-  executable: true,
-  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+  executable: true
 }
 \end{semanticmodule}
 \end{lexlean}

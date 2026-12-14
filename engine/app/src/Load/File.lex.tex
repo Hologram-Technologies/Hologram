@@ -1,0 +1,625 @@
+\begin{lexlean}{Load.File}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: size,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (prim length w : Nat),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: fits,
+  parameters: [w : Bytes, at : Nat, k : Nat],
+  result: Bool,
+  body: ((at + k) <? ((size w) + 1)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: leAcc,
+  parameters: [w : Bytes, at : Nat, k : Nat, acc : Nat],
+  result: Nat,
+  body: (match k
+    | Nat.zero => acc
+    | Nat.succ r => (leAcc w at r ((prim multiply 256 acc : Nat) + (Number.Scaled::byteAt w (at + r))))),
+  recursive_argument: k,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: le,
+  parameters: [w : Bytes, at : Nat, k : Nat],
+  result: Nat,
+  body: (leAcc w at k 0),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: bytesFrom,
+  parameters: [w : Bytes, at : Nat, k : Nat, after : (List Nat)],
+  result: (List Nat),
+  body: (match k
+    | Nat.zero => after
+    | Nat.succ r => (bytesFrom w at r (cons (Number.Scaled::byteAt w (at + r)) after))),
+  recursive_argument: k,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: wordAt,
+  parameters: [w : Bytes, at : Nat, word : (List Nat)],
+  result: Bool,
+  body: (match word
+    | List.nil => true
+    | List.cons c more => (if ((Number.Scaled::byteAt w at) =? c) then (wordAt w (at + 1) more) else false)),
+  recursive_argument: word,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: strLen,
+  parameters: [w : Bytes, at : Nat],
+  result: Nat,
+  body: (le w at 8),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: strEnd,
+  parameters: [w : Bytes, at : Nat],
+  result: Nat,
+  body: ((at + 8) + (strLen w at)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: strFits,
+  parameters: [w : Bytes, at : Nat],
+  result: Bool,
+  body: (if (fits w at 8) then (fits w (at + 8) (strLen w at)) else false),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: strIs,
+  parameters: [w : Bytes, at : Nat, word : (List Nat)],
+  result: Bool,
+  body: (if ((strLen w at) =? (Load.Gguf::count word)) then (wordAt w (at + 8) word) else false),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterStrings,
+  parameters: [w : Bytes, at : Nat, n : Nat],
+  result: Nat,
+  body: (match n
+    | Nat.zero => at
+    | Nat.succ r => (if (strFits w at) then (afterStrings w (strEnd w at) r) else 1)),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterScalar,
+  parameters: [w : Bytes, at : Nat, knd : Nat],
+  result: Nat,
+  body: (if ((Load.Gguf::scalarSize knd) =? 0) then 3 else (if (fits w at (Load.Gguf::scalarSize knd)) then (at + (Load.Gguf::scalarSize knd)) else 1)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterArray,
+  parameters: [w : Bytes, at : Nat],
+  result: Nat,
+  body: (if (fits w at 12)
+    then (if ((le w at 4) =? 8)
+      then (afterStrings w (at + 12) (le w (at + 4) 8))
+      else (if ((Load.Gguf::scalarSize (le w at 4)) =? 0)
+        then 3
+        else (if (fits w (at + 12) (prim multiply (Load.Gguf::scalarSize (le w at 4)) (le w (at + 4) 8) : Nat)) then ((at + 12) + (prim multiply (Load.Gguf::scalarSize (le w at 4)) (le w (at + 4) 8) : Nat)) else 1)))
+    else 1),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterValue,
+  parameters: [w : Bytes, at : Nat, knd : Nat],
+  result: Nat,
+  body: (if (knd =? 8) then (if (strFits w at) then (strEnd w at) else 1) else (if (knd =? 9) then (afterArray w at) else (afterScalar w at knd))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterPair,
+  parameters: [w : Bytes, at : Nat],
+  result: Nat,
+  body: (if (strFits w at) then (if (fits w (strEnd w at) 4) then (afterValue w ((strEnd w at) + 4) (le w (strEnd w at) 4)) else 1) else 1),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterPairs,
+  parameters: [w : Bytes, at : Nat, n : Nat],
+  result: Nat,
+  body: (match n
+    | Nat.zero => at
+    | Nat.succ r => (if ((afterPair w at) <? 8) then (afterPair w at) else (afterPairs w (afterPair w at) r))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: valueOf,
+  parameters: [w : Bytes, at : Nat, n : Nat, key : (List Nat)],
+  result: Nat,
+  body: (match n
+    | Nat.zero => 0
+    | Nat.succ r => (if ((afterPair w at) <? 8) then 0 else (if (strIs w at key) then (strEnd w at) else (valueOf w (afterPair w at) r key)))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: headed,
+  parameters: [w : Bytes],
+  result: Bool,
+  body: (if (fits w 0 24) then (if ((le w 0 4) =? 1179993927) then (if ((le w 4 4) =? 2) then true else ((le w 4 4) =? 3)) else false) else false),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tensorCount,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (le w 8 8),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: pairCount,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (le w 16 8),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: valueAt,
+  parameters: [w : Bytes, key : (List Nat)],
+  result: Nat,
+  body: (if (headed w) then (valueOf w 24 (pairCount w) key) else 0),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: numberAt,
+  parameters: [w : Bytes, v : Nat],
+  result: Nat,
+  body: (if (v =? 0) then 0 else (if (Load.Gguf::isCount (le w v 4)) then (le w (v + 4) (Load.Gguf::scalarSize (le w v 4))) else 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: floatAt,
+  parameters: [w : Bytes, v : Nat],
+  result: Nat,
+  body: (if (v =? 0) then 0 else (if ((le w v 4) =? 6) then (le w (v + 4) 4) else 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: architecture,
+  parameters: [w : Bytes],
+  result: (List Nat),
+  body: (if ((valueAt w (Load.Gguf::architectureKey 0)) =? 0) then (nil Nat) else (if ((le w (valueAt w (Load.Gguf::architectureKey 0)) 4) =? 8) then (bytesFrom w ((valueAt w (Load.Gguf::architectureKey 0)) + 12) (strLen w ((valueAt w (Load.Gguf::architectureKey 0)) + 4)) (nil Nat)) else (nil Nat))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: fact,
+  parameters: [w : Bytes, arch : (List Nat), suffix : (List Nat)],
+  result: Nat,
+  body: (numberAt w (valueAt w (Load.Gguf::joined arch suffix))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tensorsAt,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (if (headed w) then (afterPairs w 24 (pairCount w)) else 2),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: recordOf,
+  parameters: [w : Bytes, t : Nat],
+  result: Nat,
+  body: (strEnd w t),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: recordDims,
+  parameters: [w : Bytes, rec : Nat],
+  result: Nat,
+  body: (le w rec 4),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: recordDim,
+  parameters: [w : Bytes, rec : Nat, k : Nat],
+  result: Nat,
+  body: (if (k <? (recordDims w rec)) then (le w ((rec + 4) + (prim multiply 8 k : Nat)) 8) else 0),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: recordKind,
+  parameters: [w : Bytes, rec : Nat],
+  result: Nat,
+  body: (le w ((rec + 4) + (prim multiply 8 (recordDims w rec) : Nat)) 4),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: recordOffset,
+  parameters: [w : Bytes, rec : Nat],
+  result: Nat,
+  body: (le w ((rec + 8) + (prim multiply 8 (recordDims w rec) : Nat)) 8),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: recordEnd,
+  parameters: [w : Bytes, rec : Nat],
+  result: Nat,
+  body: ((rec + 16) + (prim multiply 8 (recordDims w rec) : Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tensorFits,
+  parameters: [w : Bytes, t : Nat],
+  result: Bool,
+  body: (if (strFits w t) then (if (fits w (strEnd w t) 4) then (fits w (strEnd w t) (16 + (prim multiply 8 (recordDims w (strEnd w t)) : Nat))) else false) else false),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterTensors,
+  parameters: [w : Bytes, t : Nat, n : Nat],
+  result: Nat,
+  body: (match n
+    | Nat.zero => t
+    | Nat.succ r => (if (tensorFits w t) then (afterTensors w (recordEnd w (strEnd w t)) r) else 1)),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tensorsServed,
+  parameters: [w : Bytes, t : Nat, n : Nat],
+  result: Bool,
+  body: (match n
+    | Nat.zero => true
+    | Nat.succ r => (if (tensorFits w t) then (if (Load.Gguf::kindServed (recordKind w (strEnd w t))) then (tensorsServed w (recordEnd w (strEnd w t)) r) else false) else false)),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: tensorNamed,
+  parameters: [w : Bytes, t : Nat, n : Nat, name : (List Nat)],
+  result: Nat,
+  body: (match n
+    | Nat.zero => 0
+    | Nat.succ r => (if (tensorFits w t) then (if (strIs w t name) then (strEnd w t) else (tensorNamed w (recordEnd w (strEnd w t)) r name)) else 0)),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: endAt,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (if ((tensorsAt w) <? 8) then (tensorsAt w) else (afterTensors w (tensorsAt w) (tensorCount w))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: alignment,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (if ((numberAt w (valueAt w (Load.Gguf::alignmentKey 0))) =? 0) then 32 else (numberAt w (valueAt w (Load.Gguf::alignmentKey 0)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: dataStart,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (Load.Gguf::roundUp (endAt w) (alignment w)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: matrixServed,
+  parameters: [w : Bytes, rec : Nat],
+  result: Bool,
+  body: (if (rec =? 0) then false else (if ((recordKind w rec) =? 8) then (if (0 <? (recordDim w rec 0)) then (if ((prim remainder (recordDim w rec 0) 32 0 : Nat) =? 0) then ((prim remainder (recordOffset w rec) 2 0 : Nat) =? 0) else false) else false) else false)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: gainsServed,
+  parameters: [w : Bytes, rec : Nat],
+  result: Bool,
+  body: (if (rec =? 0) then false else (if ((recordKind w rec) =? 0) then ((prim remainder (recordOffset w rec) 4 0 : Nat) =? 0) else false)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: entryServed,
+  parameters: [w : Bytes, rec : Nat, flag : Nat],
+  result: Bool,
+  body: (if (flag =? 1) then (matrixServed w rec) else (gainsServed w rec)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: entryOf,
+  parameters: [w : Bytes, rec : Nat, flag : Nat, base : Nat],
+  result: Nat,
+  body: (if (flag =? 1) then ((recordOffset w rec) + base) else (prim quotient ((recordOffset w rec) + base) 4 0 : Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowAt,
+  parameters: [w : Bytes, t : Nat, n : Nat, prefix : (List Nat), specs : (List (List Nat)), base : Nat],
+  result: (List Nat),
+  body: (match specs
+    | List.nil => (nil Nat)
+    | List.cons spec more => (cons (entryOf w (tensorNamed w t n (Load.Gguf::joined prefix (Load.Gguf::specName spec))) (Load.Gguf::specFlag spec) base) (rowAt w t n prefix more base))),
+  recursive_argument: specs,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rowServed,
+  parameters: [w : Bytes, t : Nat, n : Nat, prefix : (List Nat), specs : (List (List Nat))],
+  result: Bool,
+  body: (match specs
+    | List.nil => true
+    | List.cons spec more => (if (entryServed w (tensorNamed w t n (Load.Gguf::joined prefix (Load.Gguf::specName spec))) (Load.Gguf::specFlag spec)) then (rowServed w t n prefix more) else false)),
+  recursive_argument: specs,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layersAt,
+  parameters: [w : Bytes, t : Nat, n : Nat, i : Nat, left : Nat, base : Nat],
+  result: (List (List Nat)),
+  body: (match left
+    | Nat.zero => (nil (List Nat))
+    | Nat.succ k => (cons (rowAt w t n (Load.Gguf::layerPrefix i) (Load.Gguf::layerSpecs 0) base) (layersAt w t n (i + 1) k base))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layersServed,
+  parameters: [w : Bytes, t : Nat, n : Nat, i : Nat, left : Nat],
+  result: Bool,
+  body: (match left
+    | Nat.zero => true
+    | Nat.succ k => (if (rowServed w t n (Load.Gguf::layerPrefix i) (Load.Gguf::layerSpecs 0)) then (layersServed w t n (i + 1) k) else false)),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: archServed,
+  parameters: [w : Bytes, rows : (List (List Nat))],
+  result: Bool,
+  body: (match rows
+    | List.nil => false
+    | List.cons row more => (if (strIs w ((valueAt w (Load.Gguf::architectureKey 0)) + 4) row) then true else (archServed w more))),
+  recursive_argument: rows,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: blocks,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (fact w (architecture w) (Load.Gguf::blockCountKey 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: width,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (fact w (architecture w) (Load.Gguf::widthKey 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: headWidth,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (if ((fact w (architecture w) (Load.Gguf::headWidthKey 0)) =? 0) then (prim quotient (width w) (fact w (architecture w) (Load.Gguf::headsKey 0)) 0 : Nat) else (fact w (architecture w) (Load.Gguf::headWidthKey 0))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: spread,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (Load.Gguf::spreadFor (floatAt w (valueAt w (Load.Gguf::joined (architecture w) (Load.Gguf::baseKey 0))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: epsilon,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (Load.Gguf::fixed24 (floatAt w (valueAt w (Load.Gguf::joined (architecture w) (Load.Gguf::epsilonKey 0))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: attentionScale,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (Load.Gguf::scaleFor (headWidth w)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: embedding,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (tensorNamed w (tensorsAt w) (tensorCount w) (Load.Gguf::embeddingName 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: lastNorm,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (tensorNamed w (tensorsAt w) (tensorCount w) (Load.Gguf::lastNormName 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: dims,
+  parameters: [w : Bytes],
+  result: (List Nat),
+  body: (cons (width w) (cons (fact w (architecture w) (Load.Gguf::headsKey 0)) (cons (fact w (architecture w) (Load.Gguf::kvHeadsKey 0)) (cons (headWidth w) (cons (fact w (architecture w) (Load.Gguf::feedKey 0)) (cons (recordDim w (embedding w) 1) (nil Nat))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: layers,
+  parameters: [w : Bytes, base : Nat],
+  result: (List (List Nat)),
+  body: (layersAt w (tensorsAt w) (tensorCount w) 0 (blocks w) base),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: placed,
+  parameters: [w : Bytes],
+  result: Bool,
+  body: (if ((prim remainder (dataStart w) 4 0 : Nat) =? 0)
+    then (if (matrixServed w (embedding w)) then (if (gainsServed w (lastNorm w)) then (if ((recordDim w (embedding w) 0) =? (width w)) then (layersServed w (tensorsAt w) (tensorCount w) 0 (blocks w)) else false) else false) else false)
+    else false),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: opened,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (if ((endAt w) <? 8)
+    then (endAt w)
+    else (if ((valueAt w (Load.Gguf::architectureKey 0)) =? 0)
+      then 4
+      else (if ((le w (valueAt w (Load.Gguf::architectureKey 0)) 4) =? 8)
+        then (if (archServed w (Load.Gguf::servedArchitectures 0))
+          then (if (tensorsServed w (tensorsAt w) (tensorCount w)) then (if ((spread w) =? 0) then 6 else (if (placed w) then 0 else 7)) else 5)
+          else 4)
+        else 4))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: planAt,
+  parameters: [w : Bytes, base : Nat],
+  result: (List Nat),
+  body: (cons (dataStart w) (cons (entryOf w (embedding w) 1 base) (cons (entryOf w (lastNorm w) 0 base) (Load.Gguf::joined (dims w) (cons (attentionScale w) (cons (spread w) (cons (epsilon w) (Load.Gguf::flat (layers w base))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: plan,
+  parameters: [w : Bytes],
+  result: (List Nat),
+  body: (if ((opened w) =? 0) then (planAt w 0) else (nil Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

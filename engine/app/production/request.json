@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:85f0549ba39d4f7c5305bfc91ee7377bd7725bd953a78ee7d388525f77478486",
-    "semantic_id": "blake3:e5ffb7c64272a9e72df3f7befee25e7da3c57fdda05377f6d78d905a42933ba2",
-    "source_id": "blake3:57529e24058a01718546d705a9f99c414541d7761401dfc06bb8c2263b03b782"
+    "lock_kappa": "blake3:3ab7056105887f551d30df4124c213d2c155cbda3f35b6d88053faa17a65d613",
+    "semantic_id": "blake3:debb626e527af3d23754a6b21369d7410722b86b4467e3629c447afb9dc7e8e8",
+    "source_id": "blake3:29e2037350d87ed918764c2bb068e26cfd3ace6747f20284ec7ec1a9ee6e6f9f"
   },
   "roots": [
     {
@@ -166,7 +166,7 @@
         "name": "uor_gguf_plan",
         "version": "0.1.0"
       },
-      "root": "HologramEngine.Load.Gguf.plan",
+      "root": "HologramEngine.Load.File.plan",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
@@ -323,6 +323,19 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Quant.Batch.generate",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_open_q8",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Quant.Open.generate",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
