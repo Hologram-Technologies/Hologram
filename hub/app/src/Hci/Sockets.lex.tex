@@ -1,0 +1,60 @@
+\begin{lexlean}{Hci.Sockets}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: socketName, parameters: [socket : Nat], result: String, body: (if (socket =? 1) then "backup target" else (if (socket =? 2) then "container registry" else (if (socket =? 3) then "machine image source" else (if (socket =? 4) then "admission" else (if (socket =? 5) then "add-on" else (if (socket =? 6) then "storage driver" else (if (socket =? 7) then "installer configuration" else ""))))))), executable: true}
+definition{name: registryRefusal, parameters: [digestPinned : Bool, isItsKappa : Bool, isItsDigest : Bool], result: Nat, body: (if digestPinned then (if (isItsKappa && isItsDigest) then 0 else 2) else 1), executable: true}
+definition{name: registryRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "registry.unpinned" else (if (code =? 2) then "registry.digest" else "")), executable: true}
+definition{name: registryGuaranteesSupply, parameters: [fallbackOff : Bool, mirrorServes : Bool], result: Bool, body: (fallbackOff && mirrorServes), executable: true}
+definition{name: imageSourceRefusal, parameters: [inCatalogue : Bool, everyBlockVerified : Bool], result: Nat, body: (if inCatalogue then (if everyBlockVerified then 0 else 2) else 1), executable: true}
+definition{name: imageSourceRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "image.unknown" else (if (code =? 2) then "image.damaged" else "")), executable: true}
+definition{name: imageSourceStatus, parameters: [code : Nat, ranged : Bool], result: Nat, body: (if (code =? 0) then (if ranged then 206 else 200) else (if (code =? 1) then 404 else 500)), executable: true}
+definition{name: admissionPath, parameters: [needsSignatureCheck : Bool], result: Nat, body: (if needsSignatureCheck then 2 else 1), executable: true}
+definition{name: admissionPathName, parameters: [path : Nat], result: String, body: (if (path =? 1) then "ValidatingAdmissionPolicy" else (if (path =? 2) then "ValidatingWebhookConfiguration" else "")), executable: true}
+definition{name: hookFailsClosed, parameters: [isJudgeObject : Bool], result: Bool, body: isJudgeObject, executable: true}
+definition{name: hookTimeoutRefusal, parameters: [seconds : Nat], result: Nat, body: (if (seconds =? 0) then 1 else (if (seconds <=? 30) then 0 else 1)), executable: true}
+definition{name: hookNameRefusal, parameters: [isHarvestersOwn : Bool, endsHarvesterhciIo : Bool], result: Nat, body: (if isHarvestersOwn then 1 else (if endsHarvesterhciIo then 2 else 0)), executable: true}
+definition{name: judgeChangeRefusal, parameters: [isJudgeObject : Bool, signedByPerson : Bool, signedByQ : Bool], result: Nat, body: (if isJudgeObject then (if signedByQ then 2 else (if signedByPerson then 0 else 1)) else 0), executable: true}
+definition{name: judgeChangeRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "unsigned" else (if (code =? 2) then "signer" else "")), executable: true}
+definition{name: addonRefusal, parameters: [sameChartEnabledElsewhere : Bool, chartNameChanged : Bool], result: Nat, body: (if sameChartEnabledElsewhere then 1 else (if chartNameChanged then 2 else 0)), executable: true}
+definition{name: attachActions, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: driverRefusal, parameters: [hasProfileAnnotation : Bool, inCsiDriverConfig : Bool, expandsOnline : Bool, snapshots : Bool, clones : Bool, sharedAccess : Bool], result: Nat, body: (if hasProfileAnnotation then (if inCsiDriverConfig then (if expandsOnline then (if snapshots then (if clones then (if sharedAccess then 0 else 6) else 5) else 4) else 3) else 2) else 1), executable: true}
+definition{name: harvesterBackupWorks, parameters: [isLonghornV1 : Bool], result: Bool, body: isLonghornV1, executable: true}
+definition{name: presetSettingName, parameters: [preset : Nat], result: String, body: (if (preset =? 1) then "backup-target" else (if (preset =? 2) then "containerd-registry" else (if (preset =? 3) then "additional-ca" else (if (preset =? 4) then "http-proxy" else (if (preset =? 5) then "csi-driver-config" else ""))))), executable: true}
+definition{name: presetApplies, parameters: [creatingCluster : Bool], result: Bool, body: creatingCluster, executable: true}
+definition{name: installConfigRefusal, parameters: [isItsKappa : Bool, automaticInstall : Bool], result: Nat, body: (if isItsKappa then (if automaticInstall then 0 else 2) else 1), executable: true}
+theorem{name: HCI_53_there_are_seven_sockets_and_no_eighth, parameters: [], statement: ((socketName 8) = ""), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_53_the_first_socket_is_the_backup_target, parameters: [], statement: ((socketName 1) = "backup target"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_53_the_seventh_socket_is_the_installer_configuration, parameters: [], statement: ((socketName 7) = "installer configuration"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_54_a_digest_outside_the_pinned_set_is_refused, parameters: [a : Bool, b : Bool], statement: ((registryRefusal false a b) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_54_a_blob_that_is_not_its_kappa_is_refused, parameters: [b : Bool], statement: ((registryRefusal true false b) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_54_a_blob_that_is_not_its_digest_is_refused, parameters: [], statement: ((registryRefusalName (registryRefusal true true false)) = "registry.digest"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_54_a_pinned_blob_that_is_both_is_served, parameters: [], statement: ((registryRefusal true true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_54_supply_is_not_guaranteed_while_fallback_is_on, parameters: [b : Bool], statement: ((registryGuaranteesSupply false b) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_55_an_image_outside_the_catalogue_is_refused, parameters: [b : Bool], statement: ((imageSourceRefusal false b) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_55_an_image_with_a_damaged_block_is_an_error_never_bytes, parameters: [b : Bool], statement: ((imageSourceStatus (imageSourceRefusal true false) b) = 500), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_55_a_whole_image_answers_200_and_a_range_206, parameters: [], statement: ((((imageSourceStatus (imageSourceRefusal true true) false) =? 200) && ((imageSourceStatus (imageSourceRefusal true true) true) =? 206)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_55_the_refusals_have_the_sockets_own_names, parameters: [], statement: ((imageSourceRefusalName 2) = "image.damaged"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_a_rule_with_no_signature_check_is_a_policy_object, parameters: [], statement: ((admissionPathName (admissionPath false)) = "ValidatingAdmissionPolicy"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_only_a_signature_check_uses_a_hook, parameters: [], statement: ((admissionPathName (admissionPath true)) = "ValidatingWebhookConfiguration"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_the_hook_fails_closed_only_on_judge_objects, parameters: [], statement: (((hookFailsClosed true) && (if (hookFailsClosed false) then false else true)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_a_hook_timeout_is_one_to_thirty_seconds, parameters: [], statement: (((((hookTimeoutRefusal 0) =? 1) && ((hookTimeoutRefusal 1) =? 0)) && (((hookTimeoutRefusal 30) =? 0) && ((hookTimeoutRefusal 31) =? 1))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_harvesters_own_hook_names_are_never_taken, parameters: [b : Bool], statement: ((hookNameRefusal true b) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_a_judge_change_signed_by_q_is_refused, parameters: [b : Bool], statement: ((judgeChangeRefusalName (judgeChangeRefusal true b true)) = "signer"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_a_judge_change_with_no_signed_step_is_refused, parameters: [], statement: ((judgeChangeRefusalName (judgeChangeRefusal true false false)) = "unsigned"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_56_a_judge_change_the_person_signed_is_admitted, parameters: [], statement: ((judgeChangeRefusal true true false) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_57_a_second_addon_with_the_same_chart_is_refused, parameters: [b : Bool], statement: ((addonRefusal true b) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_57_an_addons_chart_name_never_changes, parameters: [], statement: ((addonRefusal false true) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_57_attaching_is_one_action, parameters: [], statement: ((attachActions) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_58_a_driver_without_the_profile_annotation_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool], statement: ((driverRefusal false a b c d e) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_58_a_driver_without_shared_access_is_refused, parameters: [], statement: ((driverRefusal true true true true true false) = 6), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_58_a_driver_with_all_six_is_admitted, parameters: [], statement: ((driverRefusal true true true true true true) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_58_harvesters_backup_works_only_on_longhorn_v1, parameters: [], statement: ((harvesterBackupWorks false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_59_presets_apply_only_when_a_cluster_is_created, parameters: [], statement: ((presetApplies false) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_59_the_backup_target_can_be_preset, parameters: [], statement: ((presetSettingName 1) = "backup-target"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_59_a_configuration_that_is_not_its_kappa_is_refused, parameters: [b : Bool], statement: ((installConfigRefusal false b) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_59_a_true_configuration_with_automatic_install_is_served, parameters: [], statement: ((installConfigRefusal true true) = 0), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
