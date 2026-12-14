@@ -215,12 +215,7 @@ export const SURFACES = Object.freeze({
     Object.freeze({"id":"bar-reload","parent":"bar","slot":"button","text":"Reload","variant":"ghost","action":"reload"}),
     Object.freeze({"id":"bar-voice","parent":"bar","slot":"button","text":"Voice","variant":"ghost","action":"voice"}),
     Object.freeze({"id":"bar-ask","parent":"bar","slot":"button","text":"Ask anything or navigate…","variant":"ghost","action":"search"}),
-    Object.freeze({"id":"bar-sep-a","parent":"bar","slot":"separator","text":"","variant":"","action":""}),
-    Object.freeze({"id":"bar-tabs","parent":"bar","slot":"button","text":"Tabs and apps","variant":"ghost","action":"list Apps"}),
-    Object.freeze({"id":"bar-assist","parent":"bar","slot":"button","text":"Assistant","variant":"ghost","action":"send panel"}),
-    Object.freeze({"id":"bar-sep-b","parent":"bar","slot":"separator","text":"","variant":"","action":""}),
-    Object.freeze({"id":"bar-more","parent":"bar","slot":"button","text":"More","variant":"ghost","action":"send more"}),
-    Object.freeze({"id":"bar-me","parent":"bar","slot":"button","text":"Account","variant":"ghost","action":"send account"}),
+    Object.freeze({"id":"bar-assist","parent":"bar","slot":"button","text":"Assistant","variant":"ghost","action":"assistant"}),
   ]),
   FrameCapabilitiesSurface: Object.freeze([
     Object.freeze({"id":"caps","parent":"","slot":"group","text":"","variant":"","action":""}),

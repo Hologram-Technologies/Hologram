@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:695f10d2db252e4ba27351499419ca2f12faa3855fd066dcdb1ebb41746ca5e1",
+   "blake3": "blake3:78a5a0741af874a5b6d33e7cbc3c718db5d6513fea1c9080611f8f7492e5a874",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1339,8 +1339,8 @@
     },
     {
      "name": "FrameBarSurface",
-     "kappa": "blake3:bc162734e8f08381d5ce35fa1113a723c2806cd30416b1418303c55f8b4df6f3",
-     "linked": "blake3:fd7b3a95a22942abda71664de1fc59901b549eb74b44afc4c07866ac0c1384c3"
+     "kappa": "blake3:f515c711a4b6c7af3235eb7d5a87f8cb2dfc037cdfa6be95b68a9d9701a59a22",
+     "linked": "blake3:40b3a7e61b8032912960bd0c95e0a92b09f47ff7678367e14f7cdba555088ace"
     },
     {
      "name": "FrameCapabilitiesSurface",
@@ -1381,6 +1381,11 @@
      "name": "HologramBrowser",
      "kappa": "blake3:43cd682dac7b93341203f2b3acb58590a130d4ce2a2fc5990bfd3afd0beb7dae",
      "linked": "blake3:cc6ba87713a8e83e0e9c08462cc6b2d8ad818324eafb7dcd98d648ad1ed51c65"
+    },
+    {
+     "name": "HologramFeaturesSurface",
+     "kappa": "blake3:37bc0438d8e611a364ae4504674684ad7eb111035bf2fd8b2f3d88511a98ae5d",
+     "linked": "blake3:65ab51c886b1d1169e9feb19a52a469d80492deac309e7d0164a11ab510301a7"
     },
     {
      "name": "HologramWindow",

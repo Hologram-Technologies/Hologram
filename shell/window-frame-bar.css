@@ -86,6 +86,8 @@ html[data-theme="light"] #palveil { background: rgb(0 0 0 / .12) !important; }
 /* The address bar says where the tab in view is, in the text's own colour; its own words are quieter. */
 #bar-host [data-surface-id="bar-ask"].at { color: var(--t); }
 #bar-host [data-surface-id="bar-ask"] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Assistant in the toolbar is the one way to Q: the strip's own Ask Q is not drawn. */
+#askpage { display: none !important; }
 #deskicons { display: none; }
 #conv.desk:not([data-view="1"]) #deskicons { display: block; position: absolute; inset: 21px 21px 55px; pointer-events: none; }
 #conv.desk [data-surface-id="desk"] { height: 100%; }

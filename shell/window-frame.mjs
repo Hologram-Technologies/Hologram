@@ -261,7 +261,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
   // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
   // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
-  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(), listen: () => send(LISTEN.kind, LISTEN.a) };
+  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(), listen: () => send(LISTEN.kind, LISTEN.a),
+    // Assistant is the one way to Q in the toolbar: beside a page being browsed it brings Q there, else it shows or hides the chat.
+    assistant: () => (aloneNow() ? send(ON.assist) : send(ON.panel)) };
   const VERB = {
     // An event of the model, by its name, and its number: the model decides what it does.
     send: (said) => { const [name, a] = said.split(" "); send(ON[name], Number(a) || 0); },
