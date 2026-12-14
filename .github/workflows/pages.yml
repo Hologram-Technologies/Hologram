@@ -37,7 +37,6 @@ on:
       - "prism.toml"
       - "CONFORMANCE.md"
       - "shell/kernels/**"
-      - "shell/kernel-modules.json"
       - "shell/toolchain-pin.mjs"
       - "shell/toolchain/**"
       - ".github/workflows/pages.yml"
