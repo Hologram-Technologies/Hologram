@@ -213,3 +213,75 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step
     Then prism-code build replays the session vectors, one answered settings: not a known setting or value
+
+  @KSN-36 @build @rejects
+  Scenario: Q never signs a rule step: the part that improves never touches the part that judges
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_rule_step_q_signs_is_never_accepted
+    Then prism-code build replays the session vectors, one answered step: Q never signs a rule step
+
+  @KSN-37 @build @rejects
+  Scenario: A rule step comes only from the person, or from the verifier when it only tightens the rules
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_rule_step_comes_only_from_the_person_or_the_verifier
+    Then prism-code build replays the session vectors, one answered step: the verifier only tightens the rules
+
+  @KSN-38 @build @rejects
+  Scenario: A step is a skill step or a rule step, and nothing else is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_step_of_no_known_kind_or_signer_is_never_accepted
+    Then prism-code build replays the session vectors, one answered step: neither a skill step nor a rule step
+
+  @KSN-39 @build @rejects
+  Scenario: A step's signer is the person, Q or the verifier, and no other is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_step_of_no_known_kind_or_signer_is_never_accepted
+    Then prism-code build replays the session vectors, one answered step: not a known signer
+
+  @KSN-40 @build
+  Scenario: Step kinds only add refusals: every earlier step rule still holds for skill and rule steps
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.step_kinds_keep_every_step_rule
+    Then prism-code build replays the session vectors
+
+  @KSN-41 @build @rejects
+  Scenario: A model revision is accepted only as an accepted rule step whose record follows the running model
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model
+    Then prism-code build replays the session vectors, one answered revision: does not follow the running model
+
+  @KSN-42 @build @rejects
+  Scenario: A model revision whose record does not match its address is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model
+    Then prism-code build replays the session vectors, one answered revision: record does not match its address
+
+  @KSN-43 @build @rejects
+  Scenario: A model revision is always a rule step, so Q never publishes one
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model
+    Then prism-code build replays the session vectors, one answered revision: a model revision is a rule step
+
+  @KSN-44 @build @rejects
+  Scenario: A generation is served only after it verifies
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound
+    Then prism-code build replays the session vectors, one answered activation: keep serving; not verified
+
+  @KSN-45 @build @rejects
+  Scenario: A generation is served only when the agreed model revision lists it among its artifacts
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound
+    Then prism-code build replays the session vectors, one answered activation: keep serving; not bound to the model revision
+
+  @KSN-46 @build @rejects
+  Scenario: A generation is served only from an agreed model revision
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound
+    Then prism-code build replays the session vectors, one answered activation: keep serving; revision not agreed
+
+  @KSN-47 @build
+  Scenario: A failed activation keeps the serving generation, and each request finishes on the generation that admitted it
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_failed_activation_keeps_the_serving_generation
+    Then prism-code build replays the session vectors

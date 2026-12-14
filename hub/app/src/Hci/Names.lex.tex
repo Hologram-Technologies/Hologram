@@ -1,0 +1,45 @@
+\begin{lexlean}{Hci.Names}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hci.Kinds}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: kindName, parameters: [kind : Nat], result: String, body: (if (kind =? 1) then "VirtualMachineImage" else (if (kind =? 2) then "VirtualMachineImageDownloader" else (if (kind =? 3) then "VirtualMachineBackup" else (if (kind =? 4) then "VirtualMachineRestore" else (if (kind =? 5) then "ScheduleVMBackup" else (if (kind =? 6) then "VolumeRemoteBackup" else (if (kind =? 7) then "VolumeRemoteRestore" else (if (kind =? 8) then "VirtualMachineTemplate" else (if (kind =? 9) then "VirtualMachineTemplateVersion" else (if (kind =? 10) then "KeyPair" else (if (kind =? 11) then "Setting" else (if (kind =? 12) then "Addon" else (if (kind =? 13) then "Upgrade" else (if (kind =? 14) then "UpgradeLog" else (if (kind =? 15) then "Version" else (if (kind =? 16) then "SupportBundle" else (if (kind =? 17) then "ResourceQuota" else (if (kind =? 18) then "Preference" else (if (kind =? 19) then "BlockDevice" else (if (kind =? 20) then "LVMVolumeGroup" else (if (kind =? 21) then "NetworkFilesystem" else (if (kind =? 22) then "ClusterNetwork" else (if (kind =? 23) then "VlanConfig" else (if (kind =? 24) then "VlanStatus" else (if (kind =? 25) then "LinkMonitor" else (if (kind =? 26) then "HostNetworkConfig" else (if (kind =? 27) then "IPPool" else (if (kind =? 28) then "VirtualMachineNetworkConfig" else (if (kind =? 29) then "LoadBalancer" else (if (kind =? 30) then "IPPool" else (if (kind =? 31) then "PCIDevice" else (if (kind =? 32) then "PCIDeviceClaim" else (if (kind =? 33) then "SRIOVNetworkDevice" else (if (kind =? 34) then "SRIOVGPUDevice" else (if (kind =? 35) then "VGPUDevice" else (if (kind =? 36) then "USBDevice" else (if (kind =? 37) then "USBDeviceClaim" else (if (kind =? 38) then "MigConfiguration" else (if (kind =? 39) then "Node" else (if (kind =? 40) then "CloudInit" else (if (kind =? 41) then "NodeConfig" else (if (kind =? 42) then "Ksmtuned" else (if (kind =? 43) then "Hugepage" else (if (kind =? 44) then "VmwareSource" else (if (kind =? 45) then "OpenstackSource" else (if (kind =? 46) then "OvaSource" else (if (kind =? 47) then "VirtualMachineImport" else ""))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+definition{name: groupName, parameters: [group : Nat], result: String, body: (if (group =? 1) then "harvesterhci.io" else (if (group =? 2) then "harvesterhci.io" else (if (group =? 3) then "network.harvesterhci.io" else (if (group =? 4) then "network.harvesterhci.io" else (if (group =? 5) then "loadbalancer.harvesterhci.io" else (if (group =? 6) then "devices.harvesterhci.io" else (if (group =? 7) then "node.harvesterhci.io" else (if (group =? 8) then "migration.harvesterhci.io" else "")))))))), executable: true}
+definition{name: groupVersion, parameters: [group : Nat], result: String, body: (if (group =? 1) then "v1beta1" else (if (group =? 2) then "v1beta1" else (if (group =? 3) then "v1beta1" else (if (group =? 4) then "v1alpha1" else (if (group =? 5) then "v1beta1" else (if (group =? 6) then "v1beta1" else (if (group =? 7) then "v1beta1" else (if (group =? 8) then "v1beta1" else "")))))))), executable: true}
+definition{name: apiGroup, parameters: [kind : Nat], result: String, body: (groupName (Hci.Kinds::groupOf kind)), executable: true}
+definition{name: apiVersion, parameters: [kind : Nat], result: String, body: (groupVersion (Hci.Kinds::groupOf kind)), executable: true}
+theorem{name: HCI_17_row_1_is_named_VirtualMachineImage, parameters: [], statement: ((kindName 1) = "VirtualMachineImage"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_18_is_named_Preference, parameters: [], statement: ((kindName 18) = "Preference"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_19_is_named_BlockDevice, parameters: [], statement: ((kindName 19) = "BlockDevice"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_21_is_named_NetworkFilesystem, parameters: [], statement: ((kindName 21) = "NetworkFilesystem"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_22_is_named_ClusterNetwork, parameters: [], statement: ((kindName 22) = "ClusterNetwork"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_26_is_named_HostNetworkConfig, parameters: [], statement: ((kindName 26) = "HostNetworkConfig"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_27_is_named_IPPool, parameters: [], statement: ((kindName 27) = "IPPool"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_28_is_named_VirtualMachineNetworkConfig, parameters: [], statement: ((kindName 28) = "VirtualMachineNetworkConfig"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_29_is_named_LoadBalancer, parameters: [], statement: ((kindName 29) = "LoadBalancer"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_30_is_named_IPPool, parameters: [], statement: ((kindName 30) = "IPPool"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_31_is_named_PCIDevice, parameters: [], statement: ((kindName 31) = "PCIDevice"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_39_is_named_Node, parameters: [], statement: ((kindName 39) = "Node"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_40_is_named_CloudInit, parameters: [], statement: ((kindName 40) = "CloudInit"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_43_is_named_Hugepage, parameters: [], statement: ((kindName 43) = "Hugepage"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_44_is_named_VmwareSource, parameters: [], statement: ((kindName 44) = "VmwareSource"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_17_row_47_is_named_VirtualMachineImport, parameters: [], statement: ((kindName 47) = "VirtualMachineImport"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_1_is_in_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 1) = "harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_19_is_in_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 19) = "harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_22_is_in_network_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 22) = "network.harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_27_is_in_network_harvesterhci_io_v1alpha1, parameters: [], statement: ((apiGroup 27) = "network.harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_29_is_in_loadbalancer_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 29) = "loadbalancer.harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_31_is_in_devices_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 31) = "devices.harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_40_is_in_node_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 40) = "node.harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_row_44_is_in_migration_harvesterhci_io_v1beta1, parameters: [], statement: ((apiGroup 44) = "migration.harvesterhci.io"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_the_managed_dhcp_kinds_are_served_at_v1alpha1, parameters: [], statement: ((apiVersion 27) = "v1alpha1"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_18_the_core_kinds_are_served_at_v1beta1, parameters: [], statement: ((apiVersion 1) = "v1beta1"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_19_two_kinds_share_the_name_ippool, parameters: [], statement: ((kindName 27) = (kindName 30)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_19_the_two_ippool_kinds_are_in_different_groups, parameters: [], statement: ((((Hci.Kinds::groupOf 27) =? 4) && ((Hci.Kinds::groupOf 30) =? 5)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_20_a_number_that_is_no_kind_has_no_name, parameters: [], statement: ((kindName 0) = ""), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_20_a_number_past_the_table_has_no_name_or_group, parameters: [], statement: ((kindName 48) = ""), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_20_a_number_past_the_table_has_no_group, parameters: [], statement: ((apiGroup 48) = ""), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
