@@ -40,7 +40,11 @@ jobs:
         working-directory: engine/app
         run: |
           start=$(date +%s)
+          # Memory, every 20 s, while verify runs: twice the runner was shut down six minutes in (runs on 2df3b663).
+          ( while sleep 20; do echo "mem $(( $(date +%s) - start ))s: $(free -m | awk '/Mem:/{print $3" MB used of "$2}'); $(ps -eo rss,args --sort=-rss | awk 'NR>1&&NR<4{printf "%d MB %s | ", $1/1024, substr($0, index($0,$2), 160)}')"; done ) &
+          mon=$!
           lexlean verify --diagnostic-format json | tee "$RUNNER_TEMP/verify.json"
+          kill $mon
           echo "verify seconds: $(( $(date +%s) - start ))"
       - name: Saved-state codec as LexLean's own Rust (production build, rust-std)
         working-directory: engine/app
