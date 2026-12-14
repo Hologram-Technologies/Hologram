@@ -307,7 +307,7 @@ fn apex_hk_34() {
         "the landing and its copy must lay out in one column the window bounds"
     );
     assert!(
-        rules.contains(".land-copy > *, .land-second { max-width: 100%; }"),
+        rules.contains(".land-copy > *, .land-copy .agent-box { max-width: 100%; }"),
         "no child of the hero, and not the command line, may be wider than its column"
     );
     let smoke = read("tools/smoke.mjs");
