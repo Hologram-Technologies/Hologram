@@ -139,3 +139,9 @@ Feature: oci
     Given the model in app/src/Oci/
     When prism-code check has Lean's kernel prove Oci.Image.OCI_23_an_image_naming_more_blocks_than_its_cap_is_refused
     Then prism-code build replays the hub vectors
+
+  @OCI-24 @build
+  Scenario: A block already kept is never fetched again, and a peer is asked before the registry
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again
+    Then prism-code build replays the hub vectors

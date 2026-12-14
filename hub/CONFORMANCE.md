@@ -327,6 +327,7 @@ The three honesty levels (R2):
 | `OCI-21` | `build` | An image that needs control of the host is refused | `Oci.Image.OCI_21_an_image_that_needs_the_host_is_refused` |
 | `OCI-22` | `build` | A layer is unpacked only by a named host, and a zstd layer where the engine has none is refused by name | `Oci.Image.OCI_22_a_gzip_layer_is_unpacked_only_by_the_named_host`, `Oci.Image.OCI_22_a_zstd_layer_where_the_engine_has_no_zstd_is_refused_by_name`, `Oci.Image.OCI_22_a_plain_tar_layer_needs_no_unpacker`, `Oci.Image.OCI_22_a_layer_in_an_unknown_form_is_refused_as_media` |
 | `OCI-23` | `build` | An image naming more blocks or more bytes than its caps is refused before anything is fetched | `Oci.Image.OCI_23_an_image_naming_more_blocks_than_its_cap_is_refused`, `Oci.Image.OCI_23_an_image_naming_more_bytes_than_its_cap_is_refused`, `Oci.Image.OCI_23_an_image_at_its_caps_is_let_through` |
+| `OCI-24` | `build` | A block already kept is never fetched again, and a peer is asked before the registry | `Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again`, `Oci.Image.OCI_24_a_peer_is_asked_before_the_registry`, `Oci.Image.OCI_24_the_registry_is_asked_only_when_no_copy_and_no_peer_has_it` |
 
 ## Cited authorities
 

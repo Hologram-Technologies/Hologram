@@ -2413,3 +2413,9 @@ declared_for = "containers (containers-results.md)"
 id = "decompress-zstd"
 what = "Inflating a zstd stream inside a model, or a named host for it: some OCI layers are zstd, and LexLean has none. DecompressionStream has no zstd in every engine; where it is missing, such a layer is refused as oci.unpacker, never inflated by hand."
 declared_for = "containers (containers-results.md)"
+
+
+[[capability]]
+id = "registry-token"
+what = "Fetching a registry's anonymous pull token inside the carrier, per pull: never stored, logged, sent to a peer or put in a route request, never the person's own credential. Integrity does not rest on it: every block is checked by CID and every layer by its digest."
+declared_for = "containers (containers-results.md)"
