@@ -312,3 +312,27 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
     assert.doesNotMatch(`${name(row.id)} ${kids.map((e) => e.text).join(" ")}`, /secret|password|access key|\$\d|USDC/i, row.id);
   }
 });
+
+test("the feature register is a model: every feature has a name, what a person can do, and one of six states", () => {
+  const all = SURFACES.HologramFeaturesSurface;
+  const areas = all.filter((e) => e.parent === "feat" && e.slot === "card");
+  const rows = all.filter((e) => e.slot === "card" && areas.some((a) => a.id === e.parent));
+  assert.ok(areas.length >= 12 && rows.length >= 100, `${areas.length} areas, ${rows.length} features`);
+  const states = new Set(["Tested", "Partly", "App only", "Built, untested", "Not built", "Unknown"]);
+  const names = new Set();
+  for (const row of rows) {
+    const kids = all.filter((e) => e.parent === row.id);
+    const name = kids.find((e) => e.slot === "card-title")?.text, state = kids.find((e) => e.slot === "badge");
+    assert.ok(name && !names.has(name), `${row.id} has a name of its own`); names.add(name);
+    assert.ok(states.has(state?.text), `${row.id}: ${state?.text}`);
+    // A state and its tone go together, so a row that is not built can never be drawn as done.
+    assert.equal(state.variant, state.text === "Tested" ? "success" : ["Not built", "Unknown"].includes(state.text) ? "outline" : "secondary", row.id);
+    const says = kids.filter((e) => e.slot === "card-description");
+    assert.ok(says.length >= 1 && says.every((s) => s.text.length <= 110 && s.text.endsWith(".")), `${row.id} is short`);
+  }
+  // The register does not claim what the frame cannot do yet.
+  for (const open of ["App tab in the frame", "Pages booted from an address", "Hub screens in the frame"]) {
+    const t = all.find((e) => e.slot === "card-title" && e.text === open);
+    assert.equal(all.find((e) => e.parent === t.parent && e.slot === "badge").text, "Not built", open);
+  }
+});
