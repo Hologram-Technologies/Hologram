@@ -385,6 +385,8 @@ const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail
 export const JOB_TIMINGS = "holospace:job-timings";
 export const IMAGE_KEPT = "holospace:lean-image-kept";
 export const JOB_RAN = "holospace:job-ran";
+/** A mark for each ask of LexLean over a project: its arguments, the label of the ask, and whether an answer was reused. */
+export const LEXLEAN_ASKED = "holospace:lexlean-asked";
 export const IMAGE_RECALLED = "holospace:lean-image-recalled";
 const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
@@ -979,6 +981,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     return result.code;
   };
 
+  // LexLean's answers by the label of what was asked (lexleanOn), newest last. A handful: an editor asks about the
+  // state it shows and the one before it.
+  const lexleanAnswers = new Map();
+  const LEXLEAN_ANSWERS_KEPT = 8;
   /**
    * LexLean itself over the project at `dir` of `workspace`, with `overlay` ([[path from dir, bytes]]) laid over the
    * workspace's files: an editor's text as it stands, saved or not. Reads only; gives { code, stdout, stderr, model }
@@ -991,7 +997,22 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (project.error) return null;
     const files = new Map(await modelBytes(workspace, dir, project.model, fileBytes));
     for (const [path, bytes] of overlay) files.set(String(path).replace(/^\/+/, ""), bytes);
-    const result = await host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done;
+    // LexLean's answer is a function of the pinned LexLean, its arguments and the exact files, so it is named by their
+    // BLAKE3 label and asked once: a second ask for the same label, while the first runs or after it, is given the
+    // first's answer and starts no job. An editor, a preview and an agent that ask about one state of a model make one
+    // pass, not one each queued in front of the next check (a pass is 20 s where the engine is slow).
+    const said = String(args.length) + "\u0000" + args.map(String).join("\u0000");
+    const key = labelOf(enc.encode(JSON.stringify([pin.label, (await read()).lexlean.kappa, project.model, said, treeKey(labelled([...files]))])));
+    let asked = lexleanAnswers.get(key);
+    performance.mark(LEXLEAN_ASKED, { detail: { args: args.map(String).join(" "), key: key.slice(0, 20), reused: asked !== undefined } });
+    if (asked === undefined) {
+      asked = (async () => host.start(await job("lexlean", { args: args.map(String), project: { files: [...files], model: project.model } })).done)();
+      lexleanAnswers.set(key, asked);
+      asked.catch(() => lexleanAnswers.delete(key));
+      // The oldest goes once more than a handful are held: below that the index names no key and nothing is dropped.
+      lexleanAnswers.delete([...lexleanAnswers.keys()][lexleanAnswers.size - LEXLEAN_ANSWERS_KEPT - 1]);
+    }
+    const result = await asked;
     return { code: result.code, stdout: result.stdout ?? "", stderr: result.stderr ?? "", model: project.model };
   };
   /** LexLean's own entry for each diagnostic code: { explanations: { code: text }, unknown: [code] }. */
