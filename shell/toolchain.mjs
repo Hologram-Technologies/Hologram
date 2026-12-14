@@ -539,7 +539,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   const recallImage = async () => {
     if (host.holds?.(`kernel open ${["loader", "kernel", "library"].map((name) => kernel[name].kappa).join(" ")}`)) return null;
     const key = await imageKey(hashing, kernelLabels);
-    const gz = imageHeld?.key === key ? imageHeld.gz : await tagBlob(IMAGES, key);
+    const held = await imageHeld;
+    const gz = held?.key === key ? held.gz : await tagBlob(IMAGES, key);
     return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
   };
   /**
@@ -559,9 +560,11 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     await keepTagged(KNOWN, knownKey(), enc.encode(JSON.stringify([...merged].slice(-KNOWN_MOST))));
   };
   const keepImage = async (raw) => {
-    const key = await imageKey(hashing, kernelLabels);
-    const gz = await through(raw, new CompressionStream("gzip"));
-    imageHeld = { key, gz };
+    // Held from the moment it is handed over, as a promise: the next job waits for the image being made and resumes
+    // from it. Held only once made, a job begun meanwhile found none and loaded the library again (in WebKit, where
+    // each job has its own worker, about fifty seconds, two to five times over before the first image was held).
+    imageHeld = (async () => ({ key: await imageKey(hashing, kernelLabels), gz: await through(raw, new CompressionStream("gzip")) }))();
+    const { key, gz } = await imageHeld;
     if (!keeps()) return unkept("the store keeps nothing");
     await keepTagged(IMAGES, key, gz).catch((error) => unkept(String(error?.message ?? error)));
   };
