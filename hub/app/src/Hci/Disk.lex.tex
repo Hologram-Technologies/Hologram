@@ -1,0 +1,53 @@
+\begin{lexlean}{Hci.Disk}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: extentsFor, parameters: [size : Nat], result: Nat, body: (prim quotient (size + 262143) 262144 0 : Nat), executable: true}
+definition{name: depthFor, parameters: [extents : Nat], result: Nat, body: (if (extents =? 0) then 0 else (if (extents <=? 4096) then 1 else (if (extents <=? 16777216) then 2 else (if (extents <=? 68719476736) then 3 else 0)))), executable: true}
+definition{name: sizeRefusal, parameters: [size : Nat], result: Nat, body: (if (size =? 0) then 1 else (if ((prim remainder size 4096 0 : Nat) =? 0) then (if ((extentsFor size) <=? 68719476736) then 0 else 3) else 2)), executable: true}
+definition{name: sizeRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "disk.size" else (if (code =? 2) then "disk.size" else (if (code =? 3) then "disk.size" else ""))), executable: true}
+definition{name: extentOf, parameters: [offset : Nat], result: Nat, body: (prim quotient offset 262144 0 : Nat), executable: true}
+definition{name: slotAt, parameters: [extent : Nat, level : Nat], result: Nat, body: (if (level =? 0) then (prim remainder extent 4096 0 : Nat) else (if (level =? 1) then (prim remainder (prim quotient extent 4096 0 : Nat) 4096 0 : Nat) else (if (level =? 2) then (prim remainder (prim quotient extent 16777216 0 : Nat) 4096 0 : Nat) else 0))), executable: true}
+definition{name: rangeRefusal, parameters: [size : Nat, offset : Nat, length : Nat], result: Nat, body: (if (length =? 0) then 1 else (if ((offset + length) <=? size) then 0 else 2)), executable: true}
+definition{name: rangeExtents, parameters: [offset : Nat, length : Nat], result: Nat, body: (if (length =? 0) then 0 else ((prim subtract (extentOf (prim subtract (offset + length) 1 : Nat)) (extentOf offset) : Nat) + 1)), executable: true}
+definition{name: readByte, parameters: [extentPresent : Bool, stored : Nat], result: Nat, body: (if extentPresent then stored else 0), executable: true}
+definition{name: blockRefusal, parameters: [isItsKappa : Bool, kindKnown : Bool, shapeHolds : Bool], result: Nat, body: (if isItsKappa then (if kindKnown then (if shapeHolds then 0 else 3) else 2) else 1), executable: true}
+definition{name: blockRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "disk.block" else (if (code =? 2) then "disk.kind" else (if (code =? 3) then "disk.shape" else ""))), executable: true}
+definition{name: nodeShapeHolds, parameters: [level : Nat, links : Nat, isLast : Bool], result: Bool, body: (if (links =? 0) then false else (if (links <=? 4096) then (if isLast then true else (links =? 4096)) else false)), executable: true}
+definition{name: sealCostMax, parameters: [depth : Nat, touchedExtents : Nat], result: Nat, body: ((prim multiply touchedExtents (depth + 1) : Nat) + 1), executable: true}
+definition{name: chainCost, parameters: [extents : Nat], result: Nat, body: extents, executable: true}
+definition{name: headRefusal, parameters: [signed : Bool, signerOwns : Bool, namesCurrent : Bool, rivalSeen : Bool], result: Nat, body: (if signed then (if signerOwns then (if rivalSeen then 4 else (if namesCurrent then 0 else 3)) else 2) else 1), executable: true}
+definition{name: headRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "unsigned" else (if (code =? 2) then "signer" else (if (code =? 3) then "stale" else (if (code =? 4) then "disk.rival" else "")))), executable: true}
+definition{name: cloneHolds, parameters: [sameSnapshot : Bool, sameHead : Bool], result: Bool, body: (if sameSnapshot then (if sameHead then false else true) else false), executable: true}
+definition{name: restoreRefusal, parameters: [snapshotKept : Bool, everyBlockHeld : Bool, resultIsSnapshot : Bool], result: Nat, body: (if snapshotKept then (if everyBlockHeld then (if resultIsSnapshot then 0 else 3) else 2) else 1), executable: true}
+definition{name: mayRelease, parameters: [keptSnapshotsReaching : Nat, headsReaching : Nat], result: Bool, body: ((keptSnapshotsReaching =? 0) && (headsReaching =? 0)), executable: true}
+definition{name: sealedBeforeAddressed, parameters: [private : Bool, sealedOnDevice : Bool], result: Bool, body: (if private then sealedOnDevice else true), executable: true}
+theorem{name: HCI_43_an_extent_is_one_block_of_262144_bytes, parameters: [], statement: (((((extentsFor 1) =? 1) && ((extentsFor 262144) =? 1)) && (((extentsFor 262145) =? 2) && ((extentsFor 42949672960) =? 163840))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_43_the_index_is_one_to_three_levels_of_4096, parameters: [], statement: (((((depthFor 1) =? 1) && ((depthFor 4096) =? 1)) && ((((depthFor 4097) =? 2) && ((depthFor 16777216) =? 2)) && (((depthFor 16777217) =? 3) && ((depthFor 68719476736) =? 3)))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_43_a_forty_gigabyte_disk_has_a_two_level_index, parameters: [], statement: ((depthFor (extentsFor 42949672960)) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_43_a_disk_of_no_size_is_refused, parameters: [], statement: ((sizeRefusalName (sizeRefusal 0)) = "disk.size"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_43_a_size_that_is_no_multiple_of_4096_is_refused, parameters: [], statement: ((((sizeRefusal 4097) =? 2) && ((sizeRefusal 4096) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_43_a_disk_past_three_levels_is_refused, parameters: [], statement: ((((sizeRefusal 18014398509481984) =? 0) && ((sizeRefusal 18014398509486080) =? 3)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level, parameters: [], statement: (((((extentOf 262143) =? 0) && ((extentOf 262144) =? 1)) && ((((slotAt 4097 0) =? 1) && ((slotAt 4097 1) =? 1)) && (((slotAt 16777216 2) =? 1) && ((slotAt 16777216 0) =? 0)))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_44_a_read_fetches_only_the_extents_its_range_covers, parameters: [], statement: (((((rangeExtents 0 1) =? 1) && ((rangeExtents 262143 2) =? 2)) && (((rangeExtents 0 262144) =? 1) && ((rangeExtents 100 1048576) =? 5))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_44_a_read_past_the_end_or_of_nothing_is_refused, parameters: [n : Nat], statement: (((((rangeRefusal 8192 n 0) =? 1) && ((rangeRefusal 8192 4096 4097) =? 2)) && ((rangeRefusal 8192 4096 4096) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_44_an_extent_never_written_reads_as_zero, parameters: [b : Nat], statement: ((readByte false b) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_44_a_written_extent_reads_as_stored, parameters: [], statement: ((readByte true 171) = 171), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_45_a_block_that_is_not_its_address_is_refused_first, parameters: [a : Bool, b : Bool], statement: ((blockRefusalName (blockRefusal false a b)) = "disk.block"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_45_an_unknown_kind_is_refused_before_its_shape, parameters: [b : Bool], statement: ((blockRefusalName (blockRefusal true false b)) = "disk.kind"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_45_a_wrong_shape_is_refused, parameters: [], statement: ((((blockRefusal true true false) =? 3) && ((blockRefusal true true true) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_45_an_index_node_holds_one_to_4096_links_and_only_the_last_may_be_short, parameters: [], statement: (((((nodeShapeHolds 0 4096 false) && (nodeShapeHolds 0 7 true)) && (if (nodeShapeHolds 0 7 false) then false else true)) && ((if (nodeShapeHolds 1 0 true) then false else true) && (if (nodeShapeHolds 1 4097 true) then false else true))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_46_one_changed_extent_rewrites_at_most_its_path_and_the_record, parameters: [], statement: ((((sealCostMax 2 1) =? 4) && ((sealCostMax 3 1) =? 5)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_46_on_forty_gigabytes_that_is_four_blocks_where_a_chain_rewrites_up_to_163840, parameters: [], statement: ((((sealCostMax (depthFor (extentsFor 42949672960)) 1) =? 4) && ((chainCost (extentsFor 42949672960)) =? 163840)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_47_an_unsigned_head_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool], statement: ((headRefusalName (headRefusal false a b c)) = "unsigned"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_47_a_head_signed_by_another_is_refused, parameters: [b : Bool, c : Bool], statement: ((headRefusalName (headRefusal true false b c)) = "signer"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_47_two_rival_successors_freeze_the_disk, parameters: [b : Bool], statement: ((headRefusalName (headRefusal true true b true)) = "disk.rival"), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_47_a_head_moves_only_from_its_predecessor, parameters: [], statement: ((((headRefusal true true false false) =? 3) && ((headRefusal true true true false) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_48_a_clone_shares_the_snapshot_and_never_the_head, parameters: [a : Bool], statement: ((((cloneHolds true false) && (if (cloneHolds true true) then false else true)) && (if (cloneHolds false a) then false else true)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_48_a_restore_yields_exactly_the_snapshot, parameters: [a : Bool, b : Bool], statement: (((((restoreRefusal false a b) =? 1) && ((restoreRefusal true false b) =? 2)) && (((restoreRefusal true true false) =? 3) && ((restoreRefusal true true true) =? 0))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released, parameters: [], statement: ((((mayRelease 0 0) && (if (mayRelease 1 0) then false else true)) && (if (mayRelease 0 1) then false else true)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed, parameters: [], statement: ((((sealedBeforeAddressed true true) && (if (sealedBeforeAddressed true false) then false else true)) && (sealedBeforeAddressed false false)) = true), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
