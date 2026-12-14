@@ -286,10 +286,11 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
   const all = SURFACES.FrameSettingsSurface;
   const sections = all.filter((e) => e.parent === "set" && e.slot === "card");
   const name = (id) => all.find((e) => e.parent === id && e.slot === "card-title")?.text;
-  assert.deepEqual(sections.map((s) => name(s.id)), ["Storage", "Compute", "Network", "Usage", "Wallet"]);
+  // Two cards add rows to the frame's own first sections; the rest are sections of their own.
+  assert.deepEqual(sections.map((s) => name(s.id)), ["General", "Q and models", "Storage", "Compute", "Network", "Usage", "Wallet"]);
   // The frame model admits as many sections as are drawn: its first five and these.
   const shell = await readFile(new URL("../../ui/app/src/FrameShell.lex.tex", import.meta.url), "utf8");
-  assert.match(shell, new RegExp(`name: mostSections, parameters: \\[\\], result: Nat, body: ${5 + sections.length},`));
+  assert.match(shell, new RegExp(`name: mostSections, parameters: \\[\\], result: Nat, body: ${5 + sections.length - 2},`));
   for (const s of sections) for (const row of all.filter((e) => e.parent === s.id && e.slot === "card")) {
     const kids = all.filter((e) => e.parent === row.id);
     const state = kids.find((e) => e.slot === "badge"), press = kids.find((e) => e.slot === "button");
@@ -301,7 +302,7 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
     if (state) assert.ok(["Ready", "Not yet"].includes(state.text), row.id);
     // Nothing is promised: a row that is not built has no press, and a press is a line the frame carries out.
     if (state?.text === "Not yet") assert.equal(press, undefined, `${row.id} is not built and offers no control`);
-    if (press) assert.match(press.action, /^(open https:\/\/holohub\.io\/[a-z]+\/|kind \w+|send signIn)$/, row.id);
+    if (press) assert.match(press.action, /^(open https:\/\/holohub\.io\/[a-z]+\/|kind \w+|send (signIn|column|panel|menu 5)|shortcuts|models|listen|new-agent)$/, row.id);
     // No credential, balance or figure is a row here: those are their own screens' (HCI note, section 4).
     assert.doesNotMatch(`${name(row.id)} ${kids.map((e) => e.text).join(" ")}`, /secret|password|access key|\$\d|USDC/i, row.id);
   }

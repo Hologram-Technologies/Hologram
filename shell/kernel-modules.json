@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:4908203b18a6426b46b249fdc66ada2c4d5763031284d7d18f5f52c7f3137686",
+   "blake3": "blake3:6c18ac8c7b07f2f25e602b9f5f8c513d63c64525958d42fc07178624b46833b7",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1364,8 +1364,8 @@
     },
     {
      "name": "FrameSettingsSurface",
-     "kappa": "blake3:0ae3664dc3c2ecda99a8d330737d53d0e49567e94b797a844cf3943d5d1ae065",
-     "linked": "blake3:db306d144c27d870465e158489f4900b4a45551ab675f0c8b8bcb79c0c99a505"
+     "kappa": "blake3:96d2f9621e5e1cab928a60b9db4d806849a925cb6a1be0cca1cf53e5e1b0cec7",
+     "linked": "blake3:b6d7e1d03c7c51e5c10929e4984ce45c0dabe953acc79153f6ecc042fd8f4b7a"
     },
     {
      "name": "FrameShell",

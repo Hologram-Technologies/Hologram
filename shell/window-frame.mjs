@@ -135,8 +135,10 @@ const CHECKS = new Map(SURFACES.FrameChecksSurface.map((e) => [e.id, e]));
 const marked = (node, name) => { const c = CHECKS.get(`check-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`); if (c) { node.dataset.check = c.variant; node.title = `${name}. ${c.text}`; } return node; };
 // The first five sections are the frame model's words; the rest are FrameSettingsSurface's (ui/app/src), each a card
 // named by its title and drawn from its rows. Shown after the first two, before the three whose switches wait on owners.
-const SET_MORE = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, starts: c.variant === "muted", name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
-const SECTIONS = [...["General", "Q and models", "Guard", "Machines", "Account"].map(words), ...SET_MORE.map((m) => m.name)];
+const SET_CARDS = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, starts: c.variant === "muted", name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
+const SET_FIRST = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
+const SET_MORE = SET_CARDS.filter((c) => !SET_FIRST.includes(c.name));
+const SECTIONS = [...SET_FIRST, ...SET_MORE.map((m) => m.name)];
 
 /**
  * The phone's own system, for the look: "ios" or "android", else "". The model decides what shows; how it looks follows
@@ -259,7 +261,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
   // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
   // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
-  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click() };
+  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(), listen: () => send(LISTEN.kind, LISTEN.a) };
   const VERB = {
     // An event of the model, by its name, and its number: the model decides what it does.
     send: (said) => { const [name, a] = said.split(" "); send(ON[name], Number(a) || 0); },
@@ -1700,7 +1702,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
       // "Q and models": the keys and models are kept by the chat page; this row opens them there.
-      ...(v.section === 2 && q ? [el("div", { class: "opt" }, el("div", {}, words("Keys and models")), (() => { const b = el("button", { class: "go", type: "button", "aria-label": words("Keys and models") }, words("Settings")); b.addEventListener("click", () => openKeys()); return b; })())] : []),
       ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
@@ -1709,8 +1710,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       }));
     // A section of FrameSettingsSurface: its rows are the model's, drawn by the one surface renderer; a press is a line.
-    if (paneNew && v.section > 5) {
-      const root = SET_MORE[v.section - 6].id, all = SURFACES.FrameSettingsSurface, under = new Set([root]);
+    if (paneNew && SET_CARDS.some((c) => c.name === SECTIONS[v.section - 1])) {
+      const root = SET_CARDS.find((c) => c.name === SECTIONS[v.section - 1]).id, all = SURFACES.FrameSettingsSurface, under = new Set([root]);
       for (const e of all) if (under.has(e.parent)) under.add(e.id);
       const host = el("div", { class: "setrows" });
       renderSurface(host, all.filter((e) => under.has(e.id) && e.id !== `${root}-t`).map((e) => (e.id === root ? { ...e, parent: "" } : e)), { onAction: (line) => { send(ON.close); carryOut(line); } });
