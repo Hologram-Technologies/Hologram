@@ -202,19 +202,12 @@ theorem{
   axioms: []
 }
 
-definition{
-  name: breaks_a_literal_under_the_floor_is_never_published,
-  parameters: [n : Nat],
-  result: Bool,
-  body: (((publishAnswer false false true false n) =? 1) && (not (5 <=? n)))
-}
-
 theorem{
   name: IMP_12_a_literal_outside_the_lexicon_under_the_crowd_floor_is_never_published,
   parameters: [n : Nat],
-  statement: ((breaks_a_literal_under_the_floor_is_never_published n) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_literal_under_the_floor_is_never_published, publishAnswer]},
-  axioms: [Quot.sound, propext]
+  statement: ((publishAnswer false false true false n) = (if (5 <=? n) then 1 else 125)),
+  proof: reflexivity{},
+  axioms: []
 }
 
 theorem{
