@@ -11,7 +11,7 @@ import { createServer as netServer } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { kappaRemote, pushObject } from "../kappa-remote.mjs";
 import { persistTree } from "../persist.mjs";
 import { memoryBacking, openStore } from "../store.mjs";

@@ -21,7 +21,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
@@ -180,7 +180,9 @@ async function opened(name, t) {
     // Should it not come, what the chat and the model saw is said with the timeout, not only that it timed out.
     await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 }).catch(async (error) => {
       const said = await chat.locator(".thread").innerText().catch(() => "");
-      throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
+      // Which step the agent's run was in, and for how long (agent-session.mjs marks each).
+      const at = JSON.stringify(await page.evaluate(() => performance.getEntriesByName("agent:step").map((m) => ({ ...m.detail, ms: Math.round(performance.now() - m.startTime) }))));
+      throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the agent's run was at: ${at}; the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
     });
     return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
   };
@@ -236,6 +238,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 1. One small change to the interface, ROUNDS times: read the surface, patch one word, check the project.
       const steps = { first: [], read: [], patch: [], drawn: [], check: [], total: [], keep: [] };
+      // What the first checks answered, beside how long the page waited for each: a wait far longer than the job's own
+      // time is spent outside the job (the queue, the store, the page), not in Lean's kernel.
+      const checkAnswers = [];
       // When the Preview's stage is drawn is noted in the page, by the wall clock this test reads too.
       await page.evaluate(() => {
         globalThis.__drawn = [];
@@ -252,6 +257,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
+        checkAnswers.push(`${checkMs} ms: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
@@ -336,6 +342,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(resultsOf(typed.bodies[3])[0]?.text ?? "", /snapshot\.stale/, "a stale snapshot is refused, and nothing typed");
       assert.equal(await page.inputValue('.aside-surface [data-surface-id="agent-skill-query"]'), "lexlean");
       if (process.env.SCREENSHOTS) await page.screenshot({ path: join(process.env.SCREENSHOTS, `self-edit-${name}-preview.png`) });
+      for (const answer of checkAnswers.slice(0, 4)) t.diagnostic(`${name}: prism.check answered after ${answer}`);
       const said = { first: "send to the model's first request", read: "surface.read", patch: "surface.patch", drawn: "the model's patch to the Preview drawn from Q's branch", check: "prism.check after the patch", total: "the whole turn (the model answers at once)", keep: "Keep all to the person's project" };
       const out = {};
       for (const [step, times] of Object.entries(steps)) {
@@ -346,6 +353,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // seconds in WebKit, so a slow check says here whether its kernel had no image to resume from, and why.
       const lean = { cold: 0, unkept: [] };
       for (const f of page.frames()) {
+        const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const job of timed.slice(0, 6)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
         const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
         if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
       }
