@@ -1,0 +1,618 @@
+\begin{lexlean}{Load.Gguf}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: leFrom,
+  parameters: [bs : (List Nat), k : Nat],
+  result: Nat,
+  body: (match k
+    | Nat.zero => 0
+    | Nat.succ r => (match bs
+      | List.nil => 0
+      | List.cons x rest => (x + (prim multiply 256 (leFrom rest r) : Nat)))),
+  executable: true,
+  recursive_argument: k
+}
+
+definition{
+  name: dropN,
+  parameters: [bs : (List Nat), k : Nat],
+  result: (List Nat),
+  body: (match k
+    | Nat.zero => bs
+    | Nat.succ r => (match bs | List.nil => (nil Nat) | List.cons x rest => (dropN rest r))),
+  executable: true,
+  recursive_argument: k
+}
+
+definition{
+  name: takeN,
+  parameters: [bs : (List Nat), k : Nat],
+  result: (List Nat),
+  body: (match k
+    | Nat.zero => (nil Nat)
+    | Nat.succ r => (match bs
+      | List.nil => (nil Nat)
+      | List.cons x rest => (cons x (takeN rest r)))),
+  executable: true,
+  recursive_argument: k
+}
+
+definition{
+  name: holds,
+  parameters: [bs : (List Nat), k : Nat],
+  result: Bool,
+  body: (match k
+    | Nat.zero => true
+    | Nat.succ r => (match bs | List.nil => false | List.cons x rest => (holds rest r))),
+  executable: true,
+  recursive_argument: k
+}
+
+definition{
+  name: countFrom,
+  parameters: [bs : (List Nat), acc : Nat],
+  result: Nat,
+  body: (match bs | List.nil => acc | List.cons x rest => (countFrom rest (acc + 1))),
+  executable: true,
+  recursive_argument: bs
+}
+
+definition{
+  name: count,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (countFrom bs 0),
+  executable: true
+}
+
+definition{
+  name: startsWith,
+  parameters: [bs : (List Nat), word : (List Nat)],
+  result: Bool,
+  body: (match word
+    | List.nil => true
+    | List.cons w more => (match bs
+      | List.nil => false
+      | List.cons x rest => (if (x =? w) then (startsWith rest more) else false))),
+  executable: true,
+  recursive_argument: word
+}
+
+definition{
+  name: refused,
+  parameters: [code : Nat],
+  result: (Nat * (List Nat)),
+  body: (code, (nil Nat)),
+  executable: true
+}
+
+definition{
+  name: reached,
+  parameters: [rest : (List Nat)],
+  result: (Nat * (List Nat)),
+  body: (0, rest),
+  executable: true
+}
+
+definition{
+  name: afterBytes,
+  parameters: [bs : (List Nat), k : Nat],
+  result: (Nat * (List Nat)),
+  body: (if (holds bs k) then (reached (dropN bs k)) else (refused 1)),
+  executable: true
+}
+
+definition{
+  name: stringFits,
+  parameters: [bs : (List Nat)],
+  result: Bool,
+  body: (if (holds bs 8) then (holds (dropN bs 8) (leFrom bs 8)) else false),
+  executable: true
+}
+
+definition{
+  name: stringRest,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (dropN (dropN bs 8) (leFrom bs 8)),
+  executable: true
+}
+
+definition{
+  name: stringBytes,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (if (stringFits bs) then (takeN (dropN bs 8) (leFrom bs 8)) else (nil Nat)),
+  executable: true
+}
+
+definition{
+  name: stringIs,
+  parameters: [bs : (List Nat), word : (List Nat)],
+  result: Bool,
+  body: (if ((leFrom bs 8) =? (count word)) then (startsWith (dropN bs 8) word) else false),
+  executable: true
+}
+
+definition{
+  name: afterStrings,
+  parameters: [bs : (List Nat), n : Nat],
+  result: (Nat * (List Nat)),
+  body: (match n
+    | Nat.zero => (reached bs)
+    | Nat.succ r => (if (stringFits bs) then (afterStrings (stringRest bs) r) else (refused 1))),
+  executable: true,
+  recursive_argument: n
+}
+
+definition{
+  name: scalarSize,
+  parameters: [knd : Nat],
+  result: Nat,
+  body: (if (knd <? 2) then 1 else (if (knd <? 4) then 2 else (if (knd <? 7) then 4 else (if (knd =? 7) then 1 else (if (knd =? 10) then 8 else (if (knd =? 11) then 8 else (if (knd =? 12) then 8 else 0))))))),
+  executable: true
+}
+
+definition{
+  name: afterArray,
+  parameters: [bs : (List Nat)],
+  result: (Nat * (List Nat)),
+  body: (if (holds bs 12) then (if ((leFrom bs 4) =? 8) then (afterStrings (dropN bs 12) (leFrom (dropN bs 4) 8)) else (if ((scalarSize (leFrom bs 4)) =? 0) then (refused 3) else (afterBytes (dropN bs 12) (prim multiply (scalarSize (leFrom bs 4)) (leFrom (dropN bs 4) 8) : Nat)))) else (refused 1)),
+  executable: true
+}
+
+definition{
+  name: afterValue,
+  parameters: [bs : (List Nat), knd : Nat],
+  result: (Nat * (List Nat)),
+  body: (if (knd =? 8) then (if (stringFits bs) then (reached (stringRest bs)) else (refused 1)) else (if (knd =? 9) then (afterArray bs) else (if ((scalarSize knd) =? 0) then (refused 3) else (afterBytes bs (scalarSize knd))))),
+  executable: true
+}
+
+definition{
+  name: pairFits,
+  parameters: [bs : (List Nat)],
+  result: Bool,
+  body: (if (stringFits bs) then (holds (stringRest bs) 4) else false),
+  executable: true
+}
+
+definition{
+  name: afterPair,
+  parameters: [bs : (List Nat)],
+  result: (Nat * (List Nat)),
+  body: (if (pairFits bs) then (afterValue (dropN (stringRest bs) 4) (leFrom (stringRest bs) 4)) else (refused 1)),
+  executable: true
+}
+
+definition{
+  name: afterPairs,
+  parameters: [bs : (List Nat), n : Nat],
+  result: (Nat * (List Nat)),
+  body: (match n
+    | Nat.zero => (reached bs)
+    | Nat.succ r => (if ((first (afterPair bs)) =? 0) then (afterPairs (second (afterPair bs)) r) else (afterPair bs))),
+  executable: true,
+  recursive_argument: n
+}
+
+definition{
+  name: valueOf,
+  parameters: [bs : (List Nat), n : Nat, key : (List Nat)],
+  result: (List Nat),
+  body: (match n
+    | Nat.zero => (nil Nat)
+    | Nat.succ r => (if ((first (afterPair bs)) =? 0) then (if (stringIs bs key) then (stringRest bs) else (valueOf (second (afterPair bs)) r key)) else (nil Nat))),
+  executable: true,
+  recursive_argument: n
+}
+
+definition{
+  name: textOf,
+  parameters: [value : (List Nat)],
+  result: (List Nat),
+  body: (if ((leFrom value 4) =? 8) then (stringBytes (dropN value 4)) else (nil Nat)),
+  executable: true
+}
+
+definition{
+  name: isCount,
+  parameters: [knd : Nat],
+  result: Bool,
+  body: (if (knd =? 0) then true else (if (knd =? 2) then true else (if (knd =? 4) then true else (knd =? 10)))),
+  executable: true
+}
+
+definition{
+  name: numberOf,
+  parameters: [value : (List Nat)],
+  result: Nat,
+  body: (if (holds value 4) then (if (isCount (leFrom value 4)) then (leFrom (dropN value 4) (scalarSize (leFrom value 4))) else 0) else 0),
+  executable: true
+}
+
+definition{
+  name: tensorFits,
+  parameters: [bs : (List Nat)],
+  result: Bool,
+  body: (if (pairFits bs) then (holds (stringRest bs) (16 + (prim multiply 8 (leFrom (stringRest bs) 4) : Nat))) else false),
+  executable: true
+}
+
+definition{
+  name: tensorKind,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (leFrom (dropN (stringRest bs) (4 + (prim multiply 8 (leFrom (stringRest bs) 4) : Nat))) 4),
+  executable: true
+}
+
+definition{
+  name: tensorRest,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (dropN (stringRest bs) (16 + (prim multiply 8 (leFrom (stringRest bs) 4) : Nat))),
+  executable: true
+}
+
+definition{
+  name: afterTensors,
+  parameters: [bs : (List Nat), n : Nat],
+  result: (Nat * (List Nat)),
+  body: (match n
+    | Nat.zero => (reached bs)
+    | Nat.succ r => (if (tensorFits bs) then (afterTensors (tensorRest bs) r) else (refused 1))),
+  executable: true,
+  recursive_argument: n
+}
+
+definition{
+  name: tensorKinds,
+  parameters: [bs : (List Nat), n : Nat],
+  result: (List Nat),
+  body: (match n
+    | Nat.zero => (nil Nat)
+    | Nat.succ r => (if (tensorFits bs) then (cons (tensorKind bs) (tensorKinds (tensorRest bs) r)) else (nil Nat))),
+  executable: true,
+  recursive_argument: n
+}
+
+definition{
+  name: headed,
+  parameters: [bs : (List Nat)],
+  result: Bool,
+  body: (if (holds bs 24) then (if ((leFrom bs 4) =? 1179993927) then (if ((leFrom (dropN bs 4) 4) =? 2) then true else ((leFrom (dropN bs 4) 4) =? 3)) else false) else false),
+  executable: true
+}
+
+definition{
+  name: tensorCount,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (leFrom (dropN bs 8) 8),
+  executable: true
+}
+
+definition{
+  name: pairCount,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (leFrom (dropN bs 16) 8),
+  executable: true
+}
+
+definition{
+  name: pairsOf,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (dropN bs 24),
+  executable: true
+}
+
+definition{
+  name: tensorsOf,
+  parameters: [bs : (List Nat)],
+  result: (Nat * (List Nat)),
+  body: (if (headed bs) then (afterPairs (pairsOf bs) (pairCount bs)) else (refused 2)),
+  executable: true
+}
+
+definition{
+  name: endOf,
+  parameters: [bs : (List Nat)],
+  result: (Nat * (List Nat)),
+  body: (if ((first (tensorsOf bs)) =? 0) then (afterTensors (second (tensorsOf bs)) (tensorCount bs)) else (tensorsOf bs)),
+  executable: true
+}
+
+definition{
+  name: architectureKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 103 (cons 101 (cons 110 (cons 101 (cons 114 (cons 97 (cons 108 (cons 46 (cons 97 (cons 114 (cons 99 (cons 104 (cons 105 (cons 116 (cons 101 (cons 99 (cons 116 (cons 117 (cons 114 (cons 101 (nil Nat))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: alignmentKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 103 (cons 101 (cons 110 (cons 101 (cons 114 (cons 97 (cons 108 (cons 46 (cons 97 (cons 108 (cons 105 (cons 103 (cons 110 (cons 109 (cons 101 (cons 110 (cons 116 (nil Nat)))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: architecture,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (if (headed bs) then (textOf (valueOf (pairsOf bs) (pairCount bs) (architectureKey 0))) else (nil Nat)),
+  executable: true
+}
+
+definition{
+  name: alignment,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (if ((numberOf (valueOf (pairsOf bs) (pairCount bs) (alignmentKey 0))) =? 0) then 32 else (numberOf (valueOf (pairsOf bs) (pairCount bs) (alignmentKey 0)))),
+  executable: true
+}
+
+definition{
+  name: roundUp,
+  parameters: [n : Nat, unit : Nat],
+  result: Nat,
+  body: (prim multiply unit (prim quotient (prim subtract (n + unit) 1 : Nat) unit 0 : Nat) : Nat),
+  executable: true
+}
+
+definition{
+  name: dataStart,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (if ((first (endOf bs)) =? 0) then (roundUp (prim subtract (count bs) (count (second (endOf bs))) : Nat) (alignment bs)) else 0),
+  executable: true
+}
+
+definition{
+  name: servedArchitectures,
+  parameters: [unused : Nat],
+  result: (List (List Nat)),
+  body: (cons (cons 113 (cons 119 (cons 101 (cons 110 (cons 51 (nil Nat)))))) (nil (List Nat))),
+  executable: true
+}
+
+definition{
+  name: sameBytes,
+  parameters: [word : (List Nat), other : (List Nat)],
+  result: Bool,
+  body: (if ((count word) =? (count other)) then (startsWith word other) else false),
+  executable: true
+}
+
+definition{
+  name: listed,
+  parameters: [rows : (List (List Nat)), word : (List Nat)],
+  result: Bool,
+  body: (match rows
+    | List.nil => false
+    | List.cons row more => (if (sameBytes row word) then true else (listed more word))),
+  executable: true,
+  recursive_argument: rows
+}
+
+definition{
+  name: kindServed,
+  parameters: [knd : Nat],
+  result: Bool,
+  body: (if (knd =? 0) then true else (knd =? 8)),
+  executable: true
+}
+
+definition{
+  name: allServed,
+  parameters: [kinds : (List Nat)],
+  result: Bool,
+  body: (match kinds
+    | List.nil => true
+    | List.cons k more => (if (kindServed k) then (allServed more) else false)),
+  executable: true,
+  recursive_argument: kinds
+}
+
+definition{
+  name: tensorsServed,
+  parameters: [bs : (List Nat), n : Nat],
+  result: Bool,
+  body: (match n
+    | Nat.zero => true
+    | Nat.succ r => (if (tensorFits bs) then (if (kindServed (tensorKind bs)) then (tensorsServed (tensorRest bs) r) else false) else false)),
+  executable: true,
+  recursive_argument: n
+}
+
+definition{
+  name: verdict,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (if ((first (endOf bs)) =? 0) then (if (listed (servedArchitectures 0) (architecture bs)) then (if (tensorsServed (second (tensorsOf bs)) (tensorCount bs)) then 0 else 5) else 4) else (first (endOf bs))),
+  executable: true
+}
+definition{
+  name: blockCountKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 98 (cons 108 (cons 111 (cons 99 (cons 107 (cons 95 (cons 99 (cons 111 (cons 117 (cons 110 (cons 116 (nil Nat))))))))))))),
+  executable: true
+}
+
+definition{
+  name: widthKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 101 (cons 109 (cons 98 (cons 101 (cons 100 (cons 100 (cons 105 (cons 110 (cons 103 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (nil Nat)))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: headsKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 104 (cons 101 (cons 97 (cons 100 (cons 95 (cons 99 (cons 111 (cons 117 (cons 110 (cons 116 (nil Nat)))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: kvHeadsKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 104 (cons 101 (cons 97 (cons 100 (cons 95 (cons 99 (cons 111 (cons 117 (cons 110 (cons 116 (cons 95 (cons 107 (cons 118 (nil Nat))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: headWidthKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 97 (cons 116 (cons 116 (cons 101 (cons 110 (cons 116 (cons 105 (cons 111 (cons 110 (cons 46 (cons 107 (cons 101 (cons 121 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (nil Nat)))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: feedKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 102 (cons 101 (cons 101 (cons 100 (cons 95 (cons 102 (cons 111 (cons 114 (cons 119 (cons 97 (cons 114 (cons 100 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (nil Nat))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: contextKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 46 (cons 99 (cons 111 (cons 110 (cons 116 (cons 101 (cons 120 (cons 116 (cons 95 (cons 108 (cons 101 (cons 110 (cons 103 (cons 116 (cons 104 (nil Nat)))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: tokensKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 105 (cons 122 (cons 101 (cons 114 (cons 46 (cons 103 (cons 103 (cons 109 (cons 108 (cons 46 (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 115 (nil Nat)))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: mergesKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 105 (cons 122 (cons 101 (cons 114 (cons 46 (cons 103 (cons 103 (cons 109 (cons 108 (cons 46 (cons 109 (cons 101 (cons 114 (cons 103 (cons 101 (cons 115 (nil Nat)))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: templateKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 105 (cons 122 (cons 101 (cons 114 (cons 46 (cons 99 (cons 104 (cons 97 (cons 116 (cons 95 (cons 116 (cons 101 (cons 109 (cons 112 (cons 108 (cons 97 (cons 116 (cons 101 (nil Nat)))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: endTokenKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 105 (cons 122 (cons 101 (cons 114 (cons 46 (cons 103 (cons 103 (cons 109 (cons 108 (cons 46 (cons 101 (cons 111 (cons 115 (cons 95 (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 95 (cons 105 (cons 100 (nil Nat)))))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: joined,
+  parameters: [front : (List Nat), back : (List Nat)],
+  result: (List Nat),
+  body: (match front
+    | List.nil => back
+    | List.cons x rest => (cons x (joined rest back))),
+  recursive_argument: front,
+  executable: true
+}
+
+definition{
+  name: valueAt,
+  parameters: [bs : (List Nat), key : (List Nat)],
+  result: (List Nat),
+  body: (if (headed bs) then (valueOf (pairsOf bs) (pairCount bs) key) else (nil Nat)),
+  executable: true
+}
+
+definition{
+  name: shapeFact,
+  parameters: [bs : (List Nat), suffix : (List Nat)],
+  result: Nat,
+  body: (numberOf (valueAt bs (joined (architecture bs) suffix))),
+  executable: true
+}
+
+definition{
+  name: headWidth,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (if ((shapeFact bs (headWidthKey 0)) =? 0)
+    then (prim quotient (shapeFact bs (widthKey 0)) (shapeFact bs (headsKey 0)) 0 : Nat)
+    else (shapeFact bs (headWidthKey 0))),
+  executable: true
+}
+
+definition{
+  name: shape,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (cons (shapeFact bs (blockCountKey 0)) (cons (shapeFact bs (widthKey 0)) (cons (shapeFact bs (headsKey 0)) (cons (shapeFact bs (kvHeadsKey 0)) (cons (headWidth bs) (cons (shapeFact bs (feedKey 0)) (cons (shapeFact bs (contextKey 0)) (nil Nat)))))))),
+  executable: true
+}
+
+definition{
+  name: turned,
+  parameters: [rows : (List (List Nat)), onto : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match rows
+    | List.nil => onto
+    | List.cons row more => (turned more (cons row onto))),
+  recursive_argument: rows,
+  executable: true
+}
+
+definition{
+  name: stringsFrom,
+  parameters: [bs : (List Nat), n : Nat, seen : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match n
+    | Nat.zero => (turned seen (nil (List Nat)))
+    | Nat.succ r => (if (stringFits bs) then (stringsFrom (stringRest bs) r (cons (stringBytes bs) seen)) else (nil (List Nat)))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
+  name: stringsOf,
+  parameters: [value : (List Nat)],
+  result: (List (List Nat)),
+  body: (if (holds value 16)
+    then (if ((leFrom value 4) =? 9)
+      then (if ((leFrom (dropN value 4) 4) =? 8) then (stringsFrom (dropN value 16) (leFrom (dropN value 8) 8) (nil (List Nat))) else (nil (List Nat)))
+      else (nil (List Nat)))
+    else (nil (List Nat))),
+  executable: true
+}
+
+definition{name: tokens, parameters: [bs : (List Nat)], result: (List (List Nat)), body: (stringsOf (valueAt bs (tokensKey 0))), executable: true}
+
+definition{name: merges, parameters: [bs : (List Nat)], result: (List (List Nat)), body: (stringsOf (valueAt bs (mergesKey 0))), executable: true}
+
+definition{name: template, parameters: [bs : (List Nat)], result: (List Nat), body: (textOf (valueAt bs (templateKey 0))), executable: true}
+
+definition{name: endToken, parameters: [bs : (List Nat)], result: Nat, body: (numberOf (valueAt bs (endTokenKey 0))), executable: true}
+\end{semanticmodule}
+\end{lexlean}
