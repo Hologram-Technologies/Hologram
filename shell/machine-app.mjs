@@ -147,6 +147,21 @@ export function answerBetween(seen, echoed, back) {
 }
 
 /**
+ * Where the last prompt starts in `seen`, or -1. A shell's prompt names its directory (Alpine's `localhost:/workspace# `,
+ * Debian's `root@holo-debian:~# `), so after `cd` it is the recorded prompt with another directory between its last
+ * colon and its closing mark: that is still the prompt. Read as the recorded text only, `cd /tmp` never came back and
+ * no command after it did (gethologram.ai, 2026-12-14). A prompt with no directory in it (`# `) is its own text.
+ */
+export function promptAt(seen, prompt) {
+  const cut = /^(.*:)[^:]*([#$] )$/s.exec(prompt);
+  if (!cut) return seen.lastIndexOf(prompt);
+  const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let at = -1;
+  for (const found of seen.matchAll(new RegExp(`${literal(cut[1])}[^\\r\\n]*?${literal(cut[2])}`, "g"))) at = found.index;
+  return at;
+}
+
+/**
  * Where the echo of `line` ends in `seen` (the line feed after it), or -1 before it has all been echoed.
  * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own
  * characters with line feeds among them; anything else there, and the echo ends at the first line feed.
@@ -233,7 +248,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   const backAfter = (from, line) => {
     const seen = plain(printed.slice(from));
     const echoed = echoEnd(seen, line);
-    const back = typeof prompt === "string" && prompt !== "" ? seen.lastIndexOf(prompt) : -1;
+    const back = typeof prompt === "string" && prompt !== "" ? promptAt(seen, prompt) : -1;
     return { seen, echoed, back, done: echoed >= 0 && back > echoed };
   };
   // A command that outlived its answer's time is still running: until its prompt is back, what is typed next would be
