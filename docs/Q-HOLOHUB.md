@@ -23,7 +23,7 @@ What to take: Cloudflare's split (reads free, every write a proposal the person 
 - A rule is a kernel word: a LexLean decision table over a few small facts (`agent/app/src/HolospaceTool.lex.tex`), built to WebAssembly and asked by the shell with one line (`shell/agent-kernel.mjs`). The shell only puts facts in order and reads the one-word answer.
 - Read, write and own are enforced today by the `tool` word: `effect` (read, write, network, control) against `allowed` (the class the person granted), plus `consent` (none, fresh, own). The person's grant is `holospace/agent-settings/1` (`shell/agent-grants.mjs`); a signed team policy can only narrow it (`shell/agent-policy.mjs`).
 - A skill (`hologram.skill/1`, `shell/q-skills.mjs`, on main since PR 314) is a record of words with holes and tool calls, written as one canonical LexLean module and named by the BLAKE3 of its text. It is chosen when the person's words fit its words position by position; it runs with no model call.
-- A skill improves by being learned: two runs of one shape that differ in one word become one skill with a hole (`QSkill.lex.tex`, SKILL-03, proved). A changed skill is kept only if it does better on held-out tasks (`improve` word).
+- A skill improves by being learned: two runs of one shape that differ in one word become one skill with a hole (`hub/app/src/Skill/QSkill.lex.tex`, SKILL-03, proved). A changed skill is kept only if it does better on held-out tasks (`improve` word).
 - Admission is still decided by a hand-written JavaScript mirror of the proved `QSkill` checker; the shell does not yet ask the skill kernel (SKILL-06/07 are open).
 
 ## 3. The design

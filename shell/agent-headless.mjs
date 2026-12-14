@@ -22,6 +22,26 @@ const DELEGATE = Object.freeze({
   annotations: { readOnlyHint: false, openWorldHint: true },
 });
 
+/**
+ * Q's session over a branch, for agent.run: the tab's (agent-tab.mjs) and hologram-agent's (--node) alike. `model` is
+ * { provider, model, key } or null; `providers` names, for each provider, its host, route and key header. The key is
+ * sealed in a vault held in this process, attached only to its provider's host by the secret and egress words, and
+ * never written anywhere. `usage` is what a model that names no provider, model or key is refused with.
+ */
+export async function qSession({ kernels, store, live, branch, tools, model, fetch, providers, usage }) {
+  const [{ agentSession }, { createVault, memoryStorage }, kinds, { createMemo }] = await Promise.all([import("./agent-session.mjs"), import("./agent-vault.mjs"), import("./agent-providers.mjs"), import("./agent-memo.mjs")]);
+  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
+  let grant = null, provider = null;
+  if (model) {
+    const p = providers[model.provider];
+    if (!p || typeof model.model !== "string" || !model.model || typeof model.key !== "string" || !model.key) throw Object.assign(new Error(usage), { code: "usage" });
+    await vault.grant({ name: model.provider, host: p.host, route: p.route, header: p.header, value: `${p.prefix ?? ""}${model.key}` });
+    provider = model.provider === "anthropic" ? kinds.anthropic : model.provider === "featherless" ? kinds.featherless : kinds.openaiCompatible();
+    grant = { model: model.model, secret: model.provider, providerClass: "standard" };
+  }
+  return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
+}
+
 /** `tools` (agentTools) with `agent.run` added, run by `session` (agentSession) on its branch; with `inbox`, `agent.delegate` too. */
 export function withAgentRun(tools, session, { kernels, maxTurns = 12, inbox = null }) {
   const NAMES = new Set([RUN.name, ...(inbox ? [DELEGATE.name] : [])]);

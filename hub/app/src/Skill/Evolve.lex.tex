@@ -1,0 +1,271 @@
+\begin{lexlean}{Skill.Evolve}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Skill.QSkill}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: ratchet,
+  parameters: [current : Nat, target : Nat],
+  result: Nat,
+  body: (if (current <=? target) then target else current),
+  executable: true
+}
+
+definition{
+  name: breaks_the_models_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: ((ratchet current target) <? current)
+}
+
+theorem{
+  name: the_models_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_never_lowers_the_exam current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_never_lowers_the_exam, ratchet]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_models_tightening_reaches_its_target_or_stays,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: (not (((ratchet current target) =? target) || ((ratchet current target) =? current)))
+}
+
+theorem{
+  name: the_models_tightening_reaches_its_target_or_stays,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_reaches_its_target_or_stays current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_reaches_its_target_or_stays, ratchet]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: examCeiling, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{
+  name: ratchetTo,
+  parameters: [current : Nat, target : Nat],
+  result: Nat,
+  body: (ratchet current (if (target <=? (examCeiling)) then target else (examCeiling))),
+  executable: true
+}
+
+definition{
+  name: breaks_the_models_tightening_never_passes_the_ceiling,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: (((examCeiling) <? (ratchetTo current target)) && (current <=? (examCeiling)))
+}
+
+theorem{
+  name: the_models_tightening_never_passes_the_ceiling,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_models_tightening_never_passes_the_ceiling current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_models_tightening_never_passes_the_ceiling, examCeiling, ratchet, ratchetTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_capped_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  result: Bool,
+  body: ((ratchetTo current target) <? current)
+}
+
+theorem{
+  name: the_capped_tightening_never_lowers_the_exam,
+  parameters: [current : Nat, target : Nat],
+  statement: ((breaks_the_capped_tightening_never_lowers_the_exam current target) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_capped_tightening_never_lowers_the_exam, examCeiling, ratchet, ratchetTo]},
+  axioms: [Quot.sound, propext]
+}
+
+inductive{name: Rec, type_parameters: [], parameters: [], constructors: [{name: r, fields: [(List Nat), (List Nat)]}]}
+
+definition{
+  name: recOk,
+  parameters: [s : Skill.QSkill::Skill, x : Rec],
+  result: Bool,
+  body: (match x | Rec.r w c => (((Skill.QSkill::len (Skill.QSkill::runFlat s w)) =? 0) || (Skill.QSkill::eqList (Skill.QSkill::runFlat s w) c))),
+  executable: true
+}
+
+definition{
+  name: recFits,
+  parameters: [s : Skill.QSkill::Skill, x : Rec],
+  result: Nat,
+  body: (match x | Rec.r w c => (if (0 <? (Skill.QSkill::len (Skill.QSkill::runFlat s w))) then 1 else 0)),
+  executable: true
+}
+
+definition{
+  name: examAll,
+  parameters: [s : Skill.QSkill::Skill, xs : (List Rec)],
+  result: Bool,
+  body: (match xs | List.nil => true | List.cons h r => ((recOk s h) && (examAll s r))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: fitCount,
+  parameters: [s : Skill.QSkill::Skill, xs : (List Rec)],
+  result: Nat,
+  body: (match xs | List.nil => 0 | List.cons h r => ((recFits s h) + (fitCount s r))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: examPasses,
+  parameters: [s : Skill.QSkill::Skill, xs : (List Rec), minFit : Nat],
+  result: Bool,
+  body: ((examAll s xs) && (minFit <=? (fitCount s xs))),
+  executable: true
+}
+
+theorem{
+  name: a_skill_learned_from_two_runs_passes_their_exam,
+  parameters: [],
+  statement: ((examPasses (Skill.QSkill::fromRuns (cons 10 (cons 21 (nil Nat))) (cons (ctor Skill.QSkill::Call.c 1 (cons (ctor Skill.QSkill::Slot.lit 21) (nil Skill.QSkill::Slot))) (nil Skill.QSkill::Call)) (cons 10 (cons 22 (nil Nat))) (cons (ctor Skill.QSkill::Call.c 1 (cons (ctor Skill.QSkill::Slot.lit 22) (nil Skill.QSkill::Slot))) (nil Skill.QSkill::Call))) (cons (ctor Rec.r (cons 10 (cons 21 (nil Nat))) (cons 1 (cons 1 (cons 21 (nil Nat))))) (cons (ctor Rec.r (cons 10 (cons 22 (nil Nat))) (cons 1 (cons 1 (cons 22 (nil Nat))))) (cons (ctor Rec.r (cons 11 (cons 5 (nil Nat))) (cons 3 (cons 0 (nil Nat)))) (nil Rec)))) 2) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_skill_that_answers_a_recorded_run_differently_fails_the_exam,
+  parameters: [],
+  statement: ((examPasses (ctor Skill.QSkill::Skill.s (cons (ctor Skill.QSkill::Slot.lit 10) (cons (ctor Skill.QSkill::Slot.hole 0) (nil Skill.QSkill::Slot))) (cons (ctor Skill.QSkill::Call.c 1 (cons (ctor Skill.QSkill::Slot.lit 21) (nil Skill.QSkill::Slot))) (nil Skill.QSkill::Call))) (cons (ctor Rec.r (cons 10 (cons 21 (nil Nat))) (cons 1 (cons 1 (cons 21 (nil Nat))))) (cons (ctor Rec.r (cons 10 (cons 22 (nil Nat))) (cons 1 (cons 1 (cons 22 (nil Nat))))) (nil Rec))) 1) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs,
+  parameters: [],
+  statement: ((examPasses (Skill.QSkill::fromRuns (cons 10 (cons 21 (nil Nat))) (cons (ctor Skill.QSkill::Call.c 1 (cons (ctor Skill.QSkill::Slot.lit 21) (nil Skill.QSkill::Slot))) (nil Skill.QSkill::Call)) (cons 10 (cons 22 (nil Nat))) (cons (ctor Skill.QSkill::Call.c 1 (cons (ctor Skill.QSkill::Slot.lit 22) (nil Skill.QSkill::Slot))) (nil Skill.QSkill::Call))) (cons (ctor Rec.r (cons 10 (cons 21 (nil Nat))) (cons 1 (cons 1 (cons 21 (nil Nat))))) (cons (ctor Rec.r (cons 10 (cons 22 (nil Nat))) (cons 1 (cons 1 (cons 22 (nil Nat))))) (nil Rec))) 3) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{name: noRec, parameters: [], result: Rec, body: (ctor Rec.r (nil Nat) (nil Nat)), executable: true}
+
+definition{
+  name: lastRec,
+  parameters: [xs : (List Rec)],
+  result: Rec,
+  body: (match xs | List.nil => (noRec) | List.cons h r => (match r | List.nil => h | List.cons g t => (lastRec r))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{
+  name: secondLastRec,
+  parameters: [xs : (List Rec)],
+  result: Rec,
+  body: (match xs | List.nil => (noRec) | List.cons h r => (match r | List.nil => (noRec) | List.cons g t => (match t | List.nil => h | List.cons u v => (secondLastRec r)))),
+  recursive_argument: xs,
+  executable: true
+}
+
+definition{name: recWords, parameters: [x : Rec], result: (List Nat), body: (match x | Rec.r w c => w), executable: true}
+
+definition{name: recCalls, parameters: [x : Rec], result: (List Nat), body: (match x | Rec.r w c => c), executable: true}
+
+inductive{name: Run, type_parameters: [], parameters: [], constructors: [{name: r, fields: [(List Nat), (List Nat)]}]}
+
+definition{
+  name: recordOf,
+  parameters: [w : (List Nat), out : (List Nat)],
+  result: (List Nat),
+  body: (cons (Skill.QSkill::len w) (Skill.QSkill::catNat w (cons (Skill.QSkill::len out) out))),
+  executable: true
+}
+
+definition{
+  name: logged,
+  parameters: [s : Skill.QSkill::Skill, w : (List Nat), log : (List Nat)],
+  result: Run,
+  body: (ctor Run.r (Skill.QSkill::runFlat s w) (Skill.QSkill::catNat log (recordOf w (Skill.QSkill::runFlat s w)))),
+  executable: true
+}
+
+definition{
+  name: outcomeOf,
+  parameters: [x : Run],
+  result: (List Nat),
+  body: (match x | Run.r o l => o),
+  executable: true
+}
+
+definition{
+  name: logOf,
+  parameters: [x : Run],
+  result: (List Nat),
+  body: (match x | Run.r o l => l),
+  executable: true
+}
+
+theorem{
+  name: recording_never_changes_an_outcome,
+  parameters: [s : Skill.QSkill::Skill, w : (List Nat), log : (List Nat)],
+  statement: ((outcomeOf (logged s w log)) = (Skill.QSkill::runFlat s w)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_log_so_far_changes_an_outcome,
+  parameters: [s : Skill.QSkill::Skill, w : (List Nat), a : (List Nat), b : (List Nat)],
+  statement: ((outcomeOf (logged s w a)) = (outcomeOf (logged s w b))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_record_of_a_run_is_its_words_and_its_outcome,
+  parameters: [s : Skill.QSkill::Skill, w : (List Nat)],
+  statement: ((logOf (logged s w (nil Nat))) = (recordOf w (Skill.QSkill::runFlat s w))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: slotsNums,
+  parameters: [p : (List Skill.QSkill::Slot)],
+  result: (List Nat),
+  body: (match p | List.nil => (nil Nat) | List.cons s q => (match s | Skill.QSkill::Slot.lit v => (cons 0 (cons v (slotsNums q))) | Skill.QSkill::Slot.hole i => (cons 1 (cons i (slotsNums q))))),
+  recursive_argument: p,
+  executable: true
+}
+
+definition{
+  name: callsNums,
+  parameters: [cs : (List Skill.QSkill::Call)],
+  result: (List Nat),
+  body: (match cs | List.nil => (nil Nat) | List.cons k r => (match k | Skill.QSkill::Call.c t as => (cons t (cons (Skill.QSkill::argsLen as) (Skill.QSkill::catNat (slotsNums as) (callsNums r)))))),
+  recursive_argument: cs,
+  executable: true
+}
+
+definition{
+  name: skillNums,
+  parameters: [k : Skill.QSkill::Skill],
+  result: (List Nat),
+  body: (match k | Skill.QSkill::Skill.s p cs => (cons (Skill.QSkill::argsLen p) (Skill.QSkill::catNat (slotsNums p) (cons (Skill.QSkill::lenCalls cs) (callsNums cs))))),
+  executable: true
+}
+
+definition{
+  name: litSlots,
+  parameters: [ns : (List Nat)],
+  result: (List Skill.QSkill::Slot),
+  body: (match ns | List.nil => (nil Skill.QSkill::Slot) | List.cons h r => (cons (ctor Skill.QSkill::Slot.lit h) (litSlots r))),
+  recursive_argument: ns,
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
