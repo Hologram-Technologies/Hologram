@@ -336,12 +336,22 @@ function lockOf(m, modelFiles) {
  * Resolves { code, summary, diagnostics, writes: [[path, bytes]], holo? } for the model verbs (prism/report/1's
  * members, exit 0, 1 or 2 as model-cli.mjs says), or { code, json, text, error } for inspect.
  */
+// (func (param i32) (result i32)): the sum of n, n-1, ... 1, by a loop.
+const PACE_WASM = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 127, 1, 127, 3, 2, 1, 0, 7, 5, 1, 1, 102, 0, 0, 10, 27, 1, 25, 1, 1, 127, 3, 64, 32, 1, 32, 0, 106, 33, 1, 32, 0, 65, 1, 107, 34, 0, 13, 0, 11, 32, 1, 11]);
 export async function runJob(job, { mount, load = null, say = () => {}, warm = null }) {
   const started = performance.now();
   // When each part of the job's setup was done, in ms from its start, said back with the gate's own stages: a job far
   // longer than its gate spent the rest here (mounting prism-code, importing it, compiling LexLean, labelling Lean's files).
   const setup = {};
   const reached = (part) => { setup[part] = Math.round(performance.now() - started); };
+  // The worker's own pace, apart from LexLean and Lean: a fixed loop in JavaScript, and the same in a wasm module of
+  // 50 bytes compiled here. A slow LexLean pass beside a fast pace is that module's own; beside a slow pace, the engine's.
+  const paced = (run) => { const at = performance.now(); run(); return Math.round((performance.now() - at) * 10) / 10; };
+  const pace = () => {
+    const loop = new WebAssembly.Instance(new WebAssembly.Module(PACE_WASM)).exports.f;
+    return { jsLoopMs: paced(() => { let sum = 0; for (let i = 0; i < 3e6; i += 1) sum = (sum + i * i) | 0; return sum; }), wasmLoopMs: paced(() => loop(3e7)) };
+  };
+  Object.assign(setup, pace());
   // `warm` is what a worker kept open from its earlier jobs (keptOpen()): prism-code's modules mounted, by the
   // toolchain's label; LexLean compiled, by its label; Lean's kernel opened, by its three pins. Each is used only on
   // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
@@ -542,7 +552,8 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
   remember = gated.remember ?? null;
   knownNow = out.known ?? null;
-  timingsNow = { ...setup, ...out.timings };
+  const after = pace();
+  timingsNow = { ...setup, ...out.timings, jsLoopAfterMs: after.jsLoopMs, wasmLoopAfterMs: after.wasmLoopMs };
   if (out.theoremsRemembered) say(2, `${out.theoremsRemembered.remembered} of ${out.theoremsRemembered.of} theorems' verdicts remembered from earlier runs on the same statements and definitions; the rest judged now\n`);
   writes = [...writes, ...gated.writes];
   if (job.command === "check") {

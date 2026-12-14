@@ -380,6 +380,7 @@ const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail
 /** A mark for each job's own account of its time, by stage (toolchain-job.mjs gate): where a slow job spent it. */
 export const JOB_TIMINGS = "holospace:job-timings";
 export const IMAGE_KEPT = "holospace:lean-image-kept";
+export const IMAGE_RECALLED = "holospace:lean-image-recalled";
 const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
 export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.meta.url), store = null, fetchBytes, kernel, kernelFetch = (url) => globalThis.fetch(url), host = workerHost() } = {}) {
@@ -544,7 +545,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (host.holds?.(`kernel open ${["loader", "kernel", "library"].map((name) => kernel[name].kappa).join(" ")}`)) return null;
     const key = await imageKey(hashing, kernelLabels);
     const gz = imageHeld?.key === key ? imageHeld.gz : await tagBlob(IMAGES, key);
-    return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+    const from = performance.now();
+    const raw = gz ? await through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+    globalThis.performance?.mark?.(IMAGE_RECALLED, { detail: { rawBytes: Number(raw?.length), gunzipMs: Math.round(performance.now() - from), sinceLoadMs: Math.round(performance.now()) } });
+    return raw;
   };
   /**
    * Each theorem's verdict, by prism-code's Merkle key over its statement and the definitions it depends on (the
