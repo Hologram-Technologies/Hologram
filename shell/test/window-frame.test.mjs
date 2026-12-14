@@ -88,7 +88,8 @@ test("while settings is open nothing behind it acts, and a section is picked onl
   const open = await run([...wide, [ON.settings]]);
   for (const event of [[ON.column], [ON.panel], [ON.account], [ON.more], [ON.palette], [ON.newChat], [ON.chat, 5], [ON.tab, 1], [ON.addTab, KIND.files], [ON.closeTab, 1], [ON.add]]) assert.equal((await run([event], open.state)).state, open.state, `event ${event[0]} acted behind the overlay`);
   assert.equal((await run([[ON.section, 3]], open.state)).view.section, 3);
-  assert.equal((await run([[ON.section, 9]], open.state)).view.section, 1, "no ninth section");
+  assert.equal((await run([[ON.section, 10]], open.state)).view.section, 10, "the tenth section is the last");
+  assert.equal((await run([[ON.section, 11]], open.state)).view.section, 1, "no eleventh section");
   assert.equal((await run([...wide, [ON.section, 3]])).view.section, 1, "no section is picked with settings closed");
 });
 
@@ -279,4 +280,24 @@ test("the desktop's foot is the desktop's alone: clear of its icons, and never o
   // The chat page tells the frame while its New agent card is shown, as it does for its settings, so the clock is not over it.
   const roster = await readFile(new URL("../agents-roster.mjs", import.meta.url), "utf8");
   assert.match(roster, /type: "keys", open: !card\.hidden/);
+});
+
+test("Settings' added sections are a model: each row says where it stands, and one with nothing built offers no control", async () => {
+  const all = SURFACES.FrameSettingsSurface;
+  const sections = all.filter((e) => e.parent === "set" && e.slot === "card");
+  const name = (id) => all.find((e) => e.parent === id && e.slot === "card-title")?.text;
+  assert.deepEqual(sections.map((s) => name(s.id)), ["Storage", "Compute", "Network", "Usage", "Wallet"]);
+  // The frame model admits as many sections as are drawn: its first five and these.
+  const shell = await readFile(new URL("../../ui/app/src/FrameShell.lex.tex", import.meta.url), "utf8");
+  assert.match(shell, new RegExp(`name: mostSections, parameters: \\[\\], result: Nat, body: ${5 + sections.length},`));
+  for (const s of sections) for (const row of all.filter((e) => e.parent === s.id && e.slot === "card")) {
+    const kids = all.filter((e) => e.parent === row.id);
+    const state = kids.find((e) => e.slot === "badge"), press = kids.find((e) => e.slot === "button");
+    assert.ok(name(row.id) && kids.some((e) => e.slot === "card-description" && e.text.length > 10) && state, `${row.id} has a name, a sentence and a state`);
+    // Nothing is promised: a row that is not built has no press, and a press is a line the frame carries out.
+    if (state.text === "Not built") assert.equal(press, undefined, `${row.id} is not built and offers no control`);
+    if (press) assert.match(press.action, /^(open https:\/\/holohub\.io\/[a-z]+\/|kind \w+|send signIn)$/, row.id);
+    // No credential, balance or figure is a row here: those are their own screens' (HCI note, section 4).
+    assert.doesNotMatch(`${name(row.id)} ${kids.map((e) => e.text).join(" ")}`, /secret|password|access key|\$\d|USDC/i, row.id);
+  }
 });

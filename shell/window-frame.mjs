@@ -124,7 +124,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
 // One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
 // The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
 const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
@@ -133,7 +133,10 @@ const ENTRIES = COLUMN_ROWS.map((e) => e.text);
 // experience, found by its name. Until a row reads verified, what it names is shown with the model's words as its mark.
 const CHECKS = new Map(SURFACES.FrameChecksSurface.map((e) => [e.id, e]));
 const marked = (node, name) => { const c = CHECKS.get(`check-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`); if (c) { node.dataset.check = c.variant; node.title = `${name}. ${c.text}`; } return node; };
-const SECTIONS = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
+// The first five sections are the frame model's words; the rest are FrameSettingsSurface's (ui/app/src), each a card
+// named by its title and drawn from its rows. Shown after the first two, before the three whose switches wait on owners.
+const SET_MORE = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
+const SECTIONS = [...["General", "Q and models", "Guard", "Machines", "Account"].map(words), ...SET_MORE.map((m) => m.name)];
 
 /**
  * The phone's own system, for the look: "ios" or "android", else "". The model decides what shows; how it looks follows
@@ -1257,7 +1260,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     [["Immersive", () => send(ON.theme, THEME.immersive), v.theme === THEME.immersive], ["Dark", () => send(ON.theme, THEME.dark), v.theme === THEME.dark], ["Light", () => send(ON.theme, THEME.light), v.theme === THEME.light]],
   ][n - 1];
 
-  const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t], () => send(ON.section, i + 1)));
+  const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t] ?? "gear", () => send(ON.section, i + 1)));
+  const sectionOrder = [0, 1, ...SET_MORE.map((_, i) => 5 + i), 2, 3, 4].map((i) => sections[i]);
   // The switches of Settings are their model's (QSet.lex.tex, the set word): a press is asked of it and its answer stands,
   // kept on this device. Each is told to Q's page and to every page held, by name, for its owner to act on; the frame
   // itself acts on one, less motion, which stops its transitions and animations.
@@ -1269,7 +1273,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   } });
   const closeSet = btn(words("Close settings"), "x", ON.close);
   const pane = el("section", {});
-  const set = el("div", { id: "set", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-t" }, el("header", {}, el("span", { id: "set-t", text: words("Settings") }), el("span", { class: "sp" }), closeSet), el("aside", {}, ...sections), pane);
+  const set = el("div", { id: "set", role: "dialog", "aria-modal": "true", "aria-labelledby": "set-t" }, el("header", {}, el("span", { id: "set-t", text: words("Settings") }), el("span", { class: "sp" }), closeSet), el("aside", {}, ...sectionOrder), pane);
   const veil = el("div", { id: "veil", hidden: "" }, set);
   veil.addEventListener("click", (e) => { if (e.target === veil) send(ON.close); });
   // The palette: the frame's commands in one list. Choosing one closes the palette, then sends that command's event.
@@ -1677,7 +1681,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (!searching) scope = "";
     app.inert = v.modal;
     // A section is listed only when it holds something to set.
-    if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || (i === 1 && q) || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label))); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
+    if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || i >= 5 || (i === 1 && q) || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label))); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
     const paneNew = differs("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`);
     // The paired agents are asked for each time Settings opens on General, so the list is the page's as it is now.
     if (differs("agents", `${v.modal} ${v.section}`) && v.modal && v.section === 1 && q) askAgents();
@@ -1704,6 +1708,14 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         if (name) sw.addEventListener("click", (e) => sets.flip(name, { byPerson: e.isTrusted === true })); else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       }));
+    // A section of FrameSettingsSurface: its rows are the model's, drawn by the one surface renderer; a press is a line.
+    if (paneNew && v.section > 5) {
+      const root = SET_MORE[v.section - 6].id, all = SURFACES.FrameSettingsSurface, under = new Set([root]);
+      for (const e of all) if (under.has(e.parent)) under.add(e.id);
+      const host = el("div", { class: "setrows" });
+      renderSurface(host, all.filter((e) => under.has(e.id) && e.id !== `${root}-t`).map((e) => (e.id === root ? { ...e, parent: "" } : e)), { onAction: (line) => { send(ON.close); carryOut(line); } });
+      pane.append(host);
+    }
     // Focus moves only when the model asks.
     if (v.effect === DO.focusBack) (before?.isConnected ? before : acct).focus();
     if (v.effect === DO.focusPrompt) q?.focus();
