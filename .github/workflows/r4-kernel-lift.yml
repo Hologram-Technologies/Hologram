@@ -135,7 +135,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -471,6 +471,17 @@ jobs:
           curl -fsSL --retry 5 -o tokenizer.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/tokenizer.json"
           ls -l; nproc; grep -m1 "model name" /proc/cpuinfo
           python3 "$GITHUB_WORKSPACE/kernels-trial/tools/gguf_layout.py" qwen.gguf layout.txt 785,6722,315,9625,374
+      - name: The layout read from the file's own header by the LexLean model, next to the Python tool's
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+          QWEN_LAYOUT: ${{ runner.temp }}/q8/layout.txt
+        run: |
+          cd "$RUNNER_TEMP/forward/uor_gguf_plan"
+          grep -n "pub fn run" -A2 src/lib.rs | head -4
+          cat "$GITHUB_WORKSPACE/kernels-trial/test/gguf_plan.rs" >> src/lib.rs
+          timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | head -20
+          # A gate: the model's layout must be the Python tool's.
+          timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -q "gguf plan: equal to the Python tool's layout"
       - name: llama.cpp's float engine on the same file
         run: |
           set +e

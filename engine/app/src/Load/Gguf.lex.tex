@@ -958,5 +958,40 @@ definition{
   body: (if ((ready bs) =? 0) then (if (placed bs) then 0 else 7) else (ready bs)),
   executable: true
 }
+
+definition{
+  name: flat,
+  parameters: [rows : (List (List Nat))],
+  result: (List Nat),
+  body: (match rows
+    | List.nil => (nil Nat)
+    | List.cons row more => (joined row (flat more))),
+  recursive_argument: rows,
+  executable: true
+}
+
+definition{
+  name: dims,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (cons (shapeFact bs (widthKey 0)) (cons (shapeFact bs (headsKey 0)) (cons (shapeFact bs (kvHeadsKey 0)) (cons (headWidth bs) (cons (shapeFact bs (feedKey 0)) (nil Nat)))))),
+  executable: true
+}
+
+definition{
+  name: planFrom,
+  parameters: [ts : (List Nat), n : Nat, bs : (List Nat)],
+  result: (List Nat),
+  body: (cons (dataStart bs) (cons (recordOffset (tensorNamed ts n (embeddingName 0))) (cons (prim quotient (recordOffset (tensorNamed ts n (lastNormName 0))) 4 0 : Nat) (joined (dims bs) (cons (recordDim (tensorNamed ts n (embeddingName 0)) 1) (joined (constants bs) (flat (layersFrom ts n 0 (blocks bs))))))))),
+  executable: true
+}
+
+definition{
+  name: plan,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (if ((opened bs) =? 0) then (planFrom (second (tensorsOf bs)) (tensorCount bs) bs) else (nil Nat)),
+  executable: true
+}
 \end{semanticmodule}
 \end{lexlean}

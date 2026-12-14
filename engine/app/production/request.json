@@ -1,8 +1,8 @@
 {
   "expect": {
     "lock_kappa": "blake3:85f0549ba39d4f7c5305bfc91ee7377bd7725bd953a78ee7d388525f77478486",
-    "semantic_id": "blake3:52ace01cf8a3edfa9122b67a641488f5c828d0dfe6001c3732d624ac68f9e8b4",
-    "source_id": "blake3:06edfc3a177c149acd025b73d055d310ae53128a3e6875b64c1f1d4af4bbf9a3"
+    "semantic_id": "blake3:4316ac8a1fcb5b8234049225107edafc770391961cbf65518a1470a881c3a806",
+    "source_id": "blake3:a6168e2a51996a9a497b97ef1e69bc1b1948f91aa91909988b09c951ebc09328"
   },
   "roots": [
     {
@@ -154,6 +154,19 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Kernel.Softmax.softmax",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_gguf_plan",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Load.Gguf.plan",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
