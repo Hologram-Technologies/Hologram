@@ -737,5 +737,226 @@ definition{
   body: (if ((verdict bs) =? 0) then (if ((spread bs) =? 0) then 6 else 0) else (verdict bs)),
   executable: true
 }
+definition{
+  name: blockPrefix,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 98 (cons 108 (cons 107 (cons 46 (nil Nat))))),
+  executable: true
+}
+
+definition{
+  name: embeddingName,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 95 (cons 101 (cons 109 (cons 98 (cons 100 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: lastNormName,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 111 (cons 117 (cons 116 (cons 112 (cons 117 (cons 116 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: layerSpecs,
+  parameters: [unused : Nat],
+  result: (List (List Nat)),
+  body: (cons (cons 0 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat))))))))))))))))))) (cons (cons 1 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 113 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))) (cons (cons 1 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 107 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))) (cons (cons 1 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 118 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))) (cons (cons 1 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 111 (cons 117 (cons 116 (cons 112 (cons 117 (cons 116 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat))))))))))))))))))))) (cons (cons 0 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 113 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat))))))))))))))))))))) (cons (cons 0 (cons 46 (cons 97 (cons 116 (cons 116 (cons 110 (cons 95 (cons 107 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat))))))))))))))))))))) (cons (cons 0 (cons 46 (cons 102 (cons 102 (cons 110 (cons 95 (cons 110 (cons 111 (cons 114 (cons 109 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))))) (cons (cons 1 (cons 46 (cons 102 (cons 102 (cons 110 (cons 95 (cons 103 (cons 97 (cons 116 (cons 101 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))))) (cons (cons 1 (cons 46 (cons 102 (cons 102 (cons 110 (cons 95 (cons 117 (cons 112 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))) (cons (cons 1 (cons 46 (cons 102 (cons 102 (cons 110 (cons 95 (cons 100 (cons 111 (cons 119 (cons 110 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))))))) (nil (List Nat))))))))))))),
+  executable: true
+}
+
+definition{
+  name: tensorNamed,
+  parameters: [ts : (List Nat), n : Nat, name : (List Nat)],
+  result: (List Nat),
+  body: (match n
+    | Nat.zero => (nil Nat)
+    | Nat.succ r => (if (tensorFits ts) then (if (stringIs ts name) then (stringRest ts) else (tensorNamed (tensorRest ts) r name)) else (nil Nat))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{name: recordDims, parameters: [rec : (List Nat)], result: Nat, body: (leFrom rec 4), executable: true}
+
+definition{
+  name: recordDim,
+  parameters: [rec : (List Nat), k : Nat],
+  result: Nat,
+  body: (if (k <? (recordDims rec)) then (leFrom (dropN rec (4 + (prim multiply 8 k : Nat))) 8) else 0),
+  executable: true
+}
+
+definition{
+  name: recordKind,
+  parameters: [rec : (List Nat)],
+  result: Nat,
+  body: (leFrom (dropN rec (4 + (prim multiply 8 (recordDims rec) : Nat))) 4),
+  executable: true
+}
+
+definition{
+  name: recordOffset,
+  parameters: [rec : (List Nat)],
+  result: Nat,
+  body: (leFrom (dropN rec (8 + (prim multiply 8 (recordDims rec) : Nat))) 8),
+  executable: true
+}
+
+definition{
+  name: matrixServed,
+  parameters: [rec : (List Nat)],
+  result: Bool,
+  body: (if (holds rec 4)
+    then (((recordKind rec) =? 8) && ((0 <? (recordDim rec 0)) && (((prim remainder (recordDim rec 0) 32 0 : Nat) =? 0) && ((prim remainder (recordOffset rec) 2 0 : Nat) =? 0))))
+    else false),
+  executable: true
+}
+
+definition{
+  name: gainsServed,
+  parameters: [rec : (List Nat)],
+  result: Bool,
+  body: (if (holds rec 4) then (((recordKind rec) =? 0) && ((prim remainder (recordOffset rec) 4 0 : Nat) =? 0)) else false),
+  executable: true
+}
+
+definition{
+  name: entryServed,
+  parameters: [rec : (List Nat), flag : Nat],
+  result: Bool,
+  body: (if (flag =? 1) then (matrixServed rec) else (gainsServed rec)),
+  executable: true
+}
+
+definition{
+  name: entryOf,
+  parameters: [rec : (List Nat), flag : Nat],
+  result: Nat,
+  body: (if (flag =? 1) then (recordOffset rec) else (prim quotient (recordOffset rec) 4 0 : Nat)),
+  executable: true
+}
+
+definition{
+  name: decimalFrom,
+  parameters: [n : Nat, fuel : Nat, after : (List Nat)],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => after
+    | Nat.succ f => (if (n <? 10) then (cons (48 + n) after) else (decimalFrom (prim quotient n 10 0 : Nat) f (cons (48 + (prim remainder n 10 0 : Nat)) after)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{name: decimal, parameters: [n : Nat], result: (List Nat), body: (decimalFrom n 20 (nil Nat)), executable: true}
+
+definition{name: layerPrefix, parameters: [i : Nat], result: (List Nat), body: (joined (blockPrefix 0) (decimal i)), executable: true}
+
+definition{
+  name: specFlag,
+  parameters: [spec : (List Nat)],
+  result: Nat,
+  body: (match spec
+    | List.nil => 0
+    | List.cons flag more => flag),
+  executable: true
+}
+
+definition{
+  name: specName,
+  parameters: [spec : (List Nat)],
+  result: (List Nat),
+  body: (match spec
+    | List.nil => (nil Nat)
+    | List.cons flag more => more),
+  executable: true
+}
+
+definition{
+  name: rowFrom,
+  parameters: [ts : (List Nat), n : Nat, prefix : (List Nat), specs : (List (List Nat))],
+  result: (List Nat),
+  body: (match specs
+    | List.nil => (nil Nat)
+    | List.cons spec more => (cons (entryOf (tensorNamed ts n (joined prefix (specName spec))) (specFlag spec)) (rowFrom ts n prefix more))),
+  recursive_argument: specs,
+  executable: true
+}
+
+definition{
+  name: rowServed,
+  parameters: [ts : (List Nat), n : Nat, prefix : (List Nat), specs : (List (List Nat))],
+  result: Bool,
+  body: (match specs
+    | List.nil => true
+    | List.cons spec more => (if (entryServed (tensorNamed ts n (joined prefix (specName spec))) (specFlag spec)) then (rowServed ts n prefix more) else false)),
+  recursive_argument: specs,
+  executable: true
+}
+
+definition{
+  name: layersFrom,
+  parameters: [ts : (List Nat), n : Nat, i : Nat, left : Nat],
+  result: (List (List Nat)),
+  body: (match left
+    | Nat.zero => (nil (List Nat))
+    | Nat.succ k => (cons (rowFrom ts n (layerPrefix i) (layerSpecs 0)) (layersFrom ts n (i + 1) k))),
+  recursive_argument: left,
+  executable: true
+}
+
+definition{
+  name: layersServed,
+  parameters: [ts : (List Nat), n : Nat, i : Nat, left : Nat],
+  result: Bool,
+  body: (match left
+    | Nat.zero => true
+    | Nat.succ k => (if (rowServed ts n (layerPrefix i) (layerSpecs 0)) then (layersServed ts n (i + 1) k) else false)),
+  recursive_argument: left,
+  executable: true
+}
+
+definition{
+  name: endsFrom,
+  parameters: [ts : (List Nat), n : Nat],
+  result: (List Nat),
+  body: (cons (recordOffset (tensorNamed ts n (embeddingName 0))) (cons (prim quotient (recordOffset (tensorNamed ts n (lastNormName 0))) 4 0 : Nat) (cons (recordDim (tensorNamed ts n (embeddingName 0)) 1) (nil Nat)))),
+  executable: true
+}
+
+definition{
+  name: endsServed,
+  parameters: [ts : (List Nat), n : Nat, width : Nat],
+  result: Bool,
+  body: ((matrixServed (tensorNamed ts n (embeddingName 0))) && ((gainsServed (tensorNamed ts n (lastNormName 0))) && ((recordDim (tensorNamed ts n (embeddingName 0)) 0) =? width))),
+  executable: true
+}
+
+definition{name: blocks, parameters: [bs : (List Nat)], result: Nat, body: (shapeFact bs (blockCountKey 0)), executable: true}
+
+definition{name: ends, parameters: [bs : (List Nat)], result: (List Nat), body: (endsFrom (second (tensorsOf bs)) (tensorCount bs)), executable: true}
+
+definition{name: layers, parameters: [bs : (List Nat)], result: (List (List Nat)), body: (layersFrom (second (tensorsOf bs)) (tensorCount bs) 0 (blocks bs)), executable: true}
+
+definition{
+  name: placed,
+  parameters: [bs : (List Nat)],
+  result: Bool,
+  body: (if ((first (tensorsOf bs)) =? 0)
+    then ((endsServed (second (tensorsOf bs)) (tensorCount bs) (shapeFact bs (widthKey 0))) && (layersServed (second (tensorsOf bs)) (tensorCount bs) 0 (blocks bs)))
+    else false),
+  executable: true
+}
+
+definition{
+  name: opened,
+  parameters: [bs : (List Nat)],
+  result: Nat,
+  body: (if ((ready bs) =? 0) then (if (placed bs) then 0 else 7) else (ready bs)),
+  executable: true
+}
 \end{semanticmodule}
 \end{lexlean}
