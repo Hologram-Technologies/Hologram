@@ -127,7 +127,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { App: "cube", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Usage: "gauge", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe", Home: "home" };
+const ICON_OF = { App: "cube", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 // One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
 // The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
 const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
@@ -1534,7 +1534,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   };
   // Linux in a browser is the person's own computer's, streamed (window-frame-linux.mjs). The device code is loaded only
   // when the tab is first opened, by address, so the frame's own bundle does not carry it.
-  const DEVICES_AT = "./machine-devices.mjs", RUNTIME_AT = "./holospace.bundle.mjs", STORES_AT = "./stores.mjs", APP_AT = "./space.html";
+  const ACCOUNT_AT = "./account.mjs", DEVICES_AT = "./machine-devices.mjs", RUNTIME_AT = "./holospace.bundle.mjs", STORES_AT = "./stores.mjs", APP_AT = "./space.html";
   // ---- An app in a tab ----------------------------------------------------------------------------------------------
   // An app is named by the BLAKE3 label of its packaged file. The model holds where each app tab stands (FrameShell:
   // not verified, holo verified, verified, refused and why); this host holds only the address of each, in tab order,
@@ -1546,7 +1546,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const appAddress = (v, i) => (v.tabs[i] === KIND.app ? appAddr[appIndex(v.tabs, i)] ?? "" : "");
   const appSays = (a) => (a.state === 4 ? `${words("Refused")}: ${REASONS[a.reason - 1] ?? ""}` : a.state === 3 ? words("Verified") : a.state === 2 ? words("Holo verified, not yet admitted") : words("Not verified"));
   const appUnheld = new Set();
-  const runtime = async () => { const [{ holospace }, { desktopLocks }] = await Promise.all([import("./account.mjs"), import("./polite-locks.mjs")]); return holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))); };
+  const runtime = async () => { const [{ holospace }, { desktopLocks }] = await Promise.all([import(ACCOUNT_AT), import("./polite-locks.mjs")]); return holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))); };
   // What the verified path says of the app at `address`: a verdict number for the model, or 0 when no bytes were found to judge.
   async function judgeApp(address) {
     const refusal = (name) => APP.refused + REASONS.indexOf(name);
@@ -1585,7 +1585,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const appNotice = (v, i) => { const address = appAddress(v, i); return notice("cube", words("App"), `${appSays(v.apps[i])}${appUnheld.has(address) && v.apps[i].state === 1 ? `: ${words("No store asked holds this app")}` : ""}. ${address}`); };
   const linux = linuxStream({ rows: SURFACES.FrameLinuxSurface, el, carry: (line) => carryOut(line), notice: (text, acts) => notice(ICON_OF.Linux, words("Linux"), text, acts),
     load: async () => {
-      const [{ machineDevices }, { holospace }, { desktopLocks }] = await Promise.all([import(DEVICES_AT), import("./account.mjs"), import("./polite-locks.mjs")]);
+      const [{ machineDevices }, { holospace }, { desktopLocks }] = await Promise.all([import(DEVICES_AT), import(ACCOUNT_AT), import("./polite-locks.mjs")]);
       return machineDevices({ h: await holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))) });
     } });
   const noticeFor = (name, v) => {
