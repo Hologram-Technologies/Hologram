@@ -7,7 +7,7 @@
 // It speaks the revisions agents send today, each with `initialize` (2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05). MCP's
 // 2026-07-28 revision is UOR-Foundation/mcp's core, which goes in front of this as the protocol layer (decision A8);
 // until it does, a client that asks for 2026-07-28 is answered with 2025-11-25, as initialize allows.
-import { ownName, wireName, wireText } from "./agent-surface.mjs";
+import { outcomeOf, ownName, wireName, wireText } from "./agent-surface.mjs";
 
 export const SUPPORTED = Object.freeze(["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]);
 
@@ -48,13 +48,9 @@ export function mcpServe({ name, version = "0.1.0", instructions, list, call, sk
       if (args === null || typeof args !== "object" || Array.isArray(args)) return fail(-32602, "a tool's arguments are an object");
       let out;
       try { out = await call(await own(params.name), args); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
-      const text = out.answer === "ok" ? JSON.stringify(out.result) : out.answer === "refusedByPerson" ? "the person said no to this call, so it did not run" : `the holospace's kernel answered ${out.answer}${(out.reason ?? out.result?.why ?? out.result?.message) ? `: ${(out.reason ?? out.result?.why ?? out.result?.message)}` : ""}${((out.result?.error ?? out.result?.code) ? ` (${out.result.error ?? out.result.code})` : "")}${out.q ? `
-
-Q: ${out.q}` : ""}`;
-      // A tool the kernel let run can still refuse ({ error, message }: a path that is not a LexLean module, a file not
-      // found): that is an error of the call too, so the client does not take it for a result.
-      const refusedByTool = out.answer === "ok" && out.result !== null && typeof out.result === "object" && typeof out.result.error === "string";
-      return ok({ content: [{ type: "text", text }], isError: out.answer !== "ok" || refusedByTool, ...(out.label ? { _meta: { "holospace/label": out.label } } : {}) });
+      // A tool the kernel let run can still refuse ({ error, message }): that is an error of the call too (outcomeOf).
+      const { failed, text } = outcomeOf(out);
+      return ok({ content: [{ type: "text", text }], isError: failed, ...(out.label ? { _meta: { "holospace/label": out.label } } : {}) });
     }
     if (method === "prompts/list" || method === "prompts/get") {
       // The pinned Prism skill, as the runtime holds it: read each time, so it is never a copy kept here.

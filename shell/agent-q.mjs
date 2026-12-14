@@ -7,6 +7,7 @@
 // own key (the model in this browser is a follow-up). The agent may still call every tool itself; Q is the
 // door and the guide, never a toll. Nothing here decides: every call still goes to the kernel words.
 import { wireName } from "./agent-surface.mjs";
+import { filesOf, prismProjects } from "./agent-branch.mjs";
 
 export const Q = Object.freeze({
   name: "q",
@@ -101,8 +102,56 @@ export function argumentsProblem(tool, args) {
   const unknown = schema.additionalProperties === false ? given.filter((k) => !(k in props)) : [];
   const missing = (schema.required ?? []).filter((k) => args?.[k] === undefined);
   const typeOf = (v) => (Array.isArray(v) ? "array" : v === null ? "null" : Number.isInteger(v) ? "integer" : typeof v);
-  const wrong = given.filter((k) => props[k]?.type && !(props[k].type === typeOf(args[k]) || (props[k].type === "number" && typeOf(args[k]) === "integer")));
+  const wrong = given.filter((k) => typeof props[k]?.type === "string" && !(props[k].type === typeOf(args[k]) || (props[k].type === "number" && typeOf(args[k]) === "integer")));
   if (!unknown.length && !missing.length && !wrong.length) return null;
-  const said = [unknown.length && `it does not take ${unknown.join(", ")}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
+  // Why the tool refuses an argument it will not take (agent-tools.mjs `refuses`, listed as _meta), said beside its name.
+  const why = tool._meta?.["hologram/refuses"] ?? {};
+  const said = [unknown.length && `it does not take ${unknown.map((k) => (why[k] ? `${k} (${why[k]})` : k)).join(", ")}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
   return `${shape}: ${said}.`;
+}
+
+/** The agent's Prism projects as its own tools see them, on its branch: each by its top folder. */
+export const projectsOf = (branch) => [...new Set([...prismProjects(filesOf(branch.vfs, "/workspace"))].map((p) => p.split("/")[0]).filter(Boolean))].sort();
+
+/**
+ * Q as the door of a runtime: the tab's (agent-tab.mjs) and hologram-agent's own (--node), so an agent meets the same Q
+ * either way. `list()` gives the runtime's tools and q is put first; every call is held to its tool's schema, run by
+ * `dispatch(name, args)`, and Q adds what comes next. The q tool asks the tool word (`decided`), makes the Prism ID
+ * with `create()` when `account()` has none, hands a goal to agent_run (`run`, its name), and greets from `where()`:
+ * { space, projects, model }, the model as granted ({ provider, model }) or null. Gives { list, call }.
+ */
+export function qDoor({ list, dispatch, decided, account, create, where, run }) {
+  const tools = async () => [Q, ...await list()];
+  async function qTool({ ask, goal } = {}) {
+    const said = await decided("read"); if (said !== "ok") return { answer: said };
+    let made = false;
+    if (!account()) {
+      const out = await create();
+      if (out.answer !== "ok" || out.result?.error) return out;
+      made = true;
+    }
+    const { space, projects, model } = where();
+    const here = { account: account(), space, projects, model: model && `${model.provider} ${model.model}`, made };
+    if (typeof goal === "string" && goal.trim()) {
+      const out = await call(run, { goal });
+      return out.answer === "ok" && out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: made ? greeting(here) : "Done as far as I could; my steps are above." } } : out;
+    }
+    if (typeof ask === "string" && ask.trim()) {
+      const topic = topicOf(ask);
+      return { answer: "ok", result: { prism: here.account.prism, q: topic ? GUIDE[topic] : `I can tell you about: ${Object.keys(GUIDE).join(", ")}. Ask q {"ask":"<one of those>"}, or hand me a goal.`, topics: Object.keys(GUIDE) } };
+    }
+    return { answer: "ok", result: { prism: here.account.prism, space: here.space, projects: here.projects, q: greeting(here), topics: Object.keys(GUIDE) } };
+  }
+  // Every call is held to its tool's schema first, and Q adds what comes next to its answer.
+  async function call(name, args = {}) {
+    const tool = (await tools()).find((t) => t.name === name);
+    const problem = argumentsProblem(tool, args);
+    if (problem) return { answer: "ok", result: { error: "tool.arguments", message: problem, q: problem } };
+    const out = name === Q.name ? await qTool(args) : await dispatch(name, args ?? {});
+    const said = name === Q.name ? null : qNext(name, args, out);
+    if (!said) return out;
+    if (out.answer !== "ok") return { ...out, q: said };
+    return out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: said } } : out;
+  }
+  return { list: tools, call };
 }

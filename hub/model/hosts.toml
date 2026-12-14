@@ -97,6 +97,11 @@ id = "io-log"
 what = "An effect for writing logs."
 declared_for = "uopython, anima"
 
+[[capability]]
+id = "schema-projection"
+what = "LexLean projects a record type to JSON Schema 2020-12 in OpenAI's strict form, and a catalogue of operations to MCP tools/list, OpenAI function tools and an OpenAPI 3.1 document, with the argument check each call passes as a projected decision (spec 8a.1)."
+declared_for = "q"
+
 [[host]]
 file = "dashboard/test/account-standin.mjs"
 branches = 0
@@ -2403,3 +2408,8 @@ declared_for = "hci"
 id = "io-http-stream"
 what = "An effect for a long-lived HTTP response read as a stream of events, as a Kubernetes watch is."
 declared_for = "hci"
+
+[[capability]]
+id = "io-websocket"
+what = "An effect for a WebSocket client: open, send, receive and close, as a Nostr relay speaks."
+declared_for = "holohub-io (holohub-nostrface.md)"

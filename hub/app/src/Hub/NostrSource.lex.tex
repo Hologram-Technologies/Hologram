@@ -1,0 +1,94 @@
+\begin{lexlean}{Hub.NostrSource}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.HolospaceHubClaim}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: nostrKindTorrent, parameters: [], result: Nat, body: 2003}
+
+definition{name: nostrSignatureValid, parameters: [], result: Nat, body: 0}
+
+definition{name: nostrSignatureInvalid, parameters: [], result: Nat, body: 1}
+
+definition{name: nostrPublisherAdmitted, parameters: [], result: Nat, body: 0}
+
+definition{name: nostrPublisherUnknown, parameters: [], result: Nat, body: 1}
+
+definition{name: nostrHashPresent, parameters: [], result: Nat, body: 0}
+
+definition{name: nostrHashAbsent, parameters: [], result: Nat, body: 1}
+
+definition{name: nostrHeldAgrees, parameters: [], result: Nat, body: 0}
+
+definition{name: nostrHeldDiffers, parameters: [], result: Nat, body: 1}
+
+definition{name: nostrHeldNone, parameters: [], result: Nat, body: 2}
+
+definition{name: nostrReadMatch, parameters: [], result: Nat, body: 0}
+
+definition{name: nostrReadDiffer, parameters: [], result: Nat, body: 1}
+
+definition{name: nostrReadNone, parameters: [], result: Nat, body: 2}
+
+definition{name: nostrKappaBound, parameters: [], result: Nat, body: 0}
+
+definition{name: nostrKappaPending, parameters: [], result: Nat, body: 1}
+
+structure{
+  name: NostrFileFact,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: kind, type: Nat}, {name: signature, type: Nat}, {name: publisher, type: Nat}, {name: eventHash, type: Nat}, {name: held, type: Nat}, {name: read, type: Nat}]
+}
+
+definition{
+  name: nostrSigned,
+  parameters: [fact : NostrFileFact],
+  result: Nat,
+  body: (if (((project fact kind) =? (nostrKindTorrent)) && ((project fact signature) =? (nostrSignatureValid))) then (Hub.HolospaceHubClaim::hubClaimSignedValid) else (Hub.HolospaceHubClaim::hubClaimSignedInvalid))
+}
+
+definition{
+  name: nostrSource,
+  parameters: [fact : NostrFileFact],
+  result: Nat,
+  body: (if ((project fact publisher) =? (nostrPublisherAdmitted)) then (Hub.HolospaceHubClaim::hubClaimSourceAdmitted) else (Hub.HolospaceHubClaim::hubClaimSourceUnknown))
+}
+
+definition{
+  name: nostrBytes,
+  parameters: [fact : NostrFileFact],
+  result: Nat,
+  body: (if (((project fact read) =? (nostrReadDiffer)) || ((project fact held) =? (nostrHeldDiffers))) then (Hub.HolospaceHubClaim::hubClaimBytesDiffer) else (if ((project fact read) =? (nostrReadMatch)) then (Hub.HolospaceHubClaim::hubClaimBytesMatch) else (Hub.HolospaceHubClaim::hubClaimBytesUnread)))
+}
+
+definition{
+  name: nostrWitness,
+  parameters: [fact : NostrFileFact],
+  result: Nat,
+  body: (if (((project fact eventHash) =? (nostrHashPresent)) && ((project fact held) =? (nostrHeldAgrees))) then (Hub.HolospaceHubClaim::hubClaimWitnessTwo) else (if ((project fact eventHash) =? (nostrHashPresent)) then (Hub.HolospaceHubClaim::hubClaimWitnessOne) else (Hub.HolospaceHubClaim::hubClaimWitnessNone)))
+}
+
+definition{
+  name: nostrRequestIs,
+  parameters: [fact : NostrFileFact, request : Hub.HolospaceHubClaim::HubClaimRequest],
+  result: Bool,
+  body: (((((project request signed) =? (nostrSigned fact)) && ((project request source) =? (nostrSource fact))) && ((project request bytes) =? (nostrBytes fact))) && ((project request witness) =? (nostrWitness fact)))
+}
+
+definition{
+  name: nostrAnswer,
+  parameters: [fact : NostrFileFact],
+  result: Nat,
+  body: (if (not ((nostrSigned fact) =? (Hub.HolospaceHubClaim::hubClaimSignedValid))) then (Hub.HolospaceHubClaim::hubClaimAnswerRefused) else (if (not ((nostrSource fact) =? (Hub.HolospaceHubClaim::hubClaimSourceAdmitted))) then (Hub.HolospaceHubClaim::hubClaimAnswerRefused) else (if ((nostrBytes fact) =? (Hub.HolospaceHubClaim::hubClaimBytesDiffer)) then (Hub.HolospaceHubClaim::hubClaimAnswerRefused) else (if ((nostrBytes fact) =? (Hub.HolospaceHubClaim::hubClaimBytesMatch)) then (Hub.HolospaceHubClaim::hubClaimAnswerHolds) else (if ((nostrWitness fact) =? (Hub.HolospaceHubClaim::hubClaimWitnessTwo)) then (Hub.HolospaceHubClaim::hubClaimAnswerHolds) else (if ((nostrWitness fact) =? (Hub.HolospaceHubClaim::hubClaimWitnessOne)) then (Hub.HolospaceHubClaim::hubClaimAnswerDerived) else (Hub.HolospaceHubClaim::hubClaimAnswerListed)))))))
+}
+
+definition{
+  name: nostrKappa,
+  parameters: [fact : NostrFileFact],
+  result: Nat,
+  body: (if (((project fact read) =? (nostrReadMatch)) && ((nostrAnswer fact) =? (Hub.HolospaceHubClaim::hubClaimAnswerHolds))) then (nostrKappaBound) else (nostrKappaPending))
+}
+\end{semanticmodule}
+\end{lexlean}
