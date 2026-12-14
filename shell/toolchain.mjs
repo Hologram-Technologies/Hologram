@@ -540,8 +540,8 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     if (host.holds?.(`kernel open ${["loader", "kernel", "library"].map((name) => kernel[name].kappa).join(" ")}`)) return null;
     const key = await imageKey(hashing, kernelLabels);
     const held = await imageHeld;
-    const gz = held?.key === key ? held.gz : await tagBlob(IMAGES, key);
-    return gz ? through(gz, new DecompressionStream("gzip")).catch(() => null) : null;
+    const kept = async () => { const gz = await tagBlob(IMAGES, key); return gz ? through(gz, new DecompressionStream("gzip")) : null; };
+    return (held?.key === key ? held.open : kept)();
   };
   /**
    * Each theorem's verdict, by prism-code's Merkle key over its statement and the definitions it depends on (the
@@ -560,11 +560,14 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     await keepTagged(KNOWN, knownKey(), enc.encode(JSON.stringify([...merged].slice(-KNOWN_MOST))));
   };
   const keepImage = async (raw) => {
-    // Held from the moment it is handed over, as a promise: the next job waits for the image being made and resumes
-    // from it. Held only once made, a job begun meanwhile found none and loaded the library again (in WebKit, where
-    // each job has its own worker, about fifty seconds, two to five times over before the first image was held).
-    imageHeld = (async () => ({ key: await imageKey(hashing, kernelLabels), gz: await through(raw, new CompressionStream("gzip")) }))();
-    const { key, gz } = await imageHeld;
+    // Held from the moment it is handed over, as it is: the next job resumes from a copy at once. Gzipping it takes
+    // minutes in WebKit in CI, and while only the gzipped image was held, each job begun meanwhile found none and loaded
+    // the library again (each job there has its own worker: about fifty seconds, two to five times over). Once gzipped,
+    // the gzipped image is what is held (about 10 MB) and the raw one is let go.
+    imageHeld = (async () => ({ key: await imageKey(hashing, kernelLabels), open: async () => raw.slice() }))();
+    const { key } = await imageHeld;
+    const gz = await through(raw, new CompressionStream("gzip"));
+    imageHeld = { key, open: () => through(gz, new DecompressionStream("gzip")) };
     if (!keeps()) return unkept("the store keeps nothing");
     await keepTagged(IMAGES, key, gz).catch((error) => unkept(String(error?.message ?? error)));
   };
