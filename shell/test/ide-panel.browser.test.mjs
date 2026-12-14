@@ -160,13 +160,20 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await p.evaluate(() => window.postMessage({ type: "answer", id: 2, result: { answer: "LATE" } }, "*"));
       await p.waitForTimeout(100);
       assert.ok(!(await p.textContent(".thread")).includes("LATE"));
+      // A long chat first (25 turns, 50 messages), restored as the extension restores one, so drawing the stream costs
+      // what it costs in a real chat and not only in an empty one.
+      await p.evaluate(() => window.postMessage({ type: "restore", replace: true, chats: [{ chat: "long-chat", turns: Array.from({ length: 25 }, (_, n) => ({ person: `Question ${n}: what does step ${n} prove?`, answer: `Step ${n} proves **its lemma** with \`simplify\`.\n\n- one\n- two` })) }] }, "*"));
+      await p.waitForFunction(() => window.posted.some((m) => m.type === "restored" && m.chats === 1));
       // Streaming: the tool card while it runs, then its result, then the text as it arrives, each drawn within a frame.
+      // After the first piece, a piece redraws only the live message's text: the same text node is kept, not rebuilt.
       await p.evaluate(() => {
         window.drawn = new Promise((done) => {
           const thread = document.querySelector(".thread");
           const seen = new MutationObserver(() => {
+            if (!window.firstBox && thread.textContent.includes("All three theorems ")) window.firstBox = thread.querySelector(".streamed");
             if (!thread.textContent.includes("All three theorems are proved.")) return;
             seen.disconnect();
+            window.sameBox = window.firstBox != null && window.firstBox === thread.querySelector(".streamed");
             requestAnimationFrame(() => done(performance.now() - window.sentAt));
           });
           seen.observe(thread, { childList: true, subtree: true, characterData: true });
@@ -180,6 +187,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const drawn = await p.evaluate(() => window.drawn);
       console.log(`${name}: streamed text drawn ${drawn.toFixed(1)} ms after it arrived`);
       assert.ok(drawn < 100, `streamed text drawn ${drawn} ms after it arrived`);
+      assert.equal(await p.evaluate(() => window.sameBox), true, "the last piece redrew the live message's text, not the thread");
       await p.waitForFunction(() => !document.querySelector(".send.stop"));
       // An approval card: what the agent wants to run, and the person's Run goes back as consent for that call.
       await p.fill("textarea", "install left-pad"); await p.keyboard.press("Enter");
