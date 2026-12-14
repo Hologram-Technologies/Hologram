@@ -1625,15 +1625,15 @@ theorems = ["Kappa.Improve.IMP_15_refusal_121_is_named_verdict", "Kappa.Improve.
 id = "HCI-60"
 level = "build"
 suite = "hci"
-statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, three so far, none under a Harvester name"
-theorems = ["Hci.Policy.HCI_60_there_are_three_policies_and_no_fourth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
+statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name"
+theorems = ["Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
 
 [[id]]
 id = "HCI-61"
 level = "build"
 suite = "hci"
 statement = "Each generated policy refuses with the message the admission model states, so the object and the rule cannot drift apart"
-theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_2_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_3_refuses_in_harvesters_words", "Hci.Policy.HCI_61_a_key_pair_is_checked_when_created", "Hci.Policy.HCI_61_an_upgrade_log_and_a_support_bundle_are_checked_when_updated"]
+theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_2_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_3_refuses_in_harvesters_words", "Hci.Policy.HCI_61_a_key_pair_is_checked_when_created", "Hci.Policy.HCI_61_an_upgrade_log_and_a_support_bundle_are_checked_when_updated", "Hci.Policy.HCI_61_policy_4_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_5_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_6_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_7_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_8_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_9_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_10_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_11_refuses_in_harvesters_words", "Hci.Policy.HCI_61_policy_12_refuses_in_harvesters_words", "Hci.Policy.HCI_61_an_image_is_checked_when_created_and_when_updated"]
 
 [[id]]
 id = "HCI-62"
