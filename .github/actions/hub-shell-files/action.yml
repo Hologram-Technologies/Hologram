@@ -1,0 +1,35 @@
+# holohub/ carries no copy of a file shell/ owns (hub/model/hosts.toml counts every hand-written file once). The 14
+# files below are shell's; holohub's pages, tools and tests import them at their old paths, so a job that builds or
+# tests holohub places shell's bytes there first. Nothing placed is ever committed: the first step refuses a tree
+# that already holds one.
+name: hub-shell-files
+description: Place shell's files at the 14 paths holohub imports them from.
+runs:
+  using: composite
+  steps:
+    - name: Place shell's files where holohub imports them
+      shell: bash
+      run: |
+        set -euo pipefail
+        while read -r from to; do
+          if git ls-files --error-unmatch "$to" >/dev/null 2>&1; then
+            echo "::error::$to is committed: holohub must not carry a copy of $from"; exit 1
+          fi
+          mkdir -p "$(dirname "$to")"
+          cp "$from" "$to"
+        done <<'MAP'
+        shell/frame/source/bootstrap/icons.py holohub/bootstrap/icons.py
+        shell/frame/source/bootstrap/og.py holohub/bootstrap/og.py
+        shell/frame/source/bootstrap/register.mjs holohub/bootstrap/register.mjs
+        shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
+        shell/frame/source/site/spec.mjs holohub/site/spec.mjs
+        shell/frame/source/site/theme.js holohub/site/theme.js
+        shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
+        shell/kappa-blocks.mjs holohub/web/kappa/storage/kappa-blocks.mjs
+        shell/kappa-bucket.mjs holohub/web/kappa/storage/kappa-bucket.mjs
+        shell/kappa-cid.mjs holohub/web/kappa/storage/kappa-cid.mjs
+        shell/kappa-hf.mjs holohub/web/kappa/storage/kappa-hf.mjs
+        shell/kappa-provider-facts.mjs holohub/web/kappa/storage/kappa-provider-facts.mjs
+        shell/kappa-sources.mjs holohub/web/kappa/storage/kappa-sources.mjs
+        shell/kappa-storage.mjs holohub/web/kappa/storage/kappa-storage.mjs
+        MAP

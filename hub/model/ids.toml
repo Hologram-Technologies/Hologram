@@ -902,6 +902,110 @@ failure = "settings: not a known setting or value"
 negative = "KSN-35"
 
 [[id]]
+id = "KSN-36"
+level = "build"
+suite = "kappa-session"
+statement = "Q never signs a rule step: the part that improves never touches the part that judges"
+theorems = ["Kappa.Session.a_rule_step_q_signs_is_never_accepted", "Kappa.Session.a_rule_step_q_signs_answers_thirteen"]
+failure = "step: Q never signs a rule step"
+negative = "KSN-36"
+
+[[id]]
+id = "KSN-37"
+level = "build"
+suite = "kappa-session"
+statement = "A rule step comes only from the person, or from the verifier when it only tightens the rules"
+theorems = ["Kappa.Session.a_rule_step_comes_only_from_the_person_or_the_verifier", "Kappa.Session.an_autonomous_rule_step_never_loosens_the_rules", "Kappa.Session.a_tightening_rule_step_by_the_verifier_is_accepted_with_no_person", "Kappa.Session.a_rule_step_of_the_person_is_accepted"]
+failure = "step: the verifier only tightens the rules"
+negative = "KSN-37"
+
+[[id]]
+id = "KSN-38"
+level = "build"
+suite = "kappa-session"
+statement = "A step is a skill step or a rule step, and nothing else is accepted"
+theorems = ["Kappa.Session.a_step_of_no_known_kind_or_signer_is_never_accepted"]
+failure = "step: neither a skill step nor a rule step"
+negative = "KSN-38"
+
+[[id]]
+id = "KSN-39"
+level = "build"
+suite = "kappa-session"
+statement = "A step's signer is the person, Q or the verifier, and no other is accepted"
+theorems = ["Kappa.Session.a_step_of_no_known_kind_or_signer_is_never_accepted"]
+failure = "step: not a known signer"
+negative = "KSN-39"
+
+[[id]]
+id = "KSN-40"
+level = "build"
+suite = "kappa-session"
+statement = "Step kinds only add refusals: every earlier step rule still holds for skill and rule steps"
+theorems = ["Kappa.Session.step_kinds_keep_every_step_rule", "Kappa.Session.a_skill_step_of_q_downgraded_to_read_is_still_too_low"]
+
+[[id]]
+id = "KSN-41"
+level = "build"
+suite = "kappa-session"
+statement = "A model revision is accepted only as an accepted rule step whose record follows the running model"
+theorems = ["Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model"]
+failure = "revision: does not follow the running model"
+negative = "KSN-41"
+
+[[id]]
+id = "KSN-42"
+level = "build"
+suite = "kappa-session"
+statement = "A model revision whose record does not match its address is refused"
+theorems = ["Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model"]
+failure = "revision: record does not match its address"
+negative = "KSN-42"
+
+[[id]]
+id = "KSN-43"
+level = "build"
+suite = "kappa-session"
+statement = "A model revision is always a rule step, so Q never publishes one"
+theorems = ["Kappa.Session.a_model_revision_is_an_accepted_rule_step_on_the_running_model", "Kappa.Session.q_never_publishes_a_model_revision"]
+failure = "revision: a model revision is a rule step"
+negative = "KSN-43"
+
+[[id]]
+id = "KSN-44"
+level = "build"
+suite = "kappa-session"
+statement = "A generation is served only after it verifies"
+theorems = ["Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound"]
+failure = "activation: keep serving; not verified"
+negative = "KSN-44"
+
+[[id]]
+id = "KSN-45"
+level = "build"
+suite = "kappa-session"
+statement = "A generation is served only when the agreed model revision lists it among its artifacts"
+theorems = ["Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound"]
+failure = "activation: keep serving; not bound to the model revision"
+negative = "KSN-45"
+
+[[id]]
+id = "KSN-46"
+level = "build"
+suite = "kappa-session"
+statement = "A generation is served only from an agreed model revision"
+theorems = ["Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound"]
+failure = "activation: keep serving; revision not agreed"
+negative = "KSN-46"
+
+[[id]]
+id = "KSN-47"
+level = "build"
+suite = "kappa-session"
+statement = "A failed activation keeps the serving generation, and each request finishes on the generation that admitted it"
+theorems = ["Kappa.Session.a_failed_activation_keeps_the_serving_generation", "Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it"]
+
+[[id]]
 id = "HCI-01"
 level = "build"
 suite = "hci"
@@ -1012,3 +1116,283 @@ level = "build"
 suite = "hci"
 statement = "An object being deleted is finalized, never reconciled"
 theorems = ["Hci.Kinds.HCI_16_an_object_being_deleted_is_finalized_never_reconciled"]
+
+[[id]]
+id = "HCI-17"
+level = "build"
+suite = "hci"
+statement = "Each kind's name is Harvester's own, checked at the first and last kind of every API group"
+theorems = ["Hci.Names.HCI_17_row_1_is_named_VirtualMachineImage", "Hci.Names.HCI_17_row_18_is_named_Preference", "Hci.Names.HCI_17_row_19_is_named_BlockDevice", "Hci.Names.HCI_17_row_21_is_named_NetworkFilesystem", "Hci.Names.HCI_17_row_22_is_named_ClusterNetwork", "Hci.Names.HCI_17_row_26_is_named_HostNetworkConfig", "Hci.Names.HCI_17_row_27_is_named_IPPool", "Hci.Names.HCI_17_row_28_is_named_VirtualMachineNetworkConfig", "Hci.Names.HCI_17_row_29_is_named_LoadBalancer", "Hci.Names.HCI_17_row_30_is_named_IPPool", "Hci.Names.HCI_17_row_31_is_named_PCIDevice", "Hci.Names.HCI_17_row_39_is_named_Node", "Hci.Names.HCI_17_row_40_is_named_CloudInit", "Hci.Names.HCI_17_row_43_is_named_Hugepage", "Hci.Names.HCI_17_row_44_is_named_VmwareSource", "Hci.Names.HCI_17_row_47_is_named_VirtualMachineImport"]
+
+[[id]]
+id = "HCI-18"
+level = "build"
+suite = "hci"
+statement = "Each kind is served in Harvester's API group and version"
+theorems = ["Hci.Names.HCI_18_row_1_is_in_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_19_is_in_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_22_is_in_network_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_27_is_in_network_harvesterhci_io_v1alpha1", "Hci.Names.HCI_18_row_29_is_in_loadbalancer_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_31_is_in_devices_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_40_is_in_node_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_row_44_is_in_migration_harvesterhci_io_v1beta1", "Hci.Names.HCI_18_the_managed_dhcp_kinds_are_served_at_v1alpha1", "Hci.Names.HCI_18_the_core_kinds_are_served_at_v1beta1"]
+
+[[id]]
+id = "HCI-19"
+level = "build"
+suite = "hci"
+statement = "Two kinds share the name IPPool and are told apart by their group"
+theorems = ["Hci.Names.HCI_19_two_kinds_share_the_name_ippool", "Hci.Names.HCI_19_the_two_ippool_kinds_are_in_different_groups"]
+
+[[id]]
+id = "HCI-20"
+level = "build"
+suite = "hci"
+statement = "A number that is no kind has no name and no group"
+theorems = ["Hci.Names.HCI_20_a_number_that_is_no_kind_has_no_name", "Hci.Names.HCI_20_a_number_past_the_table_has_no_name_or_group", "Hci.Names.HCI_20_a_number_past_the_table_has_no_group"]
+
+[[id]]
+id = "HCI-21"
+level = "build"
+suite = "hci"
+statement = "A key pair is admitted only with a public key that parses, and refused in Harvester's words"
+theorems = ["Hci.Admission.HCI_21_a_key_pair_with_no_public_key_is_refused_first", "Hci.Admission.HCI_21_a_key_pair_whose_key_does_not_parse_is_refused", "Hci.Admission.HCI_21_a_key_pair_with_a_parsing_key_is_admitted", "Hci.Admission.HCI_21_the_key_pair_refusals_use_harvesters_words", "Hci.Admission.HCI_21_a_missing_key_is_answered_in_harvesters_words"]
+
+[[id]]
+id = "HCI-22"
+level = "build"
+suite = "hci"
+statement = "A version's checksum, when given, must be SHA-512"
+theorems = ["Hci.Admission.HCI_22_a_version_with_no_checksum_is_admitted", "Hci.Admission.HCI_22_a_version_whose_checksum_is_not_sha512_is_refused"]
+
+[[id]]
+id = "HCI-23"
+level = "build"
+suite = "hci"
+statement = "An upgrade log is refused in Harvester's order of checks, and its upgrade name never changes"
+theorems = ["Hci.Admission.HCI_23_an_upgrade_log_not_from_the_controller_is_refused_first", "Hci.Admission.HCI_23_an_upgrade_log_naming_no_upgrade_is_refused_next", "Hci.Admission.HCI_23_an_upgrade_log_outside_the_system_namespace_is_refused", "Hci.Admission.HCI_23_an_upgrade_log_for_an_unknown_upgrade_is_refused", "Hci.Admission.HCI_23_an_upgrade_log_is_refused_when_logging_is_off", "Hci.Admission.HCI_23_an_upgrade_log_is_refused_once_the_upgrade_has_moved_on", "Hci.Admission.HCI_23_a_second_upgrade_log_for_one_upgrade_is_refused", "Hci.Admission.HCI_23_an_upgrade_log_passing_every_check_is_admitted", "Hci.Admission.HCI_23_an_upgrade_logs_upgrade_name_never_changes", "Hci.Admission.HCI_23_the_controller_only_refusal_uses_harvesters_words"]
+
+[[id]]
+id = "HCI-24"
+level = "build"
+suite = "hci"
+statement = "A support bundle names only namespaces that exist, and its spec never changes"
+theorems = ["Hci.Admission.HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused", "Hci.Admission.HCI_24_a_support_bundles_spec_never_changes", "Hci.Admission.HCI_24_an_unchanged_support_bundle_update_is_admitted"]
+
+[[id]]
+id = "HCI-25"
+level = "build"
+suite = "hci"
+statement = "An image's display name is a label value, required, unique in its namespace, and never changes"
+theorems = ["Hci.Image.HCI_25_an_image_name_that_is_no_label_value_is_refused_first", "Hci.Image.HCI_25_an_image_with_no_display_name_is_refused", "Hci.Image.HCI_25_an_image_whose_display_name_is_taken_is_refused", "Hci.Image.HCI_25_an_image_with_a_free_valid_name_is_admitted", "Hci.Image.HCI_25_an_images_display_name_never_changes", "Hci.Image.HCI_25_an_unchanged_name_is_still_checked_on_update", "Hci.Image.HCI_25_a_missing_name_is_answered_in_harvesters_words"]
+
+[[id]]
+id = "HCI-26"
+level = "build"
+suite = "hci"
+statement = "An image has a URL exactly when its source type is download or restore, and the URL parses"
+theorems = ["Hci.Image.HCI_26_only_download_and_restore_need_a_url", "Hci.Image.HCI_26_a_download_with_no_url_is_refused", "Hci.Image.HCI_26_a_restore_with_no_url_is_refused", "Hci.Image.HCI_26_a_url_that_does_not_parse_is_refused", "Hci.Image.HCI_26_a_url_on_any_other_source_type_is_refused", "Hci.Image.HCI_26_a_parsing_url_where_one_is_needed_is_admitted"]
+
+[[id]]
+id = "HCI-27"
+level = "build"
+suite = "hci"
+statement = "A clone's security parameters are refused in Harvester's order of checks"
+theorems = ["Hci.Image.HCI_27_only_a_clone_has_its_security_parameters_checked", "Hci.Image.HCI_27_a_clone_with_no_parameters_is_refused_first", "Hci.Image.HCI_27_a_clone_naming_no_operation_is_refused_next", "Hci.Image.HCI_27_a_clone_naming_no_source_image_is_refused", "Hci.Image.HCI_27_a_clone_naming_no_source_namespace_is_refused", "Hci.Image.HCI_27_a_clone_is_refused_before_the_source_is_looked_up_when_access_is_denied", "Hci.Image.HCI_27_a_clone_of_a_missing_source_image_is_refused", "Hci.Image.HCI_27_an_encrypted_image_is_never_encrypted_again", "Hci.Image.HCI_27_an_unencrypted_image_is_never_decrypted", "Hci.Image.HCI_27_a_clone_of_an_image_that_is_not_ready_is_refused", "Hci.Image.HCI_27_a_decrypting_clone_needs_no_storage_class", "Hci.Image.HCI_27_an_encrypting_clone_must_name_a_storage_class", "Hci.Image.HCI_27_an_encrypting_clones_storage_class_must_exist_encrypt_and_be_free"]
+
+[[id]]
+id = "HCI-28"
+level = "build"
+suite = "hci"
+statement = "An export names a volume the user may read and that exists, and is not in use on the CDI backend"
+theorems = ["Hci.Image.HCI_28_only_an_export_has_its_volume_checked", "Hci.Image.HCI_28_an_export_naming_no_namespace_is_refused_first", "Hci.Image.HCI_28_an_export_naming_no_volume_is_refused_next", "Hci.Image.HCI_28_an_export_is_refused_before_the_volume_is_looked_up_when_access_is_denied", "Hci.Image.HCI_28_an_export_of_a_missing_volume_is_refused", "Hci.Image.HCI_28_a_volume_in_use_by_a_pod_is_not_exported_on_the_cdi_backend"]
+
+[[id]]
+id = "HCI-29"
+level = "build"
+suite = "hci"
+statement = "An image's storage class names agree at creation and never change once set"
+theorems = ["Hci.Image.HCI_29_two_storage_class_names_on_a_new_image_must_agree", "Hci.Image.HCI_29_one_storage_class_name_or_none_on_a_new_image_is_admitted", "Hci.Image.HCI_29_a_storage_class_may_be_added_where_none_was_set", "Hci.Image.HCI_29_a_set_storage_class_annotation_is_never_removed", "Hci.Image.HCI_29_a_set_storage_class_annotation_never_changes", "Hci.Image.HCI_29_a_set_target_storage_class_never_changes", "Hci.Image.HCI_29_a_new_target_storage_class_must_equal_the_set_annotation", "Hci.Image.HCI_29_a_backing_image_already_referred_to_is_refused_before_its_class"]
+
+[[id]]
+id = "HCI-30"
+level = "build"
+suite = "hci"
+statement = "A new image is checked in Harvester's order for its backend"
+theorems = ["Hci.Image.HCI_30_a_refused_display_name_is_answered_first_on_both_backends", "Hci.Image.HCI_30_the_backing_image_backend_checks_in_harvesters_order", "Hci.Image.HCI_30_the_cdi_backend_checks_in_harvesters_order", "Hci.Image.HCI_30_the_backend_names_are_harvesters", "Hci.Image.HCI_30_the_source_type_names_are_harvesters"]
+
+[[id]]
+id = "HCI-31"
+level = "build"
+suite = "hci"
+statement = "An image update is refused in Harvester's order for its backend, in Harvester's words"
+theorems = ["Hci.Image.HCI_31_changed_storage_class_parameters_are_refused_first_on_a_backing_image", "Hci.Image.HCI_31_the_backing_image_backend_refuses_updates_in_harvesters_order", "Hci.Image.HCI_31_the_cdi_backend_puts_source_type_before_storage_class", "Hci.Image.HCI_31_a_volume_change_matters_only_on_an_export", "Hci.Image.HCI_31_the_update_refusals_use_harvesters_words", "Hci.Image.HCI_31_the_volume_refusals_use_harvesters_words", "Hci.Image.HCI_31_the_url_and_security_refusals_use_harvesters_words", "Hci.Image.HCI_31_a_changed_url_is_answered_in_harvesters_words", "Hci.Image.HCI_31_a_changed_volume_namespace_is_answered_in_harvesters_words"]
+
+[[id]]
+id = "HCI-32"
+level = "build"
+suite = "hci"
+statement = "An image in use by a template version, a volume or a backup is not deleted"
+theorems = ["Hci.Image.HCI_32_an_image_with_no_storage_class_yet_is_always_deletable", "Hci.Image.HCI_32_an_image_in_use_is_refused_template_version_first", "Hci.Image.HCI_32_an_image_used_by_a_volume_or_a_backup_is_refused", "Hci.Image.HCI_32_the_cdi_backend_never_refuses_a_delete"]
+
+[[id]]
+id = "HCI-33"
+level = "build"
+suite = "hci"
+statement = "The settings Harvester checks at admission are rows in one table, under Harvester's own names"
+theorems = ["Hci.Settings.HCI_33_setting_1_is_vm_force_reset_policy", "Hci.Settings.HCI_33_setting_2_is_support_bundle_image", "Hci.Settings.HCI_33_setting_3_is_support_bundle_timeout", "Hci.Settings.HCI_33_setting_4_is_support_bundle_expiration", "Hci.Settings.HCI_33_setting_5_is_support_bundle_node_collection_timeout", "Hci.Settings.HCI_33_setting_6_is_support_bundle_file_name", "Hci.Settings.HCI_33_setting_7_is_overcommit_config", "Hci.Settings.HCI_33_setting_8_is_vip_pools", "Hci.Settings.HCI_33_setting_9_is_ssl_certificates", "Hci.Settings.HCI_33_setting_10_is_ssl_parameters", "Hci.Settings.HCI_33_setting_11_is_containerd_registry", "Hci.Settings.HCI_33_setting_12_is_default_vm_termination_grace_period_seconds", "Hci.Settings.HCI_33_setting_13_is_ntp_servers", "Hci.Settings.HCI_33_setting_14_is_auto_rotate_rke2_certs", "Hci.Settings.HCI_33_setting_15_is_kubeconfig_default_token_ttl_minutes", "Hci.Settings.HCI_33_setting_16_is_additional_guest_memory_overhead_ratio", "Hci.Settings.HCI_33_setting_17_is_max_hotplug_ratio", "Hci.Settings.HCI_33_setting_18_is_longhorn_v2_data_engine_memory_size", "Hci.Settings.HCI_33_setting_19_is_instance_manager_resources", "Hci.Settings.HCI_33_setting_20_is_backup_target", "Hci.Settings.HCI_33_setting_21_is_volume_snapshot_class", "Hci.Settings.HCI_33_setting_22_is_storage_network", "Hci.Settings.HCI_33_setting_23_is_rwx_network", "Hci.Settings.HCI_33_setting_24_is_vm_migration_network", "Hci.Settings.HCI_33_setting_25_is_http_proxy", "Hci.Settings.HCI_33_setting_26_is_upgrade_config", "Hci.Settings.HCI_33_setting_27_is_longhorn_v2_data_engine_enabled", "Hci.Settings.HCI_33_setting_28_is_rancher_cluster", "Hci.Settings.HCI_33_setting_29_is_kubevirt_migration", "Hci.Settings.HCI_33_setting_30_is_cluster_pod_security_standard", "Hci.Settings.HCI_33_setting_31_is_traefik_default_tls_options"]
+
+[[id]]
+id = "HCI-34"
+level = "build"
+suite = "hci"
+statement = "Each setting is checked on exactly the operations Harvester registers a check for"
+theorems = ["Hci.Settings.HCI_34_twenty_nine_settings_are_checked_on_create", "Hci.Settings.HCI_34_two_listed_settings_have_no_create_check", "Hci.Settings.HCI_34_thirty_settings_are_checked_on_update", "Hci.Settings.HCI_34_the_pod_security_standard_has_no_update_check", "Hci.Settings.HCI_34_five_settings_are_checked_on_delete", "Hci.Settings.HCI_34_no_other_listed_setting_is_checked_on_delete", "Hci.Settings.HCI_34_the_three_networks_are_checked_on_every_operation"]
+
+[[id]]
+id = "HCI-35"
+level = "build"
+suite = "hci"
+statement = "A setting with no check for the operation is admitted, and a checked one answers with its check's refusal"
+theorems = ["Hci.Settings.HCI_35_a_setting_outside_the_table_is_admitted_on_every_operation", "Hci.Settings.HCI_35_a_setting_with_no_check_for_the_operation_is_admitted", "Hci.Settings.HCI_35_a_checked_setting_answers_with_its_checks_refusal", "Hci.Settings.HCI_35_an_operation_that_is_not_create_update_or_delete_checks_nothing"]
+
+[[id]]
+id = "HCI-36"
+level = "build"
+suite = "hci"
+statement = "A setting's default is checked before its value, an empty one is admitted, and the refused side is named"
+theorems = ["Hci.Settings.HCI_36_the_default_is_checked_before_the_value", "Hci.Settings.HCI_36_the_refused_side_is_named_in_harvesters_words", "Hci.Settings.HCI_36_a_refused_default_is_named_default", "Hci.Settings.HCI_36_an_empty_setting_is_admitted_by_every_simple_check"]
+
+[[id]]
+id = "HCI-37"
+level = "build"
+suite = "hci"
+statement = "Four settings take a number that is never negative, each refused in Harvester's words"
+theorems = ["Hci.Settings.HCI_37_a_value_that_is_no_number_is_refused_first", "Hci.Settings.HCI_37_a_negative_number_is_refused", "Hci.Settings.HCI_37_the_support_bundle_timeout_refusal_uses_harvesters_words", "Hci.Settings.HCI_37_the_support_bundle_expiration_refusal_uses_harvesters_words", "Hci.Settings.HCI_37_the_node_collection_timeout_refusal_uses_harvesters_words", "Hci.Settings.HCI_37_the_grace_period_refusal_uses_harvesters_words"]
+
+[[id]]
+id = "HCI-38"
+level = "build"
+suite = "hci"
+statement = "The kubeconfig token lifetime is a number from zero to one hundred years of minutes"
+theorems = ["Hci.Settings.HCI_38_a_token_lifetime_over_one_hundred_years_is_refused", "Hci.Settings.HCI_38_a_token_lifetime_of_exactly_one_hundred_years_is_admitted", "Hci.Settings.HCI_38_a_negative_token_lifetime_is_refused_before_the_limit", "Hci.Settings.HCI_38_a_token_lifetime_that_is_no_number_is_refused_first"]
+
+[[id]]
+id = "HCI-39"
+level = "build"
+suite = "hci"
+statement = "The maximum hot-plug ratio is a number from 1 to 20"
+theorems = ["Hci.Settings.HCI_39_the_hotplug_ratio_is_from_one_to_twenty", "Hci.Settings.HCI_39_a_hotplug_ratio_that_is_no_number_is_refused_first"]
+
+[[id]]
+id = "HCI-40"
+level = "build"
+suite = "hci"
+statement = "Certificates rotate when expiring within 1 to 8759 hours"
+theorems = ["Hci.Settings.HCI_40_certificates_rotate_between_one_hour_and_one_hour_short_of_a_year", "Hci.Settings.HCI_40_zero_hours_is_refused_in_harvesters_words", "Hci.Settings.HCI_40_a_rotation_value_that_does_not_parse_is_refused_first"]
+
+[[id]]
+id = "HCI-41"
+level = "build"
+suite = "hci"
+statement = "Overcommit is JSON with CPU, memory and storage each at least 100 percent, checked in that order"
+theorems = ["Hci.Settings.HCI_41_overcommit_is_never_under_one_hundred_percent_cpu_first", "Hci.Settings.HCI_41_the_refused_overcommit_field_is_named_in_harvesters_words", "Hci.Settings.HCI_41_overcommit_that_is_not_json_is_refused_first"]
+
+[[id]]
+id = "HCI-42"
+level = "build"
+suite = "hci"
+statement = "A support bundle file name is a DNS label"
+theorems = ["Hci.Settings.HCI_42_a_support_bundle_file_name_is_a_dns_label"]
+
+[[id]]
+id = "APP-01"
+level = "build"
+suite = "app"
+statement = "An admission record that is not well formed is refused before anything else is read"
+theorems = ["Kappa.App.APP_01_a_record_that_is_not_well_formed_is_refused_first"]
+
+[[id]]
+id = "APP-02"
+level = "build"
+suite = "app"
+statement = "An unsigned admission record is refused"
+theorems = ["Kappa.App.APP_02_an_unsigned_record_is_refused"]
+
+[[id]]
+id = "APP-03"
+level = "build"
+suite = "app"
+statement = "An admission record is accepted only from the person's own signer"
+theorems = ["Kappa.App.APP_03_a_record_another_signer_made_is_refused"]
+
+[[id]]
+id = "APP-04"
+level = "build"
+suite = "app"
+statement = "An admission record older than the one held is refused"
+theorems = ["Kappa.App.APP_04_a_record_older_than_the_one_held_is_refused"]
+
+[[id]]
+id = "APP-05"
+level = "build"
+suite = "app"
+statement = "A removed app is refused"
+theorems = ["Kappa.App.APP_05_a_removed_app_is_refused"]
+
+[[id]]
+id = "APP-06"
+level = "build"
+suite = "app"
+statement = "An app is admitted only when its holo is the one the record names"
+theorems = ["Kappa.App.APP_06_a_holo_that_is_not_the_one_named_is_refused"]
+
+[[id]]
+id = "APP-07"
+level = "build"
+suite = "app"
+statement = "An app is admitted only when its holo verified"
+theorems = ["Kappa.App.APP_07_a_holo_that_did_not_verify_is_refused"]
+
+[[id]]
+id = "APP-08"
+level = "build"
+suite = "app"
+statement = "An app is admitted only when the record names its register, the contract check over that register passed, and the holo was built from the folder that holds it"
+theorems = ["Kappa.App.APP_08_a_record_naming_no_register_is_refused", "Kappa.App.APP_08_a_register_whose_contract_check_did_not_pass_is_refused", "Kappa.App.APP_08_a_holo_built_from_a_folder_without_that_register_is_refused"]
+
+[[id]]
+id = "APP-09"
+level = "build"
+suite = "app"
+statement = "An app is admitted only when what it asks for is within the grant"
+theorems = ["Kappa.App.APP_09_asks_beyond_the_grant_are_refused"]
+
+[[id]]
+id = "APP-10"
+level = "build"
+suite = "app"
+statement = "A projection, when one exists, must match; an app with none yet is still admitted"
+theorems = ["Kappa.App.APP_10_a_projection_that_does_not_match_is_refused", "Kappa.App.APP_10_an_app_with_no_projection_yet_is_admitted"]
+
+[[id]]
+id = "APP-11"
+level = "build"
+suite = "app"
+statement = "A record passing every check is admitted"
+theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted"]
+
+[[id]]
+id = "APP-12"
+level = "build"
+suite = "app"
+statement = "A view call is answered only for an admitted app that asked for it"
+theorems = ["Kappa.App.APP_12_a_call_the_app_did_not_ask_for_is_never_answered", "Kappa.App.APP_12_an_app_that_was_not_admitted_is_never_answered", "Kappa.App.APP_12_an_asked_call_of_an_admitted_app_is_answered"]
+
+[[id]]
+id = "APP-13"
+level = "build"
+suite = "app"
+statement = "A record may lower a bound and never raise it"
+theorems = ["Kappa.App.APP_13_a_bound_above_the_default_is_refused"]
+
+[[id]]
+id = "APP-14"
+level = "build"
+suite = "app"
+statement = "Each refusal has one name the frame and every host key on"
+theorems = ["Kappa.App.APP_14_refusal_101_is_named_malformed", "Kappa.App.APP_14_refusal_102_is_named_unsigned", "Kappa.App.APP_14_refusal_103_is_named_signer", "Kappa.App.APP_14_refusal_104_is_named_stale", "Kappa.App.APP_14_refusal_105_is_named_removed", "Kappa.App.APP_14_refusal_106_is_named_holo_kappa", "Kappa.App.APP_14_refusal_107_is_named_holo_unverified", "Kappa.App.APP_14_refusal_108_is_named_claims", "Kappa.App.APP_14_refusal_109_is_named_asks", "Kappa.App.APP_14_refusal_110_is_named_projection", "Kappa.App.APP_14_refusal_111_is_named_not_asked"]

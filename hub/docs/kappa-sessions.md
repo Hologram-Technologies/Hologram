@@ -1,6 +1,6 @@
 # κ-sessions: one session model for Hologram
 
-A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-35); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
+A session is a chain of steps, each addressed by its BLAKE3 hash (κ), rather than state a server holds. The rules are in `app/src/Kappa/Session.lex.tex` (IDs KSN-01 to KSN-47); Lean's kernel proves each one, and the acceptance vectors replay the refusals.
 
 ## What it gives a person
 
@@ -60,16 +60,18 @@ Hologram's one object format is the UOR Containers specification (github.com/aff
 - **Devices follow the specification's identity rules.** Linking needs proofs from both an existing device and the new one over the same head, removal needs a device that stays, and losing every device takes a separate recovery step: the printed paper (ID-01).
 - **Two independent providers, every block checked.** A head is agreed only once two stores run by two different providers hold it, as a release needs two independent gateway operators (DIST-16). A device reads its own copy first and works offline. Every block fetched from anywhere is checked against its κ before use (RES-01, RES-02, DIST-10).
 
-## Planned: model-change steps
+## Model changes are steps
 
-Every piece of app code is to be generated or projected in real time from its canonical model. A model then changes through the session itself: a model-change step names the old model's κ and the new model's κ, and extends the head like any other step. Every device holding the session sees the step and re-projects the app from the new model.
+Every piece of app code is generated or projected from its canonical model, so the model itself changes through the session. The part that improves can never touch the part that judges, so every step is one of two kinds:
 
-The part that improves can never touch the part that judges, so there are two kinds:
+- **A skill step** changes what runs, such as a skill or a setting. The person or Q may sign it, within their grant.
+- **A rule step** changes what judges: a rule, a checker or an admission gate. The person may sign it. The verifier may sign it only when the change keeps the checker and lowers no threshold. Q never signs one, whatever its grant says (KSN-36, KSN-37).
 
-- **A skill step** changes a skill. Q may sign it, within its grant.
-- **A rule step** changes a rule, a checker or an admission gate. Only the person may sign it, at Own. A step signed by Q that names a rule κ is refused, whatever Q's grant says.
+A step of any other kind, or from any other signer, is refused. The kinds only add refusals: every earlier rule still applies first (KSN-38 to KSN-40).
 
-Moving a session to new rules, described above, is a rule step. Both kinds are planned, not built. They follow PR 341, with a proof that Q's rule step is refused and planted vectors that try it.
+**Publishing a model revision** is a rule step. Its input is a record, a Containers block holding the new model's κ, its parent's κ, the signer and the κ of each artifact projected from it. The revision is accepted only if the step is, the parent is the model now running, and the record matches its κ (KSN-41 to KSN-43). So Q can propose a revision but never publish one.
+
+**Activating a revision** follows the Containers Run rules. A generation is served only after it verifies, only from an agreed revision, and only if that revision lists it among its artifacts. A failed activation keeps the generation already serving, and each request finishes on the generation that admitted it (KSN-44 to KSN-47). Every device that sees the step re-projects the app from the new model.
 
 ## What runs without a server
 
