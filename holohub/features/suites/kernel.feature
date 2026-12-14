@@ -162,3 +162,10 @@ Feature: kernel
     Given the fixture HK-59 needs
     When the suite exercises HK-59
     Then A file streams to a client as it arrives except its final piece, which is sent only after the whole file matches its address, and a resumed request is answered from where it left off only when no byte of that file was ever sent before the file was checked, so a client that completes a download holds the checked file
+
+  @HK-117 @build
+  Scenario: A promotion of the site's channel is accepted only when a key the channel lists signed it validly, or it carries a Sigstore bundle that verifies, whose signer is the pinned publish workflow and whose subject names that promotion; any other kind of signer is refused, so the publish workflow holds no key
+    Given the signer model in hub/app/src/Hub/SiteSigner.lex.tex
+    When the Lean kernel checks the five theorems in hub/app/src/Hub/Proofs/SiteSigner.lex.tex during the hub model's build
+    Then no input meets breaksWorkflowNeedsBundle, breaksKeyNeedsListedKey or breaksUnknownKindSigns
+    And no input meets breaksWorkflowSigns or breaksOfflineKeySigns

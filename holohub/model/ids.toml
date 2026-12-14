@@ -681,3 +681,9 @@ id = "HK-118"
 level = "build"
 suite = "containers"
 statement = "the local runner reads the hub's kernel, signed index, witness manifests and address snapshot from any of its mirrors: each read goes to the first mirror that answers and holds the path, passing over one that cannot be reached, answers 5xx or does not hold it, so it runs with holohub.io's server down; a URL outside the hub is fetched as asked, a cancelled read is not retried, and with no mirror reachable the failure is thrown; the mirrors are holohub.io and the GitHub Pages mirror unless MIRRORS names others"
+
+[[id]]
+id = "HK-117"
+level = "build"
+suite = "kernel"
+statement = "A promotion of the site's channel is accepted only when a key the channel lists signed it validly, or it carries a Sigstore bundle that verifies, whose signer is the pinned publish workflow and whose subject names that promotion; any other kind of signer is refused, so the publish workflow holds no key"

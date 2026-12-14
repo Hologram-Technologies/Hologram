@@ -1,0 +1,128 @@
+\begin{lexlean}{Hub.Proofs.SiteSigner}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.SiteSigner}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksWorkflowNeedsBundle,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  result: Bool,
+  body: ((((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept)) && (kind =? (Hub.SiteSigner::signerWorkflow))) && (not (((bundle =? 1) && (pinned =? 1)) && (names =? 1))))
+}
+
+theorem{
+  name: workflowNeedsBundleHolds,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  statement: ((breaksWorkflowNeedsBundle kind listed valid bundle pinned names) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.SiteSigner::signedAccept,
+      Hub.SiteSigner::signedDecision,
+      Hub.SiteSigner::signedRefuse,
+      Hub.SiteSigner::signerKey,
+      Hub.SiteSigner::signerWorkflow,
+      breaksWorkflowNeedsBundle
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksKeyNeedsListedKey,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  result: Bool,
+  body: ((((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept)) && (kind =? (Hub.SiteSigner::signerKey))) && (not ((listed =? 1) && (valid =? 1))))
+}
+
+theorem{
+  name: keyNeedsListedKeyHolds,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  statement: ((breaksKeyNeedsListedKey kind listed valid bundle pinned names) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.SiteSigner::signedAccept,
+      Hub.SiteSigner::signedDecision,
+      Hub.SiteSigner::signedRefuse,
+      Hub.SiteSigner::signerKey,
+      Hub.SiteSigner::signerWorkflow,
+      breaksKeyNeedsListedKey
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknownKindSigns,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  result: Bool,
+  body: (((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept)) && ((not (kind =? (Hub.SiteSigner::signerKey))) && (not (kind =? (Hub.SiteSigner::signerWorkflow)))))
+}
+
+theorem{
+  name: unknownKindSignsHolds,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  statement: ((breaksUnknownKindSigns kind listed valid bundle pinned names) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.SiteSigner::signedAccept,
+      Hub.SiteSigner::signedDecision,
+      Hub.SiteSigner::signedRefuse,
+      Hub.SiteSigner::signerKey,
+      Hub.SiteSigner::signerWorkflow,
+      breaksUnknownKindSigns
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksWorkflowSigns,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  result: Bool,
+  body: (((kind =? (Hub.SiteSigner::signerWorkflow)) && (((bundle =? 1) && (pinned =? 1)) && (names =? 1))) && (not ((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept))))
+}
+
+theorem{
+  name: workflowSignsHolds,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  statement: ((breaksWorkflowSigns kind listed valid bundle pinned names) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.SiteSigner::signedAccept,
+      Hub.SiteSigner::signedDecision,
+      Hub.SiteSigner::signedRefuse,
+      Hub.SiteSigner::signerKey,
+      Hub.SiteSigner::signerWorkflow,
+      breaksWorkflowSigns
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksOfflineKeySigns,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  result: Bool,
+  body: (((kind =? (Hub.SiteSigner::signerKey)) && ((listed =? 1) && (valid =? 1))) && (not ((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept))))
+}
+
+theorem{
+  name: offlineKeySignsHolds,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  statement: ((breaksOfflineKeySigns kind listed valid bundle pinned names) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.SiteSigner::signedAccept,
+      Hub.SiteSigner::signedDecision,
+      Hub.SiteSigner::signedRefuse,
+      Hub.SiteSigner::signerKey,
+      Hub.SiteSigner::signerWorkflow,
+      breaksOfflineKeySigns
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

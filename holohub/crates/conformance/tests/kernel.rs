@@ -591,3 +591,49 @@ fn kernel_hk_59() {
         "the runner workflow must run tests/runner/stream.mjs"
     );
 }
+
+/// `HK-117`: A promotion of the site's channel is accepted only when a key the channel lists signed it validly, or it carries a Sigstore bundle that verifies, whose signer is the pinned publish workflow and whose subject names that promotion; any other kind of signer is refused, so the publish workflow holds no key
+#[test]
+fn kernel_hk_117() {
+    for (breaks, condition, theorem) in [
+        (
+            "breaksWorkflowNeedsBundle",
+            "((((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept)) && (kind =? (Hub.SiteSigner::signerWorkflow))) && (not (((bundle =? 1) && (pinned =? 1)) && (names =? 1))))",
+            "workflowNeedsBundleHolds",
+        ),
+        (
+            "breaksKeyNeedsListedKey",
+            "((((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept)) && (kind =? (Hub.SiteSigner::signerKey))) && (not ((listed =? 1) && (valid =? 1))))",
+            "keyNeedsListedKeyHolds",
+        ),
+        (
+            "breaksUnknownKindSigns",
+            "(((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept)) && ((not (kind =? (Hub.SiteSigner::signerKey))) && (not (kind =? (Hub.SiteSigner::signerWorkflow)))))",
+            "unknownKindSignsHolds",
+        ),
+        (
+            "breaksWorkflowSigns",
+            "(((kind =? (Hub.SiteSigner::signerWorkflow)) && (((bundle =? 1) && (pinned =? 1)) && (names =? 1))) && (not ((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept))))",
+            "workflowSignsHolds",
+        ),
+        (
+            "breaksOfflineKeySigns",
+            "(((kind =? (Hub.SiteSigner::signerKey)) && ((listed =? 1) && (valid =? 1))) && (not ((Hub.SiteSigner::signedDecision kind listed valid bundle pinned names) =? (Hub.SiteSigner::signedAccept))))",
+            "offlineKeySignsHolds",
+        ),
+    ] {
+        pinned(
+            "SiteSigner",
+            breaks,
+            condition,
+            theorem,
+            "kind listed valid bundle pinned names",
+            "Classical.choice, Quot.sound, propext",
+        );
+    }
+    let lexlean = read("../hub/app/lexlean.toml");
+    assert!(
+        lexlean.contains("\"src/Hub/SiteSigner.lex.tex\""),
+        "hub/app/src/Hub/SiteSigner.lex.tex must be a build entrypoint"
+    );
+}

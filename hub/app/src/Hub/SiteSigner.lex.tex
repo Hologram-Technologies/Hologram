@@ -1,0 +1,22 @@
+\begin{lexlean}{Hub.SiteSigner}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: signerKey, parameters: [], result: Nat, body: 0}
+
+definition{name: signerWorkflow, parameters: [], result: Nat, body: 1}
+
+definition{name: signedAccept, parameters: [], result: Nat, body: 57}
+
+definition{name: signedRefuse, parameters: [], result: Nat, body: 58}
+
+definition{
+  name: signedDecision,
+  parameters: [kind : Nat, listed : Nat, valid : Nat, bundle : Nat, pinned : Nat, names : Nat],
+  result: Nat,
+  body: (if (kind =? (signerKey)) then (if (listed =? 1) then (if (valid =? 1) then (signedAccept) else (signedRefuse)) else (signedRefuse)) else (if (kind =? (signerWorkflow)) then (if (bundle =? 1) then (if (pinned =? 1) then (if (names =? 1) then (signedAccept) else (signedRefuse)) else (signedRefuse)) else (signedRefuse)) else (signedRefuse)))
+}
+\end{semanticmodule}
+\end{lexlean}
