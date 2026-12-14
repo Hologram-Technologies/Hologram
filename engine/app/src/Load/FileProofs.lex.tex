@@ -18,8 +18,7 @@ theorem{
   name: a_read_past_the_end_does_not_fit,
   parameters: [],
   statement: ((Load.File::fits 0x0102 1 2) = false),
-  proof: reflexivity{},
-  axioms: [Quot.sound, propext]
+  proof: reflexivity{}
 }
 
 theorem{

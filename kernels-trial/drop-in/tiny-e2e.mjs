@@ -17,7 +17,10 @@ const vocab = {}; let extra = 0;
 for (let b = 0; b < 256; b++) vocab[printable.includes(b) ? String.fromCharCode(b) : String.fromCharCode(256 + extra++)] = b;
 const specials = ["<|endoftext|>", "<|im_start|>", "<|im_end|>"];
 const tokenizer = { model: { type: "BPE", vocab, merges: [] }, added_tokens: specials.map((content, i) => ({ id: 256 + i, content, special: true })) };
-const config = { architectures: ["Qwen3ForCausalLM"], model_type: "qwen3", vocab_size: 259, bos_token_id: 256, eos_token_id: 258 };
+// R4's tokenizer reads a whole Qwen3 config, though no weights follow.
+const config = { architectures: ["Qwen3ForCausalLM"], model_type: "qwen3", hidden_size: 256, num_attention_heads: 2, num_key_value_heads: 1,
+  head_dim: 128, num_hidden_layers: 2, intermediate_size: 512, vocab_size: 288, rms_norm_eps: 1e-6, rope_theta: 1000000,
+  bos_token_id: 256, eos_token_id: 258, tie_word_embeddings: true, torch_dtype: "bfloat16" };
 
 const files = { "config.json": JSON.stringify(config), "tokenizer.json": JSON.stringify(tokenizer) };
 const seen = [];

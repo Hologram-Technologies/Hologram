@@ -484,9 +484,9 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_gguf_plan"
           grep -n "pub fn run" -A2 src/lib.rs | head -4
           cat "$GITHUB_WORKSPACE/kernels-trial/test/gguf_plan.rs" >> src/lib.rs
-          timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | head -20
-          # A gate: the model's layout must be the Python tool's.
-          timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -q "gguf plan: equal to the Python tool's layout"
+          QWEN_LAYOUT_OUT="$RUNNER_TEMP/q8/layout.model.txt" QWEN_PROMPT=785,6722,315,9625,374 timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | tee "$RUNNER_TEMP/plan.out" | head -20
+          # A gate: the model's layout must be the Python tool's, number for number.
+          grep -q "gguf plan: equal to the layout at QWEN_LAYOUT" "$RUNNER_TEMP/plan.out"
       - name: llama.cpp's float engine on the same file
         run: |
           set +e

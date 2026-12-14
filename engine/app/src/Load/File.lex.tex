@@ -10,7 +10,6 @@ definition{
   parameters: [w : Bytes],
   result: Nat,
   body: (prim length w : Nat),
-  axioms: [Quot.sound, propext],
   executable: true
 }
 
@@ -19,7 +18,6 @@ definition{
   parameters: [w : Bytes, at : Nat, k : Nat],
   result: Bool,
   body: (Load.Gguf::below (at + k) ((size w) + 1)),
-  axioms: [Quot.sound, propext],
   executable: true
 }
 
@@ -121,7 +119,6 @@ definition{
   parameters: [w : Bytes, at : Nat, knd : Nat],
   result: Nat,
   body: (if (Load.Gguf::same (Load.Gguf::scalarSize knd) 0) then 3 else (if (fits w at (Load.Gguf::scalarSize knd)) then (at + (Load.Gguf::scalarSize knd)) else 1)),
-  axioms: [Quot.sound, propext],
   executable: true
 }
 
