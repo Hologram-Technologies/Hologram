@@ -1,4 +1,6 @@
 # Build output.
+# Each pinned kernel's module labels, derived from its holo (shell/kernel-modules.mjs); κ is regenerated, never stored.
+shell/kernel-modules.json
 **/.prism/
 **/.lexlean/
 **/.lake/
