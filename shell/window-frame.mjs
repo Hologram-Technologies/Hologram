@@ -1373,11 +1373,17 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const first = !typed || (sure && does[0].say === sure.say);
     const askRow = () => row(words("Ask Q"), "chat", () => { send(ON.close); if (aloneNow()) send(ON.assist, 1); askQ(typed); }, [el("span", { class: "said", text: typed })]);
     const rows = [];
+    // The one address bar: what is typed may be gone to in the Browser tab. It is the first row when the words are
+    // plainly an address (no space, and a dot or a scheme) or the Browser is the tab in view; under the others otherwise.
+    const goRow = () => row(words("Browser"), "globe", () => goWeb(typed), [el("span", { class: "said", text: typed })]);
+    const address = Boolean(typed) && (browsingNow() || (!/\s/.test(typed) && /\.|:\/\//.test(typed)));
+    if (address) rows.push(goRow());
     if (typed && !first) rows.push(askRow());
     rows.push(...does.map((o, i) => { const r = doRow(o, typed, Boolean(typed) && (i > 0 || !first)); if (typed && !first) r.classList.add("other"); return r; }));
     for (const o of got) if (o.what === "fact") rows.push(el("div", { class: "fact", text: o.text }));
     if (typed) {
       if (first) rows.push(askRow());
+      if (!address) rows.push(goRow());
       rows.push(...all.map((o) => doRow(o, typed, true)));
     }
     found.replaceChildren(...rows);
@@ -1489,6 +1495,21 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     keysOpen = event.data.open === true; if (view) draw();
   });
   const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin); q?.focus(); };
+  // The address bar's entry goes to the Browser tab, opened if it is not; the chat page, which holds that tab, goes there.
+  const goWeb = (text) => { send(ON.close); openKind(KIND.browser); chain.then(() => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "go", text }, location.origin)); };
+  // What the tab in view shows is said in the address bar; with no tab in view the bar says its own words.
+  let whereNow = "", barSays = null;
+  const sayWhere = () => {
+    const ask = document.querySelector('#bar-host [data-surface-id="bar-ask"]'), text = ask && [...ask.childNodes].find((n) => n.nodeType === 3);
+    if (!text) return;
+    barSays ??= text.nodeValue;
+    const shown = view && view.tab > 0 && view.panelMode !== MODE.hidden ? whereNow : "";
+    text.nodeValue = shown || barSays; ask.classList.toggle("at", Boolean(shown));
+  };
+  addEventListener("message", (event) => {
+    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "address" || typeof event.data.text !== "string") return;
+    whereNow = event.data.text.slice(0, 2000); sayWhere();
+  });
   const askQ = (text) => { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "ask", text }, location.origin); q?.focus(); };
   const notice = (iconName, heading, text, actions = []) => {
     const fix = el("button", { class: "act", type: "button" }, icon("chat"), el("span", { text: words("Ask Q") }));
@@ -1642,7 +1663,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // A chat showing on a phone has the chat page's own floating header: the frame's top row gives way to it.
     document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden && !listShown && !v.overlay);
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
-    talk.classList.toggle("athome", atHome);
+    talk.classList.toggle("athome", atHome); sayWhere();
     // Home is the desktop, the model says (its desk): the icons on the backdrop, and no chat box before a chat.
     talk.classList.toggle("desk", atHome && v.desk); talk.dataset.view = home.dataset.view ?? "1";
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.

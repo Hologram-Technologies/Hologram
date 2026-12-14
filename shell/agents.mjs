@@ -314,6 +314,8 @@ if (FRAMED) window.addEventListener("message", (event) => {
   // A tab of the frame whose view this page has (changes, files, the terminal): this page's own panel shows it
   // beside the chat, or instead of it; no kind, and the panel is put away. The frame's strip is the one tab strip.
   if (event.data.type === "panel") { const kind = event.data.kind; frameKind = ["changes", "file", "terminal", "session", "preview", "web"].includes(kind) ? kind : null; if (["changes", "file", "terminal", "session", "preview", "web"].includes(kind)) panel.showKind(kind, event.data.wide === true); else panel.hide(); return; }
+  // The frame's address bar is the one address bar: what was typed there is gone to in the Browser tab.
+  if (event.data.type === "go" && typeof event.data.text === "string") { frameKind = "web"; panel.go(event.data.text.slice(0, 2000)); return; }
   // "Ask Q" in the frame: the matter is put in the chat's box, for the person to read and send. Text only, bounded.
   if (event.data.type === "ask" && typeof event.data.text === "string") {
     const box = $("chat").contentDocument?.querySelector(".composer textarea");
@@ -1055,6 +1057,7 @@ function tellPanel() {
   globalThis.parent.postMessage({ hologramFrame: 1, type: "panel", kind: now }, location.origin);
 }
 const panel = aside({
+  onAddress: (text) => { if (FRAMED) window.parent.postMessage({ hologramFrame: 1, type: "address", text: String(text).slice(0, 2000) }, location.origin); },
   root: $("aside"),
   project: () => state.open,
   toolchain: () => state.toolchain,

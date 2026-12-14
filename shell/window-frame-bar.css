@@ -83,6 +83,9 @@ html[data-theme="light"] #palveil { background: rgb(0 0 0 / .12) !important; }
 
 /* Home is the desktop (FrameShell desk; owner 2026-12-13: "feel just like local machine desktop"): the icons of
    HomeDeskSurface down the left of the backdrop, the clock in the corner, and no chat box until a chat begins. */
+/* The address bar says where the tab in view is, in the text's own colour; its own words are quieter. */
+#bar-host [data-surface-id="bar-ask"].at { color: var(--t); }
+#bar-host [data-surface-id="bar-ask"] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #deskicons { display: none; }
 #conv.desk:not([data-view="1"]) #deskicons { display: block; position: absolute; inset: 21px 21px 55px; pointer-events: none; }
 #conv.desk [data-surface-id="desk"] { height: 100%; }

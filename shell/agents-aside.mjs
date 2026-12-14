@@ -59,7 +59,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
   extension = () => null, keepPage = async () => {},
-  desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
+  desk = {}, onAddress = () => {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
   let active = -1, seq = 0;
@@ -959,6 +959,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed, null); if (to) navigate(tab, to); else if (typed) showWords(tab, typed); } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
+      onAddress(tab.url ?? tab.words ?? "");
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
       part("panel-forward").disabled = native && tab.nav ? !tab.nav.forward : tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
       part("panel-open").disabled = !tab.url;
@@ -968,6 +969,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const where = tab?.path ?? (tab?.kind === "terminal" ? "shell" : tab?.kind === "new" || !tab ? "" : tab.kind);
     address.replaceChildren(...[el("span", { class: "host", text: name }), where ? el("span", { class: "path", text: ` / ${where}` }) : null].filter(Boolean));
     address.title = where ? `${name} / ${where}` : name;
+    onAddress(address.title);
     part("panel-back").disabled = !tab || !(tab.at > 0);
     part("panel-forward").disabled = !tab || tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
     part("panel-open").disabled = !project();
@@ -1042,5 +1044,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
   return { toggle: () => show(root.hidden), open, openFile, showKind: (kind, wide = false) => { openKind(kind, { quiet: true }); widen(wide); }, hide: () => { if (!root.hidden) show(false); }, refresh, surfaceChanged, isOpen: () => !root.hidden, kind: () => (root.hidden ? null : tabs[active]?.kind ?? null), web, hands,
+    // What was typed in the one address bar (the frame's): an address is gone to, words show Hologram's page for them.
+    go: (typed) => { openKind("web", { quiet: true }); const tab = tabs[active]; if (tab?.kind !== "web") return; const to = addressOf(typed, null); if (to) navigate(tab, to); else showWords(tab, typed); },
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

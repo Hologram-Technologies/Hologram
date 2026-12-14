@@ -336,3 +336,16 @@ test("the feature register is a model: every feature has a name, what a person c
     assert.equal(all.find((e) => e.parent === t.parent && e.slot === "badge").text, "Not built", open);
   }
 });
+
+test("there is one address bar, the frame's: the chat page draws none when framed, takes what was typed, and says where it is", async () => {
+  const read = (name) => readFile(new URL(`../${name}`, import.meta.url), "utf8");
+  const [page, chat, aside, host] = await Promise.all([read("agents.html"), read("agents.mjs"), read("agents-aside.mjs"), read("window-frame.mjs")]);
+  assert.match(page, /body\.framed #aside \.aside-chrome \{ display: none; \}/);
+  // Typed in the frame's bar, it goes to the Browser tab: an address is gone to, words show Hologram's page for them.
+  assert.match(host, /type: "go", text \}/);
+  assert.match(chat, /event\.data\.type === "go" && typeof event\.data\.text === "string"\) \{ frameKind = "web"; panel\.go\(/);
+  assert.match(aside, /go: \(typed\) => \{ openKind\("web"[^\n]*addressOf\(typed, null\)[^\n]*navigate\(tab, to\); else showWords\(tab, typed\)/);
+  // Where the tab in view is comes back to the frame's bar, from the chat page only and from this origin only.
+  assert.match(chat, /type: "address", text: String\(text\)\.slice\(0, 2000\)/);
+  assert.match(host, /event\.source !== q\.contentWindow \|\| event\.origin !== location\.origin[^\n]*event\.data\.type !== "address"/);
+});

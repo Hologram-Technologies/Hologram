@@ -372,6 +372,8 @@
   /* Framed, the frame's strip is the one tab strip: the panel's own is not shown. */
   body.framed #aside [data-surface-id="panel-tabs-bar"] { display: none; }
   body.framed #aside { border-left: 0; }
+  /* Framed, the frame's address bar is the one address bar: this panel draws none of its own. */
+  body.framed #aside .aside-chrome { display: none; }
   /* Framed, the settings fill the page: the column they stand beside elsewhere is not shown. */
   body.framed #settings { inset: 0; }
   html[data-theme="light"] { --bg: #ffffff; --surface: #f6f5f1; --surface-2: #eeece6; --surface-3: #e4e1d9; --line: #e2dfd6; --line-strong: #cfcbc0; --text: #1b1b19; --text-2: #55534d; --muted: #8d8a82; --faint: #a9a69e; --accent: #2f6fde; color-scheme: light; }
