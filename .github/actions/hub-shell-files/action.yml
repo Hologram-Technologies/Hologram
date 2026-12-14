@@ -1,35 +1,135 @@
-# holohub/ carries no copy of a file shell/ owns (hub/model/hosts.toml counts every hand-written file once). The 14
-# files below are shell's; holohub's pages, tools and tests import them at their old paths, so a job that builds or
-# tests holohub places shell's bytes there first. Nothing placed is ever committed: the first step refuses a tree
-# that already holds one.
+# holohub/ carries no copy of a file shell/ owns (hub/model/hosts.toml counts every hand-written file once). The files
+# in MAP below are shell's; holohub's pages, tools and tests import them at their old paths, so a job that builds or
+# tests holohub places shell's bytes there first. Nothing placed is ever committed.
+#
+# Before placing, the guard refuses any committed file under holohub/ that is a copy of one of them:
+# - a file at a path MAP places, or inside a folder it places;
+# - a file whose bytes equal any file MAP places from, at any path;
+# - a file carrying the name of a file MAP places, at any path, whatever its bytes: a copy that has drifted from
+#   shell's bytes is still a copy.
+# A licence (LICENSE) is the same text wherever its package is vendored, so neither of the last two applies to it.
+# EXEMPT is the one list of files the guard lets stand, each at its pinned SHA-256 only, with its reason and the item
+# that removes it. Any other bytes at an exempt path are refused.
+#
+# With plant: "true" the guard tests itself: it plants three copies (equal bytes under a new name, changed bytes
+# under a placed name elsewhere, one changed byte in an exempt file), requires each to be refused, puts the tree
+# back, and places nothing.
 name: hub-shell-files
-description: Place shell's files at the 14 paths holohub imports them from.
+description: Refuse any copy of shell's files in holohub/, then place shell's files where holohub imports them.
+inputs:
+  plant:
+    description: The guard's own test. "true" plants three copies, requires each refused, and places nothing.
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
-    - name: Place shell's files where holohub imports them
+    - name: Refuse copies of shell's files in holohub/, then place them
       shell: bash
+      env:
+        PLANT: ${{ inputs.plant }}
       run: |
         set -euo pipefail
-        while read -r from to; do
-          if git ls-files --error-unmatch "$to" >/dev/null 2>&1; then
-            echo "::error::$to is committed: holohub must not carry a copy of $from"; exit 1
+        # kind, shell's path, the path holohub imports it from. A dir row places every file shell tracks under it.
+        MAP=$(cat <<'ROWS'
+        file shell/frame/source/bootstrap/icons.py holohub/bootstrap/icons.py
+        file shell/frame/source/bootstrap/og.py holohub/bootstrap/og.py
+        file shell/frame/source/bootstrap/register.mjs holohub/bootstrap/register.mjs
+        file shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
+        file shell/frame/source/site/spec.mjs holohub/site/spec.mjs
+        file shell/frame/source/site/theme.js holohub/site/theme.js
+        file shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
+        file shell/kappa-blocks.mjs holohub/web/kappa/storage/kappa-blocks.mjs
+        file shell/kappa-bucket.mjs holohub/web/kappa/storage/kappa-bucket.mjs
+        file shell/kappa-cid.mjs holohub/web/kappa/storage/kappa-cid.mjs
+        file shell/kappa-hf.mjs holohub/web/kappa/storage/kappa-hf.mjs
+        file shell/kappa-provider-facts.mjs holohub/web/kappa/storage/kappa-provider-facts.mjs
+        file shell/kappa-sources.mjs holohub/web/kappa/storage/kappa-sources.mjs
+        file shell/kappa-storage.mjs holohub/web/kappa/storage/kappa-storage.mjs
+        file shell/kappa-tree.mjs holohub/web/kappa/storage/kappa-tree.mjs
+        file shell/kappa-pointer.mjs holohub/web/kappa/storage/kappa-pointer.mjs
+        file shell/kappa-providers.mjs holohub/web/kappa/storage/kappa-providers.mjs
+        file shell/kappa-upload.mjs holohub/web/kappa/storage/kappa-upload.mjs
+        file shell/kappa-decide.mjs holohub/web/kappa/storage/kappa-decide.mjs
+        file shell/kappa-rules/kappa-storage.holo holohub/web/kappa/storage/kappa-rules/kappa-storage.holo
+        file shell/vendor/prism-code/LICENSE holohub/web/kappa/storage/vendor/prism-code/LICENSE
+        dir shell/vendor/prism-code/src holohub/web/kappa/storage/vendor/prism-code/src
+        ROWS
+        )
+        # path, its pinned SHA-256, why it stands, and the item that removes it.
+        EXEMPT=$(cat <<'ROWS'
+        holohub/web/kappa/kappa-blocks.mjs 8f7c4433e2ced8ac64959a868ea132d0abc23a7258381be0918a1470fd2d149e the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
+        holohub/web/kappa/kappa-bucket.mjs 93d8c8c213902e4a177b70f5db2dd5157fa51fcb7462454f0426690a1d2f2a81 the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
+        holohub/web/kappa/kappa-cid.mjs a71e14f7e0d19f640636ee03ecc77fa1213e4af9b4a4e850b37ffdc4419649fc the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
+        holohub/web/kappa/kappa-hf.mjs 0da201f73ca59734d1e097d8fac61088cdc26ac9cb412a96f42fd9ae6b3c2afe the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
+        holohub/web/kappa/kappa-tree.mjs 597171c669f6161e5084fe80e7515a29c9c730cc46b13de76671ae799c4c2e44 the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
+        ROWS
+        )
+
+        refused=()
+        guard() {
+          refused=()
+          declare -A name_of=() bytes_of=() pinned=() placed_dir=()
+          local kind from to f h
+          while read -r kind from to; do
+            if [ "$kind" = dir ]; then
+              placed_dir[$to]=$from
+              while IFS= read -r f; do bytes_of[$(sha256sum "$f" | cut -c1-64)]=$f; done < <(git ls-files -- "$from")
+            else
+              # A licence is the same text wherever its package is vendored: never a copy of shell's.
+              [ "${to##*/}" = LICENSE ] || { bytes_of[$(sha256sum "$from" | cut -c1-64)]=$from; name_of[${to##*/}]=$from; }
+              if git ls-files --error-unmatch -- "$to" >/dev/null 2>&1; then
+                echo "::error::$to is committed: holohub must not carry a copy of $from"; refused+=("$to")
+              fi
+            fi
+          done <<< "$MAP"
+          while read -r f h _; do pinned[$f]=$h; done <<< "$EXEMPT"
+          while read -r h f; do
+            f=${f#\*}
+            if [ -n "${pinned[$f]+x}" ]; then
+              [ "$h" = "${pinned[$f]}" ] || { echo "::error::$f stands only at its pinned SHA-256 ${pinned[$f]}; it has $h"; refused+=("$f"); }
+              continue
+            fi
+            for to in "${!placed_dir[@]}"; do
+              case "$f" in "$to"/*) echo "::error::$f is committed inside $to, which is placed from ${placed_dir[$to]}"; refused+=("$f"); continue 2 ;; esac
+            done
+            if [ -n "${name_of[${f##*/}]+x}" ]; then
+              echo "::error::$f carries the name of ${name_of[${f##*/}]}: holohub must not carry a copy of it, drifted or not"; refused+=("$f")
+            elif [ -n "${bytes_of[$h]+x}" ]; then
+              echo "::error::$f has the bytes of ${bytes_of[$h]}: holohub must not carry a copy of it"; refused+=("$f")
+            fi
+          done < <(git ls-files -z -- holohub | xargs -0 sha256sum | sort -u)
+        }
+
+        if [ "$PLANT" = true ]; then
+          equal=holohub/tools/planted-equal-copy.mjs
+          drifted=holohub/tools/kappa-upload.mjs
+          exempt=holohub/web/kappa/kappa-cid.mjs
+          cp shell/kappa-cid.mjs "$equal"
+          { cat shell/kappa-upload.mjs; echo "// drifted"; } > "$drifted"
+          printf ' ' >> "$exempt"
+          git add -- "$equal" "$drifted"
+          guard
+          git rm -q --cached -- "$equal" "$drifted"
+          rm -f -- "$equal" "$drifted"
+          git checkout -q -- "$exempt"
+          for f in "$equal" "$drifted" "$exempt"; do
+            case " ${refused[*]} " in *" $f "*) echo "refused, as it must be: $f" ;; *) echo "::error::the guard let $f stand"; exit 1 ;; esac
+          done
+          [ "${#refused[@]}" -eq 3 ] || { echo "::error::the guard refused ${#refused[@]} files; only the three planted ones should be"; exit 1; }
+          exit 0
+        fi
+
+        guard
+        [ "${#refused[@]}" -eq 0 ] || exit 1
+        while read -r kind from to; do
+          if [ "$kind" = dir ]; then
+            while IFS= read -r f; do
+              mkdir -p "$(dirname "$to/${f#"$from"/}")"
+              cp "$f" "$to/${f#"$from"/}"
+            done < <(git ls-files -- "$from")
+          else
+            mkdir -p "$(dirname "$to")"
+            cp "$from" "$to"
           fi
-          mkdir -p "$(dirname "$to")"
-          cp "$from" "$to"
-        done <<'MAP'
-        shell/frame/source/bootstrap/icons.py holohub/bootstrap/icons.py
-        shell/frame/source/bootstrap/og.py holohub/bootstrap/og.py
-        shell/frame/source/bootstrap/register.mjs holohub/bootstrap/register.mjs
-        shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
-        shell/frame/source/site/spec.mjs holohub/site/spec.mjs
-        shell/frame/source/site/theme.js holohub/site/theme.js
-        shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
-        shell/kappa-blocks.mjs holohub/web/kappa/storage/kappa-blocks.mjs
-        shell/kappa-bucket.mjs holohub/web/kappa/storage/kappa-bucket.mjs
-        shell/kappa-cid.mjs holohub/web/kappa/storage/kappa-cid.mjs
-        shell/kappa-hf.mjs holohub/web/kappa/storage/kappa-hf.mjs
-        shell/kappa-provider-facts.mjs holohub/web/kappa/storage/kappa-provider-facts.mjs
-        shell/kappa-sources.mjs holohub/web/kappa/storage/kappa-sources.mjs
-        shell/kappa-storage.mjs holohub/web/kappa/storage/kappa-storage.mjs
-        MAP
+        done <<< "$MAP"
