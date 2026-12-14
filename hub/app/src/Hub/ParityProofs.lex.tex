@@ -97,5 +97,64 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
+definition{
+  name: breaksNoUpstreamFieldDropped,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  result: Bool,
+  body: ((expandCount =? 0) && ((upstreamHas =? (Hub.Parity::yes)) && (not (Hub.Parity::fieldShown upstreamHas requested expandCount))))
+}
+
+theorem{
+  name: noUpstreamFieldDroppedHolds,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  statement: ((breaksNoUpstreamFieldDropped upstreamHas requested expandCount) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::fieldShown, Hub.Parity::yes, breaksNoUpstreamFieldDropped]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoFieldInvented,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  result: Bool,
+  body: ((Hub.Parity::fieldShown upstreamHas requested expandCount) && (not (upstreamHas =? (Hub.Parity::yes))))
+}
+
+theorem{
+  name: noFieldInventedHolds,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  statement: ((breaksNoFieldInvented upstreamHas requested expandCount) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::fieldShown, Hub.Parity::yes, breaksNoFieldInvented]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksExpandShowsOnlyAsked,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  result: Bool,
+  body: ((not (expandCount =? 0)) && ((Hub.Parity::fieldShown upstreamHas requested expandCount) && (not (requested =? (Hub.Parity::yes)))))
+}
+
+theorem{
+  name: expandShowsOnlyAskedHolds,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  statement: ((breaksExpandShowsOnlyAsked upstreamHas requested expandCount) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::fieldShown, Hub.Parity::yes, breaksExpandShowsOnlyAsked]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksExpandShowsWhatIsAsked,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  result: Bool,
+  body: ((not (expandCount =? 0)) && (((requested =? (Hub.Parity::yes)) && (upstreamHas =? (Hub.Parity::yes))) && (not (Hub.Parity::fieldShown upstreamHas requested expandCount))))
+}
+
+theorem{
+  name: expandShowsWhatIsAskedHolds,
+  parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat],
+  statement: ((breaksExpandShowsWhatIsAsked upstreamHas requested expandCount) = false),
+  proof: linear_arithmetic{definitions: [Hub.Parity::fieldShown, Hub.Parity::yes, breaksExpandShowsWhatIsAsked]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

@@ -50,5 +50,14 @@ definition{name: expandOnly, parameters: [expandCount : Nat], result: Bool, body
 
 definition{name: historyShown, parameters: [upstream : Nat, limit : Nat], result: Nat, body: (if (limit =? 0) then upstream else (if (limit <? upstream) then limit else upstream))}
 
+definition{name: yes, parameters: [], result: Nat, body: 1}
+
+definition{name: fieldShown, parameters: [upstreamHas : Nat, requested : Nat, expandCount : Nat], result: Bool, body: (((expandCount =? 0) && (upstreamHas =? (yes))) || ((not (expandCount =? 0)) && ((requested =? (yes)) && (upstreamHas =? (yes)))))}
+
+definition{name: modelFieldsOwed, parameters: [], result: Bytes, body: (prim utf8_encode "widgetData, model-index, spaces, usedStorage" : Bytes)}
+
+definition{name: tagGroupsOwed, parameters: [], result: Bytes, body: (prim utf8_encode "region, deploy, dataset, bucket" : Bytes)}
+
+definition{name: quicksearchKindsOwed, parameters: [], result: Bytes, body: (prim utf8_encode "papers, collections, buckets, containers, kernels, blogs, each with its count" : Bytes)}
 \end{semanticmodule}
 \end{lexlean}
