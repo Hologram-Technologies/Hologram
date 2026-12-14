@@ -68,7 +68,7 @@ test("prism_eval passes each request as it is, a step request's newline and 600 
   const long = "x".repeat(600);
   const out = await one(tools, "prism.eval", { dir: "probe/app", requests: ["s0\nclick", long] });
   // Defect: the requests quoted into one shell line, which the line word reads with its 512-byte limit and its rules.
-  assert.deepEqual(ran, [["eval", "--project", "probe/app", "s0\nclick", long, "--json"]]);
+  assert.deepEqual(ran, [[["cd", "probe/app"], ["eval", "s0\nclick", long, "--json"]], "cd /"]);
   assert.equal(out.result.status, 1);
   // Defect: a failed verb was a quiet result with a status, which an MCP client logs as a success.
   assert.equal(out.result.error, "verb.failed");
@@ -83,25 +83,35 @@ test("the shell runs a verb given as its words: no line is read, the command wor
   const h = await openHolospace({ base: root, fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: holospaceBacking() });
   const space = await h.app({ address: labelOf(probe) });
   const toolchain = enc.encode("the toolchain");
-  const spawned = [];
+  const spawned = [], cwds = [];
   const stream = (text) => new ReadableStream({ start(c) { if (text) c.enqueue(enc.encode(text)); c.close(); } });
   const shell = createShell({
     workspace: space.workspace, decide: kernels.command.decide, read: kernels.commandLine.decide, labelOf, spawn: () => assert.fail("no program of the table runs"),
-    prism: { lookup: () => labelOf(toolchain), bytes: async () => toolchain, spawn: (name, args) => { spawned.push([name, ...args]); return { exit: Promise.resolve({ code: 0 }), output: stream("answered\n"), errors: stream("") }; } },
+    prism: { lookup: () => labelOf(toolchain), bytes: async () => toolchain, spawn: (name, args, { cwd }) => { spawned.push([name, ...args]); cwds.push(cwd); return { exit: Promise.resolve({ code: 0 }), output: stream("answered\n"), errors: stream("") }; } },
   });
   const run = async (line) => { const out = [], err = []; const r = await shell.run(line, { out: (b) => out.push(dec.decode(b)), err: (b) => err.push(dec.decode(b)) }); return { ...r, out: out.join(""), err: err.join("") }; };
   const long = "x".repeat(600);
-  const words = await run(["eval", "--project", "app", "s0\nclick", long, "--json"]);
+  const words = await run([["eval", "--project", "app", "s0\nclick", long, "--json"]]);
   // Defect: "s0\nclick" taken for a path, refused as outside the workspace (the wrong cause), and 600 bytes refused as a line.
   assert.equal(words.status, 0, words.err);
   assert.equal(words.answers[0].line, "table yes inside");
   assert.equal(words.out, "answered\n");
   assert.deepEqual(spawned, [["eval", "--project", "app", "s0\nclick", long, "--json"]]);
   // eval's --project is still a path the command word is told of: one outside the workspace refuses the call.
-  const outside = await run(["eval", "--project", "../elsewhere", "hello"]);
+  const outside = await run([["eval", "--project", "../elsewhere", "hello"]]);
   assert.equal(outside.status, 126);
   assert.equal(outside.answers[0].line, "table yes outside");
   // A line is still read by the line word, with its limit: only words given as words skip it.
   assert.equal((await run(`eval --project app '${long}'`)).status, 2);
   assert.equal(spawned.length, 1);
+  // Word lists run in turn, each only if the one before succeeded, as `&&`: eval in its project folder, as the tool runs it
+  // (prism-code eval finds the model from the folder's prism.toml; --project names a LexLean project, not a Prism one).
+  assert.equal((await run([["mkdir", "app"]])).status, 0);
+  const inProject = await run([["cd", "app"], ["eval", "s0\nclick", "--json"]]);
+  assert.equal(inProject.status, 0, inProject.err);
+  assert.deepEqual([spawned.at(-1), cwds.at(-1)], [["eval", "s0\nclick", "--json"], "app"]);
+  await run([["cd", "/"]]);
+  const nowhere = await run([["cd", "nowhere"], ["eval", "x"]]);
+  assert.notEqual(nowhere.status, 0);
+  assert.equal(spawned.length, 2, "a failed cd runs nothing after it");
 });

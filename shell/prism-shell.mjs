@@ -325,10 +325,11 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     const out = (bytes) => io.out?.(typeof bytes === "string" ? enc.encode(bytes) : bytes);
     const err = (text) => io.err?.(typeof text === "string" ? enc.encode(text) : text);
     let list;
-    // A command given as its words (an array) has no line to read: no quote, operator or variable can be in it, so the
-    // line word has nothing to decide, and the command word decides it as any other. Free text (a request to eval)
-    // is passed so, of any length and with its newlines, never read as shell syntax.
-    try { list = Array.isArray(line) ? [{ pipeline: [{ assigns: [], argv: line.map(String), redirects: [] }] }] : await parse(line, { read, env: state.env, status: state.status }); } catch (error) {
+    // Commands given as their words (an array of word lists, each run only if the one before succeeded, as `&&`) have
+    // no line to read: no quote, operator or variable can be in them, so the line word has nothing to decide, and the
+    // command word decides each as any other. Free text (a request to eval) is passed so, of any length and with its
+    // newlines, never read as shell syntax.
+    try { list = Array.isArray(line) ? line.map((argv, i) => ({ op: i === 0 ? null : "&&", pipeline: [{ assigns: [], argv: argv.map(String), redirects: [] }] })) : await parse(line, { read, env: state.env, status: state.status }); } catch (error) {
       if (error?.code !== "shell.syntax") throw error;
       err(`prism-shell: ${error.message} (shell.syntax)\n`);
       state.status = 2;
