@@ -1,6 +1,6 @@
-\begin{lexlean}{Page.Model}
+\begin{lexlean}{Home.Page.Model}
 \useglossary{lexlean.std.nat@1.2.0}
-\importmodule{Page.Content}
+\importmodule{Home.Page.Content}
 \title{Natural number addition}
 \begin{semanticmodule}
 inductive{
@@ -540,9 +540,9 @@ definition{
 
 definition{
   name: pictureNode,
-  parameters: [picture : Page.Content::Picture],
+  parameters: [picture : Home.Page.Content::Picture],
   result: Node,
-  body: (match picture | Page.Content::Picture.picture label format width height alt => (ctor Node.image label format width height alt)),
+  body: (match picture | Home.Page.Content::Picture.picture label format width height alt => (ctor Node.image label format width height alt)),
   executable: true
 }
 
@@ -566,9 +566,9 @@ definition{
 
 definition{
   name: leadBox,
-  parameters: [width : Nat, story : Page.Content::Story],
+  parameters: [width : Nat, story : Home.Page.Content::Story],
   result: Node,
-  body: (match story | Page.Content::Story.story section headline summary picture slug host kicker also =>
+  body: (match story | Home.Page.Content::Story.story section headline summary picture slug host kicker also =>
     (ctor Node.box 4 0 (leadSpan width)
       (cons (ctor Node.box 9 0 0 (cons (pictureNode picture) (cons (ctor Node.text 2 "The same shore at the eighth step of the zoom.") (cons (ctor Node.text 3 "Picture: computed for this page") (nil Node)))))
       (cons (ctor Node.text 4 (sectionName section))
@@ -581,12 +581,12 @@ definition{
 
 definition{
   name: wireItems,
-  parameters: [items : (List Page.Content::Wire)],
+  parameters: [items : (List Home.Page.Content::Wire)],
   result: (List Node),
   body: (match items
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Wire.wire minute section line => (cons (ctor Node.box 8 0 0 (cons (ctor Node.stamp (hourOf minute) (minuteOf minute)) (cons (ctor Node.text 4 (sectionName section)) (cons (ctor Node.text 0 line) (nil Node))))) (wireItems tail)))),
+      | Home.Page.Content::Wire.wire minute section line => (cons (ctor Node.box 8 0 0 (cons (ctor Node.stamp (hourOf minute) (minuteOf minute)) (cons (ctor Node.text 4 (sectionName section)) (cons (ctor Node.text 0 line) (nil Node))))) (wireItems tail)))),
   executable: true,
   recursive_argument: items
 }
@@ -595,7 +595,7 @@ definition{
   name: sideBox,
   parameters: [width : Nat, clock : Nat],
   result: Node,
-  body: (ctor Node.box 5 0 (sideSpan width) (cons (ctor Node.heading (level 1) "Live") (cons (ctor Node.box 7 0 0 (wireItems (Page.Content::wiresAt clock))) (nil Node)))),
+  body: (ctor Node.box 5 0 (sideSpan width) (cons (ctor Node.heading (level 1) "Live") (cons (ctor Node.box 7 0 0 (wireItems (Home.Page.Content::wiresAt clock))) (nil Node)))),
   executable: true
 }
 
@@ -611,12 +611,12 @@ definition{
 
 definition{
   name: cards,
-  parameters: [width : Nat, chosen : Nat, query : String, stories : (List Page.Content::Story)],
+  parameters: [width : Nat, chosen : Nat, query : String, stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (if (((chosen =? 0) || (chosen =? section)) && (mentions query headline))
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (if (((chosen =? 0) || (chosen =? section)) && (mentions query headline))
         then (cons (ctor Node.box 3 0 (cardSpan width) (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.text 4 (kickerOf section kicker)) (cons (ctor Node.heading (level 2) headline) (cons (ctor Node.text 1 summary) (nil Node)))))) (cards width chosen query tail))
         else (cards width chosen query tail)))),
   executable: true,
@@ -625,13 +625,13 @@ definition{
 
 definition{
   name: tiles,
-  parameters: [width : Nat, clips : (List Page.Content::Clip)],
+  parameters: [width : Nat, clips : (List Home.Page.Content::Clip)],
   result: (List Node),
   body: (match clips
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Clip.clip label format wide high seconds poster title => (match poster
-        | Page.Content::Picture.picture posterLabel posterFormat posterWide posterHigh posterAlt => (cons (ctor Node.box 10 0 (clipSpan width) (cons (film label format wide high seconds posterLabel posterFormat title) (cons (ctor Node.heading (level 2) title) (nil Node)))) (tiles width tail))))),
+      | Home.Page.Content::Clip.clip label format wide high seconds poster title => (match poster
+        | Home.Page.Content::Picture.picture posterLabel posterFormat posterWide posterHigh posterAlt => (cons (ctor Node.box 10 0 (clipSpan width) (cons (film label format wide high seconds posterLabel posterFormat title) (cons (ctor Node.heading (level 2) title) (nil Node)))) (tiles width tail))))),
   executable: true,
   recursive_argument: clips
 }
@@ -651,9 +651,9 @@ definition{
   body: (ctor Node.box 0 0 0
     (cons (ctor Node.font "blake3:8d8027f8091fa351180196fd4c99f47049917c170a98117b03c2851e3bee93d2" 7 0)
     (cons (bar chosen clock)
-    (cons (ctor Node.box 2 (columns width) 0 (cons (leadBox width (Page.Content::lead)) (cons (sideBox width clock) (nil Node))))
-    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (sectionName chosen)) (cons (finder query (cards width chosen query (Page.Content::stories))) (cons (ctor Node.box 2 (columns width) 0 (cards width chosen query (Page.Content::stories))) (nil Node)))))
-    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "Watch") (cons (ctor Node.box 2 (columns width) 0 (tiles width (Page.Content::clips))) (nil Node))))
+    (cons (ctor Node.box 2 (columns width) 0 (cons (leadBox width (Home.Page.Content::lead)) (cons (sideBox width clock) (nil Node))))
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (sectionName chosen)) (cons (finder query (cards width chosen query (Home.Page.Content::stories))) (cons (ctor Node.box 2 (columns width) 0 (cards width chosen query (Home.Page.Content::stories))) (nil Node)))))
+    (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "Watch") (cons (ctor Node.box 2 (columns width) 0 (tiles width (Home.Page.Content::clips))) (nil Node))))
     (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "Listen") (cons (sound "blake3:61ce2ccfe57a8e0e2817c3a337e1348f23e3ca3a8a20c7956b77cb098e323428" 6 8 "Three notes, eight seconds") (nil Node))))
     (cons (ctor Node.box 11 0 0 (cons (ctor Node.text 6 "Every word, number and media label on this page is a value of the model on the left.") (nil Node)))
     (nil Node))))))))),
@@ -690,13 +690,13 @@ definition{
 
 definition{
   name: played,
-  parameters: [width : Nat, clips : (List Page.Content::Clip)],
+  parameters: [width : Nat, clips : (List Home.Page.Content::Clip)],
   result: (List Node),
   body: (match clips
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Clip.clip label format wide high seconds poster title => (match poster
-        | Page.Content::Picture.picture posterLabel posterFormat posterWide posterHigh posterAlt => (cons (ctor Node.box 10 0 (clipSpan width)
+      | Home.Page.Content::Clip.clip label format wide high seconds poster title => (match poster
+        | Home.Page.Content::Picture.picture posterLabel posterFormat posterWide posterHigh posterAlt => (cons (ctor Node.box 10 0 (clipSpan width)
           (if (format =? 6)
             then (cons (ctor Node.heading (level 2) title) (cons (sound label format seconds title) (nil Node)))
             else (cons (film label format wide high seconds posterLabel posterFormat title) (cons (ctor Node.heading (level 2) title) (nil Node))))) (played width tail))))),
@@ -706,7 +706,7 @@ definition{
 
 definition{
   name: window,
-  parameters: [width : Nat, items : (List Page.Content::Story), clips : (List Page.Content::Clip)],
+  parameters: [width : Nat, items : (List Home.Page.Content::Story), clips : (List Home.Page.Content::Clip)],
   result: Node,
   body: (ctor Node.box 0 0 0 (cons (ctor Node.heading (level 0) "From outside")
     (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) "What the page played") (cons (ctor Node.box 2 (columns width) 0 (played width clips)) (nil Node))))
@@ -757,12 +757,12 @@ definition{
 
 definition{
   name: sourceTabs,
-  parameters: [chosen : Nat, names : (List Page.Content::Wire)],
+  parameters: [chosen : Nat, names : (List Home.Page.Content::Wire)],
   result: (List Node),
   body: (match names
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Wire.wire minute section line => (cons (ctor Node.button 0 section (if (chosen =? section) then 1 else 0) line) (sourceTabs chosen tail)))),
+      | Home.Page.Content::Wire.wire minute section line => (cons (ctor Node.button 0 section (if (chosen =? section) then 1 else 0) line) (sourceTabs chosen tail)))),
   executable: true,
   recursive_argument: names
 }
@@ -809,115 +809,115 @@ definition{
 
 definition{
   name: labelOf,
-  parameters: [section0 : Nat, names : (List Page.Content::Wire)],
+  parameters: [section0 : Nat, names : (List Home.Page.Content::Wire)],
   result: String,
   body: (match names
     | List.nil => ""
     | List.cons head tail => (match head
-      | Page.Content::Wire.wire minute section line => (if (section =? section0) then line else (labelOf section0 tail)))),
+      | Home.Page.Content::Wire.wire minute section line => (if (section =? section0) then line else (labelOf section0 tail)))),
   executable: true,
   recursive_argument: names
 }
 
 definition{
   name: count,
-  parameters: [stories : (List Page.Content::Story)],
+  parameters: [stories : (List Home.Page.Content::Story)],
   result: Nat,
   body: (match stories
     | List.nil => 0
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (1 + (count tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (1 + (count tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: heroOf,
-  parameters: [at : Nat, lead : Nat, names : (List Page.Content::Wire), stories : (List Page.Content::Story)],
+  parameters: [at : Nat, lead : Nat, names : (List Home.Page.Content::Wire), stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (if (at =? lead) then (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.box 26 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 1) headline) (nil Node))) (cons (ctor Node.text 1 summary) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (nil Node))))))) (nil Node))) else (heroOf (at + 1) lead names tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (if (at =? lead) then (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.box 26 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 1) headline) (nil Node))) (cons (ctor Node.text 1 summary) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (nil Node))))))) (nil Node))) else (heroOf (at + 1) lead names tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: dots,
-  parameters: [at : Nat, lead : Nat, stories : (List Page.Content::Story)],
+  parameters: [at : Nat, lead : Nat, stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.button 3 at (if (at =? lead) then 1 else 0) headline) (dots (at + 1) lead tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.button 3 at (if (at =? lead) then 1 else 0) headline) (dots (at + 1) lead tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: minis,
-  parameters: [stories : (List Page.Content::Story)],
+  parameters: [stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 16 0 1 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 2) headline) (nil Node))) (cons (ctor Node.text 4 kicker) (nil Node))))) (minis tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 16 0 1 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 2) headline) (nil Node))) (cons (ctor Node.text 4 kicker) (nil Node))))) (minis tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: briefItems,
-  parameters: [stories : (List Page.Content::Story)],
+  parameters: [stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 22 0 0 (cons (ctor Node.box 15 0 0 (cons (ctor Node.text 4 kicker) (cons (ctor Node.link host slug (cons (ctor Node.text 0 headline) (nil Node))) (nil Node)))) (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (nil Node)))) (briefItems tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 22 0 0 (cons (ctor Node.box 15 0 0 (cons (ctor Node.text 4 kicker) (cons (ctor Node.link host slug (cons (ctor Node.text 0 headline) (nil Node))) (nil Node)))) (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (nil Node)))) (briefItems tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: popItems,
-  parameters: [stories : (List Page.Content::Story)],
+  parameters: [stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 23 0 0 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.link host slug (cons (ctor Node.text 0 headline) (nil Node))) (nil Node)))) (popItems tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (cons (ctor Node.box 23 0 0 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.link host slug (cons (ctor Node.text 0 headline) (nil Node))) (nil Node)))) (popItems tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: entries,
-  parameters: [chosen : Nat, query : String, names : (List Page.Content::Wire), stories : (List Page.Content::Story)],
+  parameters: [chosen : Nat, query : String, names : (List Home.Page.Content::Wire), stories : (List Home.Page.Content::Story)],
   result: (List Node),
   body: (match stories
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Story.story section headline summary picture slug host kicker also => (if (((chosen =? 0) || (chosen =? section)) && ((mentions query headline) || (mentions query summary))) then (cons (ctor Node.box 17 0 0 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.box 15 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 2) headline) (nil Node))) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (nil Node)))))) (nil Node)))) (entries chosen query names tail)) else (entries chosen query names tail)))),
+      | Home.Page.Content::Story.story section headline summary picture slug host kicker also => (if (((chosen =? 0) || (chosen =? section)) && ((mentions query headline) || (mentions query summary))) then (cons (ctor Node.box 17 0 0 (cons (ctor Node.link host slug (cons (pictureNode picture) (nil Node))) (cons (ctor Node.box 15 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.link host slug (cons (ctor Node.heading (level 2) headline) (nil Node))) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (nil Node)))))) (nil Node)))) (entries chosen query names tail)) else (entries chosen query names tail)))),
   executable: true,
   recursive_argument: stories
 }
 
 definition{
   name: dayItems,
-  parameters: [days : (List Page.Content::Day)],
+  parameters: [days : (List Home.Page.Content::Day)],
   result: (List Node),
   body: (match days
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Day.day name sky high low => (cons (ctor Node.box 19 0 0 (cons (ctor Node.text 4 name) (cons (ctor Node.text 0 sky) (cons (ctor Node.text 5 high) (cons (ctor Node.text 6 low) (nil Node)))))) (dayItems tail)))),
+      | Home.Page.Content::Day.day name sky high low => (cons (ctor Node.box 19 0 0 (cons (ctor Node.text 4 name) (cons (ctor Node.text 0 sky) (cons (ctor Node.text 5 high) (cons (ctor Node.text 6 low) (nil Node)))))) (dayItems tail)))),
   executable: true,
   recursive_argument: days
 }
 
 definition{
   name: leftRail,
-  parameters: [width : Nat, chosen : Nat, names : (List Page.Content::Wire), trending : (List Page.Content::Story)],
+  parameters: [width : Nat, chosen : Nat, names : (List Home.Page.Content::Wire), trending : (List Home.Page.Content::Story)],
   result: Node,
   body: (ctor Node.box 15 0 (railSpan width) (cons (ctor Node.box 5 0 0 (cons (ctor Node.heading (level 1) "Trending") (cons (ctor Node.box 15 0 0 (popItems trending)) (nil Node)))) (if (width <? 860) then (nil Node) else (cons (ctor Node.box 24 0 0 (cons (ctor Node.heading (level 1) "Explore") (cons (ctor Node.box 15 0 0 (cons (ctor Node.button 0 0 (if (chosen =? 0) then 1 else 0) "For you") (sourceTabs chosen names))) (nil Node)))) (nil Node))))),
   executable: true
@@ -925,7 +925,7 @@ definition{
 
 definition{
   name: weatherRail,
-  parameters: [width : Nat, place : String, days : (List Page.Content::Day)],
+  parameters: [width : Nat, place : String, days : (List Home.Page.Content::Day)],
   result: Node,
   body: (ctor Node.box 18 0 (railSpan width) (cons (ctor Node.heading (level 1) "Weather") (cons (ctor Node.text 6 place) (cons (ctor Node.box 15 0 0 (dayItems days)) (nil Node))))),
   executable: true
@@ -933,7 +933,7 @@ definition{
 
 definition{
   name: centre,
-  parameters: [width : Nat, chosen : Nat, clock : Nat, query : String, lead : Nat, names : (List Page.Content::Wire), top : (List Page.Content::Story), strip : (List Page.Content::Story), stream : (List Page.Content::Story)],
+  parameters: [width : Nat, chosen : Nat, clock : Nat, query : String, lead : Nat, names : (List Home.Page.Content::Wire), top : (List Home.Page.Content::Story), strip : (List Home.Page.Content::Story), stream : (List Home.Page.Content::Story)],
   result: Node,
   body: (ctor Node.box 15 0 (centreSpan width) (if (chosen =? 0) then (cons (ctor Node.box 25 0 0 (cons (ctor Node.box 28 0 0 (heroOf 0 (shown lead (count top)) names top)) (cons (ctor Node.box 27 0 0 (cons (ctor Node.button 3 (before (shown lead (count top)) (count top)) 0 "Previous") (cons (ctor Node.box 29 0 0 (dots 0 (shown lead (count top)) top)) (cons (ctor Node.button 3 (after (shown lead (count top)) (count top)) 0 "Next") (nil Node))))) (nil Node)))) (cons (ctor Node.box 2 (stripColumns width) 0 (minis strip)) (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (if (chosen =? 0) then "For you" else (labelOf chosen names))) (cons (ctor Node.text 6 (greeting clock)) (cons (ctor Node.box 15 0 0 (entries chosen query names stream)) (nil Node))))) (nil Node)))) else (cons (ctor Node.box 6 0 0 (cons (ctor Node.heading (level 1) (if (chosen =? 0) then "For you" else (labelOf chosen names))) (cons (ctor Node.text 6 (greeting clock)) (cons (ctor Node.box 15 0 0 (entries chosen query names stream)) (nil Node))))) (nil Node)))),
   executable: true
@@ -999,7 +999,7 @@ theorem{
 
 definition{
   name: home,
-  parameters: [width : Nat, framed : Nat, state : Desk, names : (List Page.Content::Wire), briefs : (List Page.Content::Story), top : (List Page.Content::Story), strip : (List Page.Content::Story), trending : (List Page.Content::Story), stream : (List Page.Content::Story), place : String, days : (List Page.Content::Day)],
+  parameters: [width : Nat, framed : Nat, state : Desk, names : (List Home.Page.Content::Wire), briefs : (List Home.Page.Content::Story), top : (List Home.Page.Content::Story), strip : (List Home.Page.Content::Story), trending : (List Home.Page.Content::Story), stream : (List Home.Page.Content::Story), place : String, days : (List Home.Page.Content::Day)],
   result: Node,
   body: (match state | Desk.desk chosen clock query lead opened =>
     (ctor Node.box 0 0 0
@@ -1023,21 +1023,21 @@ definition{
 
 definition{
   name: paras,
-  parameters: [lines : (List Page.Content::Wire)],
+  parameters: [lines : (List Home.Page.Content::Wire)],
   result: (List Node),
   body: (match lines
     | List.nil => (nil Node)
     | List.cons head tail => (match head
-      | Page.Content::Wire.wire minute section line => (cons (if (section =? 1) then (ctor Node.heading (level 2) line) else (if (section =? 2) then (ctor Node.text 6 line) else (if (section =? 3) then (playerOf 0 line "Video player") else (ctor Node.text 0 line)))) (paras tail)))),
+      | Home.Page.Content::Wire.wire minute section line => (cons (if (section =? 1) then (ctor Node.heading (level 2) line) else (if (section =? 2) then (ctor Node.text 6 line) else (if (section =? 3) then (playerOf 0 line "Video player") else (ctor Node.text 0 line)))) (paras tail)))),
   executable: true,
   recursive_argument: lines
 }
 
 definition{
   name: read,
-  parameters: [width : Nat, story : Page.Content::Story, names : (List Page.Content::Wire), lines : (List Page.Content::Wire), clips : (List Page.Content::Clip), more : (List Page.Content::Story)],
+  parameters: [width : Nat, story : Home.Page.Content::Story, names : (List Home.Page.Content::Wire), lines : (List Home.Page.Content::Wire), clips : (List Home.Page.Content::Clip), more : (List Home.Page.Content::Story)],
   result: Node,
-  body: (match story | Page.Content::Story.story section headline summary picture slug host kicker also =>
+  body: (match story | Home.Page.Content::Story.story section headline summary picture slug host kicker also =>
     (ctor Node.box 0 0 0
       (cons (ctor Node.box 1 0 0 (cons (ctor Node.heading (level 0) "Hologram") (cons (ctor Node.button 4 0 0 "Back") (nil Node))))
       (cons (ctor Node.box 30 0 0 (cons (ctor Node.text (tone section) (labelOf section names)) (cons (ctor Node.heading (level 1) headline) (cons (ctor Node.text 4 kicker) (cons (ctor Node.text 16 also) (cons (pictureNode picture) (cons (ctor Node.box 2 (columns width) 0 (played width clips)) (cons (ctor Node.text 1 summary) (cons (ctor Node.box 15 0 0 (paras lines)) (cons (ctor Node.link host slug (cons (ctor Node.text 6 "Read the original") (nil Node))) (nil Node)))))))))))

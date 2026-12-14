@@ -1,6 +1,6 @@
 # Cursor parity
 
-2026-11-30, updated 2026-12-01. Status: Phase 1 in progress (section 12). The prompt that drives it is `cursor-parity-prompt.md` at the repository root.
+2026-11-30, updated 2026-12-01. Status: Phase 1 in progress (section 12). The prompt that drives it is `docs/prompts/cursor-parity-prompt.md`.
 
 D1 to D4 were accepted by the owner named in GOVERNANCE.md (GitHub account `humuhumu33`) on 2026-11-30, and D5 to D9 and D23 to D25 on 2026-12-01 (`docs/qortara/governance-actions/cursor-parity-decisions.json`); both recorded as stated, not verified by the Qortara runtime, which is not available here. D10 to D22 are open (section 9).
 

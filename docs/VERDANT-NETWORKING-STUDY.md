@@ -1,6 +1,6 @@
 # VerdantUI's networking, and how to bring it into Holo Build
 
-2026-12-03. Status: proposed. A study, not a build. The prompt it justifies is `holo-build-verdant-networking-prompt.md` at the repository root. Nothing here is implemented and no model, register or `CONFORMANCE.md` was changed.
+2026-12-03. Status: proposed. A study, not a build. The prompt it justifies is `docs/prompts/holo-build-verdant-networking-prompt.md`. Nothing here is implemented and no model, register or `CONFORMANCE.md` was changed.
 
 ## 1. Answer
 

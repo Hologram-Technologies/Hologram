@@ -2398,3 +2398,13 @@ kappa = "blake3:947d47c988b1446752827a3a7086b65f12231071714fb5cc980e23b4d32a4c6e
 [[allowance.file]]
 file = "holohub/tools/smoke.mjs"
 kappa = "blake3:8bc3edff127036386718471892d1a11c0d9428553f17447754c025d267f58134"
+
+[[capability]]
+id = "io-tls"
+what = "An effect for TLS on a served or called connection, as a Kubernetes webhook and API client need."
+declared_for = "hci"
+
+[[capability]]
+id = "io-http-stream"
+what = "An effect for a long-lived HTTP response read as a stream of events, as a Kubernetes watch is."
+declared_for = "hci"
