@@ -42,6 +42,9 @@ on:
       - "shell/toolchain/**"
       - ".github/workflows/pages.yml"
       - ".github/actions/kernel-kappa/**"
+      - "home/**"
+      - "hub/app/src/Home/**"
+      - ".github/actions/home-model/**"
   workflow_dispatch:
 
 permissions:
@@ -345,8 +348,10 @@ jobs:
           path: |
             home/app/.prism
             home/app/session.json
-          key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('home/**') }}
+          key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('home/**', 'hub/app/src/Home/**') }}
           restore-keys: kernel-home-${{ env.TOOLS }}-
+      # The boot app's model is the one model's Home folder (hub/app/src/Home), placed here for the build.
+      - uses: ./.github/actions/home-model
       - name: Build the boot app
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
