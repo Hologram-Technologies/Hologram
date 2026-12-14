@@ -135,7 +135,7 @@ const CHECKS = new Map(SURFACES.FrameChecksSurface.map((e) => [e.id, e]));
 const marked = (node, name) => { const c = CHECKS.get(`check-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`); if (c) { node.dataset.check = c.variant; node.title = `${name}. ${c.text}`; } return node; };
 // The first five sections are the frame model's words; the rest are FrameSettingsSurface's (ui/app/src), each a card
 // named by its title and drawn from its rows. Shown after the first two, before the three whose switches wait on owners.
-const SET_MORE = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
+const SET_MORE = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, starts: c.variant === "muted", name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
 const SECTIONS = [...["General", "Q and models", "Guard", "Machines", "Account"].map(words), ...SET_MORE.map((m) => m.name)];
 
 /**
@@ -1261,7 +1261,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t] ?? "gear", () => send(ON.section, i + 1)));
-  const sectionOrder = [0, 1, ...SET_MORE.map((_, i) => 5 + i), 2, 3, 4].map((i) => sections[i]);
+  const sectionOrder = [sections[0], sections[1], ...SET_MORE.flatMap((m, i) => [...(m.starts ? [el("hr")] : []), sections[5 + i]]), sections[2], sections[3], sections[4]];
   // The switches of Settings are their model's (QSet.lex.tex, the set word): a press is asked of it and its answer stands,
   // kept on this device. Each is told to Q's page and to every page held, by name, for its owner to act on; the frame
   // itself acts on one, less motion, which stops its transitions and animations.

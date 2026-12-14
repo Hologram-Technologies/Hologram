@@ -149,3 +149,8 @@ html[data-theme="light"] #col .row { color: #3a3935; }
 html[data-theme="light"] #col .row:hover { background: rgb(0 0 0 / .05); }
 html[data-theme="light"] #col .row[aria-current] { background: rgb(0 0 0 / .08); color: #1b1b19; }
 html[data-theme="light"] #acct { border-top-color: rgb(0 0 0 / .1) !important; }
+
+/* Settings has room to read: a wider sheet, a list of sections with space between its groups. */
+#set { width: min(920px, calc(100vw - 48px)) !important; height: min(680px, calc(100vh - 64px)) !important; grid-template-columns: 220px minmax(0, 1fr) !important; }
+#set aside hr { margin: 8px 10px !important; }
+#set .setrows { max-width: 620px; }

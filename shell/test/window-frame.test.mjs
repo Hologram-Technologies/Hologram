@@ -282,7 +282,7 @@ test("the desktop's foot is the desktop's alone: clear of its icons, and never o
   assert.match(roster, /type: "keys", open: !card\.hidden/);
 });
 
-test("Settings' added sections are a model: each row says where it stands, and one with nothing built offers no control", async () => {
+test("Settings' added sections are a model: plain short rows, and one with nothing built offers no control", async () => {
   const all = SURFACES.FrameSettingsSurface;
   const sections = all.filter((e) => e.parent === "set" && e.slot === "card");
   const name = (id) => all.find((e) => e.parent === id && e.slot === "card-title")?.text;
@@ -293,9 +293,14 @@ test("Settings' added sections are a model: each row says where it stands, and o
   for (const s of sections) for (const row of all.filter((e) => e.parent === s.id && e.slot === "card")) {
     const kids = all.filter((e) => e.parent === row.id);
     const state = kids.find((e) => e.slot === "badge"), press = kids.find((e) => e.slot === "button");
-    assert.ok(name(row.id) && kids.some((e) => e.slot === "card-description" && e.text.length > 10) && state, `${row.id} has a name, a sentence and a state`);
+    const says = kids.find((e) => e.slot === "card-description")?.text ?? "";
+    assert.ok(name(row.id) && says.length > 10 && (state || press), `${row.id} has a name, a sentence, and a state or a press`);
+    // Plain and short: one or two sentences, and none of the words only an engineer would know.
+    assert.ok(says.length <= 110 && says.endsWith("."), `${row.id} is short`);
+    assert.doesNotMatch(`${name(row.id)} ${says}`, /S3|endpoint|backend|replica|κ|kappa|holo\b|admission|rule is proved/i, row.id);
+    if (state) assert.ok(["Ready", "Not yet"].includes(state.text), row.id);
     // Nothing is promised: a row that is not built has no press, and a press is a line the frame carries out.
-    if (state.text === "Not built") assert.equal(press, undefined, `${row.id} is not built and offers no control`);
+    if (state?.text === "Not yet") assert.equal(press, undefined, `${row.id} is not built and offers no control`);
     if (press) assert.match(press.action, /^(open https:\/\/holohub\.io\/[a-z]+\/|kind \w+|send signIn)$/, row.id);
     // No credential, balance or figure is a row here: those are their own screens' (HCI note, section 4).
     assert.doesNotMatch(`${name(row.id)} ${kids.map((e) => e.text).join(" ")}`, /secret|password|access key|\$\d|USDC/i, row.id);
