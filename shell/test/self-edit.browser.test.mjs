@@ -18,10 +18,10 @@ import { execFileSync, execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { cpus, loadavg, tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
@@ -257,7 +257,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
-        checkAnswers.push(`${checkMs} ms: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
+        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);

@@ -1,0 +1,293 @@
+name: runner
+
+# The local runner must look exactly like huggingface.co to a Hugging Face
+# client, and must carry the bytes itself rather than redirecting. This runs
+# the client (huggingface_hub, pinned) against huggingface.co and against the
+# runner, and fails on any difference; it also runs the checks that need no
+# network, and the whole serve path against sources that send the right bytes
+# and the wrong ones.
+#
+# The live swarm check (tests/runner/live-pirateface.mjs) is not here: it needs
+# real peers, and a run that fails because nobody is seeding would say nothing
+# about this repository.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request supersedes the run of the last one.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  runner:
+    name: a Hugging Face client sees no difference, and every byte is checked
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the exact event revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: The torrent is checked, not believed
+        shell: bash
+        run: node tests/runner/torrent.mjs
+      - name: A tensor address follows its bytes
+        shell: bash
+        run: node tests/runner/uor.mjs
+      - name: What a torrent's checksums prove, and what a tensor address proves
+        # Builds real torrents over real safetensors and runs both schemes
+        # against the same tampering, repackaging and substitution. The live
+        # half, which recomputes a published manifest against Hugging Face, is
+        # left out: a run that failed because a host was slow would say
+        # nothing about this repository.
+        shell: bash
+        run: node tests/uor/addressing.mjs
+      - name: The kernel still answers the way the runner is built around
+        # Lean proves these for every input; this pins the answers for the
+        # handful the runner depends on, against the kernel the hub is
+        # serving. It shipped with the runner and was never run.
+        shell: bash
+        run: node tests/runner/kernel.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: Every address a record carries is checked, and none is invented
+        shell: bash
+        run: node tests/runner/check.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: Finding a model and being able to check it are different questions
+        shell: bash
+        run: node tests/runner/discover.mjs
+      - name: A release Hugging Face no longer answers for keeps its address
+        shell: bash
+        run: node tests/runner/snapshot.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: The runner carries verified bytes and refuses the rest
+        # Against the kernel the hub is serving, as the edge tests do: the
+        # runner is deployed apart from the kernel and must work with the holo
+        # that is published, not only with the one in this tree.
+        shell: bash
+        run: node tests/runner/serve.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: Three implementations reproduce every UOR test vector (HK-62)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/uor/vectors/check.mjs
+          cargo build --release --locked -p uor-label
+          python3 -I tests/uor/vectors/check.py "$PWD/target/release/uor-label"
+      - name: The minter keeps what it addressed, within a budget, a share at a time (HK-63)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p uor-label
+          node tests/uor/reuse.mjs "$PWD/target/release/uor-label"
+          node tests/uor/sweep-plan.mjs
+      - name: A file streams as it arrives, and only a checked file completes (HK-59)
+        shell: bash
+        run: node tests/runner/stream.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: Every adversarial case is refused, by a check the refusal names (HK-60)
+        shell: bash
+        run: node tests/runner/adversarial.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: An older, validly signed index is refused (HK-61)
+        shell: bash
+        run: node tests/runner/index-floor.mjs https://hologram-technologies.github.io/hub/app/app.holo
+      - name: holohub.io publishes only a newer signed root whose every file is listed (HK-57)
+        shell: bash
+        run: |
+          node tests/publish/model.mjs
+          node tests/publish/publish.mjs
+      - name: A release is published only by its namespace's owner, signed with a live passkey (HK-65 to HK-67)
+        shell: bash
+        run: node tests/publish/release.mjs
+      - name: The ledger records only checked claims and releases whose bytes are on IPFS as signed (HK-71)
+        shell: bash
+        run: node tests/publish/ledger.mjs
+      - name: Install the Hugging Face client
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/hf"
+          "$RUNNER_TEMP/hf/bin/pip" install --quiet huggingface_hub==2.4.0 hf_xet==1.8.0
+      - name: A revision is packed as UOR Containers blocks from Hugging Face's own bytes (HK-74)
+        shell: bash
+        run: node tests/containers/pack.mjs
+      - name: Only checked blocks are delivered, from holders and plain hosts alike (HK-75)
+        shell: bash
+        run: node tests/containers/read.mjs
+      - name: A tensor is read by name, in layer order, with the next ones fetched ahead (HK-78)
+        shell: bash
+        run: node tests/containers/tensors.mjs
+      - name: The reader and runner carry out the kernel's containers words on every request (HK-79 to HK-83)
+        shell: bash
+        run: node tests/containers/kernel.mjs
+      - name: The Compute page carries out the kernel's compute words on every request (HK-102, HK-103)
+        shell: bash
+        run: node tests/compute/words.mjs
+      - name: The number of models is the index's own, shown only when its figures agree (HK-105)
+        shell: bash
+        run: node tests/browse/count.mjs
+      - name: The site's registry manifests are published as the kernel's hubTag says, and pull as Ollama pulls (HK-107)
+        shell: bash
+        run: node tests/registry/tree.mjs
+      - name: The unchanged reader gets a revision over iroh through the device's bridge, and the device then holds it (HK-108, HK-109)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked -p hub-iroh
+          node tests/containers/iroh.mjs target/debug/hub-iroh
+      - name: A registry client pulls a pinned GGUF model from the device, and one command starts the device with no holder named by hand (HK-110, HK-111)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/containers/registry.mjs
+          node tests/containers/device.mjs target/debug/hub-iroh
+      - name: The proof page's frame is the one frame.lock names
+        shell: bash
+        run: node bootstrap/frame-sync.mjs --check
+      - name: A model's routes are joined exactly from the providers' own lists (HK-113)
+        shell: bash
+        run: node tests/stream/routes.mjs
+      - name: The local runner reads the hub from any of its mirrors (HK-118)
+        shell: bash
+        run: node tests/runner/mirrors.mjs
+      - name: The guide and the signing policy hosts read are the model's projection (HK-33, HK-57)
+        shell: bash
+        run: node tools/model/project.mjs --check
+      - name: What a catalogue says becomes κ objects, each listing whole and each block its κ (HK-115)
+        shell: bash
+        run: node tests/sources/claim.mjs
+      - name: The Models page reads a catalogue's listing a block at a time, each block checked by its κ (HK-116)
+        shell: bash
+        run: node tests/sources/reader.mjs
+      - name: Every loading screen shows the one H mark web/mark.mjs gives
+        shell: bash
+        run: node tools/mark.mjs --check
+      - name: Every reader has one list of routes, used as the kernel's hubRoute says, and a pinned model reads with no holder at all (HK-112)
+        run: node tests/containers/routes.mjs
+      - name: A Hugging Face client downloads through the containers runner, byte-exact, from block holders (HK-76)
+        shell: bash
+        run: node tests/containers/runner.mjs "$RUNNER_TEMP/hf/bin/python"
+      - name: holohub.io keeps a bucket only as its buckets workflow signed it, and a Hugging Face client reads it (HK-89, HK-90)
+        shell: bash
+        run: node tests/containers/buckets.mjs "$RUNNER_TEMP/hf/bin/python"
+      - name: The containers sweep packs the most downloaded first, names everything it left out, and carries rounds forward (HK-77, HK-84)
+        shell: bash
+        run: node tests/containers/sweep.mjs
+      - name: The publish service pins only signed rounds, block by block, and serves only what it holds (HK-85, HK-86)
+        shell: bash
+        run: node tests/containers/publish.mjs
+      - name: A record names its revision descriptor only once it is read as that record's (HK-87)
+        shell: bash
+        run: node tests/containers/index.mjs
+      - name: Take the kernel an earlier run built from the same inputs
+        # The holo is a function of app/, the SDK image prismpm.lock pins, the Justfile and the Rust toolchain, so a build
+        # is named by the hash of exactly those files. Every consumer loads it through the kernel, which checks its digests
+        # and replays every example, so an entry that is not what its key says fails loudly. Main's runs fill the cache
+        # every pull request reads.
+        id: kernel_restore
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/.prism/build
+          key: kernel-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/**', '!app/.prism/**', 'prismpm.lock', 'Justfile', 'rust-toolchain.toml') }}
+      - name: Build the kernel through the locked SDK
+        if: steps.kernel_restore.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/.*"sdk_image":"\([^"]*\)".*/\1/p' prismpm.lock)
+          if [[ ! $image =~ ^[a-z0-9.-]+(:[0-9]{1,5})?/[a-z0-9./_-]+@sha256:[0-9a-f]{64}$ ]]; then
+            printf '%s\n' 'prismpm.lock does not select an immutable SDK image' >&2
+            exit 64
+          fi
+          docker_config=$(mktemp -d)
+          trap 'rm -rf "$docker_config"' EXIT
+          printf '{}\n' >"$docker_config/config.json"
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --group-add "$(stat -c '%g' /var/run/docker.sock)" \
+            --tmpfs /tmp:rw,exec,nosuid,size=2g \
+            --volume "$PWD:$PWD" \
+            --volume /var/run/docker.sock:/var/run/docker.sock \
+            --volume "$docker_config:/tmp/prismpm-home/.docker:ro" \
+            --workdir "$PWD" \
+            --env DOCKER_CONFIG=/tmp/prismpm-home/.docker \
+            --env BUILDX_CONFIG=/tmp/prismpm-buildx \
+            --env HOME=/tmp/prismpm-home \
+            --env PRISMPM_EPHEMERAL_HOME=1 \
+            "$image" just app
+      - name: Keep the kernel for every later run with the same inputs
+        if: steps.kernel_restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: app/.prism/build
+          key: ${{ steps.kernel_restore.outputs.cache-primary-key }}
+      - name: Place the holo
+        id: place
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          holos=(app/.prism/build/*/*.holo)
+          if [[ ${#holos[@]} -ne 1 ]]; then
+            printf 'expected one holo, found %d\n' "${#holos[@]}" >&2
+            exit 64
+          fi
+          mkdir -p "$RUNNER_TEMP/kernel"
+          cp "${holos[0]}" "$RUNNER_TEMP/kernel/app.holo"
+          echo "path=$RUNNER_TEMP/kernel/app.holo" >> "$GITHUB_OUTPUT"
+          echo "kernel: ${{ steps.kernel_restore.outputs.cache-hit == 'true' && 'reused from an earlier build of the same inputs' || 'built' }}, $(sha256sum < "${holos[0]}" | cut -c1-16)"
+      - name: Serve the kernel to the steps below
+        shell: bash
+        run: |
+          (cd "$RUNNER_TEMP/kernel" && python3 -m http.server 8790 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8790/app.holo && break; sleep 1; done
+      - name: The client sees what huggingface.co would have shown it
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOLO_URL=http://127.0.0.1:8790/app.holo INDEX_URL=https://hologram-technologies.github.io/hub/data/index/ CACHE_DIR="$RUNNER_TEMP/bytes" node runner/serve.mjs 8788 > "$RUNNER_TEMP/runner.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8788/health > /dev/null && break; sleep 1; done
+          cat "$RUNNER_TEMP/runner.log"
+          py="$RUNNER_TEMP/hf/bin/python"
+          "$py" tests/edge/observe.py "$RUNNER_TEMP/ref" > "$RUNNER_TEMP/ref.json"
+          HF_ENDPOINT=http://127.0.0.1:8788 "$py" tests/edge/observe.py "$RUNNER_TEMP/local" > "$RUNNER_TEMP/local.json"
+          echo "== through the local runner"
+          "$py" tests/edge/compare.py "$RUNNER_TEMP/ref.json" "$RUNNER_TEMP/local.json"
+          echo "== what the runner did"
+          tail -40 "$RUNNER_TEMP/runner.log"
+      - name: The one-command runner is the same runner, and keeps what it checked (HK-58)
+        # Built from this checkout by runner/Dockerfile, as the command in the
+        # README builds it from main. The client must see what huggingface.co
+        # would have shown it, before and after a restart, and the restart
+        # must find the verified bytes still in the volume.
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=$(docker build -q -f runner/Dockerfile .)
+          docker run -d --name hologram --network host -e PORT=8789 -e HOLO_URL=http://127.0.0.1:8790/app.holo -e INDEX_URL=https://hologram-technologies.github.io/hub/data/index/ -v hologram:/cache "$image" > /dev/null
+          ready() {
+            for i in $(seq 1 90); do curl -sf http://127.0.0.1:8789/health > /dev/null && return 0; sleep 1; done
+            docker logs hologram
+            return 1
+          }
+          ready
+          py="$RUNNER_TEMP/hf/bin/python"
+          HF_ENDPOINT=http://127.0.0.1:8789 "$py" tests/edge/observe.py "$RUNNER_TEMP/container" > "$RUNNER_TEMP/container.json"
+          echo "== through the runner's container"
+          "$py" tests/edge/compare.py "$RUNNER_TEMP/ref.json" "$RUNNER_TEMP/container.json"
+          docker restart hologram > /dev/null
+          ready
+          held=$(docker exec hologram find /cache -type f -not -path '/cache/partial/*' | wc -l)
+          echo "== after a restart the volume still holds $held verified files"
+          test "$held" -gt 0
+          HF_ENDPOINT=http://127.0.0.1:8789 "$py" tests/edge/observe.py "$RUNNER_TEMP/restarted" > "$RUNNER_TEMP/restarted.json"
+          "$py" tests/edge/compare.py "$RUNNER_TEMP/ref.json" "$RUNNER_TEMP/restarted.json"
+          docker logs hologram 2>&1 | tail -20

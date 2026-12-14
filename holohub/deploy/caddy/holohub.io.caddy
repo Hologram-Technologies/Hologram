@@ -1,0 +1,208 @@
+# The holohub.io site block in the VPS's front Caddyfile (/root/twenty/Caddyfile), exactly as it runs. Every path
+# the apex answers comes from this repository: the edge (deploy/edge/), the Spaces and their object store
+# (deploy/spaces/), and everything else from this repository's site on IPFS, which deploy/publish/ publishes from
+# main's signed build (HK-57). Applied 2026-11-16, replacing the
+# routes to Hologram-Technologies/hologram-live, whose services were stopped, not deleted (docs/cutover.md).
+#
+# Rollback: restore the Caddyfile backup the apply wrote, `caddy reload`, and start hologram-live's services.
+
+holohub.io, hub.uor.foundation {
+	# Every path is answered by Hologram-Technologies/hub (deploy/caddy/holohub.io.caddy). hologram-live's
+	# services are stopped, not deleted: restoring the previous Caddyfile and starting them is the rollback.
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "frame-ancestors 'self'"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# The publish service (deploy/publish/, HK-57): a build of main asks here to publish a site root it holds on IPFS.
+	# The service checks the root's signature and every byte under it itself, so nothing about the asker is trusted.
+	# The ledger of namespace claims and signed releases (deploy/publish/ledger.mjs, HK-71), from the same service.
+	handle /_hologram/ledger* {
+		request_header -Authorization
+		request_header -Cookie
+		reverse_proxy hub-publish:8790
+	}
+
+	handle /_hologram/publish* {
+		request_header -Authorization
+		request_header -Cookie
+		reverse_proxy hub-publish:8790
+	}
+
+	# The containers sweep's rounds, and the descriptor and list blocks they pinned (deploy/publish/containers.mjs).
+	handle /_hologram/containers* {
+		request_header -Authorization
+		request_header -Cookie
+		reverse_proxy hub-publish:8790
+	}
+
+	# κ buckets, through read routes compatible with the Hugging Face Hub bucket API (not Hugging Face) (deploy/publish/containers.mjs bucketsRoute, HK-90): only
+	# versions the hub's own buckets workflow signed, read from the blocks the hub's node holds. Before the dialect below,
+	# which would otherwise take every /api/ path.
+	# Only the API and a file's resolve path: /buckets/ and /buckets/<ns>/<name>/ are this site's pages.
+	@buckets path_regexp buckets ^/(api/buckets(/.*)?|buckets/[^/]+/[^/]+/resolve/.+)$
+	handle @buckets {
+		request_header -Authorization
+		request_header -Cookie
+		reverse_proxy hub-publish:8790
+	}
+
+	# The Hugging Face dialect under /via/<source>/, all but SHA256SUMS. The published source names are translated to
+	# the kernel's here rather than added to the proved model.
+	@via_edge {
+		path_regexp via_edge ^/via/(huggingface|modelscope|ipfs|huggingface\.co|modelscope\.cn)/([^/]+/[^/]+/resolve/|api/)
+		not path */SHA256SUMS
+	}
+	handle @via_edge {
+		request_header -Authorization
+		request_header -Cookie
+		uri path_regexp ^/via/huggingface/ /via/huggingface.co/
+		uri path_regexp ^/via/modelscope/ /via/modelscope.cn/
+		reverse_proxy hub-edge:8787
+	}
+
+	# The Hugging Face dialect, for models, datasets and Spaces: every /api/ path, every file route and the access
+	# reports. The edge reads which operation a request is from the kernel's surface table and refuses what the
+	# kernel refuses (HK-31, HK-32), so nothing here decides. Clients send their Hugging Face token to whatever
+	# HF_ENDPOINT names; it never reaches the edge. The object store's addresses stay with the Spaces server.
+	# Raw file reads, and the text agents read (documentation as Markdown and llms.txt, papers as Markdown), are the
+	# edge's too (HK-72); a docs page asked for as HTML stays the hub's own site.
+	@edge {
+		path_regexp edge ^(/api/|/(datasets/|spaces/)?([^/]+/)?[^/]+/(resolve|raw)/|/(datasets/)?[^/]+/[^/]+/user-access-report$|/docs/.+\.md$|/docs/[^/]+/llms(-full)?(/[^/]+)?\.txt$|/papers/[^/]+\.md$|/mcp$)
+		not path /via/*
+		not path /api/v1/objects/sha256:*
+	}
+	handle @edge {
+		request_header -Authorization
+		request_header -Cookie
+		reverse_proxy hub-edge:8787
+	}
+
+	# The registry dialect an Ollama or llama.cpp client pulls a GGUF model in (HK-106): a manifest for a tag and a blob
+	# by its SHA-256, and nothing else under /v2/. The edge asks the kernel, as for every other operation.
+	@registry path_regexp registry ^/v2/[^/]+/[^/]+/(manifests|blobs)/[^/]+$
+	handle @registry {
+		request_header -Authorization
+		request_header -Cookie
+		reverse_proxy hub-edge:8787
+	}
+
+	# The Spaces (HK-27), from deploy/spaces/ on this server rather than Pages: their runtime is past the Pages budget.
+	@spaceapp {
+		path_regexp spaceapp ^/spaces/[^/]+/
+	}
+	handle @spaceapp {
+		reverse_proxy hub-spaces:8080
+	}
+	@spacekit path /kit/hologram-warm.css /kit/hologram-gap-tokens.css /spaces/spaces.json
+	handle @spacekit {
+		reverse_proxy hub-spaces:8080
+	}
+	# A Space sealed to load /tokens.css gets the file it was sealed with, which is not the hub site's /tokens.css.
+	@spacetokens {
+		path /tokens.css
+		header_regexp spacetokens Referer ^https?://[^/]+/spaces/[^/]+/
+	}
+	handle @spacetokens {
+		rewrite * /spaces-compat/tokens.css
+		reverse_proxy hub-spaces:8080
+	}
+
+	# The object store (HK-28): every published Space file under the SHA-256 of its bytes.
+	@object {
+		method GET HEAD
+		path_regexp object ^/api/v1/objects/sha256:([0-9a-f]{64})$
+	}
+	handle @object {
+		rewrite * /objects/sha256/{re.object.1}
+		header Access-Control-Allow-Origin "*"
+		header Cache-Control "public, max-age=31536000, immutable"
+		reverse_proxy hub-spaces:8080
+	}
+
+	# Hugging Face's own addresses for storage open the same pages here: /storage introduces buckets, and
+	# /<namespace>/buckets lists a namespace's. Before the model-page rule below, which would read the second as a model.
+	redir /storage /buckets/ 302
+	@nsbuckets path_regexp nsbuckets ^/([^/]+)/buckets/?$
+	redir @nsbuckets /buckets/{re.nsbuckets.1}/ 302
+
+	# A browser following a Hugging Face link to a model page, /<owner>/<name>, gets this site's page for it.
+	@hfpage {
+		header Accept *text/html*
+		path_regexp hfpage ^/([^/]+)/([^/]+?)/?$
+		not path /app/* /data/* /fonts/* /logos/* /wallpapers/* /models/* /spaces/* /docs/* /buckets/* /kit/* /api/* /via/*
+	}
+	redir @hfpage /models/{re.hfpage.1}/{re.hfpage.2}/ 302
+
+	# A tool asking for the apex's bare name, `curl holohub.io`, gets the plain-text guide (HK-33): a static file
+	# Pages publishes, written from the home screen's model, so answering it costs no server. A browser gets the site.
+	# The answer depends on the client, so a cache must key on it.
+	@tool {
+		path /
+		header_regexp tool User-Agent ^(curl|Wget|HTTPie|xh)/
+	}
+	header / Vary User-Agent
+	handle @tool {
+		rewrite * /ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk/agent.txt
+		reverse_proxy hub-ipfs:8080 {
+			# The site is on IPFS under this IPNS name (the hub-ipfs node holds its key and pins it). Host 127.0.0.1
+			# makes kubo a plain path gateway; its directory redirects come back relative to the apex.
+			header_up Host 127.0.0.1
+			header_down Location ^/ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk/ /
+		}
+	}
+
+	# Everything else is this repository's site, as pages.yml builds it, published on IPFS by deploy/publish/.
+	# A path the site does not hold gets its 404.html, as Pages gave it: the hub's own router reads the address.
+	handle {
+		# Cloudflare's edge keeps the site's static files near every visitor and answers from its copy while it
+		# refreshes it, so no visitor waits on this server. Browsers do not read this header; pages are not
+		# edge-cached (Cloudflare's default), so the guide a tool gets at / is never served to a browser.
+		header Cloudflare-CDN-Cache-Control "public, max-age=300, stale-while-revalidate=86400"
+		rewrite * /ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk{uri}
+		reverse_proxy hub-ipfs:8080 {
+			# The site is on IPFS under this IPNS name (the hub-ipfs node holds its key and pins it). Host 127.0.0.1
+			# makes kubo a plain path gateway; its directory redirects come back relative to the apex.
+			header_up Host 127.0.0.1
+			header_down Location ^/ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk/ /
+			@missing status 404
+			handle_response @missing {
+				rewrite * /ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk/404.html
+				reverse_proxy hub-ipfs:8080 {
+					header_up Host 127.0.0.1
+					@found status 2xx
+					handle_response @found {
+						copy_response 404
+					}
+				}
+			}
+		}
+	}
+}
+
+# Plain http. A tool's bare request gets the same guide, since curl does not follow a redirect unless told to and an
+# empty 308 is all it would print; everything else moves to https, as Caddy's automatic redirect did before this block
+# replaced it.
+http://holohub.io, http://hub.uor.foundation {
+	@tool {
+		path /
+		header_regexp tool User-Agent ^(curl|Wget|HTTPie|xh)/
+	}
+	header / Vary User-Agent
+	handle @tool {
+		rewrite * /ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk/agent.txt
+		reverse_proxy hub-ipfs:8080 {
+			# The site is on IPFS under this IPNS name (the hub-ipfs node holds its key and pins it). Host 127.0.0.1
+			# makes kubo a plain path gateway; its directory redirects come back relative to the apex.
+			header_up Host 127.0.0.1
+			header_down Location ^/ipns/k51qzi5uqu5dkpoiv0jurj70yzdhkjiley60rli7jaqaxvf30caqtmlm9z2jfk/ /
+		}
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
