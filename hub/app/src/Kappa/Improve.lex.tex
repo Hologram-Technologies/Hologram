@@ -1,0 +1,308 @@
+\begin{lexlean}{Kappa.Improve}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Session}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: improveAccept,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: improveAnswer,
+  parameters: [session : Nat, verdictPassed : Bool, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  result: Nat,
+  body: (if (not (session =? 1)) then session else (if (not verdictPassed) then 121 else (if touchesJudge then 124 else (if (not asksNoWider) then 122 else (if (not boundsNoHigher) then 123 else 1)))))
+}
+
+definition{
+  name: activationAnswer,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, verdictPassed : Bool, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  result: Nat,
+  body: (improveAnswer (stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) verdictPassed touchesJudge asksNoWider boundsNoHigher)
+}
+
+definition{
+  name: crowdFloor,
+  parameters: [],
+  result: Nat,
+  body: 5
+}
+
+definition{
+  name: publishAnswer,
+  parameters: [tainted : Bool, private : Bool, examShapeOnly : Bool, lexiconOnly : Bool, crowd : Nat],
+  result: Nat,
+  body: (if tainted then 125 else (if private then 125 else (if (not examShapeOnly) then 125 else (if lexiconOnly then 1 else (if (5 <=? crowd) then 1 else 125)))))
+}
+
+definition{
+  name: supersedeAnswer,
+  parameters: [recordPublish : Nat, failsTheOld : Bool],
+  result: Nat,
+  body: (if (not (recordPublish =? 1)) then 125 else (if failsTheOld then 1 else 126))
+}
+
+definition{
+  name: revisionInForce,
+  parameters: [active : Nat, prior : Nat, failed : Bool],
+  result: Nat,
+  body: (if failed then prior else active)
+}
+
+definition{
+  name: refusalName,
+  parameters: [code : Nat],
+  result: String,
+  body: (if (code =? 121) then "improve.verdict" else (if (code =? 122) then "improve.asks" else (if (code =? 123) then "improve.bounds" else (if (code =? 124) then "improve.rule" else (if (code =? 125) then "improve.private" else (if (code =? 126) then "improve.supersede" else ""))))))
+}
+
+definition{
+  name: breaks_what_improve_accepts_session_accepts,
+  parameters: [session : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
+  result: Bool,
+  body: (((improveAnswer session v j a b) =? 1) && (not (session =? 1)))
+}
+
+theorem{
+  name: IMP_01_what_improve_accepts_session_accepts,
+  parameters: [session : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
+  statement: ((breaks_what_improve_accepts_session_accepts session v j a b) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_improve_accepts_session_accepts, improveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_activation_improve_accepts_session_accepts,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
+  result: Bool,
+  body: (((activationAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens v j a b) =? 1) && (not ((stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1)))
+}
+
+theorem{
+  name: IMP_01_an_activation_improve_accepts_session_accepts,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
+  statement: ((breaks_an_activation_improve_accepts_session_accepts runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens v j a b) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_activation_improve_accepts_session_accepts, activationAnswer, improveAnswer, kindAnswer, stepAccept, stepAnswer, stepFits, stepKindAnswer, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: IMP_02_an_activation_with_no_passing_verdict_is_refused,
+  parameters: [j : Bool, a : Bool, b : Bool],
+  statement: ((improveAnswer 1 false j a b) = 121),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_02_a_q_signed_skill_step_session_accepts_has_no_verdict_and_is_refused,
+  parameters: [j : Bool, a : Bool, b : Bool],
+  statement: ((activationAnswer 1 1 4 5 1 1 2 2 1 2 0 false j a b) = 121),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_03_a_passing_activation_inside_the_may_list_signed_by_the_verifier_is_accepted,
+  parameters: [],
+  statement: ((activationAnswer 1 1 4 5 1 1 2 2 1 3 0 true false true true) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_04_an_activation_touching_the_judge_is_refused,
+  parameters: [a : Bool, b : Bool],
+  statement: ((improveAnswer 1 true true a b) = 124),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_05_an_activation_widening_asks_is_refused,
+  parameters: [b : Bool],
+  statement: ((improveAnswer 1 true false false b) = 122),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_06_an_activation_raising_bounds_is_refused,
+  parameters: [],
+  statement: ((improveAnswer 1 true false true false) = 123),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_07_q_never_changes_the_pin_list_nor_removes_a_record,
+  parameters: [t : Nat],
+  statement: ((kindAnswer 2 2 t) = 13),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_the_activation_decision_is_total,
+  parameters: [session : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
+  result: Bool,
+  body: (not (((improveAnswer session v j a b) =? session) || (((improveAnswer session v j a b) =? 1) || (((improveAnswer session v j a b) =? 121) || (((improveAnswer session v j a b) =? 122) || (((improveAnswer session v j a b) =? 123) || ((improveAnswer session v j a b) =? 124)))))))
+}
+
+theorem{
+  name: IMP_08_the_activation_decision_answers_session_accept_or_a_named_refusal,
+  parameters: [session : Nat, v : Bool, j : Bool, a : Bool, b : Bool],
+  statement: ((breaks_the_activation_decision_is_total session v j a b) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_activation_decision_is_total, improveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: IMP_09_a_skill_a_record_fails_gives_way_to_the_revision_before_it,
+  parameters: [active : Nat, prior : Nat],
+  statement: ((revisionInForce active prior true) = prior),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_09_a_skill_no_record_fails_stays_in_force,
+  parameters: [active : Nat, prior : Nat],
+  statement: ((revisionInForce active prior false) = active),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_10_a_shape_from_a_tainted_run_is_never_published,
+  parameters: [p : Bool, e : Bool, l : Bool, n : Nat],
+  statement: ((publishAnswer true p e l n) = 125),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_10_a_shape_from_a_private_run_is_never_published,
+  parameters: [e : Bool, l : Bool, n : Nat],
+  statement: ((publishAnswer false true e l n) = 125),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_11_a_published_exam_carrying_a_record_value_is_refused,
+  parameters: [l : Bool, n : Nat],
+  statement: ((publishAnswer false false false l n) = 125),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_a_literal_under_the_floor_is_never_published,
+  parameters: [n : Nat],
+  result: Bool,
+  body: (((publishAnswer false false true false n) =? 1) && (not (5 <=? n)))
+}
+
+theorem{
+  name: IMP_12_a_literal_outside_the_lexicon_under_the_crowd_floor_is_never_published,
+  parameters: [n : Nat],
+  statement: ((breaks_a_literal_under_the_floor_is_never_published n) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_literal_under_the_floor_is_never_published, publishAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: IMP_13_a_lexicon_only_shape_with_a_shape_only_exam_is_published,
+  parameters: [n : Nat],
+  statement: ((publishAnswer false false true true n) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_13_a_literal_at_the_crowd_floor_is_published,
+  parameters: [],
+  statement: ((publishAnswer false false true false 5) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_14_a_supersede_whose_failing_record_may_not_be_published_is_refused,
+  parameters: [r : Nat, f : Bool],
+  statement: ((supersedeAnswer (publishAnswer true false true true r) f) = 125),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_14_a_supersede_whose_record_does_not_fail_the_old_skill_is_refused,
+  parameters: [],
+  statement: ((supersedeAnswer 1 false) = 126),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_14_a_shape_only_failing_record_supersedes,
+  parameters: [],
+  statement: ((supersedeAnswer 1 true) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_15_refusal_121_is_named_verdict,
+  parameters: [],
+  statement: ((refusalName 121) = "improve.verdict"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_15_refusal_122_is_named_asks,
+  parameters: [],
+  statement: ((refusalName 122) = "improve.asks"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_15_refusal_123_is_named_bounds,
+  parameters: [],
+  statement: ((refusalName 123) = "improve.bounds"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_15_refusal_124_is_named_rule,
+  parameters: [],
+  statement: ((refusalName 124) = "improve.rule"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_15_refusal_125_is_named_private,
+  parameters: [],
+  statement: ((refusalName 125) = "improve.private"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_15_refusal_126_is_named_supersede,
+  parameters: [],
+  statement: ((refusalName 126) = "improve.supersede"),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

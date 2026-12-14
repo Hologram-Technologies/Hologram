@@ -277,6 +277,26 @@ The three honesty levels (R2):
 | `APP-13` | `build` | A record may lower a bound and never raise it | `Kappa.App.APP_13_a_bound_above_the_default_is_refused` |
 | `APP-14` | `build` | Each refusal has one name the frame and every host key on | `Kappa.App.APP_14_refusal_101_is_named_malformed`, `Kappa.App.APP_14_refusal_102_is_named_unsigned`, `Kappa.App.APP_14_refusal_103_is_named_signer`, `Kappa.App.APP_14_refusal_104_is_named_stale`, `Kappa.App.APP_14_refusal_105_is_named_removed`, `Kappa.App.APP_14_refusal_106_is_named_holo_kappa`, `Kappa.App.APP_14_refusal_107_is_named_holo_unverified`, `Kappa.App.APP_14_refusal_108_is_named_claims`, `Kappa.App.APP_14_refusal_109_is_named_asks`, `Kappa.App.APP_14_refusal_110_is_named_projection`, `Kappa.App.APP_14_refusal_111_is_named_not_asked` |
 
+## kappa-improve
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `IMP-01` | `build` | A skill activation Improve accepts is one Session accepts | `Kappa.Improve.IMP_01_what_improve_accepts_session_accepts`, `Kappa.Improve.IMP_01_an_activation_improve_accepts_session_accepts` |
+| `IMP-02` | `build` | A skill activation with no passing verdict is refused, whoever signed it | `Kappa.Improve.IMP_02_an_activation_with_no_passing_verdict_is_refused`, `Kappa.Improve.IMP_02_a_q_signed_skill_step_session_accepts_has_no_verdict_and_is_refused` |
+| `IMP-03` | `build` | A passing activation inside the may list, signed by the verifier, is accepted with no person | `Kappa.Improve.IMP_03_a_passing_activation_inside_the_may_list_signed_by_the_verifier_is_accepted` |
+| `IMP-04` | `build` | An activation that would change the judge (a rule, the pin list, a record, money, a model revision) is refused | `Kappa.Improve.IMP_04_an_activation_touching_the_judge_is_refused` |
+| `IMP-05` | `build` | An activation that widens asks is refused | `Kappa.Improve.IMP_05_an_activation_widening_asks_is_refused` |
+| `IMP-06` | `build` | An activation that raises bounds is refused | `Kappa.Improve.IMP_06_an_activation_raising_bounds_is_refused` |
+| `IMP-07` | `build` | Q never changes the checker pin list nor removes an exam record: each is a rule step, and Q's rule step is refused | `Kappa.Improve.IMP_07_q_never_changes_the_pin_list_nor_removes_a_record` |
+| `IMP-08` | `build` | The activation decision is total: it answers Session's refusal, accept, or a named refusal, so the loop never waits on a person | `Kappa.Improve.IMP_08_the_activation_decision_answers_session_accept_or_a_named_refusal` |
+| `IMP-09` | `build` | A skill a later record fails gives way to the revision before it | `Kappa.Improve.IMP_09_a_skill_a_record_fails_gives_way_to_the_revision_before_it`, `Kappa.Improve.IMP_09_a_skill_no_record_fails_stays_in_force` |
+| `IMP-10` | `build` | A shape is never published from a run marked tainted or private | `Kappa.Improve.IMP_10_a_shape_from_a_tainted_run_is_never_published`, `Kappa.Improve.IMP_10_a_shape_from_a_private_run_is_never_published` |
+| `IMP-11` | `build` | A published exam that carries a record's values is refused | `Kappa.Improve.IMP_11_a_published_exam_carrying_a_record_value_is_refused` |
+| `IMP-12` | `build` | A literal outside the lexicon is published only at or above the crowd floor of five | `Kappa.Improve.IMP_12_a_literal_outside_the_lexicon_under_the_crowd_floor_is_never_published` |
+| `IMP-13` | `build` | A lexicon-only shape with a shape-only exam is published | `Kappa.Improve.IMP_13_a_lexicon_only_shape_with_a_shape_only_exam_is_published`, `Kappa.Improve.IMP_13_a_literal_at_the_crowd_floor_is_published` |
+| `IMP-14` | `build` | A public supersede needs a failing record that may itself be published and that fails the skill it replaces | `Kappa.Improve.IMP_14_a_supersede_whose_failing_record_may_not_be_published_is_refused`, `Kappa.Improve.IMP_14_a_supersede_whose_record_does_not_fail_the_old_skill_is_refused`, `Kappa.Improve.IMP_14_a_shape_only_failing_record_supersedes` |
+| `IMP-15` | `build` | Each refusal has one name | `Kappa.Improve.IMP_15_refusal_121_is_named_verdict`, `Kappa.Improve.IMP_15_refusal_122_is_named_asks`, `Kappa.Improve.IMP_15_refusal_123_is_named_bounds`, `Kappa.Improve.IMP_15_refusal_124_is_named_rule`, `Kappa.Improve.IMP_15_refusal_125_is_named_private`, `Kappa.Improve.IMP_15_refusal_126_is_named_supersede` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
