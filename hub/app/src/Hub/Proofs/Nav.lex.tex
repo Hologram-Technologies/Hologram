@@ -1,0 +1,40 @@
+\begin{lexlean}{Hub.Proofs.Nav}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Site}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksNav,
+  parameters: [item : Nat],
+  result: Bool,
+  body: (((item <? (Hub.Site::navCount)) && (Hub.Site::navInternal item)) && (not (Hub.Site::hasScreen (Hub.Site::navRoute item))))
+}
+
+theorem{
+  name: navHolds,
+  parameters: [item : Nat],
+  statement: ((breaksNav item) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Site::hasScreen,
+      Hub.Site::navCount,
+      Hub.Site::navInternal,
+      Hub.Site::navRoute,
+      Hub.Site::routeBuckets,
+      Hub.Site::routeChrome,
+      Hub.Site::routeCompute,
+      Hub.Site::routeCount,
+      Hub.Site::routeDocs,
+      Hub.Site::routeHome,
+      Hub.Site::routeModel,
+      Hub.Site::routeModels,
+      Hub.Site::routeSpaces,
+      breaksNav
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

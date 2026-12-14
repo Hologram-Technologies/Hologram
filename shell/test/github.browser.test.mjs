@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { noting } from "./page-errors.mjs";
 
 const witness = Boolean(process.env.GITHUB_WITNESS);

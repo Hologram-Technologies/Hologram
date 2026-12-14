@@ -1,0 +1,295 @@
+\begin{lexlean}{Hub.HolospaceHubBlockProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.HolospaceHubBlock}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: hubBlockBreaksInv001,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: ((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request cid) =? (Hub.HolospaceHubBlock::hubBlockCidDiffer))) && ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerDeliver)))
+}
+
+theorem{
+  name: hubBlockInv001Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv001 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv001
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubBlockBreaksInv002,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: ((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request shape) =? (Hub.HolospaceHubBlock::hubBlockShapeOther))) && ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerDeliver)))
+}
+
+theorem{
+  name: hubBlockInv002Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv002 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv002
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubBlockBreaksInv003,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: ((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request link) =? (Hub.HolospaceHubBlock::hubBlockLinkDiffer))) && ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerDeliver)))
+}
+
+theorem{
+  name: hubBlockInv003Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv003 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv003
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubBlockBreaksInv004,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: ((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request size) =? (Hub.HolospaceHubBlock::hubBlockSizeDiffer))) && ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerDeliver)))
+}
+
+theorem{
+  name: hubBlockInv004Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv004 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubBlockBreaksInv005,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: ((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request sources) =? (Hub.HolospaceHubBlock::hubBlockSourcesLeft))) && ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerRefuse)))
+}
+
+theorem{
+  name: hubBlockInv005Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv005 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv005
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: hubBlockBreaksInv006,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: ((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request sources) =? (Hub.HolospaceHubBlock::hubBlockSourcesNone))) && ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerRetry)))
+}
+
+theorem{
+  name: hubBlockInv006Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv006 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hubBlockBreaksInv007,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  result: Bool,
+  body: (((((((((((project request cid) <? 2) && ((project request shape) <? 2)) && ((project request link) <? 2)) && ((project request size) <? 2)) && ((project request sources) <? 2)) && ((project request cid) =? (Hub.HolospaceHubBlock::hubBlockCidMatch))) && ((project request shape) =? (Hub.HolospaceHubBlock::hubBlockShapeCanonical))) && ((project request link) =? (Hub.HolospaceHubBlock::hubBlockLinkMatch))) && ((project request size) =? (Hub.HolospaceHubBlock::hubBlockSizeMatch))) && (not ((Hub.HolospaceHubBlock::hubBlockJudge request) =? (Hub.HolospaceHubBlock::hubBlockAnswerDeliver))))
+}
+
+theorem{
+  name: hubBlockInv007Holds,
+  parameters: [request : Hub.HolospaceHubBlock::HubBlockRequest],
+  statement: ((hubBlockBreaksInv007 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubBlock::hubBlockAnswerDeliver,
+      Hub.HolospaceHubBlock::hubBlockAnswerRefuse,
+      Hub.HolospaceHubBlock::hubBlockAnswerRetry,
+      Hub.HolospaceHubBlock::hubBlockCidDiffer,
+      Hub.HolospaceHubBlock::hubBlockCidMatch,
+      Hub.HolospaceHubBlock::hubBlockJudge,
+      Hub.HolospaceHubBlock::hubBlockLinkDiffer,
+      Hub.HolospaceHubBlock::hubBlockLinkMatch,
+      Hub.HolospaceHubBlock::hubBlockRule1,
+      Hub.HolospaceHubBlock::hubBlockRule2,
+      Hub.HolospaceHubBlock::hubBlockRule3,
+      Hub.HolospaceHubBlock::hubBlockRule4,
+      Hub.HolospaceHubBlock::hubBlockRule5,
+      Hub.HolospaceHubBlock::hubBlockRule6,
+      Hub.HolospaceHubBlock::hubBlockRule7,
+      Hub.HolospaceHubBlock::hubBlockRule8,
+      Hub.HolospaceHubBlock::hubBlockShapeCanonical,
+      Hub.HolospaceHubBlock::hubBlockShapeOther,
+      Hub.HolospaceHubBlock::hubBlockSizeDiffer,
+      Hub.HolospaceHubBlock::hubBlockSizeMatch,
+      Hub.HolospaceHubBlock::hubBlockSourcesLeft,
+      Hub.HolospaceHubBlock::hubBlockSourcesNone,
+      hubBlockBreaksInv007
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

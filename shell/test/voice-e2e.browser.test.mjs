@@ -22,7 +22,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { VOICE_FILES } from "../voice-fetch.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
