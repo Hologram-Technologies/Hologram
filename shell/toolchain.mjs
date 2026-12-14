@@ -379,6 +379,7 @@ export const IMAGE_UNKEPT = "holospace:lean-image-unkept";
 const leanCold = (command) => globalThis.performance?.mark?.(LEAN_COLD, { detail: { command } });
 /** A mark for each job's own account of its time, by stage (toolchain-job.mjs gate): where a slow job spent it. */
 export const JOB_TIMINGS = "holospace:job-timings";
+export const IMAGE_KEPT = "holospace:lean-image-kept";
 const jobTimed = (command, result) => globalThis.performance?.mark?.(JOB_TIMINGS, { detail: { command, durationMs: result.durationMs, leanOpened: result.leanOpened, ...result.timings } });
 
 export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.meta.url), store = null, fetchBytes, kernel, kernelFetch = (url) => globalThis.fetch(url), host = workerHost() } = {}) {
@@ -563,7 +564,10 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   };
   const keepImage = async (raw) => {
     const key = await imageKey(hashing, kernelLabels);
+    const from = performance.now();
     const gz = await through(raw, new CompressionStream("gzip"));
+    // How large the image is and how long gzipping it took in this page: a mark a page can read (IMAGE_KEPT).
+    globalThis.performance?.mark?.(IMAGE_KEPT, { detail: { rawBytes: raw.length, gzBytes: gz.length, gzipMs: Math.round(performance.now() - from), sinceLoadMs: Math.round(performance.now()) } });
     imageHeld = { key, gz };
     if (!keeps()) return unkept("the store keeps nothing");
     await keepTagged(IMAGES, key, gz).catch((error) => unkept(String(error?.message ?? error)));
