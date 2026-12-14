@@ -1264,7 +1264,7 @@
   {
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
-   "blake3": "blake3:6c18ac8c7b07f2f25e602b9f5f8c513d63c64525958d42fc07178624b46833b7",
+   "blake3": "blake3:695f10d2db252e4ba27351499419ca2f12faa3855fd066dcdb1ebb41746ca5e1",
    "spec": "lexlean/semantic-module/2",
    "modules": [
     {
@@ -1389,8 +1389,8 @@
     },
     {
      "name": "HomeDeskSurface",
-     "kappa": "blake3:dcd0f5937baebcd3a134a6875265bd2553c0259c6b556e408a34cb226c5d5f89",
-     "linked": "blake3:20c738407a6f5aaf6cc297482c59a4231e84d7bc4749ec5ef14de8121fadd989"
+     "kappa": "blake3:466cb9043b6f3d4a57d0aedc1e5e890b2d85dd58fb1399b9cc5b2fe1751799a7",
+     "linked": "blake3:87ff2db6343050acf66cdb18c7a6ce1a354e46d04448e14f561d4c022195bfb0"
     },
     {
      "name": "QDock",

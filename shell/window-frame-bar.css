@@ -84,23 +84,27 @@ html[data-theme="light"] #palveil { background: rgb(0 0 0 / .12) !important; }
 /* Home is the desktop (FrameShell desk; owner 2026-12-13: "feel just like local machine desktop"): the icons of
    HomeDeskSurface down the left of the backdrop, the clock in the corner, and no chat box until a chat begins. */
 #deskicons { display: none; }
-#conv.desk #deskicons { display: block; position: absolute; inset: 21px 21px 55px; pointer-events: none; }
-#conv.desk [data-surface-id="desk"] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 89px); grid-auto-columns: 89px; gap: 8px; height: 100%; align-content: start; justify-content: start; }
-#conv.desk [data-surface-id="desk"] > button { all: unset; box-sizing: border-box; pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 8px 4px 5px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--t); text-align: center; cursor: default; }
-html[data-theme="immersive"] #conv.desk [data-surface-id="desk"] > button { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
-#conv.desk [data-surface-id="desk"] > button::before { content: ""; width: 48px; height: 48px; border-radius: 13px; background: color-mix(in srgb, currentColor 13%, transparent); border: 1px solid color-mix(in srgb, currentColor 16%, transparent); backdrop-filter: blur(13px); box-sizing: border-box; }
-#conv.desk [data-surface-id="desk"] > button::after { content: ""; position: absolute; top: 8px; left: 50%; width: 48px; height: 48px; transform: translateX(-50%); background: currentColor; -webkit-mask: var(--glyph) center / 24px no-repeat; mask: var(--glyph) center / 24px no-repeat; }
-#conv.desk [data-surface-id="desk"] > button:hover, #conv.desk [data-surface-id="desk"] > button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
-#conv.desk [data-surface-id="desk"] > button:active::before { background: color-mix(in srgb, currentColor 22%, transparent); }
-#conv.desk #q { opacity: 0; pointer-events: none; }
+#conv.desk:not([data-view="1"]) #deskicons { display: block; position: absolute; inset: 21px 21px 55px; pointer-events: none; }
+#conv.desk [data-surface-id="desk"] { height: 100%; }
+#home[data-view="2"] [data-surface-id="desk-view-3"], #home[data-view="3"] [data-surface-id="desk-view-2"] { display: none !important; }
+#conv.desk [data-surface-id^="desk-view-"] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 89px); grid-auto-columns: 89px; gap: 8px; height: 100%; align-content: start; justify-content: start; }
+#conv.desk [data-surface-id^="desk-view-"] > button { all: unset; box-sizing: border-box; pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 8px 4px 5px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--t); text-align: center; cursor: default; }
+html[data-theme="immersive"] #conv.desk [data-surface-id^="desk-view-"] > button { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+#conv.desk [data-surface-id^="desk-view-"] > button::before { content: ""; width: 48px; height: 48px; border-radius: 13px; background: color-mix(in srgb, currentColor 13%, transparent); border: 1px solid color-mix(in srgb, currentColor 16%, transparent); backdrop-filter: blur(13px); box-sizing: border-box; }
+#conv.desk [data-surface-id^="desk-view-"] > button::after { content: ""; position: absolute; top: 8px; left: 50%; width: 48px; height: 48px; transform: translateX(-50%); background: currentColor; -webkit-mask: var(--glyph) center / 24px no-repeat; mask: var(--glyph) center / 24px no-repeat; }
+#conv.desk [data-surface-id^="desk-view-"] > button:hover, #conv.desk [data-surface-id^="desk-view-"] > button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
+#conv.desk [data-surface-id^="desk-view-"] > button:active::before { background: color-mix(in srgb, currentColor 22%, transparent); }
+#conv.desk:not([data-view="1"]) #q { opacity: 0; pointer-events: none; }
 /* The desktop's foot (its three views, the shortcuts hint) is the desktop's: a chat's own page has its composer there. */
 #conv:not(.desk) #home .views, #conv:not(.desk) .keyshint { display: none !important; }
-#conv.desk #home > .top { left: auto !important; right: 21px; top: 21px !important; width: auto; }
-#conv.desk #home .greet { display: none; }
-#conv.desk #home .dial { transform: scale(.618); transform-origin: top right; }
+#conv.desk:not([data-view="1"]) #home > .top { left: auto !important; right: 21px; top: 21px !important; width: auto; }
+#conv.desk:not([data-view="1"]) #home .greet { display: none; }
+#conv.desk:not([data-view="1"]) #home .dial { transform: scale(.618); transform-origin: top right; }
 #desk-network, #col .row[data-asks="soon"] { opacity: .55; }
 #desk-browser { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18'/%3E%3C/svg%3E"); }
 #desk-files { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
+#desk-projects { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
+#desk-apps { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.5'/%3E%3C/svg%3E"); }
 #desk-terminal { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4zM7 9l3 3-3 3M12 15h5'/%3E%3C/svg%3E"); }
 #desk-linux { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v11H3zM8 20h8M12 16v4'/%3E%3C/svg%3E"); }
 #desk-editor { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/%3E%3C/svg%3E"); }

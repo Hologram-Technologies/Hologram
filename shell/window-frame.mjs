@@ -969,6 +969,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     for (const [key, node] of tileOf) if (!placed.has(key)) { node.remove(); tileOf.delete(key); }
     const turned = tiles.dataset.view !== String(now);
     tiles.dataset.view = String(now);
+    // Which desktop is shown is the model's number; the styles show that desktop's group of icons, and none on the first.
+    home.dataset.view = String(now); home.parentElement?.setAttribute("data-view", String(now));
     for (const node of tileOf.values()) node.hidden = true;
     for (const p of widgets) {
       const offer = offered.find((o) => o.key === p.key), w = live.get(p.key) ?? { ...p, title: "", by: "", art: "", playing: false, next: false, loaded: false };
@@ -1642,7 +1644,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     home.hidden = !atHome || keysOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome);
     // Home is the desktop, the model says (its desk): the icons on the backdrop, and no chat box before a chat.
-    talk.classList.toggle("desk", atHome && v.desk);
+    talk.classList.toggle("desk", atHome && v.desk); talk.dataset.view = home.dataset.view ?? "1";
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
     if (q && (differs("athome", atHome) || !homeTold)) { homeTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "home", on: atHome }, location.origin); }
     orbBox.hidden = !atHome || orbGone || keysOpen; orbBox.inert = v.modal;

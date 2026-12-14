@@ -70,6 +70,11 @@ test("the column's rows and the desktop's icons are the model's, each asking for
   assert.deepEqual(rows.map((e) => e.text), ["New chat", "New agent", "Home", "Projects", "Models", "Storage", "Compute", "Network", "Apps"]);
   const icons = SURFACES.HomeDeskSurface.filter((e) => e.action);
   assert.ok(icons.length >= 5);
+  // Three desktops, each its own: the first holds no icon (the greeting and Q's box), the others a group each, and no icon is on two.
+  const views = SURFACES.HomeDeskSurface.filter((e) => e.parent === "desk" && e.slot === "group").map((g) => g.id);
+  assert.deepEqual(views, ["desk-view-2", "desk-view-3"]);
+  for (const v of views) assert.ok(icons.filter((e) => e.parent === v).length >= 3, v);
+  assert.ok(icons.every((e) => views.includes(e.parent)) && new Set(icons.map((e) => e.text)).size === icons.length);
   // The lines the frame answers (window-frame.mjs ASKED and VERB); a line of any other shape would do nothing.
   const carried = /^(new-chat|new-agent|home|soon|list (Projects|Apps)|open https:\/\/holohub\.io\/[a-z]+\/|kind (\w+))$/;
   for (const e of [...rows, ...icons]) { const m = carried.exec(e.action); assert.ok(m, `${e.id}: ${e.action}`); if (m[3]) assert.ok(KIND[m[3]], `${e.id} names a kind the model has`); }
@@ -274,7 +279,7 @@ test("the Linux tab in a browser: each state's sentence and presses are its mode
 test("the desktop's foot is the desktop's alone: clear of its icons, and never over a chat or a card of the chat page", async () => {
   const css = await readFile(new URL("../window-frame-bar.css", import.meta.url), "utf8");
   // The icons end above the foot, where the three views' dots and the shortcuts hint sit.
-  assert.match(css, /#conv\.desk #deskicons \{[^}]*inset: 21px 21px 55px/);
+  assert.match(css, /#conv\.desk:not\(\[data-view="1"\]\) #deskicons \{[^}]*inset: 21px 21px 55px/);
   // Off the desktop neither is drawn: a chat's page has its composer there.
   assert.match(css, /#conv:not\(\.desk\) #home \.views, #conv:not\(\.desk\) \.keyshint \{ display: none !important; \}/);
   // The chat page tells the frame while its New agent card is shown, as it does for its settings, so the clock is not over it.
