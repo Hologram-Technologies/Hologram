@@ -97,3 +97,207 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Kinds.HCI_16_an_object_being_deleted_is_finalized_never_reconciled
     Then prism-code build replays the hub vectors
+
+  @HCI-17 @build
+  Scenario: Each kind's name is Harvester's own, checked at the first and last kind of every API group
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_17_row_1_is_named_VirtualMachineImage
+    Then prism-code build replays the hub vectors
+
+  @HCI-18 @build
+  Scenario: Each kind is served in Harvester's API group and version
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_18_row_1_is_in_harvesterhci_io_v1beta1
+    Then prism-code build replays the hub vectors
+
+  @HCI-19 @build
+  Scenario: Two kinds share the name IPPool and are told apart by their group
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_19_two_kinds_share_the_name_ippool
+    Then prism-code build replays the hub vectors
+
+  @HCI-20 @build
+  Scenario: A number that is no kind has no name and no group
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Names.HCI_20_a_number_that_is_no_kind_has_no_name
+    Then prism-code build replays the hub vectors
+
+  @HCI-21 @build
+  Scenario: A key pair is admitted only with a public key that parses, and refused in Harvester's words
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_21_a_key_pair_with_no_public_key_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-22 @build
+  Scenario: A version's checksum, when given, must be SHA-512
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_22_a_version_with_no_checksum_is_admitted
+    Then prism-code build replays the hub vectors
+
+  @HCI-23 @build
+  Scenario: An upgrade log is refused in Harvester's order of checks, and its upgrade name never changes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_23_an_upgrade_log_not_from_the_controller_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-24 @build
+  Scenario: A support bundle names only namespaces that exist, and its spec never changes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Admission.HCI_24_a_support_bundle_naming_a_missing_namespace_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-25 @build
+  Scenario: An image's display name is a label value, required, unique in its namespace, and never changes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_25_an_image_name_that_is_no_label_value_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-26 @build
+  Scenario: An image has a URL exactly when its source type is download or restore, and the URL parses
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_26_only_download_and_restore_need_a_url
+    Then prism-code build replays the hub vectors
+
+  @HCI-27 @build
+  Scenario: A clone's security parameters are refused in Harvester's order of checks
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_27_only_a_clone_has_its_security_parameters_checked
+    Then prism-code build replays the hub vectors
+
+  @HCI-28 @build
+  Scenario: An export names a volume the user may read and that exists, and is not in use on the CDI backend
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_28_only_an_export_has_its_volume_checked
+    Then prism-code build replays the hub vectors
+
+  @HCI-29 @build
+  Scenario: An image's storage class names agree at creation and never change once set
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_29_two_storage_class_names_on_a_new_image_must_agree
+    Then prism-code build replays the hub vectors
+
+  @HCI-30 @build
+  Scenario: A new image is checked in Harvester's order for its backend
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_30_a_refused_display_name_is_answered_first_on_both_backends
+    Then prism-code build replays the hub vectors
+
+  @HCI-31 @build
+  Scenario: An image update is refused in Harvester's order for its backend, in Harvester's words
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_31_changed_storage_class_parameters_are_refused_first_on_a_backing_image
+    Then prism-code build replays the hub vectors
+
+  @HCI-32 @build
+  Scenario: An image in use by a template version, a volume or a backup is not deleted
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Image.HCI_32_an_image_with_no_storage_class_yet_is_always_deletable
+    Then prism-code build replays the hub vectors
+
+  @HCI-33 @build
+  Scenario: The settings Harvester checks at admission are rows in one table, under Harvester's own names
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_33_setting_1_is_vm_force_reset_policy
+    Then prism-code build replays the hub vectors
+
+  @HCI-34 @build
+  Scenario: Each setting is checked on exactly the operations Harvester registers a check for
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_34_twenty_nine_settings_are_checked_on_create
+    Then prism-code build replays the hub vectors
+
+  @HCI-35 @build
+  Scenario: A setting with no check for the operation is admitted, and a checked one answers with its check's refusal
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_35_a_setting_outside_the_table_is_admitted_on_every_operation
+    Then prism-code build replays the hub vectors
+
+  @HCI-36 @build
+  Scenario: A setting's default is checked before its value, an empty one is admitted, and the refused side is named
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_36_the_default_is_checked_before_the_value
+    Then prism-code build replays the hub vectors
+
+  @HCI-37 @build
+  Scenario: Four settings take a number that is never negative, each refused in Harvester's words
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_37_a_value_that_is_no_number_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-38 @build
+  Scenario: The kubeconfig token lifetime is a number from zero to one hundred years of minutes
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_38_a_token_lifetime_over_one_hundred_years_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-39 @build
+  Scenario: The maximum hot-plug ratio is a number from 1 to 20
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_39_the_hotplug_ratio_is_from_one_to_twenty
+    Then prism-code build replays the hub vectors
+
+  @HCI-40 @build
+  Scenario: Certificates rotate when expiring within 1 to 8759 hours
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_40_certificates_rotate_between_one_hour_and_one_hour_short_of_a_year
+    Then prism-code build replays the hub vectors
+
+  @HCI-41 @build
+  Scenario: Overcommit is JSON with CPU, memory and storage each at least 100 percent, checked in that order
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_41_overcommit_is_never_under_one_hundred_percent_cpu_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-42 @build
+  Scenario: A support bundle file name is a DNS label
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Settings.HCI_42_a_support_bundle_file_name_is_a_dns_label
+    Then prism-code build replays the hub vectors
+
+  @HCI-43 @build
+  Scenario: A disk is extents of 262144 bytes under an index of one to three levels of 4096, its size a multiple of 4096
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_43_an_extent_is_one_block_of_262144_bytes
+    Then prism-code build replays the hub vectors
+
+  @HCI-44 @build
+  Scenario: A ranged read fetches only the extents it covers, and an extent never written reads as zero
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level
+    Then prism-code build replays the hub vectors
+
+  @HCI-45 @build
+  Scenario: Every disk block is its address, of a known kind and shape, or it is refused by name
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_45_a_block_that_is_not_its_address_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-46 @build
+  Scenario: A changed extent rewrites at most its index path and the snapshot record
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_46_one_changed_extent_rewrites_at_most_its_path_and_the_record
+    Then prism-code build replays the hub vectors
+
+  @HCI-47 @build
+  Scenario: A disk's head is signed by its owner, moves only from its predecessor, and freezes on rival successors
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_47_an_unsigned_head_is_refused_first
+    Then prism-code build replays the hub vectors
+
+  @HCI-48 @build
+  Scenario: A clone shares the snapshot and never the head, and a restore yields exactly the snapshot
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_48_a_clone_shares_the_snapshot_and_never_the_head
+    Then prism-code build replays the hub vectors
+
+  @HCI-49 @build
+  Scenario: No block reachable from a kept snapshot or a head is released
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released
+    Then prism-code build replays the hub vectors
+
+  @HCI-50 @build
+  Scenario: A private disk is sealed on the device before it is addressed
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_50_a_private_disk_is_sealed_on_the_device_before_it_is_addressed
+    Then prism-code build replays the hub vectors
