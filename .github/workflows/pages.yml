@@ -47,6 +47,9 @@ on:
       - ".github/actions/home-model/**"
       - "hub/app/src/Skill/**"
       - ".github/actions/skill-model/**"
+      - "plugins/surface-kit/**"
+      - "hub/app/src/SurfaceKit/**"
+      - ".github/actions/surface-kit-model/**"
   workflow_dispatch:
 
 permissions:
@@ -372,6 +375,8 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # Q's first plugin, in plugins/surface-kit/ (made by npx prism-code init): its manifest and tools are its model's
       # answers (docs/Q-HARNESS.md). The shell ships its holo in shell/plugins/; installing it verifies it again.
+      # Its tools are hub/app/src/SurfaceKit, part of the one model, placed here before the build.
+      - uses: ./.github/actions/surface-kit-model
       - name: Build the surface-kit plugin
         working-directory: plugins/surface-kit
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }

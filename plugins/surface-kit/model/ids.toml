@@ -37,13 +37,13 @@ id = "KIT-01"
 level = "build"
 suite = "app"
 statement = "The plugin's manifest is the model's own answer to manifest, and no tool it offers reaches the network"
-theorems = ["App.no_tool_reaches_the_network"]
+theorems = ["SurfaceKit.Plugin.no_tool_reaches_the_network"]
 
 [[id]]
 id = "KIT-02"
 level = "build"
 suite = "app"
 statement = "A request for a tool the plugin does not offer, or without an id and a text, is answered invalid"
-theorems = ["App.an_unknown_tool_is_refused"]
+theorems = ["SurfaceKit.Plugin.an_unknown_tool_is_refused"]
 failure = "invalid"
 negative = "KIT-02"
