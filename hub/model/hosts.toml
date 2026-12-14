@@ -2408,3 +2408,8 @@ declared_for = "hci"
 id = "io-websocket"
 what = "An effect for a WebSocket client: open, send, receive and close, as a Nostr relay speaks."
 declared_for = "holohub-io (holohub-nostrface.md)"
+
+[[capability]]
+id = "build-stamp-semantic-id"
+what = "The build stamps a model's LexLean semantic id into what it renders, so a reader can check the model against the file; a model cannot hold its own id."
+declared_for = "holohub-io (holohub-io-agent-test.md)"
