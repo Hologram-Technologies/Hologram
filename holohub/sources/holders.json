@@ -1,0 +1,4514 @@
+{
+ "format": "hologram.hub.holders/1",
+ "read": {
+  "from": "each host directly: ModelScope's model API and its X-Linked-Etag per LFS file, its bytes per small file; IPFS pins carried from the previous record for the same revision",
+  "written": "2026-11-30T14:40:43Z",
+  "by": "tools/holders.mjs"
+ },
+ "kept": "Only what tools/index.mjs uses: each source with a resolve base, its kind and the files it lacks; sha256 is of what this run observed for the release.",
+ "holders": {
+  "0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF": {
+   "revision": "ab8d7bd81d03117501e4da60cccdff4c80f0eea0",
+   "sources": [],
+   "sha256": "8f624b63abf45a8a74517a149351534e5da84b6676aa84a9dedcf106729fc709"
+  },
+  "0ppxnhximxr/snapref-v2a": {
+   "revision": "e6d6a21e4d56faae4454a1cc9bfd065d87358bf2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/0ppxnhximxr/snapref-v2a/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "fea569cb77f51dec80204fef1374b77ae158d048f23fcc64c5ac34f407a886fb"
+  },
+  "ACE-Step/Ace-Step1.5": {
+   "revision": "19671f406d603126926c1b7e2adc169acbcade22",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ACE-Step/Ace-Step1.5/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "30a96551b4ae135d00c0ff3277edb767fad2deca06fe108ac54d6ba122eb23b1"
+  },
+  "AJ-Gonzalez/coder-lfm3-1.7b-k3.1-pro": {
+   "revision": "0374050114790b46ebaeb85716a84e03b1840235",
+   "sources": [],
+   "sha256": "c424df84d4da575b5b10f7805495a92e869d88f5d53113c136ec7ce733a72652"
+  },
+  "Abiray/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-Coder-GGUF": {
+   "revision": "cfe5da6df1b4e22baf864e33f5132a6202c821e3",
+   "sources": [],
+   "sha256": "f8ffc2ff6ba6f421b6c8fda28f1427582ed4724db325d979acf47f5377e39ee5"
+  },
+  "Abiray/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-IQ2_XXS-GGUF": {
+   "revision": "7cd42ba35d96db00d89feef3582a6e63214a56be",
+   "sources": [],
+   "sha256": "4758cb57601cc2cd79f2d6ec1d9e24373d4c73625c2eba95408dc8755d388c39"
+  },
+  "Abiray/MiniMax-H3-Image-GGUF": {
+   "revision": "fec7ec774db49d0c785bdc2174a488576b7396dd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Abiray/MiniMax-H3-Image-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "316705b06d89f8f9520e97d0575456d5a429aa161653d7346ef22689642cf2fd"
+  },
+  "Alissonerdx/BFS-Best-Face-Swap": {
+   "revision": "2209ae537ac5e883d6ec7db5b7bd6dccf1a0eba7",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Alissonerdx/BFS-Best-Face-Swap/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "hf_remote_info.json",
+      "hf_upload.out.log"
+     ]
+    }
+   ],
+   "sha256": "73c36631fcc417abfdee67993ad91b6843339098e153c020ff964a1f2f959023"
+  },
+  "Alissonerdx/Minimax-H3-ComfyUI": {
+   "revision": "5a2770de134c2f006790dddcb9ecaad3d88836f2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Alissonerdx/Minimax-H3-ComfyUI/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6c4c10ae877aa62fe0ed268ac90a9b9c51ef6fcb45cd322ae6a77940d62b55f3"
+  },
+  "AtomicChat/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-GGUF": {
+   "revision": "4f1d2f730cff977961db81789e81bfc0d3e6dd2e",
+   "sources": [],
+   "sha256": "3526608945ff6ca9dd8065b20a40b5ff88b2b816760a5dbb6f08967316ce79f5"
+  },
+  "AtomicChat/LFM3-1.7B-Uncensored-GGUF": {
+   "revision": "3ad712542eb9de349dbd28f2739b69c925cdec7d",
+   "sources": [],
+   "sha256": "9838a669d13cf4ffe9727d4bd8d810bf93c04c67db872db2931da9237561bf5f"
+  },
+  "AtomicChat/Qwen-Image-2.1-Turbo-Uncensored-GGUF": {
+   "revision": "881a778e306c44920e42536def3e52c3a3ecc7cd",
+   "sources": [],
+   "sha256": "471c192e0160988576e455c5b45d46481dcbe03166094af997e15e805fa24fc2"
+  },
+  "AtomicChat/ZONOS3-Mini-GGUF": {
+   "revision": "feed993eac8402ca81eec7fe9111210afa1f4038",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/AtomicChat/ZONOS3-Mini-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "873b9aaed5117c76d19e026dfe93c48d815e0acc0f1e4717021932f1abfc191b"
+  },
+  "BAAI/AREX-2": {
+   "revision": "d4e3502f92d9e889031c2d04e387ab2eb3520268",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/BAAI/AREX-2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "9071a2f044dfe51b72a974cce068ce37f09cd03b2ede8aebce2e864cfa69a2bd"
+  },
+  "BAAI/bge-m3": {
+   "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/BAAI/bge-m3/resolve/master/",
+     "missing": [
+      "imgs/.DS_Store"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeicabpm3eebmgxvbi3flyqwtbwh3zwza2cvsepglxe3gvmxecwurfu/",
+     "missing": []
+    }
+   ],
+   "sha256": "fdbfab23619e33ff978cc3ecb61367fa3250afc5e9e9cc92789cbf5e5ab52345"
+  },
+  "BAAI/bge-small-en-v1.5": {
+   "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/BAAI/bge-small-en-v1.5/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1a834c6e8313f2e317ebfd3cb9de04e396a596c7c2534d3666586967ae571c7e"
+  },
+  "BennyDaBall/HyperFlow-H3-Flash-INT8-ComfyUI": {
+   "revision": "4755ade29bdd8d1e9b530dabb26787158362f642",
+   "sources": [],
+   "sha256": "b47502f1649d9e25f9b62b400377d750be4a902d9181ea1c6a25367b3d5d5c68"
+  },
+  "BreezeBlue/Breeze-TTS-2": {
+   "revision": "3e28c5151381a722f1d8661b4118c298caa77aa4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/BreezeBlue/Breeze-TTS-2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e580bc1dbbb7f2ac0900200264252e40bec211711083358f823085302d326a34"
+  },
+  "Cactus-Compute/cactus": {
+   "revision": "d5ad8824d2f5305114f9b2eceb1e7c682b4edfc1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Cactus-Compute/cactus/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "releases/4.2.2/LICENSE",
+      "releases/4.2.2/android-arm64/cactus",
+      "releases/4.2.2/android-arm64/cactus.h",
+      "releases/4.2.2/android-arm64/libcactus.a",
+      "releases/4.2.2/android-armv7/cactus",
+      "releases/4.2.2/android-armv7/cactus.h",
+      "releases/4.2.2/android-armv7/libcactus.a",
+      "releases/4.2.2/android-riscv64/cactus",
+      "releases/4.2.2/android-riscv64/cactus.h",
+      "releases/4.2.2/android-riscv64/libcactus.a",
+      "releases/4.2.2/ios-arm64/cactus.h",
+      "releases/4.2.2/ios-arm64/libcactus.a",
+      "releases/4.2.2/ios-sim-arm64/cactus.h",
+      "releases/4.2.2/ios-sim-arm64/libcactus.a",
+      "releases/4.2.2/linux-arm64/cactus",
+      "releases/4.2.2/linux-arm64/cactus.h",
+      "releases/4.2.2/linux-arm64/libcactus.a",
+      "releases/4.2.2/linux-armv7/cactus",
+      "releases/4.2.2/linux-armv7/cactus.h",
+      "releases/4.2.2/linux-armv7/libcactus.a",
+      "releases/4.2.2/linux-mipsel/cactus",
+      "releases/4.2.2/linux-mipsel/cactus.h",
+      "releases/4.2.2/linux-mipsel/libcactus.a",
+      "releases/4.2.2/linux-riscv64/cactus",
+      "releases/4.2.2/linux-riscv64/cactus.h",
+      "releases/4.2.2/linux-riscv64/libcactus.a",
+      "releases/4.2.2/linux-x86_64/cactus",
+      "releases/4.2.2/linux-x86_64/cactus.h",
+      "releases/4.2.2/linux-x86_64/libcactus.a",
+      "releases/4.2.2/macos-arm64/cactus",
+      "releases/4.2.2/macos-arm64/cactus.h",
+      "releases/4.2.2/macos-arm64/libcactus.a",
+      "releases/4.2.2/manifest.json",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-macosx_11_0_arm64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-macosx_11_0_x86_64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-manylinux2014_aarch64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-manylinux2014_x86_64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-musllinux_1_2_aarch64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-musllinux_1_2_x86_64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-win_amd64.whl",
+      "releases/4.2.2/python/cactus_runtime-4.2.2-py3-none-win_arm64.whl",
+      "releases/4.2.2/tvos-arm64/cactus.h",
+      "releases/4.2.2/tvos-arm64/libcactus.a",
+      "releases/4.2.2/wasm-component/cactus.component.wasm",
+      "releases/4.2.2/wasm-component/cactus.wit",
+      "releases/4.2.2/wasm/cactus.h",
+      "releases/4.2.2/wasm/cactus.js",
+      "releases/4.2.2/wasm/cactus.wasm",
+      "releases/4.2.2/watchos-arm64/cactus.h",
+      "releases/4.2.2/watchos-arm64/libcactus.a",
+      "releases/4.2.2/windows-arm64/cactus.exe",
+      "releases/4.2.2/windows-arm64/cactus.h",
+      "releases/4.2.2/windows-arm64/libcactus.a",
+      "releases/4.2.2/windows-x86_64/cactus.exe",
+      "releases/4.2.2/windows-x86_64/cactus.h",
+      "releases/4.2.2/windows-x86_64/libcactus.a"
+     ]
+    }
+   ],
+   "sha256": "58fe16faf854f39962ee6fd2879e93f4bb46a08b0760b3ebd4003cf5e20a44b0"
+  },
+  "Cactus-Compute/mirage": {
+   "revision": "3d03cee88c0acbe4e71b94b567ab14e6e55f40c9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Cactus-Compute/mirage/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2824539b7a4baae86d853d3ec5c265a7b466bbe531f652b0a0685469679785ed"
+  },
+  "Cactus-Compute/needle3": {
+   "revision": "c95d25b4efa1e9601e785d92438e4ade0dbddbf8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Cactus-Compute/needle3/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d72563a33728822db7fe1b003bebb9c40f18532340a92594e36ed126ecd60eb2"
+  },
+  "Cactus-Compute/whistle": {
+   "revision": "88cb00eeb8928ddbcd410b491584f938ba030b07",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Cactus-Compute/whistle/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d6d3e31d04285fb2926144b9c3ae52c2ee4ac03a66ae65752fcf5b38bde1eb79"
+  },
+  "ChenDY/NitroFusion2": {
+   "revision": "31614c6fc9ef01ebb74d5ca99b830b277d876b02",
+   "sources": [],
+   "sha256": "462acf090d9ad5f83b720c18749fd5285ae65975d555402b1bb06b1391bd252c"
+  },
+  "Cloudflare/clef": {
+   "revision": "171287b2571042abec9e7b99752aee58216b0ed0",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Cloudflare/clef/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "f8935aa3083012d43d82761f1423f59f41f8a5dfca7927aa0d451a41308cbf38"
+  },
+  "Cloudflare/clef-flash": {
+   "revision": "22b75507981345858dd152fbd9a6f8c0c4068b0a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Cloudflare/clef-flash/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "0dedcb45a697b994cd3675d1071964a366c0bf99c0d5ed19d5a9a3c31870870e"
+  },
+  "Comfy-Org/Idol": {
+   "revision": "e907d8dca6c465735eaf4ce9b3a3c2c6401d5705",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/Idol/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1297271c10dcaaf51f749e3b5610f181d50337e9d3aba1794eeb337b95d7d45c"
+  },
+  "Comfy-Org/Krea-2": {
+   "revision": "588feaf955b08b9ac4723eeb751752ab045dba71",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/Krea-2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "14d12a06e4c957c8aff54dcac84845cb7c654930ab45dee4f9ce0c03a238c5bb"
+  },
+  "Comfy-Org/MOSS-Image": {
+   "revision": "2929efe3cdd506c0a430bcfca70a9a8d805cc095",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/MOSS-Image/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "7515a9773fceef07cf95cdcac8f9f99c6e129243a55a335613a116e1831d91df"
+  },
+  "Comfy-Org/MiniMax-H3": {
+   "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2c685c0d57dd5a80816d79408c0a775b636251642f7b822e6c3024d402be4d13"
+  },
+  "Comfy-Org/MiniMax-H3-Image": {
+   "revision": "a70325ac34ca5c0c83df578bb5e02237460c1d8d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/MiniMax-H3-Image/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "894b7afd312071e045367080305d361231f9595a474c6ec0342f2d1b615f3792"
+  },
+  "Comfy-Org/Qwen-Image-2.1": {
+   "revision": "aacf31a6d48e707f352ecba714cee0680da3479b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/Qwen-Image-2.1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "09e4176034b98bcb8b68bd774f2983f03ec455ec622c27e8ec07fc3f35738056"
+  },
+  "Comfy-Org/RelayVSR": {
+   "revision": "202c35eb0a5bb64b7017d5a09ea9acea87b7a081",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/RelayVSR/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5ab14a604bec20af89b33fa55333ec322f547b8f021ec5e0a5bf2bb24f1653b7"
+  },
+  "Comfy-Org/UltraTex": {
+   "revision": "42368baa82740df7888146a94989eb9f566651bd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/UltraTex/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1d4ffac81920af3d5c11e5d60d92e671065416e8f15f063f5da8998a6e55b35d"
+  },
+  "Comfy-Org/Wan-2.2": {
+   "revision": "5df3a4a3ed0628002308022198249dbbbd045d09",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/Wan-2.2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6764af381423b0e77eb9902aef3d58524a5dde33bd1cc501ec32150fc36a2ae1"
+  },
+  "Comfy-Org/WeVisOne-VL": {
+   "revision": "135355350443103e34089dd39264fe0651691929",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/WeVisOne-VL/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "071946586c89a384a91a9e4c95017567589caa7ac9aecb832712993383ea7962"
+  },
+  "Comfy-Org/YuE2": {
+   "revision": "2f76ca75e6ee094169de899cc7fc99d6887e2196",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Comfy-Org/YuE2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "dc947ea5738d5d7f570f282fbda9a29a253c85297c08f7b0cec5b124d82de3b5"
+  },
+  "ConceptCountry/qwen-concept-27b": {
+   "revision": "4c96373036dd26a8023ffe4149ad941d85f4a36d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ConceptCountry/qwen-concept-27b/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "bf16/.gitattributes"
+     ]
+    }
+   ],
+   "sha256": "deb3283aa7d6dd6aa7e566fff77b66ed27ba09344e523774f2877a048bab3b2a"
+  },
+  "ContinuousIntelligence/ci-proto": {
+   "revision": "ee3031351a151e3f6febf8c62b53e6ea1008bef6",
+   "sources": [],
+   "sha256": "a0df7ab76ceb0efcb79a1633fa8289ee40a7f30a4ae4a9da61c0db041d85a764"
+  },
+  "ConwayResearch/Underdog-Saluki-27B-1.0": {
+   "revision": "442e28ec9d89d9e732ddea2f0b9e017db20730a8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ConwayResearch/Underdog-Saluki-27B-1.0/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ba8451a49ea81b275bc929beef0b4edda4037747be4d938ca7410b3bc4d568ce"
+  },
+  "ConwayResearch/Underdog-Woof": {
+   "revision": "be702960539777fc3f698e54335276a8391b00f9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ConwayResearch/Underdog-Woof/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2a6e4fadf6656793bd6c89ae807eeb661caec21f2b1649352dac2c2a1265e65c"
+  },
+  "ConwayResearch/Underdog-Woof-Japanese": {
+   "revision": "2814985816be329a9574dc79944927adc53318fb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ConwayResearch/Underdog-Woof-Japanese/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d782db690dc73295a79d9fe120a21ce48ccb2d9ffebc52889d5c6e0f6c34e667"
+  },
+  "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF": {
+   "revision": "4d47954f2ef8277567a20508dd3f88def5404455",
+   "sources": [],
+   "sha256": "d342ce2c42fdfbac6de0230b7a6d0061ed938d394f6994db9754e8b0d86a49fd"
+  },
+  "DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF": {
+   "revision": "c5d70cf08a2b0e4671e17cf2cc0ce3d822eae83a",
+   "sources": [],
+   "sha256": "34270521f8ef8491ff60f1e132738487e60ea6f39bf80a7f4f123b615c997865"
+  },
+  "DavidAU/Qwen3.8-27B-Turbo-Brilliance-50X-Reasoning-Instruct-NEO-MAX-MTP-GGUF": {
+   "revision": "657b80fe61334271ae8b7f6cece7f289845abbdb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/DavidAU/Qwen3.8-27B-Turbo-Brilliance-50X-Reasoning-Instruct-NEO-MAX-MTP-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e51b5ce9797dfb4407c64016453c4844fdb9822ef45f9d6e6683e645c3740d10"
+  },
+  "DavidAU/Qwen3.8-27B-Ultimate-Heretic-Uncensored-Turbo-Brilliance-50x-AGI-NEO-GGUF": {
+   "revision": "bba6ed737809d5b0619e8b56dafff4b55af0bd67",
+   "sources": [],
+   "sha256": "59ca8e50fde7768ba5e5e6b32b49977865a814fd9925872a1e7e3ecefb96df21"
+  },
+  "DavidAU/Qwen3.8-40B-Ultimate-Heretic-Uncensored-Turbo-Brilliance-50x-AGI-NEO-GGUF": {
+   "revision": "16ff9d7e1a9187d0b3d931ec0c34587774748651",
+   "sources": [],
+   "sha256": "b8c5841995394a0667a97510a7e0209bbc3a23978087d5bee2931db53647b71b"
+  },
+  "DavidAU/Qwen3.8-Flash-Next-Abliterated-Uncensored-Turbo-Brilliance-50x-Reasoning-Instruct-GSQ-RCO-GGUF": {
+   "revision": "623b419bd443e6e76ec51ca4b95d951da93c6969",
+   "sources": [],
+   "sha256": "7c5e638f1de767ceffc7b6738b47f6145ca4f9ee6023ee85cda0aa2f196db9c4"
+  },
+  "DeepHat/DeepHat-V1-7B": {
+   "revision": "361a5ce60e67c815ff868a253fdfd54364dbb84f",
+   "sources": [],
+   "sha256": "45110fae03cbea134fa919a9a0ede6123a59a5dbdfefcb287c742f31d462b98d"
+  },
+  "Diffuspace/Clover-35B-A3B-Preview": {
+   "revision": "d7fc9c15baa685238a559e8823621abd609c2593",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Diffuspace/Clover-35B-A3B-Preview/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a32f322f0d953fa73dd55b7b23c0b2b77cbaefb2f0497b0edb2a64cedb42e098"
+  },
+  "Edge0/Audio8-TTS-Realistic-Air": {
+   "revision": "6bf7a980759d8022a66922ee975dab99229a2dd9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Edge0/Audio8-TTS-Realistic-Air/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ab0e7eaef51c7cad6f56d404431c83854a26bb5b2d1dbf55b3994ebd88ef3ab1"
+  },
+  "Edge0/Edge0-120B-NVFP4": {
+   "revision": "b0628ee6f3655c40a1afde343d6e265387eea094",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Edge0/Edge0-120B-NVFP4/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b744a71a892a5494636529a1cc5150bae57ac654be287e03812e881e180b3874"
+  },
+  "Edge0/Edge0-120B-q3k": {
+   "revision": "7afdd5ccf388f1d21e4c77778cbca5b03cd7a62c",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Edge0/Edge0-120B-q3k/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "0e6a0c6bf689994649a2c37bf042b4c18a8e517b68a94935d21486f8cf5b417e"
+  },
+  "Edge0/Edge0-145B-NVFP4": {
+   "revision": "f7a465395af029f3f59a624caefb0fc273988faa",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Edge0/Edge0-145B-NVFP4/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a30254da979d8ef36af11f867f8d736dda9a47e9e4c809dd29aacbf2a7b7b86d"
+  },
+  "Edge0/Edge0-145B-q3k": {
+   "revision": "f9112004b0c8ef94fea5ca18e9852a9032d0af1e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Edge0/Edge0-145B-q3k/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "third-party/Qwen-LICENSE.txt"
+     ]
+    }
+   ],
+   "sha256": "1189482798bd84c8b052d257dd9a6ecba24a398060f58909b6c9a3c493e0b75d"
+  },
+  "Efficient-Large-Model/Open-H3-Regenerate-2K": {
+   "revision": "50c09cf1df5f9262b9279868c1c666bd5fe3476b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Efficient-Large-Model/Open-H3-Regenerate-2K/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "fde66417618f0c59afa54188879f339a22b5a2d17340b84c6947f8ca70e30f5b"
+  },
+  "Efficient-Large-Model/Open-H3-Regenerate-2K-IC": {
+   "revision": "54a7104b204fb46486cf85c2f600942118186d57",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Efficient-Large-Model/Open-H3-Regenerate-2K-IC/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a2fa74c885cfa33efc1c76487dc44a8c61a32ca8581f5896c410e6019478dc44"
+  },
+  "Felldude/MiniMaxImage_hdr_diffusers_vae": {
+   "revision": "5dbcad1efc61ae1832226f8f6dbe996c3341c97d",
+   "sources": [],
+   "sha256": "7df26a93cca995f05ffd977f095f9c04d55f53f86e299749772daa75623004b0"
+  },
+  "FluidVoice-Labs/fluid-speech-pro": {
+   "revision": "46027a3bffc5817ce8f9b29add0a062610134a90",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/FluidVoice-Labs/fluid-speech-pro/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d4b65e19311d0787cd76fbb4fdfa6618d05f35a710969a7df4d34a40defa2b86"
+  },
+  "FrostWolfAI/Spark-X2.6-4B-abliterated-GGUF": {
+   "revision": "7b6b5379aba823cbdbd4c82e737e1086b7ad22f0",
+   "sources": [],
+   "sha256": "8c12de301a91058f61f9398db5c2f26cbcb37f08f93880704a38ba9ff5dc8a7b"
+  },
+  "FunAILab/Open-Vision-Banana": {
+   "revision": "558ea8abe9818b2f72932f6a828cc28e58ccbc6b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/FunAILab/Open-Vision-Banana/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "852c81840d879ec41a985ed8b08d25f56d96e0a3771977e46ee741294db6ce54"
+  },
+  "GrootTeam/Groot-19B-A3B-261023-GGUF": {
+   "revision": "2fa1ec958e3bbf7312cf0af97802ff26bfdc5260",
+   "sources": [],
+   "sha256": "3b63e8fa97a8a4aaf00a85c8fd1a1d0095c8221ba2f21c7c2722a07a30cb3696"
+  },
+  "HAL-X-AI/THX-02": {
+   "revision": "9d140f41f7c847ce7b43c3b61cd4de6a03988f68",
+   "sources": [],
+   "sha256": "2914311ca16144b3fa19d7ffa539bc2ed903f9551c456bd394fdae7336271cc2"
+  },
+  "HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive": {
+   "revision": "45b6a334b4bcd1d7f37179df58b3b1d66a184e5d",
+   "sources": [],
+   "sha256": "7296ce483d8fe421170fc1bed9aa182cec115f5e0e34d36ed3b9d517a2b82594"
+  },
+  "HauhauCS/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced": {
+   "revision": "ae8045ac2bd216293ca49a3065da2c942dde4b68",
+   "sources": [],
+   "sha256": "e94ff8817b57c31297e332966ee609fa5aabe9d9b12ab66431e9031a63d489bb"
+  },
+  "HauhauCS/Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP": {
+   "revision": "f9093662a2e7ae0503f637088bc96f77a1a70c83",
+   "sources": [],
+   "sha256": "94b9f789c19fdbaa50acf0be6251f5b1d8e7095ae39ba6fee3fd89c1c876d32b"
+  },
+  "HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive": {
+   "revision": "c09cdbcdb1fefad6d335809d445621b5f5ba0c6e",
+   "sources": [],
+   "sha256": "e8b7bc0d394e39ad0189bc0d88a230d103a36c3f3737e84ca41bf115db4a1ef1"
+  },
+  "HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive": {
+   "revision": "0a41c68809d375475f954be12ba7c40efa56c2a9",
+   "sources": [],
+   "sha256": "dcc1c76b9a5d4939e7ae37ed5c2122ae8d1238133ba088a56b6563725a2b1993"
+  },
+  "HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive": {
+   "revision": "f12a584fecbeb5f20001130d8ecd66c9327ae685",
+   "sources": [],
+   "sha256": "1fe0f77d10ebb2edff47b1e4802d1c6f9200b5c36faadbbdda66b69e401f6f55"
+  },
+  "HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF": {
+   "revision": "993a5971fda8f30dd1b7eb2654792ba4415c7460",
+   "sources": [],
+   "sha256": "b68edcdfe984e1302f29b75538ba9a7036c7ef2e13e28fe0aaa7e58877ccab49"
+  },
+  "IFM/PAN2": {
+   "revision": "82f54c6cea3e20a9c451b61d7360016e5970503d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/IFM/PAN2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "f0fe025d7dabb3c83abe784dc9db16c43dc0b7e909f4f22a1e2c163b67911827"
+  },
+  "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF": {
+   "revision": "54229d38d588a66d1c6cff08af7b281b9326c656",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "595935c0c97522117e6ce5c7139a1fa01afb8f9d5d35438a8bee576c1a52d490"
+  },
+  "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF": {
+   "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "94a7c9385f112f9a9952b17f77dcd54247c10a85c3ed838e5eef37fc07d05f25"
+  },
+  "ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF": {
+   "revision": "d562806dbafae37109975e970aae91b43e73b440",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "50a231e232bf613659483df920e382e6b118f714eea0be5307b9359197e58c64"
+  },
+  "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF": {
+   "revision": "bba88856f8c3c0c9e40e45f82d05e228b814ac43",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "255f55fc2a2f024fb5a39ac0f42b81040aeb0798ddf25b94aeeb2d70dd917806"
+  },
+  "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF": {
+   "revision": "ed59f92082b1e93c0e96d60a8b11aab089b52f09",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d23f9c457368d5911fb72f33da333a42d8a4d54140ca2354d6c5647a5fc6ba6d"
+  },
+  "InterpreticAI/Qwen4-27B-Uncensored-v3-FP8": {
+   "revision": "87dccb3c8fa7e24033b0657c680d6b79eae2381e",
+   "sources": [],
+   "sha256": "2a5dddd7c7c637cd6541f863a0750dd6a96554bbdf8e35a614441e4be02458c0"
+  },
+  "IteraCompute/Qwen4-27B-NVFP4": {
+   "revision": "48c1adea25618d1b8d3cf9e401121e50509efd8d",
+   "sources": [],
+   "sha256": "870e73a479746e4de3efd0c9753ef91cfd881c7d0ea13a9cb9d94c4c6289fa0c"
+  },
+  "Jacklu0831/deletion-tuning-masks": {
+   "revision": "dfe80f9fa54f34324e4dd64bea46521e30d930f0",
+   "sources": [],
+   "sha256": "8a21e9e237ab062be42e59d8cbbea82e8f89fbb7ea2099d54835f7be86b06caf"
+  },
+  "Jackrong/DeepSeek-V4-Pro-Qwen3.5-9B": {
+   "revision": "7d7edca1b1e820d89127f9c8ac4b035e0f27652e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Jackrong/DeepSeek-V4-Pro-Qwen3.5-9B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "602530e1532a54e6334f21e0a84dc364fbea8cbe6251849fb0d67d7d51dc38e6"
+  },
+  "Jackrong/DeepSeek-V4-Pro-Qwen3.5-9B-MTP-GGUF": {
+   "revision": "9796e3402855c3659dfeb06d591f02a89497a817",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Jackrong/DeepSeek-V4-Pro-Qwen3.5-9B-MTP-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a3e1e24fa9d65738c20bdd3b359bc9a6f8ee51012ed739a88a3f1290d601ed8d"
+  },
+  "JonathanColetti/Qwen3.8-27B-Uncensored-GGUF": {
+   "revision": "45d0fc0ad6cfcf9eeee6008ddaea925536409b18",
+   "sources": [],
+   "sha256": "87960e4d33c80f1669cdfd80b0912b8284bc9cda8bece5d452e3c62f433ac1cb"
+  },
+  "KBlueLeaf/MOSS-Image-heal": {
+   "revision": "a639943df44a4f326e95b9c43058ae7e1a0a8f34",
+   "sources": [],
+   "sha256": "ffabba99f7b87c34fb38ff9e0bc79ce7650bc5039d8ee2a69907a6aa8bdc9e29"
+  },
+  "KRAFTON/Raon-1-nano": {
+   "revision": "b2ad9e4ba2e3462e903b9b60cb2068c5ecd63bbb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/KRAFTON/Raon-1-nano/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "82ffe28bf4cdb1f746e2d85392214982066edbf0a03aabebb55087ea1187680a"
+  },
+  "KRAFTON/Raon-1-nano-gguf": {
+   "revision": "680b8f82004a5de0a0726c8611739baeb20bea3a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/KRAFTON/Raon-1-nano-gguf/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2cb4a8630729f793e7f1ed0b09f70ff7c5185dd1464ea78ea436b3eb177a24f1"
+  },
+  "KRAFTON/Raon-1-nano-litert-lm": {
+   "revision": "bb9aade43f75c20750d19566d8f519e48276e9bb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/KRAFTON/Raon-1-nano-litert-lm/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c8f6abab8d0e6bc164df7f6c726c6361a92ada9d1388581e8936f90e9835da53"
+  },
+  "KRAFTON/Raon-1-nano-mlx": {
+   "revision": "c9631d8119519004fe72f66a3414df0765c44f78",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/KRAFTON/Raon-1-nano-mlx/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "018d0073e929fe3bf2b128617a6a6cf0191283464e99cd8e85962cfddae69b42"
+  },
+  "KasugaiSakura/Qwen-Image-2.1-Uncensored-Abenzerps-GGUF": {
+   "revision": "240ef1d68f778115f8ff69965eca9ad6d3ccdcf1",
+   "sources": [],
+   "sha256": "308df5f6701a96bc2c145ac44be5c6ce9a681ec57b36f9a32eb4a1a068496297"
+  },
+  "Kijai/MiniMax-H3-TAE": {
+   "revision": "bcec7bc2b0e0a277bd0d5c028605590de711bfb6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Kijai/MiniMax-H3-TAE/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "875ef7a66c415922e98b3d869e3bc1072873ab8a623c87607c48edb391294d28"
+  },
+  "Kijai/MiniMax-H3-experimental": {
+   "revision": "43680538b2fc75274b1852b41b1e9cc7956b5dfb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Kijai/MiniMax-H3-experimental/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "34f7fdedde0bbe2b23b6f3417856841d0adc25f8be5a6cac714ef47dd673d869"
+  },
+  "KittenML/kitten-tts-2-mini": {
+   "revision": "8e89ae2a718ee4bb893c67d67657e520e6112faf",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/KittenML/kitten-tts-2-mini/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e3c87ddaed45cee0e8c45c6c27c367e6d25c57b761017114b60096dd09af8612"
+  },
+  "LBH-123-AI/Minimax_h3_latent_Upscaler": {
+   "revision": "85a0187096046badc0a71ab6bd6be182ab06c0f4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "8b7208ac3d474b7e49afea947defadb83214315d9b1ef8776423a200c53075f3"
+  },
+  "LSDJesus/MiniMax-H3-Image-fp8-nvfp4": {
+   "revision": "1d810bd38052f3b28792f351e7b1988ac0cefee3",
+   "sources": [],
+   "sha256": "bd6892130ca8ae65b35e1110c9992d4c2c408686cca6c5df1f5ff13d20e76f30"
+  },
+  "LiquidAI/LFM2.5-24B-A2B": {
+   "revision": "3dc4cd09c9a2a99e1e819693e79d3aba5e9bb4f2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM2.5-24B-A2B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6423f78596c7d2086435e1a006692e60fb121917d9c3a4be19de23fd3392a7dc"
+  },
+  "LiquidAI/LFM3-1.7B": {
+   "revision": "1da06bec6a819da10b54c67e5c90972b46d81871",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM3-1.7B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "82e624c846272e3ad49de56b233e38e1531ffc8338e6b49b73c2fed2e6422c1e"
+  },
+  "LiquidAI/LFM3-1.7B-GGUF": {
+   "revision": "cd0c74c575b5c416f3011b5b4c298077f26ca8c2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM3-1.7B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "78a8320878483d9bb34da9c55667535d984842f3bbf04b82f3a18a065b6f78b0"
+  },
+  "LiquidAI/LFM3-Audio-2B": {
+   "revision": "2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM3-Audio-2B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "de237224c72e8f046e9ee7d690dd46376afd213fff4ed8cf1492fb8047cc7da2"
+  },
+  "LiquidAI/LFM3-Omni-2B": {
+   "revision": "c01718a568e53ae936e6b5e1ff5ab2de7d7f388b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM3-Omni-2B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d3924820e9310d176f35da45570096e01957d4959d20e48e3c687609aae4146a"
+  },
+  "LiquidAI/LFM3-Omni-2B-GGUF": {
+   "revision": "d508b88f08a5b4286f2d2805a6a8d69a0ff44c72",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM3-Omni-2B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "be1333354eb78905b7365d0b01ec2eba6427a2125bdd64297874943b12302370"
+  },
+  "LiquidAI/LFM3-VL-2B": {
+   "revision": "23387beda43c60310348e83e25f78f33c3140d3a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/LFM3-VL-2B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "67aa035eafcb65f915712985baceda5b6ff1eb4caf2e07a4dd69922f087f63ce"
+  },
+  "LiquidAI/Liquid-Codec": {
+   "revision": "b5abfac46ef92275f191a52c41013315f237301d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/Liquid-Codec/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "51876230d65b7c4a0d1ca9d5358bb46d59c74949b4f3cf38727e81695b5cb864"
+  },
+  "LiquidAI/d1-2B": {
+   "revision": "a6bce774e6dde338dcc3036ceb5d91f78bf4c19e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/LiquidAI/d1-2B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b4afc33a5c2b72686c445d310264bf66990a7b7b841936fe89e0b1297aa0201a"
+  },
+  "MicksHF/Qwen-Image-2.1-Anime-Fusal": {
+   "revision": "1ede9cf0a801d2d8e38f84538328caf8ec4876cd",
+   "sources": [],
+   "sha256": "6ad20c86b6be485be448ad87fdc7a172e7d6b29cf8d1c7cf8e505665c8d7925d"
+  },
+  "MiniMaxAI/MiniMax-H3-Image": {
+   "revision": "8ced60068623def5b74b4d10558117cb61d6482d",
+   "sources": [],
+   "sha256": "92404927325960af771d17adb90fbbf64da3c97d71c5e1f75d1d4ea40b0e520b"
+  },
+  "MiniMaxAI/MiniMax-H3-Image-PE": {
+   "revision": "35603d4b63949afa12cb098227fffefedf081afa",
+   "sources": [],
+   "sha256": "af103e2d2de808d25dccc2085080f6e4cef3265d231a094b897956e1f569eeb0"
+  },
+  "MiniMaxAI/MiniMax-M3.1-Flash": {
+   "revision": "ce7f4df87d2e05262f5775f373dac4772f134041",
+   "sources": [],
+   "sha256": "139baa0e144a0b0faa948bc815e4aca766c9ca62708f4cecf93c0b4a6397be48"
+  },
+  "MiniMaxAI/MiniMax-Music3": {
+   "revision": "1b525ccb685ae809f33027c51c351eeb5833cf72",
+   "sources": [],
+   "sha256": "5dee32798127630d8bdfe3de05d0779fc6986203e61d03abd5a318673025aee6"
+  },
+  "MinimaLabs/KLM-1.6": {
+   "revision": "8fabc98abe194f7450cf19ed743caa7e85a4e5b0",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/MinimaLabs/KLM-1.6/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "61b423aa1df1d696199c8c7abb59490be1a49f2e6f13ac45b08cb823c0d22080"
+  },
+  "MoonMath-ai/DeepSeek-V4.1-Flash-1017-uncensored": {
+   "revision": "bec0742e10fec66d20436a78ffa22a193ec9021c",
+   "sources": [],
+   "sha256": "a4fad60e12e7c712813be4ba933e4a57c1aa82356704eab36ef3b9e3e2730544"
+  },
+  "Nanbeige/Nanbeige4.3-33B": {
+   "revision": "df919e1e2cf077a22204c78b6c826bf3db18bc08",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Nanbeige/Nanbeige4.3-33B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "68c4982f16ff39c2ee68fd1cf73d8fdb1fd317d109024001a2d659cc7ee5e847"
+  },
+  "NousResearch/Arete-27B": {
+   "revision": "108f0afbdcfaa1ceeda4a635004304dfff6d4da2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/NousResearch/Arete-27B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "ac18c4971520b9aac5f3102e6f6334ea9bd03352e7c41099d3a23a63cdf5578f"
+  },
+  "OBLITERATUS/DeepSeek-V4.1-Flash-1017-obliterated": {
+   "revision": "29a9f998fe73e25c4f22734f5f312ba22d19e238",
+   "sources": [],
+   "sha256": "beb12497ee028a4459fe5f5b8d7f441a65e4a89913ebc21297e29ec0054825ec"
+  },
+  "OBLITERATUS/Qwen3.8-27B-OBLITERATED": {
+   "revision": "a58c3b53b3ce71551eafde2ed5ec8df48e0f4ff8",
+   "sources": [],
+   "sha256": "e3877d459b09509b39b63299cc361f4eaf630602c7d234d0741409a7795d4683"
+  },
+  "OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM": {
+   "revision": "f35f94f7a09d48f637649f665a4d468784187468",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "8f4b7732b1318e2b5cf0b578d97b7d3c5b96870e916b4dcc16388cb9b7c50e22"
+  },
+  "Oomni/mithi-v1-flash": {
+   "revision": "94bc455ae91679460cad7a5d3d30b7baf9c1cf13",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Oomni/mithi-v1-flash/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ba29f887805631e880880dc010f20a2689d5d04befafcc4c75ccc91ab8efa988"
+  },
+  "OpenMOSS-Team/MOSS-Image-Base": {
+   "revision": "85975793d8b3d432f1b6e27f352abaa4c2a4c0d3",
+   "sources": [],
+   "sha256": "da9061b03c2aa3078f73259e9075dc833c1959b26bc1847aa920ce8bfb85715f"
+  },
+  "OpenMOSS-Team/MOSS-Image-SFT": {
+   "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+   "sources": [],
+   "sha256": "299c0ec2d83d4b438129dfe4b51ae240a92c527f7009322ee0c4f89cc2310296"
+  },
+  "PaddlePaddle/PaddleOCR-VL-1.6": {
+   "revision": "132c45f52c0a26ed5a6b2f6bd8e3985794cc27dd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/PaddlePaddle/PaddleOCR-VL-1.6/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6e0efb572d3c49cc8916fca034d40105efe240f502ca93ed9a1f97860d8d354c"
+  },
+  "PedroMarinhoDev/ReCaVSR-ComfyUI": {
+   "revision": "2fffebd4413433ad4b8be7aec44b7fb60c897d6a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/PedroMarinhoDev/ReCaVSR-ComfyUI/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e9004799cd62e3d909ed845e9cde13a599614435343c96a36fa278dfd89716cf"
+  },
+  "Pika-Labs/Pika-H3-Flex": {
+   "revision": "ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Pika-Labs/Pika-H3-Flex/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "3e8481136f46c4e0cb1ce64fab675459ba5a3d47459541909a1ac1f961cd243d"
+  },
+  "Pika-Labs/Pika-H3-Flex-Turbo-LoRA": {
+   "revision": "dcacd93a50f714ba1cd61c7ca2cc5f65e9a1ec60",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Pika-Labs/Pika-H3-Flex-Turbo-LoRA/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "70c65ef6747c26f031d266308f46bac0dc08f12571c3894a27a6ce64ba0943f8"
+  },
+  "Prior-Labs/tabpfn_3_5": {
+   "revision": "06bf2ba35c80a92a3b9abb436b99cf49e7a0365e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Prior-Labs/tabpfn_3_5/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "180c706817ac6579258178ed32f9a79bd5ca1615fc78f693ec7471e38a5f24d5"
+  },
+  "PrunaAI/P-H3-Image": {
+   "revision": "e6030847022639fea1ca0a52cf7f945ba5ae8d07",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/PrunaAI/P-H3-Image/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "de7c8cf655951b58bef79995245884cf9078180bcdb31d56a39e4f1b656ec141"
+  },
+  "PrunaAI/P-H3-Image-Comfy": {
+   "revision": "177745a635feb2f0adf3db3693297cb63fea3dda",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/PrunaAI/P-H3-Image-Comfy/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6ddd3c987b40481291f25d15ad88e23108a42ee6501182e7d717cc57ffa5e00e"
+  },
+  "PrunaAI/P-Q-Image-2.1-Remove-Object": {
+   "revision": "fa5b4fee99c04a2b85c91ab6e471173a23d6c976",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/PrunaAI/P-Q-Image-2.1-Remove-Object/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "10f3b930ea29bee37eb200f946e0312c69582f3381044436308c507371d36448"
+  },
+  "PrunaAI/P-Q-Image-2.1-Remove-Object-Comfy": {
+   "revision": "675588fc7126be52f991d07c5c9242031f3ade1b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/PrunaAI/P-Q-Image-2.1-Remove-Object-Comfy/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "067dade4cbcfb1902fbbc5424d1bf29a40653d7bd9bcd251400fb84c41e627e6"
+  },
+  "Quazim0t0/Qwenx86-4B-compact": {
+   "revision": "fb4f07e9999d53fab3c207cd44809d1e9de280b0",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Quazim0t0/Qwenx86-4B-compact/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE-Qwen3.5",
+      "chipformer/LICENSE",
+      "chipformer/__init__.py",
+      "chipformer/check.py",
+      "chipformer/chip8.py",
+      "chipformer/compile.py",
+      "chipformer/dense.py",
+      "chipformer/dsl/__init__.py",
+      "chipformer/dsl/batch.py",
+      "chipformer/dsl/evaluate.py",
+      "chipformer/dsl/graph.py",
+      "chipformer/dsl/lib.py",
+      "chipformer/fuzz.py",
+      "chipformer/games.py",
+      "chipformer/hf_export.py",
+      "chipformer/q35/__init__.py",
+      "chipformer/q35/arith_bench.py",
+      "chipformer/q35/batch.py",
+      "chipformer/q35/bridge.py",
+      "chipformer/q35/check.py",
+      "chipformer/q35/chip8_q35.py",
+      "chipformer/q35/demo.py",
+      "chipformer/q35/emit.py",
+      "chipformer/q35/evals.py",
+      "chipformer/q35/fast.py",
+      "chipformer/q35/host.py",
+      "chipformer/q35/ir.py",
+      "chipformer/q35/lib/__init__.py",
+      "chipformer/q35/lib/asm.py",
+      "chipformer/q35/lib/bcd.py",
+      "chipformer/q35/lib/macros.py",
+      "chipformer/q35/merge.py",
+      "chipformer/q35/mute.py",
+      "chipformer/q35/prims.py",
+      "chipformer/q35/record.py",
+      "chipformer/q35/report.py",
+      "chipformer/q35/spike.py",
+      "chipformer/q35/spikes_pos.py",
+      "chipformer/q35/spikes_replay.py",
+      "chipformer/q35/text_eval.py",
+      "chipformer/q35/tiny.py",
+      "chipformer/ref/__init__.py",
+      "chipformer/ref/emu.py",
+      "chipformer/ref/play.py",
+      "chipformer/ref/profile.py",
+      "chipformer/rv/__init__.py",
+      "chipformer/rv/asm.py",
+      "chipformer/rv/batchcheck.py",
+      "chipformer/rv/bridge.py",
+      "chipformer/rv/calc.py",
+      "chipformer/rv/chat.py",
+      "chipformer/rv/core.py",
+      "chipformer/rv/elf.py",
+      "chipformer/rv/env/calc/bn.h",
+      "chipformer/rv/env/calc/calc.c",
+      "chipformer/rv/env/calc/gen_sled.py",
+      "chipformer/rv/env/crt0.S",
+      "chipformer/rv/env/mpy/Makefile",
+      "v4/LICENSE-Qwen3.5",
+      "v4/chipformer/LICENSE",
+      "v4/chipformer/__init__.py",
+      "v4/chipformer/check.py",
+      "v4/chipformer/chip8.py",
+      "v4/chipformer/compile.py",
+      "v4/chipformer/dense.py",
+      "v4/chipformer/dsl/__init__.py",
+      "v4/chipformer/dsl/batch.py",
+      "v4/chipformer/dsl/evaluate.py",
+      "v4/chipformer/dsl/graph.py",
+      "v4/chipformer/dsl/lib.py",
+      "v4/chipformer/fuzz.py",
+      "v4/chipformer/games.py",
+      "v4/chipformer/hf_export.py",
+      "v4/chipformer/q35/__init__.py",
+      "v4/chipformer/q35/arith_bench.py",
+      "v4/chipformer/q35/batch.py",
+      "v4/chipformer/q35/bridge.py",
+      "v4/chipformer/q35/check.py",
+      "v4/chipformer/q35/chip8_q35.py",
+      "v4/chipformer/q35/demo.py",
+      "v4/chipformer/q35/emit.py",
+      "v4/chipformer/q35/evals.py",
+      "v4/chipformer/q35/fast.py",
+      "v4/chipformer/q35/host.py",
+      "v4/chipformer/q35/ir.py",
+      "v4/chipformer/q35/lib/__init__.py",
+      "v4/chipformer/q35/lib/asm.py",
+      "v4/chipformer/q35/lib/bcd.py",
+      "v4/chipformer/q35/lib/macros.py",
+      "v4/chipformer/q35/merge.py",
+      "v4/chipformer/q35/mute.py",
+      "v4/chipformer/q35/prims.py",
+      "v4/chipformer/q35/record.py",
+      "v4/chipformer/q35/report.py",
+      "v4/chipformer/q35/spike.py",
+      "v4/chipformer/q35/spikes_pos.py",
+      "v4/chipformer/q35/spikes_replay.py",
+      "v4/chipformer/q35/text_eval.py",
+      "v4/chipformer/q35/tiny.py",
+      "v4/chipformer/ref/__init__.py",
+      "v4/chipformer/ref/emu.py",
+      "v4/chipformer/ref/play.py",
+      "v4/chipformer/ref/profile.py",
+      "v4/chipformer/rv/__init__.py",
+      "v4/chipformer/rv/asm.py",
+      "v4/chipformer/rv/batchcheck.py",
+      "v4/chipformer/rv/bridge.py",
+      "v4/chipformer/rv/calc.py",
+      "v4/chipformer/rv/chat.py",
+      "v4/chipformer/rv/core.py",
+      "v4/chipformer/rv/elf.py",
+      "v4/chipformer/rv/env/calc/bn.h",
+      "v4/chipformer/rv/env/calc/calc.c",
+      "v4/chipformer/rv/env/calc/gen_sled.py",
+      "v4/chipformer/rv/env/crt0.S",
+      "v4/chipformer/rv/env/mpy/Makefile"
+     ]
+    }
+   ],
+   "sha256": "38ed64d0b1dfaa2b1b3b8605d6f97cbee8ef956fcaaa694a76f8db0bbc13df8d"
+  },
+  "Qwen/Qwen-Image-2.1": {
+   "revision": "d26bb61231c349cf6b7896fa83353113880e1ba3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen-Image-2.1/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md",
+      "assets/qr.png"
+     ]
+    }
+   ],
+   "sha256": "0319bd24a0d8e8e5ff303dd95da46d0d8b2fdf83628f82554b5767f32404829e"
+  },
+  "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF": {
+   "revision": "13fb94bfda8c8cf22497dc57b78f391a9acb426a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/master/",
+     "missing": [
+      ".msc"
+     ]
+    }
+   ],
+   "sha256": "9bb173ec7418fe575941b928012a626fd6be3f2c05ebb61f59cc5d28b3a808d9"
+  },
+  "Qwen/Qwen3-0.6B": {
+   "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3-0.6B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeibpsitfep42kdnxg2n4srn7plwjmw5lh4xpeaney7zweslwbl7p2m/",
+     "missing": []
+    }
+   ],
+   "sha256": "2fd5104c465b60c015b238029c8d6abee0802adabd9c012fea56c38934594cb8"
+  },
+  "Qwen/Qwen3-8B-GGUF": {
+   "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3-8B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "f8a9b6faa32b2c96a85814df378dd681943e24b1677291a25857dd25e9cc7dce"
+  },
+  "Qwen/Qwen3-ASR-1.7B": {
+   "revision": "7278e1e70fe206f11671096ffdd38061171dd6e5",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3-ASR-1.7B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeiawbayx3nu6ib3vsz752lfn555ctiwx6fzul6c5te67pks5jo2ype/",
+     "missing": []
+    }
+   ],
+   "sha256": "031e56451cbc8ed9e33863e149e09f443af55888a1503e4bd723a48370506d9a"
+  },
+  "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
+   "revision": "b2cff646eb4bb1d68355c01b18ae02e7cf42d120",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3-Coder-30B-A3B-Instruct/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b366f837fae610ba1ef38e9817b686befff45b6305b90b9fda672c457c3522d9"
+  },
+  "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice": {
+   "revision": "0c0e3051f131929182e2c023b9537f8b1c68adfe",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeihoqmarjg2h5n5hxol5y3jb3v3hyw4mxm6kvh6mz7vdms67xxshw4/",
+     "missing": []
+    }
+   ],
+   "sha256": "c379b08be4b78dacdd68e155d235d0457ab070d48a1f72d25d034a57e25671e2"
+  },
+  "Qwen/Qwen3-VL-8B-Instruct-GGUF": {
+   "revision": "f982a07559d4a2f6c8744d840bf6fccab30eea96",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "7620c2acabc3998292bbef02fcf69b5080adbfca3aa3a59365bd181fe8d701f9"
+  },
+  "Qwen/Qwen3.5-0.8B": {
+   "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.5-0.8B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeicy3fzh7nv4gcei75hqnrto6lrigiyy7ovwbyeo3msdcyywyyd43y/",
+     "missing": []
+    }
+   ],
+   "sha256": "c76457f84b3beced8fa6ae669a8b7617b7f71c070a4083f68df5d25260998b14"
+  },
+  "Qwen/Qwen3.5-4B": {
+   "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.5-4B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "1acf4c97e47751b864230faa2c4783ba819093a5d307742608a4938fdf0453d1"
+  },
+  "Qwen/Qwen3.5-9B": {
+   "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.5-9B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "baa495e4a6ddba59c642ef54cb55e115ecd5e4f6f206bcc31b514304241db80d"
+  },
+  "Qwen/Qwen3.6-35B-A3B": {
+   "revision": "345d467b117d1fd5eda9b879a5988de9ae5f47a7",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.6-35B-A3B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "bc8682b4aa9b062f7999833519e321894aa9165a58268b4aa72e03dd2756f1c2"
+  },
+  "Qwen/Qwen3.8-2.4T-A95B": {
+   "revision": "4f885e51d6bbfee5866446d56d3f96f336c39723",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.8-2.4T-A95B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d973921fda32b796cf704752b6152ffca97c608f2926a540a7672b5fffd3ec44"
+  },
+  "Qwen/Qwen3.8-27B": {
+   "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.8-27B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "4be3ed1e0fa6a357a2323576a9959e49ed28ff64fa558e9d46279b39a49d8eda"
+  },
+  "Qwen/Qwen3.8-27B-FP8": {
+   "revision": "c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.8-27B-FP8/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "c7a96c86c2cdde8c94342af5cb0b2c940bfbcf9b6da4a3b803cdf484a9af620a"
+  },
+  "Qwen/Qwen3.8-Flash-Next": {
+   "revision": "812d96e10a0dd82b69d749e68693698cf6c36daa",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.8-Flash-Next/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "5c764428d1329b6285801fcbb85e08d5134e4e847c81a110ed353bf1e305e63e"
+  },
+  "Qwen/Qwen3.8-Flash-Next-FP8": {
+   "revision": "7fb48d708ca6cd8eeed8f4db0433be18af96984f",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Qwen/Qwen3.8-Flash-Next-FP8/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "39634eaa6d51722f9865e3b8da07f41213a8703a33a0c3e5d1ffa1c315331577"
+  },
+  "RavichandranJ/Dolphin3-Cyber-8B-GGUF": {
+   "revision": "145d66f096c8a99aad63be19ada1fbc46d3230bd",
+   "sources": [],
+   "sha256": "13e01abcd7670d99ef6ea53a27cfddbd83fc3218b5b1bfd03dcb062e4ad46228"
+  },
+  "RecursiveSI/flint": {
+   "revision": "2a247be0c0aec895ccb0ac7ca92229ec6df37288",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/RecursiveSI/flint/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b4aca138fb5ad4e7157fe65cc746c1a29973927e781467594023b6b7d2843731"
+  },
+  "Respair/Nichijou_TTS": {
+   "revision": "127ccbebc9cf55085a7a05af634caeb8a84117f4",
+   "sources": [],
+   "sha256": "8b1b932ec7620b000d4e7e5b084f978670eae21e5a2eb1ae031e547107bfaef3"
+  },
+  "RikiyaT/Qwen3.5-0.8B-weight-space-programming": {
+   "revision": "d1671a178705bcab7644806d23c535517f35723b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/RikiyaT/Qwen3.5-0.8B-weight-space-programming/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "962863ad54b5ed64dda0ee411553c4796c0ddc5267429c3b2084f38175f0cef7"
+  },
+  "SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF": {
+   "revision": "90a3350cd800ec1fe0d1660a38414ad9e985782f",
+   "sources": [],
+   "sha256": "3c666f803583335f32a7abf3bae8fbd8c1d9a75dce3bffecde82ec0889caee84"
+  },
+  "SC117/Qwen3.8-Flash-Next-abliterated-UD-GGUF": {
+   "revision": "2eb0ef18bfb05164030b5559539bc1e183fa977f",
+   "sources": [],
+   "sha256": "8c452822a484ed74fa32e2141cb1e6fca4e904c11ab300cdc46b370300d6ee8e"
+  },
+  "SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF": {
+   "revision": "3db919a964b1f0ae0d1000ba7be90b3e38b1f7a3",
+   "sources": [],
+   "sha256": "6fe563fb72f9325996ae0a806150dfd8f09c5eb414c78f42b8d806a100ec8bbf"
+  },
+  "Sakura721/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF": {
+   "revision": "5306fb4e901fa7aa8a4896b6e1d46f670164d595",
+   "sources": [],
+   "sha256": "4e5d26ab00edeb17611395c497aec4284318989d6f5409bb52145ca83814877e"
+  },
+  "Scantist/GLM-5.3-SLIM-GGUF": {
+   "revision": "be750186b094d278ffd5407a1e214b2240451d29",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Scantist/GLM-5.3-SLIM-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "806493ea6d364fbcc3a1a7c5a5ccc5523c542ac1d7e16b7b8902648f99ed8d8b"
+  },
+  "ScarletKc/ScarletKc-2.0": {
+   "revision": "ddebd3b2d5f6a91e1d9491c3dc2982551ffb3340",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ScarletKc/ScarletKc-2.0/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c8be9b4c9166b2051dde600623e34fae0468f12c57cdb409814f23ddd4ae9a6f"
+  },
+  "ScarletKc/ScarletKc-2.0-GGUF": {
+   "revision": "d1b46d09985f2dc7e1d5d3f7a128ce96f0a8f40f",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ScarletKc/ScarletKc-2.0-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "cd313c7ff531080e82e6a7f109bea8e764c18d1923350077803a9ce408aa841c"
+  },
+  "Semub/Seedance-2-AI-Video-Generator-free": {
+   "revision": "17eaa083081ed429de0ed24023af71aae2c031c9",
+   "sources": [],
+   "sha256": "e7661d9ecc0bcdbf63efbc8b11cb47c864276a32254899deb26d8855a0ac42ca"
+  },
+  "Sparset/Thinklite-27B": {
+   "revision": "2aa81615c583852cd561164946f1a458ed21b13f",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Sparset/Thinklite-27B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "8767880ff24e73d39b5187706ce33396a1fadbe5d7a2f5fff7f139c05220706f"
+  },
+  "StarpowerTechnology/WVY-Blender-5m": {
+   "revision": "872b00fc9f63d05dc58ca6900e16b04707bb74e5",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/StarpowerTechnology/WVY-Blender-5m/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      ".gitignore"
+     ]
+    }
+   ],
+   "sha256": "5d8453577bae265f209e18c2332341b64774856414aa946872965f39a53dbaa5"
+  },
+  "SyzygyResearch/Mach-Boom": {
+   "revision": "01860b06bdf8498761255ad1c64b99980b96486d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/SyzygyResearch/Mach-Boom/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b06fd22464f34f9256cb1123e49abdbdea42c7ade07ad2847b30700ec279e59e"
+  },
+  "TenStrip/10Eros-Max": {
+   "revision": "a1da02c55bcc1985735d33f8f2ea72beffb831e6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/TenStrip/10Eros-Max/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a0c5f6a0670b225523e4dc9262e7d6a633db4d46a1a50836ef2735a23b526d96"
+  },
+  "TheDrummer/Artemis-31B-v1.2": {
+   "revision": "6f8871c5772bcd29a179e26e895d78b10f6fde6b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/TheDrummer/Artemis-31B-v1.2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "8caf6e67fdf0796068fb57a8b3bb6c44c0c3a92194705cfebdf4dc8ba0d9a678"
+  },
+  "TheDrummer/Orion-26B-A4B-v1.1": {
+   "revision": "83d2c769e4c198714a442f4cc3a7400f776adb8b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/TheDrummer/Orion-26B-A4B-v1.1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c047b30d610a8882f5f3711467f5e524ba6495675f55dd15a1888ad9a65e6dbe"
+  },
+  "Tongyi-MAI/Z-Image-Turbo": {
+   "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Tongyi-MAI/Z-Image-Turbo/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "9faa61b380228b4d6a5518bfdb81ad1e55a87fdc3980b64e80c7c8db5de6e2a6"
+  },
+  "TontaubeAI/TontaubeV1.1-int4": {
+   "revision": "1c46dd146fb9c37dd895d35af0b344931458d9cd",
+   "sources": [],
+   "sha256": "c5b7af7091cff3a99d4a71fc71731495cd7b941c5cab40220bf573db6d8966bd"
+  },
+  "Ultralytics/YOLO26": {
+   "revision": "070ac3c51435984d992ba92eb3f234daf4e4500d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Ultralytics/YOLO26/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e91e3a50b4b9475a624c8c497685e4d1526497159829411b978375fcd2b35013"
+  },
+  "VideoRebirthAI/hyperflow": {
+   "revision": "5bde94d7de3e78dafa2abc43ee2f280a1cb244e8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/VideoRebirthAI/hyperflow/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "06bc64693d967d20f16039a0510ed988e63c36bb893f1f0bc913cb3f51638425"
+  },
+  "VideoRebirthAI/hyperflow-h3-flash": {
+   "revision": "6834923e1a9ca4d15a2349a622b6677bea1404cb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/VideoRebirthAI/hyperflow-h3-flash/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "f43ea55585de8463d944fc619786a8dcbc756ec20af77ddb5d0890d64093262f"
+  },
+  "Viggle/Qwen-Image-2.1-viggle-turbo": {
+   "revision": "009a44a895ef85f7e643c80fdca9543795248867",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d48486c7ab76e4b682041e563891908836a0ef25de60d237c1081dd14089dd82"
+  },
+  "Viggle/Viggle-Image-Swap": {
+   "revision": "572d4971fd0d11f643232a95c126f9317e13f937",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Viggle/Viggle-Image-Swap/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c7586ce767e439a79682788ba3dd872ee435998350e6be2b5998964ad5fb6375"
+  },
+  "Viggle/Viggle-Remake": {
+   "revision": "7e5be143702dd53b9154482de673b8519ed2d4d6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Viggle/Viggle-Remake/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d8b30cb0be466128b56133751906d8100176f780e24086ae6bccb7269a6fab37"
+  },
+  "Wan-AI/Wan2.1-T2V-1.3B": {
+   "revision": "37ec512624d61f7aa208f7ea8140a131f93afc9a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Wan-AI/Wan2.1-T2V-1.3B/resolve/master/",
+     "missing": [
+      "assets/.DS_Store"
+     ]
+    }
+   ],
+   "sha256": "9323b6691e4153ab8a1ef0fa2c5edc1cfd8535ddd9d16996838f7c0016df84b9"
+  },
+  "Wan-AI/Wan2.2-T2V-A14B": {
+   "revision": "c8c270b13ee05bfa474194ac9fb07a5868a97cea",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Wan-AI/Wan2.2-T2V-A14B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md",
+      "Wan2.1_VAE.pth",
+      "configuration.json"
+     ]
+    }
+   ],
+   "sha256": "c802a64d1f027e160cf07449562badbcc389c4c9047b3be720a9fff59f90adbb"
+  },
+  "Wan-AI/Wan2.2-TI2V-5B": {
+   "revision": "921dbaf3f1674a56f47e83fb80a34bac8a8f203e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Wan-AI/Wan2.2-TI2V-5B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      ".msc",
+      ".mv",
+      "README.md",
+      "configuration.json"
+     ]
+    }
+   ],
+   "sha256": "ebedc0ce2b22b37058b4233d79aefe7f0a6e56a7ee23b08c5970f855bc79def4"
+  },
+  "WarmBloodAban/Minimax-h3_Singularity": {
+   "revision": "1259cf16cd0b655ba691a32fb46a409142762972",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/WarmBloodAban/Minimax-h3_Singularity/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "video/.gitkeep"
+     ]
+    }
+   ],
+   "sha256": "d4fc548a85cd280ac9eb264397580bf278ad9674673ef31a09493811260b057b"
+  },
+  "XHToken/Spark-X2.6-4B": {
+   "revision": "64ca8f2a295b8ceb2757b9d4749a6558c4759e5b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/XHToken/Spark-X2.6-4B/resolve/master/",
+     "missing": [
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "b12792b7b6add630ff3a8d26a6c2b2b8bfb348d3b5a850fc63d8f36b08b986fd"
+  },
+  "XHToken/Spark-X2.6-4B-GGUF": {
+   "revision": "9d716770ac7477776de5f891f70cdf98b003a5cd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/XHToken/Spark-X2.6-4B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "e8a8e22b99b9fc6516cb6d48de04e5d325ae0e7c16a089de03165f27b25659d9"
+  },
+  "Xenova/all-MiniLM-L6-v2": {
+   "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Xenova/all-MiniLM-L6-v2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "3d215c1c01c2cf99908f0137d6062547f6a6085cdc9fed3466cfb5352d090507"
+  },
+  "Xenova/distilbert-base-uncased-finetuned-sst-2-english": {
+   "revision": "0b6928efcb76139cae2c6881d49cda67fe119f42",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Xenova/distilbert-base-uncased-finetuned-sst-2-english/resolve/master/",
+     "missing": []
+    }
+   ],
+   "sha256": "9935a4e098a57f7b4699580e20ac66aa2133856167d906b8c6f8031eeafd77cb"
+  },
+  "XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B": {
+   "revision": "4ebd5043501b335f24e4968767f3995ab43e60a4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "4c5f04f30b9e6ed59b86d09658cc8f0f98eb82aa5d01add11a77d573e912ae63"
+  },
+  "ZhengmingYu/DMAD": {
+   "revision": "b08c2bf3be8e67039c363781e6eaacc9713340cd",
+   "sources": [],
+   "sha256": "6fe4bd88e6127ce8c40238a099f261ba2f1d46993a2361f5cb8b572bf42fe944"
+  },
+  "Zyphra/ZONOS3-Mini": {
+   "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/Zyphra/ZONOS3-Mini/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e9526613451f31c1faf086ec3f1b06fb82b6930294c41a5af841bf06080f023a"
+  },
+  "abenzerps/Qwen-Image-2.1-Turbo-Quantized": {
+   "revision": "4de83c75b119a35a7f09bd15f824cf4543de45f3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/abenzerps/Qwen-Image-2.1-Turbo-Quantized/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2d898ae2769b355de1efd2d7a38aedb9871fdc516a13e929881ff39f0066ff1f"
+  },
+  "adventists-ai/Sophon-Realtime-v1": {
+   "revision": "d925b0da61f4be5d9055805288ee336a672e225c",
+   "sources": [],
+   "sha256": "3c6612b737eb99eb98c610b7fff0816d5bdbc109e0e8d507ff3a1b3433bd284a"
+  },
+  "agentionai/Qwen3.8-Flash-Next-Gyro-GGUF": {
+   "revision": "72bbf63b508cfefb60faa90cc4be523d4fd4b133",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/agentionai/Qwen3.8-Flash-Next-Gyro-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "c004ff1081ece21340e4689ecf9d837225e30138558b31867449a8bfec9957a9"
+  },
+  "agentionai/Qwen3.8-Flash-Next-Gyro-abliterated-Huihui-GGUF": {
+   "revision": "3ed83d4d98a144d34edb3ca564bcecb41f5066dd",
+   "sources": [],
+   "sha256": "cd5593c57431f103b59e3786df59aa12ea3c7395c5bbb7be3cdced64b5855494"
+  },
+  "agents-course/notebooks": {
+   "revision": "cecf8edffb02101c90634b84076bd93b1a20c713",
+   "sources": [
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeihee4vraktkdjom3ntmnhhjzxt2dihidihemzft6rfkfbk7uw2t6m/",
+     "missing": []
+    }
+   ],
+   "sha256": "b7a03043e381cc0703494a8e8ef55d2e4454d8a31473acef9a2f213f60e24308"
+  },
+  "aj9o9/Qwen3.8-27B-DSpine-b16-GGUF": {
+   "revision": "d8f145b29efc36fbddb454a5f03bb19f7ef56c74",
+   "sources": [],
+   "sha256": "15967f86ab3fd70460f2aaade77fefabdf17ce53e385a7939b15b96dba3730c0"
+  },
+  "akatz-ai/MiniMax-H3-Character-Swap-LoRA": {
+   "revision": "96ea3407b230b6f7df71c58c70e31df96bd7e533",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/akatz-ai/MiniMax-H3-Character-Swap-LoRA/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "46da8bbb7c3d831cca6d70e9145c1d2f9564be21f02a1d164b13cb1943dad147"
+  },
+  "akhaliq/MiniMax-H3-Image-Character-Swap": {
+   "revision": "0b7f918092f9e23c01ca62b63d7c17e4fce6faa9",
+   "sources": [],
+   "sha256": "11f4337e22f058ef8d0c263117b359e45ed155fe7d195dcf0854d7f0d8706aa9"
+  },
+  "akhaliq/minimax-h3-image-pdmd-2step": {
+   "revision": "ef1e3b9a237fc7a57ba4d07174ecca397d695d8a",
+   "sources": [],
+   "sha256": "3cbc4463cdcc60f03508878f0eaee360edd8741eb05e92e54153d93e34bdc707"
+  },
+  "alesha-pro/Qwen3.8-Flash-Next-abliterated-GSQ-RCO-Strata-GGUF": {
+   "revision": "d4af3be5701549435e0770d625f79dd2def1358f",
+   "sources": [],
+   "sha256": "4ddc73caf38f2d173cfa2fabfbfd70cbe620b539c5672786a8b43fc9dbee3901"
+  },
+  "audio-cpp/audio.cpp-gguf": {
+   "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/audio-cpp/audio.cpp-gguf/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e29a9ae81061ba4adfeaa5dae2bff3de082be6eac354d324a343d1e83d04cbee"
+  },
+  "autotrust/AutoTrust-Decider-Pro-Vision-27B-v1.1": {
+   "revision": "ae156900e9f338e423042b89e25d0fd8093064d4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/autotrust/AutoTrust-Decider-Pro-Vision-27B-v1.1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "015af5f90d136bce64e584635b15007290687bbcf63926fca59e286f98d3d998"
+  },
+  "autotrust/Qwen3.8-Flash-Next-E384-FP4-V2": {
+   "revision": "17a920e58033e325152783f633aad87209da8a45",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/autotrust/Qwen3.8-Flash-Next-E384-FP4-V2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1988720dbe44582478f3d0a106fdc7f02f92bc098f1c6bf8f7d1373020086d58"
+  },
+  "baidu/ERNIE-5.5-Flash-Base": {
+   "revision": "028544b2ffceea189b2d8768ed2b9d09b06f2343",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/baidu/ERNIE-5.5-Flash-Base/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "592b5eb94dc16a84ee4eb8e8b79388930c253f6ba4d1dcf3d9dc7d89b0b1ee85"
+  },
+  "baidu/ERNIE-5.5-Flash-Base-BF16": {
+   "revision": "dfab899dadcff8f4d08af24b75a26c6d4d2e0b09",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/baidu/ERNIE-5.5-Flash-Base-BF16/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "46bd097cb68f5910d2642555ca35a724387072388c752b3ab070238898fe1fe1"
+  },
+  "baidu/Unlimited-OCR": {
+   "revision": "8249d20b2822a7d8a4c22c8d8c9069b5ac36bda3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/baidu/Unlimited-OCR/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "19a4778803f381960b63d78262fdc42957a32f39c037e49666b0b69a96ceb36d"
+  },
+  "baidu/Unlimited-OCR-2": {
+   "revision": "cb16b920ec2249c4b280f3aa67942e00b5099122",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/baidu/Unlimited-OCR-2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "55541ddf1cefdb8c3b98d28e290319c1555e2639c91a97009a081348dc0498a7"
+  },
+  "bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF": {
+   "revision": "4371da10c84fb26da3592d4cf312d24aa82b7b65",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "8d86f6560a2793fc45653e34f3b79cca5d322d2ef217eabcfe6b83ff71e0fbac"
+  },
+  "bartowski/NousResearch_Arete-27B-GGUF": {
+   "revision": "9762c8502a79bd2b8634735d75f426b9febe092c",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/bartowski/NousResearch_Arete-27B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "47bf323d8541aa97d88e6c4a2455a56b14f67224f0185855cfcdd4f31b042067"
+  },
+  "bartowski/TheDrummer_Orion-26B-A4B-v1.1-GGUF": {
+   "revision": "ecc1d958b6b4a83445ab80262965e151e00d97ac",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/bartowski/TheDrummer_Orion-26B-A4B-v1.1-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5414289039127aab94332de50b83d4cb235ae3bc0b71134c252f6f2820616e43"
+  },
+  "baselabs/mammoth-1": {
+   "revision": "858aab610d4d124315ebf72d2f36c5e7341f758f",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/baselabs/mammoth-1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ad53fd4bfd45f298e4c44f12d8a7f391fe8e1cab99c8f56c360b2cfeb35b3c0f"
+  },
+  "black-forest-labs/FLUX.2-klein-4B": {
+   "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/black-forest-labs/FLUX.2-klein-4B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "4d8bb4f35e5d7e5ac1f6f515bc14b812dad61f46573bb07768be06d0dd606f6d"
+  },
+  "burner22/numbat": {
+   "revision": "6b7f8fc548cbafe9bec441f03af2d92a55cb4012",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/burner22/numbat/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "303d4008ef5e0c0fabd47254fbe6c06bd2ff62722b83809bf6fb92a219832aba"
+  },
+  "ccore/Qwen3-1.7B-GLB-3D-Coder": {
+   "revision": "8b1f81e0195b0daae93288f8fc9d717b60ce5fc3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ccore/Qwen3-1.7B-GLB-3D-Coder/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "Qwen3-1.7B-GLB-3D-Coder-F16.gguf",
+      "Qwen3-1.7B-GLB-3D-Coder-Q4_K_M.gguf",
+      "Qwen3-1.7B-GLB-3D-Coder-Q8_0.gguf",
+      "README.md",
+      "config.json",
+      "generation_config.json",
+      "model.safetensors",
+      "tokenizer.json",
+      "tokenizer_config.json"
+     ]
+    }
+   ],
+   "sha256": "d0e859bff7e339410f993797152007189e2a30be3c5a68c357a716e425827491"
+  },
+  "ccore/Qwen3.5-4B-3D-Coder": {
+   "revision": "4b9f05f3a0382725b679c5e32a338b88acaf0064",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ccore/Qwen3.5-4B-3D-Coder/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "308bc8da7ca9c3325ab0de58729f0e6c1437e07c226c48647181ff329d221c09"
+  },
+  "ccore/Qwen3.5-4B-GLB-3D-Coder": {
+   "revision": "8f32a199f8b22fe3157b9c5c8b42b052a0750dd3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ccore/Qwen3.5-4B-GLB-3D-Coder/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "bf0dd99514ace1d975d011a79149c5fc275645cc9907f3cea8a997bba426c86f"
+  },
+  "ceia-research/lumi-4b": {
+   "revision": "27b30f40b930fd05cee5e1c1f8790f70fa5b816d",
+   "sources": [],
+   "sha256": "96fb3b24f7396dae83af89e1ceb5b7e578cb66312af6ae7da5571c3f0091ebc6"
+  },
+  "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-LoRA-v0.1": {
+   "revision": "04651bc83877565575c7da47e470696c3d5f43fa",
+   "sources": [],
+   "sha256": "79e2a789bb1d9b6439cc8d0f13e9319667628d6a6375044c6dae6a3562a8918c"
+  },
+  "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized": {
+   "revision": "af0343c259513913de8056af85819c70f627d681",
+   "sources": [],
+   "sha256": "fc551aec4b049ed6c6d21a9070ae0b85000320eb144ffa94471ac28a4fe7a4eb"
+  },
+  "circlestone-labs/Anima": {
+   "revision": "6e0b2da2112573380abfb6a1435a60a994b254f2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/circlestone-labs/Anima/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "0e69ecb11f948ba4d0c21d19233b89523547e4395d695ec564b0640782b6f90b"
+  },
+  "convaiinnovations/laya": {
+   "revision": "e0b4d1828fa6b06c18f5d8cf62bc2803bc09d670",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/convaiinnovations/laya/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "bed9f5ce864e1eba4948fc2b2cd8b7c27fc6dee8d8c4cc205b57b47a4d8c10c4"
+  },
+  "data-archetype/moss_image_base_dmd2": {
+   "revision": "f36d91fc11a3135cf499504e57f2bc9a17a0c1dc",
+   "sources": [],
+   "sha256": "a1b1125c916d4068590a2828163c7c0b41316bd57491facedac48cfee7700162"
+  },
+  "datalab-to/indra-ocr": {
+   "revision": "a04fa100e778192aa54d040a983983c6d3ee4ce5",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/datalab-to/indra-ocr/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e81713406a553a39e8ea77fbe69afb281c31ace1f80f248a4caca35bca83628a"
+  },
+  "dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-FP8": {
+   "revision": "c19ca5ca4eaeb79d29fdf08aea8327da95b1116a",
+   "sources": [],
+   "sha256": "ea034bd6dd7e945f391426958ed6fd13b5c94befe41319efe230a3219daea0c9"
+  },
+  "dealignai/DeepSeek-V4.1-Flash-UNCENSORED-FP8": {
+   "revision": "d61c59ea5e514e25d305b5850e8a432f7a9969f2",
+   "sources": [],
+   "sha256": "19832b441aa4f1574142200267e9c94d1068c854200f6d39c4e7af5fccf7631c"
+  },
+  "dealignai/GLM-5.3-CYBERSECURITY-FP8": {
+   "revision": "5915c1b88f998a9c1e1a0c83688e285a08ae3ca5",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/dealignai/GLM-5.3-CYBERSECURITY-FP8/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "63d118505d4dacc8d1d4cf720b249d14c47a888ca658ff565d93df3956e45f4e"
+  },
+  "deepseek-ai/DeepSeek-V4-Flash": {
+   "revision": "60d8d70770c6776ff598c94bb586a859a38244f1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/deepseek-ai/DeepSeek-V4-Flash/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "612286705e268619cd2a1b6372a08ccfb2da852f90da151c87ef8c1dd215e506"
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash": {
+   "revision": "314113f8a7dadb388215396ba5fbee2c610a04d6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/deepseek-ai/DeepSeek-V4.1-Flash/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      ".gitignore"
+     ]
+    }
+   ],
+   "sha256": "fdaa48803e7ac0b4b12da4a293258c959aad33ddc23f7c0c6bc5446568be63aa"
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+   "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/deepseek-ai/DeepSeek-V4.1-Flash-1017/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b3e732af586ddb9d30be4693eeb91713d409022c9f441a6be11fa152f7b6c1c5"
+  },
+  "empero-ai/Qwen3.8-35B-A3B-Distill-GGUF": {
+   "revision": "b1f9d1dcc3de8aa867669b0ab919384aeeb9b8d5",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/empero-ai/Qwen3.8-35B-A3B-Distill-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c8170fd79118b3c7bdc5e07f2ce815d931c2f0701b84180dc0700458dda45c0b"
+  },
+  "empero-ai/Qwen3.8-9B-Distill-GGUF": {
+   "revision": "760121cd70bb4c36b2b5ec58eb765e0df5987efe",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/empero-ai/Qwen3.8-9B-Distill-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "41bbe0d9f1c350385cb76d5a6daccf63b1dd24a9b251a4f95086cc11363e52db"
+  },
+  "empero-ai/Qwythos-9B-Claude-Mythos-5-1M-GGUF": {
+   "revision": "5cebd89dd078b033c26988248740ddadf40f2fbd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/empero-ai/Qwythos-9B-Claude-Mythos-5-1M-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "4ff36db9ebb8106f4ab2f9ce3700512f3d4a9824e17670d40731411db6ff1a0e"
+  },
+  "ethanfel/Qwen3-VL-32B-Ultra-Heretic-H3-ComfyUI-INT8-ConvRot": {
+   "revision": "e8967f6a39ea5b4939a1aff81be3e8706490c0e8",
+   "sources": [],
+   "sha256": "ee06921e659111b9ba60e8563328130eeb7487386c00d47fc097242980d96fcf"
+  },
+  "facebook/meta-encoder-v1": {
+   "revision": "7615b21aee6eee8838a4682a6346613f088257a1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/facebook/meta-encoder-v1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6e6fb46389c06b81bf63572d5c48426a749008e992c54a90eef151563bd925a8"
+  },
+  "fafsaf1/flowhmr-0.46B": {
+   "revision": "a6b069c6529a07259b290f5fff05de674fe20474",
+   "sources": [],
+   "sha256": "ed38a26db48e72aad0e910a94ed5298ba0a9dcf6c62fd8f8fdc438c2e1d4d114"
+  },
+  "fal/MiniMax-H3-Realism-People-LoRA": {
+   "revision": "039cc8579d7aa357a882d7f4111b25da4f72dccc",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/fal/MiniMax-H3-Realism-People-LoRA/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "716944ae7dc182d668d3f862b0547670aebf9c5d74ac2530618b4fdee1c67b39"
+  },
+  "fastino/GLiDE-27B": {
+   "revision": "061c7d4312670f98261c007f5fd24851a64124dc",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/fastino/GLiDE-27B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ff44d6a594108b9da6e7dab4954dda20bcb9f6b98a728629562f96726801c0b2"
+  },
+  "fishaudio/drama-3": {
+   "revision": "78e5ab79e49aa9a25abe8799eff2c4d73a1c3216",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/fishaudio/drama-3/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1b75495f9e1cd1a528b9a87328139a9fa2ee3823f6970645737ca7597f3b88fe"
+  },
+  "fishaudio/s2-pro": {
+   "revision": "1de9996b6be38b745688de084d87a5633f714e4e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/fishaudio/s2-pro/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "fece565022d3dbd1a1247536490caba2037d20affa1ffeb531729e2c916d64c3"
+  },
+  "froggeric/Qwen-Fixed-Chat-Templates": {
+   "revision": "855bffc49448e299789730ff92c9b8d834d6cc14",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/froggeric/Qwen-Fixed-Chat-Templates/resolve/master/",
+     "missing": []
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeieaqyiuryvdyhh5u2l56tgrobgkqsocqmlywn47ake3goelarxaum/",
+     "missing": []
+    }
+   ],
+   "sha256": "378fa30540b829697d32e1ef662977763e3ea85d120c059c2d099f616e66d9ee"
+  },
+  "fulcrumresearch/echo": {
+   "revision": "00894f456b6ff2cadff870a204a4f43bea1b0d85",
+   "sources": [],
+   "sha256": "7d1cff1d32eb6e7e227743d3a0a4ae9fc8b132be250c2a5b442da9f064a2808f"
+  },
+  "gevaertlab/MANTA-27B": {
+   "revision": "38aa02eb5398bc854d04e93480526010a8d9caa4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/gevaertlab/MANTA-27B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE_base_model"
+     ]
+    }
+   ],
+   "sha256": "96db3d61c9b9d1ba4e95e00c1e05b139300eed7ea60d97ca83e1ed811a7e508b"
+  },
+  "google/embeddinggemma-2": {
+   "revision": "f9972ac22e696a105c482202646979e33e4b5a1e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/google/embeddinggemma-2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "9080d3bc616238037cf6ba3df0ac11341ec8152ab2b1abbf1c7379082d2b99ac"
+  },
+  "google/gemma-4-12B": {
+   "revision": "1a2c7729392586f5ecddae8807ee2ef741eabb9a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/google/gemma-4-12B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "dc9231323d2698a695b34df29b6d425df9507b229641106fa07b7b10d40f4ada"
+  },
+  "google/gemma-4-26B-A4B-it": {
+   "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/google/gemma-4-26B-A4B-it/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c860f3b6a67082dd0d3c0a436f117e04159c520307d1a181b1d1b522ee8a6a2c"
+  },
+  "google/gemma-4-31B-it": {
+   "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/google/gemma-4-31B-it/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ad68097eca26543e12292a4752a6a0850e5e3599ae13f2c796b4e005ee7187ba"
+  },
+  "google/gemma-4-E2B-it": {
+   "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/google/gemma-4-E2B-it/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ff88e04315026e59a8d526538c5d1f23a7b25c7d366891115af953cb7b2a9244"
+  },
+  "google/timesfm-3.0-pytorch": {
+   "revision": "297aa8f81ab7e152fa70c00de64e2da596d50572",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/google/timesfm-3.0-pytorch/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6989bc3e90a75dd3209bd0e9c96d6928e76a2e17814d6b8bb95e9ec0133638a5"
+  },
+  "gradium/phonon-31m-en": {
+   "revision": "8f7a37c94a4c58b04c8287300c53f11d2e208eae",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/gradium/phonon-31m-en/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "f3d1378c7dd547da4b3516dc1358900a7627cbd9fcb243d3fc7efcf383d164ea"
+  },
+  "hexgrad/Kokoro-82M": {
+   "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/hexgrad/Kokoro-82M/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeiauiszvph34uhfnyzxi3uojfcm546hfcyi7cd5ozd272latt5pnnu/",
+     "missing": []
+    }
+   ],
+   "sha256": "c1916c153746c7ed19e4eb87aa3d90fc69f6687f2a55683ba4d55f7f7fd4792e"
+  },
+  "higa2515/Qwen3.8-27B-QSA-GGUF": {
+   "revision": "ba9779f824f4e959ae4169656c80bafa8b979e5a",
+   "sources": [],
+   "sha256": "16781c628e7674871e43c1f09596a88164db7ca6d35213f1f533894db7280c7e"
+  },
+  "higurashi-ai/Haru-4B": {
+   "revision": "8d6e83bcd3701a76fc27a764965665da1df7da78",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/higurashi-ai/Haru-4B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "99eeb30e464f58904795ffd2c5ab7d8c047aecfd0b7974b7da6744675df8432b"
+  },
+  "huawei-csl/Qwen3.6-35B-A3B-MACaQ-R-GGUF": {
+   "revision": "8f8d8fdd67a1c4d1773bae87b849324c820c6b2e",
+   "sources": [],
+   "sha256": "52792a22569f8fb39b326255449351033e66de0a5042f090da96ea8e4647afdd"
+  },
+  "huihui-ai/Huihui-DeepSeek-V4.1-Flash-1017-abliterated-GGUF": {
+   "revision": "73fa239749dfc09e847ea5e1149626d064224d92",
+   "sources": [],
+   "sha256": "ed851bf9471b76e0eff0dd94174fc5410d9da3c6bfe117c4ffce8367cda9ffae"
+  },
+  "huihui-ai/Huihui-GLM-5.3-Flash-abliterated-GGUF": {
+   "revision": "c43a994637c10f5c376b7a471b3afc7663f80b9b",
+   "sources": [],
+   "sha256": "f904e1972b148942bcca4579a34d04c6682b4e633596576ec69626a2533d12f4"
+  },
+  "huihui-ai/Huihui-Qwen3.6-35B-A3B-abliterated-MTP-GGUF": {
+   "revision": "1fbb5305060b5365c84879612a619d0d2c0b137a",
+   "sources": [],
+   "sha256": "6aa02a11829668ad467178b101b5f0a56bdf0d790005a59e88b690062a920419"
+  },
+  "huihui-ai/Huihui-Qwen3.8-27B-abliterated": {
+   "revision": "739e3c5b89849f6c238ce1e5b70008612ae42cdd",
+   "sources": [],
+   "sha256": "636db74d583610879f6ec872039c2696001756399fff49882f1226ec6a8ca6f2"
+  },
+  "huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF": {
+   "revision": "c4b90228246aef7ecc6cb2be9d80575a911a0f3a",
+   "sources": [],
+   "sha256": "85e3e8cd506eaa6cbecffe086830a991937b4f23d14141922b1621fe75ecb640"
+  },
+  "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF": {
+   "revision": "cbc7fba13f1939ac3fa42b18d77ccf43847d74ef",
+   "sources": [],
+   "sha256": "cfc9964e9162f61e3088c3bb75674f22bf27413e32560817038a073f3ee56e9a"
+  },
+  "huihui-ai/Huihui-gemma-4-26B-A4B-it-qat-q4_0-unquantized-abliterated-GGUF": {
+   "revision": "6cd6fd4d423acb18e05f1f808958d14db5226ac1",
+   "sources": [],
+   "sha256": "1fc21fc04eca67a08c59f03601015b546613d95e0aa037e6796eff2ce2906c14"
+  },
+  "iapp/OpenThai2.0-OCR-Markdown": {
+   "revision": "a9357989091e4d70310d6fb29de5527b9febe825",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/iapp/OpenThai2.0-OCR-Markdown/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "02b742fcb121fea211a13960eeb3303075e4e1311f02b39622fcd62f9fd18b3f"
+  },
+  "iapp/OpenThai2.0-OCR-Text": {
+   "revision": "81237a7e44cee9588ca31bea0f0abdf0653adcb1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/iapp/OpenThai2.0-OCR-Text/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d024025a536cf286c08335b3d6627e6d951ccb022be217b13546acf7ce4671de"
+  },
+  "ibm-granite/granite-4.1-3b-llmon-preview": {
+   "revision": "55a14cac002854bb64c7f465c30da29209b170c8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ibm-granite/granite-4.1-3b-llmon-preview/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "491e73229bb27b69174d229dc5a0e7d6c0169402d27cecb5e4c289615e2da828"
+  },
+  "ibm-granite/granite-4.1-8b-llmon-preview": {
+   "revision": "e1787b0329a1abf7e58337a9988a68884a5ec629",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ibm-granite/granite-4.1-8b-llmon-preview/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1b92e95622e49b5040f966092634b0f408d7c144e5a8d78df4c4bfe61e271579"
+  },
+  "inclusionAI/LemonDecider": {
+   "revision": "4193a122beb01e1ecaf796daf288d5f4b949bae9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/inclusionAI/LemonDecider/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b8741344b376e83c9a951dbf4afe7a4132e9e8c5b2cc81a4b35f06c206ad837f"
+  },
+  "inclusionAI/Ming-3.0-tts-0.5B": {
+   "revision": "ffd36ab5764c39c7e5565dfed66a3aeeced58ab9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/inclusionAI/Ming-3.0-tts-0.5B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5c84815cd22bf81ce31f4ff167bd0cb4239f6e168e8c63d91c372e878855b268"
+  },
+  "jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer": {
+   "revision": "bd3bca068a544d459cf42902bf21a0fac00ec853",
+   "sources": [],
+   "sha256": "88197c846759b2c374a545e050f2ec2ba275590c7fa5a45cb8faed9ef4726861"
+  },
+  "jesdga/Qwen3.8-Flash-Next-Basalt": {
+   "revision": "ba4f945556ceab750076bdbea8b1b3a7b8bf34a8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/jesdga/Qwen3.8-Flash-Next-Basalt/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "assets/basalt-banner.png"
+     ]
+    }
+   ],
+   "sha256": "1ca349bcc72a8b6f58fa7cff733eac115aa50c769557e646c90bd3b1d2a15269"
+  },
+  "jgkwak/solv3r": {
+   "revision": "994c4de5008241dab7839c5d3c3b0c5a61918038",
+   "sources": [],
+   "sha256": "48b12dc98eabba9d0568bfd4dd177bc9893814971c7f26910b3d1abcab3df10c"
+  },
+  "jialinyyzz/humanizer": {
+   "revision": "2e57b6528a4070c33f3e09ca24e3325a84272f68",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/jialinyyzz/humanizer/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "1f9a79a616742b5443178155ba6f84f72d13576ebae6b5a7d6d63ada33bd89b0"
+  },
+  "k2-fsa/OmniVoice": {
+   "revision": "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/k2-fsa/OmniVoice/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "audio_tokenizer/.gitattributes"
+     ]
+    }
+   ],
+   "sha256": "65d95df09ff8edae70ba2192b156092ad12f6dbba5bc0763472a7890b9192da2"
+  },
+  "kopper/ReCaVSR": {
+   "revision": "9c874580eedeea516f31ee1f7c562a311dbf9cf7",
+   "sources": [],
+   "sha256": "66a5b16c7e07929f745368c1af543b52816a33d4fe88eaa7d96665ee03e41ef8"
+  },
+  "kopper/RelayVSR": {
+   "revision": "751954dc8adf34aa1d636a39fc548b9089703c85",
+   "sources": [],
+   "sha256": "aecfac2fd9e97555dfa39e052359ad7db46d1a8aa363caef50be32cd02b5823f"
+  },
+  "kusuriya-labs/Qwen3.8-13.5B": {
+   "revision": "2cfe198d543b90fa3137bcd06d8796e32fdf5724",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/kusuriya-labs/Qwen3.8-13.5B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "21726d102ebc56e13fb8fc569466b820a88ed48ecaebfc6943992012c9ce394f"
+  },
+  "larryvrh/MiniMax-H3-Turbo-Lora": {
+   "revision": "43a74557ac3f6539db8e0f2a959d03feb7a81480",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/larryvrh/MiniMax-H3-Turbo-Lora/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "dcfddbc73417b659c731b4ab59b565469b0f0c76b13cc685dfd1de10d3905e43"
+  },
+  "lee1jun/LES-eg2-665M-asr-en": {
+   "revision": "5ef626fcb5ac27d778feb949423a06709f27c794",
+   "sources": [],
+   "sha256": "cc4bf739cd772f0818f2ae0fd9d11467c39acf8e7e2597fd9d85920adaf88a7e"
+  },
+  "lightonai/LightOnOCR-3-0.8B": {
+   "revision": "36d8636925327c671bd8e479c517a004f7566bd9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/lightonai/LightOnOCR-3-0.8B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "9a1b911d8e9e0a0abb8fd63209b53ea32aa8f6b37fbe6f0d5a23ea2eee73f1df"
+  },
+  "lightonai/LightOnOCR-3-4B": {
+   "revision": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/lightonai/LightOnOCR-3-4B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "05b5d35b6e8b16045703a91253c42e906fd8870cd32c245dc40890514bb66ed3"
+  },
+  "lightx2v/Minimax-h3-Turbo": {
+   "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/lightx2v/Minimax-h3-Turbo/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "56123043c90e4455a0156d0435369c418123657a86ef164a0403baa7051f9fcd"
+  },
+  "litert-community/gemma-4-E2B-it-litert-lm": {
+   "revision": "2e12bfd869b2962984f97a1f2a26807316d534cc",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/litert-community/gemma-4-E2B-it-litert-lm/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a67b84ad68c512dbca108275b4635f242e515b89730ab77821186415c80241f0"
+  },
+  "llmfan46/gemma-4-E4B-it-ultra-uncensored-heretic-GGUF": {
+   "revision": "93619707525a1c3d95ca011b4058ac0907043be5",
+   "sources": [],
+   "sha256": "1458c73a8a999cc5c0055919e999fa0d589502bf30647c3167af1924ca9d3982"
+  },
+  "localai0301/Anima-RGBA": {
+   "revision": "c1e34fb312d98af65db290fc5aba4dfb2f03f49b",
+   "sources": [],
+   "sha256": "7e70a7f1cbf1faa708c48ab9e9282390d7e3b1878bd6beab62a133c1f77db5cd"
+  },
+  "lodestones/Kromoss": {
+   "revision": "f2267fbae7c038441b8d3bd8b7c90f2107ce58f4",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/lodestones/Kromoss/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "977d0c69e7bbb1a9ec6dc904274c3852b78593e61d0a13ceedfb7ff79f7c7434"
+  },
+  "lodestones/MOSS-Image-SFT-8-steps-dmd": {
+   "revision": "f95df83b5e90ae91ea412434b3f9b7f1c8c6314f",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/lodestones/MOSS-Image-SFT-8-steps-dmd/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a4e86306cbdb0a555458e1ae6560de95d662364a9c7abfe6a701e69927d0ce69"
+  },
+  "lucidml/gta": {
+   "revision": "05692bbf0f03dcdac5af3e131dc7b088866fd3f8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/lucidml/gta/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "9d9a68e37b1b029d37d2062e2082c341ed76acdc51ddb1fc4fa7e176dab922dc"
+  },
+  "m-a-p/YuE2-3B": {
+   "revision": "8f24312f187763b9854adeec87e437e2b03bbff1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/m-a-p/YuE2-3B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a7dbef4368e155ae1018580c0a63a4d7b277cc248aca5757bafb31dbee5d706e"
+  },
+  "manuelgscom/dale-0.8b-GGUF": {
+   "revision": "a022ea10affef8758b48350a46d7d0737b432250",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/manuelgscom/dale-0.8b-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "e7c4c78f26eed63110b55efc82dcfbe829c95db70f23f0aa9e6f468a3792d8d4"
+  },
+  "maritaca-ai/S5-nano": {
+   "revision": "fe3a3581c33cb22917770ef1987b7c6e30929425",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/maritaca-ai/S5-nano/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "6956c9ad95e344516af7f3b252aa189ebca23f3f67f203368043e0816a444a39"
+  },
+  "meituan-longcat/LongCat-2.5": {
+   "revision": "60032d966e6369b822f0e61d2eff01368d38b111",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/meituan-longcat/LongCat-2.5/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "7c51aa72339fff035d1df0e66d3a1ce9ed4334ecd04b54c605b7fe718967eb1a"
+  },
+  "meituan-longcat/LongCat-Video-Avatar-1.5": {
+   "revision": "92016c71d5d318d0f5d84e4db30015a571484ab6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/meituan-longcat/LongCat-Video-Avatar-1.5/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "vocal_separator/download_checks.json",
+      "vocal_separator/mdx_model_data.json",
+      "vocal_separator/vr_model_data.json"
+     ]
+    }
+   ],
+   "sha256": "8d9886da7f73f112922032a957430f9103137c07bec522eaaa1453def69ca92a"
+  },
+  "memorilla/Memorilla-Qwen3-8B": {
+   "revision": "e872651195d62ca3326d913b8e2be68595d5a5f1",
+   "sources": [],
+   "sha256": "091ff3fa7113e671c94565bc7b6c8c00d33cd57faa0644a8592d9d753f4c7ea4"
+  },
+  "meta-models/Muse-Glimmer-30B": {
+   "revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/meta-models/Muse-Glimmer-30B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "7930122f212a931b827bfc1820fa0ce0435cf2a9faa6020eb552d28a174b3483"
+  },
+  "microsoft/TRELLIS.2-4B": {
+   "revision": "af44b45f2e35a493886929c6d786e563ec68364d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/microsoft/TRELLIS.2-4B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c51210e4c1b51924073da59be57f25b9efe6162364db1cc117b8c578e3b40ba8"
+  },
+  "migtissera/Tess-4.5-594B-A17B": {
+   "revision": "fec223cb020dabff73bbd5d4d668a299f5582471",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/migtissera/Tess-4.5-594B-A17B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d53d99e0f32e5adfe550558bcd183fd544b36aa721bab78c367e88af8fea4d00"
+  },
+  "minishlab/blink-8M": {
+   "revision": "54c84674b9493639220a4762db2ce261a61daa4d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/minishlab/blink-8M/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "config.json",
+      "tokenizer.json"
+     ]
+    }
+   ],
+   "sha256": "2ac76daff11161081eb72b2e3268893cd2ee3ea235820f626f2921a8cd2e16f4"
+  },
+  "mistralai/Mistral-Large-4-1T-A52B": {
+   "revision": "6c0166e17ab8a3d504ff1553804abec9fb0993dc",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/mistralai/Mistral-Large-4-1T-A52B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "0a6fbba0d882ed435c19eb3f306de52c547151e591b94fbd622e1859788a77b2"
+  },
+  "mlx-community/Qwen3.8-27B-4bit": {
+   "revision": "b935172e4bb5dcd0543774a34748fb92422e3027",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/mlx-community/Qwen3.8-27B-4bit/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "38a1c4716901dbdc3a330f4ed8dbadb94509b8259714028333395c003797edf3"
+  },
+  "moganai/MoganOCR-TR": {
+   "revision": "40b9be5359c6e2e138717be08e813073643ab52f",
+   "sources": [],
+   "sha256": "9e84107a16045f012d5038a94913fac223d8162d1df0650f463dffa0bc5bdbdf"
+  },
+  "moondream/parakeet-ultra": {
+   "revision": "73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/moondream/parakeet-ultra/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "c6cb7bb54c5fb70da12a838665d2a46f1f9a475fb3a8324d8f9fc1ace900e394"
+  },
+  "moonshotai/Kimi-K3": {
+   "revision": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/moonshotai/Kimi-K3/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "f630c7da4b9114cbf5617a667aae480fbe70c849af1a21b229f6c515a1e647d2"
+  },
+  "moonshotai/Kimi-K3.1-Pro": {
+   "revision": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/moonshotai/Kimi-K3.1-Pro/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "100eaf317db0d4c4704c3a96e9a201e89e70aed3e7af42dd13a34fafab959fc1"
+  },
+  "mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF": {
+   "revision": "8b9d295420a253e789ab41c3f6099d06a0a492be",
+   "sources": [],
+   "sha256": "830bfe7ee89d20c3796702d9ea0a09a3ce9e1ef3dfb84375af017600f4069762"
+  },
+  "mradermacher/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF": {
+   "revision": "a713868aa6cd2df2225dee8f77d1b8b07414d742",
+   "sources": [],
+   "sha256": "a50db726eacb8ee3f8b5e8cfeefc666089f46c839cc4f48880d3f6f05b765ed7"
+  },
+  "mradermacher/LFM-3-Coder-Claude-Distill-GGUF": {
+   "revision": "d4f962f1369900febfc55ba962eb0010bfef5494",
+   "sources": [],
+   "sha256": "8685fd898c6c242cae8fa922c63ea3cd5bbc1c191080acb912e81d727e1f2f57"
+  },
+  "mradermacher/gemma-4-31B-it-ARA-heretic-GGUF": {
+   "revision": "fc33534ae3f26650903a64105512b7bd42841328",
+   "sources": [],
+   "sha256": "11118909a74f428e3806df790237f21b4137651352540d0d7d058e0854d270a1"
+  },
+  "n4ze3m/tiny-voca": {
+   "revision": "5fe06641d0afecb3c04bc9faca2cf64d9b2b1600",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/n4ze3m/tiny-voca/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "714028c8e4a5538cb8e5110ab05903d23771ed0e7afa84889bda33c57c38440c"
+  },
+  "nace-ai/drex-max-v1": {
+   "revision": "e64e2b82d1d37a4ec00fd6d009cff582664db990",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/nace-ai/drex-max-v1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "31f6ef413b6774a9c889aca6c6e72ee6d62a0aff2484c94b75be8a3a1d2e8692"
+  },
+  "naklecha/caramel-1": {
+   "revision": "3b1fa6db2750654c22229be81e068ffd2dbaa13c",
+   "sources": [],
+   "sha256": "2091952c50a038dd0cd4de0b85b314e4fc30150d1dbe2e3f235081c07188beec"
+  },
+  "nerkyor/Qwen3.8-27B-Coder390-EfficientThink-Opus5.5-GPT6Astra-Grok4.7-DSV4Pro-K3-SFT-RLOO-MTP-DFlash2": {
+   "revision": "7eced947d7132dffbc2c0ea4db332081360afbf8",
+   "sources": [],
+   "sha256": "8af53b5716a2d6b869e7f2288e8229d0fc4d8a829060898d754ba875ccca5872"
+  },
+  "netease-youdao/Confucius4-R2T2": {
+   "revision": "d07b4a593610c16074cfc941fba052a7a12eeda3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/netease-youdao/Confucius4-R2T2/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "d2b2e6c465abf3c5fe8d86956af3d112ea79e8a91672fe79153875e1dfaf56af"
+  },
+  "nex-agi/Nex-N2.6": {
+   "revision": "987472298e7867721576ac49a253a6f5b526013e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/nex-agi/Nex-N2.6/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "README.md",
+      "assets/community-feishu.jpeg.jpeg",
+      "assets/community-wechat.png.png"
+     ]
+    }
+   ],
+   "sha256": "9aab8bacd284fb687a4705b4a8aaf452ef8852b5ce23f996e7a3ffb327d3802a"
+  },
+  "nvidia/Alpamayo2-Edge": {
+   "revision": "b92b6aa326bd3e2235db28f248ad5a30b5890e64",
+   "sources": [],
+   "sha256": "79104945ee68f57d2b426effe27e60665f84777e1e68e4d24cef8a8ce0d870e1"
+  },
+  "nvidia/GLM-5.3-Flash-FP4-Local": {
+   "revision": "76348ddb2be2e35e39ecfc00e75dc07703f4f3d5",
+   "sources": [],
+   "sha256": "96358cd2ae08696322aea8cd80cb6347739d88ff195ba7807a1d3ab59609a1a0"
+  },
+  "nvidia/GLM-5.3-Flash-NVFP4": {
+   "revision": "1d00738646cbb0c6d0a9eb403dac5f366f1473a7",
+   "sources": [],
+   "sha256": "7d9a8416e3e6241caaf478b5aa8ba0d804fd6d286b859af2bf89da89113f05a3"
+  },
+  "nvidia/Kimi-K3.1-Pro-NVFP4": {
+   "revision": "3af0462972c9cc07e5ba6e0867b44f961ce95e9b",
+   "sources": [],
+   "sha256": "6c471b0ec6b13b5301ae9abb067dffe99a8236b54704b1f1c68c31b466a4938d"
+  },
+  "nvidia/Lyra-2.0": {
+   "revision": "c178c3fcf12b63cf98f6749999e6ecb63901669f",
+   "sources": [],
+   "sha256": "547b59549651f4f4e82901637fd3d122c33ff8947678997872b7633953fae9c2"
+  },
+  "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB": {
+   "revision": "e0590ed2f3a564fd99725d9d891cb09deb7cc201",
+   "sources": [],
+   "sha256": "35ba2189cccb808249abf18f9801a619e30d0c79389645dc1507ea00acc96cbc"
+  },
+  "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF": {
+   "revision": "e0fecb69cb3e5e4c5e8a056fa2aec98c78e91246",
+   "sources": [],
+   "sha256": "8a06880d978f990e8747678cb9cfe3b223d07c304fe72514ddd30a231e6c5782"
+  },
+  "nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB": {
+   "revision": "0e5d71fc20036486786f71befa103d23a97b79b1",
+   "sources": [],
+   "sha256": "d33e8227f905b5ad619d87e08f282d63a0723d38d5924698aafb22941453824a"
+  },
+  "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4": {
+   "revision": "ae1368329b1fc76b71534c5d04b87b35d9cc6e15",
+   "sources": [],
+   "sha256": "8e4c60628e097e6d6b04aca471e9e82bf1ab26fbdd394bf7938df7217931b67b"
+  },
+  "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B": {
+   "revision": "c17667641642c4265ff2b7037dd101b7d4567634",
+   "sources": [],
+   "sha256": "123e4c389b40a4ccf8debd4d07de65384d63e1b42819927541bf856a1347e45e"
+  },
+  "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16": {
+   "revision": "ee517dd388a9b348890ae1e00dacc5eb4d0c750d",
+   "sources": [],
+   "sha256": "4a3cb728fcf3f3c79aee5a6fb6058b98c55a46e6b8fadd81e1e5cc5d099b25c7"
+  },
+  "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-GGUF": {
+   "revision": "df53755cb8741843af8e019e088819fbef17e29b",
+   "sources": [],
+   "sha256": "0c594b0baa32e8859e6293639e2cebc8907c83b505ec152414033926509a59ec"
+  },
+  "nvidia/Nemotron-3-Diarization": {
+   "revision": "52a432672732425e4c19765b9fec9b5810e6f4ba",
+   "sources": [],
+   "sha256": "49eec45e8ce74d69077ec26bc82d110409cd332a5201ac17eda0ad70d4bdbe79"
+  },
+  "nvidia/Nemotron-3.5-Parse": {
+   "revision": "ea2e1fe486bea3e7d0d505df9bafa4ad562407a0",
+   "sources": [],
+   "sha256": "db8fbe5315df63abbb0016dab6c096e8056bcc113fd0bb1f45a8e09088bd4f57"
+  },
+  "nvidia/Qwen3.8-27B-NVFP4": {
+   "revision": "482ca0f3832238542f8f5295dde86b5f22711d80",
+   "sources": [],
+   "sha256": "7ef363cdf762ab41ea3582f5469e8d3b4bad85675e01f571d2008dced7ad1bf6"
+  },
+  "nvidia/Qwen3.8-Flash-Next-FP4-Local": {
+   "revision": "b9ce18a6887e18c089fdea8509a33e63429a3300",
+   "sources": [],
+   "sha256": "39963631d3ae2202f61294ce85c39263751cfcb17a720ea5bb3040bdc03f5bb0"
+  },
+  "nvidia/Qwen3.8-Flash-Next-NVFP4": {
+   "revision": "fc694b54fb0174e0913e6adf86691ef85a4ead47",
+   "sources": [],
+   "sha256": "8ac9dbea97d86ba3b1704b95984023dfacd73e0718c513d747c5211b286a3708"
+  },
+  "nvidia/nemotron-3.5-asr-streaming-0.6b": {
+   "revision": "ea30d66debe3740a08b573244286791d423d6b3e",
+   "sources": [],
+   "sha256": "f8ddbe03e1e9be874cffb0756f671a64661190768a087e9f4692808d3ae6f10d"
+  },
+  "nvidia/parakeet-tdt-0.6b-v3": {
+   "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+   "sources": [
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeiaapqx64up5ekiuguurluqdxgznq2dlnepkggrub4lhfualyp4vwa/",
+     "missing": []
+    }
+   ],
+   "sha256": "fd66a321dfa8cab36cc6208ca24f44394cc243dcb8b57aa598bc7f307b33c34f"
+  },
+  "nvidia/strata": {
+   "revision": "407ccb1e19a23303ebf114acd8a87655b7463f5a",
+   "sources": [],
+   "sha256": "9bb72c9c442aa4623b9b8915d4ee4d7a8579bc79a6c2fc769a82a003ac96980d"
+  },
+  "onnx-community/Llama-3.2-1B-Instruct-ONNX": {
+   "revision": "82ac69368916173bad498ad390290faab92d4fb0",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/onnx-community/Llama-3.2-1B-Instruct-ONNX/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "40997c7e741ce451610868663d93a8c1be2629eb0939be78e3b89a43916635b2"
+  },
+  "onnx-community/Qwen2.5-1.5B-Instruct": {
+   "revision": "d54957e3af1be04546436e874a60fe386041b244",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/onnx-community/Qwen2.5-1.5B-Instruct/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "e645df15ff1519fcb4672ec8d202c52c5f8b1ce53bc7a3ec696c582204898837"
+  },
+  "onnx-community/Qwen3-0.6B-ONNX": {
+   "revision": "79346d370dfae34801d26993fda9ae2372900fd0",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/onnx-community/Qwen3-0.6B-ONNX/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6520b5df5783faee5f8a9202a411647a12128e703de4946bafde4a8115496eec"
+  },
+  "openai-community/gpt2": {
+   "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/openai-community/gpt2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeifevktfoc4yh4jjauof47jlybesu2ndyzk5mff5mqif4mfzigwjmi/",
+     "missing": []
+    }
+   ],
+   "sha256": "44b612772590e6bcf0796d6ee83ce3ccb5e7c573b989072fda2a37bc60622dc7"
+  },
+  "openai/gpt-oss-120b": {
+   "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+   "sources": [],
+   "sha256": "4b3f37579bcf60c4ba9a1859e0ebfdd5e363cc7986346bc62e1bb1542b0b392a"
+  },
+  "openai/gpt-oss-20b": {
+   "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+   "sources": [],
+   "sha256": "18be4dbd67d986d958cef028ca978780e27bb690fa324d0b241317578bc5b101"
+  },
+  "openai/whisper-large-v3": {
+   "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+   "sources": [],
+   "sha256": "a792012bc1797bd977b02e7282d3af1448ecb8ec321b6ee76be30d2b7f4c7fb8"
+  },
+  "openai/whisper-large-v3-turbo": {
+   "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+   "sources": [
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeihdq32xeja33bo5k3ue6mbz7kjvu7m72jsx42byjssdovik7vxdlu/",
+     "missing": []
+    }
+   ],
+   "sha256": "13cb70ec1c33e1b685561880fabf1c50716d36cdb0a18e04e368eec83d160448"
+  },
+  "openbmb/MiniCPM-o-4_5": {
+   "revision": "fb09628e98b1f55d8d5b863e0eccfcdd11bff499",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/openbmb/MiniCPM-o-4_5/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      ".gitignore"
+     ]
+    }
+   ],
+   "sha256": "e8082e8a875211a2f400ad2318d3ff8d9b8f58ffadceb045709f13d2f620d1a8"
+  },
+  "openbmb/MiniCPM5-2B": {
+   "revision": "42433e90dad95123ab87729fd7011e7110629556",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/openbmb/MiniCPM5-2B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d4c760fff4d965f4b1762bad2017b52ebb7502c7fc6f0f08759d002f05b41379"
+  },
+  "openbmb/VoxCPM2": {
+   "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/openbmb/VoxCPM2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "bbe191dcef23417db39b22cffd560a9659c5c8f73d6df7cde0d4b5e1d9598e6c"
+  },
+  "opencerebral/Boris-2": {
+   "revision": "118661fe24f6234eaaad7b71324cfb146de46764",
+   "sources": [],
+   "sha256": "18f4b7b6f265c3bf92fc25aff62bb44a2131faf386b160702b71fb197bccb662"
+  },
+  "openjev/openjev": {
+   "revision": "b4a89f5884f3482a5e894b2e7ff01db8ea033726",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/openjev/openjev/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "f68175b6ef61a1ce03a497d7cda54d80eb746b2f8bf2fb4e393f7b45bf219941"
+  },
+  "orcarouter/Qwen3.8-27B-Uncensored-MLX": {
+   "revision": "a92a9d3492320048ca96924262d158f75ab5ce8b",
+   "sources": [],
+   "sha256": "459a795207375285d5f8d207ceb2674aa9571cf6aacd476c82978a76c5a9facf"
+  },
+  "ornith-ai/Ornith-1.5-35B-A3B": {
+   "revision": "10fbf86fed7ecee4a061f8b499a618f46001cac1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ornith-ai/Ornith-1.5-35B-A3B/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      ".model_only_pruned"
+     ]
+    }
+   ],
+   "sha256": "a303531c262e1bb97fc9adc406f7bcbb0d34ef9925ff501a5b250c23bb09dd57"
+  },
+  "ornith-ai/Ornith-1.5-35B-A3B-GGUF": {
+   "revision": "12393612fd4f730ff5aadc23e9b8f9648aa49ceb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ornith-ai/Ornith-1.5-35B-A3B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "56790277d9db06ebd2978dbe0e885c01421643d2dffbdc0685ad01d54a787883"
+  },
+  "ornith-ai/Ornith-1.5-9B": {
+   "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ornith-ai/Ornith-1.5-9B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "29a80f3d1c30d64abc6e2f53c9cb0c2cd93d8f1bbb76960ee853485c3d57c9f6"
+  },
+  "ornith-ai/Ornith-1.5-9B-GGUF": {
+   "revision": "abdd624b12ebf020b767fff532ff44fe552b28c3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ornith-ai/Ornith-1.5-9B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2f5f9ac396045e2fe4639e8134e53ad7057cfd1d025c42f371a70bc9f02093e9"
+  },
+  "owensong/Inflect-Mini-v3": {
+   "revision": "fdefa06ed090ba0f3e1c5e455c492d2a0b9512e6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/owensong/Inflect-Mini-v3/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "extras/tuner/enrollment-source/notices/dependencies.lock",
+      "extras/tuner/playback-cuda/notices/dependencies.lock",
+      "extras/tuner/playback/notices/dependencies.lock"
+     ]
+    }
+   ],
+   "sha256": "955b5452036ce00dd1a35f03214367f3effade33cf3a093c26f6a16f2fba1c50"
+  },
+  "peasantsmith/GLM-5.3-Flash-Maya-GGUF": {
+   "revision": "6f6c6a8394c32f556c09bea0a06dce0b76a3dc37",
+   "sources": [],
+   "sha256": "f446ec3ceecdcd589bf3a80c30dbf65137afe8217928967b535b6284e8e4d7e5"
+  },
+  "peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP": {
+   "revision": "04b28a94b55965c0124c87c4096e141017116338",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "2c83c06225d77b455dc96082aedcdcfa9a417279dd15ca369ab826ed17f1250f"
+  },
+  "peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF": {
+   "revision": "dd9b8f8be29bd939afe0fb5c712f09ed1ff87bb6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "690a518919c7d2769d1138f2bbaae998dd8244e232bb9c68e814b8c083941256"
+  },
+  "peonist-ai/halogen-qwen3.8-flash-next": {
+   "revision": "3842e1096091b74d1e62c1651bc6cf88dd6e063b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/peonist-ai/halogen-qwen3.8-flash-next/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "45a67748b8704e5d60f98f32d872c632b2837ce5bf4a767294135e231e6012f7"
+  },
+  "perplexity-ai/pplx-decider-flash-v1.3": {
+   "revision": "3df8d577c17facbdc995536bfb65785f1582a1e6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/perplexity-ai/pplx-decider-flash-v1.3/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "adb1e80f9ee03951f5043919b311a4b5a87442e0b3d079f6e2f903092b90472b"
+  },
+  "perplexity-ai/pplx-decider-v1.3": {
+   "revision": "1e8da83870a39a7213293b152d895c69ca8182e1",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/perplexity-ai/pplx-decider-v1.3/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE"
+     ]
+    }
+   ],
+   "sha256": "6c02991f85fdc0b8ebf9be89c8eb0cc4273af881f98d36ef28f9f5ba83973b05"
+  },
+  "pfnet/plamo-3-translate-0.8b": {
+   "revision": "c5a33c561bc6a4fbac38c3460bbb384e15c0b231",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/pfnet/plamo-3-translate-0.8b/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "bbd596c3c3794531c50293c1af137cdb9505f4555f417ab4878461a0b0f417ca"
+  },
+  "pfnet/plamo-3-translate-0.8b-GGUF": {
+   "revision": "7de4409f84a9d70e3a5e87b81e84883d49f77b58",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/pfnet/plamo-3-translate-0.8b-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "36758ed9f0a84079d1d98b451de7647097a048985d2b6686a66f83e3efe9cba0"
+  },
+  "pixai-labs/pixai-tagger-v1.0": {
+   "revision": "9fe10addf9326e292da8a85a98ea74cd91b41771",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/pixai-labs/pixai-tagger-v1.0/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "figures/benchmark.csv",
+      "figures/release_comparison.csv"
+     ]
+    }
+   ],
+   "sha256": "98296a2feb0f4575278ed6aa125567ca007ff2afb59b9deadfba78f096d4fe46"
+  },
+  "prism-ml/Ternary-Bonsai-2-27B-gguf": {
+   "revision": "839bd57023c1558945afea70a74fa83c054f35f9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "be2e74bc9bc33bbb77f13d986eb3dd6221a4b11bd523e8f21fb98e3e8c48bad0"
+  },
+  "prism-ml/Ternary-Bonsai-2-9B-gguf": {
+   "revision": "82265ccc78ddaac4700286a35e9badcc32376dd9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b18b274426702f736985df1970e1f1d2e6fa192374639233395d5826bedd88fa"
+  },
+  "qvac/BotPsy-0.8B": {
+   "revision": "24561e9681643eaf807fc28b0875210cb17f89c1",
+   "sources": [],
+   "sha256": "59cd33d2119df016750251a203aa2ea4f061ddd8854699f0382545520fdfde05"
+  },
+  "qvac/BotPsy-0.8B-GGUFs": {
+   "revision": "17bb36aa29c58fcde8e321aaaad3f2f7372aa655",
+   "sources": [],
+   "sha256": "5704640b8094321ee7acc4961632806b81585f6c37cdb19a83ec24805dfb503a"
+  },
+  "rayline-ai/ARC-1.0": {
+   "revision": "3b581eac6613d0bc680d28059bd643dbbd3d8304",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/rayline-ai/ARC-1.0/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b9b30b8d4ce4b5cc5523adb5e6ece867d8b47ea5ba1a2487065c6f6643074c23"
+  },
+  "realrebelai/Minimax-H3-Image_GGUFs": {
+   "revision": "b5637fb98ce886f3b29f005893b4d58592ec967b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/realrebelai/Minimax-H3-Image_GGUFs/resolve/master/",
+     "missing": []
+    }
+   ],
+   "sha256": "67fce956b94c5db7016ff42e28d02fae79d4e774f8d7d90c21abfa6bafaef639"
+  },
+  "ricursiveAI/Ripple-65B-Preview": {
+   "revision": "d58dbcf43344e27494a40cec6727e180450f4a6b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ricursiveAI/Ripple-65B-Preview/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "bfc03f93adb5d8452819297c5267f65dec34e8bb3a90772fe3b653fea27cf192"
+  },
+  "robbyant/lingbot-touch-tiny": {
+   "revision": "f23969ccd4b6bba2163e69cc05a577455a075fe9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/robbyant/lingbot-touch-tiny/resolve/master/",
+     "missing": [
+      "README.md"
+     ]
+    }
+   ],
+   "sha256": "a624094fc6187cbf2c1e782a3cc41c610d4b49613ef8bd1edac6226afb61df39"
+  },
+  "sahilmahendrakar/Earlybird-29M": {
+   "revision": "b24d6bd6b92ab2a0ef31e438b775662d495c0860",
+   "sources": [],
+   "sha256": "2e155f1236d2ee8a71e2642ce8fec3bdd3dc504050d068d0b1b0536d2951e7ae"
+  },
+  "salesforce-sovereign-intelligence/SOV-Transcribe-1": {
+   "revision": "505d8fae243924c0d8acdc622f7f0abab344eba3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/salesforce-sovereign-intelligence/SOV-Transcribe-1/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "ce79f5803759e05a0feac6bad63b6a7b7d50993ae4df4de2ebb2ba70cac4a15a"
+  },
+  "sensenova/SenseNova-Loop-9B-Preview": {
+   "revision": "89d7970926e215f8da61726700cd026ccffbb6cb",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/sensenova/SenseNova-Loop-9B-Preview/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "611553c00d1690bd41d65a638dbed0cfa9e5ee5b59519090b17acc6560c7ec55"
+  },
+  "sentence-transformers/all-MiniLM-L6-v2": {
+   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/sentence-transformers/all-MiniLM-L6-v2/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    },
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeibob7gkhs3har6vmrigcb7efbqxhhna3p2qqadqukguoqdxwfeq4m/",
+     "missing": []
+    }
+   ],
+   "sha256": "e19238c5dfe67d7cef376fcdec34f0a6672e50d230fe53daa4f623c1d5f34502"
+  },
+  "slmonker/Open-H3-Regenerate-2K-IC-ComfyUI": {
+   "revision": "7d6e5e288e9ff9d6f6812abb6540e84327fa74bf",
+   "sources": [],
+   "sha256": "f3f210ad1b3d105410d7c3853bdf78b31333c34418486b227b2369870286e671"
+  },
+  "speridlabs/idol": {
+   "revision": "2731c2291fc65a797c5cb627a5e5526fc1490902",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/speridlabs/idol/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "60bd8393935f46a6c470a4c7823ce1c95fa2dd8725be06eaaf4bd680af5433e3"
+  },
+  "speridlabs/iris-z": {
+   "revision": "5d35ec0d3ebd55b7438cdaed93457a7231d6711f",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/speridlabs/iris-z/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d361c14cc0b4f9a4fe3b253d83644d7077ed408cef8c8d4ea6cbf1b8da235c5e"
+  },
+  "stabilityai/stable-diffusion-xl-base-1.0": {
+   "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/stabilityai/stable-diffusion-xl-base-1.0/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "8afb0258b52e011a9c3e16ae76d27b4245c921ac06b52c1e502a1260689dff1e"
+  },
+  "taobao-mnn/MNN-Pocket-0.3B": {
+   "revision": "48fae9c0be6ec505e80f36f69b8ba21097f9f822",
+   "sources": [],
+   "sha256": "3b0aa44abb5ded83b2f50518de22b74c4ff21913004c6a5a476a4b22d3e36382"
+  },
+  "tazmannner/Frieren-H3-LoRA": {
+   "revision": "0c17a30e61e8425f085b928a58ea191108e29221",
+   "sources": [],
+   "sha256": "9c346ee8c2f1e7243943eb4feac0e366a1168cd59df29f0906b25762583b769e"
+  },
+  "tencent/Hunyuan3D-2.1": {
+   "revision": "0b94677654c57bb9a6b6845cd7b704ccf551d327",
+   "sources": [],
+   "sha256": "85566d4644740a8f7e1bdd83ecb90e783bf5d082d821fa0cc980cc225632ecf2"
+  },
+  "tencent/Hy4-preview": {
+   "revision": "705d81ee51566a186d645b74c974d642ef2828fe",
+   "sources": [],
+   "sha256": "70c15e60d7c0a91928d45f42be465b2b33aacdbfada06e61219b69f33ee934fc"
+  },
+  "tencent/Qwen3.8-27B-DSpine-b16": {
+   "revision": "260a6c23070ca873ff1a5f33b7119ac3f6a245ee",
+   "sources": [],
+   "sha256": "35eeb59359e7d0049f44add389920476a699dcac60e17d408eb754affd042e6d"
+  },
+  "tencent/WeVisOne-VL-4B": {
+   "revision": "6b44a45873b4bbc7dca383922504430dc60eca23",
+   "sources": [],
+   "sha256": "619c8ceee1abce407816d58b771185979217cabab479d08c26cc359253e6f52a"
+  },
+  "thinkingmachines/Inkling-2-Small": {
+   "revision": "885d78bfca61a7e9a498e33cfa7ad35850533b8c",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/thinkingmachines/Inkling-2-Small/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "a2eba9f24327fd101e41710c7365b05c1a7242a1a5bcf4c20df19f1788626058"
+  },
+  "thinkingmachines/Inkling-2-Small-MXFP8": {
+   "revision": "14f2cb29a5d0f4c1fda8f645fa339e936c2147a2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/thinkingmachines/Inkling-2-Small-MXFP8/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "faf169fe890979e26f8237c25f73eb4759debc7bcb0f89072eb04e6b55529586"
+  },
+  "ukisai/Swift-1.5-Qwen3.8-27B-GGUF": {
+   "revision": "14bfe4b42be4a925d98816db830155f476c605e7",
+   "sources": [],
+   "sha256": "be3db0657aaa24451f65333514bced90f15326262e4e2f83688a7daf899976f0"
+  },
+  "ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF": {
+   "revision": "d74895bbe5db4bec1e0024e7cc87d59c02d7631a",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE-APACHE-2.0",
+      "evaluation/heldout-kld.tsv"
+     ]
+    }
+   ],
+   "sha256": "c88b5b522d29de6268574de62538ac6dafa2a2a850d1ff78653edecf2337a48a"
+  },
+  "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF": {
+   "revision": "8bfdd064e2e6ef207e4dea58a56a57a9f9f7e2ff",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes",
+      "LICENSE-QWEN"
+     ]
+    }
+   ],
+   "sha256": "f12cfeb686e8f2635aca2a1c79b509ace3ff373e711cf2f3c7f67d6ad8342ff6"
+  },
+  "unsloth/DeepSeek-V4.1-Flash-1017-GGUF": {
+   "revision": "dfcee0ec8d6b874c6663eca0fc55d90ab32534c8",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "dccaa8fd3342a09621ab535e1bd024626282022f4590371abbfb3c4c55ca7b75"
+  },
+  "unsloth/GLM-5.3-Flash-GGUF": {
+   "revision": "a38483c8cd5df544f53d70fb281afe97369d5ab6",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/GLM-5.3-Flash-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "3f8336488d8543fe758684c1cfb3270e49df64cf6f2ce70ccd9e745f7a271f6b"
+  },
+  "unsloth/Inkling-2-Small-GGUF": {
+   "revision": "42593c63926d23380ea03d643ab2cde742427608",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Inkling-2-Small-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "201952ada6e87a18d17e7f4d6a1a3884aca0ddcb208458b55efe032a7937207d"
+  },
+  "unsloth/LTX-2.5-GGUF": {
+   "revision": "ac3c540c6025903784336e99b2dc179385c4c3b7",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/LTX-2.5-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "8218b2bbc31528fbda42d5a1f5a73bcee29b7fcf02709add0cbd48ad4258a36b"
+  },
+  "unsloth/MiniMax-H3-GGUF": {
+   "revision": "babc040eff0084465460ead58fdb8ec44296f8dd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/MiniMax-H3-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "b2ba3ece6c90eaaaa1ed8b90140ed23b15770653e8d5883f99eb7a8665234101"
+  },
+  "unsloth/MiniMax-H3-Image-FP8": {
+   "revision": "cae8483940f3ab5aafb242d0c6d2abccbcc6d6a2",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/MiniMax-H3-Image-FP8/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "719478e9e85c9c5fa489b5f14a3a3ac1d4b04a1a8609c6da3781ff7bc06799e7"
+  },
+  "unsloth/MiniMax-H3-Image-GGUF": {
+   "revision": "0d25c7349e007529691bbc0f4426b579fce7de01",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/MiniMax-H3-Image-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "26152fda3d1087f6a6dbd004406f5a7cbc21c44d5668212304ad9af8f2f2ec62"
+  },
+  "unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF": {
+   "revision": "b738967d6da3441a7d1c71fcec15e49e32e16ecd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "bf0022636553e863c0f1a2ae3972fd26cc5acc199f5a6ab32315a6c37f550272"
+  },
+  "unsloth/Qwen-Image-2.1-GGUF": {
+   "revision": "2c31ccd392b367a6637841a143813320a02dff55",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen-Image-2.1-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "307f477e2ab9e11b25dbdc540a0a38d7b525cd4c78c742368c9084f83320cb4a"
+  },
+  "unsloth/Qwen-Image-2.1-Turbo-GGUF": {
+   "revision": "bd53e520a64472adaff780da0b2f2d7eb1605e30",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen-Image-2.1-Turbo-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "93f9f77f06c7fbf8f4c81c9805605f94d2f54a151976f1d79987cb3b85bfb980"
+  },
+  "unsloth/Qwen3.5-4B-GGUF": {
+   "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen3.5-4B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d315ec0e7b5b2375e51243f70418e8c9aa5f972b3ceee086dc0ee9abbd87ad5b"
+  },
+  "unsloth/Qwen3.5-9B-GGUF": {
+   "revision": "3885219b6810b007914f3a7950a8d1b469d598a5",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen3.5-9B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "0415bc4ff29e9c9489a2f4e43f6d818f795c6adc3c80b39d42d4616ea38ce51a"
+  },
+  "unsloth/Qwen3.6-35B-A3B-GGUF": {
+   "revision": "a483e9e6cbd595906af30beda3187c2663a1118c",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "7bfbb40a415d89dcdc6d4ed40ad5dfb83ed63282c2638444b9cea041eaa43a1f"
+  },
+  "unsloth/Qwen3.6-35B-A3B-MTP-GGUF": {
+   "revision": "5bc3e238d916f48a861bac2f8a1990a0e9b7e98d",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen3.6-35B-A3B-MTP-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "0626e006e483bfd4cdd97a45020ed9e93c21e23e130de6e4aeead67eba48f5b2"
+  },
+  "unsloth/Qwen3.8-27B-GGUF": {
+   "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen3.8-27B-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5be73aebd34edca2c3bfc803dd90c781c2c43407f57fa95da831309e77cc5994"
+  },
+  "unsloth/Qwen3.8-Flash-Next-GGUF": {
+   "revision": "f5d175de2cf7f720d45d6064019a81fcf056e986",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "fb1ca2c60ef91efb5561c6989ad65a11df76c693fd1ef18972ee3b5945269857"
+  },
+  "unsloth/flint-GGUF": {
+   "revision": "20468edfc38ab43d6914cc88b08cbecb05d0fc62",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/flint-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5af9aa738cfe6c88ab6c2cf15b98c4584dd6ba2994fc1b18e91f37a508944bf7"
+  },
+  "unsloth/gemma-4-12B-it-qat-GGUF": {
+   "revision": "980b060c40a8539ac159e0501a3e0f66a6365af3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/gemma-4-12B-it-qat-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "bc36cd534e9ed69d133d4c0be386462eb3ea6554c6dc052ef76ab2779a780387"
+  },
+  "unsloth/gemma-4-26B-A4B-it-GGUF": {
+   "revision": "c099eb48e663fd284577b04978a94ffccb261841",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "76df52645c3315dc0866791701e6be72444ac1303874b0da70d22c2477c780bb"
+  },
+  "unsloth/gemma-4-26B-A4B-it-qat-GGUF": {
+   "revision": "7b92b5b28818151e8669af2e45e88d6086f490dd",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/gemma-4-26B-A4B-it-qat-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "6fa17c041e34afa7cebeae002ae1673095a5e12d84076725f1ba93ccdd3d1a93"
+  },
+  "unsloth/gemma-4-E4B-it-GGUF": {
+   "revision": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/unsloth/gemma-4-E4B-it-GGUF/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5fbbea904b0b652aaa027953a7418bb1e95fb9d751bf26ede544b6c9716d6a2f"
+  },
+  "vyrekai/minimax-h3-image-comfyui-workflows": {
+   "revision": "abfefe800003e3189b4b9d683c5192bd377c3499",
+   "sources": [],
+   "sha256": "0b6948607ad15db26a928139fe32e5d895a1f3f78568ddb5b3c66728724fd055"
+  },
+  "webAI-Official/Air-26B-A4B-gguf": {
+   "revision": "580f6ec8b0e1ab105749b5e62c34e625228be9e3",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/webAI-Official/Air-26B-A4B-gguf/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "33eb1ef61a75d0fe71c6e70f25173f90786ce567c81cf25c672f3487049aa901"
+  },
+  "webAI-Official/TwIL-8B": {
+   "revision": "9563ba7dfb70eeca4a26654b195011cbf818e7d9",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/webAI-Official/TwIL-8B/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "5f2d6255a701b0079b05be35189971df7b8d447c2d017fa59c7d84a5257fd3ee"
+  },
+  "witcherderivia/minimax-h3-image-restyle": {
+   "revision": "b506c0bbd4b1cb64e17e9cf897aa9abc2defa878",
+   "sources": [],
+   "sha256": "7cef2cc7685bd4f0f1ef698ba6b01f1a9d2364800f3ceb15c1f23a66cdb9d6b7"
+  },
+  "xiangjuntang/JoVox-64": {
+   "revision": "1a962d9716acc483c191688cc732c87245b69feb",
+   "sources": [],
+   "sha256": "003287ab4105de45ac13a0a7202416d3a2213b0d1b71b7f55d692e15f5ae037a"
+  },
+  "xiaomi-research/Xiaomi-OCR-0": {
+   "revision": "bbd8cf8d21f256b3644b44cb860f3a7cecb93c30",
+   "sources": [
+    {
+     "kind": "modelscope.cn",
+     "resolve": "https://modelscope.cn/models/xiaomi-research/Xiaomi-OCR-0/resolve/master/",
+     "missing": [
+      ".gitattributes"
+     ]
+    }
+   ],
+   "sha256": "d999022a3a008fc5c4054a30e02c7b440a069ebaad63349043aa0d6612b94f84"
+  },
+  "xtools-at/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic": {
+   "revision": "858daf75a6eb9b7be435ee7ac1e41c60ca369e48",
+   "sources": [],
+   "sha256": "22a63306b3135e9115f1b359082269e2482039e52d9ac612be569e64ae9e8381"
+  },
+  "xtools-at/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic": {
+   "revision": "fbccdc6adf70a1981e8f40e91a8370e428e4f998",
+   "sources": [],
+   "sha256": "89d4e64d0f99b58aa67727eb9d96836f8f0f4c88fecf3b3abfdeb64cdd683c2e"
+  },
+  "xtools-at/Qwen3.5-9B-DeepThought-STEM": {
+   "revision": "e1f9066d91a207c1ae4f7a31fac604b2917d669c",
+   "sources": [],
+   "sha256": "8471dd28cb5c4a8d0381648419bdd2c01fdd417729e111d9012e120869d0b571"
+  },
+  "zai-org/GLM-5.3": {
+   "revision": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+   "sources": [],
+   "sha256": "d57f314384d3ec00864b9ac9d6f79e4d5d744f4b3760c97ffb573fe8c51592e7"
+  },
+  "zai-org/GLM-5.3-Flash": {
+   "revision": "46a050bec13002ad29ee795c16e61cf4fa3c4a9c",
+   "sources": [],
+   "sha256": "0f779df98ba6cf91f3849984f420ff8cbf1c9cee8ccc12aca7b97a6b2081740d"
+  },
+  "zai-org/GLM-OCR": {
+   "revision": "2e85a62840ccac27daa451df36c736c4636b8628",
+   "sources": [
+    {
+     "kind": "ipfs",
+     "resolve": "https://ipfs.filebase.io/ipfs/bafybeifahlyl36vynj53kbworbsjrsyjmgmpd6hzk5xamr22jzuenzv5we/",
+     "missing": []
+    }
+   ],
+   "sha256": "917b6df3ab1a2db7af56ac00ddc9594bb04390d57bb4a7bedba61af6321e5525"
+  }
+ }
+}
