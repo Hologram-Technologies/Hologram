@@ -380,7 +380,8 @@
         // Live progress: tool cards as they happen and the answer as it streams, until the final answer replaces it.
         // One plain line per step, in front (a host that follows the work says them: stream kind "progress"); the
         // tool cards stay, after the lines, for whoever wants the detail.
-        const live = el("div", { class: "msg assistant" }, ...saysOf(m), ...m.calls.flatMap(toolCard), ...(m.streamed ? renderMarkdown(m.streamed) : []), ...(m.asking ?? []).map((c) => approval(m, c)));
+        liveText = { m, box: el("div", { class: "streamed" }, ...renderMarkdown(m.streamed)) };
+        const live = el("div", { class: "msg assistant" }, ...saysOf(m), ...m.calls.flatMap(toolCard), liveText.box, ...(m.asking ?? []).map((c) => approval(m, c)));
         if (!m.streamed && !m.says?.length) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
         thread.append(live);
       }
@@ -630,7 +631,7 @@
       else if (m.kind === "calls") { for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); } if ((m.calls ?? []).some((c) => String(c.name).startsWith("agents."))) vscode.postMessage({ type: "helpers" }); }
       else if (m.kind === "ask") live.asking = (m.calls ?? []).map((c) => ({ ...c, input: live.calls.find((x) => x.id === c.id)?.input ?? {} }));
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
-      schedule();
+      schedule(m.kind !== "text"); // a piece of text changes only the live message's text, so only that is drawn again
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
     else if (m.type === "kept") { state.kept = m.undo === true; drawThread(); }
     else if (m.type === "helpers") { state.helpers = Array.isArray(m.helpers) ? m.helpers : []; paint(); drawThread(); }
@@ -694,9 +695,20 @@
   });
   document.addEventListener("click", (e) => { if (state.menu && !state.menu.node.contains(e.target) && !e.target.closest?.(".pick,.icon,.add-context")) closeMenu(); });
 
-  // Streamed text is drawn once a frame, however many pieces arrive in it.
-  let frame = 0;
-  function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; drawThread(); }); }
+  // Streamed text is drawn once a frame, however many pieces arrive in it. A frame that only text asked for draws the
+  // live message's text box again; any other change in the frame draws the whole thread, as before. Drawing the whole
+  // thread for every piece cost a long chat more than a frame in WebKit (test 90, docs: webkit-test-90-draw).
+  let frame = 0, whole = 0;
+  let liveText = { m: { streamed: "" }, box: document.createElement("div") }; // the live message's text, as last drawn
+  function drawText() {
+    liveText.box.parentNode?.querySelector(":scope > .thinking")?.remove(); // its first text replaces the shimmer
+    liveText.box.replaceChildren(...renderMarkdown(liveText.m.streamed));
+    thread.scrollTop = thread.scrollHeight;
+  }
+  function schedule(all = true) {
+    whole |= all;
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; const draw = [drawText, drawThread][whole]; whole = 0; draw(); });
+  }
 
   paint(); drawThread();
   // The host turns the phone look on or off by a class (agents.mjs): the box's words follow it at once.
