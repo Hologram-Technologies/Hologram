@@ -60,7 +60,7 @@ definition{
   name: nostrBytes,
   parameters: [fact : NostrFileFact],
   result: Nat,
-  body: (if ((project fact read) =? (nostrReadMatch)) then (Hub.HolospaceHubClaim::hubClaimBytesMatch) else (if ((project fact read) =? (nostrReadDiffer)) then (Hub.HolospaceHubClaim::hubClaimBytesDiffer) else (if ((project fact held) =? (nostrHeldDiffers)) then (Hub.HolospaceHubClaim::hubClaimBytesDiffer) else (Hub.HolospaceHubClaim::hubClaimBytesUnread))))
+  body: (if (((project fact read) =? (nostrReadDiffer)) || ((project fact held) =? (nostrHeldDiffers))) then (Hub.HolospaceHubClaim::hubClaimBytesDiffer) else (if ((project fact read) =? (nostrReadMatch)) then (Hub.HolospaceHubClaim::hubClaimBytesMatch) else (Hub.HolospaceHubClaim::hubClaimBytesUnread)))
 }
 
 definition{
