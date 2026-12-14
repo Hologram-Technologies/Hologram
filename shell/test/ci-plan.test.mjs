@@ -102,13 +102,13 @@ test("a ready pull request into main that changes documents alone runs the self-
 
 test("a ready pull request into main that changes the hub project alone runs the Node tests alone", () => {
   const pr = (changed) => plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: changed });
-  for (const changed of ["hub/app/src/Hci/Vm.lex.tex", "hub/app/lexlean.lock\nhub/model/ids.toml", "dashboard/a.mjs\npayments/b.mjs\ntools/hub/hosts.py", "hub/x\n.github/workflows/hub-model.yml", ".github/foundation-once.sh\n.github/workflows/foundation-once.yml"]) {
+  for (const changed of ["hub/app/src/Hci/Vm.lex.tex", "hub/app/lexlean.lock\nhub/model/ids.toml", "dashboard/a.mjs\npayments/b.mjs\ntools/hub/hosts.py", "hub/x\n.github/workflows/hub-model.yml", "holohub/web/hub.mjs\nhub/app/src/Hub/Site.lex.tex", "holohub/model/ids.toml", ".github/foundation-once.sh\n.github/workflows/foundation-once.yml"]) {
     const p = pr(changed);
     assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "false", "false"], changed);
     assert.match(p.why, /hub project alone/);
   }
   // One path outside it, or one of this workflow's own three files, and everything runs.
-  for (const changed of ["hub/x\nshell/x.mjs", "hub/x\nui/app/src/A.lex.tex", "hub/x\ntools/derive.mjs", "hub/x\n.github/ci-plan.sh", ".github/ci-kappa.mjs", "hub/x\n.github/workflows/shell-test.yml", "hubby/x", "inference-router/x\nhub/x"]) {
+  for (const changed of ["hub/x\nshell/x.mjs", "hub/x\nui/app/src/A.lex.tex", "hub/x\ntools/derive.mjs", "hub/x\n.github/ci-plan.sh", ".github/ci-kappa.mjs", "hub/x\n.github/workflows/shell-test.yml", "hubby/x", "holohubby/x", "holohub/x\nshell/x.mjs", "inference-router/x\nhub/x"]) {
     const p = pr(changed);
     assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "true", "false"], changed);
   }
