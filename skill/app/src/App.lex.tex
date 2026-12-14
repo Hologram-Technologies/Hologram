@@ -4,7 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.View.Text.V1.Model}
 \importmodule{Foundation.Bytes}
-\importmodule{QSkill}
+\importmodule{Skill.QSkill}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
@@ -108,16 +108,16 @@ definition{
 definition{
   name: slotOf,
   parameters: [k : Nat, v : Nat],
-  result: QSkill::Slot,
-  body: (if (k =? 1) then (ctor QSkill::Slot.hole v) else (ctor QSkill::Slot.lit v)),
+  result: Skill.QSkill::Slot,
+  body: (if (k =? 1) then (ctor Skill.QSkill::Slot.hole v) else (ctor Skill.QSkill::Slot.lit v)),
   executable: true
 }
 
 definition{
   name: slotsAt,
   parameters: [n : Nat, ns : (List Nat)],
-  result: (List QSkill::Slot),
-  body: (match n | Nat.zero => (nil QSkill::Slot) | Nat.succ m => (cons (slotOf (nthN ns 0) (nthN ns 1)) (slotsAt m (dropN ns 2)))),
+  result: (List Skill.QSkill::Slot),
+  body: (match n | Nat.zero => (nil Skill.QSkill::Slot) | Nat.succ m => (cons (slotOf (nthN ns 0) (nthN ns 1)) (slotsAt m (dropN ns 2)))),
   recursive_argument: n,
   executable: true
 }
@@ -125,8 +125,8 @@ definition{
 definition{
   name: callsAt,
   parameters: [n : Nat, ns : (List Nat)],
-  result: (List QSkill::Call),
-  body: (match n | Nat.zero => (nil QSkill::Call) | Nat.succ m => (cons (ctor QSkill::Call.c (nthN ns 0) (slotsAt (nthN ns 1) (dropN ns 2))) (callsAt m (dropN ns (2 + ((nthN ns 1) + (nthN ns 1))))))),
+  result: (List Skill.QSkill::Call),
+  body: (match n | Nat.zero => (nil Skill.QSkill::Call) | Nat.succ m => (cons (ctor Skill.QSkill::Call.c (nthN ns 0) (slotsAt (nthN ns 1) (dropN ns 2))) (callsAt m (dropN ns (2 + ((nthN ns 1) + (nthN ns 1))))))),
   recursive_argument: n,
   executable: true
 }
@@ -134,8 +134,8 @@ definition{
 definition{
   name: skillOf,
   parameters: [ns : (List Nat)],
-  result: QSkill::Skill,
-  body: (ctor QSkill::Skill.s (slotsAt (nthN ns 0) (dropN ns 1)) (callsAt (nthN ns (1 + ((nthN ns 0) + (nthN ns 0)))) (dropN ns (2 + ((nthN ns 0) + (nthN ns 0)))))),
+  result: Skill.QSkill::Skill,
+  body: (ctor Skill.QSkill::Skill.s (slotsAt (nthN ns 0) (dropN ns 1)) (callsAt (nthN ns (1 + ((nthN ns 0) + (nthN ns 0)))) (dropN ns (2 + ((nthN ns 0) + (nthN ns 0)))))),
   executable: true
 }
 
@@ -172,7 +172,7 @@ definition{
   name: checkNums,
   parameters: [ns : (List Nat)],
   result: Nat,
-  body: (bitOf (QSkill::admitRecord (takeN (dropN ns 1) (nthN ns 0)) (fixedAt (nthN (dropN ns (1 + (nthN ns 0))) 0) (dropN ns (2 + (nthN ns 0)))) (skillOf (dropN ns ((2 + (nthN ns 0)) + (fixedLen (nthN (dropN ns (1 + (nthN ns 0))) 0) (dropN ns (2 + (nthN ns 0))))))))),
+  body: (bitOf (Skill.QSkill::admitRecord (takeN (dropN ns 1) (nthN ns 0)) (fixedAt (nthN (dropN ns (1 + (nthN ns 0))) 0) (dropN ns (2 + (nthN ns 0)))) (skillOf (dropN ns ((2 + (nthN ns 0)) + (fixedLen (nthN (dropN ns (1 + (nthN ns 0))) 0) (dropN ns (2 + (nthN ns 0))))))))),
   executable: true
 }
 

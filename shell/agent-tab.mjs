@@ -17,10 +17,7 @@ import { mcpServe, WELCOME } from "./mcp-serve.mjs";
 import { ACCOUNT, PROMOTE, SPACE, coreEffects } from "./agent-surface.mjs";
 import { answerMessage, openCore } from "./mcp-core.mjs";
 import { appTools, folderFiles } from "./agent-apps.mjs";
-import { GUIDE, Q, argumentsProblem, greeting, qNext, topicOf } from "./agent-q.mjs";
-import { filesOf, prismProjects } from "./agent-branch.mjs";
-/** The agent's Prism projects as its own tools see them, on its branch: each by its top folder. */
-const projectsOf = (branch) => [...new Set([...prismProjects(filesOf(branch.vfs, "/workspace"))].map((p) => p.split("/")[0]).filter(Boolean))].sort();
+import { projectsOf, qDoor } from "./agent-q.mjs";
 
 const SPACES = "agent-tab/space";
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -46,7 +43,7 @@ export function idbKeep(name = DB, { indexedDB = globalThis.indexedDB } = {}) {
  * the account (idbKeep()); `fetch` is the one model calls go through. Gives { mcp, call, list, ready }.
  */
 export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = globalThis.fetch, core: coreBytes = null, host = globalThis.location?.host ?? "localhost" } = {}) {
-  const [{ openHolospace, labelOf }, { createVfs }, { openBranch }, { agentTools, mcpToolList }, { prismExec }, { withAgentRun, RUN }, { askAll }] = await Promise.all([
+  const [{ openHolospace, labelOf }, { createVfs }, { openBranch }, { agentTools, mcpToolList }, { prismExec }, { withAgentRun, RUN, qSession }, { askAll }] = await Promise.all([
     import("./holospace.mjs"), import("./vfs.mjs"), import("./agent-branch.mjs"), import("./agent-tools.mjs"), import("./agent-prism.mjs"), import("./agent-headless.mjs"), import("./agent-kernel.mjs"),
   ]);
   const h = await openHolospace({ reprove: "pinned", ...open });
@@ -76,7 +73,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     const id = labelOf(enc.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${id}"\n`) } });
     const tools = agentTools({ kernels, branch, store, exec: prismExec({ project, shell: project.shell({ toolchain }), branch }), runMode: "auto" });
-    const session = await qSession({ kernels, store, live, branch, tools, model, fetch });
+    const session = await qSession({ kernels, store, live, branch, tools, model, fetch, providers: PROVIDERS, usage: "a model names a provider, a model and its key" });
     return { name, live, branch, tools: withAgentRun(tools, session, { kernels }) };
   }
   let space = await openSpace("home");
@@ -141,42 +138,19 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     get container() { return globalThis.document?.getElementById("apps") ?? globalThis.document?.body ?? null; },
   });
 
-  /** Q, the agent's point of contact (agent-q.mjs): greets, makes the Prism ID when there is none, guides, takes goals. */
-  async function qTool({ ask, goal } = {}) {
-    const said = await decided("read"); if (said !== "ok") return { answer: said };
-    let made = false;
-    if (!account) {
-      const out = await accountTool({ action: "create" });
-      if (out.answer !== "ok" || out.result?.error) return out;
-      made = true;
-    }
-    const here = { account, space: space.name, projects: projectsOf(space.branch), model: model ? `${model.provider} ${model.model}` : null, made };
-    if (typeof goal === "string" && goal.trim()) {
-      const out = await call(RUN.name, { goal });
-      return out.answer === "ok" && out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: made ? greeting(here) : "Done as far as I could; my steps are above." } } : out;
-    }
-    if (typeof ask === "string" && ask.trim()) {
-      const topic = topicOf(ask);
-      return { answer: "ok", result: { prism: account.prism, q: topic ? GUIDE[topic] : `I can tell you about: ${Object.keys(GUIDE).join(", ")}. Ask q {"ask":"<one of those>"}, or hand me a goal.`, topics: Object.keys(GUIDE) } };
-    }
-    return { answer: "ok", result: { prism: account.prism, space: space.name, projects: here.projects, q: greeting(here), topics: Object.keys(GUIDE) } };
-  }
-
+  // Q, the agent's point of contact (agent-q.mjs): greets, makes the Prism ID when there is none, guides, takes goals;
+  // every call is held to its tool's schema first, and Q adds what comes next to its answer.
   let n = 0;
-  const list = async () => [Q, ...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...apps.list];
-  // Every call is held to its tool's schema first, and Q adds what comes next to its answer.
-  async function call(name, args = {}) {
-    const tool = (await list()).find((t) => t.name === name);
-    const problem = tool ? argumentsProblem(tool, args) : null;
-    if (problem) return { answer: "ok", result: { error: "tool.arguments", message: problem, q: problem } };
-    const out = await dispatch(name, args ?? {});
-    const said = name === Q.name ? null : qNext(name, args, out);
-    if (!said) return out;
-    if (out.answer !== "ok") return { ...out, q: said };
-    return out.result && typeof out.result === "object" && !Array.isArray(out.result) ? { ...out, result: { ...out.result, q: said } } : out;
-  }
+  const { list, call } = qDoor({
+    list: async () => [...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...apps.list],
+    dispatch: (name, args) => dispatch(name, args),
+    decided,
+    account: () => account,
+    create: () => accountTool({ action: "create" }),
+    where: () => ({ space: space.name, projects: projectsOf(space.branch), model }),
+    run: RUN.name,
+  });
   async function dispatch(name, args) {
-    if (name === Q.name) return qTool(args);
     if (apps.has(name)) return apps.call(name, args);
     if (name === SPACE.name) return spaceTool(args);
     if (name === ACCOUNT.name) return accountTool(args);
@@ -214,22 +188,8 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
 }
 
 export const TAB_INSTRUCTIONS = [
-  "This is Hologram, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. I'm Q, Hologram's own agent and your point of contact. Call the tool q first, with no arguments: I'll make your Prism ID and say what to do next. Every answer after carries my next step as q.",
+  "This is Hologram, a sovereign agentic operating system, in a browser tab that is yours: your own runtime, holospaces and Prism ID, with no person in the loop. I'm Q, Hologram's own agent and your point of contact. Call the tool q first, with no arguments: I'll make your Prism ID and say what to do next. Every answer after carries my next step as q.",
   "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. Get the prompt `prism`, the Prism skill of the pinned release, before you write a model; or hand me a goal with q and I'll write it.",
   "You write LexLean modules (.lex.tex) only, in a folder with a prism.toml, on your branch; promote keeps it. Check after every edit with lexlean_check (project: your project's folder), then prism_check; register each capability with prism_register.",
   "You drive Hologram's apps as a person does: app_launch by an app's κ label (or a folder of your holospace), then app_snapshot, app_click and app_type on its windows, app_ipc on its channels. Each runs under its own grant; app_refusals says what it was refused.",
 ].join("\n\n");
-
-/** Q's session on the agent's own key, sealed in a vault in this page and attached only to its provider's host. */
-async function qSession({ kernels, store, live, branch, tools, model, fetch }) {
-  const [{ agentSession }, { createVault, memoryStorage }, providers, { createMemo }] = await Promise.all([import("./agent-session.mjs"), import("./agent-vault.mjs"), import("./agent-providers.mjs"), import("./agent-memo.mjs")]);
-  const vault = createVault({ kernels, storage: memoryStorage(), fetch });
-  let grant = null, provider = null;
-  if (model) {
-    const p = PROVIDERS[model.provider];
-    await vault.grant({ name: model.provider, host: p.host, route: p.route, header: p.header, value: `${p.prefix ?? ""}${model.key}` });
-    provider = model.provider === "anthropic" ? providers.anthropic : model.provider === "featherless" ? providers.featherless : providers.openaiCompatible();
-    grant = { model: model.model, secret: model.provider, providerClass: "standard" };
-  }
-  return agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "q", model: { provider, grant }, settings: { allowed: "write" } });
-}

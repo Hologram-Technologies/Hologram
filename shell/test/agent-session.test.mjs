@@ -180,7 +180,7 @@ test("a direct call runs one named tool with no model, judged by the tool word a
   const exec = async (line) => { ran.push(line); return { status: 0, out: "ok", err: "" }; };
   const { s, sent } = await world([], { exec });
   // A read, with no model and nothing sent anywhere.
-  const read = await s.direct({ tool: "list_files", input: { path: "app" } });
+  const read = await s.direct({ tool: "list_files", input: { dir: "app" } });
   assert.equal(read.answer, "ok");
   assert.ok(JSON.stringify(read.result).includes("prism.toml"));
   // A command that reaches the network asks (the exec word, mode auto); it waits for the person's yes, which names this call only.

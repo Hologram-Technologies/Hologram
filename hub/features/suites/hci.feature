@@ -369,7 +369,19 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-62 @build
-  Scenario: A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest
+  Scenario: A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest and the kind definition
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Route.HCI_62_only_the_manifest_word_answers_long_text
+    When prism-code check has Lean's kernel prove Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text
+    Then prism-code build replays the hub vectors
+
+  @HCI-63 @build
+  Scenario: Each of Harvester's eighteen core kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_63_the_core_groups_eighteen_kinds_are_defined_and_no_other
+    Then prism-code build replays the hub vectors
+
+  @HCI-64 @build
+  Scenario: Each generated definition carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_64_a_setting_is_cluster_scoped
     Then prism-code build replays the hub vectors

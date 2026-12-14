@@ -24,7 +24,7 @@ const copies = async (dir) => (await readdir(new URL(`../../web/kappa/${dir}`, i
 const held = [...await copies(""), ...await copies("storage/")].sort();
 assert.deepEqual(named.sort(), held, "SOURCE.md names exactly the copies web/kappa/ holds");
 assert.equal(held.filter((f) => !f.startsWith("storage/")).length, 5, "the five copies the hub's blocks are read with");
-assert.equal(held.filter((f) => f.startsWith("storage/")).length, 11, "the eleven copies of the storage set");
+assert.equal(held.filter((f) => f.startsWith("storage/")).length, 12, "the twelve copies of the storage set");
 ok("web/kappa/ holds SI's κ code unchanged, by the SHA-256 SOURCE.md names");
 
 // Blocks holohub.io holds today still read: a change to the block code that cannot read them would lose every model.

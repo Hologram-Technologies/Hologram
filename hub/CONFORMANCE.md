@@ -259,7 +259,9 @@ The three honesty levels (R2):
 | `HCI-59` | `build` | Installer presets apply only when a cluster is created, and the configuration is served only when it is its address | `Hci.Sockets.HCI_59_presets_apply_only_when_a_cluster_is_created`, `Hci.Sockets.HCI_59_the_backup_target_can_be_preset`, `Hci.Sockets.HCI_59_a_configuration_that_is_not_its_kappa_is_refused`, `Hci.Sockets.HCI_59_a_true_configuration_with_automatic_install_is_served` |
 | `HCI-60` | `build` | Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name | `Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth`, `Hci.Policy.HCI_60_no_policy_takes_a_harvester_name` |
 | `HCI-61` | `build` | Each generated policy refuses with the message the admission model states, so the object and the rule cannot drift apart | `Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_2_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_3_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_a_key_pair_is_checked_when_created`, `Hci.Policy.HCI_61_an_upgrade_log_and_a_support_bundle_are_checked_when_updated`, `Hci.Policy.HCI_61_policy_4_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_5_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_6_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_7_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_8_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_9_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_10_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_11_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_policy_12_refuses_in_harvesters_words`, `Hci.Policy.HCI_61_an_images_required_fields_are_checked_when_created`, `Hci.Policy.HCI_61_an_images_fixed_fields_are_checked_when_updated` |
-| `HCI-62` | `build` | A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest | `Hci.Route.HCI_62_only_the_manifest_word_answers_long_text` |
+| `HCI-62` | `build` | A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest and the kind definition | `Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text` |
+| `HCI-63` | `build` | Each of Harvester's eighteen core kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is | `Hci.Crd.HCI_63_the_core_groups_eighteen_kinds_are_defined_and_no_other`, `Hci.Crd.HCI_63_a_kind_with_no_definition_has_no_singular_name` |
+| `HCI-64` | `build` | Each generated definition carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own | `Hci.Crd.HCI_64_a_setting_is_cluster_scoped`, `Hci.Crd.HCI_64_an_image_is_namespaced`, `Hci.Crd.HCI_64_only_the_setting_is_cluster_scoped`, `Hci.Crd.HCI_64_a_key_pair_is_kp`, `Hci.Crd.HCI_64_a_setting_and_an_upgrade_have_no_short_name`, `Hci.Crd.HCI_64_four_kinds_keep_a_status_subresource` |
 
 ## app
 
@@ -299,6 +301,17 @@ The three honesty levels (R2):
 | `IMP-13` | `build` | A lexicon-only shape with a shape-only exam is published | `Kappa.Improve.IMP_13_a_lexicon_only_shape_with_a_shape_only_exam_is_published`, `Kappa.Improve.IMP_13_a_literal_at_the_crowd_floor_is_published` |
 | `IMP-14` | `build` | A public supersede needs a failing record that may itself be published and that fails the skill it replaces | `Kappa.Improve.IMP_14_a_supersede_whose_failing_record_may_not_be_published_is_refused`, `Kappa.Improve.IMP_14_a_supersede_whose_record_does_not_fail_the_old_skill_is_refused`, `Kappa.Improve.IMP_14_a_shape_only_failing_record_supersedes` |
 | `IMP-15` | `build` | Each refusal has one name | `Kappa.Improve.IMP_15_refusal_121_is_named_verdict`, `Kappa.Improve.IMP_15_refusal_122_is_named_asks`, `Kappa.Improve.IMP_15_refusal_123_is_named_bounds`, `Kappa.Improve.IMP_15_refusal_124_is_named_rule`, `Kappa.Improve.IMP_15_refusal_125_is_named_private`, `Kappa.Improve.IMP_15_refusal_126_is_named_supersede` |
+
+## skill-evolve
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `EVO-01` | `build` | The exam's tightening never lowers it, reaches its target or stays, and never passes the ceiling | `Skill.Evolve.the_models_tightening_never_lowers_the_exam`, `Skill.Evolve.the_models_tightening_reaches_its_target_or_stays`, `Skill.Evolve.the_models_tightening_never_passes_the_ceiling`, `Skill.Evolve.the_capped_tightening_never_lowers_the_exam` |
+| `EVO-02` | `build` | A skill learned from two runs passes the exam of those runs | `Skill.Evolve.a_skill_learned_from_two_runs_passes_their_exam` |
+| `EVO-03` | `build` | A skill that answers a recorded run differently fails the exam | `Skill.Evolve.a_skill_that_answers_a_recorded_run_differently_fails_the_exam` |
+| `EVO-04` | `build` | A stricter exam refuses a skill with too few fitting runs | `Skill.Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs` |
+| `EVO-05` | `build` | Recording a run never changes its outcome, whatever was logged before | `Skill.Evolve.recording_never_changes_an_outcome`, `Skill.Evolve.no_log_so_far_changes_an_outcome` |
+| `EVO-06` | `build` | The record of a run is its words and its outcome | `Skill.Evolve.the_record_of_a_run_is_its_words_and_its_outcome` |
 
 ## Cited authorities
 
