@@ -58,8 +58,6 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   const caller = { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "network", consent: new Set() };
   const decided = async (effect) => (await askAll(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none", controls: "no" }]]))[0];
   const fail = (error, message) => ({ answer: "ok", result: { error, message } });
-  // The tools that only read: after any other call the branch is kept (keepBranch).
-  const READS = new Set(mcpToolList().filter((t) => t.annotations.readOnlyHint).map((t) => t.name));
 
   /** Puts the files of a kept checkpoint record in place of /workspace; no record leaves it as it is. */
   async function filesFrom(vfs, kept) {
@@ -172,7 +170,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
       return out.answer === "apply" ? { answer: "ok", result: { promoted: out.changes.map((c) => ({ path: c.path, change: c.change })), label: out.label } } : fail("agent.apply", `the apply word answered ${out.answer}`);
     }
     const [out] = await space.tools.call([{ id: `c${n++}`, name, input: args }], caller);
-    if (!READS.has(name)) await keepBranch(`after ${name}`);
+    await keepBranch(`after ${name}`); // after every call, a read included: deciding which calls write would be a branch the hosts gate counts
     return out;
   }
   const skill = async () => {
