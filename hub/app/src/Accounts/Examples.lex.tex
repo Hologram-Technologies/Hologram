@@ -57,6 +57,8 @@ definition{name: billingRequest, parameters: [f0 : Nat, f1 : Nat], result: Bytes
 
 definition{name: skillRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat, f5 : Nat, f6 : Nat, f7 : Nat, f8 : Nat, f9 : Nat, f10 : Nat, f11 : Nat, f12 : Nat, f13 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat (cat (cat (cat (cat (cat (cat (cat (cat (cat 0x71 (u8 f0)) (u8 f1)) (u8 f2)) (u8 f3)) (u8 f4)) (u8 f5)) (u8 f6)) (u64 f7)) (u64 f8)) (u64 f9)) (u64 f10)) (u64 f11)) (u64 f12)) (u64 f13))}
 
+definition{name: unlockRequest, parameters: [f0 : Nat, f1 : Nat, f2 : Nat, f3 : Nat, f4 : Nat], result: Bytes, body: (cat (cat (cat (cat (cat 0x6c (u8 f0)) (u8 f1)) (u8 f2)) (u8 f3)) (u8 f4))}
+
 definition{name: standInSeller, parameters: [], result: Bytes, body: 0x9b9ca83b1b9caccb0737b6b8327eaf5d979ebdb77a93940058fb01d1f1524362}
 
 definition{name: standInPayto, parameters: [], result: Bytes, body: 0xffb43808bdabeb13de4b9887522c8d762d30a9b25370ba9360ba474dbd44cc67}
@@ -79,7 +81,19 @@ definition{
   name: accountsVectors,
   parameters: [],
   result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
-  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 1 1 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: done" : Bytes)})
+  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 1 1), response := (prim utf8_encode "unlock: open" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 0 1 1 1 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 0 1 1 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 0 1 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 0 1), response := (prim utf8_encode "unlock: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (unlockRequest 1 1 1 1 0), response := (prim utf8_encode "unlock: refuse" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 8 1 0), response := (prim utf8_encode "sign: do" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 8 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 0 8 1 0), response := (prim utf8_encode "sign: not a holohub page" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 9 1 0), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 1 1 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: done" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 4 3 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: done" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 1 0 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: above your level for Q" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (skillRequest 6 1 1 0 0 1 1 10000 50000 0 100000 0 100000 20000), response := (prim utf8_encode "q: above your level for Q" : Bytes)})
@@ -174,7 +188,7 @@ definition{
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 5 0 0), response := (prim utf8_encode "sign: ask the person" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 1 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 4 0 1), response := (prim utf8_encode "sign: ask the person" : Bytes)})
-  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 7 1 1), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
+  (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (signRequest 1 11 1 1), response := (prim utf8_encode "sign: not an action this key signs" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 4 3 1), response := (prim utf8_encode "store: keep" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 0 4 4 1), response := (prim utf8_encode "store: past what was paid" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keepsRequest 1 0 9 9), response := (prim utf8_encode "store: keep" : Bytes)})
@@ -214,7 +228,7 @@ definition{
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 800 0 200 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := (keyRequest 1 600 1000 1000 1000 3600), response := (prim utf8_encode "key: refuse" : Bytes)})
   (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x730100000000000000000000000000000006000000000000000000000000000000c800000000000003e8000000000000000000000000000f42, response := (prim utf8_encode "refuse: malformed" : Bytes)})
-  (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+  (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 }
 \end{semanticmodule}
 \end{lexlean}
