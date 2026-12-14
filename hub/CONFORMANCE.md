@@ -182,6 +182,20 @@ The three honesty levels (R2):
 | `KSN-34` | `build` | The sealed recovery share is found by a name from the paper alone, addressed by its sealed bytes and placed like a head | `Kappa.Session.a_recovery_share_is_sealed_found_by_its_paper_and_placed`, refuses with `share: addressed by its plaintext` |
 | `KSN-35` | `build` | A Dashboard setting becomes a step only for a known item and value, and the model gives back the step's input bytes | `Kappa.Session.only_a_known_setting_with_a_known_value_is_a_step`, refuses with `settings: not a known setting or value` |
 
+## hci
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `HCI-01` | `build` | A backup block is accepted only when its bytes are its name and its size is within the cap | `Hci.BackupTarget.HCI_01_a_block_whose_bytes_are_not_its_name_is_refused`, `Hci.BackupTarget.HCI_01_an_empty_or_oversized_block_is_refused`, `Hci.BackupTarget.HCI_01_a_true_block_up_to_the_cap_is_accepted` |
+| `HCI-02` | `build` | A backup is never signed while its record is unreadable or a listed block is missing | `Hci.BackupTarget.HCI_02_an_unreadable_record_is_never_signed`, `Hci.BackupTarget.HCI_02_a_backup_with_a_missing_block_is_never_signed` |
+| `HCI-03` | `build` | A backup is signed only when enough storage backends hold every block | `Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed`, `Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed` |
+| `HCI-04` | `build` | A lock file is never part of the signed backup history | `Hci.BackupTarget.HCI_04_a_lock_is_never_part_of_the_signed_history` |
+| `HCI-05` | `build` | A block a kept backup reaches is never deleted | `Hci.BackupTarget.HCI_05_a_block_a_kept_backup_reaches_is_never_deleted`, `Hci.BackupTarget.HCI_05_a_lock_can_always_be_deleted` |
+| `HCI-06` | `build` | A damaged object is answered as an error, never as bytes | `Hci.BackupTarget.HCI_06_a_damaged_object_is_an_error_never_bytes`, `Hci.BackupTarget.HCI_06_a_missing_object_is_not_found` |
+| `HCI-07` | `build` | No byte goes to a storage backend whose terms fail, or to a paid one without approval | `Hci.BackupTarget.HCI_07_no_byte_goes_to_a_paid_backend_without_approval`, `Hci.BackupTarget.HCI_07_no_byte_goes_to_a_backend_whose_terms_fail`, `Hci.BackupTarget.HCI_07_a_free_backend_whose_terms_pass_needs_no_approval` |
+| `HCI-08` | `build` | Both S3 list forms are served, and no other | `Hci.BackupTarget.HCI_08_both_list_forms_are_served_and_no_other` |
+| `HCI-09` | `build` | A backup lock expires 150 seconds after it was last written | `Hci.BackupTarget.HCI_09_a_lock_expires_after_150_seconds` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
