@@ -1927,7 +1927,7 @@ id = "KF-02"
 level = "build"
 suite = "kappa-object"
 statement = "An object without a field its kind needs is refused"
-theorems = ["Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused"]
+theorems = ["Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused", "Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is", "Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused"]
 
 [[id]]
 id = "KF-03"

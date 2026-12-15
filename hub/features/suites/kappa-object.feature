@@ -140,6 +140,8 @@ Feature: kappa-object
   Scenario: An object without a field its kind needs is refused
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused
     Then prism-code build replays the hub vectors
 
   @KF-03 @build

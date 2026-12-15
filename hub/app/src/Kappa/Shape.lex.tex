@@ -20,7 +20,11 @@ definition{name: isNumber, parameters: [item : Bytes], result: Bool, body: (((Ka
 
 definition{name: holdsA, parameters: [want : Nat, item : Bytes], result: Bool, body: (if (want =? 1) then (isNumber item) else (if (want =? 2) then ((Kappa.Read::majorAt item 0) =? 2) else (if (want =? 3) then (Kappa.Read::isText item) else (if (want =? 4) then ((Kappa.Read::majorAt item 0) =? 4) else (if (want =? 6) then (Kappa.Read::isLink item) else (if (want =? 8) then ((Foundation.Text::same item 0xf6) || (Kappa.Read::isLink item)) else (if (want =? 9) then (Kappa.Read::isListOf item true) else (if (want =? 10) then (Kappa.Read::isListOf item false) else (if (want =? 11) then ((Kappa.Read::isText item) && (Kappa.VerdictRoute::isLabel (Kappa.Read::content item))) else false)))))))))}
 
-definition{name: ruleRefusal, parameters: [rules : (List Rule), fs : (List Kappa.Object::Field)], result: Nat, body: (match rules | List.nil => 0 | List.cons r more => (if (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (project r key))) then (if (project r needed) then 10 else (ruleRefusal more fs)) else (if (holdsA (project r holds) (Kappa.Read::itemOf fs (project r key))) then (ruleRefusal more fs) else 11))), recursive_argument: rules}
+definition{name: firstOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a =? 0) then b else a)}
+
+definition{name: fieldRefusal, parameters: [missing : Bool, needed : Bool, right : Bool], result: Nat, body: (if missing then (if needed then 10 else 0) else (if right then 0 else 11))}
+
+definition{name: ruleRefusal, parameters: [rules : (List Rule), fs : (List Kappa.Object::Field)], result: Nat, body: (match rules | List.nil => 0 | List.cons r more => (firstOf (fieldRefusal (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (project r key))) (project r needed) (holdsA (project r holds) (Kappa.Read::itemOf fs (project r key)))) (ruleRefusal more fs))), recursive_argument: rules}
 
 definition{name: isRuled, parameters: [rules : (List Rule), key : Bytes], result: Bool, body: (match rules | List.nil => false | List.cons r more => (if (Foundation.Text::same (project r key) key) then true else (isRuled more key))), recursive_argument: rules}
 
@@ -31,8 +35,6 @@ definition{name: channelAgrees, parameters: [isFirst : Bool, noPrev : Bool, noRo
 definition{name: chunksAgree, parameters: [hasPart : Bool, hasTree : Bool], result: Bool, body: (if hasPart then (not hasTree) else hasTree)}
 
 definition{name: agrees, parameters: [row : Nat, fs : (List Kappa.Object::Field)], result: Bool, body: (if (row =? 4) then (channelAgrees (Foundation.Text::same (Kappa.Read::itemOf fs (prim utf8_encode "seq" : Bytes)) 0x00) (Foundation.Text::same (Kappa.Read::itemOf fs (prim utf8_encode "prev" : Bytes)) 0xf6) (Foundation.Text::same (Kappa.Read::itemOf fs (prim utf8_encode "root" : Bytes)) 0xf6)) else (if (row =? 5) then (chunksAgree (not (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (prim utf8_encode "part" : Bytes)))) (not (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (prim utf8_encode "tree" : Bytes))))) else true))}
-
-definition{name: firstOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a =? 0) then b else a)}
 
 definition{name: fieldsRefusal, parameters: [stated : Bool, rules : Nat, extra : Nat, together : Bool], result: Nat, body: (if stated then (firstOf rules (firstOf extra (if together then 0 else 13))) else 14)}
 
@@ -54,7 +56,11 @@ theorem{name: KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold, pa
 
 theorem{name: KF_01_the_kinds_not_stated_are_these, parameters: [], statement: ((((((((((isStated 0) || (isStated 1)) || (isStated 11)) || (isStated 12)) || (isStated 13)) || (isStated 14)) || (isStated 15)) || (isStated 16)) || (isStated 17)) = false), proof: decide{}, axioms: []}
 
-theorem{name: KF_02_a_needed_field_that_is_not_there_is_refused, parameters: [key : Bytes, holds : Nat, more : (List Rule)], statement: ((ruleRefusal (cons (record Rule {key := key, holds := holds, needed := true}) more) (nil Kappa.Object::Field)) = 10), proof: reflexivity{}, axioms: []}
+theorem{name: KF_02_a_needed_field_that_is_not_there_is_refused, parameters: [right : Bool], statement: ((fieldRefusal true true right) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is, parameters: [right : Bool], statement: ((fieldRefusal true false right) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_02_a_field_that_is_not_what_it_must_be_is_refused, parameters: [needed : Bool], statement: ((fieldRefusal false needed false) = 11), proof: reflexivity{}, axioms: []}
 
 theorem{name: KF_03_the_first_of_a_channel_names_no_promotion_before_it, parameters: [noRoot : Bool], statement: ((channelAgrees true false noRoot) = false), proof: reflexivity{}, axioms: []}
 
