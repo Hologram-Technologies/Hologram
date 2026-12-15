@@ -29,6 +29,10 @@ definition{name: imageKind, parameters: [], result: Bytes, body: 0x686f6c6f67726
 
 definition{name: isIn, parameters: [xs : (List Bytes), x : Bytes], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (Foundation.Text::sameBytes y x) then true else (isIn more x))), recursive_argument: xs}
 
+definition{name: amd64, parameters: [], result: Bytes, body: 0x6c696e75782f616d643634}
+
+definition{name: arm64, parameters: [], result: Bytes, body: 0x6c696e75782f61726d3634}
+
 % The one list of needs a program may state. The host reports only which of them the device has.
 definition{name: knownNeeds, parameters: [], result: (List Bytes), body: (cons (amd64) (cons (arm64) (nil Bytes)))}
 
@@ -58,10 +62,6 @@ definition{name: withGrant, parameters: [gs : (List Grant), kappa : Bytes, origi
 definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Foundation.Text::sameBytes (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
 
 definition{name: anImage, parameters: [needs : (List Bytes)], result: Image, body: (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := needs})}
-
-definition{name: amd64, parameters: [], result: Bytes, body: 0x6c696e75782f616d643634}
-
-definition{name: arm64, parameters: [], result: Bytes, body: 0x6c696e75782f61726d3634}
 
 definition{name: aReader, parameters: [grants : (List Grant)], result: Reader, body: (record Reader {pins := (cons 0x03 (nil Bytes)), has := (cons (amd64) (nil Bytes)), grants := grants})}
 
