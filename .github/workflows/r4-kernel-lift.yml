@@ -718,7 +718,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        section: [headed, architecture, dataStart, dims, layers, opened, planAt]
+        section: [epsilon, attentionScale, spread, embedding, lastNorm, planAt]
     steps:
       - uses: actions/checkout@v4
       - name: Lean (elan) and LexLean 0.4.6, checked against its checksums
