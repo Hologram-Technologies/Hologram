@@ -3,9 +3,14 @@
 [![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
 [![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
-**A self-verifying, self-improving and sovereign operating system for humans and agents.**
+**Self-verifying neural computer for humans and agents.**
 
-Hologram is a model-centric runtime, designed around one idea: everything is a projection of a single model, Hologram, and is named by its content.
+Hologram is designed to bring two ideas together:
+
+- **[Neural computer](https://metauto.ai/neuralcomputer/):** abilities are installed in the computer itself, stay there and can be used again.
+- **[Model-centric runtime](https://ieeexplore.ieee.org/document/5741250):** software runs from models that can be read and changed while it runs.
+
+It joins them with one rule: everything is a projection of a single model, Hologram, and is named by its content.
 
 - **Self-verifying.** Content is named by a hash of its bytes, its κ, so anyone can check it. Rules are proved by [Lean](https://lean-lang.org)'s kernel, a small proof checker.
 - **Self-improving.** Q, the built-in agent, can turn work it has finished into a skill it uses again.
@@ -30,6 +35,7 @@ Nothing to install.
 
 Early, not yet a product.
 
+- Hologram is not itself a neural network. It calls AI models, and separate rules decide what they may do.
 - The single model is the goal. Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
 - The rules are proved. That the browser code follows them is tested, not proved.
 - "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
