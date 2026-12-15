@@ -1,0 +1,61 @@
+# Temporary. The 47 kind definitions and 18 admission policies Hologram HCI's model writes, sent to a real Kubernetes
+# API server: a throwaway cluster on this runner, deleted with it. No secrets, nothing uploaded, no Harvester here.
+# Remove this file and .github/hci-dry-run.py once the answers are recorded.
+name: hci-dry-run
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/hci-dry-run.yml"
+      - ".github/hci-dry-run.py"
+
+permissions:
+  contents: read
+
+env:
+  PRISM_TELEMETRY: "0"
+  KIND_VERSION: v0.33.0
+  KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+  # kubectl is the one inside this image, so the digest pins it too.
+  NODE_IMAGE: kindest/node:v1.34.11@sha256:44e222ee2132dab25ff87301682f89eb82c7880ea3a1bf543bfe9708fd08d67d
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: prism-code, refused unless it is the pinned tarball
+        run: |
+          pin() { node -p "require('./shell/toolchain/listing.json').prismCode.$1"; }
+          curl -fsSL -o "$RUNNER_TEMP/prism-code.tgz" "$(pin tarball)"
+          got="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/prism-code.tgz" | base64 -w0)"
+          test "$got" = "$(pin integrity)"
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/prism" "$RUNNER_TEMP/prism-code.tgz"
+      - name: The model writes the objects
+        run: |
+          cp -r hub "$RUNNER_TEMP/hub"
+          python3 .github/hci-dry-run.py probe "$RUNNER_TEMP/hub/app"
+          # Exit 1 is expected: the probes state no answer, and eval reports the model's. extract fails if one is missing.
+          (cd "$RUNNER_TEMP/hub/app" && "$RUNNER_TEMP/prism/node_modules/.bin/prism-code" eval --vectors --json > "$RUNNER_TEMP/eval.json") || test $? -eq 1
+          python3 .github/hci-dry-run.py extract "$RUNNER_TEMP/eval.json" "$RUNNER_TEMP/objects"
+      - name: kind, refused unless it has the pinned digest
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/kind" "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_SHA256}  $RUNNER_TEMP/kind" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/kind"
+      - name: A throwaway cluster
+        run: |
+          "$RUNNER_TEMP/kind" create cluster --name hci --image "$NODE_IMAGE" --wait 180s
+      - name: The API server accepts every object and gives the model's answers
+        run: python3 .github/hci-dry-run.py run "$RUNNER_TEMP/objects"
+      - name: Delete the cluster
+        if: always()
+        run: |
+          "$RUNNER_TEMP/kind" delete cluster --name hci
