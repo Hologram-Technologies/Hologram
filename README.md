@@ -3,66 +3,69 @@
 [![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
 [![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
-Hologram is a development environment, built for AI agents, that runs in one browser tab. You describe an app as a model in LexLean, a language whose claims can be proved, and Lean's kernel, a small program that checks proofs, checks them in the tab.
+Hologram is an AI-first development environment that runs in one browser tab. You and your agents write a model of an app, and its proofs are checked in the tab.
 
-It is early, and not a product yet.
+Models are written in LexLean, a language whose claims can be proved. Lean's kernel, a small program that checks proofs, does the checking.
+
+**Status:** early, not yet a product.
 
 ## Try it
 
 Nothing to install.
 
-1. Open <https://gethologram.ai/space.html> and choose New Project.
-2. Open the terminal and type `prism-code init`. This writes a starter app.
-3. Type `prism-code check`. Lean's kernel proves the app's one theorem in your tab.
+1. Open [gethologram.ai/space.html](https://gethologram.ai/space.html) and choose **New Project**.
+2. In the terminal, run `prism-code init` to write a starter app.
+3. Run `prism-code check` to prove its one theorem in your tab.
 
 ## Why it is different
 
-- **Agents write the model, not the code.** In a LexLean project, an agent may change only the model's files. That rule is itself proved.
-- **Rules are proved.** What an app or an agent may do is decided by small LexLean programs, called kernels.
+- **Agents write models, not code.** In a LexLean project, an agent may change only the model's files. That rule is itself proved.
+- **Rules are proved.** Small LexLean programs, called kernels, decide what an app or an agent may do.
 - **Names verify themselves.** Content is named by a hash of its bytes, called its κ. Bytes that do not match their name are refused.
 
 ## Check and build
 
-You need Node.js 22 or later. At the root:
+Requires Node.js 22 or later.
 
+```sh
+npx prism-code@0.11.14 check   # prove every theorem
+npx prism-code@0.11.14 build   # check, write the app, replay its examples
 ```
-npx prism-code@0.11.14 check
-npx prism-code@0.11.14 build
-```
 
-`check` proves the main kernel's theorems. `build` also writes the app and replays its examples. The other kernels, such as `work/`, `runtime/` and `agent/`, take the same commands in their own folders.
+Run these at the root for the main kernel, or in another kernel's folder, such as `work/`, `runtime/` or `agent/`.
 
-To test the browser code:
+Test the browser code, called the shell:
 
-```
+```sh
 cd shell
-npm run collect
+npm run collect   # fetch the test apps
 npm test
 ```
 
-## Status
+## Limits today
 
-Works today: creating, checking and building an app in the tab. Tests run in Chromium, Firefox and WebKit.
+- Much of Hologram's own code is still written by hand. The goal is to [generate all of it from LexLean models](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
+- The kernels' rules are proved. That the shell follows them is tested, not proved.
+- "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
 
-Not yet:
+See all [known limits](shell/README.md#known-limits).
 
-- Much of Hologram's own code is still written by hand. The goal is to generate all of it from LexLean models ([rule G1](GOVERNANCE.md#g1-hologram-is-written-in-lexlean)).
-- The kernels' rules are proved. That the browser code follows them is tested, not proved.
-- A "Verified" app has intact bytes that pass their own examples. It does not mean the program is proved to follow its model.
+## Documentation
 
-More in [known limits](shell/README.md#known-limits).
+| Read | For |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Rules for every change. Start here to contribute. |
+| [shell/README.md](shell/README.md) | The shell, its tests and measurements |
+| [CONFORMANCE.md](CONFORMANCE.md) | What the main kernel proves |
+| [docs/KERNEL-WORDS.md](docs/KERNEL-WORDS.md) | What the kernels decide |
+| [GOVERNANCE.md](GOVERNANCE.md) | Owner and project rules. The review process is NOT_ESTABLISHED. |
 
-## Where to go next
+Some code and older documents use the former name, Holospace.
 
-- [shell/README.md](shell/README.md): the browser code, its tests and measurements.
-- [CONFORMANCE.md](CONFORMANCE.md): what the main kernel proves.
-- [docs/KERNEL-WORDS.md](docs/KERNEL-WORDS.md): what the kernels decide.
-- [AGENTS.md](AGENTS.md): read this before changing anything.
+## Security
 
-Older documents and parts of the code call Hologram "Holospace".
+The private reporting channel is NOT_ESTABLISHED. Do not put vulnerability details in an issue. See [SECURITY.md](SECURITY.md).
 
-## Security, governance, licence
+## Licence
 
-There is no private channel for reporting vulnerabilities yet: [SECURITY.md](SECURITY.md) records it as NOT_ESTABLISHED. Do not put vulnerability details in an issue. [GOVERNANCE.md](GOVERNANCE.md) names the owner and the rules; the review process is also NOT_ESTABLISHED.
-
-Licensed under MIT or Apache-2.0, at your option. See [LICENSE](LICENSE). Vendored parts keep their own licences.
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Vendored parts keep their own licences.
