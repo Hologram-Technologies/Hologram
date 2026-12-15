@@ -1926,8 +1926,15 @@ theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_pr
 id = "KA-16"
 level = "build"
 suite = "kappa-admission"
-statement = "The label says why a claim is uncertain, and says when there is no record"
-theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_still_says_uncertain", "Kappa.Admission.KA_16_no_record_says_so"]
+statement = "The label says why a claim is uncertain, and says when there is no record or the reason is not known"
+theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_says_so", "Kappa.Admission.KA_16_no_record_says_so"]
+
+[[id]]
+id = "KA-17"
+level = "build"
+suite = "kappa-admission"
+statement = "With several uncertain claims the label names no single reason"
+theorems = ["Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason"]
 
 [[id]]
 id = "KR-01"

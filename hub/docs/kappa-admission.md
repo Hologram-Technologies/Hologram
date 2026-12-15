@@ -14,6 +14,8 @@ This is the rule, not yet a working stop. Nothing calls it, and nothing should u
 
 To show an app as proved, use `openingOf`, which compares the proofs with the number of claims. `Kappa.Verdict`'s `claimsHold` alone does not.
 
+The label comes from `openingLabel opening uncertain code`. With one uncertain claim it gives that claim's reason, from `code`. With several it names no single reason, so show `Kappa.Verdict`'s `countLine` beside it, which says how many there are.
+
 ## What it does not say
 
 It checks an app's own statements, not that the app is safe. The theorems cover these functions, not the code that will call them.

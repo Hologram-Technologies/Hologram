@@ -97,10 +97,16 @@ Feature: kappa-admission
     Then model/ids.toml names each of them for this claim
 
   @KA-16 @build
-  Scenario: The label says why a claim is uncertain, and says when there is no record
+  Scenario: The label says why a claim is uncertain, and says when there is no record or the reason is not known
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Admission.KA_16_uncertain_says_its_reason
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_a_later_reason_is_shown_too
-    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_an_unknown_reason_still_says_uncertain
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_an_unknown_reason_says_so
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_no_record_says_so
+    Then model/ids.toml names each of them for this claim
+
+  @KA-17 @build
+  Scenario: With several uncertain claims the label names no single reason
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason
     Then model/ids.toml names each of them for this claim

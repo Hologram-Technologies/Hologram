@@ -354,7 +354,8 @@ The three honesty levels (R2):
 | `KA-13` | `build` | An app with no proof record opens, and is not shown as proved | `Kappa.Admission.KA_13_no_record_opens`, `Kappa.Admission.KA_13_no_record_is_not_shown_as_proved` |
 | `KA-14` | `build` | A claim nobody checked is not shown as proved | `Kappa.Admission.KA_14_a_claim_nobody_checked_is_not_shown_as_proved` |
 | `KA-15` | `build` | An app that makes no claims is not shown as proved | `Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved` |
-| `KA-16` | `build` | The label says why a claim is uncertain, and says when there is no record | `Kappa.Admission.KA_16_uncertain_says_its_reason`, `Kappa.Admission.KA_16_a_later_reason_is_shown_too`, `Kappa.Admission.KA_16_an_unknown_reason_still_says_uncertain`, `Kappa.Admission.KA_16_no_record_says_so` |
+| `KA-16` | `build` | The label says why a claim is uncertain, and says when there is no record or the reason is not known | `Kappa.Admission.KA_16_uncertain_says_its_reason`, `Kappa.Admission.KA_16_a_later_reason_is_shown_too`, `Kappa.Admission.KA_16_an_unknown_reason_says_so`, `Kappa.Admission.KA_16_no_record_says_so` |
+| `KA-17` | `build` | With several uncertain claims the label names no single reason | `Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason` |
 
 ## kappa-read
 
