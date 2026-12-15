@@ -111,7 +111,18 @@ test("the old desktop is named as the service worker keeps it, and a frame that 
 test("the frame's column has the old desktop, opened in the same tab so the person is still in", async () => {
   const row = SURFACES.FrameColumnSurface.find((e) => e.text === "Old desktop");
   assert.equal(row?.action, "old-desktop");
-  assert.ok((await read("window-frame.mjs")).includes('"old-desktop": () => location.assign(OLD_DESKTOP)'));
+  assert.ok((await read("window-frame.mjs")).includes(`"old-desktop": () => location.assign("${OLD_DESKTOP}")`));
+});
+
+// account.mjs loads the library's bundle, which bundle.mjs makes after the frame's: reaching it, the site cannot be built.
+test("nothing the frame's bundle is made of reaches account.mjs", async () => {
+  const shell = "https://shell/", reached = new Set(["window-frame-page.mjs", "desk-worker.mjs"]);
+  for (const file of reached) {
+    const source = await read(file).catch(() => ""); // prism-code's parts for Node, which the site has not
+    for (const m of source.matchAll(/(?:\bfrom|\n\s*import|\bimport\()\s*["'](\.[^"']+\.mjs)["']/g)) reached.add(new URL(m[1], shell + file).href.slice(shell.length));
+  }
+  assert.ok(reached.size > 20);
+  assert.ok(!reached.has("account.mjs"));
 });
 
 test("the page the entry opens holds the account's own controls", async () => {
