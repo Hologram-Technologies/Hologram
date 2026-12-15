@@ -128,13 +128,13 @@
   "attestations": {
     "proof": {
       "id": "printed by prismpm verify in every bootstrap run",
-      "url": "https://github.com/Hologram-Technologies/hub/actions/workflows/bootstrap.yml"
+      "url": "https://github.com/Hologram-Technologies/Hologram/actions/workflows/hub-model.yml"
     },
     "build": {
       "id": "printed by prismpm verify in every pages run",
-      "url": "https://github.com/Hologram-Technologies/hub/actions/workflows/pages.yml"
+      "url": "https://github.com/Hologram-Technologies/Hologram/actions/workflows/hub-pages.yml"
     }
   },
-  "repository": "https://github.com/Hologram-Technologies/hub",
-  "report": "https://github.com/Hologram-Technologies/hub/blob/main/TEMPLATE-VERIFICATION.md"
+  "repository": "https://github.com/Hologram-Technologies/Hologram",
+  "report": "https://github.com/Hologram-Technologies/Hologram/blob/main/holohub/TEMPLATE-VERIFICATION.md"
 }
