@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -402,4 +402,16 @@ Feature: hci
   Scenario: The six settings with a plain number range each have a generated policy for that setting alone, on create and update, over both its default and its value, which refuses what is no whole number and then what is out of range
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Policy.HCI_67_policy_13_refuses_out_of_range_with_the_settings_message
+    Then prism-code build replays the hub vectors
+
+  @HCI-68 @build
+  Scenario: Where a machine's description leaves them out, a CD-ROM is put on SATA, a hot-plugged disk on SCSI and any other disk on virtio, and the management network is masqueraded and any other bridged, as Harvester's Terraform provider does
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Machine.HCI_68_a_cdrom_is_on_sata
+    Then prism-code build replays the hub vectors
+
+  @HCI-69 @build
+  Scenario: A machine with no name, no processor, secure boot without EFI, no disk or no network is refused under its own name before anything is written
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Machine.HCI_69_a_whole_machine_is_not_refused
     Then prism-code build replays the hub vectors
