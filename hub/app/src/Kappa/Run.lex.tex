@@ -33,10 +33,8 @@ definition{name: amd64, parameters: [], result: Bytes, body: 0x6c696e75782f616d6
 
 definition{name: arm64, parameters: [], result: Bytes, body: 0x6c696e75782f61726d3634}
 
-% The one list of needs a program may state. The host reports only which of them the device has.
 definition{name: knownNeeds, parameters: [], result: (List Bytes), body: (cons (amd64) (cons (arm64) (nil Bytes)))}
 
-% A program that states no need passes. Whoever writes an image from outside must state its processor.
 definition{name: needsRefusal, parameters: [needs : (List Bytes), has : (List Bytes)], result: Nat, body: (match needs | List.nil => 0 | List.cons n more => (if (isIn (knownNeeds) n) then (if (isIn has n) then (needsRefusal more has) else 6) else 5)), recursive_argument: needs}
 
 structure{name: Image, type_parameters: [], parameters: [], fields: [{name: kind, type: Bytes}, {name: kappa, type: Bytes}, {name: origin, type: Bytes}, {name: executable, type: Bytes}, {name: needs, type: (List Bytes)}]}
