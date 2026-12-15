@@ -126,7 +126,7 @@ test("pages builds to sign only after the Node tests passed here or are known to
   // A release runs them itself: no kept result is asked for when this run publishes.
   assert.match(pages, /id: tested\r?\n +if: github\.event_name == 'push' && steps\.g\.outputs\.deploy != 'true'\r?\n/);
   const build = pages.slice(pages.indexOf("\n  build:\n"));
-  assert.match(build, /^\n {2}build:\n {4}needs: \[plan, release, tests\]\n/);
+  assert.match(build, /^\n {2}build:\n {4}needs: \[plan, release, ui-again, tests\]\n/);
   assert.ok(build.includes("(github.event_name != 'pull_request' && (needs.tests.result == 'success' || needs.release.outputs.tests == 'false'))"));
 });
 

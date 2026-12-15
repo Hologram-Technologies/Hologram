@@ -11,7 +11,7 @@ name: shell test
 on:
   push:
     branches: [main]
-    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/browsers-tree.sh", ".github/workflows/shell-test.yml"]
+    paths: ["shell/**", "!shell/**/*.md", "ui/**", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/browsers-tree.sh", ".github/workflows/shell-test.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -72,10 +72,41 @@ jobs:
           REPO_ID: ${{ github.repository_id }}
         run: bash .github/ci-plan.sh
 
+  # Hologram's interface kernel (ui/), which the window frame asks: built and verified once, for every job below that
+  # opens the frame. No copy of it is committed, so a test that cannot open it fails.
+  interface:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.tests == 'true' || needs.plan.outputs.browsers == 'true' || needs.plan.outputs.whole == 'true' || needs.plan.outputs.docs == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: the interface kernel
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Build and verify the interface kernel, and list its label beside it
+        run: |
+          PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")
+          cd ui
+          npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+          npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+          mkdir -p ../shell/ui-kernel
+          cp app/.prism/build/hologram-ui.holo ../shell/ui-kernel/
+          jq -e '{address: (.summary.address | select(type == "string"))}' verify.json | tee ../shell/ui-kernel/listing.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
+          if-no-files-found: error
+
   # The Node tests on four runners, each file in exactly one part (TEST_PART, test/run.mjs partOf). On one runner they took
   # 7.3 minutes (run 49502834199: 1021 s of tests, three files at once), and everything else waited for them.
   node:
-    needs: [plan]
+    needs: [plan, interface]
     if: ${{ needs.plan.outputs.tests == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -89,6 +120,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: The interface kernel this run built
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the compatibility corpus
         run: npm run collect
@@ -167,7 +203,7 @@ jobs:
   # They start beside the Node tests and do not wait for them: of 53 runs to 2026-12-15 the Node tests refused 3, and
   # waiting cost every whole run about 8.5 minutes. `qualification` still needs both.
   browsers:
-    needs: [plan]
+    needs: [plan, interface]
     if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
     # A healthy browser job takes 14.5 to 21.6 minutes, setup included (main, late 2026-12-08; it was 11 to 15 that
@@ -209,6 +245,11 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      - name: The interface kernel this run built
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
       - name: Collect the compatibility corpus
         run: npm run collect
       # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
@@ -328,7 +369,7 @@ jobs:
   # throttles the network only through Chromium's DevTools protocol, so Firefox and WebKit are not measured here.
   # Reported in the job's summary, not enforced, until the kernel split lands; ENFORCE=1 then makes it a gate.
   cold-open:
-    needs: [plan]
+    needs: [plan, interface]
     if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -341,6 +382,11 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      - name: The interface kernel this run built
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1
@@ -358,7 +404,7 @@ jobs:
   # Safari itself, not WebKit: GitHub's macOS runners carry Safari and safaridriver. test/safari.mac.test.mjs drives it
   # over plain WebDriver (no Playwright, no npm install) and serves the shell from its own server; elsewhere it skips.
   safari:
-    needs: [plan]
+    needs: [plan, interface]
     if: ${{ needs.plan.outputs.whole == 'true' }}
     runs-on: macos-15
     timeout-minutes: 20
@@ -371,6 +417,11 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      - name: The interface kernel this run built
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
       - name: The pages as the site serves them (frame, bundles, precache)
         run: npm run precache
       - name: Let safaridriver drive Safari
@@ -386,7 +437,7 @@ jobs:
   # A pull request that changes documents alone (ci-plan.sh): the one test that reads the whole tree, documents among
   # them, in the three engines it runs in. Nothing else reads docs/.
   self-edit:
-    needs: [plan]
+    needs: [plan, interface]
     if: ${{ needs.plan.outputs.docs == 'true' }}
     name: self-edit, documents only
     runs-on: ubuntu-24.04
@@ -399,6 +450,11 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      - name: The interface kernel this run built
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
       - name: Keep the pinned toolchain
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -416,7 +472,7 @@ jobs:
   # Runs when a job it needs failed, so a failure is reported, never skipped (a skipped required check counts as
   # passed). Not when the run is cancelled: a newer push replaced it and its own qualification answers.
   qualification:
-    needs: [plan, node, shell, browsers, cold-open, safari, self-edit]
+    needs: [plan, interface, node, shell, browsers, cold-open, safari, self-edit]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
