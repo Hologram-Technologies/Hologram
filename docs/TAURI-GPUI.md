@@ -8,7 +8,7 @@ Machine for local runs: Windows 11, the owner's desktop, 2026-12-06. Single runs
 
 ### The live tier's WebAssembly
 
-The runtime kernel's guest (`blake3:10c4ee3a…`, 103,837 bytes) is prism-code's evaluator with the model's program attached. It was measured by `bench/native/guest.mjs` (raw results: `bench/native/guest.json`). Each operation ran 20 times from a cold copy of the bytes, and the request asked was `appwindow self yes`. Times are in milliseconds, median / p95.
+The runtime kernel's guest (`blake3:10c4ee3a…`, 103,837 bytes) is prism-code's evaluator with the model's program attached. It was measured by `tools/bench/native/guest.mjs` (raw results: `tools/bench/native/guest.json`). Each operation ran 20 times from a cold copy of the bytes, and the request asked was `appwindow self yes`. Times are in milliseconds, median / p95.
 
 | Engine | Compile | Instantiate | Ask one request |
 |---|---|---|---|
@@ -57,7 +57,7 @@ What this means:
 
 ### The DOM surface renderer
 
-`bench/native/render.mjs` (raw results: `bench/native/render.json`). `shell/surface-render.mjs` draws a surface once, then 50 times changes one element's text and draws again, each timed with the layout that follows. Times are in milliseconds; Firefox and WebKit round to the millisecond.
+`tools/bench/native/render.mjs` (raw results: `tools/bench/native/render.json`). `shell/surface-render.mjs` draws a surface once, then 50 times changes one element's text and draws again, each timed with the layout that follows. Times are in milliseconds; Firefox and WebKit round to the millisecond.
 
 | Engine | Surface | First draw | One change, median / p95 |
 |---|---|---|---|
@@ -101,7 +101,7 @@ What this means:
 
 ## Step 2a: Tauri and Electron on each OS (section 9's desktop table)
 
-`desktop-bench.yml` (`bench/native/desktop.mjs`), run 47819066307 at commit `998888b4`, 2026-12-07, on GitHub's hosted runners. Each app was started 20 times, alternating the two, and both showed https://gethologram.ai/agents.html over the network.
+`desktop-bench.yml` (`tools/bench/native/desktop.mjs`), run 47819066307 at commit `998888b4`, 2026-12-07, on GitHub's hosted runners. Each app was started 20 times, alternating the two, and both showed https://gethologram.ai/agents.html over the network.
 - **Start:** from spawning the app to the main frame having finished loading (Electron's `did-finish-load`, Tauri's `PageLoadEvent::Finished`), the same event on both sides.
 - **Memory:** taken 8 s later over the app's whole process tree. On Windows it is private working set. On Linux it is PSS, so shared pages count once. On macOS it is RSS, which counts a shared page twice, with WebKit's XPC processes counted as Tauri's.
 - **Installer:** the file `cargo tauri build` or electron-builder writes. **App:** what is installed.
@@ -186,7 +186,7 @@ What changed in `shell/surface-render.mjs`:
 - **A redraw of the same tree touches only what changed.** The renderer keeps the six fields it last drew of each element. When a draw has the same ids, parents and components in the same order, it checks and touches only the elements whose text, variant or action differ (`checkFields`, split out of `checkSurface` in `shell/surface.mjs`). It reads no DOM and places nothing. Before, every redraw checked the whole surface and read and placed every node. No per-element blake3 κ is computed: hashing 10,000 elements per draw costs more than comparing their fields, and the fields are what the κ would address.
 - **A list of more than 1,000 rows is drawn only where it is seen.** It draws the rows in view, 20 either side, and any row holding the focus or either end of the selection. Each run of rows not drawn becomes one `aria-hidden` spacer of their height, so the list keeps its full height and scroll. A scroll redraws only that list's rows in the next frame; a row that stays is never moved, so focus, selection and an IME composition in it survive. Drawn rows carry `aria-setsize` and `aria-posinset` for the whole list. No surface Hologram has today holds a list that long, so they draw exactly as before.
 
-Method: `bench/native/render.mjs` (raw results: `bench/native/render.json`), as in step 1a, with each size drawn into a fresh container. Two sizes are new: the 10,000-row list with every change made to a row in view, and a 10,000-line terminal in a 600 px pane scrolled a screen at a time, timing the renderer's redraw and the layout that follows. "Before" is the renderer at `origin/main` `bf2472ca`, served by the same bench (`SURFACE_RENDER`); "after" is commit `23c995cc`. One run per engine of 50 changes or 50 scrolls each, not section 9's 20 repetitions. Paint is not in the timing, as in step 1a. Local run, 2026-12-08, Windows 11 Home, AMD Ryzen AI Max 390, 28 GB, Playwright's headless builds. Firefox and WebKit round to the millisecond.
+Method: `tools/bench/native/render.mjs` (raw results: `tools/bench/native/render.json`), as in step 1a, with each size drawn into a fresh container. Two sizes are new: the 10,000-row list with every change made to a row in view, and a 10,000-line terminal in a 600 px pane scrolled a screen at a time, timing the renderer's redraw and the layout that follows. "Before" is the renderer at `origin/main` `bf2472ca`, served by the same bench (`SURFACE_RENDER`); "after" is commit `23c995cc`. One run per engine of 50 changes or 50 scrolls each, not section 9's 20 repetitions. Paint is not in the timing, as in step 1a. Local run, 2026-12-08, Windows 11 Home, AMD Ryzen AI Max 390, 28 GB, Playwright's headless builds. Firefox and WebKit round to the millisecond.
 
 One change (or one scroll), median / p95 in ms, before → after:
 

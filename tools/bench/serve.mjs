@@ -1,4 +1,4 @@
-// A static server for the bench pages. Serves bench/pages/ at /, the fetched @webcontainer/api at
+// A static server for the bench pages. Serves tools/bench/pages/ at /, the fetched @webcontainer/api at
 // /webcontainer-api/ and the Holospace shell at /shell/. Everything is cross-origin isolated (COOP same-origin,
 // COEP require-corp), as WebContainers requires, except under /plain/, which serves the same files with no such
 // headers, as Holospace runs.
@@ -10,7 +10,7 @@ import { CACHE } from "./fetch.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-const SHELL = join(here, "..", "shell");
+const SHELL = join(here, "..", "..", "shell");
 
 export function serve({ port = 0, isolated = true } = {}) {
   const server = createServer(async (request, response) => {
