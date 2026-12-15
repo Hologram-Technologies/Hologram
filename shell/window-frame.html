@@ -472,11 +472,6 @@
   /* A section drawn from FrameSettingsSurface: a row is its name with where it stands beside it, one plain sentence under, and its press at the right. */
   #set .setrows > section { display: block; } #set .setrows section > section { display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 10px; row-gap: 3px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
   #set .setrows section > section:last-child { border-bottom: 0; }
-  /* The register: areas, each a small heading over its rows; a row's limit is a second, quieter line. */
-  #set .setrows.register > section > section { display: block; padding: 0 0 8px; border-bottom: 0; }
-  #set .setrows.register > section > section > h3 { margin: 18px 0 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--t2); font-weight: 600; }
-  #set .setrows.register > section > section > section { padding: 11px 0; }
-  #set .setrows.register p + p { grid-row: 3; font-size: 12px; opacity: .75; }
   #set .setrows h3 { grid-column: 1; grid-row: 1; margin: 0; font-weight: 500; } #set .setrows p { grid-column: 1 / 4; grid-row: 2; margin: 0; color: var(--t2); line-height: 1.45; }
   #set .setrows [data-slot="badge"] { grid-column: 2; grid-row: 1; font-size: 11px; line-height: 16px; padding: 1px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 8%, transparent); color: var(--t2); white-space: nowrap; }
   #set .setrows [data-slot="badge"][data-variant="success"] { color: var(--t); }

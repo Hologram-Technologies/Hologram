@@ -139,9 +139,7 @@ const marked = (node, name) => { const c = CHECKS.get(`check-${name.toLowerCase(
 const SET_CARDS = SURFACES.FrameSettingsSurface.filter((e) => e.parent === "set" && e.slot === "card").map((c) => ({ id: c.id, starts: c.variant === "muted", name: SURFACES.FrameSettingsSurface.find((e) => e.parent === c.id && e.slot === "card-title").text }));
 const SET_FIRST = ["General", "Q and models", "Guard", "Machines", "Account"].map(words);
 const SET_MORE = SET_CARDS.filter((c) => !SET_FIRST.includes(c.name));
-// Last, the register of what Hologram does and where each thing stands (ui/app/src/HologramFeaturesSurface.lex.tex), named by its own title.
-const REGISTER = SURFACES.HologramFeaturesSurface, REGISTER_NAME = REGISTER.find((e) => e.parent === "feat" && e.slot === "card-title").text;
-const SECTIONS = [...SET_FIRST, ...SET_MORE.map((m) => m.name), REGISTER_NAME];
+const SECTIONS = [...SET_FIRST, ...SET_MORE.map((m) => m.name)];
 
 /**
  * The phone's own system, for the look: "ios" or "android", else "". The model decides what shows; how it looks follows
@@ -1508,11 +1506,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         if (name) sw.addEventListener("click", (e) => sets.flip(name, { byPerson: e.isTrusted === true })); else sw.disabled = true;
         return el("div", { class: "opt" }, el("div", {}, o.label, el("small", { text: o.hint })), sw);
       }));
-    if (paneNew && SECTIONS[v.section - 1] === REGISTER_NAME) {
-      const host = el("div", { class: "setrows register" });
-      renderSurface(host, REGISTER.filter((e) => e.id !== "feat-t"), {});
-      pane.append(host);
-    }
     // A section of FrameSettingsSurface: its rows are the model's, drawn by the one surface renderer; a press is a line.
     if (paneNew && SET_CARDS.some((c) => c.name === SECTIONS[v.section - 1])) {
       const root = SET_CARDS.find((c) => c.name === SECTIONS[v.section - 1]).id, all = SURFACES.FrameSettingsSurface, under = new Set([root]);
