@@ -27,7 +27,11 @@ definition{name: target, parameters: [digest : Bytes], result: Bytes, body: (Fou
 
 definition{name: hostOf, parameters: [address : Bytes, port : Nat], result: Bytes, body: (Foundation.Text::cat (if ((Foundation.Text::len address) =? 4) then (Foundation.Text::cat (Foundation.Text::number (Foundation.Text::at address 0)) (Foundation.Text::cat 0x2e (Foundation.Text::cat (Foundation.Text::number (Foundation.Text::at address 1)) (Foundation.Text::cat 0x2e (Foundation.Text::cat (Foundation.Text::number (Foundation.Text::at address 2)) (Foundation.Text::cat 0x2e (Foundation.Text::number (Foundation.Text::at address 3)))))))) else (prim utf8_encode "[::1]" : Bytes)) (Foundation.Text::cat 0x3a (Foundation.Text::number port)))}
 
-definition{name: onlyWhen, parameters: [refusal : Nat, text : Bytes], result: Bytes, body: (if (refusal =? 0) then text else (Foundation.Text::empty))}
+definition{name: writes, parameters: [refusal : Nat], result: Nat, body: (if (refusal =? 0) then 1 else 0)}
+
+definition{name: chosen, parameters: [written : Nat, text : Bytes, other : Bytes], result: Bytes, body: (if (written =? 1) then text else other)}
+
+definition{name: onlyWhen, parameters: [refusal : Nat, text : Bytes], result: Bytes, body: (chosen (writes refusal) text (Foundation.Text::empty))}
 
 definition{name: askText, parameters: [isPublic : Nat, asksNobody : Nat, address : Bytes, port : Nat, digest : Bytes], result: Bytes, body: (onlyWhen (ask isPublic asksNobody address port) (Net.Http::getText (target digest) (hostOf address port) (rawKind)))}
 
@@ -53,7 +57,11 @@ definition{name: breaks_a_block_not_known_to_be_public_is_asked_only_of_a_source
 
 theorem{name: HCI_80_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody, parameters: [isPublic : Nat, asksNobody : Nat, loopback : Nat, port : Nat], statement: ((breaks_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody isPublic asksNobody loopback port) = false), proof: linear_arithmetic{definitions: [askRefusal, breaks_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody, placeRefusal]}, axioms: [Quot.sound, propext]}
 
-theorem{name: HCI_80_a_refused_ask_writes_no_request, parameters: [refusal : Nat, text : Bytes], statement: ((onlyWhen (refusal + 1) text) = (Foundation.Text::empty)), proof: reflexivity{}, axioms: []}
+definition{name: breaks_a_refused_ask_writes_no_request, parameters: [refusal : Nat], result: Bool, body: ((not (refusal =? 0)) && (not ((writes refusal) =? 0)))}
+
+theorem{name: HCI_80_a_refused_ask_writes_no_request, parameters: [refusal : Nat], statement: ((breaks_a_refused_ask_writes_no_request refusal) = false), proof: linear_arithmetic{definitions: [breaks_a_refused_ask_writes_no_request, writes]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_80_what_is_not_written_is_left_out, parameters: [text : Bytes, other : Bytes], statement: ((chosen 0 text other) = other), proof: reflexivity{}, axioms: []}
 
 definition{name: breaks_a_block_is_kept_only_under_its_own_address, parameters: [state : Nat, same : Nat], result: Bool, body: (((keepRefusal state same) =? 0) && ((not (same =? 1)) || (not (state =? 0))))}
 

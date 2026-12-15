@@ -1766,7 +1766,7 @@ id = "HCI-80"
 level = "build"
 suite = "hci"
 statement = "A block is asked for only on this computer, and only of a source known to ask nobody unless the block is known to be public; the caller states both facts (the device's disclosure record whether the block is public, its settings whether the source asks nobody), and anything but a plain yes counts as no"
-theorems = ["Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer", "Net.Fetch.HCI_80_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody", "Net.Fetch.HCI_80_a_refused_ask_writes_no_request"]
+theorems = ["Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer", "Net.Fetch.HCI_80_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody", "Net.Fetch.HCI_80_a_refused_ask_writes_no_request", "Net.Fetch.HCI_80_what_is_not_written_is_left_out"]
 
 [[id]]
 id = "HCI-81"
