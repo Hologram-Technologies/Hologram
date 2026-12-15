@@ -257,6 +257,10 @@ theorem{name: KU_31_a_place_only_one_list_permits_is_called_so, parameters: [], 
 
 theorem{name: KU_31_an_image_neither_list_permits_is_called_so, parameters: [], statement: ((permissionCaseName (apartCase (withGrant (granted) 0x01 0x09) (granted) 0x07 0x02)) = "not allowed"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
+theorem{name: KU_32_a_place_one_list_permits_is_in_this_differing_list, parameters: [], statement: ((permits (onlyOne (withGrant (granted) 0x01 0x09) (granted)) 0x01 0x09) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KU_32_a_place_both_permit_is_not_in_this_differing_list, parameters: [], statement: ((permits (onlyOne (withGrant (granted) 0x01 0x09) (granted)) 0x01 0x02) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
 theorem{name: KU_33_three_lists_in_one_order_what_all_three_permit_runs, parameters: [], statement: ((refusalName (mayRunApart true true (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := (cons (amd64) (nil Bytes))}) (aReader (settled (withGrant (withGrant (granted) 0x01 0x09) 0x07 0x02) (withGrant (granted) 0x01 0x09))) (withGrant (granted) 0x07 0x02))) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_33_three_lists_in_another_order_what_all_three_permit_runs, parameters: [], statement: ((refusalName (mayRunApart true true (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := (cons (amd64) (nil Bytes))}) (aReader (settled (withGrant (granted) 0x07 0x02) (withGrant (withGrant (granted) 0x01 0x09) 0x07 0x02))) (withGrant (granted) 0x01 0x09))) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
