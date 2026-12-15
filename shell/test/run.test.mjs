@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { HELD_OUT, TEST_TIMEOUT_MS, partOf, testFiles } from "./run.mjs";
+import { HELD_OUT, TEST_TIMEOUT_MS, onlyOf, partOf, testFiles } from "./run.mjs";
 import { withLimit } from "./browser-test.mjs";
 
 const here = new URL("./", import.meta.url);
@@ -56,9 +56,51 @@ test("the parts of a split job hold every browser file exactly once, and a part 
   assert.deepEqual(partOf(browser, "1/1"), browser);
   for (const bad of ["0/3", "4/3", "1", "a/b", "2/0", ""]) assert.throws(() => partOf(browser, bad), /is no part/, bad);
   assert.throws(() => partOf(["one.test.mjs"], "2/2"), /holds none/);
-  // The workflow's three WebKit parts are these three, and nothing else splits.
+  // Each split of the workflows is whole: every part of it is there once, so no file is in a part nobody runs.
+  const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8");
+  const whole = (n) => Array.from({ length: n }, (_, i) => `${i + 1}/${n}`);
+  const of = (browser) => [...read("shell-test.yml").matchAll(/- \{ browser: (\w+), part: rest(?:, of: "(\d\/\d)")? \}/g)].filter((m) => m[1] === browser).map((m) => m[2]);
+  assert.deepEqual([of("chromium"), of("firefox"), of("webkit")], [[undefined], whole(2), whole(3)]);
+  for (const name of ["shell-test.yml", "pages.yml"]) {
+    const [, list] = /^ {8}node: \[(.*)\]$/m.exec(read(name));
+    assert.deepEqual(JSON.parse(`[${list}]`), whole(4), name);
+    assert.match(read(name), /TEST_PART: \$\{\{ matrix\.node \}\}\n +run: npm test\n/, name);
+  }
+  const { node } = testFiles();
+  assert.deepEqual(whole(4).flatMap((part) => partOf(node, part)).sort(), [...node].sort());
+});
+
+// A test left out of a browser's `rest` by name is run by the part that names it: the names are the tests' own.
+test("each test the workflow gives a part of its own is one test of browser.test.mjs, skipped and run by the same name", () => {
   const workflow = readFileSync(new URL("../../.github/workflows/shell-test.yml", import.meta.url), "utf8");
-  assert.deepEqual([...workflow.matchAll(/of: "(\d\/\d)"/g)].map((m) => m[1]), ["1/3", "2/3", "3/3"]);
+  const tests = [...readFileSync(new URL("browser.test.mjs", here), "utf8").matchAll(/^ {2}test\(`\$\{name\}: (.+?)`,/gm)].map((m) => m[1]);
+  assert.ok(tests.length > 30, `${tests.length} tests are read`);
+  const named = (key) => new RegExp(`^  ${key}: "(.+)"$`, "m").exec(workflow)[1].split("|");
+  for (const [key, count] of [["V64", 1], ["MACHINES", 2]]) {
+    assert.equal(named(key).length, count, key);
+    for (const name of named(key)) assert.equal(tests.filter((t) => new RegExp(name).test(t)).length, 1, name);
+    assert.ok(workflow.includes(`--test-skip-pattern=\${${key}}`) && workflow.includes(`--test-name-pattern=\${${key}}`), key);
+  }
+  // Only the browser with a machines part leaves the machines out of its rest.
+  assert.deepEqual([...workflow.matchAll(/browser: (\w+), part: machines/g)].map((m) => m[1]), ["firefox"]);
+  assert.match(workflow, /matrix\.browser == 'firefox' && '"--test-skip-pattern=\$\{MACHINES\}"'/);
+});
+
+test("a job asked for one file runs that file, and a name that is no file of it is refused", () => {
+  const { browser } = testFiles();
+  assert.deepEqual(onlyOf(browser, "browser.test.mjs"), ["browser.test.mjs"]);
+  assert.deepEqual(onlyOf(browser, undefined), browser);
+  assert.throws(() => onlyOf(browser, "gone.browser.test.mjs"), /is none of the/);
+});
+
+// pages.yml signs what it builds, so off a pull request its build waits for the Node tests or their kept pass.
+test("pages builds to sign only after the Node tests passed here or are known to have passed", () => {
+  const pages = readFileSync(new URL("../../.github/workflows/pages.yml", import.meta.url), "utf8");
+  // A release runs them itself: no kept result is asked for when this run publishes.
+  assert.match(pages, /id: tested\r?\n +if: github\.event_name == 'push' && steps\.g\.outputs\.deploy != 'true'\r?\n/);
+  const build = pages.slice(pages.indexOf("\n  build:\n"));
+  assert.match(build, /^\n {2}build:\n {4}needs: \[plan, release, tests\]\n/);
+  assert.ok(build.includes("(github.event_name != 'pull_request' && (needs.tests.result == 'success' || needs.release.outputs.tests == 'false'))"));
 });
 
 // A budget held out is one named step of one engine, with its reason, and the budget's own number is left as it was.

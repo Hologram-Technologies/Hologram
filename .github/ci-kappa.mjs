@@ -18,6 +18,34 @@ export const ciKappa = ({ tree, image }) => {
   return `blake3:${blake3Hex(new TextEncoder().encode(`${SCHEME}\ntree ${tree}\nimage ${image}\n`))}`;
 };
 
+export const BROWSERS_SCHEME = "holospace/ci-pass-browsers/1";
+
+/** The folders no browser test reads (the owner's decisions are in ci-plan.sh, whose hub_only names the same). */
+export const UNREAD = Object.freeze(["hub/", "holohub/", "dashboard/", "payments/", "tools/hub/", "engine/", "kernels-trial/", "deploy/releases/"]);
+/** The files under .github/ the browser tests' run is made of; no browser test opens another from there. */
+export const OWN = Object.freeze([".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/workflows/shell-test.yml"]);
+
+/** Whether the browser tests may read `path`: everything but what is named above, so a new folder counts until it is named. */
+export const browsersRead = (path) => OWN.includes(path) || !(path.startsWith(".github/") || UNREAD.some((dir) => path.startsWith(dir)));
+
+/**
+ * The κ of what the browser tests read: `files` are git's [mode, object id, path] of the tree, less those browsersRead
+ * refuses, and the runner image. A change outside them leaves the κ as it was, so a browser pass outlives it.
+ */
+export const browsersKappa = ({ files, image }) => {
+  const read = files.filter(([, , path]) => browsersRead(path));
+  if (read.length === 0) throw new Error("the tree holds no file the browser tests read");
+  const lines = read.map(([mode, id, path]) => {
+    if (!/^[0-9]{6}$/.test(mode) || !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(id)) throw new Error(`${path}: no git mode and object id`);
+    return `${mode} ${id} ${JSON.stringify(path)}\n`;
+  }).sort();
+  return `blake3:${blake3Hex(new TextEncoder().encode(`${BROWSERS_SCHEME}\nimage ${image}\n${lines.join("")}`))}`;
+};
+
+/** Every file of `rev`, as browsersKappa takes them. */
+const filesOf = (rev) => execFileSync("git", ["ls-tree", "-r", "-z", "--full-tree", rev], { encoding: "utf8", maxBuffer: 1 << 28 })
+  .split("\0").filter(Boolean).map((line) => { const at = line.indexOf("\t"); const [mode, , id] = line.slice(0, at).split(" "); return [mode, id, line.slice(at + 1)]; });
+
 export const SCOPED_SCHEME = "holospace/ci-pass-scoped/1";
 
 /**
@@ -76,7 +104,18 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   //   node .github/ci-kappa.mjs --workflow <file> <scope> [--without <path>...]
   //   the κ of the paths that workflow's pull_request filter names (less any --without), the workflow, this script and
   //   the kappa-pass action that judges a pass
-  if (process.argv[2] === "--workflow") {
+  //   node .github/ci-kappa.mjs --browsers   the κ of what the browser tests read at HEAD
+  //   node .github/ci-kappa.mjs --take-away   removes from the checkout every file that κ leaves out: a browser job runs
+  //   this first, so a test that comes to read one fails there, and the κ is never held to less than what is read
+  if (process.argv[2] === "--take-away") {
+    const { rmSync } = await import("node:fs");
+    const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+    const gone = filesOf("HEAD").map(([, , path]) => path).filter((path) => !browsersRead(path));
+    for (const path of gone) rmSync(resolve(root, path), { force: true });
+    process.stdout.write(`${gone.length} files the browsers' κ leaves out are taken away\n`);
+  } else if (process.argv[2] === "--browsers") {
+    process.stdout.write(`${browsersKappa({ files: filesOf("HEAD"), image })}\n`);
+  } else if (process.argv[2] === "--workflow") {
     const [file, scope, ...rest] = process.argv.slice(3);
     const without = rest[0] === "--without" ? rest.slice(1) : [];
     const { readFileSync } = await import("node:fs");
