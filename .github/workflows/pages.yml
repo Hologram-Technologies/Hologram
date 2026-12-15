@@ -41,6 +41,7 @@ on:
       - "shell/toolchain-pin.mjs"
       - "shell/toolchain/**"
       - ".github/workflows/pages.yml"
+      - "entry/**"
       - ".github/actions/kernel-kappa/**"
       - "home/**"
       - "hub/app/src/Home/**"
@@ -386,10 +387,19 @@ jobs:
       # The holo the shell ships is this build's, byte for byte: a model that changed without it is refused.
       - name: The shipped surface-kit plugin is this build
         run: cmp plugins/surface-kit/app/.prism/build/surface-kit.holo shell/plugins/surface-kit.holo
+      # The agents' entry, in entry/ (made by npx prism-code init): llms.txt and .well-known/mcp.json of gethologram.ai
+      # and holohub.io are its model's answers, one per path, so no copy of them is committed. The site is assembled from
+      # the holo this build writes.
+      - name: Build the agents' entry
+        working-directory: entry
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the agents' entry
+        working-directory: entry
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md fleet/CONFORMANCE.md names/CONFORMANCE.md skill/CONFORMANCE.md way/CONFORMANCE.md browser/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md
+        run: git diff --exit-code -- CONFORMANCE.md work/CONFORMANCE.md runtime/CONFORMANCE.md agent/CONFORMANCE.md net/CONFORMANCE.md fleet/CONFORMANCE.md names/CONFORMANCE.md skill/CONFORMANCE.md way/CONFORMANCE.md browser/CONFORMANCE.md home/CONFORMANCE.md voice/CONFORMANCE.md ui/CONFORMANCE.md plugins/surface-kit/CONFORMANCE.md entry/CONFORMANCE.md
       # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
       # failed a gate is never kept. The kernels' builds are kept from main only, as the Linux machine is below: what a
       # pull request built is never another branch's evidence, and its copies would only crowd main's out of the cache.
@@ -566,7 +576,10 @@ jobs:
           # The frame every holospace shows (frame/build.mjs, run by npm run precache): its loader and what it published.
           mkdir -p _site/frame && cp -r frame/mount.mjs frame/published _site/frame/
           # The agent's entry (docs/AGENTS-MCP.md 8e): its page, how to connect, and the UOR MCP core it serves by its pinned label.
-          mkdir -p _site/.well-known _site/mcp-bridge && cp .well-known/mcp.json _site/.well-known/ && cp mcp-bridge/hologram-core.json mcp-bridge/hologram-core.wasm _site/mcp-bridge/
+          # llms.txt and .well-known/mcp.json are what the entry's holo answers for their paths (entry/), written here.
+          mkdir -p _site/.well-known _site/mcp-bridge && cp mcp-bridge/hologram-core.json mcp-bridge/hologram-core.wasm _site/mcp-bridge/
+          npx -y "prism-code@${PRISM_CODE}" run ../entry/app/.prism/build/entry.holo --input hologram/llms.txt --rm > _site/llms.txt
+          npx -y "prism-code@${PRISM_CODE}" run ../entry/app/.prism/build/entry.holo --input hologram/.well-known/mcp.json --rm > _site/.well-known/mcp.json
           # Prism ID, which the homepage's account uses (account.mjs), at the path it is imported from.
           mkdir -p _site/frame/source/identity && cp -r frame/source/identity/prism-id.mjs _site/frame/source/identity/
           # Hologram's own model, published by content (self.mjs, run by npm run precache), so the agents window opens
@@ -576,6 +589,18 @@ jobs:
           if [ -f ide.json ]; then cp ide.json _site/; fi
           # One origin per holospace, when the shell is published at a domain that serves every subdomain.
           if [ -f origin.json ]; then cp origin.json _site/; fi
+      # The served entry is the holo's answer byte for byte, and each site's mcp.json is JSON; holohub.io's two files are
+      # answered and checked here too, and served by holohub.io's own deploy, not by this site.
+      - name: The agents' entry is the model's answer
+        run: |
+          holo=entry/app/.prism/build/entry.holo
+          for path in llms.txt .well-known/mcp.json; do
+            npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "hologram/$path" --rm | cmp - "shell/_site/$path"
+          done
+          for site in hologram holohub; do
+            npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "$site/.well-known/mcp.json" --rm | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'
+            test -n "$(npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "$site/llms.txt" --rm)"
+          done
       - name: The site
         run: |
           address=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("verify.json","utf8")).summary.address)')

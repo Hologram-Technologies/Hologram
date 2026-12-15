@@ -6,16 +6,53 @@
 // site that carries only the files library.json lists…" passed, then 26 silent minutes). Held here, per test, a hang
 // is a failure that names its test within TEST_TIMEOUT_MS, and runWithRetry runs it once more by name. A test that
 // sets its own timeout keeps it. The slowest passing test with none of its own took 5.2 minutes (December 2026).
+//
+// A timed-out test's body goes on waiting for its page, so its `finally` never closes its browser, the file's process
+// never ends, and neither the rest of the file nor the run by name happens (webkit, 2026-12-15: the Terminal's test
+// timed out at 600 s, then 17 silent minutes to the step's limit). So the browsers a test launched are closed here
+// when it times out: what its body waits for is refused, and the file goes on to its next test.
+import { AsyncLocalStorage } from "node:async_hooks";
+import { execSync } from "node:child_process";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import nodeTest from "node:test";
 import { TEST_TIMEOUT_MS } from "./run.mjs";
 
 /** A test's options with `timeout` TEST_TIMEOUT_MS when it gives none of its own. */
 export const withLimit = (options = {}) => ({ ...options, timeout: options.timeout ?? TEST_TIMEOUT_MS });
 
+const running = new AsyncLocalStorage();
+const close = (browser) => Promise.resolve(browser.close()).catch(() => { /* already closed */ });
+
+/** Playwright's browser types, each launch noted with the test that asked for it. The files import the same module. */
+let noted = null;
+const noteLaunches = () => noted ??= (async () => {
+  let playwright;
+  try { playwright = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs")).href); }
+  catch { return; } // no Playwright here: the test says so itself
+  for (const type of [playwright.chromium, playwright.firefox, playwright.webkit]) {
+    if (!type) continue;
+    const launch = type.launch.bind(type);
+    type.launch = async (...args) => {
+      const browser = await launch(...args), own = running.getStore();
+      if (own) { own.browsers.push(browser); if (own.over) close(browser); }
+      return browser;
+    };
+  }
+})();
+
+/** A test's body, its browsers closed when the test is cut off. */
+const closing = (fn) => async (t) => {
+  await noteLaunches();
+  const own = { browsers: [], over: false };
+  t.signal.addEventListener("abort", () => { own.over = true; own.browsers.forEach(close); }, { once: true });
+  return running.run(own, () => fn(t));
+};
+
 /** node:test's `test`, held to withLimit's timeout. */
 export default function test(name, options, fn) {
   if (typeof options === "function") [options, fn] = [{}, options];
-  return nodeTest(name, withLimit(options), fn);
+  return nodeTest(name, withLimit(options), fn && closing(fn));
 }
 
 test.after = nodeTest.after;

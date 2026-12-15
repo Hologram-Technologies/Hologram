@@ -124,7 +124,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(results.get("w1"), /"written":"app\/src\/App\.lex\.tex"/);
       assert.match(results.get("g1"), /"registered":"APP-02"/);
       assert.match(results.get("x1"), /agent\.source.*the app's page, which is code/, "the page's JavaScript is not Q's to write");
-      assert.match(results.get("x2"), /agent\.source.*register or manifest.*prism\.register/, "a register is not Q's to write, and it is told what to call");
+      assert.match(results.get("x2"), /agent\.source.*register or manifest.*prism_register/, "a register is not Q's to write, and it is told what to call");
       const built = JSON.parse(results.get("b1"));
       assert.equal(built.status, 0, results.get("b1").slice(0, 400));
       assert.deepEqual([built.report.summary.theoremsVerified, built.report.summary.idsRegistered, built.report.summary.vectorsPassed], [2, 2, 1]);

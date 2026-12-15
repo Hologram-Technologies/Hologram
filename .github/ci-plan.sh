@@ -20,7 +20,10 @@
 #   holohub/, holohub.io's hosts beside the hub's model (owner, 2026-12-14: "proceed"), and
 #   with it any file under .github/ but this workflow's own three (this script, ci-kappa.mjs, shell-test.yml): no
 #   browser test opens a file from there, and such a pull request answers to the hub's own checks (hub-model,
-#   hub-hosts, foundation-once). One path anywhere else, shell/ or a project the shell builds from, runs everything.
+#   hub-hosts, foundation-once). The engine's two folders, engine/ and kernels-trial/, are held the same way (owner,
+#   2026-12-14: "Yes, open that PR"): nothing under shell/ reads a file from them, and such a pull request answers
+#   to the engine's own workflow (r4-kernel-lift.yml), which runs on every pull request that touches them. One path
+#   anywhere else, shell/ or a project the shell builds from, runs everything.
 # - Any other ready pull request into `main`, and a request (workflow_dispatch), run everything.
 # - Any run but a request whose κ a run of this workflow already passed whole runs nothing: the inputs are the ones that
 #   run tested. The `qualification` job keeps the mark of a whole pass, an artifact named shell-test-pass-<κ hex>, which
@@ -65,8 +68,8 @@ documents_only() {
   done <<< "$changed"
 }
 
-# Whether every path a pull request changes is the hub project's, or a file under .github/ that this workflow does not
-# run from.
+# Whether every path a pull request changes is the hub project's, the engine's, or a file under .github/ that this
+# workflow does not run from.
 hub_only() {
   local changed path
   if [ -n "${CHANGED+x}" ]; then changed=$CHANGED
@@ -77,7 +80,7 @@ hub_only() {
     [ -n "$path" ] || continue
     case "$path" in
       .github/ci-plan.sh|.github/ci-kappa.mjs|.github/workflows/shell-test.yml) return 1 ;;
-      hub/*|holohub/*|dashboard/*|payments/*|tools/hub/*|.github/*) ;;
+      hub/*|holohub/*|dashboard/*|payments/*|tools/hub/*|engine/*|kernels-trial/*|.github/*) ;;
       *) return 1 ;;
     esac
   done <<< "$changed"
@@ -127,7 +130,7 @@ case "$event" in
     if [ "$draft" = true ]; then emit true false "A draft pull request: the Node tests alone. Marking it ready runs the browsers."
     elif [ "$base" != main ]; then emit true false "A pull request into $base, not main: the Node tests alone. The pull request that carries it into main runs the browsers."
     elif documents_only; then emit false false "A ready pull request into main that changes documents alone: the self-edit browser test alone, which reads the whole tree." true
-    elif hub_only; then emit true false "A ready pull request into main that changes the hub project alone: the Node tests alone. The hub's own checks answer for it."
+    elif hub_only; then emit true false "A ready pull request into main that changes the hub project or the engine alone: the Node tests alone. Their own checks answer for it."
     else emit true true "A ready pull request into main: every job."
     fi ;;
   push)

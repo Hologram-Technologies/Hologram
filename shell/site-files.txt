@@ -97,7 +97,6 @@ linux-scene.mjs
 linux-view.css
 linux-view.html
 linux-view.mjs
-llms.txt
 lockscreen.mjs
 login.mjs
 machine-act.mjs

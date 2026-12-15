@@ -28,7 +28,7 @@ export const DEFAULT_ORIGINS = Object.freeze(["https://gethologram.ai", "https:/
 export const INSTRUCTIONS = [
   "This server is a holospace: a workspace in the person's browser tab, reached through holospace-mcp-bridge. Every tool call is decided in the tab, and an edit lands on a branch of your own, never on the person's files.",
   "Its apps are Prism apps: LexLean models whose guarantees Lean's kernel proves. You need no prior knowledge of LexLean. Before you write or change a model, get the prompt `prism`: it is the Prism skill of the prism-code release this holospace pins. Its LexLean reference is the prompt `prism-lexlean-1.2`; prompts/list names the rest.",
-  "Check after every edit with lexlean_check (LexLean alone, milliseconds) and prism.check (Lean's kernel proves every theorem). A refusal carries what each of LexLean's codes means.",
+  "Check after every edit with lexlean_check (LexLean alone) and prism.check (Lean's kernel proves every theorem). A refusal carries what each of LexLean's codes means.",
 ].join("\n\n");
 export { promptName } from "../mcp-serve.mjs";
 const crypto = webcrypto;
