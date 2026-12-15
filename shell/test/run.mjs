@@ -11,7 +11,7 @@
 // Anything after the kind is passed to `node --test` (for example --test-name-pattern). The exit code is its own; a
 // browser test that fails is run once more by its name, and fails the run only if it fails again.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** Test files that are there and are not run, each with why. Remove a line when its test is shown to pass. */
@@ -94,6 +94,8 @@ export async function runWithRetry(args, files, cwd) {
   const rerun = failed.some((t) => t.file) ? args : args.filter((arg) => !arg.startsWith("--test-name-pattern"));
   const again = await tee([...rerun, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escapeRegExp(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
   if (again.status === 0) for (const t of failed) console.log(`::warning title=flaky test::${t.name} failed, then passed when run again`);
+  // A pass that took two tries is no pass to keep (shell-test.yml, qualification): the job says so in FLAKY_FILE.
+  if (again.status === 0 && process.env.FLAKY_FILE) appendFileSync(process.env.FLAKY_FILE, failed.map((t) => `${t.name}\n`).join(""));
   return again.status;
 }
 
