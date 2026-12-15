@@ -375,13 +375,25 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-63 @build
-  Scenario: Each of Harvester's eighteen core kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is
+  Scenario: Each of Harvester's forty-seven kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Crd.HCI_63_the_core_groups_eighteen_kinds_are_defined_and_no_other
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_63_harvesters_forty_seven_kinds_are_defined_and_no_other
     Then prism-code build replays the hub vectors
 
   @HCI-64 @build
-  Scenario: Each generated definition carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own
+  Scenario: Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Crd.HCI_64_a_setting_is_cluster_scoped
+    Then prism-code build replays the hub vectors
+
+  @HCI-65 @build
+  Scenario: Each generated definition of the other twenty-nine kinds carries the plural, scope, short names and status subresource that the component Harvester v1.9.1 pins gives that kind
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_65_a_vlan_status_is_vlanstatuses
+    Then prism-code build replays the hub vectors
+
+  @HCI-66 @build
+  Scenario: A load balancer is defined at both versions Harvester serves it, v1beta1 stored and v1alpha1 served and marked deprecated, and no other kind has an older version
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_66_only_a_load_balancer_is_also_served_at_a_deprecated_older_version
     Then prism-code build replays the hub vectors
