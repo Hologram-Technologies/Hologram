@@ -1807,8 +1807,8 @@ theorems = ["Hci.Signing.HCI_85_a_request_older_or_newer_than_fifteen_minutes_is
 id = "HCI-86"
 level = "build"
 suite = "hci"
-statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record; a record never moves the rules, and for a secret it leaves out the address of the value"
-theorems = ["Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record", "Hci.Observation.HCI_86_a_record_never_moves_the_rules"]
+statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules, and for a secret it leaves out the address of the value"
+theorems = ["Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record", "Hci.Observation.HCI_86_a_record_names_the_one_before_it_unless_it_is_the_first", "Hci.Observation.HCI_86_a_record_never_moves_the_rules"]
 
 [[id]]
 id = "HCI-87"

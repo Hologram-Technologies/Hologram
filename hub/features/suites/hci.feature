@@ -513,7 +513,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-86 @build
-  Scenario: A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record; a record never moves the rules, and for a secret it leaves out the address of the value
+  Scenario: A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules, and for a secret it leaves out the address of the value
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record
     Then prism-code build replays the hub vectors
