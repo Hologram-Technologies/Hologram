@@ -2,16 +2,32 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
-\importmodule{Foundation.Text}
+\importmodule{Kappa.Container}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: runRefusal, parameters: [blocksHold : Bool, kindRuns : Bool, executableHere : Bool, executablePinned : Bool, platform : Nat, permitted : Bool], result: Nat, body: (if blocksHold then (if kindRuns then (if executableHere then (if executablePinned then (if (platform =? 0) then (if permitted then 0 else 7) else platform) else 4) else 3) else 2) else 1)}
 
 definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "run.blocks" else (if (code =? 2) then "run.kind" else (if (code =? 3) then "run.executable-missing" else (if (code =? 4) then "run.executable-pin" else (if (code =? 5) then "run.need-unknown" else (if (code =? 6) then "run.platform" else (if (code =? 7) then "run.permission" else "")))))))}
 
-definition{name: imageKind, parameters: [], result: Bytes, body: (prim utf8_encode "hologram.image/1" : Bytes)}
+definition{name: stepMoved, parameters: [], result: Bytes, body: 0x6d6f766564}
 
-definition{name: isIn, parameters: [xs : (List Bytes), x : Bytes], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (Foundation.Text::same y x) then true else (isIn more x))), recursive_argument: xs}
+definition{name: stepAlready, parameters: [], result: Bytes, body: 0x616c7265616479}
+
+definition{name: stepOlder, parameters: [], result: Bytes, body: 0x6f6c646572}
+
+definition{name: stepConflict, parameters: [], result: Bytes, body: 0x636f6e666c696374}
+
+definition{name: stepUntrusted, parameters: [], result: Bytes, body: 0x756e74727573746564}
+
+definition{name: stepMissing, parameters: [], result: Bytes, body: 0x6d697373696e67}
+
+definition{name: stepSignature, parameters: [], result: Bytes, body: 0x7369676e6174757265}
+
+definition{name: skillKind, parameters: [], result: Bytes, body: 0x686f6c6f6772616d2e736b696c6c2f31}
+
+definition{name: imageKind, parameters: [], result: Bytes, body: 0x686f6c6f6772616d2e696d6167652f31}
+
+definition{name: isIn, parameters: [xs : (List Bytes), x : Bytes], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (Kappa.Container::sameBytes y x) then true else (isIn more x))), recursive_argument: xs}
 
 definition{name: platformRefusal, parameters: [needs : (List Bytes), known : (List Bytes), has : (List Bytes)], result: Nat, body: (match needs | List.nil => 0 | List.cons n more => (if (isIn known n) then (if (isIn has n) then (platformRefusal more known has) else 6) else 5)), recursive_argument: needs}
 
@@ -23,11 +39,11 @@ structure{name: Grant, type_parameters: [], parameters: [], fields: [{name: kapp
 
 structure{name: Reader, type_parameters: [], parameters: [], fields: [{name: pins, type: (List Bytes)}, {name: known, type: (List Bytes)}, {name: has, type: (List Bytes)}, {name: grants, type: (List Grant)}]}
 
-definition{name: isFor, parameters: [g : Grant, kappa : Bytes, origin : Bytes], result: Bool, body: ((Foundation.Text::same (project g kappa) kappa) && (Foundation.Text::same (project g origin) origin))}
+definition{name: isFor, parameters: [g : Grant, kappa : Bytes, origin : Bytes], result: Bool, body: ((Kappa.Container::sameBytes (project g kappa) kappa) && (Kappa.Container::sameBytes (project g origin) origin))}
 
 definition{name: permits, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: Bool, body: (match gs | List.nil => false | List.cons g more => (if (isFor g kappa origin) then true else (permits more kappa origin))), recursive_argument: gs}
 
-definition{name: placesAllowed, parameters: [gs : (List Grant), kappa : Bytes], result: (List Bytes), body: (match gs | List.nil => (nil Bytes) | List.cons g more => (if (Foundation.Text::same (project g kappa) kappa) then (cons (project g origin) (placesAllowed more kappa)) else (placesAllowed more kappa))), recursive_argument: gs}
+definition{name: placesAllowed, parameters: [gs : (List Grant), kappa : Bytes], result: (List Bytes), body: (match gs | List.nil => (nil Bytes) | List.cons g more => (if (Kappa.Container::sameBytes (project g kappa) kappa) then (cons (project g origin) (placesAllowed more kappa)) else (placesAllowed more kappa))), recursive_argument: gs}
 
 definition{name: anyPlace, parameters: [places : (List Bytes)], result: Bool, body: (match places | List.nil => false | List.cons p more => true)}
 
@@ -37,13 +53,13 @@ definition{name: permissionCaseName, parameters: [c : Nat], result: String, body
 
 definition{name: withGrant, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: (List Grant), body: (cons (record Grant {kappa := kappa, origin := origin}) gs)}
 
-definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Foundation.Text::same (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader known) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
+definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Kappa.Container::sameBytes (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader known) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
 
 definition{name: anImage, parameters: [needs : (List Bytes)], result: Image, body: (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := needs})}
 
-definition{name: amd64, parameters: [], result: Bytes, body: (prim utf8_encode "linux/amd64" : Bytes)}
+definition{name: amd64, parameters: [], result: Bytes, body: 0x6c696e75782f616d643634}
 
-definition{name: arm64, parameters: [], result: Bytes, body: (prim utf8_encode "linux/arm64" : Bytes)}
+definition{name: arm64, parameters: [], result: Bytes, body: 0x6c696e75782f61726d3634}
 
 definition{name: aReader, parameters: [grants : (List Grant)], result: Reader, body: (record Reader {pins := (cons 0x03 (nil Bytes)), known := (cons (amd64) (cons (arm64) (nil Bytes))), has := (cons (amd64) (nil Bytes)), grants := grants})}
 
@@ -95,7 +111,7 @@ theorem{name: KU_03_then_permission, parameters: [], statement: ((refusalName (r
 
 theorem{name: KU_04_an_image_that_passes_every_check_runs, parameters: [], statement: ((mayRun true true (anImage (cons (amd64) (nil Bytes))) (aReader (granted))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_05_a_skill_is_not_run_as_an_image, parameters: [], statement: ((refusalName (mayRun true true (record Image {kind := (prim utf8_encode "hologram.skill/1" : Bytes), kappa := 0x01, origin := 0x02, executable := 0x03, needs := (cons (amd64) (nil Bytes))}) (aReader (granted)))) = "run.kind"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_05_a_skill_is_not_run_as_an_image, parameters: [], statement: ((refusalName (mayRun true true (record Image {kind := (skillKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := (cons (amd64) (nil Bytes))}) (aReader (granted)))) = "run.kind"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_06_a_pinned_runner_does_not_permit_the_image, parameters: [], statement: ((refusalName (mayRun true true (anImage (cons (amd64) (nil Bytes))) (aReader (nil Grant)))) = "run.permission"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -111,21 +127,21 @@ definition{name: keepUnless, parameters: [drop : Bool, g : Grant, rest : (List G
 
 definition{name: removePlace, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: (List Grant), body: (match gs | List.nil => (nil Grant) | List.cons g more => (keepUnless (isFor g kappa origin) g (removePlace more kappa origin))), recursive_argument: gs}
 
-definition{name: removeImage, parameters: [gs : (List Grant), kappa : Bytes], result: (List Grant), body: (match gs | List.nil => (nil Grant) | List.cons g more => (keepUnless (Foundation.Text::same (project g kappa) kappa) g (removeImage more kappa))), recursive_argument: gs}
+definition{name: removeImage, parameters: [gs : (List Grant), kappa : Bytes], result: (List Grant), body: (match gs | List.nil => (nil Grant) | List.cons g more => (keepUnless (Kappa.Container::sameBytes (project g kappa) kappa) g (removeImage more kappa))), recursive_argument: gs}
 
-definition{name: moves, parameters: [step : Bytes], result: Bool, body: (Foundation.Text::same step (prim utf8_encode "moved" : Bytes))}
+definition{name: moves, parameters: [step : Bytes], result: Bool, body: (Kappa.Container::sameBytes step (stepMoved))}
 
 definition{name: adopt, parameters: [moved : Bool, held : (List Grant), arriving : (List Grant)], result: (List Grant), body: (if moved then arriving else held)}
 
 definition{name: withGrants, parameters: [reader : Reader, gs : (List Grant)], result: Reader, body: (record Reader {pins := (project reader pins), known := (project reader known), has := (project reader has), grants := gs})}
 
-definition{name: confirms, parameters: [said : Bool, shown : Bytes, head : Bytes], result: Bool, body: (said && (Foundation.Text::same shown head))}
+definition{name: confirms, parameters: [said : Bool, shown : Bytes, head : Bytes], result: Bool, body: (said && (Kappa.Container::sameBytes shown head))}
 
 definition{name: together, parameters: [gs : (List Grant), others : (List Grant)], result: (List Grant), body: (match gs | List.nil => others | List.cons g more => (cons g (together more others))), recursive_argument: gs}
 
 definition{name: inForce, parameters: [confirmed : Bool, here : (List Grant), arrived : (List Grant)], result: (List Grant), body: (if confirmed then (together here arrived) else here)}
 
-definition{name: isApart, parameters: [step : Bytes], result: Bool, body: (Foundation.Text::same step (prim utf8_encode "conflict" : Bytes))}
+definition{name: isApart, parameters: [step : Bytes], result: Bool, body: (Kappa.Container::sameBytes step (stepConflict))}
 
 definition{name: bothPermit, parameters: [gs : (List Grant), hs : (List Grant), kappa : Bytes, origin : Bytes], result: Bool, body: ((permits gs kappa origin) && (permits hs kappa origin))}
 
@@ -171,7 +187,7 @@ theorem{name: KU_02_with_no_grants_no_image_runs, parameters: [a : Bool, b : Boo
 
 theorem{name: KU_16_dropping_a_place_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (isFor g kappa origin) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [keepUnless, permits]}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_16_dropping_an_image_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (Foundation.Text::same (project g kappa) kappa) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [isFor, keepUnless, permits]}, axioms: [Quot.sound, propext]}
+theorem{name: KU_16_dropping_an_image_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (Kappa.Container::sameBytes (project g kappa) kappa) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [isFor, keepUnless, permits]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_17_a_place_taken_away_is_not_permitted, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (removePlace gs kappa origin) kappa origin) = false), proof: induction{branches: [{proof: simplify{definitions: [permits, removePlace]}, binders: [], constructor: nil}, {proof: simplify{definitions: [KU_16_dropping_a_place_drops_its_permission, hypothesis, removePlace]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [], scrutinee: gs}, axioms: [Quot.sound, propext]}
 
@@ -187,19 +203,19 @@ theorem{name: KU_20_a_list_that_does_not_move_the_head_never_brings_a_place_back
 
 theorem{name: KU_20_a_list_that_does_not_move_the_head_never_brings_an_image_back, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant), arriving : (List Grant)], statement: (((mayRun a b image (withGrants reader (adopt false (removeImage gs (project image kappa)) arriving))) =? 0) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, KU_17_an_image_taken_away_is_permitted_from_no_place, KU_19_a_list_that_does_not_move_the_head_changes_nothing, mayRun, withGrants]}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_only_moved_moves_the_head, parameters: [], statement: ((moves (prim utf8_encode "moved" : Bytes)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_only_moved_moves_the_head, parameters: [], statement: ((moves (stepMoved)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_already_does_not_move_the_head, parameters: [], statement: ((moves (prim utf8_encode "already" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_already_does_not_move_the_head, parameters: [], statement: ((moves (stepAlready)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_older_does_not_move_the_head, parameters: [], statement: ((moves (prim utf8_encode "older" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_older_does_not_move_the_head, parameters: [], statement: ((moves (stepOlder)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_conflict_does_not_move_the_head, parameters: [], statement: ((moves (prim utf8_encode "conflict" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_conflict_does_not_move_the_head, parameters: [], statement: ((moves (stepConflict)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_untrusted_does_not_move_the_head, parameters: [], statement: ((moves (prim utf8_encode "untrusted" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_untrusted_does_not_move_the_head, parameters: [], statement: ((moves (stepUntrusted)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_missing_does_not_move_the_head, parameters: [], statement: ((moves (prim utf8_encode "missing" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_missing_does_not_move_the_head, parameters: [], statement: ((moves (stepMissing)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_21_signature_does_not_move_the_head, parameters: [], statement: ((moves (prim utf8_encode "signature" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_21_signature_does_not_move_the_head, parameters: [], statement: ((moves (stepSignature)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_22_taking_one_place_away_keeps_the_other, parameters: [], statement: ((permits (removePlace (withGrant (granted) 0x01 0x09) 0x01 0x09) 0x01 0x02) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -239,19 +255,19 @@ theorem{name: KU_29_settling_keeps_what_both_permit, parameters: [], statement: 
 
 theorem{name: KU_29_settling_drops_what_one_took_away, parameters: [], statement: ((permits (settled (withGrant (granted) 0x01 0x09) (granted)) 0x01 0x09) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_only_a_conflict_sets_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "conflict" : Bytes)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_only_a_conflict_sets_two_lists_apart, parameters: [], statement: ((isApart (stepConflict)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_moved_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "moved" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_moved_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (stepMoved)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_already_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "already" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_already_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (stepAlready)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_older_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "older" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_older_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (stepOlder)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_untrusted_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "untrusted" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_untrusted_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (stepUntrusted)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_missing_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "missing" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_missing_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (stepMissing)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_30_signature_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (prim utf8_encode "signature" : Bytes)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_30_signature_does_not_set_two_lists_apart, parameters: [], statement: ((isApart (stepSignature)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed, parameters: [gs : (List Grant), hs : (List Grant), kappa : Bytes, origin : Bytes], statement: ((breaksApartCase gs hs kappa origin) = false), proof: linear_arithmetic{definitions: [apartCase, breaksApartCase]}, axioms: [Quot.sound, propext]}
 

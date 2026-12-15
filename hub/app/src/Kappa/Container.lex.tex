@@ -6,6 +6,10 @@
 \importmodule{Kappa.Object}
 \title{Text application model}
 \begin{semanticmodule}
+definition{name: sameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((Foundation.Text::at a rest) =? (Foundation.Text::at b rest)) && (sameFrom a b rest))), recursive_argument: count}
+
+definition{name: sameBytes, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((Foundation.Text::len a) =? (Foundation.Text::len b)) && (sameFrom a b (Foundation.Text::len a)))}
+
 definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if (k =? 0) then (Kappa.Object::firstPayload size) else 262144)}
 
 definition{name: blockAt, parameters: [size : Nat, offset : Nat], result: Nat, body: (if (offset <? (Kappa.Object::firstPayload size)) then 0 else (1 + (prim quotient (prim subtract offset (Kappa.Object::firstPayload size) : Nat) 262144 0 : Nat)))}
@@ -20,15 +24,15 @@ structure{name: Block, type_parameters: [], parameters: [], fields: [{name: kapp
 
 definition{name: linkRefusal, parameters: [isItsKappa : Bool, isTheEntry : Bool, sizeHolds : Bool, nextHolds : Bool], result: Nat, body: (if isItsKappa then (if isTheEntry then (if sizeHolds then (if nextHolds then 0 else 4) else 3) else 2) else 1)}
 
-definition{name: firstOf, parameters: [entries : (List Bytes)], result: Bytes, body: (match entries | List.nil => (Foundation.Text::empty) | List.cons e more => e)}
+definition{name: firstOf, parameters: [entries : (List Bytes)], result: Bytes, body: (match entries | List.nil => 0x | List.cons e more => e)}
 
 definition{name: entryCount, parameters: [entries : (List Bytes)], result: Nat, body: (match entries | List.nil => 0 | List.cons e more => ((entryCount more) + 1)), recursive_argument: entries}
 
-definition{name: blockRefusal, parameters: [b : Block, entry : Bytes, following : Bytes, size : Nat, k : Nat], result: Nat, body: (linkRefusal (project b isItsKappa) (Foundation.Text::same (project b kappa) entry) ((project b size) =? (payloadAt size k)) (Foundation.Text::same (project b next) following))}
+definition{name: blockRefusal, parameters: [b : Block, entry : Bytes, following : Bytes, size : Nat, k : Nat], result: Nat, body: (linkRefusal (project b isItsKappa) (sameBytes (project b kappa) entry) ((project b size) =? (payloadAt size k)) (sameBytes (project b next) following))}
 
 definition{name: walk, parameters: [blocks : (List Block), entries : (List Bytes), size : Nat, k : Nat], result: Nat, body: (match blocks | List.nil => (if ((entryCount entries) =? 0) then 0 else 6) | List.cons b more => (match entries | List.nil => 6 | List.cons e rest => (if ((blockRefusal b e (firstOf rest) size k) =? 0) then (walk more rest size (k + 1)) else (blockRefusal b e (firstOf rest) size k)))), recursive_argument: blocks}
 
-definition{name: fileRefusal, parameters: [head : Bytes, blocks : (List Block), entries : (List Bytes), size : Nat], result: Nat, body: (if (not ((entryCount entries) =? (Kappa.Object::blocksFor size))) then 6 else (if (Foundation.Text::same (firstOf entries) head) then (walk blocks entries size 0) else 7))}
+definition{name: fileRefusal, parameters: [head : Bytes, blocks : (List Block), entries : (List Bytes), size : Nat], result: Nat, body: (if (not ((entryCount entries) =? (Kappa.Object::blocksFor size))) then 6 else (if (sameBytes (firstOf entries) head) then (walk blocks entries size 0) else 7))}
 
 definition{name: answer, parameters: [walked : Bool, refusal : Nat], result: Nat, body: (if (refusal =? 0) then (if walked then 2 else 1) else 0)}
 
@@ -38,19 +42,33 @@ structure{name: Member, type_parameters: [], parameters: [], fields: [{name: nam
 
 structure{name: Revision, type_parameters: [], parameters: [], fields: [{name: kind, type: Bytes}, {name: manifest, type: Bytes}, {name: members, type: (List Member)}, {name: executable, type: Bytes}]}
 
+definition{name: keyKind, parameters: [], result: Bytes, body: 0x6b696e64}
+
+definition{name: keyManifest, parameters: [], result: Bytes, body: 0x6d616e6966657374}
+
+definition{name: keyMembers, parameters: [], result: Bytes, body: 0x6d656d62657273}
+
+definition{name: keyExecutable, parameters: [], result: Bytes, body: 0x65786563757461626c65}
+
 definition{name: memberFields, parameters: [ms : (List Member)], result: (List Kappa.Object::Field), body: (match ms | List.nil => (nil Kappa.Object::Field) | List.cons m more => (cons (record Kappa.Object::Field {key := (project m name), item := (Kappa.Object::linkItem (project m target))}) (memberFields more))), recursive_argument: ms}
 
-definition{name: revisionFields, parameters: [r : Revision], result: (List Kappa.Object::Field), body: (cons (record Kappa.Object::Field {key := (prim utf8_encode "kind" : Bytes), item := (Kappa.Object::textItem (project r kind))}) (cons (record Kappa.Object::Field {key := (prim utf8_encode "manifest" : Bytes), item := (Kappa.Object::linkItem (project r manifest))}) (cons (record Kappa.Object::Field {key := (prim utf8_encode "members" : Bytes), item := (Kappa.Object::mapItem (memberFields (project r members)))}) (cons (record Kappa.Object::Field {key := (prim utf8_encode "executable" : Bytes), item := (Kappa.Object::linkItem (project r executable))}) (nil Kappa.Object::Field)))))}
+definition{name: revisionFields, parameters: [r : Revision], result: (List Kappa.Object::Field), body: (cons (record Kappa.Object::Field {key := (keyKind), item := (Kappa.Object::textItem (project r kind))}) (cons (record Kappa.Object::Field {key := (keyManifest), item := (Kappa.Object::linkItem (project r manifest))}) (cons (record Kappa.Object::Field {key := (keyMembers), item := (Kappa.Object::mapItem (memberFields (project r members)))}) (cons (record Kappa.Object::Field {key := (keyExecutable), item := (Kappa.Object::linkItem (project r executable))}) (nil Kappa.Object::Field)))))}
 
 definition{name: revisionValue, parameters: [r : Revision], result: Bytes, body: (Kappa.Object::mapItem (revisionFields r))}
 
-definition{name: fieldsRefusal, parameters: [fs : (List Kappa.Object::Field)], result: Nat, body: (if (((Kappa.Object::fieldCount fs) =? 4) && (((Kappa.Object::hasKey fs (prim utf8_encode "kind" : Bytes)) && (Kappa.Object::hasKey fs (prim utf8_encode "manifest" : Bytes))) && ((Kappa.Object::hasKey fs (prim utf8_encode "members" : Bytes)) && (Kappa.Object::hasKey fs (prim utf8_encode "executable" : Bytes))))) then 0 else 8)}
+definition{name: hasField, parameters: [fs : (List Kappa.Object::Field), name : Bytes], result: Bool, body: (match fs | List.nil => false | List.cons f more => (if (sameBytes (project f key) name) then true else (hasField more name))), recursive_argument: fs}
 
-definition{name: holds, parameters: [ms : (List Member), m : Member], result: Bool, body: (match ms | List.nil => false | List.cons g more => (if ((Foundation.Text::same (project g name) (project m name)) && (Foundation.Text::same (project g target) (project m target))) then true else (holds more m))), recursive_argument: ms}
+definition{name: fieldsRefusal, parameters: [fs : (List Kappa.Object::Field)], result: Nat, body: (if (((Kappa.Object::fieldCount fs) =? 4) && (((hasField fs (keyKind)) && (hasField fs (keyManifest))) && ((hasField fs (keyMembers)) && (hasField fs (keyExecutable))))) then 0 else 8)}
+
+definition{name: holds, parameters: [ms : (List Member), m : Member], result: Bool, body: (match ms | List.nil => false | List.cons g more => (if ((sameBytes (project g name) (project m name)) && (sameBytes (project g target) (project m target))) then true else (holds more m))), recursive_argument: ms}
 
 definition{name: allHeld, parameters: [ms : (List Member), by : (List Member)], result: Bool, body: (match ms | List.nil => true | List.cons m more => (if (holds by m) then (allHeld more by) else false)), recursive_argument: ms}
 
-definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((Kappa.Object::keysDiffer (memberFields declared)) && (Kappa.Object::keysDiffer (memberFields found)))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10))}
+definition{name: hasName, parameters: [ms : (List Member), name : Bytes], result: Bool, body: (match ms | List.nil => false | List.cons m more => (if (sameBytes (project m name) name) then true else (hasName more name))), recursive_argument: ms}
+
+definition{name: namesDiffer, parameters: [ms : (List Member)], result: Bool, body: (match ms | List.nil => true | List.cons m more => (if (hasName more (project m name)) then false else (namesDiffer more))), recursive_argument: ms}
+
+definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((namesDiffer declared) && (namesDiffer found))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10))}
 
 definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else "")))))))))))}
 
