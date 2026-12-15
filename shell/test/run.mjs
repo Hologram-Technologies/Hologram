@@ -11,7 +11,7 @@
 // Anything after the kind is passed to `node --test` (for example --test-name-pattern). The exit code is its own; a
 // browser test that fails is run once more by its name, and fails the run only if it fails again.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** Test files that are there and are not run, each with why. Remove a line when its test is shown to pass. */
@@ -45,10 +45,20 @@ export function partOf(files, part = "1/1") {
   return mine;
 }
 
+/**
+ * The one file `only` of `files` (TEST_ONLY): a job that runs a few tests of one file by name, so the other files are not
+ * opened to find none of theirs asked for. A name that is no file of the kind is refused, never an empty run.
+ */
+export function onlyOf(files, only) {
+  if (!only) return files;
+  if (!files.includes(only)) throw new Error(`TEST_ONLY=${only} is none of the ${files.length} files`);
+  return [only];
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [kind, ...rest] = process.argv.slice(2);
   if (kind !== "node" && kind !== "browser") { console.error("usage: node test/run.mjs node|browser [arguments for node --test]"); process.exit(64); }
-  const files = partOf(testFiles()[kind], process.env.TEST_PART || "1/1");
+  const files = onlyOf(partOf(testFiles()[kind], process.env.TEST_PART || "1/1"), process.env.TEST_ONLY);
   // A Node test that sets no timeout of its own is stopped after TEST_TIMEOUT_MS, so a hang is a named failure in
   // minutes, not a job cut off hours later with the last line printed as the only clue. node --test holds each file to
   // it too, and a browser file runs far longer than any one test in it, so the browser kind is left to its job's limit.
@@ -79,8 +89,13 @@ export async function runWithRetry(args, files, cwd) {
   const holds = (t, name) => t.file === `test/${name}` || readFileSync(`${cwd}test/${name}`, "utf8").includes(t.stem);
   const held = failed.every((t) => files.some((name) => holds(t, name))) ? files.filter((name) => failed.some((t) => holds(t, name))) : files;
   console.log(`\n# ${failed.length} failed; run once more, by name: ${failed.map((t) => t.name).join(" | ")}`);
-  const again = await tee([...args, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escapeRegExp(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
+  // The names given the first run by (--test-name-pattern) are left out: beside the failed ones they would run every test
+  // they name again. A whole file that failed keeps them, or tests never asked for would run.
+  const rerun = failed.some((t) => t.file) ? args : args.filter((arg) => !arg.startsWith("--test-name-pattern"));
+  const again = await tee([...rerun, ...failed.filter((t) => !t.file).map((t) => `--test-name-pattern=^${escapeRegExp(t.name)}$`), ...held.map((name) => `test/${name}`)], cwd);
   if (again.status === 0) for (const t of failed) console.log(`::warning title=flaky test::${t.name} failed, then passed when run again`);
+  // A pass that took two tries is no pass to keep (shell-test.yml, qualification): the job says so in FLAKY_FILE.
+  if (again.status === 0 && process.env.FLAKY_FILE) appendFileSync(process.env.FLAKY_FILE, failed.map((t) => `${t.name}\n`).join(""));
   return again.status;
 }
 
