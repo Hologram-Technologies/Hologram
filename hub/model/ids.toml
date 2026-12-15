@@ -1695,8 +1695,8 @@ theorems = ["Hci.Machine.HCI_69_a_whole_machine_is_not_refused", "Hci.Machine.HC
 id = "HCI-70"
 level = "build"
 suite = "hci"
-statement = "A step creates a machine only when it is signed, by one who may act, changes no rule on behalf of Q, and places no private machine on a foreign site; otherwise no object is written"
-theorems = ["Hci.Step.HCI_70_an_unsigned_step_is_refused_whatever_it_asks", "Hci.Step.HCI_70_a_step_by_one_who_may_not_act_is_refused", "Hci.Step.HCI_70_q_never_changes_a_rule", "Hci.Step.HCI_70_a_private_machine_is_never_placed_on_a_foreign_site", "Hci.Step.HCI_70_a_signed_step_at_home_is_admitted", "Hci.Step.HCI_70_an_open_machine_may_go_to_a_foreign_site"]
+statement = "A machine is created, and a policy changed, only by a step the one session chain accepts; Q never changes a policy, and a private machine is never placed on a foreign site; otherwise no object is written"
+theorems = ["Hci.Step.HCI_70_a_machine_comes_only_from_a_step_the_session_accepts", "Hci.Step.HCI_70_a_private_machine_is_never_placed_on_a_foreign_site", "Hci.Step.HCI_70_a_policy_changes_only_by_a_step_the_session_accepts", "Hci.Step.HCI_70_q_never_changes_a_policy", "Hci.Step.HCI_70_a_signed_step_at_home_is_admitted", "Hci.Step.HCI_70_an_open_machine_may_go_to_a_foreign_site", "Hci.Step.HCI_70_a_person_may_change_a_policy"]
 
 [[id]]
 id = "HCI-71"

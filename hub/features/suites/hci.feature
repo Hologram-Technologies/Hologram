@@ -417,9 +417,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-70 @build
-  Scenario: A step creates a machine only when it is signed, by one who may act, changes no rule on behalf of Q, and places no private machine on a foreign site; otherwise no object is written
+  Scenario: A machine is created, and a policy changed, only by a step the one session chain accepts; Q never changes a policy, and a private machine is never placed on a foreign site; otherwise no object is written
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Step.HCI_70_an_unsigned_step_is_refused_whatever_it_asks
+    When prism-code check has Lean's kernel prove Hci.Step.HCI_70_a_machine_comes_only_from_a_step_the_session_accepts
     Then prism-code build replays the hub vectors
 
   @HCI-71 @build
