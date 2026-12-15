@@ -121,6 +121,14 @@ test("a replay in a worker of its own gives the counts a replay here gives, and 
   }
 });
 
+test("a replay that never answered says so: blocked, with its code, and no vector named", async () => {
+  const silent = async () => { throw Object.assign(new Error("the replay's worker did not answer"), { code: "engine.time" }); };
+  const opened = await openApp(await bytes("../fixtures/Calculator.holo"), kernels, { replayer: silent });
+  assert.deepEqual([opened.verdict, opened.facts.vectors, opened.error, opened.failedVectors], ["blocked", "failed", "engine.time", null]);
+  const wrong = await openApp(await bytes("../fixtures/Calculator.holo"), kernels, { replayer: async () => ({ total: 22, passed: 21, failed: 1 }) });
+  assert.deepEqual([wrong.verdict, wrong.error], ["blocked", null], "a vector answered wrongly is the verdict's own reason");
+});
+
 test("a replay whose worker cannot start is made on this thread, not taken as a failed vector", async () => {
   const calculator = await bytes("../fixtures/Calculator.holo");
   const here = await inspect(calculator, { replayer: null });
