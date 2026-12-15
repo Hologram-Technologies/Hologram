@@ -26,6 +26,11 @@ mod text_file_test {
                 slowest = slowest.max(t.elapsed().as_secs_f64());
                 let got: Vec<u64> = (0..length_list(got.clone())).map(|i| index_list(got.clone(), i).unwrap()).collect();
                 all += 1;
+                // The model gives a token's own bytes; the original's answer is text, where bytes that are no text became
+                // U+FFFD. The caller makes the text (a character can span two tokens), so the same step is taken here.
+                let got: Vec<u64> = if part[0].starts_with("decode") {
+                    String::from_utf8_lossy(&got.iter().map(|&b| u8::try_from(b).unwrap()).collect::<Vec<u8>>()).bytes().map(u64::from).collect()
+                } else { got };
                 if got == numbers(part[3]) { equal += 1; } else { println!("text: DIFFERENT, {}: got {:?}", part[0], &got[..got.len().min(12)]); }
             }
             println!("text: {equal} of {all} cases equal to the original; {:.1} s in all, the slowest {slowest:.2} s", start.elapsed().as_secs_f64());
