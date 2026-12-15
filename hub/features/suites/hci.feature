@@ -477,7 +477,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-80 @build
-  Scenario: A block is asked for only on this computer, and one not known to be public only of a source that asks nobody
+  Scenario: A block is asked for only on this computer, and only of a source known to ask nobody unless the block is known to be public; the caller states both facts (the device's disclosure record whether the block is public, its settings whether the source asks nobody), and anything but a plain yes counts as no
     Given the model in app/src/Net/
     When prism-code check has Lean's kernel prove Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer
     Then prism-code build replays the hub vectors

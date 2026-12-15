@@ -7,11 +7,13 @@
 \begin{semanticmodule}
 definition{name: headMaximum, parameters: [], result: Nat, body: 16384}
 
+definition{name: headRoom, parameters: [], result: Nat, body: ((headMaximum) + 4)}
+
 definition{name: lineMaximum, parameters: [], result: Nat, body: 100}
 
 definition{name: flagNat, parameters: [b : Bool], result: Nat, body: (if b then 1 else 0)}
 
-definition{name: headPart, parameters: [message : Bytes], result: Bytes, body: (if ((Foundation.Text::len message) <=? ((headMaximum) + 4)) then message else (Foundation.Text::cut message 0 ((headMaximum) + 4)))}
+definition{name: headPart, parameters: [message : Bytes], result: Bytes, body: (if ((Foundation.Text::len message) <=? (headRoom)) then message else (Foundation.Text::cut message 0 (headRoom)))}
 
 definition{name: headEnd, parameters: [message : Bytes], result: Nat, body: (Foundation.Text::indexOfText (headPart message) 0x0d0a0d0a 0)}
 
@@ -87,7 +89,7 @@ definition{name: numberHolds, parameters: [v : Bytes], result: Nat, body: (flagN
 
 definition{name: announced, parameters: [message : Bytes], result: Nat, body: (Foundation.Text::natOf (valueOf message (lengthName)))}
 
-definition{name: headState, parameters: [done : Nat, seen : Nat, closed : Nat], result: Nat, body: (if (done =? 1) then 0 else (if (16388 <=? seen) then 77 else (if (closed =? 1) then 82 else 89)))}
+definition{name: headState, parameters: [done : Nat, seen : Nat, closed : Nat], result: Nat, body: (if (done =? 1) then 0 else (if ((headRoom) <=? seen) then 77 else (if (closed =? 1) then 82 else 89)))}
 
 definition{name: lineState, parameters: [firstLine : Nat, badLine : Nat], result: Nat, body: (if (not (firstLine =? 1)) then 78 else (if (0 <? badLine) then 78 else 0))}
 
@@ -151,9 +153,11 @@ definition{name: breaks_a_closed_connection_never_waits, parameters: [size : Nat
 
 theorem{name: HCI_79_a_closed_connection_never_waits, parameters: [size : Nat, arrived : Nat], statement: ((breaks_a_closed_connection_never_waits size arrived) = false), proof: linear_arithmetic{definitions: [bodyState, breaks_a_closed_connection_never_waits]}, axioms: [Quot.sound, propext]}
 
-definition{name: breaks_a_head_without_an_end_is_refused_at_the_limit, parameters: [done : Nat, seen : Nat, closed : Nat], result: Bool, body: ((not (done =? 1)) && ((16388 <=? seen) && (not ((headState done seen closed) =? 77))))}
+definition{name: breaks_a_head_without_an_end_is_refused_at_the_limit, parameters: [done : Nat, seen : Nat, closed : Nat], result: Bool, body: ((not (done =? 1)) && (((headRoom) <=? seen) && (not ((headState done seen closed) =? 77))))}
 
-theorem{name: HCI_79_a_head_without_an_end_is_refused_at_the_limit, parameters: [done : Nat, seen : Nat, closed : Nat], statement: ((breaks_a_head_without_an_end_is_refused_at_the_limit done seen closed) = false), proof: linear_arithmetic{definitions: [breaks_a_head_without_an_end_is_refused_at_the_limit, headState]}, axioms: [Quot.sound, propext]}
+theorem{name: HCI_79_a_head_without_an_end_is_refused_at_the_limit, parameters: [done : Nat, seen : Nat, closed : Nat], statement: ((breaks_a_head_without_an_end_is_refused_at_the_limit done seen closed) = false), proof: linear_arithmetic{definitions: [breaks_a_head_without_an_end_is_refused_at_the_limit, headMaximum, headRoom, headState]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_79_a_head_holds_sixteen_kibibytes_and_its_end, parameters: [], statement: ((((headRoom) =? 16388) && (((headState 0 16387 0) =? 89) && ((headState 0 16388 0) =? 77))) = true), proof: reflexivity{}, axioms: []}
 
 definition{name: breaks_one_bad_line_refuses_the_message, parameters: [firstLine : Nat, badLine : Nat], result: Bool, body: (((lineState firstLine badLine) =? 0) && ((not (firstLine =? 1)) || (0 <? badLine)))}
 
