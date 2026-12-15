@@ -649,6 +649,16 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
+      # What a visitor's badge says, read from the site just assembled: Verified, and with one byte of the boot app
+      # changed, that it does not match. No other test has this site (shell/test/home-badge.browser.test.mjs).
+      - name: The homepage proves its own boot app
+        timeout-minutes: 10
+        env:
+          HOLOGRAM_SITE: ${{ github.workspace }}/site
+        run: |
+          npm install -g playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --test shell/test/home-badge.browser.test.mjs
       # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
       # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
       - name: Name the holos to sign

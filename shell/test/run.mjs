@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 
 /** Test files that are there and are not run, each with why. Remove a line when its test is shown to pass. */
 export const HELD_OUT = Object.freeze({
+  "home-badge.browser.test.mjs": "reads the assembled site, its built boot app included, which only pages.yml has; pages.yml runs it by name on every build",
   "save-path.browser.test.mjs": "added with the save path (#28) and never in the browser list; not yet shown to pass in three engines",
 });
 
