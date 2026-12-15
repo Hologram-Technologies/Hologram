@@ -2,7 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
-\importmodule{Kappa.Container}
+\importmodule{Foundation.Text}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: runRefusal, parameters: [blocksHold : Bool, kindRuns : Bool, executableHere : Bool, executablePinned : Bool, platform : Nat, permitted : Bool], result: Nat, body: (if blocksHold then (if kindRuns then (if executableHere then (if executablePinned then (if (platform =? 0) then (if permitted then 0 else 7) else platform) else 4) else 3) else 2) else 1)}
@@ -27,7 +27,7 @@ definition{name: skillKind, parameters: [], result: Bytes, body: 0x686f6c6f67726
 
 definition{name: imageKind, parameters: [], result: Bytes, body: 0x686f6c6f6772616d2e696d6167652f31}
 
-definition{name: isIn, parameters: [xs : (List Bytes), x : Bytes], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (Kappa.Container::sameBytes y x) then true else (isIn more x))), recursive_argument: xs}
+definition{name: isIn, parameters: [xs : (List Bytes), x : Bytes], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (Foundation.Text::sameBytes y x) then true else (isIn more x))), recursive_argument: xs}
 
 definition{name: platformRefusal, parameters: [needs : (List Bytes), known : (List Bytes), has : (List Bytes)], result: Nat, body: (match needs | List.nil => 0 | List.cons n more => (if (isIn known n) then (if (isIn has n) then (platformRefusal more known has) else 6) else 5)), recursive_argument: needs}
 
@@ -39,11 +39,11 @@ structure{name: Grant, type_parameters: [], parameters: [], fields: [{name: kapp
 
 structure{name: Reader, type_parameters: [], parameters: [], fields: [{name: pins, type: (List Bytes)}, {name: known, type: (List Bytes)}, {name: has, type: (List Bytes)}, {name: grants, type: (List Grant)}]}
 
-definition{name: isFor, parameters: [g : Grant, kappa : Bytes, origin : Bytes], result: Bool, body: ((Kappa.Container::sameBytes (project g kappa) kappa) && (Kappa.Container::sameBytes (project g origin) origin))}
+definition{name: isFor, parameters: [g : Grant, kappa : Bytes, origin : Bytes], result: Bool, body: ((Foundation.Text::sameBytes (project g kappa) kappa) && (Foundation.Text::sameBytes (project g origin) origin))}
 
 definition{name: permits, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: Bool, body: (match gs | List.nil => false | List.cons g more => (if (isFor g kappa origin) then true else (permits more kappa origin))), recursive_argument: gs}
 
-definition{name: placesAllowed, parameters: [gs : (List Grant), kappa : Bytes], result: (List Bytes), body: (match gs | List.nil => (nil Bytes) | List.cons g more => (if (Kappa.Container::sameBytes (project g kappa) kappa) then (cons (project g origin) (placesAllowed more kappa)) else (placesAllowed more kappa))), recursive_argument: gs}
+definition{name: placesAllowed, parameters: [gs : (List Grant), kappa : Bytes], result: (List Bytes), body: (match gs | List.nil => (nil Bytes) | List.cons g more => (if (Foundation.Text::sameBytes (project g kappa) kappa) then (cons (project g origin) (placesAllowed more kappa)) else (placesAllowed more kappa))), recursive_argument: gs}
 
 definition{name: anyPlace, parameters: [places : (List Bytes)], result: Bool, body: (match places | List.nil => false | List.cons p more => true)}
 
@@ -53,7 +53,7 @@ definition{name: permissionCaseName, parameters: [c : Nat], result: String, body
 
 definition{name: withGrant, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: (List Grant), body: (cons (record Grant {kappa := kappa, origin := origin}) gs)}
 
-definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Kappa.Container::sameBytes (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader known) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
+definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Foundation.Text::sameBytes (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader known) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
 
 definition{name: anImage, parameters: [needs : (List Bytes)], result: Image, body: (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := needs})}
 
@@ -127,21 +127,21 @@ definition{name: keepUnless, parameters: [drop : Bool, g : Grant, rest : (List G
 
 definition{name: removePlace, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: (List Grant), body: (match gs | List.nil => (nil Grant) | List.cons g more => (keepUnless (isFor g kappa origin) g (removePlace more kappa origin))), recursive_argument: gs}
 
-definition{name: removeImage, parameters: [gs : (List Grant), kappa : Bytes], result: (List Grant), body: (match gs | List.nil => (nil Grant) | List.cons g more => (keepUnless (Kappa.Container::sameBytes (project g kappa) kappa) g (removeImage more kappa))), recursive_argument: gs}
+definition{name: removeImage, parameters: [gs : (List Grant), kappa : Bytes], result: (List Grant), body: (match gs | List.nil => (nil Grant) | List.cons g more => (keepUnless (Foundation.Text::sameBytes (project g kappa) kappa) g (removeImage more kappa))), recursive_argument: gs}
 
-definition{name: moves, parameters: [step : Bytes], result: Bool, body: (Kappa.Container::sameBytes step (stepMoved))}
+definition{name: moves, parameters: [step : Bytes], result: Bool, body: (Foundation.Text::sameBytes step (stepMoved))}
 
 definition{name: adopt, parameters: [moved : Bool, held : (List Grant), arriving : (List Grant)], result: (List Grant), body: (if moved then arriving else held)}
 
 definition{name: withGrants, parameters: [reader : Reader, gs : (List Grant)], result: Reader, body: (record Reader {pins := (project reader pins), known := (project reader known), has := (project reader has), grants := gs})}
 
-definition{name: confirms, parameters: [said : Bool, shown : Bytes, head : Bytes], result: Bool, body: (said && (Kappa.Container::sameBytes shown head))}
+definition{name: confirms, parameters: [said : Bool, shown : Bytes, head : Bytes], result: Bool, body: (said && (Foundation.Text::sameBytes shown head))}
 
 definition{name: together, parameters: [gs : (List Grant), others : (List Grant)], result: (List Grant), body: (match gs | List.nil => others | List.cons g more => (cons g (together more others))), recursive_argument: gs}
 
 definition{name: inForce, parameters: [confirmed : Bool, here : (List Grant), arrived : (List Grant)], result: (List Grant), body: (if confirmed then (together here arrived) else here)}
 
-definition{name: isApart, parameters: [step : Bytes], result: Bool, body: (Kappa.Container::sameBytes step (stepConflict))}
+definition{name: isApart, parameters: [step : Bytes], result: Bool, body: (Foundation.Text::sameBytes step (stepConflict))}
 
 definition{name: bothPermit, parameters: [gs : (List Grant), hs : (List Grant), kappa : Bytes, origin : Bytes], result: Bool, body: ((permits gs kappa origin) && (permits hs kappa origin))}
 
@@ -187,7 +187,7 @@ theorem{name: KU_02_with_no_grants_no_image_runs, parameters: [a : Bool, b : Boo
 
 theorem{name: KU_16_dropping_a_place_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (isFor g kappa origin) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [keepUnless, permits]}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_16_dropping_an_image_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (Kappa.Container::sameBytes (project g kappa) kappa) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [isFor, keepUnless, permits]}, axioms: [Quot.sound, propext]}
+theorem{name: KU_16_dropping_an_image_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (Foundation.Text::sameBytes (project g kappa) kappa) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [isFor, keepUnless, permits]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_17_a_place_taken_away_is_not_permitted, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (removePlace gs kappa origin) kappa origin) = false), proof: induction{branches: [{proof: simplify{definitions: [permits, removePlace]}, binders: [], constructor: nil}, {proof: simplify{definitions: [KU_16_dropping_a_place_drops_its_permission, hypothesis, removePlace]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [], scrutinee: gs}, axioms: [Quot.sound, propext]}
 
