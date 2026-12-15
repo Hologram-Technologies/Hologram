@@ -23,6 +23,8 @@ definition{name: rotateCertsMessage, parameters: [code : Nat], result: String, b
 definition{name: overcommitRefusal, parameters: [given : Bool, parses : Bool, cpu : Nat, memory : Nat, storage : Nat], result: Nat, body: (if given then (if parses then (if (100 <=? cpu) then (if (100 <=? memory) then (if (100 <=? storage) then 0 else 4) else 3) else 2) else 1) else 0), executable: true}
 definition{name: overcommitField, parameters: [code : Nat], result: String, body: (if (code =? 2) then "cpu" else (if (code =? 3) then "memory" else (if (code =? 4) then "storage" else ""))), executable: true}
 definition{name: fileNameRefusal, parameters: [given : Bool, isDnsLabel : Bool], result: Nat, body: (if given then (if isDnsLabel then 0 else 1) else 0), executable: true}
+definition{name: numberMessage, parameters: [], result: String, body: "must be a whole number", executable: true}
+definition{name: hotplugRatioMessage, parameters: [code : Nat], result: String, body: (if (code =? 2) then "max-hotplug-ratio must be in range [1 .. 20]" else ""), executable: true}
 theorem{name: HCI_33_setting_1_is_vm_force_reset_policy, parameters: [], statement: ((settingName 1) = "vm-force-reset-policy"), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_33_setting_2_is_support_bundle_image, parameters: [], statement: ((settingName 2) = "support-bundle-image"), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_33_setting_3_is_support_bundle_timeout, parameters: [], statement: ((settingName 3) = "support-bundle-timeout"), proof: reflexivity{}, axioms: []}
