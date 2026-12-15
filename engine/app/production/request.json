@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:1f3155b607f11f668add44a580cb87820917f0119624f4bbd6ebe93967206b9d",
-    "semantic_id": "blake3:a13cd27b3fc329108e282192ce57f55e120a797874b002ab0968b3f83dc0cc8f",
-    "source_id": "blake3:e8fc5a84e728319a4005cbb65214123edeec903d527833cad7e34c1f509f810a"
+    "lock_kappa": "blake3:8e104ae828fed7b84e565d9ac11620957250a8b7f4e4e1a159ed4b906b9f0ed2",
+    "semantic_id": "blake3:599437706adb46753d4ca6e74bf04cc5d3663bf7d549163fed4bb91fc70ec42f",
+    "source_id": "blake3:c9cec72d9d858e2911de2bb97e8dfe25017abe80fd4a90dc8f104cad514cacd9"
   },
   "roots": [
     {
@@ -384,6 +384,30 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Text.Chat.chat",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_text_answered",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Text.File.answered",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_text_asked",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Text.File.asked",
       "targets": [
         {
           "id": "rust-std"
