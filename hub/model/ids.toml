@@ -2178,8 +2178,8 @@ theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped"]
 id = "KU-10"
 level = "build"
 suite = "kappa-run"
-statement = "An image that states no need is refused"
-theorems = ["Kappa.Run.KU_10_an_image_that_states_no_need_is_refused"]
+statement = "An image that needs nothing special may run"
+theorems = ["Kappa.Run.KU_10_an_image_that_needs_nothing_special_may_run"]
 
 [[id]]
 id = "KU-11"

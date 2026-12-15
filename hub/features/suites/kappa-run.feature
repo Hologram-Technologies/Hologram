@@ -71,9 +71,9 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-10 @build
-  Scenario: An image that states no need is refused
+  Scenario: An image that needs nothing special may run
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_10_an_image_that_states_no_need_is_refused
+    When prism-code check has Lean's kernel prove Kappa.Run.KU_10_an_image_that_needs_nothing_special_may_run
     Then prism-code build replays the hub vectors
 
   @KU-11 @build

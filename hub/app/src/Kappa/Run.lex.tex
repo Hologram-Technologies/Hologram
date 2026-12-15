@@ -29,15 +29,17 @@ definition{name: imageKind, parameters: [], result: Bytes, body: 0x686f6c6f67726
 
 definition{name: isIn, parameters: [xs : (List Bytes), x : Bytes], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (Foundation.Text::sameBytes y x) then true else (isIn more x))), recursive_argument: xs}
 
-definition{name: platformRefusal, parameters: [needs : (List Bytes), known : (List Bytes), has : (List Bytes)], result: Nat, body: (match needs | List.nil => 0 | List.cons n more => (if (isIn known n) then (if (isIn has n) then (platformRefusal more known has) else 6) else 5)), recursive_argument: needs}
+% The one list of needs a program may state. The host reports only which of them the device has.
+definition{name: knownNeeds, parameters: [], result: (List Bytes), body: (cons (amd64) (cons (arm64) (nil Bytes)))}
 
-definition{name: needsRefusal, parameters: [needs : (List Bytes), known : (List Bytes), has : (List Bytes)], result: Nat, body: (match needs | List.nil => 5 | List.cons n more => (platformRefusal needs known has))}
+% A program that states no need passes. Whoever writes an image from outside must state its processor.
+definition{name: needsRefusal, parameters: [needs : (List Bytes), has : (List Bytes)], result: Nat, body: (match needs | List.nil => 0 | List.cons n more => (if (isIn (knownNeeds) n) then (if (isIn has n) then (needsRefusal more has) else 6) else 5)), recursive_argument: needs}
 
 structure{name: Image, type_parameters: [], parameters: [], fields: [{name: kind, type: Bytes}, {name: kappa, type: Bytes}, {name: origin, type: Bytes}, {name: executable, type: Bytes}, {name: needs, type: (List Bytes)}]}
 
 structure{name: Grant, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: origin, type: Bytes}]}
 
-structure{name: Reader, type_parameters: [], parameters: [], fields: [{name: pins, type: (List Bytes)}, {name: known, type: (List Bytes)}, {name: has, type: (List Bytes)}, {name: grants, type: (List Grant)}]}
+structure{name: Reader, type_parameters: [], parameters: [], fields: [{name: pins, type: (List Bytes)}, {name: has, type: (List Bytes)}, {name: grants, type: (List Grant)}]}
 
 definition{name: isFor, parameters: [g : Grant, kappa : Bytes, origin : Bytes], result: Bool, body: ((Foundation.Text::sameBytes (project g kappa) kappa) && (Foundation.Text::sameBytes (project g origin) origin))}
 
@@ -53,7 +55,7 @@ definition{name: permissionCaseName, parameters: [c : Nat], result: String, body
 
 definition{name: withGrant, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], result: (List Grant), body: (cons (record Grant {kappa := kappa, origin := origin}) gs)}
 
-definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Foundation.Text::sameBytes (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader known) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
+definition{name: mayRun, parameters: [blocksHold : Bool, executableHere : Bool, image : Image, reader : Reader], result: Nat, body: (runRefusal blocksHold (Foundation.Text::sameBytes (project image kind) (imageKind)) executableHere (isIn (project reader pins) (project image executable)) (needsRefusal (project image needs) (project reader has)) (permits (project reader grants) (project image kappa) (project image origin)))}
 
 definition{name: anImage, parameters: [needs : (List Bytes)], result: Image, body: (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := needs})}
 
@@ -61,7 +63,7 @@ definition{name: amd64, parameters: [], result: Bytes, body: 0x6c696e75782f616d6
 
 definition{name: arm64, parameters: [], result: Bytes, body: 0x6c696e75782f61726d3634}
 
-definition{name: aReader, parameters: [grants : (List Grant)], result: Reader, body: (record Reader {pins := (cons 0x03 (nil Bytes)), known := (cons (amd64) (cons (arm64) (nil Bytes))), has := (cons (amd64) (nil Bytes)), grants := grants})}
+definition{name: aReader, parameters: [grants : (List Grant)], result: Reader, body: (record Reader {pins := (cons 0x03 (nil Bytes)), has := (cons (amd64) (nil Bytes)), grants := grants})}
 
 definition{name: granted, parameters: [], result: (List Grant), body: (cons (record Grant {kappa := 0x01, origin := 0x02}) (nil Grant))}
 
@@ -77,9 +79,9 @@ definition{name: breaksPlatform, parameters: [a : Bool, b : Bool, c : Bool, d : 
 
 definition{name: breaksPermission, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, n : Nat, e : Bool], result: Bool, body: ((not e) && ((runRefusal a b c d n e) =? 0))}
 
-definition{name: noGrants, parameters: [pins : (List Bytes), known : (List Bytes), has : (List Bytes)], result: Reader, body: (record Reader {pins := pins, known := known, has := has, grants := (nil Grant)})}
+definition{name: noGrants, parameters: [pins : (List Bytes), has : (List Bytes)], result: Reader, body: (record Reader {pins := pins, has := has, grants := (nil Grant)})}
 
-definition{name: breaksNoGrants, parameters: [a : Bool, b : Bool, image : Image, pins : (List Bytes), known : (List Bytes), has : (List Bytes)], result: Bool, body: ((mayRun a b image (noGrants pins known has)) =? 0)}
+definition{name: breaksNoGrants, parameters: [a : Bool, b : Bool, image : Image, pins : (List Bytes), has : (List Bytes)], result: Bool, body: ((mayRun a b image (noGrants pins has)) =? 0)}
 
 theorem{name: KU_01_blocks_that_do_not_hold_never_runs, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, n : Nat, e : Bool], statement: ((breaksBlocks a b c d n e) = false), proof: linear_arithmetic{definitions: [breaksBlocks, runRefusal]}, axioms: [Quot.sound, propext]}
 
@@ -121,7 +123,7 @@ theorem{name: KU_08_an_image_for_another_processor_is_refused_before_it_runs, pa
 
 theorem{name: KU_09_an_unknown_need_is_refused_and_not_skipped, parameters: [], statement: ((refusalName (mayRun true true (anImage (cons 0x3f (cons (amd64) (nil Bytes)))) (aReader (granted)))) = "run.need-unknown"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_10_an_image_that_states_no_need_is_refused, parameters: [], statement: ((refusalName (mayRun true true (anImage (nil Bytes)) (aReader (granted)))) = "run.need-unknown"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KU_10_an_image_that_needs_nothing_special_may_run, parameters: [], statement: ((mayRun true true (anImage (nil Bytes)) (aReader (granted))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 definition{name: keepUnless, parameters: [drop : Bool, g : Grant, rest : (List Grant)], result: (List Grant), body: (if drop then rest else (cons g rest))}
 
@@ -133,7 +135,7 @@ definition{name: moves, parameters: [step : Bytes], result: Bool, body: (Foundat
 
 definition{name: adopt, parameters: [moved : Bool, held : (List Grant), arriving : (List Grant)], result: (List Grant), body: (if moved then arriving else held)}
 
-definition{name: withGrants, parameters: [reader : Reader, gs : (List Grant)], result: Reader, body: (record Reader {pins := (project reader pins), known := (project reader known), has := (project reader has), grants := gs})}
+definition{name: withGrants, parameters: [reader : Reader, gs : (List Grant)], result: Reader, body: (record Reader {pins := (project reader pins), has := (project reader has), grants := gs})}
 
 definition{name: confirms, parameters: [said : Bool, shown : Bytes, head : Bytes], result: Bool, body: (said && (Foundation.Text::sameBytes shown head))}
 
@@ -183,7 +185,7 @@ theorem{name: KU_14_a_yes_to_a_new_place_keeps_the_old_one, parameters: [], stat
 
 theorem{name: KU_15_a_refusal_of_permission_is_never_a_yes, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, n : Nat], statement: (((runRefusal a b c d n false) =? 0) = false), proof: linear_arithmetic{definitions: [runRefusal]}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_02_with_no_grants_no_image_runs, parameters: [a : Bool, b : Bool, image : Image, pins : (List Bytes), known : (List Bytes), has : (List Bytes)], statement: ((breaksNoGrants a b image pins known has) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, breaksNoGrants, mayRun, noGrants, permits]}, axioms: [Quot.sound, propext]}
+theorem{name: KU_02_with_no_grants_no_image_runs, parameters: [a : Bool, b : Bool, image : Image, pins : (List Bytes), has : (List Bytes)], statement: ((breaksNoGrants a b image pins has) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, breaksNoGrants, mayRun, noGrants, permits]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_16_dropping_a_place_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (isFor g kappa origin) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [keepUnless, permits]}, axioms: [Quot.sound, propext]}
 
