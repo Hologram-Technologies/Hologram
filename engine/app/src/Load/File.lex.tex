@@ -697,10 +697,27 @@ definition{
 }
 
 definition{
+  name: outputName,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 111 (cons 117 (cons 116 (cons 112 (cons 117 (cons 116 (cons 46 (cons 119 (cons 101 (cons 105 (cons 103 (cons 104 (cons 116 (nil Nat)))))))))))))),
+  executable: true
+}
+
+definition{
+  name: outputApart,
+  parameters: [w : Bytes],
+  result: Bool,
+  body: (Load.Gguf::below 0 (tensorStart w (tensorsAt w) (tensorCount w) (outputName 0))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: verdict,
   parameters: [w : Bytes, total : Nat],
   result: Nat,
-  body: (let v : Nat := (opened w); (if (Load.Gguf::same v 0) then (if (tensorsInside w (tensorsAt w) (tensorCount w) (dataStart w) total) then 0 else 8) else v)),
+  body: (let v : Nat := (opened w); (if (Load.Gguf::same v 0) then (if (tensorsInside w (tensorsAt w) (tensorCount w) (dataStart w) total) then (if (outputApart w) then 9 else 0) else 8) else v)),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -770,10 +787,18 @@ definition{
 }
 
 definition{
+  name: outputReason,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 104 (cons 101 (cons 32 (cons 109 (cons 111 (cons 100 (cons 101 (cons 108 (cons 32 (cons 104 (cons 97 (cons 115 (cons 32 (cons 105 (cons 116 (cons 115 (cons 32 (cons 111 (cons 119 (cons 110 (cons 32 (cons 111 (cons 117 (cons 116 (cons 112 (cons 117 (cons 116 (cons 32 (cons 109 (cons 97 (cons 116 (cons 114 (cons 105 (cons 120 (cons 44 (cons 32 (cons 119 (cons 104 (cons 105 (cons 99 (cons 104 (cons 32 (cons 105 (cons 115 (cons 32 (cons 110 (cons 111 (cons 116 (cons 32 (cons 115 (cons 101 (cons 114 (cons 118 (cons 101 (cons 100 (cons 32 (cons 121 (cons 101 (cons 116 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
   name: reason,
   parameters: [code : Nat],
   result: (List Nat),
-  body: (if (Load.Gguf::same code 1) then (cutReason 0) else (if (Load.Gguf::same code 2) then (formatReason 0) else (if (Load.Gguf::same code 3) then (valueReason 0) else (if (Load.Gguf::same code 4) then (architectureReason 0) else (if (Load.Gguf::same code 5) then (kindReason 0) else (if (Load.Gguf::same code 6) then (baseReason 0) else (if (Load.Gguf::same code 7) then (placeReason 0) else (endReason 0)))))))),
+  body: (if (Load.Gguf::same code 1) then (cutReason 0) else (if (Load.Gguf::same code 2) then (formatReason 0) else (if (Load.Gguf::same code 3) then (valueReason 0) else (if (Load.Gguf::same code 4) then (architectureReason 0) else (if (Load.Gguf::same code 5) then (kindReason 0) else (if (Load.Gguf::same code 6) then (baseReason 0) else (if (Load.Gguf::same code 7) then (placeReason 0) else (if (Load.Gguf::same code 8) then (endReason 0) else (outputReason 0))))))))),
   executable: true
 }
 
