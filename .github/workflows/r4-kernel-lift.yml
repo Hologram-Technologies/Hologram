@@ -554,7 +554,8 @@ jobs:
           print(f"for reading: this run's llama.cpp agrees with the reference on {next((i for i, (a, b) in enumerate(zip(fresh, fixed)) if a != b), min(len(fresh), len(fixed)))} leading tokens of {len(fixed)}")
           PY
           # A prompt near 4,000 tokens, where an error in a position would be largest: llama.cpp, the engine, and the engine
-          # with its old limit of 18 halvings, under which the slowest six of 64 turns never moved. A measurement.
+          # with its old limit of 18 halvings, under which the slowest six of 64 turns never moved. A gate, at
+          # this step's end: the engine's tokens must be the ones llama.cpp gives in this same run.
           long="$RUNNER_TEMP/q8/long"; tok="$RUNNER_TEMP/q8/tokenizer.json"; py="$GITHUB_WORKSPACE/kernels-trial/test/long_prompt.py"
           python3 "$py" make "$tok" "$QWEN_LAYOUT" "$long"
           timeout 900 "$RUNNER_TEMP/llama/build/bin/llama-simple" -m "$QWEN_WEIGHTS" -n 16 -ngl 0 "$(cat "$long/prompt.txt")" > "$long/llama.out" 2> "$long/llama.err"
@@ -567,7 +568,7 @@ jobs:
             grep -E "^error|prompt tokens then|panicked|overflow|returned an error" "$long/$v.out" | cut -c1-300
           done
           cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
-          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" "before=$long/before.out"
+          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" "before=$long/before.out" 2>&1 | tee "$RUNNER_TEMP/long.out"
           # Where the native 8-bit run spends its time, by generated function (perf), with each function's
           # signature so it can be matched to its LexLean definition.
           sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" 2>&1 | tail -2
@@ -705,6 +706,7 @@ jobs:
           # block altered it stops and gives none.
           want="wasm: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | cut -d' ' -f1-24)"
           fail=0
+          grep -q "^long prompt: gate passed: " "$RUNNER_TEMP/long.out" || { echo "gate FAILED: the engine's tokens after the long prompt are not shown to be llama.cpp's: $(tail -n 1 "$RUNNER_TEMP/long.out")"; fail=1; }
           grep -qF "$want" "$RUNNER_TEMP/streamed.out" && echo "gate: streamed tab gives the reference tokens" || { echo "gate FAILED: the streamed tab did not give: $want"; fail=1; }
           # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
           if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi

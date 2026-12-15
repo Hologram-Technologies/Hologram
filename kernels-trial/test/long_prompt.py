@@ -2,7 +2,9 @@
 The answer stands near the start of the prompt and is asked for at its end, so it depends on the whole distance.
   long_prompt.py make TOKENIZER LAYOUT OUT         writes OUT/prompt.txt and OUT/layout.txt (LAYOUT with these ids)
   long_prompt.py compare TOKENIZER OUT LLAMA NAME=FILE...   LLAMA is llama-simple's output, FILE a forward_generate run
-A measurement: llama.cpp's floats give other tokens on other processors. It fails only where there is no answer."""
+A gate on the first NAME: it must give every token llama.cpp gives here (at least MIN of them), or this fails and says where
+they first differ. The other NAMEs are for reading. llama.cpp's floats can give other tokens on another processor: a
+difference is looked into, not waved through."""
 import re
 import sys
 from pathlib import Path
@@ -11,7 +13,7 @@ from tokenizers import Tokenizer
 SHAPES = "round square flat tall narrow heavy light hollow folded broken".split()
 COLOURS = "green red blue yellow white black brown silver purple orange".split()
 THINGS = "umbrella lantern kettle violin compass blanket ladder basket mirror clock hammer wallet teapot".split()
-LINES, ASKED = 358, 23
+LINES, ASKED, MIN = 358, 23, 3
 
 
 def thing(n):
@@ -49,5 +51,12 @@ else:
         runs[name] = list(map(int, found.group(1).split()))
         print(f"long prompt: the engine {name} answers {runs[name]} {tokenizer.decode(runs[name])!r}; {leading(runs[name], want)} of {min(len(want), len(runs[name]))} leading tokens equal llama.cpp's; right: {tokenizer.decode(runs[name]).strip().startswith(thing(ASKED))}")
     first, *others = runs.items()
+    same = leading(first[1], want)
+    if len(want) < MIN:
+        sys.exit(f"long prompt: gate FAILED: llama.cpp gave only {len(want)} tokens, too few to compare")
     for name, got in others:
         print(f"long prompt: {first[0]} and {name}: {'the same tokens' if got == first[1] else f'they part after {leading(got, first[1])} tokens'}")
+    if same < len(want):
+        here = lambda l: f"{l[same]} {tokenizer.decode([l[same]])!r}" if same < len(l) else "nothing"
+        sys.exit(f"long prompt: gate FAILED: token {same + 1} of {len(want)} is the first to differ: llama.cpp {here(want)}, the engine {here(first[1])}")
+    print(f"long prompt: gate passed: {len(want)} of {len(want)} tokens equal llama.cpp's after {len(ids)} prompt tokens")
