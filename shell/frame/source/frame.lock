@@ -115,7 +115,7 @@
     },
     {
       "path": "frame/frame.mjs",
-      "sha256": "7e107ff184f37145791ebb1018e097d9d1784f986d89644ca668376a38f0e409"
+      "sha256": "fca106e115eeaa61d3a7e513d1aed042d5a99bafa20d74ecb5151d43dc5c097d"
     },
     {
       "path": "frame/panels.css",
