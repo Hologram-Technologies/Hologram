@@ -26,7 +26,7 @@ pub fn bench_main() {
     let head = uor_gguf_plan::Bytes(std::rc::Rc::from(&file[..file.len().min(32 << 20)]));
     let plan = uor_gguf_plan::run(head, file.len() as u64).unwrap();
     let p: Vec<u64> = (0..uor_gguf_plan::length_list(plan.clone())).map(|i| uor_gguf_plan::index_list(plan.clone(), i).unwrap()).collect();
-    // A refused file gives the reader's code (1 to 9, Load.File.verdict) and then its reason's letters; a served one
+    // A refused file gives the reader's code (1 to 11, Load.File.verdict) and then its reason's letters; a served one
     // starts with where its data starts, past the 24-byte header. Stop before generating anything.
     assert!(p[0] > 23, "\nwasm: refused: {} (code {})", String::from_utf8_lossy(&p[1..].iter().map(|&b| b as u8).collect::<Vec<u8>>()), p[0]);
     assert_eq!((p.len() - 12) % 11, 0, "wasm: the reader's plan is misshapen");
