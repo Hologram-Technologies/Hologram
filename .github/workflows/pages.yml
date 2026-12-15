@@ -412,6 +412,13 @@ jobs:
       - name: Verify the boot app
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The page proves this app's theorems again with the shell's own copy of the prover, which can be older than the
+      # prism-code that built it. Asked here, so a site whose home page would say "Not verified" is never assembled.
+      - name: The page's own prover proves the boot app again
+        working-directory: shell
+        env:
+          HOLOGRAM_BOOT_APP: ${{ github.workspace }}/home/app/.prism/site/app.holo
+        run: test -f "$HOLOGRAM_BOOT_APP" && node --test test/reprove.test.mjs
       # Hologram's interface model, in ui/ (made by npx prism-code init): its screens as LexLean surfaces, projected
       # into shell/ui-surfaces.mjs (shell/ui-sync.mjs; test/ui-surfaces.test.mjs holds the projection to the model).
       - name: Build the interface model
