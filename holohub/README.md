@@ -67,8 +67,9 @@ redirect, 2 serve, 10 repository not found, 11 revision not found, 12 entry not
 found, 13 gated, 14 disabled, 15 unknown source, 16 source lacks the file, 17
 no source, 20 deliver, 21 quarantine, 0 invalid request.
 
-Lean proves ten claims for every possible request, registered as `HK-01` to
-`HK-10` in `model/ids.toml`, specified in `features/suites/kernel.feature` and
+Lean proves the claims below for every possible request, except `HK-04`, `HK-05`,
+`HK-07` and `HK-19`, which are not proved in this repository yet. The proved ones
+are registered in `model/ids.toml`, specified in `features/suites/kernel.feature` and
 pinned by `crates/conformance/tests/kernel.rs`. Each theorem has its own module
 in `app/src/Proofs/`.
 
@@ -77,10 +78,10 @@ in `app/src/Proofs/`.
 | HK-01 | A missing and a private repository get the same answer, and nothing is delivered |
 | HK-02 | A file is delivered only for a public repository at a resolved revision whose entry exists |
 | HK-03 | The edge runner only redirects; the local runner only serves |
-| HK-04 | The edge runner never redirects to a source that is not vetted |
-| HK-05 | A delivered file has a source, and that source holds it and has not failed verification for it |
+| HK-04 | The edge runner never redirects to a source that is not vetted. **Not proved in this repository yet.** |
+| HK-05 | A delivered file has a source, and that source holds it and has not failed verification for it. **Not proved in this repository yet.** |
 | HK-06 | A pinned source is the only source the kernel may choose |
-| HK-07 | Without a pin, a healthy source is chosen whenever a usable one exists |
+| HK-07 | Without a pin, a healthy source is chosen whenever a usable one exists. **Not proved in this repository yet.** |
 | HK-08 | Small files carry the git blob ETag, large files the SHA-256 ETag |
 | HK-09 | A commit prefix resolves only at 7 to 40 characters, and only if it matches |
 | HK-10 | Received bytes are delivered exactly when their digest and size are the expected ones |
@@ -88,7 +89,7 @@ in `app/src/Proofs/`.
 | HK-12 | A tool sees a status below 400 exactly when the kernel delivers; every refusal is a 4xx or 5xx with a named error code |
 | HK-13 | The page says Verified only when at least one source delivered and none sent other bytes; any mismatch is reported as one |
 | HK-14 | A model page says Witnessed or Published only when every signature check passed, Published only for the namespace owner's publisher signature, and never shows a witness as a publisher |
-| HK-19 | A source that is not vetted is chosen only for a file whose address the record names |
+| HK-19 | A source that is not vetted is chosen only for a file whose address the record names. **Not proved in this repository yet.** |
 
 The model is LexLean and nothing else: `hub/app/src/Hub/` in Hologram (the Hub concern of the one hub project) is
 the source, edited as LexLean. Its acceptance vectors live in `Hub.Kernel`, and the build runs every one. Tests read
@@ -310,8 +311,8 @@ The fourth slot is the BitTorrent swarm Pirate Face indexes, and it is never
 vetted. That is not a judgement about Pirate Face: a vetted source is one the
 edge may redirect a client to, and no client can be redirected to a magnet
 link. `HK-04` keeps the swarm off the edge, and `HK-19` keeps it off any file
-whose bytes could not be checked afterwards. Both are proved for every input,
-so neither is enforced by the runner's own code.
+whose bytes could not be checked afterwards. Both are the kernel's rules, not
+the runner's own code, and neither is proved in this repository yet.
 
 There is no fifth slot, and `docs/hippius-source-study.md` is why the most
 recent candidate did not become one. Hippius mirrors 62 Hugging Face

@@ -12,7 +12,7 @@ This repository's `just vv` instantiates the universal verification policy in
 | `just lint` | Clippy at `-D warnings`, every target, every optional feature | --- |
 | `just test` | the workspace suite, including the R3 meta-gate | `CM-02`, `CM-03`, and the index suite: `HK-18`, `HK-20`, `HK-21`, `HK-23`, `HK-24`, `HK-25` |
 | `just deny` | R6 over the dependency graph | --- |
-| `just app` | the Prism application: LexLean format and lock, then `prismpm verify`, which builds the holo and checks it | the kernel suite: `HK-01` to `HK-17`, `HK-19`, `HK-22` |
+| `just app` | the Prism application: LexLean format and lock, then `prismpm verify`, which builds the holo and checks it | the kernel suite: `HK-01` to `HK-17`, `HK-19`, `HK-22`, except `HK-04`, `HK-05`, `HK-07` and `HK-19`, which are not proved in this repository yet |
 
 Each check runs once per `just vv`. `just bdd` runs only the meta-gate while a
 scenario is being written; `just test` already includes it.

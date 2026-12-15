@@ -20,9 +20,9 @@
   },
   "promise": {
     "headline": "Never hands a tool bytes that do not match, and never tells a missing repository from a private one.",
-    "detail": "Every answer the hub gives a file request comes from this kernel, and Lean proves its ten rules for every possible request."
+    "detail": "Every answer the hub gives a file request comes from this kernel, and Lean proves seven of its ten rules for every possible request. The other three, HK-04, HK-05 and HK-07, are not proved in this repository yet."
   },
-  "claim": "HK-01 to HK-10: the hub kernel's ten rules, each a theorem Lean proves for every input.",
+  "claim": "HK-01 to HK-10: the hub kernel's ten rules. Lean proves seven for every input; HK-04, HK-05 and HK-07 are not proved in this repository yet.",
   "proposition": {
     "name": "Accepts",
     "text": "Accepts check :=\n  SameDigest check.expected check.observed\n  /\\ check.expectedSize = check.observedSize",
@@ -50,19 +50,19 @@
     {
       "name": "vettedHolds",
       "statement": "HK-04: the edge runner never redirects to a source that is not vetted",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Vetted.lex.tex"
     },
     {
       "name": "sourcedHolds",
       "statement": "HK-05: a delivered file always has a source",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Sourced.lex.tex"
     },
     {
       "name": "soundHolds",
       "statement": "HK-05: the chosen source holds the file and has not failed verification for it",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Sound.lex.tex"
     },
     {
@@ -74,7 +74,7 @@
     {
       "name": "healthyHolds",
       "statement": "HK-07: without a pin, a healthy source is chosen whenever a usable one exists",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Healthy.lex.tex"
     },
     {
@@ -98,7 +98,7 @@
   ],
   "pinned": [
     {
-      "name": "kernel_hk_01 to kernel_hk_10",
+      "name": "kernel_hk_01 to kernel_hk_10, without 04, 05 and 07",
       "what": "Each theorem's exact condition, statement and axioms, that it is a build entrypoint, and that dispatch answers through the functions the theorems are about. A string-matching test, not a theorem: a planted defect fails it.",
       "where": "crates/conformance/tests/kernel.rs"
     }
