@@ -1,12 +1,21 @@
 # Trial: lift R4's scalar integer kernels into LexLean with UORust, and test R4's SIMD128 kernels against them.
-# Runs only on the trial branch. Linux, because UORust's Windows source build has a known issue (UORust #85).
+# Runs on a pull request that touches the engine, and on the trial branch. Linux, because UORust's Windows source build has a known issue (UORust #85).
 name: r4 kernel lift and engine (trial)
 
 on:
   push:
     branches: [ubuntu/r4-kernel-lift]
     paths: [engine/**, kernels-trial/**, .github/workflows/r4-kernel-lift.yml]
+  # The engine's own check on a change to it: `shell test` runs the Node tests alone for such a pull request
+  # (.github/ci-plan.sh), so this workflow is what answers for it.
+  pull_request:
+    paths: [engine/**, kernels-trial/**, .github/workflows/r4-kernel-lift.yml]
   workflow_dispatch:
+
+# One run per pull request: a newer head's run takes the place of the older one's. A push or a request keeps its run.
+concurrency:
+  group: r4-kernel-lift-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
