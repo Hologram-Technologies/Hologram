@@ -12,7 +12,7 @@ It is designed around one model, written in LexLean, a language whose claims can
 | Part | Today |
 | --- | --- |
 | **Storage** | Keeps your files in your browser as objects named by κ |
-| **Compute** | Runs apps, Node.js and Linux in the tab; the desktop app runs Linux on your computer's own hypervisor |
+| **Compute** | Runs apps, Node.js and Linux in the tab; the desktop app can run Linux on your computer's own hypervisor (measured only on KVM, Linux's own, so far) |
 | **Networking** | Links your tabs and devices over sealed connections |
 | **Agents** | Q, the built-in agent, calls only the models you allow and can turn finished work into a skill |
 | **Proof** | [Lean](https://lean-lang.org)'s kernel, a small proof checker, checks the proofs of Hologram's rules |
