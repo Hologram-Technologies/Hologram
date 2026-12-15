@@ -335,6 +335,19 @@ The three honesty levels (R2):
 | `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
 | `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
 
+## kappa-verdict
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `VD-01` | `build` | A verdict Hologram did not check itself is never given | `Kappa.Verdict.VD_01_a_verdict_hologram_did_not_check_itself_is_never_given` |
+| `VD-02` | `build` | Refuted is given only when its opposite passes every check | `Kappa.Verdict.VD_02_refuted_is_given_only_when_its_opposite_passes_every_check` |
+| `VD-03` | `build` | An opposite that is missing, not proved, from another model or of another claim is refused | `Kappa.Verdict.VD_03_an_opposite_that_is_not_the_one_named_is_refused`, `Kappa.Verdict.VD_03_an_opposite_that_is_not_proved_is_refused`, `Kappa.Verdict.VD_03_an_opposite_from_another_model_is_refused`, `Kappa.Verdict.VD_03_a_claim_that_is_not_the_opposite_is_refused` |
+| `VD-04` | `build` | An uncertain verdict has one of two codes, and each says its reason | `Kappa.Verdict.VD_04_an_uncertain_verdict_has_one_of_two_codes`, `Kappa.Verdict.VD_04_the_first_code_says_its_reason`, `Kappa.Verdict.VD_04_the_second_code_says_its_reason` |
+| `VD-05` | `build` | A refuted claim is never worth another proof; an uncertain one is | `Kappa.Verdict.VD_05_a_refuted_claim_is_never_worth_another_proof`, `Kappa.Verdict.VD_05_an_uncertain_claim_is_worth_another_proof` |
+| `VD-06` | `build` | A code, a label and an opposite stand only where their state allows, and there is no fourth state | `Kappa.Verdict.VD_06_a_proved_verdict_names_no_code`, `Kappa.Verdict.VD_06_a_proved_verdict_names_no_opposite`, `Kappa.Verdict.VD_06_a_refuted_verdict_names_its_code`, `Kappa.Verdict.VD_06_a_refuted_verdict_always_names_its_opposite`, `Kappa.Verdict.VD_06_a_refuted_verdict_carries_no_label`, `Kappa.Verdict.VD_06_an_uncertain_verdict_carries_no_label`, `Kappa.Verdict.VD_06_an_uncertain_verdict_names_no_opposite`, `Kappa.Verdict.VD_06_there_is_no_fourth_state` |
+| `VD-07` | `build` | An app's claims hold only when there is at least one and every one is proved | `Kappa.Verdict.VD_07_claims_hold_only_when_there_is_one_and_every_one_is_proved` |
+| `VD-08` | `build` | Each state has one wording, and a state that is none of the three has none | `Kappa.Verdict.VD_08_proved_is_the_word_for_the_first_state`, `Kappa.Verdict.VD_08_refuted_says_what_was_proved`, `Kappa.Verdict.VD_08_a_state_that_is_none_of_the_three_has_no_word` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
