@@ -1012,7 +1012,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   ][n - 1];
 
   const sections = SECTIONS.map((t, i) => row(t, ICON_OF[t] ?? "gear", () => send(ON.section, i + 1)));
-  const sectionOrder = [sections[0], sections[1], ...SET_MORE.flatMap((m, i) => [...(m.starts ? [el("hr")] : []), sections[5 + i]]), sections[2], sections[3], sections[4], el("hr"), sections[SECTIONS.length - 1]];
+  const sectionOrder = [sections[0], sections[1], ...SET_MORE.flatMap((m, i) => [...(m.starts ? [el("hr")] : []), sections[5 + i]]), sections[2], sections[3], sections[4]];
   // The switches of Settings are their model's (QSet.lex.tex, the set word): a press is asked of it and its answer stands,
   // kept on this device. Each is told to Q's page and to every page held, by name, for its owner to act on; the frame
   // itself acts on one, less motion, which stops its transitions and animations.
