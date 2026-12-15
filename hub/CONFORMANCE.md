@@ -335,6 +335,27 @@ The three honesty levels (R2):
 | `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
 | `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
 
+## kappa-admission
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KA-01` | `build` | A refuted claim stops the app from opening | `Kappa.Admission.KA_01_a_refuted_claim_stops_the_app` |
+| `KA-02` | `build` | Nothing but a refuted claim stops it | `Kappa.Admission.KA_02_nothing_else_stops_the_app` |
+| `KA-03` | `build` | An app is shown as proved only when every claim of a record is proved | `Kappa.Admission.KA_03_shown_as_proved_only_when_every_claim_of_a_record_is_proved` |
+| `KA-04` | `build` | A refuted claim stays refuted when it is checked again | `Kappa.Admission.KA_04_a_refuted_claim_stays_refuted` |
+| `KA-05` | `build` | An unfinished run takes no proof away | `Kappa.Admission.KA_05_an_unfinished_run_takes_no_proof_away` |
+| `KA-06` | `build` | The order of the runs does not matter | `Kappa.Admission.KA_06_the_order_of_the_runs_does_not_matter` |
+| `KA-07` | `build` | The order of two claims does not matter | `Kappa.Admission.KA_07_the_order_of_two_claims_does_not_matter` |
+| `KA-08` | `build` | Claims join in any grouping | `Kappa.Admission.KA_08_claims_join_in_any_grouping` |
+| `KA-09` | `build` | Two claims open the app unless together they are refuted | `Kappa.Admission.KA_09_two_claims_open_the_app_unless_together_they_are_refuted` |
+| `KA-10` | `build` | Two claims show as proved exactly when together they are proved | `Kappa.Admission.KA_10_two_claims_show_as_proved_exactly_when_together_they_are_proved` |
+| `KA-11` | `build` | An app with every claim proved opens, and one with a refuted claim does not | `Kappa.Admission.KA_11_all_claims_proved_opens`, `Kappa.Admission.KA_11_one_refuted_claim_does_not_open` |
+| `KA-12` | `build` | An uncertain claim opens, and is not shown as proved | `Kappa.Admission.KA_12_an_uncertain_claim_opens`, `Kappa.Admission.KA_12_an_uncertain_claim_is_not_shown_as_proved` |
+| `KA-13` | `build` | An app with no proof record opens, and is not shown as proved | `Kappa.Admission.KA_13_no_record_opens`, `Kappa.Admission.KA_13_no_record_is_not_shown_as_proved` |
+| `KA-14` | `build` | A claim nobody checked is not shown as proved | `Kappa.Admission.KA_14_a_claim_nobody_checked_is_not_shown_as_proved` |
+| `KA-15` | `build` | An app that makes no claims is not shown as proved | `Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved` |
+| `KA-16` | `build` | The label says why a claim is uncertain, and says when there is no record | `Kappa.Admission.KA_16_uncertain_says_its_reason`, `Kappa.Admission.KA_16_a_later_reason_is_shown_too`, `Kappa.Admission.KA_16_an_unknown_reason_still_says_uncertain`, `Kappa.Admission.KA_16_no_record_says_so` |
+
 ## kappa-read
 
 | ID | Level | Statement | Evidence |

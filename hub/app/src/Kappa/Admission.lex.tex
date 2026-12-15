@@ -1,0 +1,85 @@
+\begin{lexlean}{Kappa.Admission}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Verdict}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: openingOf, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Nat, body: (if (0 <? refuted) then 1 else (if (not recorded) then 2 else (if (claims =? 0) then 3 else (if ((Kappa.Verdict::claimsHold proved refuted uncertain) && (proved =? claims)) then 4 else (if (0 <? uncertain) then 5 else 6)))))}
+
+definition{name: opens, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: (not ((openingOf recorded claims proved refuted uncertain) =? 1))}
+
+definition{name: openingLabel, parameters: [opening : Nat, code : Nat], result: String, body: (if (opening =? 1) then "Does not open: a claim is refuted" else (if (opening =? 2) then "No proof record" else (if (opening =? 3) then "Makes no claims" else (if (opening =? 4) then "Every claim proved" else (if ((opening =? 5) && (((code =? 2) || (code =? 3)) || ((4 <? code) && (code <? 10)))) then (Kappa.Verdict::line 3 code) else (if (opening =? 5) then "Uncertain" else "Not every claim was checked"))))))}
+
+definition{name: kept, parameters: [before : Nat, now : Nat], result: Nat, body: (if ((before =? 2) || (now =? 2)) then 2 else (if ((before =? 1) || (now =? 1)) then 1 else (if ((before =? 3) || (now =? 3)) then 3 else 0)))}
+
+definition{name: both, parameters: [a : Nat, b : Nat], result: Nat, body: (if ((a =? 2) || (b =? 2)) then 2 else (if ((a =? 1) && (b =? 1)) then 1 else (if ((a =? 0) || (b =? 0)) then 0 else 3)))}
+
+definition{name: tally, parameters: [a : Nat, b : Nat, code : Nat], result: Nat, body: ((if (a =? code) then 1 else 0) + (if (b =? code) then 1 else 0))}
+
+definition{name: sameOpening, parameters: [a : Nat, b : Nat], result: Bool, body: (if (opens true 2 (tally a b 1) (tally a b 2) (tally a b 3)) then (not ((both a b) =? 2)) else ((both a b) =? 2))}
+
+definition{name: sameProved, parameters: [a : Nat, b : Nat], result: Bool, body: (if ((openingOf true 2 (tally a b 1) (tally a b 2) (tally a b 3)) =? 4) then ((both a b) =? 1) else (not ((both a b) =? 1)))}
+
+definition{name: breaks_KA_01, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((0 <? refuted) && (opens recorded claims proved refuted uncertain))}
+
+theorem{name: KA_01_a_refuted_claim_stops_the_app, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_KA_01 recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_KA_01, openingOf, opens]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_KA_02, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((refuted =? 0) && (not (opens recorded claims proved refuted uncertain)))}
+
+theorem{name: KA_02_nothing_else_stops_the_app, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_KA_02 recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_KA_02, openingOf, opens]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaks_KA_03, parameters: [flag : Nat, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: (((openingOf (flag =? 1) claims proved refuted uncertain) =? 4) && (not ((((flag =? 1) && (0 <? claims)) && (proved =? claims)) && ((refuted =? 0) && (uncertain =? 0)))))}
+
+theorem{name: KA_03_shown_as_proved_only_when_every_claim_of_a_record_is_proved, parameters: [flag : Nat, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_KA_03 flag claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_KA_03, openingOf]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaks_KA_04, parameters: [before : Nat, now : Nat], result: Bool, body: (((before =? 2) || (now =? 2)) && (not ((kept before now) =? 2)))}
+
+theorem{name: KA_04_a_refuted_claim_stays_refuted, parameters: [before : Nat, now : Nat], statement: ((breaks_KA_04 before now) = false), proof: linear_arithmetic{definitions: [breaks_KA_04, kept]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_KA_05, parameters: [before : Nat, now : Nat], result: Bool, body: (((before =? 1) && (not (now =? 2))) && (not ((kept before now) =? 1)))}
+
+theorem{name: KA_05_an_unfinished_run_takes_no_proof_away, parameters: [before : Nat, now : Nat], statement: ((breaks_KA_05 before now) = false), proof: linear_arithmetic{definitions: [breaks_KA_05, kept]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_KA_06, parameters: [before : Nat, now : Nat], result: Bool, body: (not ((kept before now) =? (kept now before)))}
+
+theorem{name: KA_06_the_order_of_the_runs_does_not_matter, parameters: [before : Nat, now : Nat], statement: ((breaks_KA_06 before now) = false), proof: linear_arithmetic{definitions: [breaks_KA_06, kept]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_KA_07, parameters: [a : Nat, b : Nat], result: Bool, body: (not ((both a b) =? (both b a)))}
+
+theorem{name: KA_07_the_order_of_two_claims_does_not_matter, parameters: [a : Nat, b : Nat], statement: ((breaks_KA_07 a b) = false), proof: linear_arithmetic{definitions: [both, breaks_KA_07]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaks_KA_08, parameters: [a : Nat, b : Nat, c : Nat], result: Bool, body: (not ((both (both a b) c) =? (both a (both b c))))}
+
+theorem{name: KA_08_claims_join_in_any_grouping, parameters: [a : Nat, b : Nat, c : Nat], statement: ((breaks_KA_08 a b c) = false), proof: linear_arithmetic{definitions: [both, breaks_KA_08]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: KA_09_two_claims_open_the_app_unless_together_they_are_refuted, parameters: [], statement: ((((((sameOpening 0 0) && (sameOpening 0 1)) && ((sameOpening 0 2) && (sameOpening 0 3))) && (((sameOpening 1 0) && (sameOpening 1 1)) && ((sameOpening 1 2) && (sameOpening 1 3)))) && ((((sameOpening 2 0) && (sameOpening 2 1)) && ((sameOpening 2 2) && (sameOpening 2 3))) && (((sameOpening 3 0) && (sameOpening 3 1)) && ((sameOpening 3 2) && (sameOpening 3 3))))) = true), proof: decide{}, axioms: []}
+
+theorem{name: KA_10_two_claims_show_as_proved_exactly_when_together_they_are_proved, parameters: [], statement: ((((((sameProved 0 0) && (sameProved 0 1)) && ((sameProved 0 2) && (sameProved 0 3))) && (((sameProved 1 0) && (sameProved 1 1)) && ((sameProved 1 2) && (sameProved 1 3)))) && ((((sameProved 2 0) && (sameProved 2 1)) && ((sameProved 2 2) && (sameProved 2 3))) && (((sameProved 3 0) && (sameProved 3 1)) && ((sameProved 3 2) && (sameProved 3 3))))) = true), proof: decide{}, axioms: []}
+
+theorem{name: KA_11_all_claims_proved_opens, parameters: [], statement: ((opens true 3 3 0 0) = true), proof: decide{}, axioms: []}
+
+theorem{name: KA_11_one_refuted_claim_does_not_open, parameters: [], statement: ((opens true 3 2 1 0) = false), proof: decide{}, axioms: []}
+
+theorem{name: KA_12_an_uncertain_claim_opens, parameters: [], statement: ((opens true 3 2 0 1) = true), proof: decide{}, axioms: []}
+
+theorem{name: KA_12_an_uncertain_claim_is_not_shown_as_proved, parameters: [], statement: (((openingOf true 3 2 0 1) =? 4) = false), proof: decide{}, axioms: []}
+
+theorem{name: KA_13_no_record_opens, parameters: [], statement: ((opens false 0 0 0 0) = true), proof: decide{}, axioms: []}
+
+theorem{name: KA_13_no_record_is_not_shown_as_proved, parameters: [], statement: (((openingOf false 0 0 0 0) =? 4) = false), proof: decide{}, axioms: []}
+
+theorem{name: KA_14_a_claim_nobody_checked_is_not_shown_as_proved, parameters: [], statement: (((openingOf true 3 2 0 0) =? 4) = false), proof: decide{}, axioms: []}
+
+theorem{name: KA_15_an_app_that_claims_nothing_is_not_shown_as_proved, parameters: [], statement: (((openingOf true 0 0 0 0) =? 4) = false), proof: decide{}, axioms: []}
+
+theorem{name: KA_16_uncertain_says_its_reason, parameters: [], statement: ((openingLabel 5 3) = "Uncertain: the check reached its limit"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_a_later_reason_is_shown_too, parameters: [], statement: ((openingLabel 5 5) = "Uncertain: no proof was found"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_an_unknown_reason_still_says_uncertain, parameters: [], statement: ((openingLabel 5 4) = "Uncertain"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_no_record_says_so, parameters: [], statement: ((openingLabel 2 0) = "No proof record"), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

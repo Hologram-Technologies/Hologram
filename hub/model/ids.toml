@@ -1818,6 +1818,118 @@ statement = "The table of kinds ends where its count says"
 theorems = ["Kappa.Kind.KK_03_the_row_past_the_last_has_no_name"]
 
 [[id]]
+id = "KA-01"
+level = "build"
+suite = "kappa-admission"
+statement = "A refuted claim stops the app from opening"
+theorems = ["Kappa.Admission.KA_01_a_refuted_claim_stops_the_app"]
+
+[[id]]
+id = "KA-02"
+level = "build"
+suite = "kappa-admission"
+statement = "Nothing but a refuted claim stops it"
+theorems = ["Kappa.Admission.KA_02_nothing_else_stops_the_app"]
+
+[[id]]
+id = "KA-03"
+level = "build"
+suite = "kappa-admission"
+statement = "An app is shown as proved only when every claim of a record is proved"
+theorems = ["Kappa.Admission.KA_03_shown_as_proved_only_when_every_claim_of_a_record_is_proved"]
+
+[[id]]
+id = "KA-04"
+level = "build"
+suite = "kappa-admission"
+statement = "A refuted claim stays refuted when it is checked again"
+theorems = ["Kappa.Admission.KA_04_a_refuted_claim_stays_refuted"]
+
+[[id]]
+id = "KA-05"
+level = "build"
+suite = "kappa-admission"
+statement = "An unfinished run takes no proof away"
+theorems = ["Kappa.Admission.KA_05_an_unfinished_run_takes_no_proof_away"]
+
+[[id]]
+id = "KA-06"
+level = "build"
+suite = "kappa-admission"
+statement = "The order of the runs does not matter"
+theorems = ["Kappa.Admission.KA_06_the_order_of_the_runs_does_not_matter"]
+
+[[id]]
+id = "KA-07"
+level = "build"
+suite = "kappa-admission"
+statement = "The order of two claims does not matter"
+theorems = ["Kappa.Admission.KA_07_the_order_of_two_claims_does_not_matter"]
+
+[[id]]
+id = "KA-08"
+level = "build"
+suite = "kappa-admission"
+statement = "Claims join in any grouping"
+theorems = ["Kappa.Admission.KA_08_claims_join_in_any_grouping"]
+
+[[id]]
+id = "KA-09"
+level = "build"
+suite = "kappa-admission"
+statement = "Two claims open the app unless together they are refuted"
+theorems = ["Kappa.Admission.KA_09_two_claims_open_the_app_unless_together_they_are_refuted"]
+
+[[id]]
+id = "KA-10"
+level = "build"
+suite = "kappa-admission"
+statement = "Two claims show as proved exactly when together they are proved"
+theorems = ["Kappa.Admission.KA_10_two_claims_show_as_proved_exactly_when_together_they_are_proved"]
+
+[[id]]
+id = "KA-11"
+level = "build"
+suite = "kappa-admission"
+statement = "An app with every claim proved opens, and one with a refuted claim does not"
+theorems = ["Kappa.Admission.KA_11_all_claims_proved_opens", "Kappa.Admission.KA_11_one_refuted_claim_does_not_open"]
+
+[[id]]
+id = "KA-12"
+level = "build"
+suite = "kappa-admission"
+statement = "An uncertain claim opens, and is not shown as proved"
+theorems = ["Kappa.Admission.KA_12_an_uncertain_claim_opens", "Kappa.Admission.KA_12_an_uncertain_claim_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-13"
+level = "build"
+suite = "kappa-admission"
+statement = "An app with no proof record opens, and is not shown as proved"
+theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-14"
+level = "build"
+suite = "kappa-admission"
+statement = "A claim nobody checked is not shown as proved"
+theorems = ["Kappa.Admission.KA_14_a_claim_nobody_checked_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-15"
+level = "build"
+suite = "kappa-admission"
+statement = "An app that makes no claims is not shown as proved"
+theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-16"
+level = "build"
+suite = "kappa-admission"
+statement = "The label says why a claim is uncertain, and says when there is no record"
+theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_still_says_uncertain", "Kappa.Admission.KA_16_no_record_says_so"]
+
+[[id]]
 id = "KR-01"
 level = "build"
 suite = "kappa-read"
