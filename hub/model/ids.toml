@@ -1801,7 +1801,7 @@ id = "KK-02"
 level = "build"
 suite = "kappa-object"
 statement = "An earlier version of a kind is read and never written"
-theorems = ["Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written", "Kappa.Kind.KK_02_hologram_channel_1_is_read_and_never_written", "Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written"]
+theorems = ["Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written", "Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written"]
 
 [[id]]
 id = "KK-03"

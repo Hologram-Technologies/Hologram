@@ -6,11 +6,11 @@
 \importmodule{Kappa.Object}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: kindCount, parameters: [], result: Nat, body: 33}
+definition{name: kindCount, parameters: [], result: Nat, body: 20}
 
-definition{name: kindName, parameters: [row : Nat], result: String, body: (if (row =? 1) then "hologram.alias/1" else (if (row =? 2) then "hologram.bucket/2" else (if (row =? 3) then "hologram.bucket/3" else (if (row =? 4) then "hologram.channel/1" else (if (row =? 5) then "hologram.channel/3" else (if (row =? 6) then "hologram.chunks/2" else (if (row =? 7) then "hologram.custody/2" else (if (row =? 8) then "hologram.hub.containers-statement/1" else (if (row =? 9) then "hologram.hub.ledger/1" else (if (row =? 10) then "hologram.hub.registry/1" else (if (row =? 11) then "hologram.hub.release/1" else (if (row =? 12) then "hologram.hub.revision/1" else (if (row =? 13) then "hologram.hub.signed-claim/1" else (if (row =? 14) then "hologram.hub.signed-release/1" else (if (row =? 15) then "hologram.hub.site-root/1" else (if (row =? 16) then "hologram.hub.site/1" else (if (row =? 17) then "hologram.image/1" else (if (row =? 18) then "hologram.index.claim/1" else (if (row =? 19) then "hologram.index.listing/1" else (if (row =? 20) then "hologram.index.source-root/1" else (if (row =? 21) then "hologram.index.source/1" else (if (row =? 22) then "hologram.mirror/1" else (if (row =? 23) then "hologram.pairs/1" else (if (row =? 24) then "hologram.release/1" else (if (row =? 25) then "hologram.skill/1" else (if (row =? 26) then "hologram.skills-index/1" else (if (row =? 27) then "hologram.skills-index/2" else (if (row =? 28) then "hologram.skills/1" else (if (row =? 29) then "hologram.space.fresh/1" else (if (row =? 30) then "hologram.vault-head/1" else (if (row =? 31) then "hologram.window/1" else (if (row =? 32) then "lexlean.model/1" else (if (row =? 33) then "lexlean.statement/1" else "")))))))))))))))))))))))))))))))))}
+definition{name: kindName, parameters: [row : Nat], result: String, body: (if (row =? 1) then "hologram.alias/1" else (if (row =? 2) then "hologram.bucket/2" else (if (row =? 3) then "hologram.bucket/3" else (if (row =? 4) then "hologram.channel/3" else (if (row =? 5) then "hologram.chunks/2" else (if (row =? 6) then "hologram.custody/2" else (if (row =? 7) then "hologram.hub.revision/1" else (if (row =? 8) then "hologram.index.listing-page/1" else (if (row =? 9) then "hologram.index.listing/1" else (if (row =? 10) then "hologram.index.source/1" else (if (row =? 11) then "hologram.q-fact/1" else (if (row =? 12) then "hologram.q-factbook/1" else (if (row =? 13) then "hologram.q-score/1" else (if (row =? 14) then "hologram.skill/1" else (if (row =? 15) then "hologram.skills-index/1" else (if (row =? 16) then "hologram.skills-index/2" else (if (row =? 17) then "hologram.skills/1" else (if (row =? 18) then "hologram.window/1" else (if (row =? 19) then "lexlean.model/1" else (if (row =? 20) then "lexlean.statement/1" else ""))))))))))))))))))))}
 
-definition{name: readOnly, parameters: [row : Nat], result: Bool, body: ((row =? 2) || ((row =? 4) || (row =? 26)))}
+definition{name: readOnly, parameters: [row : Nat], result: Bool, body: ((row =? 2) || (row =? 15))}
 
 definition{name: rowFrom, parameters: [name : Bytes, row : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if ((kindCount) <? row) then 0 else (if (Foundation.Text::same (prim utf8_encode (kindName row) : Bytes) name) then row else (rowFrom name (row + 1) more)))), recursive_argument: fuel}
 
@@ -30,9 +30,7 @@ theorem{name: KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written, para
 
 theorem{name: KK_02_hologram_bucket_2_is_read_and_never_written, parameters: [], statement: ((((readRefusal 2) =? 0) && ((writeRefusal 2) =? 7)) = true), proof: reflexivity{}, axioms: []}
 
-theorem{name: KK_02_hologram_channel_1_is_read_and_never_written, parameters: [], statement: ((((readRefusal 4) =? 0) && ((writeRefusal 4) =? 7)) = true), proof: reflexivity{}, axioms: []}
-
-theorem{name: KK_02_hologram_skills_index_1_is_read_and_never_written, parameters: [], statement: ((((readRefusal 26) =? 0) && ((writeRefusal 26) =? 7)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: KK_02_hologram_skills_index_1_is_read_and_never_written, parameters: [], statement: ((((readRefusal 15) =? 0) && ((writeRefusal 15) =? 7)) = true), proof: reflexivity{}, axioms: []}
 
 theorem{name: KK_03_the_row_past_the_last_has_no_name, parameters: [], statement: ((kindName ((kindCount) + 1)) = ""), proof: reflexivity{}, axioms: []}
 

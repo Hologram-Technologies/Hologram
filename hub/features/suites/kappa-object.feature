@@ -81,7 +81,6 @@ Feature: kappa-object
   Scenario: An earlier version of a kind is read and never written
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written
-    And prism-code check has Lean's kernel prove Kappa.Kind.KK_02_hologram_channel_1_is_read_and_never_written
     And prism-code check has Lean's kernel prove Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written
     Then prism-code build replays the hub vectors
 

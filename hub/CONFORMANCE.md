@@ -326,7 +326,7 @@ The three honesty levels (R2):
 | `KO-10` | `build` | Only the first block of a chain is short, and nothing is one empty block | `Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short`, `Kappa.Object.KO_10_nothing_is_one_empty_block` |
 | `KO-11` | `build` | A length is written with its shortest head | `Kappa.Object.KO_11_a_length_takes_its_shortest_head` |
 | `KK-01` | `build` | A format that is not a row of Kappa.Kind is neither read nor written | `Kappa.Kind.KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written` |
-| `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_channel_1_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
+| `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
 | `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
 
 ## Cited authorities
