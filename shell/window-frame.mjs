@@ -5,9 +5,7 @@
 // This host turns each press, key and resize into the model's numbers, sends them with the state the model last
 // answered, keeps that answer as the state and draws the view that came with it. It decides none of those.
 //
-// What is NOT the model's yet, and is said so on the page: the rows of the tree and the messages of the chat are
-// sample data (window-frame-sample.mjs), and the look (colours, type, spacing other than the model's px numbers) is the
-// style sheet's.
+// What is NOT the model's yet: the look (colours, type, spacing other than the model's px numbers) is the style sheet's.
 import { FRAME_CODES, FRAME_SAYS, SURFACES } from "./ui-surfaces.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
@@ -16,7 +14,6 @@ import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
 import { qSet } from "./window-frame-set.mjs";
-import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qMeans, keptTable } from "./window-frame-q.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
@@ -38,7 +35,7 @@ export const personNow = (storage = (() => { try { return globalThis.localStorag
 };
 // The switches something acts on today. The others are their owners' to read (settings-switches-contract): until an
 // owner does, a guard shown here would promise what nothing keeps, so it is not shown.
-const ACTED_ON = new Set(["Reduce motion"]);
+const REDUCE_MOTION = { label: "Reduce motion", hint: "The start shows the still mark, with no fade." };
 const THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
 const KEPT = "holo.theme"; // the home page's own key (wallpaper.mjs): one look for both
 const say = (n) => (n ? FRAME_SAYS[n - 1] : "");
@@ -365,8 +362,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The open chat is that page's to say: the model is told, so the title and the current row follow it.
     if (view && wanted !== view.chat) send(wanted ? ON.chat : ON.newChat, wanted); else if (view) draw();
   });
-  // A machine's row opens its Linux screen as a tab beside the chat. The rows are sample data: no machine is read yet.
-  const groups = [{ title: words("Projects"), rows: work }, ...SAMPLE.groups.map((g) => ({ title: g.title, rows: el("div", { class: "kids", role: "group" }, ...g.rows.map((r) => treeRow({ ...r, press: () => send(ON.addTab, KIND.linux), children: r.children?.map((c) => ({ ...c, press: () => send(ON.addTab, KIND.linux) })) }, 0))) }))];
+  // A machine's row opens its Linux screen as a tab beside the chat.
+  const groups = [{ title: words("Projects"), rows: work }];
   const tree = groups.flatMap((g) => {
     const rows = g.rows;
     // On a phone the chats' group reads "Recents", the owner's reference, without its fold.
@@ -1176,6 +1173,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // that page, which shows them over itself. The frame's own dialog closes first.
   // While that page shows its settings, the home's clock and tiles are not drawn over them.
   let keysOpen = false;
+  // Its New agent card likewise: the card is the chat page's own list's, which says nothing to a frame, so it is watched.
+  let cardOpen = false;
+  q?.addEventListener("load", () => {
+    const card = q.contentDocument?.getElementById("agent-card");
+    if (!card) return;
+    const seen = () => { cardOpen = !card.hidden; if (view) draw(); };
+    new MutationObserver(seen).observe(card, { attributes: true, attributeFilter: ["hidden"] });
+    seen();
+  });
   // The frame's tab kinds the chat page shows itself, by that page's own name for each.
   const REAL = { Changes: "changes", Files: "file", Terminal: "terminal", Session: "session", Preview: "preview" };
   // The chat page's own acts the frame offers by its words: the editor (that page's link to it) and a new agent.
@@ -1388,7 +1394,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     // The panel's body: the current tab's, or with no tab the same list as launchers.
     const kind = v.tabs[v.tab - 1] ?? 0;
     const appNow = kind === KIND.app ? v.apps[v.tab - 1] : null;
-    addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const onLinux = Boolean(kind) && kindSay(kind) === words("Linux"); const place = !kind ? "" : onLinux ? (linuxImage === "ubuntu" ? words("Ubuntu") : linuxImage === "alpine" ? words("Alpine") : words("Linux")) : (SAMPLE.tabs[kindSay(kind)]?.address ?? kindSay(kind)), named = kind ? titleOf(heldNow()) : "";
+    addr.hidden = outside.hidden = navs.hidden = !kind; app.classList.toggle("browsing", browsingNow()); const onLinux = Boolean(kind) && kindSay(kind) === words("Linux"); const place = !kind ? "" : onLinux ? (linuxImage === "ubuntu" ? words("Ubuntu") : linuxImage === "alpine" ? words("Alpine") : words("Linux")) : kindSay(kind), named = kind ? titleOf(heldNow()) : "";
     if (onLinux && linuxSaid) addr.title = linuxSaid; else addr.removeAttribute("title");
     if (differs("address", place, named)) addrText.replaceChildren(...(named && named.toLowerCase() !== place.toLowerCase() ? [el("span", { class: "site" }, `${place} / `), named] : [place]));
     tellSubject();
@@ -1436,13 +1442,13 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const atHome = v.welcome && !begun && v.panelMode === MODE.hidden;
     // A chat showing on a phone has the chat page's own floating header: the frame's top row gives way to it.
     document.documentElement.classList.toggle("chatting", begun && v.panelMode === MODE.hidden && !listShown && !v.overlay);
-    home.hidden = !atHome || keysOpen; home.inert = v.modal;
+    home.hidden = !atHome || keysOpen || cardOpen; home.inert = v.modal;
     talk.classList.toggle("athome", atHome); sayWhere();
     // Home is the desktop, the model says (its desk): the icons on the backdrop, and no chat box before a chat.
     talk.classList.toggle("desk", atHome && v.desk); talk.dataset.view = home.dataset.view ?? "1";
     // The chat page is told when the home is drawn over it, so nothing of its own stands under the home's tiles.
     if (q && (differs("athome", atHome) || !homeTold)) { homeTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "home", on: atHome }, location.origin); }
-    orbBox.hidden = !atHome || orbGone || keysOpen; orbBox.inert = v.modal;
+    orbBox.hidden = !atHome || orbGone || keysOpen || cardOpen; orbBox.inert = v.modal;
     orbBack.hidden = !orbGone;
     if (!orbBox.hidden) placeOrb();
     if (liveOrb) { if (!orbBox.hidden && !living) living = liven(); if (orbBox.hidden) living?.pause?.(); else living?.resume?.(); }
@@ -1458,7 +1464,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     barAt = open ? barAt : null;
     barHost.querySelector("#bar-assist").setAttribute("aria-pressed", String(v.panelMode !== MODE.hidden));
     if (open) {
-      const rows = [el("div", { class: "who", text: SAMPLE.person.identity })];
+      const rows = [];
       // Of the entries the view lists, those a press does something for are shown, in the view's order, a line between its groups.
       const does = { [words("Settings")]: () => send(ON.settings), [words("Keys and models")]: () => openKeys(), [words("Get Hologram")]: () => { send(ON.close); open(GET_APP, "_blank", "noopener"); } };
       v.items.filter((item) => does[say(item.say)]).forEach((item, i, shown) => { if (i && item.group !== shown[i - 1].group) rows.push(el("hr")); const t = say(item.say); rows.push(row(t, ICON_OF[t], does[t])); });
@@ -1482,7 +1488,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (!searching) scope = "";
     app.inert = v.modal;
     // A section is listed only when it holds something to set.
-    if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || i >= 5 || (i === 1 && q) || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label))); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
+    if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || i >= 5 || (i === 1 && q)); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
     const paneNew = differs("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`);
     // The paired agents are asked for each time Settings opens on General, so the list is the page's as it is now.
     if (paneNew) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
@@ -1499,7 +1505,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
       // "Q and models": the keys and models are kept by the chat page; this row opens them there.
-      ...(SAMPLE.settings[SECTIONS[v.section - 1]] ?? []).filter((o) => ACTED_ON.has(o.label)).map((o) => {
+      ...(v.section === 1 ? [REDUCE_MOTION] : []).map((o) => {
         const name = SWITCH_OF[o.label], on = name ? sets.on(name) : Boolean(o.on);
         const sw = el("button", { class: `sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": o.label });
         // Only a press the browser says a person made is put as the person's; the model takes no other.

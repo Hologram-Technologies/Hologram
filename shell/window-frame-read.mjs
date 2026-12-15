@@ -32,9 +32,6 @@ export function readModelWords(text, { list = "says", groups, sizes, tag }) {
   return { says, codes };
 }
 
-/** True when `text` is the frame's model (by its definitions). */
-export const isFrameShell = (text) => /\n  name: frameSays,\n  parameters: \[\],\n  result: \(List String\),\n/.test(String(text ?? "").replace(/\r\n/g, "\n"));
-
 /** { says, codes }: the frame's words (say n is says[n - 1]) and its numbers by group and by size. */
 export const readFrameShell = (text) => readModelWords(text, {
   list: "frameSays", tag: "frame-model.form",

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { isSurface, readSurface } from "./surface.mjs";
 import { isRoles, readRoles } from "./helper-roles.mjs";
 import { isDesk, readDesk } from "./desk-words.mjs";
-import { isFrameShell, readFrameShell } from "./window-frame-read.mjs";
+import { readFrameShell } from "./window-frame-read.mjs";
 
 const model = new URL("../ui/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
@@ -22,15 +22,14 @@ export async function projection() {
   const surfaces = [];
   let roles = [];
   let desk = [];
-  let frame = { says: [], codes: {} };
+  // The window frame (FrameShell.lex.tex): its words and codes; its step and view are asked.
+  const frame = readFrameShell(await readFile(new URL("FrameShell.lex.tex", model), "utf8"));
   for (const name of (await readdir(model)).filter((n) => n.endsWith(".lex.tex")).sort()) {
     const text = await readFile(new URL(name, model), "utf8");
     // The roles Q may start helpers in (HelperRoles.lex.tex), read in the writer's form only.
     if (isRoles(text)) { roles = readRoles(text); continue; }
     // The words of Q's desk (AgentDesk.lex.tex), read the same way.
     if (isDesk(text)) { desk = readDesk(text); continue; }
-    // The window frame (FrameShell.lex.tex): its words and codes; its step and view are asked.
-    if (isFrameShell(text)) { frame = readFrameShell(text); continue; }
     if (!isSurface(text)) continue;
     const { module, elements } = readSurface(text);
     if (`${module}.lex.tex` !== name) throw new Error(`${name} declares ${module}`);

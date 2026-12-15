@@ -260,12 +260,16 @@ test("the Linux tab in a browser: each state's sentence and presses are its mode
   assert.doesNotMatch(host, /v86|wasm|hologramMachine/);
 });
 
-test("the desktop's foot is the desktop's alone: clear of its icons, and never over a chat", async () => {
+test("the desktop's foot is the desktop's alone: clear of its icons, and never over a chat or a card of the chat page", async () => {
   const css = await readFile(new URL("../window-frame-bar.css", import.meta.url), "utf8");
   // The icons end above the foot, where the three views' dots and the shortcuts hint sit.
   assert.match(css, /#conv\.desk:not\(\[data-view="1"\]\) #deskicons \{[^}]*inset: 21px 21px 55px/);
   // Off the desktop neither is drawn: a chat's page has its composer there.
   assert.match(css, /#conv:not\(\.desk\) #home \.views, #conv:not\(\.desk\) \.keyshint \{ display: none !important; \}/);
+  // Nor is the clock drawn over the chat page's New agent card or its settings.
+  const frame = await readFile(new URL("../window-frame.mjs", import.meta.url), "utf8");
+  assert.match(frame, /getElementById\("agent-card"\)/);
+  assert.match(frame, /home\.hidden = !atHome \|\| keysOpen \|\| cardOpen;/);
 });
 
 test("Settings' added sections are a model: plain short rows, and one with nothing built offers no control", async () => {
@@ -296,14 +300,15 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
 
 test("there is one address bar, the frame's: the chat page draws none when framed, takes what was typed, and says where it is", async () => {
   const read = (name) => readFile(new URL(`../${name}`, import.meta.url), "utf8");
-  const [page, chat, aside, host] = await Promise.all([read("agents.html"), read("agents.mjs"), read("agents-aside.mjs"), read("window-frame.mjs")]);
+  const [page, chat, aside, host] = await Promise.all([read("agents.html"), read("agents-framed.mjs"), read("agents-aside.mjs"), read("window-frame.mjs")]);
   assert.match(page, /body\.framed #aside \.aside-chrome \{ display: none; \}/);
   // Typed in the frame's bar, it goes to the Browser tab: an address is gone to, words show Hologram's page for them.
   assert.match(host, /type: "go", text \}/);
-  assert.match(chat, /event\.data\.type === "go" && typeof event\.data\.text === "string"\) \{ frameKind = "web"; panel\.go\(/);
-  assert.match(aside, /go: \(typed\) => \{ openKind\("web"[^\n]*addressOf\(typed, null\)[^\n]*navigate\(tab, to\); else showWords\(tab, typed\)/);
+  assert.match(chat, /event\.data\.type === "go" && typeof event\.data\.text === "string"\) \{ frameKind = "web"; go\(/);
+  assert.match(chat, /const go = \(typed\) => \{ panel\(\)\.openKind\("web"[^\n]*addressOf\(typed, null\)[^\n]*navigate\(tab, to\); else panel\(\)\.showWords\(tab, typed\)/);
+  assert.match(aside, /onAddress\(tab\.url, tab\.words\)/);
   // Where the tab in view is comes back to the frame's bar, from the chat page only and from this origin only.
-  assert.match(chat, /type: "address", text: String\(text\)\.slice\(0, 2000\)/);
+  assert.match(chat, /type: "address", text: String\(url \?\? words \?\? ""\)\.slice\(0, 2000\)/);
   assert.match(host, /event\.source !== q\.contentWindow \|\| event\.origin !== location\.origin[^\n]*event\.data\.type !== "address"/);
 });
 
@@ -334,4 +339,34 @@ test("an app in a tab is shown only once it is judged: holo verified is not veri
   assert.match(host, /if \(!address \|\| \(a\.state !== 2 && a\.state !== 3\)\) return null;/);
   assert.match(host, /if \(labelOf\(bytes\) !== address\) return refusal\("holo-kappa"\);/);
   assert.match(host, /return opened\.verdict === "verified" \? APP\.holo : refusal\("holo-unverified"\);/);
+});
+
+test("outside the frame the chat page's frame code does nothing: no message, no listener, the same chat address", async () => {
+  const { framedChat } = await import("../agents-framed.mjs");
+  const kept = { window: globalThis.window, location: globalThis.location, document: globalThis.document };
+  const seen = [];
+  const trap = (what) => new Proxy({}, { get: (_, key) => { seen.push(`${what}.${String(key)}`); return () => {}; } });
+  const ask = (parent, search) => {
+    const here = { addEventListener: () => seen.push("listener") };
+    here.parent = parent ?? here;
+    globalThis.window = here; globalThis.location = { search, origin: "https://x" }; globalThis.document = trap("document");
+    return framedChat({ $: () => { seen.push("element"); return null; }, state: trap("state"), remembered: () => seen.push("remembered"), choose: () => seen.push("choose"), place: () => seen.push("place"), post: () => seen.push("post"), panel: () => seen.push("panel"), find: () => seen.push("find") });
+  };
+  try {
+    // A tab of its own, with or without the word in its address; and framed by a page that did not ask for it.
+    const elsewhere = { postMessage: () => seen.push("told") };
+    for (const [parent, search] of [[null, ""], [null, "?framed"], [elsewhere, ""]]) {
+      const inFrame = ask(parent, search);
+      assert.equal(inFrame.chat, "./agents-panel.html");
+      for (const call of ["chats", "chosen", "placed", "begun", "address", "viewed", "settings"]) inFrame[call]({});
+      assert.deepEqual(seen, []);
+    }
+  } finally { Object.assign(globalThis, kept); }
+});
+
+test("the account menu is never clipped by the column that holds it: no filter on the column", async () => {
+  const page = await readFile(new URL("../window-frame.html", import.meta.url), "utf8"), bar = await readFile(new URL("../window-frame-bar.css", import.meta.url), "utf8");
+  for (const [, who, what] of `${page}\n${bar}`.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (/#col(?![\w-])[^ ,]*\s*(,|$)/.test(who.trim())) assert.doesNotMatch(what, /(backdrop-filter|filter|transform|will-change|contain)\s*:(?!\s*none)/, who.trim());
+  }
 });

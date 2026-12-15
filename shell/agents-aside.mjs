@@ -1190,7 +1190,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed); if (to) { navigate(tab, to); onPersonDid({ verb: "open", url: to }); } } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
-      onAddress(tab.url ?? tab.words ?? "");
+      onAddress(tab.url, tab.words);
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
       part("panel-forward").disabled = native && tab.nav ? !tab.nav.forward : tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
       part("panel-open").disabled = !tab.url;
@@ -1278,10 +1278,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (["file", "session", "changes"].includes(tabs[active]?.kind)) draw();
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
-  return { toggle: () => show(root.hidden), open, openFile, showKind: (kind, wide = false) => { openKind(kind, { quiet: true }); widen(wide); }, hide: () => { if (!root.hidden) show(false); }, refresh, surfaceChanged, isOpen: () => !root.hidden, kind: () => (root.hidden ? null : tabs[active]?.kind ?? null), web, hands,
-    // What was typed in the one address bar (the frame's): an address is gone to, words show Hologram's page for them.
-    // The frame's back, forward and reload act on the tab in view here, as this panel's own buttons did.
-    nav: (what) => { if (["back", "forward", "reload"].includes(what)) act(`panel ${what}`); },
-    go: (typed) => { openKind("web", { quiet: true }); const tab = tabs[active]; if (tab?.kind !== "web") return; const to = addressOf(typed, null); if (to) navigate(tab, to); else showWords(tab, typed); },
+  return { openKind, widen, act, navigate, showWords, inView: () => tabs[active], // the window frame's (agents-framed.mjs)
+    toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden, web, hands,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }
