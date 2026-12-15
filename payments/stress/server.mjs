@@ -1,9 +1,8 @@
-// Local stress harness: serves the worktree and the test seller on one localhost port. Test-only: the facilitator is
+// Local stress harness: the test seller on one localhost port, no pages. Test-only: the facilitator is
 // a stand-in that refuses a nonce it has seen (as the chain would), and every key is a stand-in. Nothing leaves the machine.
 //   node payments/stress/server.mjs [port] [prism-code package dir]
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
-import { join, extname, normalize } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
@@ -32,14 +31,6 @@ const facilitator = async (path, body) => {
 const file = new TextEncoder().encode('a stress-test file sold for one cent');
 const seller = await createSeller({ pid, session: sellerSession, app, file, payTo: '0x' + '7a'.repeat(20), price: 10_000, facilitator, ttl: 3600 });
 
-const TYPES = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.holo': 'application/octet-stream' };
-async function serveFile(res, base, rel) {
-  const path = normalize(join(base, rel));
-  if (!path.startsWith(normalize(base))) { res.writeHead(403).end(); return; }
-  try { if (!(await stat(path)).isFile()) throw 0; res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(await readFile(path)); }
-  catch { res.writeHead(404).end(); }
-}
-
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
@@ -59,8 +50,6 @@ createServer(async (req, res) => {
       const r = await seller.handle({ method: req.method, url: url.pathname.slice('/seller'.length), headers: req.headers, body: new Uint8Array(Buffer.concat(chunks)) });
       res.writeHead(r.status, { ...r.headers, 'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT' }).end(r.body ? Buffer.from(r.body) : ''); return;
     }
-    if (url.pathname.startsWith('/vendor/prism-code/')) return serveFile(res, VENDOR, url.pathname.slice('/vendor/prism-code/'.length));
-    if (url.pathname.startsWith('/vendor/')) return serveFile(res, join(VENDOR, '..'), url.pathname.slice('/vendor/'.length));
-    return serveFile(res, ROOT, url.pathname === '/' ? 'payments/stress/index.html' : url.pathname.slice(1));
+    res.writeHead(404).end();
   } catch (e) { res.writeHead(500).end(String(e?.message ?? e)); }
 }).listen(PORT, '127.0.0.1', () => console.log(`stress harness on http://localhost:${PORT}`));

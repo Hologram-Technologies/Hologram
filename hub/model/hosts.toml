@@ -275,11 +275,11 @@ removed_by = "A LexLean view and plan for the pay page."
 
 [[host]]
 file = "payments/pay/server.mjs"
-branches = 58
-lines = 144
+branches = 51
+lines = 135
 class = "node runner"
 needs = ["io-http-server", "io-files"]
-why = "Routes HTTP paths and serves files."
+why = "Routes HTTP paths."
 removed_by = "A LexLean route table the runner only executes."
 
 [[host]]
@@ -442,11 +442,11 @@ removed_by = "Stays a tool."
 
 [[host]]
 file = "payments/stress/server.mjs"
-branches = 23
-lines = 66
+branches = 16
+lines = 55
 class = "tool"
 needs = ["io-http-server", "io-files"]
-why = "Serves the stress page."
+why = "Runs the stress test's seller."
 removed_by = "Stays a tool."
 
 [[host]]
