@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -468,4 +468,22 @@ Feature: hci
   Scenario: A node takes the new image only when it is healthy on it; otherwise it returns to its earlier image
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image
+    Then prism-code build replays the hub vectors
+
+  @HCI-79 @build
+  Scenario: An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit
+    Given the model in app/src/Net/
+    When prism-code check has Lean's kernel prove Net.Http.HCI_79_a_body_has_exactly_one_length
+    Then prism-code build replays the hub vectors
+
+  @HCI-80 @build
+  Scenario: A block is asked for only on this computer, and one not known to be public only of a source that asks nobody
+    Given the model in app/src/Net/
+    When prism-code check has Lean's kernel prove Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer
+    Then prism-code build replays the hub vectors
+
+  @HCI-81 @build
+  Scenario: A fetched block is kept only when its answer is complete and served and its address is the one asked for; a source that never answers is given up
+    Given the model in app/src/Net/
+    When prism-code check has Lean's kernel prove Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address
     Then prism-code build replays the hub vectors

@@ -1,0 +1,170 @@
+\begin{lexlean}{Net.Http}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: headMaximum, parameters: [], result: Nat, body: 16384}
+
+definition{name: lineMaximum, parameters: [], result: Nat, body: 100}
+
+definition{name: flagNat, parameters: [b : Bool], result: Nat, body: (if b then 1 else 0)}
+
+definition{name: headPart, parameters: [message : Bytes], result: Bytes, body: (if ((Foundation.Text::len message) <=? ((headMaximum) + 4)) then message else (Foundation.Text::cut message 0 ((headMaximum) + 4)))}
+
+definition{name: headEnd, parameters: [message : Bytes], result: Nat, body: (Foundation.Text::indexOfText (headPart message) 0x0d0a0d0a 0)}
+
+definition{name: headDone, parameters: [message : Bytes], result: Nat, body: (flagNat ((headEnd message) <? (Foundation.Text::len (headPart message))))}
+
+definition{name: headText, parameters: [message : Bytes], result: Bytes, body: (Foundation.Text::cut message 0 ((headEnd message) + 2))}
+
+definition{name: bodyStart, parameters: [message : Bytes], result: Nat, body: ((headEnd message) + 4)}
+
+definition{name: lowerByte, parameters: [c : Nat], result: Nat, body: (if ((64 <? c) && (c <? 91)) then (c + 32) else c)}
+
+definition{name: foldFrom, parameters: [a : Bytes, b : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if ((lowerByte (Foundation.Text::at a i)) =? (lowerByte (Foundation.Text::at b i))) then (foldFrom a b (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: sameName, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((Foundation.Text::len a) =? (Foundation.Text::len b)) && (foldFrom a b 0 (Foundation.Text::len a)))}
+
+definition{name: separators, parameters: [], result: Bytes, body: 0x2228292c2f3a3b3c3d3e3f405b5c5d7b7d}
+
+definition{name: tokenByte, parameters: [c : Nat], result: Bool, body: (((32 <? c) && (c <? 127)) && ((Foundation.Text::indexOfByte (separators) c 0) =? (Foundation.Text::len (separators))))}
+
+definition{name: textByte, parameters: [c : Nat], result: Bool, body: ((c =? 9) || (((31 <? c) && (c <? 127)) || ((127 <? c) && (c <? 256))))}
+
+definition{name: wordByte, parameters: [c : Nat], result: Bool, body: ((32 <? c) && (c <? 127))}
+
+definition{name: allToken, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (tokenByte (Foundation.Text::at s i)) then (allToken s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: allText, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (textByte (Foundation.Text::at s i)) then (allText s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: allWord, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (wordByte (Foundation.Text::at s i)) then (allWord s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: allDigit, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (Foundation.Text::isDigit (Foundation.Text::at s i)) then (allDigit s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: isToken, parameters: [s : Bytes], result: Bool, body: ((0 <? (Foundation.Text::len s)) && (allToken s 0 (Foundation.Text::len s)))}
+
+definition{name: isWord, parameters: [s : Bytes], result: Bool, body: ((0 <? (Foundation.Text::len s)) && (allWord s 0 (Foundation.Text::len s)))}
+
+definition{name: lineAt, parameters: [s : Bytes, i : Nat], result: Bytes, body: (Foundation.Text::upTo s 10 i)}
+
+definition{name: nextLine, parameters: [s : Bytes, i : Nat], result: Nat, body: (Foundation.Text::afterByte s 10 i)}
+
+definition{name: bare, parameters: [line : Bytes], result: Bytes, body: (Foundation.Text::cut line 0 (prim subtract (Foundation.Text::len line) 1 : Nat))}
+
+definition{name: lineEnds, parameters: [line : Bytes], result: Bool, body: ((Foundation.Text::at line (prim subtract (Foundation.Text::len line) 1 : Nat)) =? 13)}
+
+definition{name: nameOf, parameters: [line : Bytes], result: Bytes, body: (Foundation.Text::upTo line 58 0)}
+
+definition{name: goodLine, parameters: [line : Bytes], result: Bool, body: ((lineEnds line) && (((Foundation.Text::len (nameOf line)) <? (Foundation.Text::len line)) && ((isToken (nameOf line)) && (allText (bare line) 0 (Foundation.Text::len (bare line))))))}
+
+definition{name: badLines, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (flagNat (i <? (Foundation.Text::len s))) | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then 0 else (if (goodLine (lineAt s i)) then (badLines s (nextLine s i) more) else 1))), recursive_argument: fuel}
+
+definition{name: countNamed, parameters: [s : Bytes, name : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then 0 else ((flagNat (sameName (nameOf (lineAt s i)) name)) + (countNamed s name (nextLine s i) more)))), recursive_argument: fuel}
+
+definition{name: firstNamed, parameters: [s : Bytes, name : Bytes, i : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then (Foundation.Text::empty) else (if (sameName (nameOf (lineAt s i)) name) then (Foundation.Text::from (bare (lineAt s i)) ((Foundation.Text::len (nameOf (lineAt s i))) + 1)) else (firstNamed s name (nextLine s i) more)))), recursive_argument: fuel}
+
+definition{name: blank, parameters: [c : Nat], result: Bool, body: ((c =? 32) || (c =? 9))}
+
+definition{name: blanksAt, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if (blank (Foundation.Text::at s i)) then (1 + (blanksAt s (i + 1) more)) else 0)), recursive_argument: fuel}
+
+definition{name: blanksBefore, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if (blank (Foundation.Text::at s (prim subtract i 1 : Nat))) then (1 + (blanksBefore s (prim subtract i 1 : Nat) more)) else 0)), recursive_argument: fuel}
+
+definition{name: trimmed, parameters: [s : Bytes], result: Bytes, body: (Foundation.Text::cut s (blanksAt s 0 (Foundation.Text::len s)) (prim subtract (Foundation.Text::len s) ((blanksAt s 0 (Foundation.Text::len s)) + (blanksBefore s (Foundation.Text::len s) (Foundation.Text::len s))) : Nat))}
+
+definition{name: fieldsAt, parameters: [message : Bytes], result: Nat, body: (nextLine (headText message) 0)}
+
+definition{name: countOf, parameters: [message : Bytes, name : Bytes], result: Nat, body: (countNamed (headText message) name (fieldsAt message) (lineMaximum))}
+
+definition{name: valueOf, parameters: [message : Bytes, name : Bytes], result: Bytes, body: (trimmed (firstNamed (headText message) name (fieldsAt message) (lineMaximum)))}
+
+definition{name: lengthName, parameters: [], result: Bytes, body: (prim utf8_encode "content-length" : Bytes)}
+
+definition{name: encodingName, parameters: [], result: Bytes, body: (prim utf8_encode "transfer-encoding" : Bytes)}
+
+definition{name: numberHolds, parameters: [v : Bytes], result: Nat, body: (flagNat ((0 <? (Foundation.Text::len v)) && (((Foundation.Text::len v) <=? 15) && (allDigit v 0 (Foundation.Text::len v)))))}
+
+definition{name: announced, parameters: [message : Bytes], result: Nat, body: (Foundation.Text::natOf (valueOf message (lengthName)))}
+
+definition{name: headState, parameters: [done : Nat, seen : Nat, closed : Nat], result: Nat, body: (if (done =? 1) then 0 else (if (16388 <=? seen) then 77 else (if (closed =? 1) then 82 else 89)))}
+
+definition{name: lineState, parameters: [firstLine : Nat, badLine : Nat], result: Nat, body: (if (not (firstLine =? 1)) then 78 else (if (0 <? badLine) then 78 else 0))}
+
+definition{name: lengthState, parameters: [lengths : Nat, encodings : Nat, isNumber : Nat], result: Nat, body: (if (0 <? encodings) then 80 else (if (not (lengths =? 1)) then 79 else (if (not (isNumber =? 1)) then 79 else 0)))}
+
+definition{name: sizeState, parameters: [size : Nat, maximum : Nat], result: Nat, body: (if (size <=? maximum) then 0 else 81)}
+
+definition{name: bodyState, parameters: [size : Nat, arrived : Nat, closed : Nat], result: Nat, body: (if (size <? arrived) then 82 else (if (arrived =? size) then 0 else (if (closed =? 1) then 82 else 89)))}
+
+definition{name: firstRefusal, parameters: [a : Nat, b : Nat], result: Nat, body: (if (not (a =? 0)) then a else b)}
+
+definition{name: statusLine, parameters: [line : Bytes], result: Bool, body: (((lineEnds line) && (allText (bare line) 0 (Foundation.Text::len (bare line)))) && (((Foundation.Text::same (Foundation.Text::cut line 0 9) (prim utf8_encode "HTTP/1.1 " : Bytes)) || (Foundation.Text::same (Foundation.Text::cut line 0 9) (prim utf8_encode "HTTP/1.0 " : Bytes))) && ((allDigit line 9 3) && (((Foundation.Text::at line 12) =? 32) || ((Foundation.Text::at line 12) =? 13)))))}
+
+definition{name: requestLine, parameters: [line : Bytes], result: Bool, body: (((lineEnds line) && (isToken (Foundation.Text::field line 32 0))) && ((isWord (Foundation.Text::field line 32 1)) && (((Foundation.Text::at (Foundation.Text::field line 32 1) 0) =? 47) && (Foundation.Text::same line (Foundation.Text::cat (Foundation.Text::field line 32 0) (Foundation.Text::cat 0x20 (Foundation.Text::cat (Foundation.Text::field line 32 1) (Foundation.Text::cat (prim utf8_encode " HTTP/1.1" : Bytes) 0x0d))))))))}
+
+definition{name: headRead, parameters: [message : Bytes, closed : Nat, firstLine : Nat], result: Nat, body: (firstRefusal (headState (headDone message) (Foundation.Text::len message) closed) (lineState firstLine (badLines (headText message) (fieldsAt message) (lineMaximum))))}
+
+definition{name: lengthRead, parameters: [message : Bytes], result: Nat, body: (lengthState (countOf message (lengthName)) (countOf message (encodingName)) (numberHolds (valueOf message (lengthName))))}
+
+definition{name: arrivedOf, parameters: [message : Bytes], result: Nat, body: (prim subtract (Foundation.Text::len message) (bodyStart message) : Nat)}
+
+definition{name: bodyRead, parameters: [message : Bytes, maximum : Nat, closed : Nat], result: Nat, body: (firstRefusal (lengthRead message) (firstRefusal (sizeState (announced message) maximum) (bodyState (announced message) (arrivedOf message) closed)))}
+
+definition{name: answerHeadRead, parameters: [message : Bytes, closed : Nat], result: Nat, body: (headRead message closed (flagNat (statusLine (lineAt (headText message) 0))))}
+
+definition{name: statusOf, parameters: [message : Bytes], result: Nat, body: (Foundation.Text::natOf (Foundation.Text::cut message 9 3))}
+
+definition{name: hostState, parameters: [hosts : Nat], result: Nat, body: (if (hosts =? 1) then 0 else 78)}
+
+definition{name: noBody, parameters: [lengths : Nat, encodings : Nat], result: Bool, body: ((lengths =? 0) && (encodings =? 0))}
+
+definition{name: requestRead, parameters: [message : Bytes, maximum : Nat, closed : Nat], result: Nat, body: (firstRefusal (headRead message closed (flagNat (requestLine (lineAt (headText message) 0)))) (firstRefusal (hostState (countOf message (prim utf8_encode "host" : Bytes))) (if (noBody (countOf message (lengthName)) (countOf message (encodingName))) then (bodyState 0 (arrivedOf message) closed) else (bodyRead message maximum closed))))}
+
+definition{name: crlf, parameters: [], result: Bytes, body: 0x0d0a}
+
+definition{name: targetState, parameters: [target : Bytes, host : Bytes, accept : Bytes], result: Nat, body: (if (((isWord target) && ((Foundation.Text::at target 0) =? 47)) && ((isWord host) && (isWord accept))) then 0 else 83)}
+
+definition{name: getText, parameters: [target : Bytes, host : Bytes, accept : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "GET " : Bytes) (Foundation.Text::cat target (Foundation.Text::cat (prim utf8_encode " HTTP/1.1" : Bytes) (Foundation.Text::cat (crlf) (Foundation.Text::cat (prim utf8_encode "Host: " : Bytes) (Foundation.Text::cat host (Foundation.Text::cat (crlf) (Foundation.Text::cat (prim utf8_encode "Accept: " : Bytes) (Foundation.Text::cat accept (Foundation.Text::cat (crlf) (Foundation.Text::cat (prim utf8_encode "Connection: close" : Bytes) (Foundation.Text::cat (crlf) (crlf)))))))))))))}
+
+definition{name: reason, parameters: [status : Nat], result: Bytes, body: (if (status =? 200) then (prim utf8_encode "OK" : Bytes) else (if (status =? 400) then (prim utf8_encode "Bad Request" : Bytes) else (if (status =? 404) then (prim utf8_encode "Not Found" : Bytes) else (if (status =? 405) then (prim utf8_encode "Method Not Allowed" : Bytes) else (if (status =? 413) then (prim utf8_encode "Content Too Large" : Bytes) else (if (status =? 431) then (prim utf8_encode "Request Header Fields Too Large" : Bytes) else (if (status =? 500) then (prim utf8_encode "Internal Server Error" : Bytes) else (Foundation.Text::empty))))))))}
+
+definition{name: answerState, parameters: [status : Nat, kind : Bytes], result: Nat, body: (if ((Foundation.Text::isEmpty (reason status)) || (not (isWord kind))) then 83 else 0)}
+
+definition{name: answerHead, parameters: [status : Nat, size : Nat, kind : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "HTTP/1.1 " : Bytes) (Foundation.Text::cat (Foundation.Text::number status) (Foundation.Text::cat 0x20 (Foundation.Text::cat (reason status) (Foundation.Text::cat (crlf) (Foundation.Text::cat (prim utf8_encode "Content-Length: " : Bytes) (Foundation.Text::cat (Foundation.Text::number size) (Foundation.Text::cat (crlf) (Foundation.Text::cat (prim utf8_encode "Content-Type: " : Bytes) (Foundation.Text::cat kind (Foundation.Text::cat (crlf) (Foundation.Text::cat (prim utf8_encode "Connection: close" : Bytes) (Foundation.Text::cat (crlf) (crlf))))))))))))))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 77) then "http.head-size" else (if (code =? 78) then "http.malformed" else (if (code =? 79) then "http.length" else (if (code =? 80) then "http.encoding" else (if (code =? 81) then "http.body-size" else (if (code =? 82) then "http.body-length" else (if (code =? 83) then "http.target" else "")))))))}
+
+definition{name: breaks_a_body_has_exactly_one_length, parameters: [lengths : Nat, encodings : Nat, isNumber : Nat], result: Bool, body: (((lengthState lengths encodings isNumber) =? 0) && ((not (lengths =? 1)) || ((0 <? encodings) || (not (isNumber =? 1)))))}
+
+theorem{name: HCI_79_a_body_has_exactly_one_length, parameters: [lengths : Nat, encodings : Nat, isNumber : Nat], statement: ((breaks_a_body_has_exactly_one_length lengths encodings isNumber) = false), proof: linear_arithmetic{definitions: [breaks_a_body_has_exactly_one_length, lengthState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_body_is_complete_only_at_its_announced_size, parameters: [size : Nat, arrived : Nat, closed : Nat], result: Bool, body: (((bodyState size arrived closed) =? 0) && (not (arrived =? size)))}
+
+theorem{name: HCI_79_a_body_is_complete_only_at_its_announced_size, parameters: [size : Nat, arrived : Nat, closed : Nat], statement: ((breaks_a_body_is_complete_only_at_its_announced_size size arrived closed) = false), proof: linear_arithmetic{definitions: [bodyState, breaks_a_body_is_complete_only_at_its_announced_size]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_body_over_the_limit_is_refused, parameters: [size : Nat, maximum : Nat], result: Bool, body: (((sizeState size maximum) =? 0) && (maximum <? size))}
+
+theorem{name: HCI_79_a_body_over_the_limit_is_refused, parameters: [size : Nat, maximum : Nat], statement: ((breaks_a_body_over_the_limit_is_refused size maximum) = false), proof: linear_arithmetic{definitions: [breaks_a_body_over_the_limit_is_refused, sizeState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_closed_connection_never_waits, parameters: [size : Nat, arrived : Nat], result: Bool, body: ((bodyState size arrived 1) =? 89)}
+
+theorem{name: HCI_79_a_closed_connection_never_waits, parameters: [size : Nat, arrived : Nat], statement: ((breaks_a_closed_connection_never_waits size arrived) = false), proof: linear_arithmetic{definitions: [bodyState, breaks_a_closed_connection_never_waits]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_head_without_an_end_is_refused_at_the_limit, parameters: [done : Nat, seen : Nat, closed : Nat], result: Bool, body: ((not (done =? 1)) && ((16388 <=? seen) && (not ((headState done seen closed) =? 77))))}
+
+theorem{name: HCI_79_a_head_without_an_end_is_refused_at_the_limit, parameters: [done : Nat, seen : Nat, closed : Nat], statement: ((breaks_a_head_without_an_end_is_refused_at_the_limit done seen closed) = false), proof: linear_arithmetic{definitions: [breaks_a_head_without_an_end_is_refused_at_the_limit, headState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_one_bad_line_refuses_the_message, parameters: [firstLine : Nat, badLine : Nat], result: Bool, body: (((lineState firstLine badLine) =? 0) && ((not (firstLine =? 1)) || (0 <? badLine)))}
+
+theorem{name: HCI_79_one_bad_line_refuses_the_message, parameters: [firstLine : Nat, badLine : Nat], statement: ((breaks_one_bad_line_refuses_the_message firstLine badLine) = false), proof: linear_arithmetic{definitions: [breaks_one_bad_line_refuses_the_message, lineState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_refusal_is_never_lost, parameters: [a : Nat, b : Nat], result: Bool, body: (((firstRefusal a b) =? 0) && ((not (a =? 0)) || (not (b =? 0))))}
+
+theorem{name: HCI_79_a_refusal_is_never_lost, parameters: [a : Nat, b : Nat], statement: ((breaks_a_refusal_is_never_lost a b) = false), proof: linear_arithmetic{definitions: [breaks_a_refusal_is_never_lost, firstRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_request_names_one_host, parameters: [hosts : Nat], result: Bool, body: (((hostState hosts) =? 0) && (not (hosts =? 1)))}
+
+theorem{name: HCI_79_a_request_names_one_host, parameters: [hosts : Nat], statement: ((breaks_a_request_names_one_host hosts) = false), proof: linear_arithmetic{definitions: [breaks_a_request_names_one_host, hostState]}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

@@ -1464,8 +1464,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_fourteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_fifteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1753,6 +1753,27 @@ level = "build"
 suite = "hci"
 statement = "A node takes the new image only when it is healthy on it; otherwise it returns to its earlier image"
 theorems = ["Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image", "Hci.Upgrade.HCI_78_a_failed_node_returns_to_its_earlier_image", "Hci.Upgrade.HCI_78_a_healthy_node_keeps_the_new_image"]
+
+[[id]]
+id = "HCI-79"
+level = "build"
+suite = "hci"
+statement = "An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit"
+theorems = ["Net.Http.HCI_79_a_body_has_exactly_one_length", "Net.Http.HCI_79_a_body_is_complete_only_at_its_announced_size", "Net.Http.HCI_79_a_body_over_the_limit_is_refused", "Net.Http.HCI_79_a_closed_connection_never_waits", "Net.Http.HCI_79_a_head_without_an_end_is_refused_at_the_limit", "Net.Http.HCI_79_one_bad_line_refuses_the_message", "Net.Http.HCI_79_a_refusal_is_never_lost", "Net.Http.HCI_79_a_request_names_one_host"]
+
+[[id]]
+id = "HCI-80"
+level = "build"
+suite = "hci"
+statement = "A block is asked for only on this computer, and one not known to be public only of a source that asks nobody"
+theorems = ["Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer", "Net.Fetch.HCI_80_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody", "Net.Fetch.HCI_80_a_refused_ask_writes_no_request"]
+
+[[id]]
+id = "HCI-81"
+level = "build"
+suite = "hci"
+statement = "A fetched block is kept only when its answer is complete and served and its address is the one asked for; a source that never answers is given up"
+theorems = ["Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address", "Net.Fetch.HCI_81_a_source_that_never_answers_is_given_up", "Net.Fetch.HCI_81_being_late_never_turns_a_refusal_into_an_answer", "Net.Fetch.HCI_81_only_a_served_answer_is_read"]
 
 [[id]]
 id = "EVO-01"
