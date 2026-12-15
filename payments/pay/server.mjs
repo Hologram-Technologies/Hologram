@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { createRelay } from '../privy/relay.mjs';
+import { createRelay, fromHere } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
 import { authorize, PRIVY_API } from '../privy/authorize.mjs';
 import { createOnramp } from '../stripe/onramp.mjs';
@@ -79,6 +79,7 @@ async function fund(address) {
 const json = (res, status, v) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(v));
 
 createServer(async (req, res) => {
+  if (!fromHere(req, PORT)) { res.writeHead(403).end(); return; }
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = new Uint8Array(Buffer.concat(chunks));

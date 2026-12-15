@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { ask } from '../host/question.mjs';
-import { createRelay } from '../privy/relay.mjs';
+import { createRelay, fromHere } from '../privy/relay.mjs';
 import { standInPrivy } from '../privy/stand-in.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -32,6 +32,7 @@ const file = new TextEncoder().encode('a stress-test file sold for one cent');
 const seller = await createSeller({ pid, session: sellerSession, app, file, payTo: '0x' + '7a'.repeat(20), price: 10_000, facilitator, ttl: 3600 });
 
 createServer(async (req, res) => {
+  if (!fromHere(req, PORT)) { res.writeHead(403).end(); return; }
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
     if (url.pathname === '/seller/info') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ resource: seller.resource, seller: sellerSession.prism, calls, settled: seen.size })); return; }
