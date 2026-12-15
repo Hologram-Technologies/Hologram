@@ -3,9 +3,9 @@
 [![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
 [![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
-Hologram is an AI-first development environment that runs in one browser tab. You and your agents write a model of an app, and its proofs are checked in the tab.
+Hologram is an open source development environment for building apps with AI agents. It runs in one browser tab.
 
-Models are written in LexLean, a language whose claims can be proved. Lean's kernel, a small program that checks proofs, does the checking.
+You and your agents describe an app as a model in LexLean, a language whose claims can be proved. Lean's kernel, a small proof checker, then checks those proofs in the tab.
 
 **Status:** early, not yet a product.
 
@@ -54,13 +54,17 @@ See all [known limits](shell/README.md#known-limits).
 
 | Read | For |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | Rules for every change. Start here to contribute. |
 | [shell/README.md](shell/README.md) | The shell, its tests and measurements |
 | [CONFORMANCE.md](CONFORMANCE.md) | What the main kernel proves |
 | [docs/KERNEL-WORDS.md](docs/KERNEL-WORDS.md) | What the kernels decide |
+| [docs/INDEX.md](docs/INDEX.md) | Every other document, by topic |
 | [GOVERNANCE.md](GOVERNANCE.md) | Owner and project rules. The review process is NOT_ESTABLISHED. |
 
 Some code and older documents use the former name, Holospace.
+
+## Contributing
+
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md), then [AGENTS.md](AGENTS.md), the rules for every change by a person or an agent. Report bugs in [issues](https://github.com/Hologram-Technologies/Hologram/issues).
 
 ## Security
 
