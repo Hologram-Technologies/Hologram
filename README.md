@@ -5,16 +5,19 @@
 
 **Self-verifying neural computer for humans and agents.**
 
-Hologram is designed to bring two ideas together:
+Hologram brings storage, compute, networking and AI agents together in one virtual computer.
 
-- **[Neural computer](https://metauto.ai/neuralcomputer/):** abilities are installed in the computer itself, stay there and can be used again.
-- **[Model-centric runtime](https://ieeexplore.ieee.org/document/5741250):** software runs from models that can be read and changed while it runs.
+It is designed around one model, written in LexLean, a language whose claims can be proved. All code is to be generated from that model, as objects named by a hash of their bytes, their κ, so anyone can check them.
 
-It joins them with one rule: everything is a projection of a single model, Hologram, and is named by its content.
+| Part | Today |
+| --- | --- |
+| **Storage** | Keeps your files in your browser as objects named by κ |
+| **Compute** | Runs apps, Node.js and Linux in the tab; the desktop app runs Linux on your computer's own hypervisor |
+| **Networking** | Links your tabs and devices over sealed connections |
+| **Agents** | Q, the built-in agent, calls only the models you allow and can turn finished work into a skill |
+| **Proof** | [Lean](https://lean-lang.org)'s kernel, a small proof checker, checks the proofs of Hologram's rules |
 
-- **Self-verifying.** Content is named by a hash of its bytes, its κ, so anyone can check it. Rules are proved by [Lean](https://lean-lang.org)'s kernel, a small proof checker.
-- **Self-improving.** Q, the built-in agent, can turn work it has finished into a skill it uses again.
-- **Sovereign.** It runs in your browser tab. Q calls only the models you allow.
+It joins three ideas: a [neural computer](https://metauto.ai/neuralcomputer/), where abilities stay installed; a [model-centric runtime](https://ieeexplore.ieee.org/document/5741250), where software runs from models that can change as it runs; and hyperconverged infrastructure, where storage, compute and networking are one system, as in [Harvester](https://harvesterhci.io/).
 
 ## Try it
 
@@ -26,7 +29,7 @@ Nothing to install.
 
 ## How it works
 
-1. **Describe.** You or an agent write a model in LexLean, a language whose claims can be proved.
+1. **Describe.** You or an agent write a model in LexLean.
 2. **Prove.** Lean's kernel checks every theorem.
 3. **Project.** The app is built from the model.
 4. **Run.** The app opens by its κ. Bytes that do not match are refused.
@@ -36,7 +39,8 @@ Nothing to install.
 Early, not yet a product.
 
 - Hologram is not itself a neural network. It calls AI models, and separate rules decide what they may do.
-- The single model is the goal. Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
+- One model is the goal. Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
+- It does not replace server infrastructure such as Harvester.
 - The rules are proved. That the browser code follows them is tested, not proved.
 - "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
 
