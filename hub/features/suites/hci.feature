@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -486,4 +486,52 @@ Feature: hci
   Scenario: A fetched block is kept only when its answer is complete and served and its address is the one asked for; a source that never answers is given up
     Given the model in app/src/Net/
     When prism-code check has Lean's kernel prove Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address
+    Then prism-code build replays the hub vectors
+
+  @HCI-82 @build
+  Scenario: The image registry only reads: a request that writes, deletes or names no known operation is refused
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Registry.HCI_82_a_request_that_writes_is_never_served
+    Then prism-code build replays the hub vectors
+
+  @HCI-83 @build
+  Scenario: An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served
+    Then prism-code build replays the hub vectors
+
+  @HCI-84 @build
+  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold; that the signature itself follows AWS Signature Version 4 is tested by examples, one of them AWS's own, not proved
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature
+    Then prism-code build replays the hub vectors
+
+  @HCI-85 @build
+  Scenario: A signed request more than fifteen minutes older or newer than the clock is refused
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Signing.HCI_85_a_request_older_or_newer_than_fifteen_minutes_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-86 @build
+  Scenario: A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record; a record never moves the rules, and for a secret it leaves out the address of the value
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record
+    Then prism-code build replays the hub vectors
+
+  @HCI-87 @build
+  Scenario: A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Observation.HCI_87_an_own_rule_changed_without_a_step_is_always_reported
+    Then prism-code build replays the hub vectors
+
+  @HCI-88 @build
+  Scenario: Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Status.HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said
+    Then prism-code build replays the hub vectors
+
+  @HCI-89 @build
+  Scenario: The status of many is their counts and the worst of them, and the status of none is unknown
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Status.HCI_89_no_parts_is_unknown
     Then prism-code build replays the hub vectors

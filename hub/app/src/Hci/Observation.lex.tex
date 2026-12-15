@@ -1,0 +1,56 @@
+\begin{lexlean}{Hci.Observation}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Json}
+\importmodule{Hci.Review}
+\importmodule{Kappa.Object}
+\importmodule{Net.Http}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: kindText, parameters: [], result: Bytes, body: (prim utf8_encode "hologram.observation/1" : Bytes)}
+
+definition{name: entry, parameters: [name : Bytes, value : Bytes], result: Kappa.Object::Field, body: (record Kappa.Object::Field {key := name, item := value})}
+
+definition{name: linked, parameters: [name : Bytes, digest : Bytes, rest : (List Kappa.Object::Field)], result: (List Kappa.Object::Field), body: (if ((Foundation.Text::len digest) =? 32) then (if (Foundation.Text::same digest 0x0000000000000000000000000000000000000000000000000000000000000000) then rest else (cons (entry name (Kappa.Object::linkItem digest)) rest)) else rest)}
+
+definition{name: about, parameters: [review : Bytes, key : Bytes], result: Bytes, body: (Hci.Review::field review key)}
+
+definition{name: actor, parameters: [review : Bytes], result: Bytes, body: (Hci.Json::text (Hci.Json::member (Hci.Json::member (Hci.Review::request review) (prim utf8_encode "userInfo" : Bytes)) (prim utf8_encode "username" : Bytes)))}
+
+definition{name: resource, parameters: [review : Bytes, key : Bytes], result: Bytes, body: (Hci.Json::text (Hci.Json::member (Hci.Json::member (Hci.Review::request review) (prim utf8_encode "resource" : Bytes)) key))}
+
+definition{name: isSecret, parameters: [review : Bytes], result: Bool, body: (Foundation.Text::same (resource review (prim utf8_encode "resource" : Bytes)) (prim utf8_encode "secrets" : Bytes))}
+
+definition{name: shown, parameters: [review : Bytes, digest : Bytes], result: Bytes, body: (if (isSecret review) then (Foundation.Text::empty) else digest)}
+
+definition{name: fields, parameters: [review : Bytes, was : Bytes, now : Bytes, previous : Bytes, place : Nat], result: (List Kappa.Object::Field), body: (cons (entry (prim utf8_encode "kind" : Bytes) (Kappa.Object::textItem (kindText))) (cons (entry (prim utf8_encode "actor" : Bytes) (Kappa.Object::textItem (actor review))) (cons (entry (prim utf8_encode "operation" : Bytes) (Kappa.Object::textItem (about review (prim utf8_encode "operation" : Bytes)))) (cons (entry (prim utf8_encode "group" : Bytes) (Kappa.Object::textItem (resource review (prim utf8_encode "group" : Bytes)))) (cons (entry (prim utf8_encode "resource" : Bytes) (Kappa.Object::textItem (resource review (prim utf8_encode "resource" : Bytes)))) (cons (entry (prim utf8_encode "namespace" : Bytes) (Kappa.Object::textItem (about review (prim utf8_encode "namespace" : Bytes)))) (cons (entry (prim utf8_encode "name" : Bytes) (Kappa.Object::textItem (about review (prim utf8_encode "name" : Bytes)))) (cons (entry (prim utf8_encode "uid" : Bytes) (Kappa.Object::textItem (about review (prim utf8_encode "uid" : Bytes)))) (cons (entry (prim utf8_encode "seq" : Bytes) (Kappa.Object::numberItem place)) (linked (prim utf8_encode "before" : Bytes) (shown review was) (linked (prim utf8_encode "after" : Bytes) (shown review now) (linked (prim utf8_encode "previous" : Bytes) previous (nil Kappa.Object::Field)))))))))))))}
+
+definition{name: block, parameters: [review : Bytes, was : Bytes, now : Bytes, previous : Bytes, place : Nat], result: Bytes, body: (Kappa.Object::lastBlock (Kappa.Object::mapItem (fields review was now previous place)))}
+
+definition{name: complete, parameters: [review : Bytes], result: Nat, body: (Net.Http::flagNat (not ((Foundation.Text::isEmpty (actor review)) || ((Foundation.Text::isEmpty (about review (prim utf8_encode "uid" : Bytes))) || ((Foundation.Text::isEmpty (about review (prim utf8_encode "operation" : Bytes))) || (Foundation.Text::isEmpty (resource review (prim utf8_encode "resource" : Bytes))))))))}
+
+definition{name: recordRefusal, parameters: [allowed : Nat, whole : Nat, extendsHead : Nat, headSeq : Nat, place : Nat], result: Nat, body: (if (not (allowed =? 1)) then 102 else (if (not (whole =? 1)) then 103 else (if (not (extendsHead =? 1)) then 104 else (if (not (place =? (headSeq + 1))) then 104 else 0))))}
+
+definition{name: ruleHead, parameters: [isStep : Nat, current : Bytes, proposed : Bytes], result: Bytes, body: (if (isStep =? 1) then proposed else current)}
+
+definition{name: unasked, parameters: [plural : Bytes], result: Nat, body: (Net.Http::flagNat ((Foundation.Text::same plural (prim utf8_encode "validatingwebhookconfigurations" : Bytes)) || ((Foundation.Text::same plural (prim utf8_encode "mutatingwebhookconfigurations" : Bytes)) || ((Foundation.Text::same plural (prim utf8_encode "validatingadmissionpolicies" : Bytes)) || ((Foundation.Text::same plural (prim utf8_encode "validatingadmissionpolicybindings" : Bytes)) || ((Foundation.Text::same plural (prim utf8_encode "mutatingadmissionpolicies" : Bytes)) || (Foundation.Text::same plural (prim utf8_encode "mutatingadmissionpolicybindings" : Bytes))))))))}
+
+definition{name: report, parameters: [notAsked : Nat, own : Nat, step : Nat], result: Nat, body: (if (notAsked =? 1) then (if (own =? 1) then (if (step =? 1) then 0 else 105) else 0) else 0)}
+
+definition{name: reportFor, parameters: [plural : Bytes, name : Bytes, step : Nat], result: Nat, body: (report (unasked plural) (Net.Http::flagNat (Hci.Review::ownName name)) step)}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 102) then "observation.not-allowed" else (if (code =? 103) then "observation.incomplete" else (if (code =? 104) then "observation.order" else (if (code =? 105) then "observation.rule-changed" else ""))))}
+
+definition{name: breaks_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record, parameters: [allowed : Nat, whole : Nat, extendsHead : Nat, headSeq : Nat, place : Nat], result: Bool, body: (((recordRefusal allowed whole extendsHead headSeq place) =? 0) && ((not (allowed =? 1)) || ((not (whole =? 1)) || ((not (extendsHead =? 1)) || (not (place =? (headSeq + 1)))))))}
+
+theorem{name: HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record, parameters: [allowed : Nat, whole : Nat, extendsHead : Nat, headSeq : Nat, place : Nat], statement: ((breaks_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record allowed whole extendsHead headSeq place) = false), proof: linear_arithmetic{definitions: [breaks_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record, recordRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_86_a_record_never_moves_the_rules, parameters: [current : Bytes, proposed : Bytes], statement: ((ruleHead 0 current proposed) = current), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_an_own_rule_changed_without_a_step_is_always_reported, parameters: [notAsked : Nat, own : Nat, step : Nat], result: Bool, body: ((notAsked =? 1) && ((own =? 1) && ((not (step =? 1)) && (not ((report notAsked own step) =? 105)))))}
+
+theorem{name: HCI_87_an_own_rule_changed_without_a_step_is_always_reported, parameters: [notAsked : Nat, own : Nat, step : Nat], statement: ((breaks_an_own_rule_changed_without_a_step_is_always_reported notAsked own step) = false), proof: linear_arithmetic{definitions: [breaks_an_own_rule_changed_without_a_step_is_always_reported, report]}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,77 @@
+\begin{lexlean}{Hci.Status}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Json}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Count, type_parameters: [], parameters: [], fields: [{name: ready, type: Nat}, {name: notReady, type: Nat}, {name: unknown, type: Nat}]}
+
+definition{name: sense, parameters: [name : Bytes], result: Nat, body: (if (Foundation.Text::same name (prim utf8_encode "Ready" : Bytes)) then 1 else (if ((Foundation.Text::same name (prim utf8_encode "MemoryPressure" : Bytes)) || ((Foundation.Text::same name (prim utf8_encode "DiskPressure" : Bytes)) || ((Foundation.Text::same name (prim utf8_encode "PIDPressure" : Bytes)) || (Foundation.Text::same name (prim utf8_encode "NetworkUnavailable" : Bytes))))) then 2 else 0))}
+
+definition{name: reading, parameters: [said : Bytes], result: Nat, body: (if (Foundation.Text::same said (prim utf8_encode "True" : Bytes)) then 1 else (if (Foundation.Text::same said (prim utf8_encode "False" : Bytes)) then 2 else 0))}
+
+definition{name: meaning, parameters: [way : Nat, said : Nat], result: Nat, body: (if (said =? 0) then 0 else (if (way =? 1) then said else (if (said =? 1) then 2 else 1)))}
+
+definition{name: worst, parameters: [good : Nat, bad : Nat, unsure : Nat], result: Nat, body: (if (0 <? bad) then 2 else (if (0 <? unsure) then 0 else (if (good =? 0) then 0 else 1)))}
+
+definition{name: itemStart, parameters: [s : Bytes], result: Nat, body: (Hci.Json::next s ((Hci.Json::next s 0) + 1))}
+
+definition{name: itemNext, parameters: [s : Bytes, i : Nat], result: Nat, body: (if ((Foundation.Text::at s (Hci.Json::next s (Hci.Json::valueEnd s i))) =? 44) then (Hci.Json::next s ((Hci.Json::next s (Hci.Json::valueEnd s i)) + 1)) else (Foundation.Text::len s))}
+
+definition{name: isList, parameters: [s : Bytes], result: Bool, body: (((Foundation.Text::at s (Hci.Json::next s 0)) =? 91) && (not ((Foundation.Text::at s (itemStart s)) =? 93)))}
+
+definition{name: textAt, parameters: [v : Bytes, key : Bytes], result: Bytes, body: (Hci.Json::text (Hci.Json::member v key))}
+
+definition{name: wayOf, parameters: [c : Bytes], result: Nat, body: (sense (textAt c (prim utf8_encode "type" : Bytes)))}
+
+definition{name: meaningOf, parameters: [c : Bytes], result: Nat, body: (meaning (wayOf c) (reading (textAt c (prim utf8_encode "status" : Bytes))))}
+
+definition{name: hit, parameters: [c : Bytes, wanted : Nat], result: Nat, body: (if ((wayOf c) =? 0) then 0 else (if ((meaningOf c) =? wanted) then 1 else 0))}
+
+definition{name: hits, parameters: [s : Bytes, wanted : Nat, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then 0 else ((hit (Hci.Json::value s i) wanted) + (hits s wanted (itemNext s i) more)))), recursive_argument: fuel}
+
+definition{name: readies, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then 0 else ((if ((wayOf (Hci.Json::value s i)) =? 1) then 1 else 0) + (readies s (itemNext s i) more)))), recursive_argument: fuel}
+
+definition{name: conditions, parameters: [object : Bytes], result: Bytes, body: (Hci.Json::member (Hci.Json::member object (prim utf8_encode "status" : Bytes)) (prim utf8_encode "conditions" : Bytes))}
+
+definition{name: countIn, parameters: [s : Bytes, wanted : Nat], result: Nat, body: (if (isList s) then (hits s wanted (itemStart s) 256) else 0)}
+
+definition{name: readyIn, parameters: [s : Bytes], result: Nat, body: (if (isList s) then (readies s (itemStart s) 256) else 0)}
+
+definition{name: part, parameters: [object : Bytes], result: Nat, body: (worst (readyIn (conditions object)) (countIn (conditions object) 2) (countIn (conditions object) 0))}
+
+definition{name: one, parameters: [state : Nat, wanted : Nat], result: Nat, body: (if (state =? wanted) then 1 else 0)}
+
+definition{name: plus, parameters: [state : Nat, others : Count], result: Count, body: (record Count {ready := ((one state 1) + (project others ready)), notReady := ((one state 2) + (project others notReady)), unknown := ((one state 0) + (project others unknown))})}
+
+definition{name: none, parameters: [], result: Count, body: (record Count {ready := 0, notReady := 0, unknown := 0})}
+
+definition{name: partsFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Count, body: (match fuel | Nat.zero => (if (i <? (Foundation.Text::len s)) then (plus 0 (none)) else (none)) | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then (none) else (plus (part (Hci.Json::value s i)) (partsFrom s (itemNext s i) more)))), recursive_argument: fuel}
+
+definition{name: items, parameters: [list : Bytes], result: Bytes, body: (Hci.Json::member list (prim utf8_encode "items" : Bytes))}
+
+definition{name: parts, parameters: [list : Bytes], result: Count, body: (if (isList (items list)) then (partsFrom (items list) (itemStart (items list)) 4096) else (none))}
+
+definition{name: whole, parameters: [c : Count], result: Nat, body: (worst (project c ready) (project c notReady) (project c unknown))}
+
+definition{name: word, parameters: [state : Nat], result: Bytes, body: (if (state =? 1) then (prim utf8_encode "Ready" : Bytes) else (if (state =? 2) then (prim utf8_encode "NotReady" : Bytes) else (prim utf8_encode "Unknown" : Bytes)))}
+
+definition{name: summary, parameters: [c : Count], result: Bytes, body: (Foundation.Text::cat (word (whole c)) (Foundation.Text::cat 0x20 (Foundation.Text::cat (Foundation.Text::number (project c ready)) (Foundation.Text::cat 0x20 (Foundation.Text::cat (Foundation.Text::number (project c notReady)) (Foundation.Text::cat 0x20 (Foundation.Text::number (project c unknown))))))))}
+
+definition{name: breaks_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said, parameters: [good : Nat, bad : Nat, unsure : Nat], result: Bool, body: (((worst good bad unsure) =? 1) && ((good =? 0) || ((0 <? bad) || (0 <? unsure))))}
+
+theorem{name: HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said, parameters: [good : Nat, bad : Nat, unsure : Nat], statement: ((breaks_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said good bad unsure) = false), proof: linear_arithmetic{definitions: [breaks_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said, worst]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_part_that_is_not_ready_is_never_hidden, parameters: [good : Nat, bad : Nat, unsure : Nat], result: Bool, body: ((0 <? bad) && (not ((worst good bad unsure) =? 2)))}
+
+theorem{name: HCI_88_a_part_that_is_not_ready_is_never_hidden, parameters: [good : Nat, bad : Nat, unsure : Nat], statement: ((breaks_a_part_that_is_not_ready_is_never_hidden good bad unsure) = false), proof: linear_arithmetic{definitions: [breaks_a_part_that_is_not_ready_is_never_hidden, worst]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_88_a_pressure_that_is_true_is_bad_and_a_ready_that_is_true_is_good, parameters: [], statement: ((((meaning 1 1) =? 1) && (((meaning 1 2) =? 2) && (((meaning 2 1) =? 2) && (((meaning 2 2) =? 1) && (((meaning 1 0) =? 0) && ((meaning 2 0) =? 0)))))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_89_no_parts_is_unknown, parameters: [], statement: ((whole (none)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_89_each_part_is_counted_once, parameters: [others : Count], statement: ((project (plus 1 others) ready) = (1 + (project others ready))), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

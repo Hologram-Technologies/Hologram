@@ -1464,8 +1464,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_fifteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nineteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_concern_15_is_registry", "Hci.Route.HCI_52_concern_16_is_signing", "Hci.Route.HCI_52_concern_17_is_observation", "Hci.Route.HCI_52_concern_18_is_status", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1774,6 +1774,62 @@ level = "build"
 suite = "hci"
 statement = "A fetched block is kept only when its answer is complete and served and its address is the one asked for; a source that never answers is given up"
 theorems = ["Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address", "Net.Fetch.HCI_81_a_source_that_never_answers_is_given_up", "Net.Fetch.HCI_81_being_late_never_turns_a_refusal_into_an_answer", "Net.Fetch.HCI_81_only_a_served_answer_is_read"]
+
+[[id]]
+id = "HCI-82"
+level = "build"
+suite = "hci"
+statement = "The image registry only reads: a request that writes, deletes or names no known operation is refused"
+theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
+
+[[id]]
+id = "HCI-83"
+level = "build"
+suite = "hci"
+statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned"
+theorems = ["Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served", "Hci.Registry.HCI_83_bytes_that_do_not_match_their_digest_are_never_served"]
+
+[[id]]
+id = "HCI-84"
+level = "build"
+suite = "hci"
+statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold; that the signature itself follows AWS Signature Version 4 is tested by examples, one of them AWS's own, not proved"
+theorems = ["Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature"]
+
+[[id]]
+id = "HCI-85"
+level = "build"
+suite = "hci"
+statement = "A signed request more than fifteen minutes older or newer than the clock is refused"
+theorems = ["Hci.Signing.HCI_85_a_request_older_or_newer_than_fifteen_minutes_is_refused", "Hci.Signing.HCI_85_the_days_are_the_calendars"]
+
+[[id]]
+id = "HCI-86"
+level = "build"
+suite = "hci"
+statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record; a record never moves the rules, and for a secret it leaves out the address of the value"
+theorems = ["Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record", "Hci.Observation.HCI_86_a_record_never_moves_the_rules"]
+
+[[id]]
+id = "HCI-87"
+level = "build"
+suite = "hci"
+statement = "A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported"
+theorems = ["Hci.Observation.HCI_87_an_own_rule_changed_without_a_step_is_always_reported"]
+
+[[id]]
+id = "HCI-88"
+level = "build"
+suite = "hci"
+statement = "Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden"
+theorems = ["Hci.Status.HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said", "Hci.Status.HCI_88_a_part_that_is_not_ready_is_never_hidden", "Hci.Status.HCI_88_a_pressure_that_is_true_is_bad_and_a_ready_that_is_true_is_good"]
+
+[[id]]
+id = "HCI-89"
+level = "build"
+suite = "hci"
+statement = "The status of many is their counts and the worst of them, and the status of none is unknown"
+theorems = ["Hci.Status.HCI_89_no_parts_is_unknown", "Hci.Status.HCI_89_each_part_is_counted_once"]
 
 [[id]]
 id = "EVO-01"
