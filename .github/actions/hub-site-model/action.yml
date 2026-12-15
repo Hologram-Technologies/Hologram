@@ -1,0 +1,20 @@
+# hub/site is the application holohub.io runs: the hub's own rules from the one model (hub/app/src), without the
+# payment, κ and machine rules the hub application also carries. prism-code builds one application per project and reads
+# no source outside it, so this places the model's files in hub/site before a check or a build. None is committed there:
+# the model has one copy, in hub/app.
+name: hub-site-model
+description: Places the hub's model files in hub/site, which commits only its own application record.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        set -euo pipefail
+        committed=$(git ls-files hub/site | grep -v -x -e hub/site/prism.toml -e hub/site/app/lexlean.toml -e hub/site/app/lexlean.lock -e hub/site/app/src/App.lex.tex || true)
+        if [ -n "$committed" ]; then
+          printf '::error::hub/site commits files of its own beside its application record: %s\n' "$committed"
+          exit 1
+        fi
+        cp -r hub/app/src/Hub hub/app/src/Foundation hub/site/app/src/
+        cp -r hub/app/language hub/app/lakefile.toml hub/app/lake-manifest.json hub/app/lean-toolchain hub/app/prismpm.toml hub/site/app/
