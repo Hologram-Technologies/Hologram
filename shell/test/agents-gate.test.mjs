@@ -116,11 +116,11 @@ test("the node runtime is Q's door as the tab is: q first, and every call held t
     assert.equal(listed[0], "q");
     const path = await call("list_files", { path: "x" });
     assert.equal(path.isError, true);
-    assert.match(path.text, /list_files takes \{dir\?: string\}: it does not take path\./);
+    assert.match(path.text, /list_files takes \{dir\?: string\}: it does not take path, use only \{dir\}\./);
     const rows = await call("prism.register", { dir: "x", id: "APP-02", statement: "s", theorems: ["App.t"], failure: "refused: x" });
     assert.equal(rows.isError, true);
-    assert.match(rows.text, /does not take failure \(a public failure \(R5\) is the person's to register, not an agent's\)/);
-    assert.match((await call("space", { action: "list", extra: 1 })).text, /space takes .*: it does not take extra\./);
+    assert.match(rows.text, /does not take failure \(a public failure \(R5\) is the person's to register, not an agent's\), use only \{dir, id, statement, theorems, then\}/);
+    assert.match((await call("space", { action: "list", extra: 1 })).text, /space takes .*: it does not take extra, use only \{action, name\}\./);
     assert.match((await call("q", { ask: "start" })).json.q, /prism_init/);
   } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
 });

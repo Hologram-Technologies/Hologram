@@ -10,8 +10,8 @@
 export const wireName = (name) => String(name).replace(/\./g, "_");
 /** The tool a wire name calls: the one of `names` whose wire name it is, else the name as given. */
 export const ownName = (name, names) => names.find((n) => wireName(n) === name) ?? name;
-/** Text an agent reads (a description, a guide) with each dotted tool name it names written as the agent calls it. */
-export const wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.([a-z][a-z_]*)\b/g, "$1_$2");
+/** Text an agent reads (a description, a guide) with each dotted tool name it names written as the agent calls it; a file (prism.toml) keeps its name. */
+export const wireText = (text) => String(text).replace(/\b(prism|agent|agents|surface|lexlean|browser)\.(?!(?:toml|html|mjs|css)\b)([a-z][a-z_]*)\b/g, "$1_$2");
 
 /**
  * What an agent is told of a call, at every door (mcp-serve.mjs, the UOR core's effects below, WebMCP in agent.html):

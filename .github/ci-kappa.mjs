@@ -71,7 +71,8 @@ const objectId = (rev, path) => {
 };
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop())) {
-  const image = `${process.env.ImageOS ?? "local"} ${process.env.ImageVersion ?? "local"}`;
+  // The runner image and the exact Node.js: "22" in a workflow is whichever 22 is newest that day.
+  const image = `${process.env.ImageOS ?? "local"} ${process.env.ImageVersion ?? "local"} node ${process.version}`;
   //   node .github/ci-kappa.mjs --scope <name> <path>...   the κ of only those paths (files or directories) at HEAD
   //   node .github/ci-kappa.mjs --workflow <file> <scope> [--without <path>...]
   //   the κ of the paths that workflow's pull_request filter names (less any --without), the workflow, this script and

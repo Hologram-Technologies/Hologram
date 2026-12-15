@@ -1,0 +1,62 @@
+\begin{lexlean}{Hci.S3}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: path, parameters: [target : Bytes], result: Bytes, body: (Foundation.Text::upTo target 63 0)}
+
+definition{name: query, parameters: [target : Bytes], result: Bytes, body: (Foundation.Text::cat 0x26 (Foundation.Text::cat (Foundation.Text::from target ((Foundation.Text::len (path target)) + 1)) 0x26))}
+
+definition{name: has, parameters: [target : Bytes, name : Bytes], result: Bool, body: ((Foundation.Text::contains (query target) (Foundation.Text::cat3 0x26 name 0x3d)) || (Foundation.Text::contains (query target) (Foundation.Text::cat3 0x26 name 0x26)))}
+
+definition{name: listsV2, parameters: [target : Bytes], result: Bool, body: (Foundation.Text::contains (query target) (prim utf8_encode "&list-type=2&" : Bytes))}
+
+definition{name: keyAt, parameters: [target : Bytes], result: Nat, body: ((Foundation.Text::indexOfByte (path target) 47 1) + 1)}
+
+definition{name: namesKey, parameters: [target : Bytes], result: Bool, body: ((keyAt target) <? (Foundation.Text::len (path target)))}
+
+definition{name: methodOf, parameters: [method : Bytes], result: Nat, body: (if (Foundation.Text::same method (prim utf8_encode "GET" : Bytes)) then 1 else (if (Foundation.Text::same method (prim utf8_encode "HEAD" : Bytes)) then 2 else (if (Foundation.Text::same method (prim utf8_encode "PUT" : Bytes)) then 3 else (if (Foundation.Text::same method (prim utf8_encode "DELETE" : Bytes)) then 4 else (if (Foundation.Text::same method (prim utf8_encode "POST" : Bytes)) then 5 else 0)))))}
+
+definition{name: operation, parameters: [method : Nat, key : Bool, v2 : Bool, location : Bool, uploads : Bool, uploadId : Bool, other : Bool], result: Nat, body: (if other then 0 else (if key then (if (method =? 1) then (if (uploads || uploadId) then 0 else 4) else (if (method =? 2) then 3 else (if (method =? 3) then (if uploadId then 10 else 5) else (if (method =? 4) then (if uploadId then 12 else 6) else (if (method =? 5) then (if uploads then 9 else (if uploadId then 11 else 0)) else 0))))) else (if (method =? 1) then (if (uploads || uploadId) then 0 else (if location then 7 else (if v2 then 1 else 2))) else (if (method =? 2) then 8 else 0))))}
+
+definition{name: unserved, parameters: [target : Bytes], result: Bool, body: ((has target (prim utf8_encode "acl" : Bytes)) || ((has target (prim utf8_encode "policy" : Bytes)) || ((has target (prim utf8_encode "tagging" : Bytes)) || ((has target (prim utf8_encode "lifecycle" : Bytes)) || ((has target (prim utf8_encode "versioning" : Bytes)) || ((has target (prim utf8_encode "cors" : Bytes)) || ((has target (prim utf8_encode "website" : Bytes)) || ((has target (prim utf8_encode "replication" : Bytes)) || ((has target (prim utf8_encode "encryption" : Bytes)) || ((has target (prim utf8_encode "delete" : Bytes)) || ((has target (prim utf8_encode "notification" : Bytes)) || ((has target (prim utf8_encode "object-lock" : Bytes)) || ((has target (prim utf8_encode "versions" : Bytes)) || ((has target (prim utf8_encode "retention" : Bytes)) || (has target (prim utf8_encode "legal-hold" : Bytes))))))))))))))))}
+
+definition{name: operationOf, parameters: [method : Bytes, target : Bytes], result: Nat, body: (if (not ((Foundation.Text::at target 0) =? 47)) then 0 else (if ((Foundation.Text::len (path target)) <=? 1) then 0 else (operation (methodOf method) (namesKey target) (listsV2 target) (has target (prim utf8_encode "location" : Bytes)) (has target (prim utf8_encode "uploads" : Bytes)) (has target (prim utf8_encode "uploadId" : Bytes)) (unserved target))))}
+
+definition{name: operationOfLine, parameters: [line : Bytes], result: Nat, body: (operationOf (Foundation.Text::field line 32 0) (Foundation.Text::field line 32 1))}
+
+definition{name: lineAt, parameters: [text : Bytes, n : Nat], result: Bytes, body: (Foundation.Text::field text 10 n)}
+
+definition{name: col, parameters: [row : Bytes, n : Nat], result: Bytes, body: (Foundation.Text::field row 9 n)}
+
+definition{name: groupEnd, parameters: [key : Bytes, prefix : Bytes, delimiter : Bytes], result: Nat, body: (if (Foundation.Text::isEmpty delimiter) then (Foundation.Text::len key) else (Foundation.Text::indexOfText key delimiter (Foundation.Text::len prefix)))}
+
+definition{name: group, parameters: [key : Bytes, prefix : Bytes, delimiter : Bytes], result: Bytes, body: (if ((groupEnd key prefix delimiter) <? (Foundation.Text::len key)) then (Foundation.Text::cut key 0 ((groupEnd key prefix delimiter) + (Foundation.Text::len delimiter))) else (Foundation.Text::empty))}
+
+definition{name: startsWith, parameters: [key : Bytes, prefix : Bytes], result: Bool, body: (Foundation.Text::same (Foundation.Text::cut key 0 (Foundation.Text::len prefix)) prefix)}
+
+definition{name: contents, parameters: [row : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "<Contents>" : Bytes) (Foundation.Text::cat (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<Key>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc (col row 0)) (prim utf8_encode "</Key>" : Bytes))) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<LastModified>" : Bytes) (Foundation.Text::cat (col row 2) (prim utf8_encode "</LastModified>" : Bytes))) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<Size>" : Bytes) (Foundation.Text::cat (col row 1) (prim utf8_encode "</Size>" : Bytes))) (Foundation.Text::cat (prim utf8_encode "<StorageClass>" : Bytes) (Foundation.Text::cat (prim utf8_encode "STANDARD" : Bytes) (prim utf8_encode "</StorageClass>" : Bytes)))))) (prim utf8_encode "</Contents>" : Bytes)))}
+
+definition{name: prefixEntry, parameters: [name : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "<CommonPrefixes>" : Bytes) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<Prefix>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc name) (prim utf8_encode "</Prefix>" : Bytes))) (prim utf8_encode "</CommonPrefixes>" : Bytes)))}
+
+definition{name: entry, parameters: [row : Bytes, before : Bytes, prefix : Bytes, delimiter : Bytes], result: Bytes, body: (if ((Foundation.Text::isEmpty (col row 0)) || (not (startsWith (col row 0) prefix))) then (Foundation.Text::empty) else (if (Foundation.Text::isEmpty (group (col row 0) prefix delimiter)) then (contents row) else (if (Foundation.Text::same (group (col row 0) prefix delimiter) before) then (Foundation.Text::empty) else (prefixEntry (group (col row 0) prefix delimiter)))))}
+
+definition{name: entries, parameters: [text : Bytes, n : Nat, before : Bytes, prefix : Bytes, delimiter : Bytes, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if (Foundation.Text::isEmpty (lineAt text n)) then (Foundation.Text::empty) else (Foundation.Text::cat (entry (lineAt text n) before prefix delimiter) (entries text (n + 1) (group (col (lineAt text n) 0) prefix delimiter) prefix delimiter more)))), recursive_argument: fuel}
+
+definition{name: listing, parameters: [text : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "<ListBucketResult>" : Bytes) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<Name>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc (col (lineAt text 0) 1)) (prim utf8_encode "</Name>" : Bytes))) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<Prefix>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc (col (lineAt text 0) 2)) (prim utf8_encode "</Prefix>" : Bytes))) (Foundation.Text::cat (if (Foundation.Text::isEmpty (col (lineAt text 0) 3)) then (Foundation.Text::empty) else (Foundation.Text::cat (prim utf8_encode "<Delimiter>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc (col (lineAt text 0) 3)) (prim utf8_encode "</Delimiter>" : Bytes)))) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<MaxKeys>" : Bytes) (Foundation.Text::cat (prim utf8_encode "1000" : Bytes) (prim utf8_encode "</MaxKeys>" : Bytes))) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "<IsTruncated>" : Bytes) (Foundation.Text::cat (if (Foundation.Text::same (col (lineAt text 0) 4) (prim utf8_encode "1" : Bytes)) then (prim utf8_encode "true" : Bytes) else (prim utf8_encode "false" : Bytes)) (prim utf8_encode "</IsTruncated>" : Bytes))) (Foundation.Text::cat (if (Foundation.Text::isEmpty (col (lineAt text 0) 5)) then (Foundation.Text::empty) else (if (Foundation.Text::same (col (lineAt text 0) 0) (prim utf8_encode "2" : Bytes)) then (Foundation.Text::cat (prim utf8_encode "<NextContinuationToken>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc (col (lineAt text 0) 5)) (prim utf8_encode "</NextContinuationToken>" : Bytes))) else (Foundation.Text::cat (prim utf8_encode "<NextMarker>" : Bytes) (Foundation.Text::cat (Foundation.Text::esc (col (lineAt text 0) 5)) (prim utf8_encode "</NextMarker>" : Bytes))))) (Foundation.Text::cat (entries text 1 (Foundation.Text::empty) (col (lineAt text 0) 2) (col (lineAt text 0) 3) 1001) (prim utf8_encode "</ListBucketResult>" : Bytes)))))))))}
+
+theorem{name: HCI_73_a_request_the_endpoint_does_not_serve_is_refused, parameters: [method : Nat, key : Bool, v2 : Bool, location : Bool, uploads : Bool, uploadId : Bool], statement: ((operation method key v2 location uploads uploadId true) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_73_an_unknown_method_is_refused, parameters: [v2 : Bool, location : Bool, uploads : Bool, uploadId : Bool], statement: ((operation 0 false v2 location uploads uploadId false) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_73_both_list_forms_are_told_apart, parameters: [], statement: ((((operation 1 false true false false false false) =? 1) && ((operation 1 false false false false false false) =? 2)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_73_the_four_object_requests_are_told_apart, parameters: [], statement: ((((operation 2 true false false false false false) =? 3) && (((operation 1 true false false false false false) =? 4) && (((operation 3 true false false false false false) =? 5) && ((operation 4 true false false false false false) =? 6)))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_73_a_bucket_is_never_deleted_or_written, parameters: [], statement: ((((operation 3 false false false false false false) =? 0) && (((operation 4 false false false false false false) =? 0) && ((operation 5 false false false false false false) =? 0))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_73_abandoning_an_upload_never_deletes_the_object, parameters: [], statement: ((operation 4 true false false false true false) = 12), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

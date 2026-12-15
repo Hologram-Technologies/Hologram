@@ -215,11 +215,13 @@ for (const name of (process.env.BROWSERS ?? process.env.ENGINES ?? "chromium,fir
     // from ever ending (CI ran two hours with nothing said). At the limit the browser and the relay are closed, so
     // what was waiting fails, and the step it was at is said.
     let at = "the first device";
+    const pair = []; // both devices, for what is said when a step fails
     let finished = false; // the signal is also raised when the test ends as it should
     t.signal.addEventListener("abort", () => { if (finished) return; console.log(`# ${name}: the time limit passed at: ${at}`); browser.close().catch(() => {}); stub.close(); });
     try {
       const a = await device(browser, relayUrl, { machine: true });
       const b = await device(browser, relayUrl);
+      pair.push(a, b);
       const id = await joinId(a.tab, b.tab);
       assert.notEqual((await account(a.tab)).key, (await account(b.tab)).key, "two devices");
       // Both pages' sync runs on the joined id; starting again finds each other.
@@ -380,6 +382,10 @@ for (const name of (process.env.BROWSERS ?? process.env.ENGINES ?? "chromium,fir
       if (a.errors.length + b.errors.length) t.diagnostic(JSON.stringify([...(a.errors.stacks ?? []), ...(b.errors.stacks ?? [])]));
       assert.deepEqual([...a.errors, ...b.errors], []);
       assert.equal(id, second);
+    } catch (error) {
+      t.diagnostic(`${name}: failed at: ${at}`);
+      for (const d of pair) t.diagnostic(await d.tab.evaluate(() => JSON.stringify({ now: Date.now(), peers: window.holospace.devices.peers(), trail: window.holospace.devices.trail().slice(-60) })).catch(() => "a device's page could not be asked"));
+      throw error;
     } finally {
       finished = true;
       await browser.close();
