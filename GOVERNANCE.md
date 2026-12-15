@@ -18,7 +18,7 @@ What measures it: the hosts gate (`tools/hub/hosts.py`, the `hub-hosts` check). 
 What is true today, said plainly:
 
 - The hand-written hosts on main are counted debt. The count may only fall. No host is removed before its model is on main and shown equal to it.
-- The gate's ledger covers `hub/`, `dashboard/`, `payments/` and `tools/hub/`, one row a file. Everything else, `shell/` above all, is held only by two repository-wide totals (hand-written files and their branches), with no row a file and no named capability. Giving `shell/` its own rows is an open owner decision.
+- The gate's ledger covers `hub/`, `hosts/dashboard/`, `hosts/payments/` and `tools/hub/`, one row a file. Everything else, `shell/` above all, is held only by two repository-wide totals (hand-written files and their branches), with no row a file and no named capability. Giving `shell/` its own rows is an open owner decision.
 - A generator that is itself hand-written does not make its output a projection. Such output is counted until LexLean projects it.
 
 What the rule does not forbid, and where each lives:

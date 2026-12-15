@@ -2,8 +2,8 @@
 // Sepolia). Its signed offer travels in PAYMENT-REQUIRED's extensions; the payer's signed request travels in
 // PAYMENT-SIGNATURE's. Whether the request fits the offer is the rules app's answer, not this file's: the seller
 // asks the same proved question as the payer, with no spending limits of its own. Settlement is the facilitator's.
-import { unwrap } from '../../shell/kappa-blocks.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import { unwrap } from '../../../shell/kappa-blocks.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 import { offer as makeOffer, receipt as makeReceipt, block, sign, envelopeObject, nonceOf, KIND, BASE_SEPOLIA, USDC_BASE_SEPOLIA } from '../host/objects.mjs';
 import { question, cardQuestion, callQuestion, voucherQuestion, billingQuestion, closeQuestion, ask } from '../host/question.mjs';
 

@@ -2,8 +2,8 @@
 // the BLAKE3 hash of the block. Signatures are Prism ID actions beside the block, never inside it (Containers
 // AUTH-05), one action name per kind, and each signed action names its signer's log root as `log`, so it can be
 // checked later at that head.
-import { wrap } from '../../shell/kappa-blocks.mjs';
-import { blake3, toHex } from '../../shell/hash.mjs';
+import { wrap } from '../../../shell/kappa-blocks.mjs';
+import { blake3, toHex } from '../../../shell/hash.mjs';
 
 export const USDC_BASE_SEPOLIA = '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
 export const BASE_SEPOLIA = 'eip155:84532';

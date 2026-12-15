@@ -1,5 +1,5 @@
-// The payer's local services, no pages: node payments/pay/server.mjs [port] [prism-code package dir]
-// Everything real except the place: the relay talks to the real Privy app in payments/.env.local, the seller settles
+// The payer's local services, no pages: node hosts/payments/pay/server.mjs [port] [prism-code package dir]
+// Everything real except the place: the relay talks to the real Privy app in hosts/payments/.env.local, the seller settles
 // on Base Sepolia through privy/settle.mjs with Privy paying gas, and balances come from a public Base node.
 // /dev/fund is test-only: it moves 1 test USDC from the live script's test payer to a new browser wallet, so a new
 // wallet needs no faucet.
@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
 import { createRelay, fromHere } from '../privy/relay.mjs';
@@ -16,11 +16,11 @@ import { createSettler } from '../privy/settle.mjs';
 import { authorize, PRIVY_API } from '../privy/authorize.mjs';
 import { createOnramp } from '../stripe/onramp.mjs';
 import { createConnect } from '../stripe/connect.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 import { sign } from '../host/objects.mjs';
 import { ask, fundingQuestion, platformFee, RAIL } from '../host/question.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 // Where the terms app's build is: the repository's own terms/ once it is merged, or TERMS_HOLO for a build elsewhere.
 const termsHolo = () => process.env.TERMS_HOLO ?? fileEnv.TERMS_HOLO ?? join(ROOT, 'terms/app/.prism/build/holohub-terms.holo');
 const PORT = Number(process.argv[2] ?? 8793);

@@ -2,7 +2,7 @@
 // Each distinct price is its own seller with its own signed offer, sharing one record and object store, so a payment
 // for one size never pays for another: the request names the κ of the body it pays for (request.service).
 import { createSeller } from './seller.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 import { meterQuestion, ask } from '../host/question.mjs';
 
 /**

@@ -197,7 +197,7 @@ removed_by = "A host generated from a LexLean host contract."
 needs = ["js-projection", "browser-messaging"]
 
 [[host]]
-file = "payments/host/fees.test.mjs"
+file = "hosts/payments/host/fees.test.mjs"
 branches = 0
 lines = 41
 class = "test"
@@ -205,7 +205,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/host/objects.mjs"
+file = "hosts/payments/host/objects.mjs"
 branches = 4
 lines = 53
 class = "all hosts"
@@ -214,7 +214,7 @@ why = "Reads model answers into objects."
 removed_by = "Bindings generated from the holo."
 
 [[host]]
-file = "payments/host/question.mjs"
+file = "hosts/payments/host/question.mjs"
 branches = 42
 lines = 128
 class = "all hosts"
@@ -223,7 +223,7 @@ why = "Encodes requests to the model's byte layouts."
 removed_by = "Bindings generated from the holo (prism-code generate)."
 
 [[host]]
-file = "payments/host/question.test.mjs"
+file = "hosts/payments/host/question.test.mjs"
 branches = 0
 lines = 49
 class = "test"
@@ -231,7 +231,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/host/sponsor.mjs"
+file = "hosts/payments/host/sponsor.mjs"
 branches = 3
 lines = 24
 class = "all hosts"
@@ -240,7 +240,7 @@ why = "Encodes sponsor questions."
 removed_by = "Bindings generated from the holo."
 
 [[host]]
-file = "payments/host/sponsor.test.mjs"
+file = "hosts/payments/host/sponsor.test.mjs"
 branches = 0
 lines = 64
 class = "test"
@@ -248,7 +248,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/host/wallet.test.mjs"
+file = "hosts/payments/host/wallet.test.mjs"
 branches = 0
 lines = 57
 class = "test"
@@ -256,7 +256,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/pay/index.html"
+file = "hosts/payments/pay/index.html"
 branches = 0
 lines = 49
 class = "browser page"
@@ -265,7 +265,7 @@ why = "Static page."
 removed_by = "A LexLean view."
 
 [[host]]
-file = "payments/pay/pay.mjs"
+file = "hosts/payments/pay/pay.mjs"
 branches = 46
 lines = 200
 class = "browser page"
@@ -274,7 +274,7 @@ why = "Drives the pay page."
 removed_by = "A LexLean view and plan for the pay page."
 
 [[host]]
-file = "payments/pay/server.mjs"
+file = "hosts/payments/pay/server.mjs"
 branches = 52
 lines = 136
 class = "node runner"
@@ -283,7 +283,7 @@ why = "Routes HTTP paths."
 removed_by = "A LexLean route table the runner only executes."
 
 [[host]]
-file = "payments/privy/authorize.mjs"
+file = "hosts/payments/privy/authorize.mjs"
 branches = 13
 lines = 81
 class = "outside service"
@@ -292,7 +292,7 @@ why = "Calls Privy and checks its signature."
 removed_by = "Allowed class: a call to an outside service; the signature check moves to a LexLean primitive."
 
 [[host]]
-file = "payments/privy/live-check.mjs"
+file = "hosts/payments/privy/live-check.mjs"
 branches = 8
 lines = 45
 class = "outside service"
@@ -301,7 +301,7 @@ why = "Checks the live Privy app."
 removed_by = "Allowed class: outside service."
 
 [[host]]
-file = "payments/privy/live-pay.mjs"
+file = "hosts/payments/privy/live-pay.mjs"
 branches = 17
 lines = 97
 class = "outside service"
@@ -310,7 +310,7 @@ why = "Pays once against the live Privy app."
 removed_by = "Allowed class: outside service."
 
 [[host]]
-file = "payments/privy/privy.test.mjs"
+file = "hosts/payments/privy/privy.test.mjs"
 branches = 0
 lines = 105
 class = "test"
@@ -318,7 +318,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/privy/relay.mjs"
+file = "hosts/payments/privy/relay.mjs"
 branches = 26
 lines = 78
 class = "outside service"
@@ -327,7 +327,7 @@ why = "Relays signed transfers to Privy."
 removed_by = "Allowed class: outside service."
 
 [[host]]
-file = "payments/privy/serve.mjs"
+file = "hosts/payments/privy/serve.mjs"
 branches = 9
 lines = 24
 class = "outside service"
@@ -336,7 +336,7 @@ why = "Serves the Privy bridge."
 removed_by = "Allowed class: outside service."
 
 [[host]]
-file = "payments/privy/settle.mjs"
+file = "hosts/payments/privy/settle.mjs"
 branches = 28
 lines = 81
 class = "outside service"
@@ -345,7 +345,7 @@ why = "Settles on chain through Privy."
 removed_by = "Allowed class: outside service; the settle decision moves into Accounts."
 
 [[host]]
-file = "payments/privy/settle.test.mjs"
+file = "hosts/payments/privy/settle.test.mjs"
 branches = 0
 lines = 81
 class = "test"
@@ -353,7 +353,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/privy/stand-in.mjs"
+file = "hosts/payments/privy/stand-in.mjs"
 branches = 11
 lines = 31
 class = "test double"
@@ -362,7 +362,7 @@ why = "Stands in for Privy in tests."
 removed_by = "Replaced by recorded Privy answers replayed as vectors."
 
 [[host]]
-file = "payments/seller/metered.mjs"
+file = "hosts/payments/seller/metered.mjs"
 branches = 11
 lines = 40
 class = "node runner"
@@ -371,7 +371,7 @@ why = "Reads the size of a request and picks the price."
 removed_by = "Accounts.Meter reading the size from the request bytes."
 
 [[host]]
-file = "payments/seller/metered.test.mjs"
+file = "hosts/payments/seller/metered.test.mjs"
 branches = 0
 lines = 36
 class = "test"
@@ -379,7 +379,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/seller/seller.mjs"
+file = "hosts/payments/seller/seller.mjs"
 branches = 100
 lines = 263
 class = "node runner"
@@ -388,7 +388,7 @@ why = "Parses x402 headers and keeps voucher and session state."
 removed_by = "Accounts.Session answering the whole voucher step, state in and state out."
 
 [[host]]
-file = "payments/seller/seller.test.mjs"
+file = "hosts/payments/seller/seller.test.mjs"
 branches = 0
 lines = 342
 class = "test"
@@ -396,7 +396,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/site/dashboard.html"
+file = "hosts/payments/site/dashboard.html"
 branches = 3
 lines = 25
 class = "browser page"
@@ -405,7 +405,7 @@ why = "Embeds the wallet frame."
 removed_by = "A LexLean view."
 
 [[host]]
-file = "payments/site/hub.mjs"
+file = "hosts/payments/site/hub.mjs"
 branches = 23
 lines = 50
 class = "browser page"
@@ -414,7 +414,7 @@ why = "Drives the local hub page."
 removed_by = "A LexLean view and plan."
 
 [[host]]
-file = "payments/site/index.html"
+file = "hosts/payments/site/index.html"
 branches = 0
 lines = 49
 class = "browser page"
@@ -423,7 +423,7 @@ why = "Static page."
 removed_by = "A LexLean view."
 
 [[host]]
-file = "payments/site/server.mjs"
+file = "hosts/payments/site/server.mjs"
 branches = 17
 lines = 86
 class = "node runner"
@@ -432,7 +432,7 @@ why = "Serves the local hub copy."
 removed_by = "A LexLean route table the runner only executes."
 
 [[host]]
-file = "payments/stress/index.html"
+file = "hosts/payments/stress/index.html"
 branches = 0
 lines = 7
 class = "tool"
@@ -441,7 +441,7 @@ why = "Static page."
 removed_by = "Stays a tool."
 
 [[host]]
-file = "payments/stress/server.mjs"
+file = "hosts/payments/stress/server.mjs"
 branches = 17
 lines = 56
 class = "tool"
@@ -450,7 +450,7 @@ why = "Runs the stress test's seller."
 removed_by = "Stays a tool."
 
 [[host]]
-file = "payments/stress/stress.mjs"
+file = "hosts/payments/stress/stress.mjs"
 branches = 24
 lines = 126
 class = "tool"
@@ -459,7 +459,7 @@ why = "Drives load against the wallet."
 removed_by = "Stays a tool; its pass rule moves into a LexLean check."
 
 [[host]]
-file = "payments/stripe/connect.mjs"
+file = "hosts/payments/stripe/connect.mjs"
 branches = 38
 lines = 116
 class = "outside service"
@@ -468,7 +468,7 @@ why = "Calls Stripe Connect."
 removed_by = "Allowed class: outside service; the payout decision moves into Accounts.Card."
 
 [[host]]
-file = "payments/stripe/connect.test.mjs"
+file = "hosts/payments/stripe/connect.test.mjs"
 branches = 0
 lines = 90
 class = "test"
@@ -476,7 +476,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/stripe/onramp.mjs"
+file = "hosts/payments/stripe/onramp.mjs"
 branches = 23
 lines = 50
 class = "outside service"
@@ -485,7 +485,7 @@ why = "Calls Stripe's onramp."
 removed_by = "Allowed class: outside service."
 
 [[host]]
-file = "payments/stripe/onramp.test.mjs"
+file = "hosts/payments/stripe/onramp.test.mjs"
 branches = 0
 lines = 71
 class = "test"
@@ -493,7 +493,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/stripe/stand-in.mjs"
+file = "hosts/payments/stripe/stand-in.mjs"
 branches = 28
 lines = 55
 class = "test double"
@@ -502,7 +502,7 @@ why = "Stands in for Stripe in tests."
 removed_by = "Replaced by recorded Stripe answers replayed as vectors."
 
 [[host]]
-file = "payments/wallet/terms.mjs"
+file = "hosts/payments/wallet/terms.mjs"
 branches = 57
 lines = 88
 class = "accounts frame"
@@ -511,7 +511,7 @@ why = "Builds the terms check line and verifies terms signatures."
 removed_by = "The Terms concern in hub/app and a LexLean signature-check primitive (afflom/stitch)."
 
 [[host]]
-file = "payments/wallet/terms.test.mjs"
+file = "hosts/payments/wallet/terms.test.mjs"
 branches = 0
 lines = 87
 class = "test"
@@ -519,7 +519,7 @@ why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "payments/wallet/wallet.html"
+file = "hosts/payments/wallet/wallet.html"
 branches = 5
 lines = 61
 class = "accounts frame"
@@ -528,7 +528,7 @@ why = "Wires the frame's buttons."
 removed_by = "A LexLean view rendering the frame."
 
 [[host]]
-file = "payments/wallet/wallet.mjs"
+file = "hosts/payments/wallet/wallet.mjs"
 branches = 239
 lines = 626
 class = "accounts frame"
