@@ -501,7 +501,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-84 @build
-  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold; that the signature itself follows AWS Signature Version 4 is tested by examples, one of them AWS's own, not proved
+  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature
     Then prism-code build replays the hub vectors
