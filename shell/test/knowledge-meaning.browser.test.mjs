@@ -48,7 +48,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       // Two batches in Firefox, whose engine embeds about 0.4 to 0.8 a second: 300 took 6 to 12 minutes of this test's 15.
-      const many = name === "firefox" ? 32 : 300;
+      // The daily run keeps all 300 there.
+      const many = name === "firefox" && process.env.GITHUB_EVENT_NAME !== "schedule" ? 32 : 300;
       await page.goto(`http://${host}/meaning-test.html`);
       const out = await page.evaluate(async ({ many }) => {
         const { onDemandOf, openKernels } = await import("./kernel.mjs");
