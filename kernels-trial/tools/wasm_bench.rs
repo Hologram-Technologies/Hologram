@@ -1,19 +1,17 @@
-
-// ---- Appended by CI to a patched copy of uor_generate_q8 for the WebAssembly build. A program, not a test:
-// ---- arguments are the GGUF file, its layout.txt and how many tokens to generate. It reports the time to the
-// ---- first new token and the time per token after it, both from the same engine the native job measures.
+// ---- Appended by CI to a patched copy of uor_generate_q8 for the WebAssembly build, with uor_gguf_plan (Load.File.plan)
+// ---- beside it as a dependency. A program, not a test: arguments are the GGUF file, how many tokens to generate, then
+// ---- the prompt's token ids. The LexLean reader opens the file's header and gives the layout (no layout file); the
+// ---- generator runs on it. It reports the time to the first new token and the time per token after it.
 pub fn bench_main() {
     use std::time::Instant;
     use std::io::Write;
     println!("wasm: started");
     let _ = std::io::stdout().flush();
     let args: Vec<String> = std::env::args().collect();
-    let numbers = |l: &str| -> Vec<u64> { l.split_whitespace().map(|n| n.parse().unwrap()).collect() };
+    let count: u64 = args[2].parse().unwrap();
+    let tokens: Vec<u64> = args[3..].iter().map(|n| n.parse().unwrap()).collect();
     let nats = |v: &[u64]| -> List<u64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) };
-    let layout: Vec<String> = std::fs::read_to_string(&args[2]).unwrap().lines().map(String::from).collect();
-    let count: u64 = args[3].parse().unwrap();
     let t = Instant::now();
-    let start = numbers(&layout[0])[0] as usize;
     // Read in 8 MB pieces: one 640 MB read is not what a page does, and some hosts handle it badly.
     let file = {
         use std::io::Read;
@@ -24,18 +22,23 @@ pub fn bench_main() {
         out
     };
     println!("wasm: {} bytes read", file.len());
-    let _ = std::io::stdout().flush();
-    let w = Bytes(std::rc::Rc::from(&file[start..]));
+    // The header is small next to the file: the reader sees the first 32 MB, enough for any vocabulary we serve.
+    let head = uor_gguf_plan::Bytes(std::rc::Rc::from(&file[..file.len().min(32 << 20)]));
+    let plan = uor_gguf_plan::run(head).unwrap();
+    let p: Vec<u64> = (0..uor_gguf_plan::length_list(plan.clone())).map(|i| uor_gguf_plan::index_list(plan.clone(), i).unwrap()).collect();
+    // A refused file (codes 1 to 7 in Load.File.opened) gives a short plan: stop before generating anything.
+    assert!(p.len() > 12, "wasm: the file was refused by the reader");
+    assert_eq!((p.len() - 12) % 11, 0, "wasm: the reader's plan is misshapen");
+    println!("wasm: the reader opened the header: data at {}, {} layers", p[0], (p.len() - 12) / 11);
+    let w = Bytes(std::rc::Rc::from(&file[p[0] as usize..]));
     drop(file);
     println!("wasm: weights read into memory in {:.2} s", t.elapsed().as_secs_f64());
-    let c: Vec<i64> = layout[3].split_whitespace().map(|n| n.parse().unwrap()).collect();
-    let (embed, norm, dims, tokens) = (numbers(&layout[1])[0], numbers(&layout[1])[1], numbers(&layout[2]), numbers(&layout[4]));
-    let layers = layout[5..].iter().rev().fold(List::nil(), |l, x| List::cons(nats(&numbers(x)), l));
+    let layers = p[12..].chunks(11).rev().fold(List::nil(), |l, x| List::cons(nats(x), l));
+    let prompt = nats(&tokens);
     let go = |n: u64| -> (Vec<u64>, f64) {
         let t = Instant::now();
-        let got = run(w.clone(), embed, norm, layers.clone(), nats(&dims), c[0], c[1], c[2], nats(&tokens), n);
-        let secs = t.elapsed().as_secs_f64();
-        (got.map(|l| l.items().to_vec()).unwrap_or_default(), secs)
+        let got = run(w.clone(), p[1], p[2], layers.clone(), nats(&p[3..9]), p[9] as i64, p[10] as i64, p[11] as i64, prompt.clone(), n);
+        (got.map(|l| l.items().to_vec()).unwrap_or_default(), t.elapsed().as_secs_f64())
     };
     let (first, ttft) = go(1);
     println!("wasm: first token {:?} after {} prompt tokens in {ttft:.2} s", first, tokens.len());
