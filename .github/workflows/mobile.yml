@@ -1,8 +1,8 @@
 # Hologram on phones (docs/prompts/TAURI-GPUI-PROMPT.md, step 2c): the same Rust core as the desktop app
-# (desktop-tauri/src-tauri, src/lib.rs `run`), the same certified crates and the same shell release, built for Android and
+# (hosts/desktop/src-tauri, src/lib.rs `run`), the same certified crates and the same shell release, built for Android and
 # iOS. Android: Tauri's own project is made on the runner (`tauri android init`) and a debug APK built for arm64 phones
 # and x86_64 emulators, kept as the run's artifacts, and the x86_64 one run on an emulator to record what the webview
-# gives the page (desktop-tauri/phone-probe.mjs). iOS: the core is built for iPhones; an app bundle for a phone
+# gives the page (hosts/desktop/phone-probe.mjs). iOS: the core is built for iPhones; an app bundle for a phone
 # needs a signing team, which is not configured, so none is built; a debug app for the simulator needs none, and is run
 # there with the same probe.
 name: mobile
@@ -10,9 +10,9 @@ name: mobile
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
   pull_request:
-    paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
   workflow_dispatch:
     inputs:
       phones:
@@ -65,7 +65,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: desktop-tauri/src-tauri
+        working-directory: hosts/desktop/src-tauri
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -79,7 +79,7 @@ jobs:
           java-version: "17"
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned, with the phones' targets
         run: |
@@ -120,7 +120,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ env.TAURI_CLI }}-${{ hashFiles('desktop-tauri/src-tauri/gen/android/**/*.gradle*', 'desktop-tauri/src-tauri/gen/android/**/gradle-wrapper.properties', 'desktop-tauri/src-tauri/tauri.conf.json') }}
+          key: gradle-${{ env.TAURI_CLI }}-${{ hashFiles('hosts/desktop/src-tauri/gen/android/**/*.gradle*', 'hosts/desktop/src-tauri/gen/android/**/gradle-wrapper.properties', 'hosts/desktop/src-tauri/tauri.conf.json') }}
           restore-keys: gradle-${{ env.TAURI_CLI }}-
       # Maven Central rate-limits the hosted runners' shared addresses (429, too many requests), sometimes for minutes
       # on end. Google's mirror of Central is asked first, for plugins, build scripts and dependencies alike, by an
@@ -185,7 +185,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hologram-android
-          path: desktop-tauri/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: hosts/desktop/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
       # The Gradle project is made on this runner and is not in the tree: its build files, for the emulator job to read
       # minSdk and targetSdk from.
@@ -193,8 +193,8 @@ jobs:
         with:
           name: hologram-android-gradle
           path: |
-            desktop-tauri/src-tauri/gen/android/**/build.gradle.kts
-            desktop-tauri/src-tauri/gen/android/**/tauri.properties
+            hosts/desktop/src-tauri/gen/android/**/build.gradle.kts
+            hosts/desktop/src-tauri/gen/android/**/tauri.properties
           if-no-files-found: error
       # Real phones (Firebase Test Lab), only when asked by hand: a probe build of the same app. No debugger reaches a
       # phone there, so agents.html also loads the probe's questions as a page script (phone-probe.mjs --emit-page),
@@ -204,17 +204,17 @@ jobs:
       - name: A probe build for real phones
         if: inputs.phones != ''
         run: |
-          cd ../../shell
-          node ../desktop-tauri/phone-probe.mjs --emit-page phone-probe-page.js
+          cd ../../../shell
+          node ../hosts/desktop/phone-probe.mjs --emit-page phone-probe-page.js
           sed -i 's|<script type="module" src="./agents-start.mjs"></script>|<script src="./phone-probe-page.js"></script>\n&|' agents.html
           sed -i 's|const HOME_PAGE = \["agents.html", |const HOME_PAGE = ["agents.html", "phone-probe-page.js", |' precache.mjs
           grep -q 'src="./phone-probe-page.js"' agents.html && grep -q '"phone-probe-page.js"' precache.mjs
           node precache.mjs
-          cd ../desktop-tauri/src-tauri
+          cd ../hosts/desktop/src-tauri
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
           ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --ci
-          mkdir -p ../../probe-apk
-          cp "$(find gen/android/app/build/outputs/apk -name '*.apk' | head -1)" ../../probe-apk/hologram-probe.apk
+          mkdir -p ../../../probe-apk
+          cp "$(find gen/android/app/build/outputs/apk -name '*.apk' | head -1)" ../../../probe-apk/hologram-probe.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: inputs.phones != ''
         with:
@@ -227,7 +227,7 @@ jobs:
   # phone-probe.mjs --logcat reads them back into the same table as the emulators'. Signing in to Google Cloud is keyless:
   # GitHub's own token for this run, exchanged through workload identity federation, so the repository keeps no key.
   # The project, its provider, the service account and the results bucket are repository variables, set by the owner
-  # once (desktop-tauri/README.md, "Real phones").
+  # once (hosts/desktop/README.md, "Real phones").
   android-phones:
     name: android, the app on real phones (Firebase Test Lab)
     if: inputs.phones != ''
@@ -261,7 +261,7 @@ jobs:
         run: |
           missing=
           for name in PROJECT PROVIDER ACCOUNT BUCKET; do
-            if [ -z "${!name}" ]; then echo "::error::the repository variable HOLOGRAM_TESTLAB_$name is not set (desktop-tauri/README.md, Real phones)"; missing=1; fi
+            if [ -z "${!name}" ]; then echo "::error::the repository variable HOLOGRAM_TESTLAB_$name is not set (hosts/desktop/README.md, Real phones)"; missing=1; fi
           done
           [ -z "$missing" ]
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -297,7 +297,7 @@ jobs:
           failed=0
           for log in $logs; do
             phone=$(basename "$(dirname "$log")")
-            node desktop-tauri/phone-probe.mjs --logcat "$log" --device "$phone" --apk probe-apk/hologram-probe.apk --out "phones/$phone" || failed=1
+            node hosts/desktop/phone-probe.mjs --logcat "$log" --device "$phone" --apk probe-apk/hologram-probe.apk --out "phones/$phone" || failed=1
             cat "phones/$phone/summary.md" >> "$GITHUB_STEP_SUMMARY"
           done
           exit $failed
@@ -385,8 +385,8 @@ jobs:
           # The pause lets the emulator's own apps settle after boot (the launcher answered "not responding" without it).
           script: |
             sleep 45
-            HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node desktop-tauri/phone-probe.mjs --apk apk --gradle gradle --out android-probe
-            node desktop-tauri/phone-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
+            HOLOGRAM_SYSTEM_IMAGE="system-images;android-$API_LEVEL;$TARGET;$ARCH, revision $(grep -h '^Pkg.Revision' $ANDROID_HOME/system-images/android-$API_LEVEL/$TARGET/$ARCH/source.properties | cut -d= -f2), profile $PROFILE" node hosts/desktop/phone-probe.mjs --apk apk --gradle gradle --out android-probe
+            node hosts/desktop/phone-probe.mjs --planted --expect http://hologram.invalid/ --out android-probe-planted
       - name: The answers
         if: always()
         run: |
@@ -407,7 +407,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: desktop-tauri/src-tauri
+        working-directory: hosts/desktop/src-tauri
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -417,7 +417,7 @@ jobs:
           node-version: 22
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned, with the phones' targets
         run: |
@@ -443,7 +443,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: desktop-tauri/src-tauri
+        working-directory: hosts/desktop/src-tauri
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -453,7 +453,7 @@ jobs:
           node-version: 22
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned, with the simulator's target
         run: |
@@ -493,7 +493,7 @@ jobs:
           test -n "$app"
           echo "app: $app" | tee -a "$GITHUB_STEP_SUMMARY"
           # A tar keeps the app's executable bit, which an artifact alone loses.
-          tar -C "$(dirname "$app")" -cf ../../hologram-ios-sim.tar "$(basename "$app")"
+          tar -C "$(dirname "$app")" -cf ../../../hologram-ios-sim.tar "$(basename "$app")"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hologram-ios-sim-app
@@ -559,8 +559,8 @@ jobs:
           test -n "$sock"
           ios_webkit_debug_proxy -s "unix:$sock" -F > ios-proxy.log 2>&1 &
           sleep 3
-          node desktop-tauri/phone-probe.mjs --ios --app "${{ steps.sim.outputs.app }}" --udid "${{ steps.sim.outputs.udid }}" --out ios-probe
-          node desktop-tauri/phone-probe.mjs --ios --planted --expect hologram://hologram.invalid/ --out ios-probe-planted
+          node hosts/desktop/phone-probe.mjs --ios --app "${{ steps.sim.outputs.app }}" --udid "${{ steps.sim.outputs.udid }}" --out ios-probe
+          node hosts/desktop/phone-probe.mjs --ios --planted --expect hologram://hologram.invalid/ --out ios-probe-planted
       - name: The answers
         if: always()
         run: |
@@ -593,7 +593,7 @@ jobs:
           pattern: hologram-probe-*
           path: probes
       - name: The table
-        run: node desktop-tauri/phones-table.mjs probes | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node hosts/desktop/phones-table.mjs probes | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The mark of a whole pass on these inputs, every build and every device among them: any later run on the same
   # inputs, a re-push, a rebased head, main after a squash merge, finds it (plan) and runs nothing.

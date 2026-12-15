@@ -152,7 +152,7 @@
   {
    "id": "browser.live-tab",
    "capability": "hologram-browser",
-   "app": "a web page live in a Browser tab, one child webview per tab inside Hologram's window, read and driven by Q through a page agent; each request decided by ui/app/src/HologramBrowser.lex.tex (desktop-tauri/src-tauri/src/browser.rs)",
+   "app": "a web page live in a Browser tab, one child webview per tab inside Hologram's window, read and driven by Q through a page agent; each request decided by ui/app/src/HologramBrowser.lex.tex (hosts/desktop/src-tauri/src/browser.rs)",
    "browser": {
     "form": "module",
     "module": "web-page.mjs",
@@ -164,7 +164,7 @@
   {
    "id": "machine",
    "capability": "hologram-machine",
-   "app": "Hologram's Linux machine on the host's own hypervisor (hologram-hv, pinned by commit), through the core's machine commands (desktop-tauri/src-tauri/src/machine.rs): wake by κ, run, type, files, look at the screen by changed tiles, input, forward, sleep to a κ; each call decided by hologram-hv's proved policy, which grants Hologram's own window only. On Linux with KVM today; elsewhere refused as machine.failed until hologram-hv has that engine",
+   "app": "Hologram's Linux machine on the host's own hypervisor (hologram-hv, pinned by commit), through the core's machine commands (hosts/desktop/src-tauri/src/machine.rs): wake by κ, run, type, files, look at the screen by changed tiles, input, forward, sleep to a κ; each call decided by hologram-hv's proved policy, which grants Hologram's own window only. On Linux with KVM today; elsewhere refused as machine.failed until hologram-hv has that engine",
    "browser": {
     "form": "module",
     "module": "machine-app.mjs",

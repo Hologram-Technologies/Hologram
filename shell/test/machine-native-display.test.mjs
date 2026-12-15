@@ -1,4 +1,4 @@
-// The native engine's display (machine-native-display.mjs): the app's look read as desktop-tauri/src-tauri/src/machine.rs
+// The native engine's display (machine-native-display.mjs): the app's look read as hosts/desktop/src-tauri/src/machine.rs
 // writes it, its tiles put into one copy of the screen and handed to attachDisplay as a band of whole rows, and the
 // canvas's evdev tuples sent as the app's input events.
 import { test } from "node:test";

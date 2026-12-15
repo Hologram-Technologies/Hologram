@@ -17,8 +17,8 @@ on:
       - "shell/test/specs/app*.json"
       - "ui/app/src/HologramWindow.lex.tex"
       - "ui/app/src/HologramBrowser.lex.tex"
-      - "desktop-tauri/src-tauri/generated/**"
-      - "desktop-tauri/src-tauri/src/window_model.rs"
+      - "hosts/desktop/src-tauri/generated/**"
+      - "hosts/desktop/src-tauri/src/window_model.rs"
       - ".github/workflows/projections.yml"
 
 concurrency:
@@ -201,7 +201,7 @@ jobs:
 
   # The desktop core's judges, as certified Rust: the window's (ui/app/src/HologramWindow.lex.tex) and the Browser's
   # (HologramBrowser.lex.tex). For each, LexLean projects the one root on that module and Foundation alone, Lean's kernel
-  # checks its certificates, and the crate the core links (desktop-tauri/src-tauri/generated/<crate>) must be byte for
+  # checks its certificates, and the crate the core links (hosts/desktop/src-tauri/generated/<crate>) must be byte for
   # byte that output. The output is kept as the run's artifact, so a new or changed model's crate is taken from it and
   # committed. The core's own tests (desktop-tauri.yml) hold every request of each judge to the model's answers.
   window-judge:
@@ -268,8 +268,8 @@ jobs:
             require("fs").writeFileSync("/tmp/certified.txt", outputs[0].package.directory);
             console.log("one output, certified");' "$bundle"
           mkdir -p /tmp/out && cp -r "$bundle/$(cat /tmp/certified.txt)" "/tmp/out/${{ matrix.crate }}"
-          diff -r "/tmp/out/${{ matrix.crate }}" "desktop-tauri/src-tauri/generated/${{ matrix.crate }}"
-          echo "desktop-tauri/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
+          diff -r "/tmp/out/${{ matrix.crate }}" "hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
+          echo "hosts/desktop/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
       - name: The certified crate, as the run's artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -278,15 +278,15 @@ jobs:
           path: /tmp/out/${{ matrix.crate }}
           if-no-files-found: ignore
       - name: The core's binding is generated from the model and the crate, never written by hand
-        run: node tools/projections/bind.mjs ui/app/src/${{ matrix.module }}.lex.tex desktop-tauri/src-tauri/generated/${{ matrix.crate }} ${{ matrix.crate }} desktop-tauri/src-tauri/src/${{ matrix.binding }} --check
+        run: node tools/projections/bind.mjs ui/app/src/${{ matrix.module }}.lex.tex hosts/desktop/src-tauri/generated/${{ matrix.crate }} ${{ matrix.crate }} hosts/desktop/src-tauri/src/${{ matrix.binding }} --check
       - name: The crate builds on its own, with no dependency
-        working-directory: desktop-tauri/src-tauri/generated/${{ matrix.crate }}
+        working-directory: hosts/desktop/src-tauri/generated/${{ matrix.crate }}
         run: cargo build --release
       # The judge as a WebAssembly module of its own, for a tab or a core that swaps it by its label. The wrapper is
       # generated and outside the certificate; rustc and the engine are trusted, not proved.
       - name: The judge as WebAssembly, built in two places, is one module
         run: |
-          crate="desktop-tauri/src-tauri/generated/${{ matrix.crate }}"
+          crate="hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
           mkdir -p /tmp/elsewhere/deeper
           cp -r "$crate" /tmp/crate
           cp -r "$crate" /tmp/elsewhere/deeper/crate

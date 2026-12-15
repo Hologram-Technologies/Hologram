@@ -1,4 +1,4 @@
-// The app's release (desktop-tauri/release.mjs) and the offline site hold exactly what precache.mjs lists. A module a
+// The app's release (hosts/desktop/release.mjs) and the offline site hold exactly what precache.mjs lists. A module a
 // page loads only when asked, by import("./x"), is in no static closure, so it is in the app only if it is listed.
 // Two were not: agent-page.bundle.mjs, which the home page loads for "Connect an agent to Linux…" (the installed app
 // answered "Failed to fetch dynamically imported module"), and holospace.bundle.mjs, the library the home page loads

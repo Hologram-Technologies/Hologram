@@ -1,13 +1,13 @@
-// The check that keeps the guest GPU device off in the app (desktop-tauri/gpu3d-off.mjs): it passes on the repository
+// The check that keeps the guest GPU device off in the app (hosts/desktop/gpu3d-off.mjs): it passes on the repository
 // as it is, and each way the feature could come on is a finding.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { inManifest, inResolved, inWorkflow } from "../../desktop-tauri/gpu3d-off.mjs";
+import { inManifest, inResolved, inWorkflow } from "../../hosts/desktop/gpu3d-off.mjs";
 
 test("the repository as it is passes", () => {
-  const out = execFileSync(process.execPath, [fileURLToPath(new URL("../../desktop-tauri/gpu3d-off.mjs", import.meta.url))], { encoding: "utf8" });
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL("../../hosts/desktop/gpu3d-off.mjs", import.meta.url))], { encoding: "utf8" });
   assert.match(out, /gpu3d is off/);
 });
 

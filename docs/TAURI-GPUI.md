@@ -87,7 +87,7 @@ What this means:
 
 Local run, 2026-12-06, Windows 11, the owner's desktop. Both apps show https://gethologram.ai/agents.html; one run each, so these are first readings, not a benchmark. CI's installer sizes per OS come from `desktop-tauri.yml` and `desktop.yml`.
 
-| | Tauri v2 (`desktop-tauri/`) | Electron 45.6.1 (`desktop/`) |
+| | Tauri v2 (`hosts/desktop/`) | Electron 45.6.1 (`desktop/`) |
 |---|---|---|
 | What ships beside the page | 3.4 MB release binary (Rust core; the system's WebView2) | 358 MB Electron runtime (`node_modules/electron/dist`) |
 | Window | its handle after 438 ms | shown after 1,817 ms (at its first painted frame, `ready-to-show`) |
@@ -129,7 +129,7 @@ The rule: the browser is the first-class path, and the desktop app is the same H
 
 "Serverless", as the owner confirmed it on 2026-12-07: Hologram may rely on existing public infrastructure (package registries, CDNs, static hosting, DNS, public relays, peers). It may not need a server, cloud account or VPS that the person must rent or run, nor any service run by Hologram. The desktop app adds none of these: its page is the published static site, and its core talks to nothing but that page and the person's own browser.
 
-The list is `desktop-tauri/parity.json`. Two tests hold it:
+The list is `hosts/desktop/parity.json`. Two tests hold it:
 - `shell/test/tauri-parity.test.mjs` (node) reads the app as built: `tauri.conf.json`'s capabilities and `withGlobalTauri`, and `main.rs`'s commands and plugins. Everything that reaches the page must be listed with its tab form. No shell module may reach for Tauri unless the list names its fallback.
 - `shell/test/tauri-parity.browser.test.mjs` opens a plain page in Chromium, Firefox and WebKit with no Tauri present. It checks each tab form there. Where an engine lacks a form, the page must give the listed refusal by name.
 

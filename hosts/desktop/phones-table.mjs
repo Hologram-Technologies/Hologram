@@ -2,7 +2,7 @@
 // under <dir> is one device's artifact (hologram-probe-<device>), holding phone-probe.mjs's record. Cells are the
 // records' own values; a question a device did not answer is "not measured", a device with no record says so.
 //
-//   node desktop-tauri/phones-table.mjs <dir>
+//   node hosts/desktop/phones-table.mjs <dir>
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 

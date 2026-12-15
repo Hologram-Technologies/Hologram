@@ -10,7 +10,7 @@
 //   2. no workflow that builds the app passes `--all-features` or names `gpu3d` outside a comment;
 //   3. with --resolved: in the build cargo resolves (`cargo metadata`, the lockfile as it is), hologram-hv's
 //      features do not include `gpu3d`. This is the one that sees a feature turned on by another crate.
-// Run from anywhere: node desktop-tauri/gpu3d-off.mjs [--resolved]. Exit 1 and one line a finding when it fails.
+// Run from anywhere: node hosts/desktop/gpu3d-off.mjs [--resolved]. Exit 1 and one line a finding when it fails.
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,7 +27,7 @@ export function inManifest(text, name = "Cargo.toml") {
 
 /** Findings in a workflow's text, for one that builds the app: `--all-features`, or the feature by name. */
 export function inWorkflow(text, name) {
-  if (!/cargo-tauri|desktop-tauri|cargo tauri/.test(text)) return [];
+  if (!/cargo-tauri|desktop-tauri|hosts\/desktop|cargo tauri/.test(text)) return [];
   return uncommented(text).flatMap(([n, line]) => [
     ...(line.includes("--all-features") ? [`${name}:${n} builds with --all-features, which turns ${FEATURE} on`] : []),
     ...(line.includes(FEATURE) ? [`${name}:${n} names ${FEATURE}`] : []),
@@ -41,9 +41,9 @@ export function inResolved(metadata) {
 }
 
 function main() {
-  const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..");
+  const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..");
   const manifest = join(here, "src-tauri", "Cargo.toml");
-  const found = [...inManifest(readFileSync(manifest, "utf8"), "desktop-tauri/src-tauri/Cargo.toml")];
+  const found = [...inManifest(readFileSync(manifest, "utf8"), "hosts/desktop/src-tauri/Cargo.toml")];
   const flows = join(root, ".github", "workflows");
   for (const file of readdirSync(flows).filter((f) => /\.ya?ml$/.test(f)).sort()) found.push(...inWorkflow(readFileSync(join(flows, file), "utf8"), `.github/workflows/${file}`));
   if (process.argv.includes("--resolved")) {

@@ -1,5 +1,5 @@
 // Hologram's desktop app is the same Hologram as the tab (docs/TAURI-GPUI.md, "Browser parity"). Everything the app
-// adds is listed in desktop-tauri/parity.json with its form in a plain browser tab, or its refusal there by name; this
+// adds is listed in hosts/desktop/parity.json with its form in a plain browser tab, or its refusal there by name; this
 // test holds that list to the app as built (its capabilities, commands and plugins) and to the shell (no module needs
 // Tauri unless the list names its fallback). tauri-parity.browser.test.mjs checks each tab form in three engines.
 import assert from "node:assert/strict";
@@ -57,14 +57,14 @@ async function shellModules() {
   return { modules: Object.fromEntries(await Promise.all(names.map(async (n) => [n, await read(`shell/${n}`)]))) };
 }
 
-const list = JSON.parse(await read("desktop-tauri/parity.json"));
-const core = new URL("desktop-tauri/src-tauri/", repo);
+const list = JSON.parse(await read("hosts/desktop/parity.json"));
+const core = new URL("hosts/desktop/src-tauri/", repo);
 const rust = (await readdir(new URL("src/", core))).filter((n) => n.endsWith(".rs")).sort();
 const capabilityFiles = (await readdir(new URL("capabilities/", core)).catch(() => [])).filter((n) => n.endsWith(".json")).sort();
 const surface = appSurface(
-  await read("desktop-tauri/src-tauri/tauri.conf.json"),
-  (await Promise.all(rust.map((n) => read(`desktop-tauri/src-tauri/src/${n}`)))).join("\n"),
-  await Promise.all(capabilityFiles.map((n) => read(`desktop-tauri/src-tauri/capabilities/${n}`))),
+  await read("hosts/desktop/src-tauri/tauri.conf.json"),
+  (await Promise.all(rust.map((n) => read(`hosts/desktop/src-tauri/src/${n}`)))).join("\n"),
+  await Promise.all(capabilityFiles.map((n) => read(`hosts/desktop/src-tauri/capabilities/${n}`))),
 );
 const shell = await shellModules();
 

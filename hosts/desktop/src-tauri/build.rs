@@ -1,4 +1,4 @@
-// The release root (src/release.rs): the κ of dist/release.json, which desktop-tauri/release.mjs writes. A build with no
+// The release root (src/release.rs): the κ of dist/release.json, which hosts/desktop/release.mjs writes. A build with no
 // release sets none, and the app opens the site.
 fn main() {
     let manifest = std::path::Path::new("../dist/release.json");

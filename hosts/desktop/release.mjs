@@ -5,15 +5,15 @@
 // manifest's own κ as the release root, and the core serves a file only when its bytes have the κ the manifest names
 // (src/release.rs). Run after `npm run precache` in shell/:
 //
-//   node desktop-tauri/release.mjs           writes dist/ and prints the release root
-//   node desktop-tauri/release.mjs --clean   removes it again (dist/ keeps only .gitkeep)
+//   node hosts/desktop/release.mjs           writes dist/ and prints the release root
+//   node hosts/desktop/release.mjs --clean   removes it again (dist/ keeps only .gitkeep)
 import { cp, mkdir, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blake3Hex } from "../shell/hash.mjs";
+import { blake3Hex } from "../../shell/hash.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const shell = join(here, "..", "shell");
+const shell = join(here, "..", "..", "shell");
 const dist = join(here, "dist");
 const label = (bytes) => `blake3:${blake3Hex(bytes)}`;
 // The one file the repository keeps in dist/, so the core builds with no release at all (it then opens the site).

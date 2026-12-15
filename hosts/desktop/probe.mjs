@@ -6,7 +6,7 @@
 // Given a web page too, the release's page then opens it in a Browser tab through `window.hologramBrowser`, shows it,
 // reads it as Q does (a snapshot with at least one ref), and is refused a file: page (src/browser.rs, the Browser judge).
 //
-//   node desktop-tauri/probe.mjs <the built binary> [seconds] [a web page for the Browser]
+//   node hosts/desktop/probe.mjs <the built binary> [seconds] [a web page for the Browser]
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -12,9 +12,9 @@ What it does, as Electron's `desktop/main.cjs` did, every decision made by Holog
 - Hologram's page may use the microphone and read the clipboard (`may_use`). Every other device request, and any other page's, is denied. Clipboard reading is decided on Windows only; the other platforms' webviews keep their own default, since Tauri does not yet report it there.
 
 ```
-(cd shell && npm run precache) && node desktop-tauri/release.mjs   # the release (dist/)
-node desktop-tauri/probe.mjs <built binary> 180 https://example.com/   # the exit test: the release opens, its script runs, its Browser reads a page
-cd desktop-tauri/src-tauri
+(cd shell && npm run precache) && node hosts/desktop/release.mjs   # the release (dist/)
+node hosts/desktop/probe.mjs <built binary> 180 https://example.com/   # the exit test: the release opens, its script runs, its Browser reads a page
+cd hosts/desktop/src-tauri
 cargo test --release
 cargo run --release              # or: cargo run --release -- --dev
 cargo tauri build                # the installer

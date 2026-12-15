@@ -1,6 +1,6 @@
 // The shell release the app carries, served by κ (docs/prompts/TAURI-GPUI-PROMPT.md 6.4, step 2a).
 //
-// desktop-tauri/release.mjs copies the shell the site serves offline into dist/ and writes dist/release.json, which
+// hosts/desktop/release.mjs copies the shell the site serves offline into dist/ and writes dist/release.json, which
 // names every file by its BLAKE3 label. Tauri embeds dist/ in the binary. build.rs takes the κ of release.json as the
 // release root (HOLOGRAM_RELEASE_ROOT), so this binary holds one release and no other:
 //   - the manifest is taken only when its own bytes have the root's κ;

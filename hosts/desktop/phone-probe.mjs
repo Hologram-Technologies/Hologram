@@ -8,24 +8,24 @@
 // An answer is either measured, with its value, or "not measured" with the reason. Nothing is guessed. The run fails
 // only when the page the app shows is not the release's own, or cannot be reached at all.
 //
-//   node desktop-tauri/phone-probe.mjs --apk <file or folder> [--gradle <folder>] [--out <folder>]
-//   node desktop-tauri/phone-probe.mjs --ios --app <Hologram.app> [--udid <simulator>] [--proxy <http://127.0.0.1:9222>]
-//   node desktop-tauri/phone-probe.mjs [--ios] --planted --expect <a wrong address>    must fail the load check; exits 0 only then
-//   node desktop-tauri/phone-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port
+//   node hosts/desktop/phone-probe.mjs --apk <file or folder> [--gradle <folder>] [--out <folder>]
+//   node hosts/desktop/phone-probe.mjs --ios --app <Hologram.app> [--udid <simulator>] [--proxy <http://127.0.0.1:9222>]
+//   node hosts/desktop/phone-probe.mjs [--ios] --planted --expect <a wrong address>    must fail the load check; exits 0 only then
+//   node hosts/desktop/phone-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port
 //
 // Real phones (Firebase Test Lab, mobile.yml's android-phones job): no debugger reaches a phone in Test Lab, so the same
 // questions are put by the page itself. --emit-page writes them as one script, added to a probe build's agents.html only
 // (never to the release); the page writes each answer to the console, which the phone's log keeps, and --logcat reads
 // them back from that log into the same table.
-//   node desktop-tauri/phone-probe.mjs --emit-page <file.js>
-//   node desktop-tauri/phone-probe.mjs --logcat <logcat file> --device <"Pixel 8, Android 14"> [--apk <file>] [--out <folder>]
+//   node hosts/desktop/phone-probe.mjs --emit-page <file.js>
+//   node hosts/desktop/phone-probe.mjs --logcat <logcat file> --device <"Pixel 8, Android 14"> [--apk <file>] [--out <folder>]
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blake3Hex } from "../shell/hash.mjs";
+import { blake3Hex } from "../../shell/hash.mjs";
 
 const arg = (name, otherwise = null) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? otherwise : process.argv[i + 1] ?? otherwise; };
 const flag = (name) => process.argv.includes(`--${name}`);
@@ -252,7 +252,7 @@ const kappaOfTree = (dir) => kappa(readdirSync(dir, { recursive: true }).map(Str
 // --- The front door's proved word on this device. `door` is a LexLean model (agent/app/src/HolospaceDoor.lex.tex),
 // proved for every input; shell/test/door-table.json is its whole table, named by the model's κ (`holo`). The page's
 // five facts are read here, the table says what the word answers for them, and the page must have done that.
-const DOOR_TABLE = join(HERE, "..", "shell", "test", "door-table.json");
+const DOOR_TABLE = join(HERE, "..", "..", "shell", "test", "door-table.json");
 const Q_DOOR_FACTS = `(() => { const e = window.hologramLinuxEntry, l = document.getElementById("linux-entry");
   let later = null; try { later = sessionStorage.getItem("holo.linux-later") === "1"; } catch {}
   return { bridge: typeof window.hologramMachine === "object" && window.hologramMachine !== null, later, entry: e ? { phase: e.state?.phase, can: e.can } : null, shown: l ? !l.hidden : null }; })()`;
@@ -350,7 +350,7 @@ async function startAndFindPage(answers) {
 // gave before the system closed it (the memory question may) is still read.
 function emitPage(file) {
   const questions = { isolation: Q_ISOLATION, agent: Q_AGENT, gpu: Q_GPU, rtc: Q_RTC, passkey: Q_PASSKEY, machine: Q_MACHINE, memory: Q_MEMORY, memoryTouched: Q_MEMORY_TOUCHED };
-  writeFileSync(file, `// Made by desktop-tauri/phone-probe.mjs --emit-page, for a probe build only (mobile.yml, real phones); never in a release.
+  writeFileSync(file, `// Made by hosts/desktop/phone-probe.mjs --emit-page, for a probe build only (mobile.yml, real phones); never in a release.
 (async () => {
   const say = (key, value) => {
     const text = btoa(unescape(encodeURIComponent(JSON.stringify(value)))), size = 700, n = Math.max(1, Math.ceil(text.length / size));

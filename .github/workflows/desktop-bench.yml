@@ -103,7 +103,7 @@ jobs:
         if: steps.cli.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
       - name: Tauri, built
-        working-directory: desktop-tauri/src-tauri
+        working-directory: hosts/desktop/src-tauri
         run: ~/.tauri-cli/bin/cargo-tauri build --bundles ${{ matrix.tauri }} -- --locked
       - name: Electron, built
         working-directory: desktop
@@ -112,7 +112,7 @@ jobs:
           npx electron-builder ${{ matrix.electron }} --publish never
       - name: Sizes
         run: |
-          tauri_installer=$(find desktop-tauri/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
+          tauri_installer=$(find hosts/desktop/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
           electron_installer=$(find desktop/dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
           node -e '
             const fs = require("fs");
@@ -121,12 +121,12 @@ jobs:
             const du = (d) => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).reduce((s, e) => s + fs.statSync(require("path").join(e.parentPath ?? e.path, e.name)).size, 0);
             const sizes = { tauri: { installer: kb(ti), app: kb(tb) }, electron: { installer: kb(ei), app: du(ed) } };
             fs.writeFileSync("sizes.json", JSON.stringify(sizes, null, 1) + "\n");
-            console.log(sizes);' "$tauri_installer" "desktop-tauri/src-tauri/${{ matrix.tauri_bin }}" "$electron_installer" "${{ matrix.electron_dir }}"
+            console.log(sizes);' "$tauri_installer" "hosts/desktop/src-tauri/${{ matrix.tauri_bin }}" "$electron_installer" "${{ matrix.electron_dir }}"
       - name: Start and memory, 20 runs each, alternating
         # 40 starts take about 10 minutes; a hang fails here with its log instead of at the job's limit.
         timeout-minutes: 25
         run: |
-          cmd="node tools/bench/native/desktop.mjs desktop-bench.json 20 tauri=desktop-tauri/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
+          cmd="node tools/bench/native/desktop.mjs desktop-bench.json 20 tauri=hosts/desktop/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
           if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a $cmd; else $cmd; fi
       - name: Summary
         if: always()

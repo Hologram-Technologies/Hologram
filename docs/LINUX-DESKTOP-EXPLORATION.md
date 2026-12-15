@@ -56,7 +56,7 @@ machine natively). One machine, one face, two engines, chosen by a proved word.
 | Looks and feels like a local Linux desktop (the Hyper-V pictures) | Yes in the Tauri app. Not in a tab: see Limits |
 | Make the most of κ addressing and hologram-compute | Yes. Both engines already share 4 KiB pieces named by BLAKE3; a native wake from a κ snapshot is 0.11 s measured, a new machine from a published label 0.075 s |
 | Highest resolution, sharp | Yes natively, with one missing part: `hologram-hv` has no display device today (verified: no display code in `crates/hologram-hv`). It needs a virtio-gpu 2D device (a plain screen the guest draws to) sized from the real monitor, drawn by the app with wgpu |
-| Use Hologram's native Tauri | Yes, it is the right vehicle. `desktop-tauri/` is on main (3.4 MB binary, PR #141); `hologram-hv` is 1.2 MB. Wiring the machine into it is not done (PR #143 is the page's half) |
+| Use Hologram's native Tauri | Yes, it is the right vehicle. `hosts/desktop/` is on main (3.4 MB binary, PR #141); `hologram-hv` is 1.2 MB. Wiring the machine into it is not done (PR #143 is the page's half) |
 | Windows, macOS | Linux and WSL2 work today through KVM. On Windows without WSL2 the monitor stops at the first interrupt-controller access; on macOS it only validates its configuration (`docs/hv/MEASURED.md`). Both are real work |
 | Serverless | Yes. Pieces come from static hosts and IPFS gateways, each checked against its label |
 | Full kernel access | Yes on both engines: an unmodified Debian or Alpine kernel, root, loadable modules, any kernel the person builds |
@@ -427,7 +427,7 @@ times slower than hand-written Rust on a numeric workload, so it belongs in the 
   framebuffer that changed, on the processor first, and that is measured against a 120 Hz display before any
   graphics-card work. Routing frames through the web view would add a copy and an encode per frame.
 - **The same face in the tab.** `look` and `input` also get a tab form, backed by the emulator's display, so a
-  page sees one display interface on both engines. Every new command is listed in `desktop-tauri/parity.json`
+  page sees one display interface on both engines. Every new command is listed in `hosts/desktop/parity.json`
   (PR #152), or that test fails.
 - **A machine id on every command.** `look`, `input` and `forward` each name the machine they act on, as the
   other machine commands will; the Kubernetes brief needs more than one machine per window.

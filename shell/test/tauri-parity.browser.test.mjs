@@ -1,4 +1,4 @@
-// The same page in a plain browser, with no desktop app: every capability desktop-tauri/parity.json lists has its tab
+// The same page in a plain browser, with no desktop app: every capability hosts/desktop/parity.json lists has its tab
 // form here, in Chromium, Firefox and WebKit. An "api" form is the browser's own (window.open, getUserMedia, the
 // clipboard); a "module" form is the shell's module and export, imported by the page; a "refusal" is a name the page
 // gives, and an engine without an "api" form must give the listed refusal by name. No Tauri is present, and nothing the list names needs it.
@@ -13,7 +13,7 @@ import test from "./browser-test.mjs";
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
-const list = JSON.parse(await readFile(new URL("../../desktop-tauri/parity.json", import.meta.url), "utf8"));
+const list = JSON.parse(await readFile(new URL("../../hosts/desktop/parity.json", import.meta.url), "utf8"));
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
