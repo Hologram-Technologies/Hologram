@@ -24,9 +24,9 @@
 import { createHash } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { carHeader, carSection, cidOfBlock } from "../../web/containers.mjs";
-import { openBucket, readObject } from "../../web/kappa/kappa-bucket.mjs";
-import { PAYLOAD } from "../../web/kappa/kappa-blocks.mjs";
-import { openHf } from "../../web/kappa/kappa-hf.mjs";
+import { openBucket, readObject } from "../../web/kappa/storage/kappa-bucket.mjs";
+import { PAYLOAD } from "../../web/kappa/storage/kappa-blocks.mjs";
+import { openHf } from "../../web/kappa/storage/kappa-hf.mjs";
 
 export const STATEMENT_FORMAT = "hologram.hub.containers-statement/1";
 export const ROUND_FORMAT = "hologram.hub.containers-round/1";
@@ -240,7 +240,7 @@ function rangeOf(header, size) {
 }
 
 /**
- * The Hugging Face Hub bucket API's read side (web/kappa/kappa-hf.mjs, SI's, unchanged) over the buckets this node
+ * The Hugging Face Hub bucket API's read side (shell/kappa-hf.mjs, unchanged) over the buckets this node
  * keeps (HK-90): bucket(id) opens the newest signed version, and every block is read offline, so a bucket is served only
  * from what was pinned. Gives route(req, res) -> false when the path is not the Hub's bucket API.
  */
