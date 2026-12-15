@@ -24,10 +24,11 @@ pub fn bench_main() {
     println!("wasm: {} bytes read", file.len());
     // The header is small next to the file: the reader sees the first 32 MB, enough for any vocabulary we serve.
     let head = uor_gguf_plan::Bytes(std::rc::Rc::from(&file[..file.len().min(32 << 20)]));
-    let plan = uor_gguf_plan::run(head).unwrap();
+    let plan = uor_gguf_plan::run(head, file.len() as u64).unwrap();
     let p: Vec<u64> = (0..uor_gguf_plan::length_list(plan.clone())).map(|i| uor_gguf_plan::index_list(plan.clone(), i).unwrap()).collect();
-    // A refused file (codes 1 to 7 in Load.File.opened) gives a short plan: stop before generating anything.
-    assert!(p.len() > 12, "wasm: the file was refused by the reader");
+    // A refused file gives the reader's code (1 to 8, Load.File.verdict) and then its reason's letters; a served one
+    // starts with where its data starts, past the 24-byte header. Stop before generating anything.
+    assert!(p[0] > 23, "\nwasm: refused: {} (code {})", String::from_utf8_lossy(&p[1..].iter().map(|&b| b as u8).collect::<Vec<u8>>()), p[0]);
     assert_eq!((p.len() - 12) % 11, 0, "wasm: the reader's plan is misshapen");
     println!("wasm: the reader opened the header: data at {}, {} layers", p[0], (p.len() - 12) / 11);
     let w = Bytes(std::rc::Rc::from(&file[p[0] as usize..]));
