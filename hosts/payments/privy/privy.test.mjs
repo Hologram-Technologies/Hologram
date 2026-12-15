@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
 import { jcs, createWalletRequest, signTypedDataRequest, transferTypedData, rawToDer } from './authorize.mjs';
 import { createRelay, fromHere, toHere } from './relay.mjs';
 import { standInPrivy } from './stand-in.mjs';

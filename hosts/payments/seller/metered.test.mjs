@@ -3,11 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
 import { createMeteredSeller } from './metered.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
 const unb64 = s => JSON.parse(Buffer.from(s, 'base64').toString('utf8'));
 const body = o => new TextEncoder().encode(JSON.stringify(o));
 
