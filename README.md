@@ -3,11 +3,13 @@
 [![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
 [![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
-Hologram is an AI-first development environment that runs in one browser tab. You and your agents write a model of an app, and its proofs are checked in the tab.
+**A self-verifying, self-improving and sovereign operating system for humans and agents.**
 
-Models are written in LexLean, a language whose claims can be proved. Lean's kernel, a small program that checks proofs, does the checking.
+Hologram is a model-centric runtime, designed around one idea: everything is a projection of a single model, Hologram, and is named by its content.
 
-**Status:** early, not yet a product.
+- **Self-verifying.** Content is named by a hash of its bytes, its κ, so anyone can check it. Rules are proved by [Lean](https://lean-lang.org)'s kernel, a small proof checker.
+- **Self-improving.** Q, the built-in agent, can turn work it has finished into a skill it uses again.
+- **Sovereign.** It runs in your browser tab. Q calls only the models you allow.
 
 ## Try it
 
@@ -17,24 +19,33 @@ Nothing to install.
 2. In the terminal, run `prism-code init` to write a starter app.
 3. Run `prism-code check` to prove its one theorem in your tab.
 
-## Why it is different
+## How it works
 
-- **Agents write models, not code.** In a LexLean project, an agent may change only the model's files. That rule is itself proved.
-- **Rules are proved.** Small LexLean programs, called kernels, decide what an app or an agent may do.
-- **Names verify themselves.** Content is named by a hash of its bytes, called its κ. Bytes that do not match their name are refused.
+1. **Describe.** You or an agent write a model in LexLean, a language whose claims can be proved.
+2. **Prove.** Lean's kernel checks every theorem.
+3. **Project.** The app is built from the model.
+4. **Run.** The app opens by its κ. Bytes that do not match are refused.
+
+## Status
+
+Early, not yet a product.
+
+- The single model is the goal. Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
+- The rules are proved. That the browser code follows them is tested, not proved.
+- "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
+
+See all [known limits](shell/README.md#known-limits).
 
 ## Check and build
 
-Requires Node.js 22 or later.
+Requires Node.js 22 or later. Run at the root:
 
 ```sh
 npx prism-code@0.11.14 check   # prove every theorem
 npx prism-code@0.11.14 build   # check, write the app, replay its examples
 ```
 
-Run these at the root for the main kernel, or in another kernel's folder, such as `work/`, `runtime/` or `agent/`.
-
-Test the browser code, called the shell:
+Test the browser code:
 
 ```sh
 cd shell
@@ -42,23 +53,21 @@ npm run collect   # fetch the test apps
 npm test
 ```
 
-## Limits today
+## Built on UOR Foundation
 
-- Much of Hologram's own code is still written by hand. The goal is to [generate all of it from LexLean models](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
-- The kernels' rules are proved. That the shell follows them is tested, not proved.
-- "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
+Hologram builds on open source work by the [UOR Foundation](https://uor.foundation) (Universal Object Reference), on [GitHub](https://github.com/UOR-Foundation):
 
-See all [known limits](shell/README.md#known-limits).
+- [LexLean](https://github.com/UOR-Foundation/lexlean): the language and compiler for models
+- [PrismPM](https://github.com/UOR-Foundation/prismpm): the toolchain behind `prism-code`
+- [kappa-registry](https://github.com/UOR-Foundation/kappa-registry): the storage layout Hologram follows
 
-## Documentation
+## Learn more
 
-| Read | For |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Rules for every change. Start here to contribute. |
-| [shell/README.md](shell/README.md) | The shell, its tests and measurements |
-| [CONFORMANCE.md](CONFORMANCE.md) | What the main kernel proves |
-| [docs/KERNEL-WORDS.md](docs/KERNEL-WORDS.md) | What the kernels decide |
-| [GOVERNANCE.md](GOVERNANCE.md) | Owner and project rules. The review process is NOT_ESTABLISHED. |
+- [Documents by topic](docs/INDEX.md)
+- [What is proved](CONFORMANCE.md)
+- [The browser code](shell/README.md)
+- [Contributing](.github/CONTRIBUTING.md), and the [rules for every change](AGENTS.md)
+- [Governance](GOVERNANCE.md): the review process is NOT_ESTABLISHED
 
 Some code and older documents use the former name, Holospace.
 
