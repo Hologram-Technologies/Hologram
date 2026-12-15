@@ -2294,6 +2294,13 @@ statement = "While two lists differ, what only one permits is called so and neve
 theorems = ["Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed", "Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so", "Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so"]
 
 [[id]]
+id = "KU-32"
+level = "build"
+suite = "kappa-run"
+statement = "The list of what differs holds nothing both lists permit"
+theorems = ["Kappa.Run.KU_32_a_place_one_list_permits_is_in_this_differing_list", "Kappa.Run.KU_32_a_place_both_permit_is_not_in_this_differing_list"]
+
+[[id]]
 id = "KU-33"
 level = "build"
 suite = "kappa-run"
