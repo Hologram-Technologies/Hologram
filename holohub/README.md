@@ -67,9 +67,10 @@ redirect, 2 serve, 10 repository not found, 11 revision not found, 12 entry not
 found, 13 gated, 14 disabled, 15 unknown source, 16 source lacks the file, 17
 no source, 20 deliver, 21 quarantine, 0 invalid request.
 
-Lean proves the claims below for every possible request, except `HK-04`, `HK-05`,
-`HK-07` and `HK-19`, which are not proved in this repository yet. The proved ones
-are registered in `model/ids.toml`, specified in `features/suites/kernel.feature` and
+Lean proves the claims below for every possible request, except holohub's `HK-04`,
+`HK-05`, `HK-07` and `HK-19`, which are not proved in this repository yet. These
+numbers are holohub's own: other kernels in Hologram use the same numbers for
+different rules. The proved claims are registered in `model/ids.toml`, specified in `features/suites/kernel.feature` and
 pinned by `crates/conformance/tests/kernel.rs`. Each theorem has its own module
 in `app/src/Proofs/`.
 
