@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // the page's own modules and the machine's worker are few and stay as they are.
 // index.html is the root, the homepage that boots on a Plymouth theme (home.mjs, plymouth/hologram); console.html is the kernel console, the shell page.
 // view.html is the page a View is mounted in (view.mjs, mountView); trusted-types.mjs the pages' Trusted Types policy.
-const ROOT_FILES = ["index.html", "old-webview.js", "modern-syntax.js", "home.mjs", "home.css", "desktop.mjs", "get-app.mjs", "front-app.mjs", "linux-entry.mjs", "linux-agent.mjs", "machine/native-base.json", "machine/ubuntu-base.json", "machine-display.mjs", "machine-native-display.mjs", "wallpaper.mjs", "account.mjs", "login.mjs", "window-frame-way.mjs", "qr.mjs", "wm.mjs", "desk.mjs", "q.mjs", "q/orb.mjs", "q/commands.mjs", "q/orb-192.webp", "q/orb-512.webp", "device.mjs", "panels.mjs", "lockscreen.mjs", "polite-locks.mjs", "enterprise.mjs", "feedback.mjs", "frame/source/identity/prism-id.mjs", "plymouth.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs", "boot-themes.mjs", "plymouth-themes.mjs", "boot-splash.html", "boot-splash.mjs", "boot-splash.css", "plymouth/themes.json"];
+const ROOT_FILES = ["index.html", "old-webview.js", "modern-syntax.js", "home.mjs", "home.css", "desktop.mjs", "get-app.mjs", "front-app.mjs", "linux-entry.mjs", "linux-agent.mjs", "machine/native-base.json", "machine/ubuntu-base.json", "machine-display.mjs", "machine-native-display.mjs", "wallpaper.mjs", "account.mjs", "login.mjs", "qr.mjs", "wm.mjs", "desk.mjs", "q.mjs", "q/orb.mjs", "q/commands.mjs", "q/orb-192.webp", "q/orb-512.webp", "device.mjs", "panels.mjs", "lockscreen.mjs", "polite-locks.mjs", "enterprise.mjs", "feedback.mjs", "frame/source/identity/prism-id.mjs", "plymouth.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs", "boot-themes.mjs", "plymouth-themes.mjs", "boot-splash.html", "boot-splash.mjs", "boot-splash.css", "plymouth/themes.json", "window-frame-way.mjs"];
 const TREES = ["kernels", "vendor/xterm", "plymouth/hologram", "plymouth/circle_hud"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
@@ -21,9 +21,6 @@ const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.m
 // The agent-first home (agents.html), which the root opens: its page as one module, the chat panel it frames (the
 // editor extension's own panel files) and the secret worker it starts by address.
 const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
-// Hologram's window frame (window-frame.html), where the welcome page takes a person once they are in: its page, the
-// one module it is and the worker that module starts to ask its kernel (its kernels are in the kernels tree; Q's page inside it is the home above).
-const FRAME_PAGE = ["window-frame.html", "window-frame-welcome.css", "window-frame-theme.css", "window-frame-bar.css", "window-frame-welcome.mjs", "window-frame-bar.mjs", "surface-render.mjs", "surface.mjs", "ui-surfaces.mjs", "window-frame-start.mjs", "window-frame.bundle.mjs", "desk-worker.bundle.mjs"];
 // linux-entry.mjs asks the fleet kernel for a machine's size (api.mjs, fleet.mjs), loaded when first asked.
 const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // What runs a program (the WASI host's worker and jco) and the terminal (terminal.mjs and xterm): loaded only when
@@ -47,9 +44,12 @@ const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
 // dynamically imported module" for this one (test/release-imports.test.mjs holds every such import to these lists).
 // holospace.bundle.mjs is the same kind: the library's bundle (bundle.mjs), which home.mjs loads for its boot check and
 // the desk's runtime only when asked. It is 1.2 MB, so it is kept when first used and not fetched before the page is up.
+// window-frame.html is Hologram's window frame, opened by someone who is in: its page, the one module it is, the worker
+// that module starts, and the interface kernel the site builds, with its listing (ui-kernel, desk-kernel.mjs uiKernel).
 // page is Hologram's home page (the frame's Browser tab opens page/index.html): 17 MB with its games and wallet, so it
 // is kept as it is first asked, and a first visit fetches none of it.
-const LATER = [...LATER_PAGES, ...LATER_KERNELS, "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "node-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "node-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs",
+  "window-frame.html", "window-frame-welcome.css", "window-frame-theme.css", "window-frame-bar.css", "window-frame-start.mjs", "window-frame-welcome.mjs", "window-frame-bar.mjs", "surface-render.mjs", "surface.mjs", "ui-surfaces.mjs", "window-frame.bundle.mjs", "desk-worker.bundle.mjs", "ui-kernel"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
@@ -81,7 +81,7 @@ async function walk(dir) {
 /** The paths kept, sorted. It reads no generated file, so it answers before the bundles are built. */
 export async function listed() {
   const frame = existsSync(join(root, FRAME)) ? (await walk(join(root, FRAME))).filter((file) => !file.startsWith(`${FRAME}/backdrops/`)) : [];
-  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...FRAME_PAGE, ...(await closure(HOST_ENTRIES)), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
+  return [...new Set([...ROOT_FILES, ...HOST_PAGE, ...HOME_PAGE, ...(await closure(HOST_ENTRIES)), ...frame, ...(await Promise.all(TREES.map((tree) => walk(join(root, tree))))).flat()])].filter((file) => !LATER_KERNELS.includes(file)).sort();
 }
 
 /** The paths kept when first used (LATER), sorted: those the site has (the bundles are made by bundle.mjs). */

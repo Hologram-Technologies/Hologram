@@ -176,25 +176,6 @@
    "sha256": "sha256:737ab8ba17a1708cea3b9e3f8de52e0b023d950687cc35e0345d4cab17a01210",
    "vectors": 145,
    "source": "https://gethologram.ai/names/app.holo"
-  },
-  {
-   "name": "ui",
-   "holo": "kernels/hologram-ui.holo",
-   "words": [
-    "window",
-    "rules",
-    "match",
-    "means",
-    "dock",
-    "home",
-    "set",
-    "fit",
-    "keys"
-   ],
-   "blake3": "blake3:df6a850731d3a399593f40c17432709cd6dba041693d113691d980723e2e616e",
-   "sha256": "sha256:46e05f2da901808dd878028f8d48b455a14d37a32ab02c96cc40e882a5bd5ebf",
-   "vectors": 39,
-   "source": "https://gethologram.ai/ui/app.holo"
   }
  ]
 }

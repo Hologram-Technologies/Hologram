@@ -1,16 +1,59 @@
-// The ui kernel's words: the ui kernel (ui/, Hologram's interface model, built by prism-code into a pinned holo) asked
+// The ui kernel's words: the ui kernel (ui/, Hologram's interface model, built by prism-code into a holo) asked
 // for a model's next state and view, through App.lex.tex `dispatch`: the window word for the window frame
-// (FrameShell.lex.tex) and a word for each thing beside it (openRules and the rest, below). The kernel is
-// opened by the fixed rule every on-demand kernel is (kernel.mjs): pinned bytes by both names, verified as a holo,
-// its vectors settled by its pin. Nothing here decides anything; it carries the request and the answer.
-import { onDemandKernel, onDemandOf } from "./kernel.mjs";
+// (FrameShell.lex.tex) and a word for each thing beside it (openRules and the rest, below). The site builds the
+// holo and, beside it, a listing of its one label (uiKernel, below); kernel.mjs opens it by the fixed rule every
+// on-demand kernel is opened by. Nothing here decides anything; it carries the request and the answer.
+import { onDemandKernel } from "./kernel.mjs";
 
 const here = new URL("./", import.meta.url);
-const fetched = async (path) => {
-  const answer = await fetch(new URL(path, here));
-  if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
-  return new Uint8Array(await answer.arrayBuffer());
+const LISTING = "ui-kernel/listing.json", HOLO = "ui-kernel/hologram-ui.holo";
+const RELEASE = "holospace-shell-"; // the service worker's name for a release it holds (sw.js)
+const NO_ANSWER = 20000; // a site that has not begun to answer by then is taken not to answer
+/** A file of shell/, or why it did not arrive. Only the wait for an answer is bounded, never how long the file takes. */
+const fetched = async (path, init = {}) => {
+  const stop = new AbortController(), wait = setTimeout(() => stop.abort(), NO_ANSWER);
+  try {
+    const answer = await fetch(new URL(path, here), { ...init, signal: stop.signal });
+    clearTimeout(wait);
+    if (!answer.ok) throw new Error(`it answered ${answer.status}`);
+    return new Uint8Array(await answer.arrayBuffer());
+  } catch (error) { throw Object.assign(new Error(`${path} did not arrive: ${error?.message ?? error}`), { code: "desk.kernel.missing" }); } finally { clearTimeout(wait); }
 };
+/**
+ * How both files are read again past every copy kept, or null where the site does not answer now. The service worker
+ * answers a listed file from its release whatever the request asks, so the two are taken out of it first; with no
+ * network they are left where they are.
+ */
+async function past() {
+  const there = await fetch(new URL(LISTING, here), { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(NO_ANSWER) }).then((r) => r.ok, () => false);
+  if (!there) return null;
+  for (const name of (await globalThis.caches?.keys()) ?? []) {
+    if (name.startsWith(RELEASE)) { const held = await caches.open(name); for (const path of [LISTING, HOLO]) await held.delete(new URL(path, here)); }
+  }
+  return (path) => fetched(path, { cache: "reload" });
+}
+
+/**
+ * The ui kernel, opened: the holo whose label the listing beside it names, and every example it carries replayed. The
+ * two are kept when first asked, so a deploy between them can leave one of each release: a pair that differs is read
+ * once more past what is kept, then refused. This finds a damaged or a mixed copy and nothing more: a label is never
+ * taken from the holo itself, and whoever serves both files can name any holo. `get(path)` reads a path of shell/.
+ */
+export async function uiKernel(get = fetched, again = past) {
+  const open = async (read) => {
+    const [listing, holoBytes] = await Promise.all([read(LISTING), read(HOLO)]);
+    let address = null;
+    try { address = JSON.parse(new TextDecoder().decode(listing)).address; } catch { /* not a listing: refused as no label is */ }
+    const kernel = onDemandKernel({ bytes: () => holoBytes, blake3: address });
+    await kernel.ask("fit", "1172 1227"); // opened here, not at the first press
+    return kernel;
+  };
+  const mixed = (error) => { if (error?.code !== "kernel.pin") throw error; };
+  try { return await open(get); } catch (error) { mixed(error); }
+  const fresh = await again();
+  if (fresh) { try { return await open(fresh); } catch (error) { mixed(error); } }
+  throw Object.assign(new Error("the interface kernel and its listing are not of one release: reload the page"), { code: "desk.kernel.mixed" });
+}
 
 // A worker is ended after this many asks: each answer is a fresh instance of the kernel's guest, and each instance
 // holds about 10 GiB of the renderer's address space until that worker's collector takes it (api.mjs says why). The
@@ -54,26 +97,17 @@ export function poolOf({ start, recycleAfter = RECYCLE_AFTER, warmBefore = WARM_
   return { ask, open, held: () => live };
 }
 
-const pools = new Map();
-let pinned = null;
-/** The name of the kernel whose pin lists `word`, read once from kernels/kernel.json. */
-const kernelOf = async (word) => {
-  pinned ??= fetched("kernels/kernel.json").then((bytes) => JSON.parse(new TextDecoder().decode(bytes)));
-  return ((await pinned).onDemand ?? []).find((k) => k.words?.includes(word))?.name ?? null;
-};
+let pool = null;
 
-/** `word` answered by its kernel's one worker (desk-worker.mjs), or null where its kernel is not pinned. */
+/** `word` answered by the ui kernel's one worker (desk-worker.mjs). */
 async function inWorkers(word) {
-  const name = await kernelOf(word);
-  if (!name) return null;
-  if (!pools.has(name)) {
+  if (!pool) {
     const { scriptURL } = await import("./trusted-types.mjs");
     let next = 0;
     const start = () => {
       let worker;
       try { worker = new Worker(scriptURL(new URL(typeof DESK_WORKER_ENTRY === "string" ? DESK_WORKER_ENTRY : "./desk-worker.mjs", import.meta.url)), { type: "module" }); } catch { return null; }
       const waiting = new Map();
-      worker.postMessage({ open: word });
       const ready = new Promise((resolve, reject) => {
         worker.onerror = (event) => { event.preventDefault?.(); reject(Object.assign(new Error(`the desk worker failed: ${event.message ?? "it did not load"}`), { code: "desk.worker" })); };
         worker.onmessage = ({ data }) => {
@@ -87,9 +121,8 @@ async function inWorkers(word) {
       });
       return { ready, end: () => worker.terminate(), ask: (w, line) => new Promise((resolve, reject) => { const id = (next += 1); waiting.set(id, { resolve, reject }); worker.postMessage({ id, word: w, line }); }) };
     };
-    pools.set(name, poolOf({ start }));
+    pool ??= poolOf({ start });
   }
-  const pool = pools.get(name);
   pool.open();
   const answers = new Map();
   return (line) => {
@@ -105,12 +138,7 @@ async function inWorkers(word) {
 
 /** The ui kernel opened here, by `bytes(path)` of shell/, asked `word`. */
 function opened(word, bytes) {
-  const kernel = (async () => {
-    const pinned = JSON.parse(new TextDecoder().decode(await bytes("kernels/kernel.json")));
-    const entry = onDemandOf(pinned, bytes).find((k) => k.words?.includes(word));
-    if (!entry) throw Object.assign(new Error(`no kernel in kernels/kernel.json answers the ${word} word`), { code: "desk.kernel" });
-    return onDemandKernel(entry);
-  })();
+  const kernel = uiKernel(bytes);
   kernel.catch(() => {});
   return (line) => kernel.then((k) => k.ask(word, line));
 }
@@ -125,7 +153,7 @@ export function openWord(word, { bytes = null } = {}) {
   if (bytes || typeof window !== "object" || typeof Worker !== "function") return opened(word, bytes ?? fetched);
   // The kernel's one worker is opened now, shared with every other word of that kernel, so the first ask finds it open.
   let inPage = null;
-  const asking = inWorkers(word).then((ask) => ask ?? opened(word, fetched));
+  const asking = inWorkers(word);
   asking.catch(() => {});
   const here = () => asking;
   return (line) => here().then((ask) => ask(line)).catch((error) => {

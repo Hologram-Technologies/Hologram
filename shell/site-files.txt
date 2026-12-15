@@ -208,6 +208,7 @@ toolchain.mjs
 tree.mjs
 trust
 trusted-types.mjs
+ui-kernel
 ui-surfaces.mjs
 vendor
 vfs.mjs

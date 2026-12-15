@@ -161,17 +161,14 @@ export function frameShell({ root, ask = openWindowFrame(), askRules = openRules
   let state = "";
   // The state's κ: its numbers, as the model answered them, by BLAKE3. Two screens that hold the same κ show the same
   // Hologram, whatever each draws of it: a phone and a desktop compare this, never pixels.
-  // The build is under the hash too (the pinned holo that answers the window word, kernels/kernel.json), so two screens
+  // The build is under the hash too (the holo that answers the window word, by its listing in ui-kernel/), so two screens
   // on different builds never compare equal; the state is hashed as the model answered it, one spelling per state
   // (FrameShell's stateAt and stateNums round trip). This comparison is the host's, trusted code: the model has no hash.
   let stateKappa = "", modelPin = "";
   const named = () => { stateKappa = kappa(new TextEncoder().encode(`${modelPin}
 ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
-  fetch(new URL("./kernels/kernel.json", import.meta.url)).then((r) => r.json()).then((pinned) => {
-    const entry = [...(pinned.onDemand ?? []), pinned].find((k) => k?.words?.includes?.("window"));
-    modelPin = entry?.blake3 ? `blake3:${String(entry.blake3).replace(/^blake3:/, "")}` : "";
-    if (state) named();
-  }).catch(() => { /* no pin read: the κ is the state's alone, and says so by data-model being empty */ });
+  fetch(new URL("./ui-kernel/listing.json", import.meta.url)).then((r) => r.json()).then(({ address }) => { modelPin = String(address ?? ""); if (state) named(); })
+    .catch(() => { /* no listing read: the κ is the state's alone, and says so by data-model being empty */ });
   let view = null;
   let chain = Promise.resolve();
   let before = null;
@@ -1531,6 +1528,22 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     feel.drawn({ compact: v.size === SIZE.compact, screen: listShown ? "list" : v.welcome ? "home" : `${v.chat}:${currentTab(v)}`, sheet: sheetOpen, full: fullOpen });
   }
 
+  // The model did not answer (its kernel never arrived, or is not the one its listing names), and after that nothing
+  // here can: the page says so over everything, in the model's own words, with the one step that may mend it.
+  function lost(error) {
+    if (root.dataset.error) return;
+    root.dataset.error = String(error?.message ?? error);
+    const again = el("button", { type: "button", text: words("Reload") });
+    again.addEventListener("click", () => location.reload());
+    splash.append(el("p", { role: "alert", text: words("This page could not be shown") }), again);
+    splash.hidden = false; splash.className = "lost";
+    // A modal dialog: it lies over the welcome page too, whenever that is drawn, and nothing under it takes a press.
+    const over = el("dialog", { "aria-label": words("This page could not be shown") }, splash);
+    over.addEventListener("cancel", (e) => e.preventDefault());
+    document.body.append(over);
+    over.showModal();
+    addEventListener("blur", () => setTimeout(() => again.focus())); // the chat page, still starting, takes the keyboard
+  }
   function send(kind, a = 0, b = 0) {
     if (kind === ON.settings || kind === ON.account || kind === ON.palette) { const at = document.activeElement; if (at && at !== document.body && !menu.contains(at) && !pal.contains(at) && !set.contains(at)) before = at; }
     chain = chain.then(async () => {
@@ -1551,7 +1564,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       state = answer.state; view = answer.view; named();
       draw();
     });
-    chain.catch((error) => { root.dataset.error = String(error?.message ?? error); });
+    chain.catch(lost);
     return chain;
   }
 

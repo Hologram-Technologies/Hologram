@@ -39,7 +39,6 @@ profile: "profile", outbound: "outbound", quota: "quota", pull: "pull", workload
 bind: "bind", kind: "kind", name: "name", ready: "ready", same: "same", say: "say",
 voice: "voice", turn: "turn", relay: "relay", place: "place", hear: "hear", speak: "speak", end: "end", manner: "manner", tongue: "tongue", utter: "utter",
 appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi",
-window: "window", rules: "rules", match: "match", means: "means", dock: "dock", home: "home", set: "set", fit: "fit", keys: "keys",
 // Q, Hologram's agent, the same on holohub.io: its answer is text (lines), not one word.
 q: "q" });
 

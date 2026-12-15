@@ -22,3 +22,6 @@ shell/test/.models/*
 
 # Cloudflare's local tool state: caches, databases and details of the machine that ran it.
 .wrangler/
+
+# Hologram's interface kernel and its listing: the site builds them from ui/ (shell/desk-kernel.mjs).
+shell/ui-kernel/

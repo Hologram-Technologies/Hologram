@@ -24,7 +24,7 @@ export const isIn = () => { try { return unlockedHere() || sessionStorage.getIte
 export const asksOld = ({ search = "" } = {}) => new URLSearchParams(search).has("desktop");
 
 // What the frame needs before it can start, each from this site. A test holds the page's own files to this list.
-export const NEEDS = ["./window-frame.html", "./window-frame-welcome.css", "./window-frame-theme.css", "./window-frame-bar.css", "./window-frame-start.mjs", "./window-frame-welcome.mjs", "./window-frame-bar.mjs", "./surface-render.mjs", "./surface.mjs", "./ui-surfaces.mjs", "./window-frame.bundle.mjs", "./desk-worker.bundle.mjs", "./kernels/kernel.json", "./kernels/hologram-ui.holo"];
+export const NEEDS = ["./window-frame.html", "./window-frame-welcome.css", "./window-frame-theme.css", "./window-frame-bar.css", "./window-frame-start.mjs", "./window-frame-welcome.mjs", "./window-frame-bar.mjs", "./surface-render.mjs", "./surface.mjs", "./ui-surfaces.mjs", "./window-frame.bundle.mjs", "./desk-worker.bundle.mjs", "./ui-kernel/listing.json", "./ui-kernel/hologram-ui.holo"];
 const RELEASE = "holospace-shell-", WHOLE = "./__whole"; // the service worker's own names for a release it holds (sw.js)
 const WAIT = 1500; // a press waits no longer than this for a site that does not answer
 

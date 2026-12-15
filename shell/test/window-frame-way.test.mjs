@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { asksOld, enter, FRAME, handOver, keepName, kept, NEEDS, OLD_DESKTOP, opens, reachable, wayIn } from "../window-frame-way.mjs";
 import { SURFACES } from "../ui-surfaces.mjs";
-import { listed } from "../precache.mjs";
+import { later, listed } from "../precache.mjs";
 
 // What the front page loads itself, so a release that is whole always holds it.
 const FRONT = ["favicon.svg", "account.mjs", "polite-locks.mjs", "login.mjs", "qr.mjs", "window-frame-way.mjs"];
@@ -63,8 +63,10 @@ test("the frame opens from this device with no network, else only when the site 
   assert.equal(await opens(cannot, cannot), false);
 });
 
+// Built by the site, so a checkout may lack them: later() names only the files that are there, and LATER names these.
+const MADE = ["window-frame.bundle.mjs", "desk-worker.bundle.mjs", "ui-kernel/listing.json", "ui-kernel/hologram-ui.holo"];
 test("the site publishes, and keeps for use with no network, all that the frame's page pulls in", async () => {
-  const published = (await read("site-files.txt")).split("\n"), inList = await listed();
+  const published = (await read("site-files.txt")).split("\n"), first = await listed(), inList = [...first, ...(await later())];
   const page = await read("window-frame.html");
   const pulled = new Set([...page.matchAll(/(?:src|href)="\.\/([^"]+\.(?:mjs|js|css|svg))"/g)].map((m) => m[1]));
   assert.ok(pulled.size >= 7);
@@ -72,9 +74,12 @@ test("the site publishes, and keeps for use with no network, all that the frame'
   for (const file of NEEDS.map((f) => f.slice(2))) pulled.add(file);
   for (const file of pulled) {
     assert.ok(published.includes(file) || published.includes(file.split("/")[0]), `${file} is published`);
-    assert.ok(inList.includes(file), `${file} is kept`);
+    assert.ok(inList.includes(file) || MADE.includes(file), `${file} is kept`);
+    assert.ok(!first.includes(file) || FRONT.includes(file), `${file} is not fetched by a visit that never opens the frame`);
     assert.ok(NEEDS.includes(`./${file}`) || FRONT.includes(file), `${file} is waited for before the frame counts as kept`);
   }
+  const lists = await read("precache.mjs");
+  for (const file of MADE) assert.ok(lists.includes(`"${file}"`) || lists.includes(`"${file.split("/")[0]}"`), `${file} is named in LATER`);
 });
 
 test("a press that came in is settled before the desktop shows: the frame or the desktop, never one and then the other", async () => {
