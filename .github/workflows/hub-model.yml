@@ -109,7 +109,11 @@ jobs:
             if (holos.length !== 1) throw new Error(`expected one holo, found ${holos}`);
             const app = await load(new Uint8Array(await readFile(dir + holos[0])));
             const screens = ["chrome", "home", "models", "model", "docs", "spaces", "buckets", "compute"];
-            for (const [i, name] of screens.entries()) console.log(name, Object.keys(JSON.parse(new TextDecoder().decode(await app.dispatch(new Uint8Array([3, i]))))).length, "fields");
+            for (const [i, name] of screens.entries()) {
+              const fields = Object.keys(JSON.parse(new TextDecoder().decode(await app.dispatch(new Uint8Array([3, i]))))).length;
+              if (!fields) throw new Error(`the ${name} screen has no field`);
+              console.log(name, fields, "fields");
+            }
           '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
