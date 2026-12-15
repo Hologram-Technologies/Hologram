@@ -1464,8 +1464,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nine_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_thirteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1639,8 +1639,8 @@ theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Polic
 id = "HCI-62"
 level = "build"
 suite = "hci"
-statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest and the kind definition"
-theorems = ["Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text"]
+statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest, the kind definition, the machine, the machine a step creates, the admission review answer and the object listing"
+theorems = ["Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text", "Hci.Route.HCI_62_a_step_review_and_listing_also_answer_long_text"]
 
 [[id]]
 id = "HCI-63"
@@ -1676,6 +1676,62 @@ level = "build"
 suite = "hci"
 statement = "The six settings with a plain number range each have a generated policy for that setting alone, on create and update, over both its default and its value, which refuses what is no whole number and then what is out of range"
 theorems = ["Hci.Policy.HCI_67_policy_13_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_14_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_15_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_16_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_17_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_18_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_13_is_for_support_bundle_timeout", "Hci.Policy.HCI_67_policy_14_is_for_support_bundle_expiration", "Hci.Policy.HCI_67_policy_15_is_for_support_bundle_node_collection_timeout", "Hci.Policy.HCI_67_policy_16_is_for_default_vm_termination_grace_period_seconds", "Hci.Policy.HCI_67_policy_17_is_for_kubeconfig_default_token_ttl_minutes", "Hci.Policy.HCI_67_policy_18_is_for_max_hotplug_ratio", "Hci.Policy.HCI_67_the_other_policies_are_for_no_setting", "Hci.Policy.HCI_67_a_setting_is_checked_when_created_and_when_updated", "Hci.Policy.HCI_67_every_setting_with_a_policy_is_checked_by_harvester_on_both", "Hci.Policy.HCI_67_only_the_token_lifetime_has_a_limit_of_its_own"]
+
+[[id]]
+id = "HCI-68"
+level = "build"
+suite = "hci"
+statement = "Where a machine's description leaves them out, a CD-ROM is put on SATA, a hot-plugged disk on SCSI and any other disk on virtio, and the management network is masqueraded and any other bridged, as Harvester's Terraform provider does"
+theorems = ["Hci.Machine.HCI_68_a_cdrom_is_on_sata", "Hci.Machine.HCI_68_a_hot_plugged_disk_is_on_scsi", "Hci.Machine.HCI_68_any_other_disk_is_on_virtio", "Hci.Machine.HCI_68_the_management_network_is_masqueraded", "Hci.Machine.HCI_68_any_other_network_is_bridged"]
+
+[[id]]
+id = "HCI-69"
+level = "build"
+suite = "hci"
+statement = "A machine with no name, no processor, secure boot without EFI, no disk or no network is refused under its own name before anything is written"
+theorems = ["Hci.Machine.HCI_69_a_whole_machine_is_not_refused", "Hci.Machine.HCI_69_a_machine_with_no_name_is_refused", "Hci.Machine.HCI_69_a_machine_with_no_processor_is_refused", "Hci.Machine.HCI_69_secure_boot_without_efi_is_refused", "Hci.Machine.HCI_69_a_machine_with_no_disk_is_refused", "Hci.Machine.HCI_69_a_machine_with_no_network_is_refused", "Hci.Machine.HCI_69_refusal_1_has_its_name", "Hci.Machine.HCI_69_refusal_2_has_its_name", "Hci.Machine.HCI_69_refusal_3_has_its_name", "Hci.Machine.HCI_69_refusal_4_has_its_name", "Hci.Machine.HCI_69_refusal_5_has_its_name"]
+
+[[id]]
+id = "HCI-70"
+level = "build"
+suite = "hci"
+statement = "A machine is created, and a policy changed, only by a step the one session chain accepts; Q never changes a policy, and a private machine is never placed on a foreign site; otherwise no object is written"
+theorems = ["Hci.Step.HCI_70_a_machine_comes_only_from_a_step_the_session_accepts", "Hci.Step.HCI_70_a_private_machine_is_never_placed_on_a_foreign_site", "Hci.Step.HCI_70_a_policy_changes_only_by_a_step_the_session_accepts", "Hci.Step.HCI_70_q_never_changes_a_policy", "Hci.Step.HCI_70_a_signed_step_at_home_is_admitted", "Hci.Step.HCI_70_an_open_machine_may_go_to_a_foreign_site", "Hci.Step.HCI_70_a_person_may_change_a_policy"]
+
+[[id]]
+id = "HCI-71"
+level = "build"
+suite = "hci"
+statement = "An address range that shares any address with a range already taken, or that ends before it starts, is refused"
+theorems = ["Hci.Step.HCI_71_ranges_that_share_one_address_overlap", "Hci.Step.HCI_71_a_range_inside_or_around_another_overlaps", "Hci.Step.HCI_71_ranges_that_only_touch_do_not_overlap", "Hci.Step.HCI_71_a_backwards_range_is_refused"]
+
+[[id]]
+id = "HCI-72"
+level = "build"
+suite = "hci"
+statement = "Live admission allows every write to an object that is not Hologram HCI's own, and changes its own only with the person's signed step, never by Q"
+theorems = ["Hci.Review.HCI_72_a_write_by_kubectl_terraform_or_rancher_is_allowed", "Hci.Review.HCI_72_a_change_to_an_own_object_without_a_step_is_refused", "Hci.Review.HCI_72_q_may_not_change_an_own_object_even_with_a_step", "Hci.Review.HCI_72_the_person_changes_an_own_object_with_a_step"]
+
+[[id]]
+id = "HCI-73"
+level = "build"
+suite = "hci"
+statement = "The storage endpoint tells the listings, object requests and part uploads Longhorn and Harvester send apart, and refuses every other request"
+theorems = ["Hci.S3.HCI_73_a_request_the_endpoint_does_not_serve_is_refused", "Hci.S3.HCI_73_an_unknown_method_is_refused", "Hci.S3.HCI_73_both_list_forms_are_told_apart", "Hci.S3.HCI_73_the_four_object_requests_are_told_apart", "Hci.S3.HCI_73_a_bucket_is_never_deleted_or_written", "Hci.S3.HCI_73_abandoning_an_upload_never_deletes_the_object"]
+
+[[id]]
+id = "HCI-74"
+level = "build"
+suite = "hci"
+statement = "For each of the eighteen policies, the claim that its rule admits what it must refuse is stated and proved false"
+theorems = ["Hci.Policy.HCI_74_policy_1_never_admits_a_key_pair_with_no_key", "Hci.Policy.HCI_74_policy_2_never_admits_a_changed_upgrade_name", "Hci.Policy.HCI_74_policy_3_never_admits_a_changed_support_bundle_spec", "Hci.Policy.HCI_74_policy_4_never_admits_an_image_with_no_display_name", "Hci.Policy.HCI_74_policy_5_never_admits_a_download_or_restore_with_no_url", "Hci.Policy.HCI_74_policy_6_never_admits_a_changed_display_name", "Hci.Policy.HCI_74_policy_7_never_admits_a_changed_source_type", "Hci.Policy.HCI_74_policy_8_never_admits_a_changed_url", "Hci.Policy.HCI_74_policy_9_never_admits_a_changed_volume_namespace_on_an_export", "Hci.Policy.HCI_74_policy_10_never_admits_a_changed_volume_name_on_an_export", "Hci.Policy.HCI_74_policy_11_never_admits_changed_storage_class_parameters_on_a_backing_image", "Hci.Policy.HCI_74_policy_12_never_admits_changed_security_parameters_on_a_backing_image", "Hci.Policy.HCI_74_policy_13_never_admits_a_bad_support_bundle_timeout", "Hci.Policy.HCI_74_policy_14_never_admits_a_bad_support_bundle_expiration", "Hci.Policy.HCI_74_policy_15_never_admits_a_bad_node_collection_timeout", "Hci.Policy.HCI_74_policy_16_never_admits_a_bad_grace_period", "Hci.Policy.HCI_74_policy_17_never_admits_a_bad_token_lifetime", "Hci.Policy.HCI_74_policy_18_never_admits_a_bad_hotplug_ratio"]
+
+[[id]]
+id = "HCI-75"
+level = "build"
+suite = "hci"
+statement = "That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false"
+theorems = ["Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table", "Hci.Crd.HCI_75_no_kind_but_a_load_balancer_is_served_at_an_older_version"]
 
 [[id]]
 id = "EVO-01"
