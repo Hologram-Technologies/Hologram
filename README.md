@@ -8,7 +8,7 @@
 Hologram is a model-centric runtime, designed around one idea: everything is a projection of a single model, Hologram, and is named by its content.
 
 - **Self-verifying.** Content is named by a hash of its bytes, its κ, so anyone can check it. Rules are proved by [Lean](https://lean-lang.org)'s kernel, a small proof checker.
-- **Self-improving.** Q, the built-in agent, turns repeated work into skills. A learned skill is kept only if it passes its checks and you agree.
+- **Self-improving.** Q, the built-in agent, can turn work it has finished into a skill it uses again.
 - **Sovereign.** It runs in your browser tab. Q calls only the models you allow.
 
 ## Try it
@@ -32,6 +32,7 @@ Early, not yet a product.
 
 - The single model is the goal. Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
 - The rules are proved. That the browser code follows them is tested, not proved.
+- "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
 
 See all [known limits](shell/README.md#known-limits).
 
