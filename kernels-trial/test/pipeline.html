@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- A test page: pipeline('text-generation') through the drop-in, in a tab, with the LexLean engine behind it. The
+     model comes from the hub's routes under ../hub/ (Qwen/Qwen3-0.6B for config.json and tokenizer.json,
+     Qwen/Qwen3-0.6B-GGUF for the 8-bit file). It prints the reply's token ids and text; CI compares the ids with
+     llama.cpp's reference tokens. Serve the directory cross-origin isolated (tools/browser/serve.py). -->
+<html><head><meta charset="utf-8"><title>pipeline in a tab</title></head>
+<body><pre id="out"></pre>
+<script type="module">
+const out = document.getElementById("out");
+const say = (s) => { console.log(s); out.textContent += s + "\n"; };
+const q = new URLSearchParams("count=24&prompt=The capital of France is&" + location.search.slice(1));
+const last = (name) => q.getAll(name).at(-1);
+try {
+  const t = await import("../drop-in/transformers.mjs");
+  t.env.remoteHost = new URL("../hub/", location.href).href;
+  const started = performance.now();
+  const generate = await t.pipeline("text-generation", "Qwen/Qwen3-0.6B-GGUF");
+  const reply = await generate(last("prompt"), { max_new_tokens: Number(last("count")), return_full_text: false });
+  say(`pipeline: ${generate.pipeline.last.length} tokens in ${((performance.now() - started) / 1000).toFixed(1)} s, the weights fetched and opened by the engine`);
+  say("pipeline: tokens " + generate.pipeline.last.join(" "));
+  say("pipeline: text " + JSON.stringify(reply[0].generated_text));
+  say("wasm: done in the tab");
+} catch (e) {
+  say("wasm: stopped: " + (e && e.message));
+}
+</script></body></html>

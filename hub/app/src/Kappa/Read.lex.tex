@@ -1,0 +1,116 @@
+\begin{lexlean}{Kappa.Read}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: widthOf, parameters: [info : Nat], result: Nat, body: (if (info =? 24) then 1 else (if (info =? 25) then 2 else (if (info =? 26) then 4 else (if (info =? 27) then 8 else 0))))}
+
+definition{name: isShortest, parameters: [info : Nat, size : Nat], result: Bool, body: ((info <? 28) && ((widthOf info) =? (Kappa.Object::headWidth size)))}
+
+definition{name: bytesInside, parameters: [major : Nat, size : Nat], result: Nat, body: (if ((major =? 2) || (major =? 3)) then size else 0)}
+
+definition{name: itemsInside, parameters: [major : Nat, size : Nat], result: Nat, body: (if (major =? 4) then size else (if (major =? 5) then (size + size) else 0))}
+
+definition{name: isKnown, parameters: [major : Nat, info : Nat], result: Bool, body: ((major <? 6) || ((major =? 7) && ((19 <? info) && (info <? 23))))}
+
+definition{name: numberFrom, parameters: [s : Bytes, i : Nat, so : Nat, count : Nat], result: Nat, body: (match count | Nat.zero => so | Nat.succ more => (numberFrom s (i + 1) ((prim multiply so 256 : Nat) + (Foundation.Text::at s i)) more)), recursive_argument: count}
+
+definition{name: majorAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (prim quotient (Foundation.Text::at s i) 32 0 : Nat)}
+
+definition{name: infoAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (prim remainder (Foundation.Text::at s i) 32 0 : Nat)}
+
+definition{name: widthAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (widthOf (infoAt s i))}
+
+definition{name: sizeAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (if ((infoAt s i) <? 24) then (infoAt s i) else (numberFrom s (i + 1) 0 (widthAt s i)))}
+
+definition{name: bodyAt, parameters: [s : Bytes, i : Nat], result: Nat, body: ((i + 1) + (widthAt s i))}
+
+definition{name: headHolds, parameters: [s : Bytes, i : Nat], result: Bool, body: (((bodyAt s i) <=? (Foundation.Text::len s)) && (isShortest (infoAt s i) (sizeAt s i)))}
+
+definition{name: isLinkAt, parameters: [s : Bytes, i : Nat], result: Bool, body: ((Foundation.Text::same (Foundation.Text::cut s i 9) 0xd82a58250001711e20) && ((i + 41) <=? (Foundation.Text::len s)))}
+
+definition{name: afterAt, parameters: [s : Bytes, i : Nat], result: Nat, body: ((bodyAt s i) + (bytesInside (majorAt s i) (sizeAt s i)))}
+
+definition{name: itemsEnd, parameters: [s : Bytes, i : Nat, left : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if (left =? 0) then i else (if (isLinkAt s i) then (itemsEnd s (i + 41) (prim subtract left 1 : Nat) more) else (if ((headHolds s i) && ((isKnown (majorAt s i) (infoAt s i)) && ((afterAt s i) <=? (Foundation.Text::len s)))) then (itemsEnd s (afterAt s i) ((prim subtract left 1 : Nat) + (itemsInside (majorAt s i) (sizeAt s i))) more) else 0)))), recursive_argument: fuel}
+
+definition{name: itemEnd, parameters: [s : Bytes, i : Nat], result: Nat, body: (itemsEnd s i 1 ((Foundation.Text::len s) + 1))}
+
+definition{name: content, parameters: [item : Bytes], result: Bytes, body: (Foundation.Text::cut item (bodyAt item 0) (sizeAt item 0))}
+
+definition{name: fieldsOf, parameters: [s : Bytes, i : Nat, count : Nat], result: (List Kappa.Object::Field), body: (match count | Nat.zero => (nil Kappa.Object::Field) | Nat.succ more => (cons (record Kappa.Object::Field {key := (Foundation.Text::cut s (bodyAt s i) (sizeAt s i)), item := (Foundation.Text::cut s (itemEnd s i) (prim subtract (itemEnd s (itemEnd s i)) (itemEnd s i) : Nat))}) (fieldsOf s (itemEnd s (itemEnd s i)) more))), recursive_argument: count}
+
+definition{name: itemOf, parameters: [fs : (List Kappa.Object::Field), key : Bytes], result: Bytes, body: (match fs | List.nil => (Foundation.Text::empty) | List.cons f more => (if (Foundation.Text::same (project f key) key) then (project f item) else (itemOf more key))), recursive_argument: fs}
+
+definition{name: decodes, parameters: [s : Bytes], result: Bool, body: (match (prim utf8_decode s : (Option String)) | Option.none => false | Option.some t => true)}
+
+definition{name: isText, parameters: [item : Bytes], result: Bool, body: (((majorAt item 0) =? 3) && ((headHolds item 0) && (decodes (content item))))}
+
+definition{name: isLink, parameters: [item : Bytes], result: Bool, body: ((isLinkAt item 0) && ((Foundation.Text::len item) =? 41))}
+
+definition{name: textOf, parameters: [fs : (List Kappa.Object::Field), key : Bytes], result: Bytes, body: (if (isText (itemOf fs key)) then (content (itemOf fs key)) else (Foundation.Text::empty))}
+
+definition{name: linkOf, parameters: [fs : (List Kappa.Object::Field), key : Bytes], result: Bytes, body: (Foundation.Text::from (itemOf fs key) 9)}
+
+definition{name: eachIs, parameters: [s : Bytes, i : Nat, links : Bool, count : Nat], result: Bool, body: (match count | Nat.zero => (i =? (Foundation.Text::len s)) | Nat.succ more => (if (if links then (isLinkAt s i) else (isText (Foundation.Text::cut s i (prim subtract (itemEnd s i) i : Nat)))) then (eachIs s (itemEnd s i) links more) else false)), recursive_argument: count}
+
+definition{name: isListOf, parameters: [item : Bytes, links : Bool], result: Bool, body: (if (((majorAt item 0) =? 4) && ((sizeAt item 0) <=? (Foundation.Text::len item))) then (eachIs item (bodyAt item 0) links (sizeAt item 0)) else false)}
+
+definition{name: eachItemHolds, parameters: [fs : (List Kappa.Object::Field)], result: Bool, body: (match fs | List.nil => true | List.cons f more => (if ((0 <? (Foundation.Text::len (project f item))) && ((itemEnd (project f item) 0) =? (Foundation.Text::len (project f item)))) then (eachItemHolds more) else false)), recursive_argument: fs}
+
+definition{name: isOneBlock, parameters: [block : Bytes], result: Bool, body: ((Foundation.Text::same (Foundation.Text::cut block 0 6) 0xa16464617461) && (((majorAt block 6) =? 2) && (((bodyAt block 6) + (sizeAt block 6)) =? (Foundation.Text::len block))))}
+
+definition{name: valueOf, parameters: [block : Bytes], result: Bytes, body: (Foundation.Text::from block (bodyAt block 6))}
+
+definition{name: read, parameters: [block : Bytes], result: (List Kappa.Object::Field), body: (if ((isOneBlock block) && (((majorAt (valueOf block) 0) =? 5) && ((sizeAt (valueOf block) 0) <=? (Foundation.Text::len block)))) then (fieldsOf (valueOf block) (bodyAt (valueOf block) 0) (sizeAt (valueOf block) 0)) else (nil Kappa.Object::Field))}
+
+definition{name: isCanonical, parameters: [block : Bytes, fs : (List Kappa.Object::Field)], result: Bool, body: ((eachItemHolds fs) && ((Kappa.Object::keysDiffer fs) && (Foundation.Text::same (Kappa.Object::lastBlock (Kappa.Object::mapItem fs)) block)))}
+
+theorem{name: KR_01_a_length_of_23_fits_a_head_of_0_more_bytes, parameters: [], statement: ((isShortest 23 23) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes, parameters: [], statement: ((isShortest 24 23) = false), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_24_fits_a_head_of_1_more_bytes, parameters: [], statement: ((isShortest 24 24) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_255_fits_a_head_of_1_more_bytes, parameters: [], statement: ((isShortest 24 255) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes, parameters: [], statement: ((isShortest 25 255) = false), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_256_fits_a_head_of_2_more_bytes, parameters: [], statement: ((isShortest 25 256) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes, parameters: [], statement: ((isShortest 25 65535) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes, parameters: [], statement: ((isShortest 26 65535) = false), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes, parameters: [], statement: ((isShortest 26 65536) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes, parameters: [], statement: ((isShortest 27 4294967295) = false), proof: decide{}, axioms: []}
+
+theorem{name: KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes, parameters: [], statement: ((isShortest 27 4294967296) = true), proof: decide{}, axioms: []}
+
+definition{name: breaks_a_head_has_a_length, parameters: [info : Nat, size : Nat], result: Bool, body: ((isShortest info size) && (27 <? info))}
+
+theorem{name: KR_02_an_item_with_no_stated_length_is_refused, parameters: [info : Nat, size : Nat], statement: ((breaks_a_head_has_a_length info size) = false), proof: linear_arithmetic{definitions: [breaks_a_head_has_a_length, isShortest]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KR_03_a_list_holds_as_many_items_as_it_says, parameters: [size : Nat], statement: ((itemsInside 4 size) = size), proof: reflexivity{}, axioms: []}
+
+theorem{name: KR_03_a_map_holds_two_for_each_field, parameters: [size : Nat], statement: ((itemsInside 5 size) = (size + size)), proof: reflexivity{}, axioms: []}
+
+theorem{name: KR_03_text_holds_bytes_and_no_items, parameters: [size : Nat], statement: ((itemsInside 3 size) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KR_03_a_list_holds_no_bytes_of_its_own, parameters: [size : Nat], statement: ((bytesInside 4 size) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KR_03_text_holds_as_many_bytes_as_it_says, parameters: [size : Nat], statement: ((bytesInside 3 size) = size), proof: reflexivity{}, axioms: []}
+
+theorem{name: KR_04_a_tag_that_is_no_link_is_refused, parameters: [info : Nat], statement: ((isKnown 6 info) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KR_04_a_number_with_a_fraction_is_refused, parameters: [], statement: ((isKnown 7 27) = false), proof: decide{}, axioms: []}
+
+theorem{name: KR_04_true_false_and_null_are_read, parameters: [], statement: (((isKnown 7 20) && ((isKnown 7 21) && (isKnown 7 22))) = true), proof: decide{}, axioms: []}
+
+theorem{name: KR_04_text_is_read, parameters: [info : Nat], statement: ((isKnown 3 info) = true), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

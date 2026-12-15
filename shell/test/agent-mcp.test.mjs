@@ -113,7 +113,9 @@ test("prism verbs run as prism-code's own lines and come back as their --json re
   const check = await rpc(core, 1, "tools/call", { name: "prism.check", arguments: { dir: "app" } });
   assert.equal(JSON.parse(check.result.content[0].text).report.schema, "prism/report/1");
   await rpc(core, 2, "tools/call", { name: "prism.init", arguments: { dir: "my app; rm -rf /", name: "x" } });
-  assert.deepEqual(lines, ["'check' 'app' '--json'", "'init' 'my app; rm -rf /' '--name' 'x'"], "every argument is one quoted word, never an operator");
+  // app is the model folder of the project at the workspace's root (its prism.toml), so check runs there, where the
+  // register is: a check of the model folder alone would run no contract.
+  assert.deepEqual(lines, ["'check' '.' '--json'", "'init' 'my app; rm -rf /' '--name' 'x'"], "every argument is one quoted word, never an operator");
 });
 
 // An agent that has never seen LexLean is handed the skill (docs/HOLO-BUILD-PLAN.md, step 1.3): told where it is when

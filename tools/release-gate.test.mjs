@@ -3,6 +3,11 @@
 //   node --test tools/release-gate.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promote } from "../shell/kappa-channel.mjs";
 import { decide, manifestOf, commitOf } from "./release-gate.mjs";
 
@@ -88,4 +93,31 @@ test("two promotions at the newest seq are a conflict", async () => {
   const fork = await promote({ channel: "gethologram", seq: 1, prev: chain[0].cid, root: chain[0].cid, head: m.cid, keys, need: 2 }, [{ index: 0, privateKey: priv[0] }, { index: 1, privateKey: priv[1] }]);
   blocks.set(fork.cid, fork.bytes);
   await assert.rejects(decide({ pin, blocks, live: chain[0].bytes, building: C, changed: same }), { code: "channel.conflict" });
+});
+
+test("the command, on a real repository: every path that changed since the released commit counts", async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url)), dir = mkdtempSync(join(tmpdir(), "release-gate-"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "core.autocrlf=false", ...a], { cwd: dir, encoding: "utf8" }).trim();
+  const commit = () => { git("add", "-A"); git("commit", "-q", "-m", "x"); return git("rev-parse", "HEAD"); };
+  const gate = () => execFileSync(process.execPath, ["tools/release-gate.mjs", "--live", join(dir, "absent")], { cwd: dir, encoding: "utf8" });
+  const put = (cid, bytes) => writeFileSync(join(dir, "deploy/releases", cid), bytes);
+  try {
+    git("init", "-q");
+    cpSync(join(root, "tools/release-gate.mjs"), join(dir, "tools/release-gate.mjs"));
+    // What the gate loads, and no more of shell/.
+    for (const path of ["hash", "hash.mjs", "kappa-rules", "kappa-blocks.mjs", "kappa-channel.mjs", "kappa-cid.mjs", "kappa-decide.mjs", "vendor/prism-code"]) cpSync(join(root, "shell", path), join(dir, "shell", path), { recursive: true });
+    mkdirSync(join(dir, "deploy/releases"), { recursive: true });
+    writeFileSync(join(dir, "page.html"), "a page of the site\n".repeat(40));
+    const { keys, priv } = await signers(3), by = [0, 1].map((index) => ({ index, privateKey: priv[index] }));
+    const sign = async (of, prev) => {
+      const m = manifestOf(of), p = await promote({ channel: "gethologram", seq: prev ? 1 : 0, prev: prev?.cid ?? null, root: prev?.cid ?? null, head: m.cid, keys, need: 2 }, by);
+      put(m.cid, m.bytes); put(p.cid, p.bytes); return p;
+    };
+    const first = await sign(commit(), null);
+    writeFileSync(join(dir, "deploy/release-channel.json"), JSON.stringify({ root: first.cid }));
+    await sign(commit(), first); commit();
+    assert.match(gate(), /^deploy=true$/m);
+    git("mv", "page.html", "deploy/releases/page.html"); commit();
+    assert.match(gate(), /^deploy=false\nwhy=this commit differs from the released .* page\.html$/m);
+  } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
 });

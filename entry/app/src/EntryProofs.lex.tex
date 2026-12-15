@@ -1,0 +1,48 @@
+\begin{lexlean}{EntryProofs}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HologramEntry}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: hologramLlmsEndsInTheSharedBody,
+  parameters: [],
+  statement: ((HologramEntry::hologramLlms) = (prim append (HologramEntry::hologramLlmsHead) (HologramEntry::llmsBody) : Bytes)),
+  proof: simplify{
+    definitions: [HologramEntry::hologramLlms]
+  },
+  axioms: []
+}
+
+theorem{
+  name: holohubLlmsEndsInTheSharedBody,
+  parameters: [],
+  statement: ((HologramEntry::holohubLlms) = (prim append (HologramEntry::holohubLlmsHead) (HologramEntry::llmsBody) : Bytes)),
+  proof: simplify{
+    definitions: [HologramEntry::holohubLlms]
+  },
+  axioms: []
+}
+
+theorem{
+  name: hologramJsonEndsInTheSharedTail,
+  parameters: [],
+  statement: ((HologramEntry::hologramJson) = (prim append (HologramEntry::hologramJsonHead) (HologramEntry::jsonTail) : Bytes)),
+  proof: simplify{
+    definitions: [HologramEntry::hologramJson]
+  },
+  axioms: []
+}
+
+theorem{
+  name: holohubJsonEndsInTheSharedTail,
+  parameters: [],
+  statement: ((HologramEntry::holohubJson) = (prim append (HologramEntry::holohubJsonHead) (HologramEntry::jsonTail) : Bytes)),
+  proof: simplify{
+    definitions: [HologramEntry::holohubJson]
+  },
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
