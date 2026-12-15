@@ -1,0 +1,90 @@
+\begin{lexlean}{Hci.Upgrade}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hci.Step}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Node,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: missing, type: Nat}, {name: keepsEarlier, type: Nat}]
+}
+
+structure{
+  name: Machine,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: running, type: Nat}, {name: migrates, type: Nat}, {name: shutdownStep, type: Nat}]
+}
+
+definition{name: versionRefusal, parameters: [fromMajor : Nat, toMajor : Nat, fromMinor : Nat, toMinor : Nat, fromPatch : Nat, toPatch : Nat], result: Nat, body: (if (not (fromMajor =? toMajor)) then 68 else (if (toMinor =? (fromMinor + 1)) then 0 else (if ((toMinor =? fromMinor) && (fromPatch <? toPatch)) then 0 else 68)))}
+
+definition{name: noWayBack, parameters: [keepsEarlier : Nat], result: Nat, body: (if (keepsEarlier =? 1) then 0 else 1)}
+
+definition{name: blocks, parameters: [running : Nat, migrates : Nat, shutdownStep : Nat], result: Nat, body: (if (running =? 0) then 0 else (if (migrates =? 1) then 0 else (if (shutdownStep =? 1) then 0 else 1)))}
+
+definition{name: countOf, parameters: [nodes : (List Node)], result: Nat, body: (match nodes | List.nil => 0 | List.cons node rest => (1 + (countOf rest))), recursive_argument: nodes}
+
+definition{name: missingOf, parameters: [nodes : (List Node)], result: Nat, body: (match nodes | List.nil => 0 | List.cons node rest => ((project node missing) + (missingOf rest))), recursive_argument: nodes}
+
+definition{name: noWayBackOf, parameters: [nodes : (List Node)], result: Nat, body: (match nodes | List.nil => 0 | List.cons node rest => ((noWayBack (project node keepsEarlier)) + (noWayBackOf rest))), recursive_argument: nodes}
+
+definition{name: blockingOf, parameters: [machines : (List Machine)], result: Nat, body: (match machines | List.nil => 0 | List.cons machine rest => ((blocks (project machine running) (project machine migrates) (project machine shutdownStep)) + (blockingOf rest))), recursive_argument: machines}
+
+definition{name: startRefusal, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, blocking : Nat], result: Nat, body: (if (not (step =? 0)) then step else (if (not (underWay =? 0)) then 67 else (if (not (version =? 0)) then version else (if (nodes =? 0) then 69 else (if (0 <? missing) then 70 else (if (0 <? stranded) then 71 else (if (0 <? blocking) then 72 else 0)))))))}
+
+definition{name: mayStart, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : (List Node), machines : (List Machine)], result: Nat, body: (startRefusal step underWay version (countOf nodes) (missingOf nodes) (noWayBackOf nodes) (blockingOf machines))}
+
+definition{name: nodeRefusal, parameters: [underWay : Nat, changing : Nat, failed : Nat, done : Nat, missing : Nat, keepsEarlier : Nat, blocking : Nat], result: Nat, body: (if (not (underWay =? 1)) then 73 else (if (0 <? changing) then 74 else (if (0 <? failed) then 75 else (if (not (done =? 0)) then 76 else (if (0 <? missing) then 70 else (if (not (keepsEarlier =? 1)) then 71 else (if (0 <? blocking) then 72 else 0)))))))}
+
+definition{name: takesTarget, parameters: [healthy : Nat], result: Nat, body: (if (healthy =? 1) then 1 else 0)}
+
+definition{name: imageAfter, parameters: [healthy : Nat, earlier : Bytes, target : Bytes], result: Bytes, body: (if ((takesTarget healthy) =? 1) then target else earlier)}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 67) then "upgrade.under-way" else (if (code =? 68) then "upgrade.version" else (if (code =? 69) then "upgrade.no-nodes" else (if (code =? 70) then "upgrade.artifact-missing" else (if (code =? 71) then "upgrade.no-way-back" else (if (code =? 72) then "upgrade.machine-cannot-move" else (if (code =? 73) then "upgrade.not-under-way" else (if (code =? 74) then "upgrade.node-changing" else (if (code =? 75) then "upgrade.node-failed" else (if (code =? 76) then "upgrade.node-done" else (Hci.Step::refusalName code)))))))))))}
+
+definition{name: breaks_an_upgrade_starts_only_by_an_accepted_step, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, blocking : Nat], result: Bool, body: (((startRefusal step underWay version nodes missing stranded blocking) =? 0) && (not (step =? 0)))}
+
+theorem{name: HCI_76_an_upgrade_starts_only_by_an_accepted_step, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, blocking : Nat], statement: ((breaks_an_upgrade_starts_only_by_an_accepted_step step underWay version nodes missing stranded blocking) = false), proof: linear_arithmetic{definitions: [breaks_an_upgrade_starts_only_by_an_accepted_step, startRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_upgrade_starts_while_one_node_lacks_one_artifact, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, here : Nat, elsewhere : Nat, stranded : Nat, blocking : Nat], result: Bool, body: (((startRefusal step underWay version nodes (here + elsewhere) stranded blocking) =? 0) && (0 <? here))}
+
+theorem{name: HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, here : Nat, elsewhere : Nat, stranded : Nat, blocking : Nat], statement: ((breaks_no_upgrade_starts_while_one_node_lacks_one_artifact step underWay version nodes here elsewhere stranded blocking) = false), proof: linear_arithmetic{definitions: [breaks_no_upgrade_starts_while_one_node_lacks_one_artifact, startRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_76_every_node_counts_towards_what_is_missing, parameters: [node : Node, rest : (List Node)], statement: ((missingOf (cons node rest)) = ((project node missing) + (missingOf rest))), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_no_upgrade_starts_past_a_machine_that_cannot_move, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, running : Nat, migrates : Nat, shutdownStep : Nat, others : Nat], result: Bool, body: (((startRefusal step underWay version nodes missing stranded ((blocks running migrates shutdownStep) + others)) =? 0) && ((not (running =? 0)) && ((not (migrates =? 1)) && (not (shutdownStep =? 1)))))}
+
+theorem{name: HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, running : Nat, migrates : Nat, shutdownStep : Nat, others : Nat], statement: ((breaks_no_upgrade_starts_past_a_machine_that_cannot_move step underWay version nodes missing stranded running migrates shutdownStep others) = false), proof: linear_arithmetic{definitions: [blocks, breaks_no_upgrade_starts_past_a_machine_that_cannot_move, startRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_76_every_machine_counts_towards_what_blocks, parameters: [machine : Machine, rest : (List Machine)], statement: ((blockingOf (cons machine rest)) = ((blocks (project machine running) (project machine migrates) (project machine shutdownStep)) + (blockingOf rest))), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_version_never_goes_back_or_skips_a_minor, parameters: [fromMajor : Nat, toMajor : Nat, fromMinor : Nat, toMinor : Nat, fromPatch : Nat, toPatch : Nat], result: Bool, body: (((versionRefusal fromMajor toMajor fromMinor toMinor fromPatch toPatch) =? 0) && ((not (fromMajor =? toMajor)) || ((toMinor <? fromMinor) || (((fromMinor + 1) <? toMinor) || ((toMinor =? fromMinor) && (toPatch <=? fromPatch))))))}
+
+theorem{name: HCI_76_a_version_never_goes_back_or_skips_a_minor, parameters: [fromMajor : Nat, toMajor : Nat, fromMinor : Nat, toMinor : Nat, fromPatch : Nat, toPatch : Nat], statement: ((breaks_a_version_never_goes_back_or_skips_a_minor fromMajor toMajor fromMinor toMinor fromPatch toPatch) = false), proof: linear_arithmetic{definitions: [breaks_a_version_never_goes_back_or_skips_a_minor, versionRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_76_a_ready_cluster_starts_and_one_withheld_artifact_stops_it, parameters: [], statement: ((((mayStart 0 0 (versionRefusal 1 1 8 9 2 1) (cons (record Node {missing := 0, keepsEarlier := 1}) (cons (record Node {missing := 0, keepsEarlier := 1}) (cons (record Node {missing := 0, keepsEarlier := 1}) (nil Node)))) (cons (record Machine {running := 1, migrates := 1, shutdownStep := 0}) (nil Machine))) =? 0) && ((mayStart 0 0 (versionRefusal 1 1 8 9 2 1) (cons (record Node {missing := 0, keepsEarlier := 1}) (cons (record Node {missing := 0, keepsEarlier := 1}) (cons (record Node {missing := 1, keepsEarlier := 1}) (nil Node)))) (cons (record Machine {running := 1, migrates := 1, shutdownStep := 0}) (nil Machine))) =? 70)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_76_a_signed_shutdown_step_lets_the_upgrade_start, parameters: [], statement: ((((mayStart 0 0 0 (cons (record Node {missing := 0, keepsEarlier := 1}) (nil Node)) (cons (record Machine {running := 1, migrates := 0, shutdownStep := 0}) (nil Machine))) =? 72) && ((mayStart 0 0 0 (cons (record Node {missing := 0, keepsEarlier := 1}) (nil Node)) (cons (record Machine {running := 1, migrates := 0, shutdownStep := 1}) (nil Machine))) =? 0)) = true), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_one_node_changes_at_a_time_and_none_after_a_failure, parameters: [underWay : Nat, changing : Nat, failed : Nat, done : Nat, missing : Nat, keepsEarlier : Nat, blocking : Nat], result: Bool, body: (((nodeRefusal underWay changing failed done missing keepsEarlier blocking) =? 0) && ((0 <? changing) || (0 <? failed)))}
+
+theorem{name: HCI_77_one_node_changes_at_a_time_and_none_after_a_failure, parameters: [underWay : Nat, changing : Nat, failed : Nat, done : Nat, missing : Nat, keepsEarlier : Nat, blocking : Nat], statement: ((breaks_one_node_changes_at_a_time_and_none_after_a_failure underWay changing failed done missing keepsEarlier blocking) = false), proof: linear_arithmetic{definitions: [breaks_one_node_changes_at_a_time_and_none_after_a_failure, nodeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost, parameters: [underWay : Nat, changing : Nat, failed : Nat, done : Nat, missing : Nat, keepsEarlier : Nat, blocking : Nat], result: Bool, body: (((nodeRefusal underWay changing failed done missing keepsEarlier blocking) =? 0) && ((0 <? missing) || ((not (keepsEarlier =? 1)) || (0 <? blocking))))}
+
+theorem{name: HCI_77_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost, parameters: [underWay : Nat, changing : Nat, failed : Nat, done : Nat, missing : Nat, keepsEarlier : Nat, blocking : Nat], statement: ((breaks_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost underWay changing failed done missing keepsEarlier blocking) = false), proof: linear_arithmetic{definitions: [breaks_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost, nodeRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_77_a_ready_node_may_change, parameters: [], statement: ((nodeRefusal 1 0 0 0 0 1 0) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_only_a_healthy_node_takes_the_new_image, parameters: [healthy : Nat], result: Bool, body: (((takesTarget healthy) =? 1) && (not (healthy =? 1)))}
+
+theorem{name: HCI_78_only_a_healthy_node_takes_the_new_image, parameters: [healthy : Nat], statement: ((breaks_only_a_healthy_node_takes_the_new_image healthy) = false), proof: linear_arithmetic{definitions: [breaks_only_a_healthy_node_takes_the_new_image, takesTarget]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_78_a_failed_node_returns_to_its_earlier_image, parameters: [earlier : Bytes, target : Bytes], statement: ((imageAfter 0 earlier target) = earlier), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_78_a_healthy_node_keeps_the_new_image, parameters: [earlier : Bytes, target : Bytes], statement: ((imageAfter 1 earlier target) = target), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

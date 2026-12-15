@@ -1464,8 +1464,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_thirteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_fourteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1732,6 +1732,27 @@ level = "build"
 suite = "hci"
 statement = "That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false"
 theorems = ["Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table", "Hci.Crd.HCI_75_no_kind_but_a_load_balancer_is_served_at_an_older_version"]
+
+[[id]]
+id = "HCI-76"
+level = "build"
+suite = "hci"
+statement = "An upgrade starts only by the person's accepted step, to the next minor version or a later patch, when every node holds every artifact and its earlier image, and every running machine can move or has a signed shutdown step"
+theorems = ["Hci.Upgrade.HCI_76_an_upgrade_starts_only_by_an_accepted_step", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_is_missing", "Hci.Upgrade.HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move", "Hci.Upgrade.HCI_76_every_machine_counts_towards_what_blocks", "Hci.Upgrade.HCI_76_a_version_never_goes_back_or_skips_a_minor", "Hci.Upgrade.HCI_76_a_ready_cluster_starts_and_one_withheld_artifact_stops_it", "Hci.Upgrade.HCI_76_a_signed_shutdown_step_lets_the_upgrade_start"]
+
+[[id]]
+id = "HCI-77"
+level = "build"
+suite = "hci"
+statement = "During an upgrade one node changes at a time, none after a failure, and only a node that holds every artifact and its earlier image and has no machine left that cannot move"
+theorems = ["Hci.Upgrade.HCI_77_one_node_changes_at_a_time_and_none_after_a_failure", "Hci.Upgrade.HCI_77_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost", "Hci.Upgrade.HCI_77_a_ready_node_may_change"]
+
+[[id]]
+id = "HCI-78"
+level = "build"
+suite = "hci"
+statement = "A node takes the new image only when it is healthy on it; otherwise it returns to its earlier image"
+theorems = ["Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image", "Hci.Upgrade.HCI_78_a_failed_node_returns_to_its_earlier_image", "Hci.Upgrade.HCI_78_a_healthy_node_keeps_the_new_image"]
 
 [[id]]
 id = "EVO-01"

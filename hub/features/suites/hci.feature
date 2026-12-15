@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -450,4 +450,22 @@ Feature: hci
   Scenario: That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table
+    Then prism-code build replays the hub vectors
+
+  @HCI-76 @build
+  Scenario: An upgrade starts only by the person's accepted step, to the next minor version or a later patch, when every node holds every artifact and its earlier image, and every running machine can move or has a signed shutdown step
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Upgrade.HCI_76_an_upgrade_starts_only_by_an_accepted_step
+    Then prism-code build replays the hub vectors
+
+  @HCI-77 @build
+  Scenario: During an upgrade one node changes at a time, none after a failure, and only a node that holds every artifact and its earlier image and has no machine left that cannot move
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Upgrade.HCI_77_one_node_changes_at_a_time_and_none_after_a_failure
+    Then prism-code build replays the hub vectors
+
+  @HCI-78 @build
+  Scenario: A node takes the new image only when it is healthy on it; otherwise it returns to its earlier image
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image
     Then prism-code build replays the hub vectors
