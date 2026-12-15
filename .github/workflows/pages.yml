@@ -383,6 +383,9 @@ jobs:
       - name: Verify the surface-kit plugin
         working-directory: plugins/surface-kit
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The holo the shell ships is this build's, byte for byte: a model that changed without it is refused.
+      - name: The shipped surface-kit plugin is this build
+        run: cmp plugins/surface-kit/app/.prism/build/surface-kit.holo shell/plugins/surface-kit.holo
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
