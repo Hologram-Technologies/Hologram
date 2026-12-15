@@ -3,7 +3,7 @@
 [![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
 [![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
-**A self-verifying neural computer for humans and agents.**
+**A self-verifying neural computer.**
 
 Hologram is a computer in your browser: compute, storage, networking and AI agents in one place.
 
