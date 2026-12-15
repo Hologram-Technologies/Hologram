@@ -386,7 +386,17 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The holo the shell ships is this build's, byte for byte: a model that changed without it is refused.
       - name: The shipped surface-kit plugin is this build
+        id: kit
         run: cmp plugins/surface-kit/app/.prism/build/surface-kit.holo shell/plugins/surface-kit.holo
+      # When they differ, this build is kept for a day, so the shipped file is replaced by these bytes and no others.
+      - name: Keep the plugin this run built
+        if: failure() && steps.kit.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: surface-kit-built
+          path: plugins/surface-kit/app/.prism/build/surface-kit.holo
+          include-hidden-files: true
+          retention-days: 1
       # The agents' entry, in entry/ (made by npx prism-code init): llms.txt and .well-known/mcp.json of gethologram.ai
       # and holohub.io are its model's answers, one per path, so no copy of them is committed. The site is assembled from
       # the holo this build writes.
