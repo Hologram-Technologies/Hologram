@@ -47,8 +47,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const browser = await playwright[name].launch(process.env.GPU === "1" ? gpu[name] ?? {} : {});
     try {
       const page = await browser.newPage();
+      // Two batches in Firefox, whose engine embeds about 0.4 to 0.8 a second: 300 took 6 to 12 minutes of this test's 15.
+      const many = name === "firefox" ? 32 : 300;
       await page.goto(`http://${host}/meaning-test.html`);
-      const out = await page.evaluate(async () => {
+      const out = await page.evaluate(async ({ many }) => {
         const { onDemandOf, openKernels } = await import("./kernel.mjs");
         const bytes = async (p) => new Uint8Array(await (await fetch(p)).arrayBuffer());
         const pinned = await (await fetch("kernels/kernel.json")).json();
@@ -68,11 +70,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           "ops/office.md": "# Office\nThe kitchen is cleaned on Fridays, and the plants are watered by whoever arrives first.",
         };
         for (const [p, t] of Object.entries(docs)) await kb.add({ path: p, bytes: enc.encode(t) });
-        // Throughput on a base of its own: 300 documents of about 600 characters. They are near-identical on purpose,
+        // Throughput on a base of its own: `many` documents of about 600 characters. They are near-identical on purpose,
         // and would crowd a meaning question (measured: the answer first for 1 to 2 of 5 paraphrases among them), so
         // the question is asked of the clean base above, where the right answer is not in doubt.
         const bulk = openKnowledge({ kernels, store });
-        for (let i = 0; i < 300; i += 1) await bulk.add({ path: `notes/n${i}.md`, bytes: enc.encode(`# Note ${i}\n` + `Item ${i} records that batch ${i % 17} was processed by worker ${i % 9} after review number ${i}. `.repeat(6)) });
+        for (let i = 0; i < many; i += 1) await bulk.add({ path: `notes/n${i}.md`, bytes: enc.encode(`# Note ${i}\n` + `Item ${i} records that batch ${i % 17} was processed by worker ${i % 9} after review number ${i}. `.repeat(6)) });
         // Before any vector: a question that shares no word or name with its answer.
         const question = "Which database holds user logins?";
         r.before = (await kb.search(question, { k: 3, embedder: on.embedder })).map((h) => h.path);
@@ -91,9 +93,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         }
         r.queryMs = qs.sort((x, y) => x - y)[2];
         return r;
-      });
+      }, { many });
       console.log(name, JSON.stringify(out));
-      assert.equal(out.left, 0, "everything embedded");
+      assert.equal(out.left, 0, "everything embedded"); assert.equal(out.rows, many, "each document embedded once");
       assert.ok(!out.before.includes("ops/orion.md"), "with no vectors, nothing in common: not found");
       assert.ok(out.found >= 4, `found first by meaning for ${out.found} of 5 paraphrases: ${out.firsts}`);
       // Firefox embeds on WebAssembly about twenty times slower than the others here (0.5 rows/s, a question 264 ms):
