@@ -166,7 +166,8 @@ jobs:
 
   # The shell's Node tests, on four runners as shell test runs them, before anything is built to be signed or published.
   # Not on a pull request: shell test runs them on every one, its `qualification` is the check main requires, and a pull
-  # request signs and publishes nothing. npm test reads no kernel `build` makes: the committed ones.
+  # request signs and publishes nothing. npm test reads no kernel `build` makes: the committed ones, and
+  # the interface kernel `ui-again` made.
   tests:
     needs: [release, ui-again]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.release.outputs.tests != 'false' }}
