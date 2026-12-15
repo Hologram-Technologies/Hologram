@@ -93,8 +93,8 @@ test("while settings is open nothing behind it acts, and a section is picked onl
   const open = await run([...wide, [ON.settings]]);
   for (const event of [[ON.column], [ON.panel], [ON.account], [ON.more], [ON.palette], [ON.newChat], [ON.chat, 5], [ON.tab, 1], [ON.addTab, KIND.files], [ON.closeTab, 1], [ON.add]]) assert.equal((await run([event], open.state)).state, open.state, `event ${event[0]} acted behind the overlay`);
   assert.equal((await run([[ON.section, 3]], open.state)).view.section, 3);
-  assert.equal((await run([[ON.section, 11]], open.state)).view.section, 11, "the eleventh section is the last");
-  assert.equal((await run([[ON.section, 12]], open.state)).view.section, 1, "no twelfth section");
+  assert.equal((await run([[ON.section, 10]], open.state)).view.section, 10, "the tenth section is the last");
+  assert.equal((await run([[ON.section, 11]], open.state)).view.section, 1, "no eleventh section");
   assert.equal((await run([...wide, [ON.section, 3]])).view.section, 1, "no section is picked with settings closed");
 });
 
