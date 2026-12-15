@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { PAYLOAD, Link, cidOfBlock, decode, encode, wrap } from "../kappa-blocks.mjs";
+import { PAYLOAD, Link, cidOfBlock, decode, encode, fromBlocks, wrap } from "../kappa-blocks.mjs";
 import { cidOf } from "../kappa-cid.mjs";
 
 const model = await readFile(new URL("../../hub/app/src/Kappa/ObjectRoute.lex.tex", import.meta.url), "utf8");
@@ -40,5 +40,22 @@ test("a chain's sizes are the shell's cut: every payload full but the first", ()
   for (const [q, a] of of(5)) {
     const size = Number(Buffer.from(q).readBigUInt64BE(2)), blocks = Math.max(1, Math.ceil(size / PAYLOAD));
     assert.deepEqual([Number(Buffer.from(a).readBigUInt64BE(0)), Number(Buffer.from(a).readBigUInt64BE(8))], [blocks, size - (blocks - 1) * PAYLOAD]);
+  }
+});
+test("a chain's block is read or refused as the shell's reader does, by the same name", async () => {
+  const blocks = of(9).filter(([q]) => q.length === 12);
+  assert.ok(blocks.length >= 10);
+  for (const [q, a] of blocks) {
+    const [held, its, canonical, shaped, begins, hasNext] = q.subarray(2, 8), size = Buffer.from(q).readUInt32BE(8);
+    const last = encode({ data: new Uint8Array(PAYLOAD) }), store = new Map([[cidOfBlock(last), last]]);
+    const value = { data: new Uint8Array(size), ...(hasNext ? { next: new Link(cidOfBlock(last)) } : {}), ...(shaped ? {} : { more: 1 }) };
+    let block = encode(value);
+    // The same map, its one-byte head written in two: the value is right and the bytes are not canonical.
+    if (!canonical) block = Uint8Array.from([0xb8, block[0] & 31, ...block.subarray(1)]);
+    const cid = cidOfBlock(block); let root = cid;
+    if (held) store.set(cid, its ? block : encode({ data: new Uint8Array([1]) }));
+    if (!begins) { const before = encode({ data: new Uint8Array(1), next: new Link(cid) }); root = cidOfBlock(before); store.set(root, before); }
+    const said = await fromBlocks(root, async (c) => store.get(c) ?? null).then(() => "block: read", (e) => e.code);
+    assert.equal(said, text(a), hex(q));
   }
 });

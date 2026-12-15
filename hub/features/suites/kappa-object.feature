@@ -89,3 +89,42 @@ Feature: kappa-object
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Kind.KK_03_the_row_past_the_last_has_no_name
     Then prism-code build replays the hub vectors
+
+  @KC-01 @build
+  Scenario: A block that is not held is missing, which is not the same as wrong
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong
+    Then prism-code build replays the hub vectors
+
+  @KC-02 @build
+  Scenario: A block that is not its kappa is refused wherever it stands in a chain
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands
+    Then prism-code build replays the hub vectors
+
+  @KC-03 @build
+  Scenario: A chain's block that is not canonical is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KC-04 @build
+  Scenario: A chain's block that holds more than data and next is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KC-05 @build
+  Scenario: A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Chain.KC_05_an_empty_block_before_another_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere
+    Then prism-code build replays the hub vectors
+
+  @KC-06 @build
+  Scenario: A later full block and the first block the cut makes are read
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_06_a_later_full_block_is_read
+    And prism-code check has Lean's kernel prove Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read
+    Then prism-code build replays the hub vectors

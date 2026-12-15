@@ -1,0 +1,33 @@
+\begin{lexlean}{Kappa.Chain}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Object}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: payloadHolds, parameters: [begins : Bool, hasNext : Bool, size : Nat], result: Bool, body: (if begins then (if hasNext then ((0 <? size) && (size <=? 262144)) else (size <=? 262144)) else (size =? 262144))}
+
+definition{name: blockRefusal, parameters: [held : Bool, isItsKappa : Bool, canonical : Bool, shaped : Bool, begins : Bool, hasNext : Bool, size : Nat], result: Nat, body: (if held then (if isItsKappa then (if canonical then (if shaped then (if (payloadHolds begins hasNext size) then 0 else 8) else 2) else 3) else 1) else 9)}
+
+definition{name: blockRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 8) then "blocks.size" else (if (code =? 9) then "blocks.missing" else (Kappa.Object::objectRefusalName code)))}
+
+theorem{name: KC_01_a_block_that_is_not_held_is_missing_and_not_wrong, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool, n : Nat], statement: ((blockRefusalName (blockRefusal false a b c d e n)) = "blocks.missing"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, n : Nat], statement: ((blockRefusalName (blockRefusal true false a b c d n)) = "blocks.kappa"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_03_a_block_that_is_not_canonical_is_refused, parameters: [a : Bool, b : Bool, c : Bool, n : Nat], statement: ((blockRefusalName (blockRefusal true true false a b c n)) = "cbor.canonical"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_04_a_block_that_holds_more_than_data_and_next_is_refused, parameters: [a : Bool, b : Bool, n : Nat], statement: ((blockRefusalName (blockRefusal true true true false a b n)) = "blocks.shape"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_05_a_later_block_that_is_not_full_is_refused, parameters: [], statement: ((((blockRefusal true true true true false true 262143) =? 8) && ((blockRefusal true true true true false false 5) =? 8)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_05_an_empty_block_before_another_is_refused, parameters: [], statement: ((blockRefusalName (blockRefusal true true true true true true 0)) = "blocks.size"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_05_a_payload_over_262144_bytes_is_refused_anywhere, parameters: [], statement: ((((blockRefusal true true true true true false 262145) =? 8) && ((blockRefusal true true true true false true 262145) =? 8)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_06_a_later_full_block_is_read, parameters: [more : Bool], statement: ((blockRefusal true true true true false more 262144) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KC_06_the_first_block_the_cut_makes_is_read, parameters: [], statement: ((((blockRefusal true true true true true true (Kappa.Object::firstPayload 262149)) =? 0) && ((blockRefusal true true true true true false (Kappa.Object::firstPayload 0)) =? 0)) = true), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

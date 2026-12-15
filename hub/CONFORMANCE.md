@@ -334,6 +334,12 @@ The three honesty levels (R2):
 | `KK-01` | `build` | A format that is not a row of Kappa.Kind is neither read nor written | `Kappa.Kind.KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written` |
 | `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
 | `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
+| `KC-01` | `build` | A block that is not held is missing, which is not the same as wrong | `Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong` |
+| `KC-02` | `build` | A block that is not its kappa is refused wherever it stands in a chain | `Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands` |
+| `KC-03` | `build` | A chain's block that is not canonical is refused | `Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused` |
+| `KC-04` | `build` | A chain's block that holds more than data and next is refused | `Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused` |
+| `KC-05` | `build` | A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused | `Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused`, `Kappa.Chain.KC_05_an_empty_block_before_another_is_refused`, `Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere` |
+| `KC-06` | `build` | A later full block and the first block the cut makes are read | `Kappa.Chain.KC_06_a_later_full_block_is_read`, `Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read` |
 
 ## Cited authorities
 
