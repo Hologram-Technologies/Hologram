@@ -86,7 +86,7 @@ export async function inspect(bytes, { receipt = null, replayer = defaultReplaye
   }
   let replay = null;
   let failedVectors = null;
-  let unanswered = null;
+  let unanswered = null; // the code of a replay that gave no answer, when it carries one
   // A verdict receipt (receipt.mjs) stands in for the replay, and only when every fact read from these bytes
   // just now is the one it records: the bytes are the ones it was written for, read the same way. It may be
   // a promise, read while the bytes were being read.
@@ -109,7 +109,7 @@ export async function inspect(bytes, { receipt = null, replayer = defaultReplaye
       // No answer is never a pass. Why there was none is said (`error`): a worker that never answered (engine.time)
       // is not a vector answered wrongly.
       facts.vectors = "failed";
-      unanswered = error?.code ?? "engine.trap";
+      unanswered = error.code;
     }
   }
   // Whether the replay was skipped for a receipt: "used", or null when the vectors were replayed (or could not run).
