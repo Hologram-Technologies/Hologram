@@ -1,0 +1,193 @@
+\begin{lexlean}{Kappa.Verdict}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: stateOf, parameters: [s : Bytes], result: Nat, body: (if (Foundation.Text::same s (prim utf8_encode "proved" : Bytes)) then 1 else (if (Foundation.Text::same s (prim utf8_encode "refuted" : Bytes)) then 2 else (if (Foundation.Text::same s (prim utf8_encode "uncertain" : Bytes)) then 3 else 0)))}
+
+definition{name: codeOf, parameters: [s : Bytes], result: Nat, body: (if (Foundation.Text::isEmpty s) then 0 else (if (Foundation.Text::same s (prim utf8_encode "LLV7019" : Bytes)) then 1 else (if (Foundation.Text::same s (prim utf8_encode "LLV7002" : Bytes)) then 2 else (if (Foundation.Text::same s (prim utf8_encode "LLS8002" : Bytes)) then 3 else 4))))}
+
+definition{name: stateName, parameters: [state : Nat], result: String, body: (if (state =? 1) then "proved" else (if (state =? 2) then "refuted" else (if (state =? 3) then "uncertain" else "no verdict")))}
+
+definition{name: codeName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "LLV7019" else (if (code =? 2) then "LLV7002" else (if (code =? 3) then "LLS8002" else "")))}
+
+definition{name: reason, parameters: [code : Nat], result: String, body: (if (code =? 2) then "neither the claim nor its opposite was proved" else (if (code =? 3) then "the check reached its limit" else (if (code =? 5) then "no proof was found" else (if (code =? 6) then "this checker does not support this kind of proof" else (if (code =? 7) then "its proof rests on axioms the claim does not declare" else (if (code =? 8) then "the check did not finish" else (if (code =? 9) then "no proof was accepted" else (if (code =? 30) then "nobody has checked this claim yet" else (if (code =? 31) then "a module it imports does not check" else (if (code =? 32) then "the proof of its opposite is not here" else (if (code =? 33) then "a statement it depends on is not here" else (if (code =? 34) then "Hologram has not checked this claim itself" else ""))))))))))))}
+
+definition{name: line, parameters: [state : Nat, code : Nat], result: String, body: (if (state =? 1) then "Proved" else (if (state =? 2) then "Refuted: the opposite was proved" else (if (state =? 3) then (if (code =? 2) then "Uncertain: neither the claim nor its opposite was proved" else (if (code =? 3) then "Uncertain: the check reached its limit" else (if (code =? 5) then "Uncertain: no proof was found" else (if (code =? 6) then "Uncertain: this checker does not support this kind of proof" else (if (code =? 7) then "Uncertain: its proof rests on axioms the claim does not declare" else (if (code =? 8) then "Uncertain: the check did not finish" else (if (code =? 9) then "Uncertain: no proof was accepted" else ""))))))) else (if (state =? 0) then (if (code =? 30) then "No verdict: nobody has checked this claim yet" else (if (code =? 31) then "No verdict: a module it imports does not check" else (if (code =? 32) then "No verdict: the proof of its opposite is not here" else (if (code =? 33) then "No verdict: a statement it depends on is not here" else (if (code =? 34) then "No verdict: Hologram has not checked this claim itself" else ""))))) else ""))))}
+
+definition{name: refutedInFull, parameters: [], result: String, body: "Lean's kernel proved the opposite of the statement as written."}
+
+definition{name: nextStep, parameters: [state : Nat, code : Nat], result: String, body: (if (state =? 1) then "Go on: the claim holds as written." else (if (state =? 2) then "Change the claim or the model. Never check this claim again as written: its opposite is proved." else (if (code =? 2) then "Try another proof or a lemma. This does not say that the claim is false." else (if (code =? 3) then "Split the claim or make its proof smaller. This does not say that the claim is false." else (if (code =? 5) then "Try another proof or a lemma. This does not say that the claim is false." else (if (code =? 6) then "State the claim or its proof in a form this checker supports. This does not say that the claim is false." else (if (code =? 7) then "Declare the axioms the proof uses, or prove the claim without them. This does not say that the claim is false." else (if (code =? 8) then "Run the check again. This does not say that the claim is false." else (if (code =? 9) then "Try another proof or a lemma. This does not say that the claim is false." else (if (code =? 30) then "Run the check." else (if (code =? 31) then "Repair the module it imports, then run the check." else (if (code =? 32) then "Fetch the statement that counter names, then read this one again." else (if (code =? 33) then "Fetch the statements this one depends on, then read it again." else (if (code =? 34) then "Run the check in Hologram." else ""))))))))))))))}
+
+definition{name: worthAnotherProof, parameters: [state : Nat], result: Bool, body: (state =? 3)}
+
+definition{name: fieldRefusal, parameters: [state : Nat, code : Nat, proofLabel : Bool, opposite : Bool], result: Nat, body: (if (state =? 1) then (if (not (code =? 0)) then 22 else (if opposite then 24 else 0)) else (if (state =? 2) then (if (not (code =? 1)) then 22 else (if proofLabel then 23 else (if (not opposite) then 24 else 0))) else (if (state =? 3) then (if (not ((code =? 2) || (code =? 3))) then 22 else (if proofLabel then 23 else (if opposite then 24 else 0))) else 21)))}
+
+definition{name: oppositeRefusal, parameters: [isHere : Bool, proved : Bool, sameModel : Bool, isTheOpposite : Bool], result: Nat, body: (if (not isHere) then 32 else (if (not proved) then 26 else (if (not sameModel) then 27 else (if (not isTheOpposite) then 28 else 0))))}
+
+definition{name: dependencyRefusal, parameters: [hereAreProved : Bool, sameModel : Bool, allHere : Bool], result: Nat, body: (if (not hereAreProved) then 25 else (if (not sameModel) then 20 else (if (not allHere) then 33 else 0)))}
+
+definition{name: firstOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a =? 0) then b else a)}
+
+definition{name: verdictRefusal, parameters: [object : Nat, fields : Nat, checkedHere : Bool, state : Nat, opposite : Nat, dependencies : Nat], result: Nat, body: (firstOf object (firstOf fields (if (not checkedHere) then 34 else (if (state =? 2) then (firstOf opposite dependencies) else (if (state =? 1) then dependencies else 0)))))}
+
+definition{name: isNoVerdict, parameters: [code : Nat], result: Bool, body: ((29 <? code) && (code <? 35))}
+
+definition{name: verdictRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 20) then "verdict.dependency-model" else (if (code =? 21) then "verdict.state" else (if (code =? 22) then "verdict.code" else (if (code =? 23) then "verdict.label" else (if (code =? 24) then "verdict.refutation" else (if (code =? 25) then "verdict.dependency-not-proved" else (if (code =? 26) then "verdict.opposite-not-proved" else (if (code =? 27) then "verdict.opposite-model" else (if (code =? 28) then "verdict.opposite-claim" else (if (code =? 29) then "verdict.field" else ""))))))))))}
+
+definition{name: oppositeOf, parameters: [claim : Bytes], result: Bytes, body: (Foundation.Text::cat3 0xc2ac28 claim 0x29)}
+
+definition{name: proverCode, parameters: [accepted : Bool, otherAxioms : Bool, unsupported : Bool, noneFound : Bool], result: Nat, body: (if accepted then 0 else (if otherAxioms then 7 else (if unsupported then 6 else (if noneFound then 5 else 9))))}
+
+definition{name: proverState, parameters: [code : Nat], result: Nat, body: (if (code =? 0) then 1 else 3)}
+
+definition{name: proverCodeOf, parameters: [status : Bytes], result: Nat, body: (proverCode ((Foundation.Text::same status (prim utf8_encode "proved" : Bytes)) || (Foundation.Text::same (Foundation.Text::cut status 0 8) (prim utf8_encode "proved, " : Bytes))) ((Foundation.Text::contains status (prim utf8_encode " rests on " : Bytes)) || (Foundation.Text::same status (prim utf8_encode "not proved" : Bytes))) ((Foundation.Text::contains status (prim utf8_encode "unsupported: " : Bytes)) || (Foundation.Text::contains status (prim utf8_encode "not covered here" : Bytes))) ((Foundation.Text::contains status (prim utf8_encode "no proof found" : Bytes)) || (Foundation.Text::same status (prim utf8_encode "unsupported" : Bytes))))}
+
+definition{name: eventState, parameters: [code : Nat], result: Nat, body: (if (isNoVerdict code) then 0 else 3)}
+
+definition{name: isEvent, parameters: [code : Nat], result: Bool, body: ((code =? 3) || ((code =? 8) || ((code =? 30) || (code =? 31))))}
+
+definition{name: attestationOf, parameters: [status : Bytes], result: Nat, body: (if (Foundation.Text::same status (prim utf8_encode "verified" : Bytes)) then 1 else (if (Foundation.Text::same status (prim utf8_encode "refutation" : Bytes)) then 2 else 0))}
+
+definition{name: attestationProves, parameters: [status : Nat], result: Bool, body: (status =? 1)}
+
+definition{name: claimsHold, parameters: [proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((0 <? proved) && ((refuted =? 0) && (uncertain =? 0)))}
+
+definition{name: noClaims, parameters: [], result: String, body: "Makes no claims"}
+
+definition{name: countLine, parameters: [proved : Nat, refuted : Nat, uncertain : Nat, none : Nat], result: Bytes, body: (if ((((proved + refuted) + uncertain) + none) =? 0) then (prim utf8_encode (noClaims) : Bytes) else (Foundation.Text::cat (Foundation.Text::cat3 (Foundation.Text::cat (Foundation.Text::number proved) (prim utf8_encode " proved, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number refuted) (prim utf8_encode " refuted, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number uncertain) (prim utf8_encode " uncertain" : Bytes))) (if (none =? 0) then (Foundation.Text::empty) else (Foundation.Text::cat3 (prim utf8_encode ", " : Bytes) (Foundation.Text::number none) (prim utf8_encode " with no verdict" : Bytes)))))}
+
+theorem{name: VD_01_a_claim_hologram_did_not_check_itself_has_no_verdict, parameters: [state : Nat, opposite : Nat, dependencies : Nat], statement: ((verdictRefusal 0 0 false state opposite dependencies) = 34), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_01_a_claim_hologram_checked_may_have_one, parameters: [], statement: ((verdictRefusal 0 0 true 1 0 0) = 0), proof: decide{}, axioms: []}
+
+definition{name: breaks_refuted_needs_its_opposite, parameters: [object : Nat, fields : Nat, opposite : Nat, dependencies : Nat], result: Bool, body: (((verdictRefusal object fields true 2 opposite dependencies) =? 0) && (not (opposite =? 0)))}
+
+theorem{name: VD_02_refuted_is_given_only_when_its_opposite_passes_every_check, parameters: [object : Nat, fields : Nat, opposite : Nat, dependencies : Nat], statement: ((breaks_refuted_needs_its_opposite object fields opposite dependencies) = false), proof: linear_arithmetic{definitions: [breaks_refuted_needs_its_opposite, firstOf, verdictRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: VD_02_refuted_is_given_when_it_does, parameters: [], statement: ((verdictRefusal 0 0 true 2 0 0) = 0), proof: decide{}, axioms: []}
+
+theorem{name: VD_03_a_missing_opposite_gives_no_verdict, parameters: [a : Bool, b : Bool, c : Bool], statement: ((isNoVerdict (oppositeRefusal false a b c)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_03_an_opposite_that_is_here_and_not_proved_is_refused, parameters: [a : Bool, b : Bool], statement: ((oppositeRefusal true false a b) = 26), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_03_an_opposite_from_another_model_is_refused, parameters: [a : Bool], statement: ((oppositeRefusal true true false a) = 27), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_03_a_claim_that_is_not_the_opposite_is_refused, parameters: [], statement: ((oppositeRefusal true true true false) = 28), proof: decide{}, axioms: []}
+
+theorem{name: VD_03_the_opposite_of_the_claim_proved_in_its_model_is_taken, parameters: [], statement: ((oppositeRefusal true true true true) = 0), proof: decide{}, axioms: []}
+
+definition{name: breaks_an_uncertain_block_has_a_known_code, parameters: [code : Nat, l : Bool, o : Bool], result: Bool, body: (((fieldRefusal 3 code l o) =? 0) && (not ((code =? 2) || (code =? 3))))}
+
+theorem{name: VD_04_an_uncertain_block_has_one_of_two_codes, parameters: [code : Nat, l : Bool, o : Bool], statement: ((breaks_an_uncertain_block_has_a_known_code code l o) = false), proof: linear_arithmetic{definitions: [breaks_an_uncertain_block_has_a_known_code, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: VD_04_uncertain_reason_2_is_said, parameters: [], statement: ((line 3 2) = "Uncertain: neither the claim nor its opposite was proved"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_04_uncertain_reason_3_is_said, parameters: [], statement: ((line 3 3) = "Uncertain: the check reached its limit"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_04_uncertain_reason_5_is_said, parameters: [], statement: ((line 3 5) = "Uncertain: no proof was found"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_04_uncertain_reason_6_is_said, parameters: [], statement: ((line 3 6) = "Uncertain: this checker does not support this kind of proof"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_04_uncertain_reason_7_is_said, parameters: [], statement: ((line 3 7) = "Uncertain: its proof rests on axioms the claim does not declare"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_04_uncertain_reason_8_is_said, parameters: [], statement: ((line 3 8) = "Uncertain: the check did not finish"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_04_uncertain_reason_9_is_said, parameters: [], statement: ((line 3 9) = "Uncertain: no proof was accepted"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_05_a_refuted_claim_is_never_worth_another_proof, parameters: [], statement: ((worthAnotherProof 2) = false), proof: decide{}, axioms: []}
+
+theorem{name: VD_05_an_uncertain_claim_is_worth_another_proof, parameters: [], statement: ((worthAnotherProof 3) = true), proof: decide{}, axioms: []}
+
+definition{name: breaks_proved_names_no_code, parameters: [code : Nat, l : Bool, o : Bool], result: Bool, body: (((fieldRefusal 1 code l o) =? 0) && (not (code =? 0)))}
+
+theorem{name: VD_06_a_proved_verdict_names_no_code, parameters: [code : Nat, l : Bool, o : Bool], statement: ((breaks_proved_names_no_code code l o) = false), proof: linear_arithmetic{definitions: [breaks_proved_names_no_code, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_proved_names_no_opposite, parameters: [code : Nat, l : Bool, o : Nat], result: Bool, body: (((fieldRefusal 1 code l (o =? 1)) =? 0) && (o =? 1))}
+
+theorem{name: VD_06_a_proved_verdict_names_no_opposite, parameters: [code : Nat, l : Bool, o : Nat], statement: ((breaks_proved_names_no_opposite code l o) = false), proof: linear_arithmetic{definitions: [breaks_proved_names_no_opposite, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_refuted_names_its_code, parameters: [code : Nat, l : Bool, o : Bool], result: Bool, body: (((fieldRefusal 2 code l o) =? 0) && (not (code =? 1)))}
+
+theorem{name: VD_06_a_refuted_verdict_names_its_code, parameters: [code : Nat, l : Bool, o : Bool], statement: ((breaks_refuted_names_its_code code l o) = false), proof: linear_arithmetic{definitions: [breaks_refuted_names_its_code, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_refuted_names_its_opposite, parameters: [code : Nat, l : Bool, o : Nat], result: Bool, body: (((fieldRefusal 2 code l (o =? 1)) =? 0) && (not (o =? 1)))}
+
+theorem{name: VD_06_a_refuted_verdict_always_names_its_opposite, parameters: [code : Nat, l : Bool, o : Nat], statement: ((breaks_refuted_names_its_opposite code l o) = false), proof: linear_arithmetic{definitions: [breaks_refuted_names_its_opposite, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_refuted_carries_no_label, parameters: [code : Nat, o : Bool, l : Nat], result: Bool, body: (((fieldRefusal 2 code (l =? 1) o) =? 0) && (l =? 1))}
+
+theorem{name: VD_06_a_refuted_verdict_carries_no_label, parameters: [code : Nat, o : Bool, l : Nat], statement: ((breaks_refuted_carries_no_label code o l) = false), proof: linear_arithmetic{definitions: [breaks_refuted_carries_no_label, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_uncertain_carries_no_label, parameters: [code : Nat, o : Bool, l : Nat], result: Bool, body: (((fieldRefusal 3 code (l =? 1) o) =? 0) && (l =? 1))}
+
+theorem{name: VD_06_an_uncertain_verdict_carries_no_label, parameters: [code : Nat, o : Bool, l : Nat], statement: ((breaks_uncertain_carries_no_label code o l) = false), proof: linear_arithmetic{definitions: [breaks_uncertain_carries_no_label, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_uncertain_names_no_opposite, parameters: [code : Nat, l : Bool, o : Nat], result: Bool, body: (((fieldRefusal 3 code l (o =? 1)) =? 0) && (o =? 1))}
+
+theorem{name: VD_06_an_uncertain_verdict_names_no_opposite, parameters: [code : Nat, l : Bool, o : Nat], statement: ((breaks_uncertain_names_no_opposite code l o) = false), proof: linear_arithmetic{definitions: [breaks_uncertain_names_no_opposite, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_there_are_three_states, parameters: [state : Nat, code : Nat, l : Bool, o : Bool], result: Bool, body: (((fieldRefusal state code l o) =? 0) && ((state =? 0) || (3 <? state)))}
+
+theorem{name: VD_06_there_is_no_fourth_state, parameters: [state : Nat, code : Nat, l : Bool, o : Bool], statement: ((breaks_there_are_three_states state code l o) = false), proof: linear_arithmetic{definitions: [breaks_there_are_three_states, fieldRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: VD_06_a_proved_block_with_its_label_is_read, parameters: [], statement: ((fieldRefusal 1 0 true false) = 0), proof: decide{}, axioms: []}
+
+theorem{name: VD_06_a_refuted_block_with_its_code_and_opposite_is_read, parameters: [], statement: ((fieldRefusal 2 1 false true) = 0), proof: decide{}, axioms: []}
+
+theorem{name: VD_06_an_uncertain_block_with_its_code_is_read, parameters: [], statement: ((fieldRefusal 3 2 false false) = 0), proof: decide{}, axioms: []}
+
+definition{name: breaks_claims_hold, parameters: [p : Nat, r : Nat, u : Nat], result: Bool, body: ((claimsHold p r u) && ((0 <? r) || ((0 <? u) || (p =? 0))))}
+
+theorem{name: VD_07_claims_hold_only_when_one_is_proved_and_none_is_refuted_or_uncertain, parameters: [p : Nat, r : Nat, u : Nat], statement: ((breaks_claims_hold p r u) = false), proof: linear_arithmetic{definitions: [breaks_claims_hold, claimsHold]}, axioms: [Quot.sound, propext]}
+
+theorem{name: VD_07_one_proved_claim_holds, parameters: [], statement: ((claimsHold 1 0 0) = true), proof: decide{}, axioms: []}
+
+theorem{name: VD_07_no_claim_does_not_hold, parameters: [], statement: ((claimsHold 0 0 0) = false), proof: decide{}, axioms: []}
+
+theorem{name: VD_08_proved_is_the_word_for_the_first_state, parameters: [], statement: ((line 1 0) = "Proved"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_08_refuted_says_what_was_proved, parameters: [], statement: ((line 2 1) = "Refuted: the opposite was proved"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_08_a_state_that_is_none_of_the_four_has_no_word, parameters: [], statement: ((line 4 0) = ""), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_09_no_verdict_30_says_why, parameters: [], statement: ((line 0 30) = "No verdict: nobody has checked this claim yet"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_09_no_verdict_31_says_why, parameters: [], statement: ((line 0 31) = "No verdict: a module it imports does not check"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_09_no_verdict_32_says_why, parameters: [], statement: ((line 0 32) = "No verdict: the proof of its opposite is not here"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_09_no_verdict_33_says_why, parameters: [], statement: ((line 0 33) = "No verdict: a statement it depends on is not here"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_09_no_verdict_34_says_why, parameters: [], statement: ((line 0 34) = "No verdict: Hologram has not checked this claim itself"), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_10_a_missing_dependency_gives_no_verdict, parameters: [], statement: ((isNoVerdict (dependencyRefusal true true false)) = true), proof: decide{}, axioms: []}
+
+theorem{name: VD_10_a_dependency_that_is_here_and_not_proved_is_refused, parameters: [a : Bool, b : Bool], statement: ((dependencyRefusal false a b) = 25), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_10_a_dependency_from_another_model_is_refused, parameters: [a : Bool], statement: ((dependencyRefusal true false a) = 20), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_10_dependencies_that_are_here_proved_and_of_this_model_are_taken, parameters: [], statement: ((dependencyRefusal true true true) = 0), proof: decide{}, axioms: []}
+
+definition{name: breaks_proved_needs_its_dependencies, parameters: [object : Nat, fields : Nat, opposite : Nat, dependencies : Nat], result: Bool, body: (((verdictRefusal object fields true 1 opposite dependencies) =? 0) && (not (dependencies =? 0)))}
+
+theorem{name: VD_10_proved_is_given_only_when_its_dependencies_pass, parameters: [object : Nat, fields : Nat, opposite : Nat, dependencies : Nat], statement: ((breaks_proved_needs_its_dependencies object fields opposite dependencies) = false), proof: linear_arithmetic{definitions: [breaks_proved_needs_its_dependencies, firstOf, verdictRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_prover_never_refutes, parameters: [code : Nat], result: Bool, body: ((proverState code) =? 2)}
+
+theorem{name: VD_11_a_prover_that_finds_no_proof_never_refutes, parameters: [code : Nat], statement: ((breaks_a_prover_never_refutes code) = false), proof: linear_arithmetic{definitions: [breaks_a_prover_never_refutes, proverState]}, axioms: [Quot.sound, propext]}
+
+theorem{name: VD_11_a_proof_the_prover_does_not_accept_is_uncertain, parameters: [a : Bool, b : Bool], statement: ((proverState (proverCode false true a b)) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_11_a_proof_it_accepts_is_proved, parameters: [a : Bool, b : Bool, c : Bool], statement: ((proverState (proverCode true a b c)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_12_an_attestation_of_a_verified_claim_is_a_proof, parameters: [], statement: ((attestationProves 1) = true), proof: decide{}, axioms: []}
+
+theorem{name: VD_12_an_attestation_of_a_refutation_is_not, parameters: [], statement: ((attestationProves 2) = false), proof: decide{}, axioms: []}
+
+theorem{name: VD_12_an_attestation_with_another_status_is_not, parameters: [], statement: ((attestationProves 0) = false), proof: decide{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}
