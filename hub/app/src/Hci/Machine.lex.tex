@@ -1,0 +1,173 @@
+\begin{lexlean}{Hci.Machine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Pair,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: key, type: Bytes}, {name: value, type: Bytes}]
+}
+
+structure{
+  name: Nic,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: name, type: Bytes}, {name: model, type: Bytes}, {name: network, type: Bytes}, {name: waitForLease, type: Bool}]
+}
+
+structure{
+  name: Disk,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: name, type: Bytes}, {name: bus, type: Bytes}, {name: cdrom, type: Bool}, {name: bootOrder, type: Nat}, {name: source, type: Nat}, {name: claim, type: Bytes}, {name: size, type: Bytes}, {name: image, type: Bytes}, {name: storageClass, type: Bytes}, {name: autoDelete, type: Bool}, {name: hotPlug, type: Bool}]
+}
+
+structure{
+  name: Input,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: name, type: Bytes}, {name: type, type: Bytes}, {name: bus, type: Bytes}]
+}
+
+structure{
+  name: Machine,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: name, type: Bytes}, {name: namespace, type: Bytes}, {name: creator, type: Bytes}, {name: description, type: Bytes}, {name: tags, type: (List Pair)}, {name: cpu, type: Nat}, {name: memory, type: Bytes}, {name: efi, type: Bool}, {name: secureBoot, type: Bool}, {name: runStrategy, type: Bytes}, {name: hostname, type: Bytes}, {name: reservedMemory, type: Bytes}, {name: machineType, type: Bytes}, {name: sshKeys, type: (List Bytes)}, {name: nics, type: (List Nic)}, {name: disks, type: (List Disk)}, {name: inputs, type: (List Input)}, {name: userDataSecret, type: Bytes}, {name: networkDataSecret, type: Bytes}]
+}
+
+definition{name: both, parameters: [a : Bytes, b : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty a) then b else (if (Foundation.Text::isEmpty b) then a else (Foundation.Text::cat3 a 0x2c b)))}
+
+definition{name: joined, parameters: [parts : (List Bytes)], result: Bytes, body: (match parts | List.nil => (Foundation.Text::empty) | List.cons part rest => (both part (joined rest))), recursive_argument: parts}
+
+definition{name: object, parameters: [parts : (List Bytes)], result: Bytes, body: (Foundation.Text::cat3 0x7b (joined parts) 0x7d)}
+
+definition{name: array, parameters: [parts : (List Bytes)], result: Bytes, body: (Foundation.Text::cat3 0x5b (joined parts) 0x5d)}
+
+definition{name: quoted, parameters: [t : Bytes], result: Bytes, body: (Foundation.Text::cat3 0x22 (Foundation.Text::jsonSafe t) 0x22)}
+
+definition{name: pair, parameters: [key : Bytes, value : Bytes], result: Bytes, body: (Foundation.Text::cat3 (quoted key) 0x3a value)}
+
+definition{name: textField, parameters: [key : Bytes, value : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty value) then (Foundation.Text::empty) else (pair key (quoted value)))}
+
+definition{name: truth, parameters: [b : Bool], result: Bytes, body: (if b then (prim utf8_encode "true" : Bytes) else (prim utf8_encode "false" : Bytes))}
+
+definition{name: tagFields, parameters: [items : (List Pair)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (pair (Foundation.Text::cat (prim utf8_encode "tag.harvesterhci.io/" : Bytes) (project item key)) (quoted (project item value))) (tagFields rest))), recursive_argument: items}
+
+definition{name: labels, parameters: [m : Machine], result: Bytes, body: (object (cons (pair (prim utf8_encode "harvesterhci.io/creator" : Bytes) (quoted (project m creator))) (cons (pair (prim utf8_encode "harvesterhci.io/vmName" : Bytes) (quoted (project m name))) (cons (tagFields (project m tags)) (nil Bytes)))))}
+
+definition{name: keyNames, parameters: [items : (List Bytes)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (quoted item) (keyNames rest))), recursive_argument: items}
+
+definition{name: leaseNames, parameters: [items : (List Nic)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (if (project item waitForLease) then (quoted (project item name)) else (Foundation.Text::empty)) (leaseNames rest))), recursive_argument: items}
+
+definition{name: templateAnnotations, parameters: [m : Machine], result: Bytes, body: (object (cons (pair (prim utf8_encode "harvesterhci.io/sshNames" : Bytes) (quoted (Foundation.Text::cat3 0x5b (keyNames (project m sshKeys)) 0x5d))) (cons (pair (prim utf8_encode "harvesterhci.io/waitForLeaseInterfaceNames" : Bytes) (quoted (Foundation.Text::cat3 0x5b (leaseNames (project m nics)) 0x5d))) (nil Bytes))))}
+
+definition{name: mapField, parameters: [key : Bytes, inner : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty inner) then (Foundation.Text::empty) else (pair key (Foundation.Text::cat3 0x7b inner 0x7d)))}
+
+definition{name: claim, parameters: [k : Disk], result: Bytes, body: (object (cons (pair (prim utf8_encode "metadata" : Bytes) (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project k claim))) (cons (mapField (prim utf8_encode "annotations" : Bytes) (both (if (project k autoDelete) then (pair (prim utf8_encode "terraform-provider-harvester-auto-delete" : Bytes) (quoted (prim utf8_encode "true" : Bytes))) else (Foundation.Text::empty)) (textField (prim utf8_encode "harvesterhci.io/imageId" : Bytes) (project k image)))) (nil Bytes))))) (cons (pair (prim utf8_encode "spec" : Bytes) (object (cons (pair (prim utf8_encode "accessModes" : Bytes) (array (cons (quoted (prim utf8_encode "ReadWriteMany" : Bytes)) (nil Bytes)))) (cons (pair (prim utf8_encode "resources" : Bytes) (object (cons (pair (prim utf8_encode "requests" : Bytes) (object (cons (pair (prim utf8_encode "storage" : Bytes) (quoted (if (Foundation.Text::isEmpty (project k size)) then (prim utf8_encode "10Gi" : Bytes) else (project k size)))) (nil Bytes)))) (nil Bytes)))) (cons (pair (prim utf8_encode "storageClassName" : Bytes) (quoted (project k storageClass))) (cons (pair (prim utf8_encode "volumeMode" : Bytes) (quoted (prim utf8_encode "Block" : Bytes))) (nil Bytes))))))) (nil Bytes))))}
+
+definition{name: claims, parameters: [items : (List Disk)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (if ((project item source) =? 1) then (claim item) else (Foundation.Text::empty)) (claims rest))), recursive_argument: items}
+
+definition{name: claimField, parameters: [all : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty all) then (Foundation.Text::empty) else (pair (prim utf8_encode "harvesterhci.io/volumeClaimTemplates" : Bytes) (quoted (Foundation.Text::cat3 0x5b all 0x5d))))}
+
+definition{name: annotations, parameters: [m : Machine], result: Bytes, body: (object (cons (textField (prim utf8_encode "field.cattle.io/description" : Bytes) (project m description)) (cons (textField (prim utf8_encode "harvesterhci.io/reservedMemory" : Bytes) (project m reservedMemory)) (cons (claimField (claims (project m disks))) (nil Bytes)))))}
+
+definition{name: defaultBus, parameters: [cdrom : Bool, hotPlug : Bool], result: String, body: (if cdrom then "sata" else (if hotPlug then "scsi" else "virtio"))}
+
+definition{name: binding, parameters: [onPodNetwork : Bool], result: String, body: (if onPodNetwork then "masquerade" else "bridge")}
+
+definition{name: busOf, parameters: [k : Disk], result: Bytes, body: (if (Foundation.Text::isEmpty (project k bus)) then (prim utf8_encode (defaultBus (project k cdrom) (project k hotPlug)) : Bytes) else (project k bus))}
+
+definition{name: orderField, parameters: [order : Nat], result: Bytes, body: (if (order =? 0) then (Foundation.Text::empty) else (pair (prim utf8_encode "bootOrder" : Bytes) (Foundation.Text::number order)))}
+
+definition{name: diskList, parameters: [items : (List Disk)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project item name))) (cons (orderField (project item bootOrder)) (cons (pair (if (project item cdrom) then (prim utf8_encode "cdrom" : Bytes) else (prim utf8_encode "disk" : Bytes)) (object (cons (pair (prim utf8_encode "bus" : Bytes) (quoted (busOf item))) (nil Bytes)))) (nil Bytes))))) (diskList rest))), recursive_argument: items}
+
+definition{name: volumeList, parameters: [items : (List Disk)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (if ((project item source) =? 0) then (Foundation.Text::empty) else (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project item name))) (cons (pair (prim utf8_encode "persistentVolumeClaim" : Bytes) (object (cons (pair (prim utf8_encode "claimName" : Bytes) (quoted (project item claim))) (cons (if (project item hotPlug) then (pair (prim utf8_encode "hotpluggable" : Bytes) (truth true)) else (Foundation.Text::empty)) (nil Bytes))))) (nil Bytes))))) (volumeList rest))), recursive_argument: items}
+
+definition{name: interfaceList, parameters: [items : (List Nic)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project item name))) (cons (pair (prim utf8_encode "model" : Bytes) (quoted (project item model))) (cons (pair (prim utf8_encode (binding (Foundation.Text::isEmpty (project item network))) : Bytes) (object (nil Bytes))) (nil Bytes))))) (interfaceList rest))), recursive_argument: items}
+
+definition{name: networkList, parameters: [items : (List Nic)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project item name))) (cons (if (Foundation.Text::isEmpty (project item network)) then (pair (prim utf8_encode "pod" : Bytes) (object (nil Bytes))) else (pair (prim utf8_encode "multus" : Bytes) (object (cons (pair (prim utf8_encode "networkName" : Bytes) (quoted (project item network))) (nil Bytes))))) (nil Bytes)))) (networkList rest))), recursive_argument: items}
+
+definition{name: inputList, parameters: [items : (List Input)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (both (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project item name))) (cons (pair (prim utf8_encode "type" : Bytes) (quoted (project item type))) (cons (textField (prim utf8_encode "bus" : Bytes) (project item bus)) (nil Bytes))))) (inputList rest))), recursive_argument: items}
+
+definition{name: hasCloudInit, parameters: [m : Machine], result: Bool, body: (if (Foundation.Text::isEmpty (project m userDataSecret)) then (not (Foundation.Text::isEmpty (project m networkDataSecret))) else true)}
+
+definition{name: cloudInitDisk, parameters: [m : Machine], result: Bytes, body: (if (hasCloudInit m) then (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (prim utf8_encode "cloudinitdisk" : Bytes))) (cons (pair (prim utf8_encode "disk" : Bytes) (object (cons (pair (prim utf8_encode "bus" : Bytes) (quoted (prim utf8_encode "virtio" : Bytes))) (nil Bytes)))) (nil Bytes)))) else (Foundation.Text::empty))}
+
+definition{name: secretField, parameters: [key : Bytes, secret : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty secret) then (Foundation.Text::empty) else (pair key (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted secret)) (nil Bytes)))))}
+
+definition{name: cloudInitVolume, parameters: [m : Machine], result: Bytes, body: (if (hasCloudInit m) then (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (prim utf8_encode "cloudinitdisk" : Bytes))) (cons (pair (prim utf8_encode "cloudInitNoCloud" : Bytes) (object (cons (secretField (prim utf8_encode "secretRef" : Bytes) (project m userDataSecret)) (cons (secretField (prim utf8_encode "networkDataSecretRef" : Bytes) (project m networkDataSecret)) (nil Bytes))))) (nil Bytes)))) else (Foundation.Text::empty))}
+
+definition{name: affinity, parameters: [], result: Bytes, body: (object (cons (pair (prim utf8_encode "podAntiAffinity" : Bytes) (object (cons (pair (prim utf8_encode "preferredDuringSchedulingIgnoredDuringExecution" : Bytes) (array (cons (object (cons (pair (prim utf8_encode "weight" : Bytes) (Foundation.Text::number 100)) (cons (pair (prim utf8_encode "podAffinityTerm" : Bytes) (object (cons (pair (prim utf8_encode "labelSelector" : Bytes) (object (cons (pair (prim utf8_encode "matchExpressions" : Bytes) (array (cons (object (cons (pair (prim utf8_encode "key" : Bytes) (quoted (prim utf8_encode "harvesterhci.io/creator" : Bytes))) (cons (pair (prim utf8_encode "operator" : Bytes) (quoted (prim utf8_encode "Exists" : Bytes))) (nil Bytes)))) (nil Bytes)))) (nil Bytes)))) (cons (pair (prim utf8_encode "topologyKey" : Bytes) (quoted (prim utf8_encode "kubernetes.io/hostname" : Bytes))) (nil Bytes))))) (nil Bytes)))) (nil Bytes)))) (nil Bytes)))) (nil Bytes)))}
+
+definition{name: cpuPart, parameters: [m : Machine], result: Bytes, body: (object (cons (pair (prim utf8_encode "cores" : Bytes) (Foundation.Text::number (project m cpu))) (cons (pair (prim utf8_encode "sockets" : Bytes) (Foundation.Text::number 1)) (cons (pair (prim utf8_encode "threads" : Bytes) (Foundation.Text::number 1)) (nil Bytes)))))}
+
+definition{name: listField, parameters: [key : Bytes, inner : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty inner) then (Foundation.Text::empty) else (pair key (Foundation.Text::cat3 0x5b inner 0x5d)))}
+
+definition{name: devices, parameters: [m : Machine], result: Bytes, body: (object (cons (listField (prim utf8_encode "disks" : Bytes) (both (diskList (project m disks)) (cloudInitDisk m))) (cons (listField (prim utf8_encode "inputs" : Bytes) (inputList (project m inputs))) (cons (listField (prim utf8_encode "interfaces" : Bytes) (interfaceList (project m nics))) (nil Bytes)))))}
+
+definition{name: firmware, parameters: [m : Machine], result: Bytes, body: (if (project m efi) then (pair (prim utf8_encode "firmware" : Bytes) (object (cons (pair (prim utf8_encode "bootloader" : Bytes) (object (cons (pair (prim utf8_encode "efi" : Bytes) (object (cons (pair (prim utf8_encode "secureBoot" : Bytes) (truth (project m secureBoot))) (nil Bytes)))) (nil Bytes)))) (nil Bytes)))) else (Foundation.Text::empty))}
+
+definition{name: features, parameters: [m : Machine], result: Bytes, body: (if (project m secureBoot) then (pair (prim utf8_encode "features" : Bytes) (object (cons (pair (prim utf8_encode "acpi" : Bytes) (object (nil Bytes))) (cons (pair (prim utf8_encode "smm" : Bytes) (object (cons (pair (prim utf8_encode "enabled" : Bytes) (truth true)) (nil Bytes)))) (nil Bytes))))) else (Foundation.Text::empty))}
+
+definition{name: domain, parameters: [m : Machine], result: Bytes, body: (object (cons (pair (prim utf8_encode "cpu" : Bytes) (cpuPart m)) (cons (pair (prim utf8_encode "devices" : Bytes) (devices m)) (cons (features m) (cons (firmware m) (cons (if (Foundation.Text::isEmpty (project m machineType)) then (Foundation.Text::empty) else (pair (prim utf8_encode "machine" : Bytes) (object (cons (pair (prim utf8_encode "type" : Bytes) (quoted (project m machineType))) (nil Bytes))))) (cons (pair (prim utf8_encode "resources" : Bytes) (object (cons (pair (prim utf8_encode "limits" : Bytes) (object (cons (pair (prim utf8_encode "cpu" : Bytes) (quoted (Foundation.Text::number (project m cpu)))) (cons (pair (prim utf8_encode "memory" : Bytes) (quoted (project m memory))) (nil Bytes))))) (nil Bytes)))) (nil Bytes))))))))}
+
+definition{name: instance, parameters: [m : Machine], result: Bytes, body: (object (cons (pair (prim utf8_encode "affinity" : Bytes) (affinity)) (cons (pair (prim utf8_encode "domain" : Bytes) (domain m)) (cons (pair (prim utf8_encode "evictionStrategy" : Bytes) (quoted (prim utf8_encode "LiveMigrateIfPossible" : Bytes))) (cons (textField (prim utf8_encode "hostname" : Bytes) (project m hostname)) (cons (listField (prim utf8_encode "networks" : Bytes) (networkList (project m nics))) (cons (listField (prim utf8_encode "volumes" : Bytes) (both (volumeList (project m disks)) (cloudInitVolume m))) (nil Bytes))))))))}
+
+definition{name: refusalFor, parameters: [named : Bool, cpu : Nat, efi : Bool, secureBoot : Bool, hasDisk : Bool, hasNetwork : Bool], result: Nat, body: (if (not named) then 1 else (if (cpu =? 0) then 2 else (if (secureBoot && (not efi)) then 3 else (if (not hasDisk) then 4 else (if (not hasNetwork) then 5 else 0)))))}
+
+definition{name: refusal, parameters: [m : Machine], result: Nat, body: (refusalFor (not (Foundation.Text::isEmpty (project m name))) (project m cpu) (project m efi) (project m secureBoot) (not (Foundation.Text::isEmpty (diskList (project m disks)))) (not (Foundation.Text::isEmpty (interfaceList (project m nics)))))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "machine.name" else (if (code =? 2) then "machine.cpu" else (if (code =? 3) then "machine.secure-boot-without-efi" else (if (code =? 4) then "machine.no-disk" else (if (code =? 5) then "machine.no-network" else "")))))}
+
+definition{name: manifest, parameters: [m : Machine], result: Bytes, body: (if ((refusal m) =? 0) then (object (cons (pair (prim utf8_encode "apiVersion" : Bytes) (quoted (prim utf8_encode "kubevirt.io/v1" : Bytes))) (cons (pair (prim utf8_encode "kind" : Bytes) (quoted (prim utf8_encode "VirtualMachine" : Bytes))) (cons (pair (prim utf8_encode "metadata" : Bytes) (object (cons (pair (prim utf8_encode "name" : Bytes) (quoted (project m name))) (cons (pair (prim utf8_encode "namespace" : Bytes) (quoted (project m namespace))) (cons (pair (prim utf8_encode "labels" : Bytes) (labels m)) (cons (pair (prim utf8_encode "annotations" : Bytes) (annotations m)) (nil Bytes))))))) (cons (pair (prim utf8_encode "spec" : Bytes) (object (cons (pair (prim utf8_encode "runStrategy" : Bytes) (quoted (project m runStrategy))) (cons (pair (prim utf8_encode "template" : Bytes) (object (cons (pair (prim utf8_encode "metadata" : Bytes) (object (cons (pair (prim utf8_encode "labels" : Bytes) (labels m)) (cons (pair (prim utf8_encode "annotations" : Bytes) (templateAnnotations m)) (nil Bytes))))) (cons (pair (prim utf8_encode "spec" : Bytes) (instance m)) (nil Bytes))))) (nil Bytes))))) (nil Bytes)))))) else (Foundation.Text::empty))}
+
+definition{name: example1, parameters: [], result: Machine, body: (record Machine {name := (prim utf8_encode "k3os-0" : Bytes), namespace := (prim utf8_encode "default" : Bytes), creator := (prim utf8_encode "hologram-hci" : Bytes), description := (prim utf8_encode "test k3os iso image" : Bytes), tags := (cons (record Pair {key := (prim utf8_encode "ssh-user" : Bytes), value := (prim utf8_encode "rancher" : Bytes)}) (nil Pair)), cpu := 4, memory := (prim utf8_encode "4Gi" : Bytes), efi := true, secureBoot := false, runStrategy := (prim utf8_encode "RerunOnFailure" : Bytes), hostname := (prim utf8_encode "" : Bytes), reservedMemory := (prim utf8_encode "" : Bytes), machineType := (prim utf8_encode "" : Bytes), sshKeys := (nil Bytes), nics := (cons (record Nic {name := (prim utf8_encode "nic-1" : Bytes), model := (prim utf8_encode "virtio" : Bytes), network := (prim utf8_encode "harvester-public/mgmt-vlan1" : Bytes), waitForLease := false}) (nil Nic)), disks := (cons (record Disk {name := (prim utf8_encode "cdrom-disk" : Bytes), bus := (prim utf8_encode "sata" : Bytes), cdrom := true, bootOrder := 2, source := 1, claim := (prim utf8_encode "k3os-0-cdrom-disk" : Bytes), size := (prim utf8_encode "10Gi" : Bytes), image := (prim utf8_encode "harvester-public/k3os" : Bytes), storageClass := (prim utf8_encode "longhorn-k3os" : Bytes), autoDelete := true, hotPlug := false}) (cons (record Disk {name := (prim utf8_encode "rootdisk" : Bytes), bus := (prim utf8_encode "virtio" : Bytes), cdrom := false, bootOrder := 1, source := 1, claim := (prim utf8_encode "k3os-0-rootdisk" : Bytes), size := (prim utf8_encode "10Gi" : Bytes), image := (prim utf8_encode "" : Bytes), storageClass := (prim utf8_encode "harvester-longhorn" : Bytes), autoDelete := false, hotPlug := false}) (nil Disk))), inputs := (cons (record Input {name := (prim utf8_encode "tablet" : Bytes), type := (prim utf8_encode "tablet" : Bytes), bus := (prim utf8_encode "usb" : Bytes)}) (nil Input)), userDataSecret := (prim utf8_encode "" : Bytes), networkDataSecret := (prim utf8_encode "" : Bytes)})}
+
+definition{name: example2, parameters: [], result: Machine, body: (record Machine {name := (prim utf8_encode "ubuntu20" : Bytes), namespace := (prim utf8_encode "default" : Bytes), creator := (prim utf8_encode "hologram-hci" : Bytes), description := (prim utf8_encode "test ubuntu20 raw image" : Bytes), tags := (cons (record Pair {key := (prim utf8_encode "ssh-user" : Bytes), value := (prim utf8_encode "ubuntu" : Bytes)}) (nil Pair)), cpu := 2, memory := (prim utf8_encode "2Gi" : Bytes), efi := true, secureBoot := true, runStrategy := (prim utf8_encode "RerunOnFailure" : Bytes), hostname := (prim utf8_encode "ubuntu20" : Bytes), reservedMemory := (prim utf8_encode "100Mi" : Bytes), machineType := (prim utf8_encode "q35" : Bytes), sshKeys := (nil Bytes), nics := (cons (record Nic {name := (prim utf8_encode "nic-1" : Bytes), model := (prim utf8_encode "virtio" : Bytes), network := (prim utf8_encode "" : Bytes), waitForLease := true}) (nil Nic)), disks := (cons (record Disk {name := (prim utf8_encode "rootdisk" : Bytes), bus := (prim utf8_encode "virtio" : Bytes), cdrom := false, bootOrder := 1, source := 1, claim := (prim utf8_encode "ubuntu20-rootdisk" : Bytes), size := (prim utf8_encode "10Gi" : Bytes), image := (prim utf8_encode "harvester-public/ubuntu20" : Bytes), storageClass := (prim utf8_encode "longhorn-ubuntu20" : Bytes), autoDelete := true, hotPlug := false}) (cons (record Disk {name := (prim utf8_encode "emptydisk" : Bytes), bus := (prim utf8_encode "virtio" : Bytes), cdrom := false, bootOrder := 0, source := 1, claim := (prim utf8_encode "ubuntu20-emptydisk" : Bytes), size := (prim utf8_encode "20Gi" : Bytes), image := (prim utf8_encode "" : Bytes), storageClass := (prim utf8_encode "harvester-longhorn" : Bytes), autoDelete := true, hotPlug := false}) (nil Disk))), inputs := (nil Input), userDataSecret := (prim utf8_encode "cloud-config-ubuntu20" : Bytes), networkDataSecret := (prim utf8_encode "cloud-config-ubuntu20" : Bytes)})}
+
+definition{name: example3, parameters: [], result: Machine, body: (record Machine {name := (prim utf8_encode "opensuse154" : Bytes), namespace := (prim utf8_encode "default" : Bytes), creator := (prim utf8_encode "hologram-hci" : Bytes), description := (prim utf8_encode "test raw image" : Bytes), tags := (cons (record Pair {key := (prim utf8_encode "ssh-user" : Bytes), value := (prim utf8_encode "opensuse" : Bytes)}) (nil Pair)), cpu := 2, memory := (prim utf8_encode "2Gi" : Bytes), efi := true, secureBoot := true, runStrategy := (prim utf8_encode "RerunOnFailure" : Bytes), hostname := (prim utf8_encode "opensuse154" : Bytes), reservedMemory := (prim utf8_encode "" : Bytes), machineType := (prim utf8_encode "q35" : Bytes), sshKeys := (cons (prim utf8_encode "default/mysshkey" : Bytes) (nil Bytes)), nics := (cons (record Nic {name := (prim utf8_encode "nic-1" : Bytes), model := (prim utf8_encode "virtio" : Bytes), network := (prim utf8_encode "harvester-public/cluster-vlan1" : Bytes), waitForLease := true}) (cons (record Nic {name := (prim utf8_encode "nic-2" : Bytes), model := (prim utf8_encode "virtio" : Bytes), network := (prim utf8_encode "harvester-public/cluster-vlan2" : Bytes), waitForLease := false}) (cons (record Nic {name := (prim utf8_encode "nic-3" : Bytes), model := (prim utf8_encode "e1000" : Bytes), network := (prim utf8_encode "harvester-public/cluster-vlan3" : Bytes), waitForLease := false}) (nil Nic)))), disks := (cons (record Disk {name := (prim utf8_encode "rootdisk" : Bytes), bus := (prim utf8_encode "virtio" : Bytes), cdrom := false, bootOrder := 1, source := 1, claim := (prim utf8_encode "opensuse154-rootdisk" : Bytes), size := (prim utf8_encode "10Gi" : Bytes), image := (prim utf8_encode "harvester-public/opensuse154" : Bytes), storageClass := (prim utf8_encode "longhorn-opensuse154" : Bytes), autoDelete := true, hotPlug := false}) (cons (record Disk {name := (prim utf8_encode "mount-disk" : Bytes), bus := (prim utf8_encode "scsi" : Bytes), cdrom := false, bootOrder := 0, source := 2, claim := (prim utf8_encode "mount-disk" : Bytes), size := (prim utf8_encode "" : Bytes), image := (prim utf8_encode "" : Bytes), storageClass := (prim utf8_encode "" : Bytes), autoDelete := false, hotPlug := true}) (nil Disk))), inputs := (nil Input), userDataSecret := (prim utf8_encode "cloud-config-opensuse154" : Bytes), networkDataSecret := (prim utf8_encode "cloud-config-opensuse154" : Bytes)})}
+
+definition{name: example4, parameters: [], result: Machine, body: (record Machine {name := (prim utf8_encode "plain" : Bytes), namespace := (prim utf8_encode "default" : Bytes), creator := (prim utf8_encode "hologram-hci" : Bytes), description := (prim utf8_encode "" : Bytes), tags := (cons (record Pair {key := (prim utf8_encode "ssh-user" : Bytes), value := (prim utf8_encode "ubuntu" : Bytes)}) (nil Pair)), cpu := 1, memory := (prim utf8_encode "1Gi" : Bytes), efi := false, secureBoot := true, runStrategy := (prim utf8_encode "RerunOnFailure" : Bytes), hostname := (prim utf8_encode "" : Bytes), reservedMemory := (prim utf8_encode "" : Bytes), machineType := (prim utf8_encode "" : Bytes), sshKeys := (nil Bytes), nics := (cons (record Nic {name := (prim utf8_encode "nic-1" : Bytes), model := (prim utf8_encode "virtio" : Bytes), network := (prim utf8_encode "" : Bytes), waitForLease := false}) (nil Nic)), disks := (cons (record Disk {name := (prim utf8_encode "rootdisk" : Bytes), bus := (prim utf8_encode "" : Bytes), cdrom := false, bootOrder := 0, source := 1, claim := (prim utf8_encode "plain-rootdisk" : Bytes), size := (prim utf8_encode "" : Bytes), image := (prim utf8_encode "" : Bytes), storageClass := (prim utf8_encode "harvester-longhorn" : Bytes), autoDelete := false, hotPlug := false}) (nil Disk)), inputs := (nil Input), userDataSecret := (prim utf8_encode "" : Bytes), networkDataSecret := (prim utf8_encode "" : Bytes)})}
+
+definition{name: example5, parameters: [], result: Machine, body: (record Machine {name := (prim utf8_encode "plain" : Bytes), namespace := (prim utf8_encode "default" : Bytes), creator := (prim utf8_encode "hologram-hci" : Bytes), description := (prim utf8_encode "" : Bytes), tags := (cons (record Pair {key := (prim utf8_encode "ssh-user" : Bytes), value := (prim utf8_encode "ubuntu" : Bytes)}) (nil Pair)), cpu := 1, memory := (prim utf8_encode "1Gi" : Bytes), efi := false, secureBoot := false, runStrategy := (prim utf8_encode "RerunOnFailure" : Bytes), hostname := (prim utf8_encode "" : Bytes), reservedMemory := (prim utf8_encode "" : Bytes), machineType := (prim utf8_encode "" : Bytes), sshKeys := (nil Bytes), nics := (cons (record Nic {name := (prim utf8_encode "nic-1" : Bytes), model := (prim utf8_encode "virtio" : Bytes), network := (prim utf8_encode "" : Bytes), waitForLease := false}) (nil Nic)), disks := (cons (record Disk {name := (prim utf8_encode "cd" : Bytes), bus := (prim utf8_encode "" : Bytes), cdrom := true, bootOrder := 0, source := 0, claim := (prim utf8_encode "" : Bytes), size := (prim utf8_encode "" : Bytes), image := (prim utf8_encode "" : Bytes), storageClass := (prim utf8_encode "" : Bytes), autoDelete := false, hotPlug := false}) (cons (record Disk {name := (prim utf8_encode "rootdisk" : Bytes), bus := (prim utf8_encode "" : Bytes), cdrom := false, bootOrder := 0, source := 1, claim := (prim utf8_encode "plain-rootdisk" : Bytes), size := (prim utf8_encode "" : Bytes), image := (prim utf8_encode "" : Bytes), storageClass := (prim utf8_encode "harvester-longhorn" : Bytes), autoDelete := false, hotPlug := false}) (nil Disk))), inputs := (nil Input), userDataSecret := (prim utf8_encode "" : Bytes), networkDataSecret := (prim utf8_encode "" : Bytes)})}
+
+definition{name: exampleManifest, parameters: [n : Nat], result: Bytes, body: (if (n =? 1) then (manifest (example1)) else (if (n =? 2) then (manifest (example2)) else (if (n =? 3) then (manifest (example3)) else (if (n =? 4) then (manifest (example4)) else (if (n =? 5) then (manifest (example5)) else (Foundation.Text::empty))))))}
+
+theorem{name: HCI_68_a_cdrom_is_on_sata, parameters: [], statement: ((defaultBus true false) = "sata"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_68_a_hot_plugged_disk_is_on_scsi, parameters: [], statement: ((defaultBus false true) = "scsi"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_68_any_other_disk_is_on_virtio, parameters: [], statement: ((defaultBus false false) = "virtio"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_68_the_management_network_is_masqueraded, parameters: [], statement: ((binding true) = "masquerade"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_68_any_other_network_is_bridged, parameters: [], statement: ((binding false) = "bridge"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_a_whole_machine_is_not_refused, parameters: [], statement: ((((refusalFor true 1 false false true true) =? 0) && ((refusalFor true 1 true true true true) =? 0)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_a_machine_with_no_name_is_refused, parameters: [], statement: ((refusalFor false 1 true true true true) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_a_machine_with_no_processor_is_refused, parameters: [], statement: ((refusalFor true 0 true true true true) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_secure_boot_without_efi_is_refused, parameters: [], statement: ((refusalFor true 1 false true true true) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_a_machine_with_no_disk_is_refused, parameters: [], statement: ((refusalFor true 1 true true false true) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_a_machine_with_no_network_is_refused, parameters: [], statement: ((refusalFor true 1 true true true false) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_refusal_1_has_its_name, parameters: [], statement: ((refusalName 1) = "machine.name"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_refusal_2_has_its_name, parameters: [], statement: ((refusalName 2) = "machine.cpu"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_refusal_3_has_its_name, parameters: [], statement: ((refusalName 3) = "machine.secure-boot-without-efi"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_refusal_4_has_its_name, parameters: [], statement: ((refusalName 4) = "machine.no-disk"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_69_refusal_5_has_its_name, parameters: [], statement: ((refusalName 5) = "machine.no-network"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
