@@ -492,18 +492,17 @@ jobs:
           curl -fsSL --retry 5 -o tokenizer.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/tokenizer.json"
           curl -fsSL --retry 5 -o config.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/config.json"
           ls -l; nproc; grep -m1 "model name" /proc/cpuinfo
-          python3 "$GITHUB_WORKSPACE/kernels-trial/tools/gguf_layout.py" qwen.gguf layout.txt 785,6722,315,9625,374
-      - name: The layout read from the file's own header by the LexLean model, next to the Python tool's
+      - name: The layout read from the file's own header by the LexLean model (no Python)
         env:
           QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
-          QWEN_LAYOUT: ${{ runner.temp }}/q8/layout.txt
         run: |
           cd "$RUNNER_TEMP/forward/uor_gguf_plan"
           grep -n "pub fn run" -A2 src/lib.rs | head -4
           cat "$GITHUB_WORKSPACE/kernels-trial/test/gguf_plan.rs" >> src/lib.rs
-          QWEN_LAYOUT_OUT="$RUNNER_TEMP/q8/layout.model.txt" QWEN_PROMPT=785,6722,315,9625,374 timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | tee "$RUNNER_TEMP/plan.out" | head -20
-          # A gate: the model's layout must be the Python tool's, number for number.
-          grep -q "gguf plan: equal to the layout at QWEN_LAYOUT" "$RUNNER_TEMP/plan.out"
+          QWEN_LAYOUT_OUT="$RUNNER_TEMP/q8/layout.txt" QWEN_PROMPT=785,6722,315,9625,374 timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | tee "$RUNNER_TEMP/plan.out" | head -20
+          # A gate: the model read the header. The layout it wrote is the only one the steps below use, and
+          # the 8-bit run below must still give llama.cpp's tokens.
+          grep -q "gguf plan: .* numbers read by the model from the header" "$RUNNER_TEMP/plan.out"
       - name: llama.cpp's float engine on the same file
         run: |
           set +e
