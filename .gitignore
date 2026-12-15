@@ -19,3 +19,6 @@ app/target/
 
 # The voice loop's pinned files, fetched by shell/voice-fetch.mjs for tests on this machine (955 MB): never committed.
 shell/test/.models/*
+
+# Cloudflare's local tool state: caches, databases and details of the machine that ran it.
+.wrangler/

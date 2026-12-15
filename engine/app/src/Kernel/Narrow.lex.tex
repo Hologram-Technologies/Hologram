@@ -1,0 +1,124 @@
+\begin{lexlean}{Kernel.Narrow}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.BlockDot}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: magnitude,
+  parameters: [v : Int],
+  result: Int,
+  body: (if (prim less_than v (0 : Int) : Bool) then (prim negate v : Int) else v),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: largest,
+  parameters: [x : (List Int)],
+  result: Int,
+  body: (prim list_fold (fun [] (best : Int) (v : Int) => (if (prim less_than best (magnitude v) : Bool) then (magnitude v) else best)) (0 : Int) x : Int),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: unitFrom,
+  parameters: [most : Int, unit : Int, fuel : Nat],
+  result: Int,
+  body: (match fuel
+    | Nat.zero => unit
+    | Nat.succ r => (if (prim less_than most (prim multiply (128 : Int) unit : Int) : Bool) then unit else (unitFrom most (prim multiply (2 : Int) unit : Int) r))),
+  recursive_argument: fuel,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: unitOf,
+  parameters: [x : (List Int)],
+  result: Int,
+  body: (unitFrom (largest x) (1 : Int) 64),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: rounded,
+  parameters: [m : Int, unit : Int],
+  result: Int,
+  body: (prim quotient (Number.Scaled::plus m (prim quotient unit (2 : Int) (0 : Int) : Int)) unit (0 : Int) : Int),
+  executable: true
+}
+
+definition{
+  name: capped,
+  parameters: [c : Int],
+  result: Int,
+  body: (if (prim less_than (127 : Int) c : Bool) then (127 : Int) else c),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: codeOf,
+  parameters: [v : Int, unit : Int],
+  result: Int,
+  body: (if (prim less_than v (0 : Int) : Bool)
+    then (prim negate (capped (rounded (prim negate v : Int) unit)) : Int)
+    else (capped (rounded v unit))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: narrowed,
+  parameters: [x : (List Int), unit : Int],
+  result: (List Int),
+  body: (match x
+    | List.nil => (nil Int)
+    | List.cons v rest => (cons (codeOf v unit) (narrowed rest unit))),
+  recursive_argument: x,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: widened,
+  parameters: [sum : Int, unit : Int],
+  result: Int,
+  body: (prim quotient (prim multiply sum unit : Int) (16777216 : Int) (0 : Int) : Int),
+  executable: true
+}
+
+definition{
+  name: rows,
+  parameters: [w : Bytes, cols : Nat, codes : (List Int), unit : Int, start : Nat, left : Nat],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (cons (widened (Kernel.BlockDot::rowDot w start codes (prim quotient cols 32 0 : Nat)) unit) (rows w cols codes unit (start + (Kernel.BlockDot::rowBytes cols)) k))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: product,
+  parameters: [w : Bytes, cols : Nat, x : (List Int), start : Nat, left : Nat],
+  result: (List Int),
+  body: (rows w cols (narrowed x (unitOf x)) (unitOf x) start left),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: blockBound,
+  parameters: [unused : Nat],
+  result: Nat,
+  body: (prim multiply 32 (prim multiply 127 128 : Nat) : Nat),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
