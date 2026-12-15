@@ -108,7 +108,9 @@ const UI_MODEL = "ui/app/src/App.lex.tex";
 const ID = labelOf(new TextEncoder().encode("holospace/self/1")).slice("blake3:".length);
 const median = (values) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)]; };
 const worst = (values) => Math.max(...values);
-const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [request : Bytes],", `  statement: ((dispatch (dispatch request)) = ${right}),`, "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
+// The rule the theorem is about is added with it, so the test holds whatever the interface's own rules say.
+const RULE = ["definition{", "  name: echoes,", "  parameters: [request : Bytes],", "  result: Bytes,", "  body: request", "}", "", ""].join("\n");
+const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [request : Bytes],", `  statement: ((echoes (echoes request)) = ${right}),`, "  proof: simplify{", "    definitions: [echoes]", "  },", "  axioms: []", "}", "", ""].join("\n");
 const BEFORE = "definition{\n  name: application,";
 
 /** The tool results of a provider request's last message: [{ id, text }]. */
@@ -417,11 +419,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 3. A theorem that fails, then holds: Lean's kernel refuses the first on the branch and proves the second.
       const model = await s.read(UI_MODEL);
+      assert.equal(model.split(BEFORE).length, 2, "the interface model holds the place the theorem is written before");
+      const stated = (right) => model.replace(BEFORE, RULE + THEOREM("answers_twice", right) + BEFORE);
       const provedDone = "Proved: answering twice gives the request back.";
-      const proof = await s.ask("Prove that the interface model answers twice with the request.", (turn) => (
-        turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "0x00") + BEFORE) }]])
+      const proof = await s.ask("Add a rule to the interface model that answers with the request, and prove that answering twice gives it back.", (turn) => (
+        turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: stated("0x00") }]])
         : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]])
-        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "request") + BEFORE) }]])
+        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: stated("request") }]])
         : turn === 4 ? reply([["c", "prism.check", { dir: "ui" }]])
         : reply([], provedDone)), provedDone);
       const failed = resultsOf(proof.bodies[2])[0]?.text ?? "";
@@ -434,7 +438,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Where the refusal points. prism-code's report names the theorem with no file and no line
       // (toolchain-job.mjs: proof.rejected; its members are prism-code's own), so the tool's answer carries the place
       // beside the report (agent-tools.mjs `places`): the module and the line that names the theorem.
-      const wanted = model.slice(0, model.indexOf(BEFORE)).split("\n").length + 1;
+      const wanted = stated("0x00").split("\n").indexOf("  name: answers_twice,") + 1;
       assert.deepEqual(JSON.parse(failed).places, [{ theorem: "answers_twice", file: UI_MODEL, line: wanted, column: 3 }], "Q is told where the refused theorem is stated");
       await chat.getByText("Undo all", { exact: false }).last().click().catch(() => {});
 
