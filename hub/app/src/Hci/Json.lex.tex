@@ -1,0 +1,36 @@
+\begin{lexlean}{Hci.Json}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: blank, parameters: [c : Nat], result: Bool, body: ((c =? 32) || ((c =? 10) || ((c =? 13) || (c =? 9))))}
+
+definition{name: skip, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => i | Nat.succ more => (if (blank (Foundation.Text::at s i)) then (skip s (i + 1) more) else i)), recursive_argument: fuel}
+
+definition{name: closeQuote, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Foundation.Text::len s) | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then (Foundation.Text::len s) else (if ((Foundation.Text::at s i) =? 92) then (closeQuote s (i + 2) more) else (if ((Foundation.Text::at s i) =? 34) then i else (closeQuote s (i + 1) more))))), recursive_argument: fuel}
+
+definition{name: nested, parameters: [s : Bytes, i : Nat, depth : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Foundation.Text::len s) | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then (Foundation.Text::len s) else (if ((Foundation.Text::at s i) =? 34) then (nested s ((closeQuote s (i + 1) (Foundation.Text::len s)) + 1) depth more) else (if (((Foundation.Text::at s i) =? 123) || ((Foundation.Text::at s i) =? 91)) then (nested s (i + 1) (depth + 1) more) else (if (((Foundation.Text::at s i) =? 125) || ((Foundation.Text::at s i) =? 93)) then (if (depth <=? 1) then (i + 1) else (nested s (i + 1) (prim subtract depth 1 : Nat) more)) else (nested s (i + 1) depth more)))))), recursive_argument: fuel}
+
+definition{name: plain, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => i | Nat.succ more => (if (((Foundation.Text::len s) <=? i) || ((blank (Foundation.Text::at s i)) || (((Foundation.Text::at s i) =? 44) || (((Foundation.Text::at s i) =? 125) || ((Foundation.Text::at s i) =? 93))))) then i else (plain s (i + 1) more))), recursive_argument: fuel}
+
+definition{name: valueEnd, parameters: [s : Bytes, i : Nat], result: Nat, body: (if ((Foundation.Text::at s i) =? 34) then ((closeQuote s (i + 1) (Foundation.Text::len s)) + 1) else (if (((Foundation.Text::at s i) =? 123) || ((Foundation.Text::at s i) =? 91)) then (nested s i 0 ((Foundation.Text::len s) + 1)) else (plain s i ((Foundation.Text::len s) + 1))))}
+
+definition{name: next, parameters: [s : Bytes, i : Nat], result: Nat, body: (skip s i ((Foundation.Text::len s) + 1))}
+
+definition{name: keyEnd, parameters: [s : Bytes, i : Nat], result: Nat, body: (closeQuote s (i + 1) (Foundation.Text::len s))}
+
+definition{name: valueAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (next s ((next s ((keyEnd s i) + 1)) + 1))}
+
+definition{name: afterValue, parameters: [s : Bytes, i : Nat], result: Nat, body: (next s (valueEnd s (valueAt s i)))}
+
+definition{name: memberFrom, parameters: [s : Bytes, key : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Foundation.Text::len s) | Nat.succ more => (if (not ((Foundation.Text::at s i) =? 34)) then (Foundation.Text::len s) else (if (not ((Foundation.Text::at s (next s ((keyEnd s i) + 1))) =? 58)) then (Foundation.Text::len s) else (if (Foundation.Text::same (Foundation.Text::cut s (i + 1) (prim subtract (keyEnd s i) (i + 1) : Nat)) key) then (valueAt s i) else (if ((Foundation.Text::at s (afterValue s i)) =? 44) then (memberFrom s key (next s ((afterValue s i) + 1)) more) else (Foundation.Text::len s)))))), recursive_argument: fuel}
+
+definition{name: value, parameters: [s : Bytes, i : Nat], result: Bytes, body: (if ((Foundation.Text::len s) <=? i) then (Foundation.Text::empty) else (Foundation.Text::cut s i (prim subtract (valueEnd s i) i : Nat)))}
+
+definition{name: member, parameters: [s : Bytes, key : Bytes], result: Bytes, body: (if ((Foundation.Text::at s (next s 0)) =? 123) then (value s (memberFrom s key (next s ((next s 0) + 1)) ((Foundation.Text::len s) + 1))) else (Foundation.Text::empty))}
+
+definition{name: text, parameters: [v : Bytes], result: Bytes, body: (if (((Foundation.Text::at v 0) =? 34) && ((2 <=? (Foundation.Text::len v)) && ((Foundation.Text::at v (prim subtract (Foundation.Text::len v) 1 : Nat)) =? 34))) then (Foundation.Text::cut v 1 (prim subtract (Foundation.Text::len v) 2 : Nat)) else (Foundation.Text::empty))}
+\end{semanticmodule}
+\end{lexlean}

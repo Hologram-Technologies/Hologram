@@ -1,0 +1,64 @@
+\begin{lexlean}{Hci.Step}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hci.Machine}
+\importmodule{Kappa.Session}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Range,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: first, type: Nat}, {name: last, type: Nat}]
+}
+
+definition{name: fromSession, parameters: [answer : Nat, own : Nat], result: Nat, body: (if (answer =? (Kappa.Session::stepAccept)) then own else answer)}
+
+definition{name: machineRefusal, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, privateMachine : Nat, foreignSite : Nat], result: Nat, body: (fromSession (Kappa.Session::stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (Kappa.Session::levelWrite)) (if ((privateMachine =? 1) && (foreignSite =? 1)) then 64 else 0))}
+
+definition{name: ruleRefusal, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat, tightens : Nat], result: Nat, body: (fromSession (Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (Kappa.Session::levelOwn) (Kappa.Session::kindRule) signer tightens) 0)}
+
+definition{name: rangesMeet, parameters: [a : Range, b : Range], result: Bool, body: (((project a first) <=? (project b last)) && ((project b first) <=? (project a last)))}
+
+definition{name: meetsAny, parameters: [a : Range, taken : (List Range)], result: Bool, body: (match taken | List.nil => false | List.cons head rest => (if (rangesMeet a head) then true else (meetsAny a rest))), recursive_argument: taken}
+
+definition{name: rangeRefusal, parameters: [a : Range, taken : (List Range)], result: Nat, body: (if ((project a last) <? (project a first)) then 65 else (if (meetsAny a taken) then 66 else 0))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 64) then "step.private-on-foreign-site" else (if (code =? 65) then "step.range-backwards" else (if (code =? 66) then "step.range-overlaps" else "")))}
+
+definition{name: machineFromStep, parameters: [refusal : Nat, machine : Hci.Machine::Machine], result: Bytes, body: (if (refusal =? 0) then (Hci.Machine::manifest machine) else (prim utf8_encode "" : Bytes))}
+
+definition{name: exampleFromStep, parameters: [refusal : Nat, n : Nat], result: Bytes, body: (if (refusal =? 0) then (Hci.Machine::exampleManifest n) else (prim utf8_encode "" : Bytes))}
+
+definition{name: breaks_a_machine_comes_only_from_a_step_the_session_accepts, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, privateMachine : Nat, foreignSite : Nat], result: Bool, body: (((machineRefusal runtimeOk extendsHead headSeq stepSeq signed keyGranted level privateMachine foreignSite) =? 0) && (not ((Kappa.Session::stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (Kappa.Session::levelWrite)) =? (Kappa.Session::stepAccept))))}
+
+theorem{name: HCI_70_a_machine_comes_only_from_a_step_the_session_accepts, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, privateMachine : Nat, foreignSite : Nat], statement: ((breaks_a_machine_comes_only_from_a_step_the_session_accepts runtimeOk extendsHead headSeq stepSeq signed keyGranted level privateMachine foreignSite) = false), proof: linear_arithmetic{definitions: [Kappa.Session::levelWrite, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepWhy, breaks_a_machine_comes_only_from_a_step_the_session_accepts, fromSession, machineRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_private_machine_is_never_placed_on_a_foreign_site, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, privateMachine : Nat, foreignSite : Nat], result: Bool, body: (((machineRefusal runtimeOk extendsHead headSeq stepSeq signed keyGranted level privateMachine foreignSite) =? 0) && ((privateMachine =? 1) && (foreignSite =? 1)))}
+
+theorem{name: HCI_70_a_private_machine_is_never_placed_on_a_foreign_site, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, privateMachine : Nat, foreignSite : Nat], statement: ((breaks_a_private_machine_is_never_placed_on_a_foreign_site runtimeOk extendsHead headSeq stepSeq signed keyGranted level privateMachine foreignSite) = false), proof: linear_arithmetic{definitions: [Kappa.Session::levelWrite, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepWhy, breaks_a_private_machine_is_never_placed_on_a_foreign_site, fromSession, machineRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_policy_changes_only_by_a_step_the_session_accepts, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat, tightens : Nat], result: Bool, body: (((ruleRefusal runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer tightens) =? 0) && (not ((Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (Kappa.Session::levelOwn) (Kappa.Session::kindRule) signer tightens) =? (Kappa.Session::stepAccept))))}
+
+theorem{name: HCI_70_a_policy_changes_only_by_a_step_the_session_accepts, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat, tightens : Nat], statement: ((breaks_a_policy_changes_only_by_a_step_the_session_accepts runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer tightens) = false), proof: linear_arithmetic{definitions: [Kappa.Session::kindAnswer, Kappa.Session::kindRule, Kappa.Session::levelOwn, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy, breaks_a_policy_changes_only_by_a_step_the_session_accepts, fromSession, ruleRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_q_never_changes_a_policy, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat, tightens : Nat], result: Bool, body: (((ruleRefusal runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer tightens) =? 0) && (signer =? 2))}
+
+theorem{name: HCI_70_q_never_changes_a_policy, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat, tightens : Nat], statement: ((breaks_q_never_changes_a_policy runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer tightens) = false), proof: linear_arithmetic{definitions: [Kappa.Session::kindAnswer, Kappa.Session::kindRule, Kappa.Session::levelOwn, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy, breaks_q_never_changes_a_policy, fromSession, ruleRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_70_a_signed_step_at_home_is_admitted, parameters: [], statement: ((machineRefusal 1 1 7 8 1 1 2 1 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_70_an_open_machine_may_go_to_a_foreign_site, parameters: [], statement: ((machineRefusal 1 1 7 8 1 1 2 0 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_70_a_person_may_change_a_policy, parameters: [], statement: ((ruleRefusal 1 1 7 8 1 1 3 1 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_71_ranges_that_share_one_address_overlap, parameters: [], statement: ((((rangeRefusal (record Range {first := 19, last := 30}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 66) && (((rangeRefusal (record Range {first := 1, last := 10}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 66) && (((rangeRefusal (record Range {first := 30, last := 40}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 66) && ((rangeRefusal (record Range {first := 49, last := 60}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 66)))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_71_a_range_inside_or_around_another_overlaps, parameters: [], statement: ((((rangeRefusal (record Range {first := 12, last := 15}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 66) && ((rangeRefusal (record Range {first := 1, last := 100}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 66)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_71_ranges_that_only_touch_do_not_overlap, parameters: [], statement: ((((rangeRefusal (record Range {first := 20, last := 39}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 0) && (((rangeRefusal (record Range {first := 1, last := 9}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 0) && ((rangeRefusal (record Range {first := 50, last := 60}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) =? 0))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_71_a_backwards_range_is_refused, parameters: [], statement: ((rangeRefusal (record Range {first := 30, last := 29}) (cons (record Range {first := 10, last := 19}) (cons (record Range {first := 40, last := 49}) (nil Range)))) = 65), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
