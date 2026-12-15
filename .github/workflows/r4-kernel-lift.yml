@@ -50,7 +50,10 @@ jobs:
       - name: Saved-state codec as LexLean's own Rust (production build, rust-std)
         working-directory: engine/app
         run: |
-          lexlean production build --request production/request.json --diagnostic-format json | tee "$RUNNER_TEMP/production.json"
+          # The request stores the rust-std target's digest once, on its first root; every other root's copy is derived
+          # here. LexLean refuses the request if that digest is not its own target's.
+          node -e 'const r = JSON.parse(require("fs").readFileSync("production/request.json", "utf8")), d = r.roots[0].targets[0].digest; for (const x of r.roots) x.targets = x.targets.map((t) => ({ digest: d, ...t })); console.log(JSON.stringify(r, null, 2))' > "$RUNNER_TEMP/request.json"
+          lexlean production build --request "$RUNNER_TEMP/request.json" --diagnostic-format json | tee "$RUNNER_TEMP/production.json"
           out=$(find .lexlean -type d -name uor_kv_bytes | head -1); echo "package: $out"; find "$out" -type f | head -20
           cp -r "$out" "$RUNNER_TEMP/uor_kv_bytes"
           cd "$RUNNER_TEMP/uor_kv_bytes"
