@@ -155,7 +155,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const made = await page.evaluate(() => ({ id: globalThis.holospaceHome.open.id, name: globalThis.holospaceHome.open.name }));
       assert.match(made.id, /^[0-9a-f]{64}$/);
       assert.equal(made.name, "prove-that-answering-a");
-      assert.equal(await page.textContent("#title"), "Prove that answering a request twice…", "the chat is named, for a person, by its first words");
+      assert.equal(await page.textContent("#title"), made.name);
       assert.equal(await page.getAttribute("#ide", "href"), `./space.html#new=${made.id}`);
       assert.equal(await page.inputValue("#start"), made.id, "the chat now belongs to that project");
       assert.match(await page.textContent("#projects"), /prove-that-answering-a/);
@@ -171,12 +171,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const proofs = page.locator('.side-section:has(.side-section-name:has-text("Proofs"))');
       await proofs.locator(`.row.project[data-project="${made.id}"]`).waitFor();
       assert.equal(await page.locator(`.side-section[data-section="projects"] .row.project[data-project="${made.id}"]`).count(), 0);
-      // A fold is the sidebar model's answer (the side word, in its worker), drawn when it comes.
       await proofs.locator(".side-section-name").click();
-      await proofs.locator('.side-section-name[aria-expanded="false"]').waitFor();
       assert.equal(await proofs.locator(".row.project").count(), 0, "a folded section hides its projects");
       await proofs.locator(".side-section-name").click();
-      await proofs.locator('.side-section-name[aria-expanded="true"]').waitFor();
       assert.match(await proofs.textContent(), /Prove that answering a request twice/, "and shows them again, chats nested");
 
       // What the agent did, as the panel shows it, and what it was handed: the tools, and init's own files to work on.

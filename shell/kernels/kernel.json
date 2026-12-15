@@ -181,18 +181,12 @@
    "name": "ui",
    "holo": "kernels/hologram-ui.holo",
    "words": [
-    "desk",
-    "panel",
-    "side",
-    "card",
     "window",
     "rules",
     "match",
-    "wake",
     "means",
     "dock",
     "home",
-    "rooms",
     "set",
     "fit",
     "keys"

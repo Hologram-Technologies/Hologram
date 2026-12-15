@@ -119,13 +119,9 @@ test("window-frame.html: Hologram's window frame holds only the site's own pages
   const { directives: d } = policyOf(await text("window-frame.html"));
   // The frame is the site's own module, its kernel worker (blob: is the Trusted Types policy's script address for a
   // worker made from held bytes) and the kernels it compiles ('wasm-unsafe-eval'). Every page it holds is a page of
-  // the site, but one: Messenger's page, at its own origin and only there (window-frame-messenger.mjs), in the app's
-  // scheme, its http form and the development server. A web page is shown by the page it holds (agents.html), under
-  // that page's own policy, never here.
+  // the site. A web page is shown by the page it holds (agents.html), under that page's own policy, never here.
   assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
-  const { MESSENGER_KAPPA: k } = await import("../window-frame-messenger.mjs");
-  // Its one address, path and all, so a link pressed in the page cannot take the frame anywhere else.
-  assert.deepEqual(d["frame-src"], ["'self'", `hologram://page.${k}.localhost/index.html`, `http://hologram.page.${k}.localhost/index.html`, `http://page.${k}.localhost:4173/index.html`]);
+  assert.deepEqual(d["frame-src"], ["'self'"]);
   assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
   // The one outside host is the wallpaper's (wallpaper.mjs), for the immersive look: its list and its pictures.
   // The other is the moving backdrop's clip host (window-frame-welcome.mjs, window-frame-theme.mjs; owner 2026-12-13):
@@ -147,9 +143,7 @@ test("agents.html: the agent-first home reaches the person's model provider and 
   assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
   // blob: is the page's own: the model in the tab is handed to its engine as a blob address it reads with fetch
   // (agent-local-chat.mjs); without it the 1 GB download ended in "Failed to fetch" (found in the built-in browser).
-  // ipc: and http://ipc.localhost: the desktop app's own channel to its core (Tauri), refused before, so every call
-  // took the postMessage fallback and raw bytes came as lists of numbers (the installed Windows app, 2026-12-08).
-  assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https:", "ws://127.0.0.1:*", "ipc:", "http://ipc.localhost"]);
+  assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https:", "ws://127.0.0.1:*"]);
   // https: is the Browser tab's live view: a web page shown as Chrome draws it, in a sandboxed frame that cannot reach
   // the page or navigate it (agents-aside.mjs); 'self' is the chat panel's page.
   assert.deepEqual(d["frame-src"], ["'self'", "https:"], "the chat panel's page, and a web page shown live");

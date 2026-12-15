@@ -16,7 +16,6 @@
     "allow-browser-reload",
     "allow-browser-close",
     "allow-browser-snapshot",
-    "allow-browser-act",
-    "allow-browser-capture"
+    "allow-browser-act"
   ]
 }

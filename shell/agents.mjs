@@ -12,7 +12,6 @@
 // same door the editor's extension uses). The chat is the editor extension's own panel (ide-extension/media/panel.js),
 // framed from this origin (agents-panel.html) and served here as extension.js serves it there.
 import { openHolospace, labelOf } from "./holospace.mjs";
-import { callSentence } from "./agent-summary.mjs";
 import { pageAgent } from "./agent-host.mjs";
 import { prismExec } from "./agent-prism.mjs";
 import { answer } from "./ide-bridge.mjs";
@@ -41,7 +40,7 @@ import { openSkills, skillSettings, withSkills } from "./q-skills.mjs";
 import { labelOf as skillLabelOf } from "./store.mjs";
 import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
-import { editorCheck, editorSnapshot, latestOnly } from "./agent-lexlean.mjs";
+import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
 import { filesOf } from "./agent-branch.mjs";
 import { isSurface } from "./surface.mjs";
@@ -61,8 +60,6 @@ import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
-import { bridgeLink } from "./agent-bridge.mjs";
-import { withFrameTools } from "./agent-frame-tools.mjs";
 import { frameMachines } from "./linux-machines.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -189,124 +186,8 @@ if (FRAMED) window.addEventListener("resize", () => { if (phone) showPhone(); })
 if (FRAMED) $("ph-menu-open").addEventListener("click", () => window.parent.postMessage({ hologramFrame: 1, type: "menu" }, location.origin));
 if (FRAMED) $("ph-menu").addEventListener("click", () => find.open());
 if (FRAMED) $("chat").addEventListener("load", () => { showSubject(); $("chat").contentDocument?.documentElement?.classList.toggle("athome", atHome); });
-// ---- one bridge, to Q ------------------------------------------------------------------------------------------------
-// In the frame, an outside agent on this computer pairs with Q here: this page holds the bridge's one socket and serves
-// the tools of the open chat's session (agent-bridge.mjs, agent-mcp.mjs), every call decided by Q's rules. The frame
-// holds no socket: it shows the one pairing card and each per-call yes, and answers with the person's press. Nothing
-// here decides; the person's answer, given in the frame, is passed to the tab as its approve and confirm.
-let bridge = null, frameAsks = 0;
-// The frame's actions, as Q's tools: one act per call the tool word allowed, answered by the frame. At most 16 wait,
-// as the frame takes; one unanswered in a minute is given up.
-let acts = 0;
-// The frame says it answers acts ({ type: "acts", version: 1 }); until then its tools are neither listed nor posted.
-let frameActs = false;
-const actWaits = new Map();
-function frameAct(name, input) {
-  if (actWaits.size >= 16) return Promise.resolve({ ok: false, error: "too many frame actions are waiting" });
-  const id = `act-${++acts}`;
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => { actWaits.delete(id); resolve({ ok: false, error: "the frame did not answer within 60 s" }); }, 60000);
-    actWaits.set(id, { resolve, timer });
-    window.parent.postMessage({ hologramFrame: 1, type: "act", id, name, input }, location.origin);
-  });
-}
-const frameWaits = new Map(); // id -> { resolve, type }
-function askFrame(type, body) {
-  const id = `bridge-${++frameAsks}`;
-  return new Promise((resolve) => { frameWaits.set(id, { resolve, type }); window.parent.postMessage({ hologramFrame: 1, type, id, ...body }, location.origin); });
-}
-/** Every card still waiting is taken away and answered no: the bridge left, or the page let it go. */
-function dropFrameAsks() {
-  for (const [id, w] of frameWaits) { frameWaits.delete(id); window.parent.postMessage({ hologramFrame: 1, type: w.type, id, done: true }, location.origin); w.resolve({ ok: false }); }
-}
-const BRIDGE_CLASSES = new Set(["read", "write", "network"]);
-/** What a call does, as text for the person: a command as written, else its arguments; at most 300 characters. */
-// The words of "Always allow" rules, as the card and Settings → Agents show them.
-const RULE_WORDS = { "machine.type": "typing in Linux", "machine.key": "key presses in Linux", "machine.point": "clicks and pointing in Linux" };
-const scopeOf = (rules) => `for ${rules.map((r) => RULE_WORDS[r.tool] ?? `'${String(r.prefix ?? r.tool).slice(0, 40)}' commands${r.tool === "machine.run" ? " in Linux" : ""}`).join(", ")} from this agent`.slice(0, 120);
-// The bridge's link, made once: its state is told to the frame (the card, Settings → Agents, the Connect button).
-function bridgeOf() {
-  bridge ??= (() => {
-    const link = bridgeLink({ kernels: state.h.kernels, tools: () => state.open?.ai?.tools ?? null, skill: () => state.toolchain?.skill?.().catch(() => null) ?? null });
-    link.onState((s) => {
-      if (s.at !== "pairing" && s.at !== "paired") dropFrameAsks();
-      window.parent.postMessage({ hologramFrame: 1, type: "bridge", at: s.at, ...(s.allowed ? { allowed: s.allowed } : {}), ...(s.reason ? { reason: String(s.reason).slice(0, 200) } : {}) }, location.origin);
-    });
-    return link;
-  })();
-  return bridge;
-}
-// The card is told what "Always allow" would keep (its words, as scope), or once: true when it may not be offered;
-// the rules themselves are kept by the tab on the pairing (agent-mcp.mjs), never by the frame.
-async function bridgeConfirm(fp, call) {
-  const always = Array.isArray(call?.always) && call.always.length > 0;
-  const answer = await askFrame("confirm", { tool: String(call?.tool ?? ""), summary: callSentence(call), ...(always ? { scope: scopeOf(call.always) } : { once: true }) });
-  return answer.ok === true ? { ok: true, always: always && answer.always === true } : false;
-}
-// The project an agent works in: the open one, else the one used last; with none at all the person is told to start a
-// chat, in words the frame shows.
-async function bridgeProject() {
-  if (state.open) return;
-  const last = remembered().find((p) => !p.agent);
-  if (!last) throw Object.assign(new Error("Start a chat first: an agent works in a chat's project, and there is none yet."), { code: "bridge.agent" });
-  await choose(last.id);
-  if (!state.open) throw Object.assign(new Error(`The project ${readableName(last)} did not open, so there is nothing for an agent to work in.`), { code: "bridge.agent" });
-}
-async function connectBridge(port) {
-  await bridgeProject();
-  await bridgeOf().connect(port, {
-    approve: async (fp) => {
-      const answer = await askFrame("pair", { name: "An agent on this computer", fingerprint: String(fp) });
-      // Control and "without asking" are only ever the person's ticks on that card; anything else is no.
-      return answer.ok === true && BRIDGE_CLASSES.has(answer.allowed) ? { allowed: answer.allowed, controls: answer.controls === true, unasked: answer.unasked === true } : null;
-    },
-    confirm: bridgeConfirm,
-  });
-}
-// After a reload the agent the person paired is connected again with no press: keep() dials the remembered pairing
-// (and again, with backoff, whenever the link ends) and never asks; a key not paired is refused with no card. It gives
-// false when nothing is remembered. The project it works in is opened only when there is a pairing to keep.
-async function keepBridge() {
-  await library();
-  const link = bridgeOf();
-  if (typeof link.keep !== "function") return false;
-  if (!link.keep(undefined, { confirm: bridgeConfirm })) return false;
-  await bridgeProject().catch(() => {});
-  return true;
-}
 if (FRAMED) window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
-  // The person's answer on the frame's card, for the one card it names.
-  if (event.data.type === "paired" || event.data.type === "confirmed") {
-    const w = frameWaits.get(event.data.id);
-    if (w && w.type === (event.data.type === "paired" ? "pair" : "confirm")) { frameWaits.delete(event.data.id); w.resolve({ ok: event.data.ok === true, always: event.data.always === true, allowed: event.data.allowed, controls: event.data.controls === true, unasked: event.data.unasked === true }); }
-    return;
-  }
-  if (event.data.type === "acts") { frameActs = event.data.version === 1; return; }
-  // Settings → Agents: the pairings kept on this device and their "Always allow" rules; Disconnect drops a pairing
-  // with its rules, and a rule taken back asks again for calls of its kind. Only the person's frame sends these.
-  if (event.data.type === "agents" || event.data.type === "unrule" || event.data.type === "agentForget") {
-    (async () => {
-      if (event.data.type === "unrule") await bridge?.unrule?.(String(event.data.fp ?? ""), String(event.data.id ?? ""));
-      if (event.data.type === "agentForget") bridge?.forget?.(String(event.data.fp ?? ""));
-      const list = (bridge?.pairings?.() ?? []).filter((p) => p.live).map((p) => ({ fp: p.fp, allowed: p.allowed, controls: p.controls, unasked: p.unasked, rules: p.rules.map((r) => ({ id: `${r.tool} ${r.prefix ?? ""}`.trim(), tool: r.tool, scope: scopeOf([r]) })) }));
-      window.parent.postMessage({ hologramFrame: 1, type: "agents", list }, location.origin);
-    })().catch(() => {});
-    return;
-  }
-  // The frame's answer to one act Q's session decided (agent-frame-tools.mjs).
-  if (event.data.type === "acted") {
-    const w = actWaits.get(event.data.id);
-    if (w) { actWaits.delete(event.data.id); clearTimeout(w.timer); w.resolve(event.data.ok === true ? { ok: true, result: event.data.result ?? null } : { ok: false, error: String(event.data.error ?? "refused") }); }
-    return;
-  }
-  // The frame's "Connect an agent" (a port on this computer) and its "Disconnect".
-  if (event.data.type === "connect") {
-    if (event.data.on === false) { bridge?.close(); return; }
-    const port = Number(event.data.port ?? 7358);
-    connectBridge(port).catch((error) => window.parent.postMessage({ hologramFrame: 1, type: "bridge", at: "unreachable", reason: String(error?.message ?? error).slice(0, 200) }, location.origin));
-    return;
-  }
   // The frame's theme: this page and the chat it frames take its name; their style sheets have the colours.
   if (event.data.type === "theme" && /^(dark|light|immersive)$/.test(event.data.theme)) { document.documentElement.dataset.theme = event.data.theme; kept = event.data; paint(document.documentElement); const inner = $("chat").contentDocument?.documentElement; if (inner) { inner.dataset.theme = event.data.theme; paint(inner); } return; }
   // "Keys and models" in the frame: this page's own settings (keys, models, MCP servers, outside agents), which the
@@ -587,11 +468,9 @@ async function projectFor(id, firstWords) {
     // The app's Linux machines, as Q's tools (linux-machines.mjs): an agent paired with Q runs and looks through them.
     machines: frameMachines(),
     // The app's View and who holds the input (the hold word, HK-97): each step is also told to the panel, which follows it.
-    // In the frame, its tabs and Browser are Q's tools too (agent-frame-tools.mjs), each decided by the tool word first;
-    // they sit inside the skills, so a skill may name them.
-    wrap: (tools, settings) => withSkillNames(withSkills(((t) => (FRAMED ? withFrameTools(t, { act: frameAct, kernels: h.kernels, offline: () => navigator.onLine === false, ready: () => frameActs }) : t))(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
+    wrap: (tools, settings) => withSkillNames(withSkills(withWebTools(withHold(withDriveTools(tools, { view: () => desk.view(), mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), desk.hold, { onStep: (step) => desk.step(id, step) }),
       // The Browser tab, Q's to open, read and rewrite (agent-web-tools.mjs): hosts the person granted or opened.
-      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => document.querySelector("iframe.q-names"), open: namesFrame }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] })), { skills }), toolNames),
+      { web: panel.web, hands: panel.hands, names: namesHands({ frame: () => document.querySelector("iframe.q-names"), open: namesFrame }), granted: () => [...(settings?.web?.hosts ?? []), ...panel.web.hosts()], mode: () => settings?.runMode ?? "ask", allowlist: () => settings?.allowlist ?? [] }), { skills }), toolNames),
     plugins: await pluginsOf(h), catalogue: catalogueOf(), skills: () => skillsOf(h), onHelpers: (helpers) => { if (state.open?.id === id) post({ type: "helpers", helpers }); } });
   const ai = Object.freeze({ ...agent, setTrust });
   // A project open is where a check is about to be asked: what the first one needs (LexLean compiled, Lean's kernel
@@ -639,7 +518,7 @@ async function followSelf(consent = "none") {
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(mine.workspace, dir)).error) return dir; } return null; };
     // The model as LexLean checked it: its word and its elements in one run (agent-lexlean.mjs editorSnapshot). What
     // is drawn is the surface's checked term (projection.mjs), never a reading of the module's text.
-    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf, modelOf: async (dir) => (await projectIn(mine.workspace, dir)).model ?? null })({ path }).catch(() => null);
+    const snapshot = await editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: mine.workspace, ...o }), projectOf })({ path }).catch(() => null);
     const module = path.split("/").pop().replace(/\.lex\.tex$/, "");
     let projected = null;
     try { projected = snapshot ? surfacesOf(snapshot).find((s) => s.module === module) ?? null : null; } catch { projected = null; }
@@ -647,7 +526,7 @@ async function followSelf(consent = "none") {
     const said = accepted && isSurface(text) ? await decideDoor(h.kernels, { reversible: "yes", core: "no", principal: "person", consent, checks: "passed", alternative: "offered" }) : "refuse";
     if (said !== "go") { out.push({ path, label, drawn: false, why: accepted ? `the door word answered ${said}` : "LexLean does not accept the model as it is kept" }); say(`Hologram's own screen stays as it is: ${out.at(-1).why}.`); continue; }
     let drew = null;
-    try { drew = await screen.surface(projected.elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
+    try { drew = screen.surface(projected.elements); } catch (error) { drew = { refused: String(error?.message ?? error) }; }
     selfDrawn.set(path, label);
     out.push({ path, label, drawn: !drew?.refused, ...(drew?.refused ? { why: drew.refused } : {}) });
   }
@@ -719,75 +598,13 @@ function followSurfaces(value) {
 // the person's first press: the address is not a literal, so the home's bundle does not carry them. The press goes
 // through the same door (ai.voice), which the voice word decides; it needs no project, since the first thing said
 // begins one, as the first thing typed does.
-// What was said is offered to the window frame first (window-frame.mjs, its `heard`): it answers the words of the
-// command it did, or none. Alone in a tab there is no frame, and a frame that does not answer in time did nothing.
-let heardSay = "", heardN = 0;
-const heardWaiting = new Map();
-const HEARD_WAIT_MS = 800;
-function heardByFrame(text) {
-  heardSay = "";
-  if (window.parent === window || !text.trim()) return Promise.resolve(false);
-  const id = (heardN += 1);
-  return new Promise((resolve) => {
-    const done = (say) => { if (!heardWaiting.delete(id)) return; heardSay = say; resolve(Boolean(say)); };
-    heardWaiting.set(id, done);
-    setTimeout(() => done(""), HEARD_WAIT_MS);
-    window.parent.postMessage({ hologramFrame: 1, type: "heard", id, text: text.slice(0, 400) }, location.origin);
-  });
-}
-addEventListener("message", (event) => {
-  if (event.source !== window.parent || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard") return;
-  heardWaiting.get(event.data.id)?.(typeof event.data.say === "string" ? event.data.say.slice(0, 600) : "");
-});
-// Listening for Q's name (window-frame.mjs, QWake.lex.tex): the frame says when the person turned it on. While it is
-// on, what the loop heard is put to the frame before the panel is told: only words that are for Q are shown and
-// sent; the rest is let go here, and the loop goes back to listening. After Q was spoken to it attends for a little
-// while, so the next thing said needs no name. With no frame, or no answer from it in time, nothing is for Q.
-const ATTEND_MS = 8000;
-const wake = { on: false, listening: false, until: 0, spoken: false, n: 0, waiting: new Map() };
-function forQ(text) {
-  const id = (wake.n += 1);
-  return new Promise((resolve) => {
-    const done = (got) => { if (wake.waiting.delete(id)) resolve(got); };
-    wake.waiting.set(id, done);
-    setTimeout(() => done({ verdict: "no", words: "" }), HEARD_WAIT_MS);
-    window.parent.postMessage({ hologramFrame: 1, type: "wake", id, text: String(text).slice(0, 2000), attending: Date.now() < wake.until }, location.origin);
-  });
-}
-addEventListener("message", (event) => {
-  if (event.source !== window.parent || window.parent === window || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "wake") return;
-  const d = event.data;
-  if (typeof d.on === "boolean") {
-    wake.on = d.on; wake.until = 0;
-    // Turned on or off by the person just now: the panel presses its own microphone button, as they would.
-    if (d.press === true && wake.on !== wake.listening) post({ type: "talk" });
-    return;
-  }
-  wake.waiting.get(d.id)?.({ verdict: d.verdict === "yes" || d.verdict === "attend" ? d.verdict : "no", words: typeof d.words === "string" ? d.words.slice(0, 2000) : "" });
-});
-// What the voice loop tells, on its way to the panel.
-function voiceTold(value) {
-  if (value?.kind !== "voice" || !wake.on) return post({ type: "stream", ...value });
-  if (value.event === "partial") return; // words not yet known to be for Q are not shown
-  if (value.event === "state" && value.state === "listening" && wake.spoken) { wake.spoken = false; wake.until = Date.now() + ATTEND_MS; }
-  if (value.event !== "heard") return post({ type: "stream", ...value });
-  forQ(value.text).then((got) => {
-    if (got.verdict === "yes") { wake.spoken = true; wake.until = Date.now() + ATTEND_MS; return post({ type: "stream", ...value, text: got.words }); }
-    if (got.verdict === "attend") {
-      wake.until = Date.now() + ATTEND_MS; wake.spoken = true;
-      const out = state.voice?.speak({ mark: "voice" });
-      if (out) { out.text("Yes?"); out.done(); return; }
-    }
-    state.voice?.call({ action: "hush" }).catch(() => {});
-  });
-}
 let voiceOpening = null;
 const voiceOf = () => (voiceOpening ??= (async () => {
   const h = await library();
   const { ideVoice } = await import(new URL("./ide-voice.mjs", import.meta.url).href);
   return (state.voice = ideVoice({ kernels: h.kernels, store: h.store }));
 })().catch((error) => { voiceOpening = null; throw error; }));
-const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: voiceTold }, "ai.voice", [args]);
+const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: (value) => post({ type: "stream", ...value }) }, "ai.voice", [args]);
 
 async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
@@ -801,14 +618,14 @@ async function review() {
 function shown() {
   const project = state.open;
   // A new chat says nothing at the top; a project's chat is named by its project.
-  $("title").textContent = project ? readableName(remembered().find((p) => p.id === project.id) ?? project) : "";
+  $("title").textContent = project ? project.name : "";
   $("ide").href = project ? `./space.html#new=${project.id}` : "./space.html#new";
   $("new-chat").setAttribute("aria-current", project ? "false" : "true");
   const list = remembered();
   const start = $("start");
-  start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(readableName(p), p.id)));
+  start.replaceChildren(new Option("Start from scratch", ""), ...list.map((p) => new Option(p.name, p.id)));
   start.value = project?.id ?? "";
-  $("start-name").textContent = project ? (list.find((p) => p.id === project.id) ? readableName(list.find((p) => p.id === project.id)) : "This project") : "Start from scratch";
+  $("start-name").textContent = project ? (list.find((p) => p.id === project.id)?.name ?? "This project") : "Start from scratch";
   // The person's named agents have their own list above (agents-roster.mjs); a project here is one that is not an agent's.
   agentsList.draw();
   side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
@@ -838,7 +655,7 @@ async function choose(id, { visit = true } = {}) {
   } else say("");
   // With no project open, a project's own view (its changes, files or terminal) has nothing to show: it is closed, and the
   // frame told (tellPanel, through onChange), whoever opened it, so Home is never split beside "No project".
-  if (!state.open && ["changes", "file", "terminal"].includes(panel.kind())) panel.hide();
+  if (FRAMED && !state.open && ["changes", "file", "terminal"].includes(panel.kind())) panel.hide();
   // A reopened agent's conversation may already be on screen (state.early): it is not cleared for a new chat.
   if (state.early !== id) post({ type: "new" });
   shown();
@@ -890,7 +707,7 @@ async function commands() {
 // something has been said.
 // The chat's frame moves when the window is sized though the composer inside it does not: the pickers are placed again.
 let placed = null;
-window.addEventListener("resize", () => { if (placed) place(placed); });
+if (FRAMED) window.addEventListener("resize", () => { if (placed) place(placed); });
 function place(m) {
   placed = m;
   const where = $("where");
@@ -933,7 +750,7 @@ async function fromPanel(m) {
         // still being opened (its files mirrored, its branch opened): reading it needs no session (conversationsOf).
         state.early = last;
         $("start").value = last;
-        { const p = remembered().find((x) => x.id === last); $("title").textContent = p ? readableName(p) : ""; }
+        $("title").textContent = remembered().find((p) => p.id === last)?.name ?? "";
         library().then(async (h) => {
           const t0 = performance.now();
           const chats = await conversationsOf(h.store, transcriptOf(last)).catch(() => []);
@@ -946,13 +763,6 @@ async function fromPanel(m) {
     } else if (m.type === "restored") {
       // The panel has drawn the conversation it was given: how long that took, and since the page began when it was the reload's own.
       if (state.restoring) { state.timings.restore = performance.now() - state.restoring.t0; if (state.reopened) { state.timings.restoredSinceLoad ??= performance.now(); } state.restoring = null; }
-    } else if (m.type === "send" && m.voice === true && (await heardByFrame(String(m.text ?? "")))) {
-      // Said, and plainly one of the frame's commands: the frame has done it, with no language model and no project
-      // begun. Q says the command's own words back, where the loop is waiting for an answer, and the panel shows them.
-      const said = `${heardSay}.`;
-      const out = state.voice?.speak({ mark: "voice" });
-      out?.text(said); out?.done();
-      post({ type: "answer", id: m.id, result: { answer: said, calls: [] } });
     } else if (m.type === "send") {
       state.sent += 1;
       // A first message begins a conversation before its project is made: the frame is told at once, so it takes Home away now.
@@ -1001,7 +811,6 @@ async function fromPanel(m) {
     } else if (m.type === "voice") {
       // The answer to a press is told to the panel even when it is a refusal, so its button never stays waiting.
       const result = await talk({ action: m.action, approval: m.approval === true }).catch((error) => ({ answer: "refuse", message: String(error?.message ?? error) }));
-      if (result?.answer === "listening") wake.listening = true; else if (result?.answer === "stopped") wake.listening = false;
       post({ type: "voice", result });
     } else if (m.type === "files") {
       if (!state.open) { post({ type: "files", files: [] }); return; }
@@ -1113,13 +922,12 @@ const panel = aside({
   surface: (path) => surfaceOf(path),
   // The model as LexLean checks it with the branch's module laid over the project (agent-lexlean.mjs editorSnapshot):
   // what the Preview draws (projection.mjs), null when LexLean refuses the edit, so the last good drawing stays.
-  // Only the latest edit is asked, of its own module, and never in front of a verb that waits (latestOnly).
-  snapshot: latestOnly(async ({ path, text }) => {
+  snapshot: async ({ path, text }) => {
     const space = state.open?.space;
     if (!space?.workspace || !state.toolchain) return undefined;
     const projectOf = async (at) => { const parts = String(at).split("/").slice(0, -1); for (let n = parts.length; n >= 0; n -= 1) { const dir = parts.slice(0, n).join("/"); if (!(await projectIn(space.workspace, dir)).error) return dir; } return null; };
-    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf, modelOf: async (dir) => (await projectIn(space.workspace, dir)).model ?? null })({ path, text });
-  }, { busy: () => state.toolchain?.busy?.() ?? false, settled: async () => { await state.toolchain?.settled?.(); } }),
+    return editorSnapshot({ lexlean: (o) => state.toolchain.lexlean({ workspace: space.workspace, ...o }), projectOf })({ path, text });
+  },
   // The Session tab: this chat's project, where it runs, its model, Q's changes and what runs now.
   session: () => (!state.open ? null : { project: state.open.name, where: state.open.id === SELF_ID ? "Hologram itself" : null, runOn: "This tab", model: state.model ?? "Auto", changes: state.changes ?? [], working: state.working.has(state.open.id), task: state.task ?? null, since: state.since ?? null }),
   ideLink: () => $("ide").href,
@@ -1175,7 +983,7 @@ $("side-forward").addEventListener("click", () => step(1));
 const find = finder({
   root: $("find"),
   sources: () => ({
-    projects: remembered().map((p) => ({ name: readableName(p), age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
+    projects: remembered().map((p) => ({ name: p.name, age: ageOf(p.at), chats: (p.chats ?? []).map((c) => c.title), open: () => choose(p.id) })),
     files: async () => {
       if (!state.open) return [];
       const skip = new Set(["node_modules", ".git", ".prism", ".claude", ".agents", "target"]);
@@ -1256,7 +1064,7 @@ $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
       ...(remembered().some((p) => p.id === SELF_ID) ? [] : [{ name: "Hologram itself", icon: FOLDER, chosen: false, pick: () => openSelf() }])] },
     // A narrow window has no sidebar: the agents are chosen, and one is made, from here too.
     { title: DESK["agents.title"], options: agentsList.options() },
-    { title: "Projects", options: remembered().filter((p) => !p.agent).map((p) => ({ name: readableName(p), icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
+    { title: "Projects", options: remembered().filter((p) => !p.agent).map((p) => ({ name: p.name, icon: FOLDER, age: ageOf(p.at), chosen: state.open?.id === p.id, pick: () => choose(p.id) })) },
   ],
 }));
 $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));
@@ -1332,8 +1140,6 @@ if (linked) {
 shown();
 // The library is opened ahead, so the first message does not wait for it.
 library().then(() => { if (!linked) say(""); }, (error) => say(`This page could not start: ${error?.message ?? error}`));
-// In the frame, a pairing the person made before this load is connected again.
-if (FRAMED) keepBridge().catch(() => {});
 
 // The person's skills, one store for the device, opened once (q-skills.mjs).
 const SKILLS = new WeakMap();

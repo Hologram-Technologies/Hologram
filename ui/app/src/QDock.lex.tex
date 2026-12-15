@@ -3,7 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Numbers}
 \importmodule{QRules}
 \importmodule{QKept}
 \title{Text application model}
@@ -30,7 +30,7 @@ definition{name: isAnchored, parameters: [f : Nat], result: Bool, body: ((f =? 1
 
 definition{name: isPlaying, parameters: [f : Nat], result: Bool, body: ((f =? 2) || (f =? 3)), executable: true}
 
-definition{name: flagOf, parameters: [t : (List Nat), w : Nat], result: Nat, body: (QRules::findRule (WindowDesk::numsLength t) t w), executable: true}
+definition{name: flagOf, parameters: [t : (List Nat), w : Nat], result: Nat, body: (QRules::findRule (Numbers::numsLength t) t w), executable: true}
 
 definition{
   name: replaceFlag,
@@ -38,12 +38,12 @@ definition{
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (nil Nat)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? w) then (if (f =? 0) then (replaceFlag fewer (WindowDesk::dropNums t 2) w f) else (cons w (cons f (replaceFlag fewer (WindowDesk::dropNums t 2) w f)))) else (cons (WindowDesk::nthOr t 0) (cons (WindowDesk::nthOr t 1) (replaceFlag fewer (WindowDesk::dropNums t 2) w f)))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then (nil Nat) else (if ((Numbers::nthOr t 0) =? w) then (if (f =? 0) then (replaceFlag fewer (Numbers::dropNums t 2) w f) else (cons w (cons f (replaceFlag fewer (Numbers::dropNums t 2) w f)))) else (cons (Numbers::nthOr t 0) (cons (Numbers::nthOr t 1) (replaceFlag fewer (Numbers::dropNums t 2) w f)))))),
   recursive_argument: fuel,
   executable: true
 }
 
-definition{name: putFlag, parameters: [t : (List Nat), w : Nat, f : Nat], result: (List Nat), body: (if ((flagOf t w) =? 0) then (if (f =? 0) then t else (QRules::withRule t w f)) else (replaceFlag (WindowDesk::numsLength t) t w f)), executable: true}
+definition{name: putFlag, parameters: [t : (List Nat), w : Nat, f : Nat], result: (List Nat), body: (if ((flagOf t w) =? 0) then (if (f =? 0) then t else (QRules::withRule t w f)) else (replaceFlag (Numbers::numsLength t) t w f)), executable: true}
 
 definition{
   name: hushed,
@@ -51,7 +51,7 @@ definition{
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (nil Nat)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 1) =? 2) then (hushed fewer (WindowDesk::dropNums t 2)) else (cons (WindowDesk::nthOr t 0) (cons (if ((WindowDesk::nthOr t 1) =? 3) then 1 else (WindowDesk::nthOr t 1)) (hushed fewer (WindowDesk::dropNums t 2))))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then (nil Nat) else (if ((Numbers::nthOr t 1) =? 2) then (hushed fewer (Numbers::dropNums t 2)) else (cons (Numbers::nthOr t 0) (cons (if ((Numbers::nthOr t 1) =? 3) then 1 else (Numbers::nthOr t 1)) (hushed fewer (Numbers::dropNums t 2))))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -62,7 +62,7 @@ definition{
   result: Nat,
   body: (match fuel
     | Nat.zero => 0
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else ((if (isAnchored (WindowDesk::nthOr t 1)) then 1 else 0) + (anchoredCount fewer (WindowDesk::dropNums t 2))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then 0 else ((if (isAnchored (Numbers::nthOr t 1)) then 1 else 0) + (anchoredCount fewer (Numbers::dropNums t 2))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -73,16 +73,16 @@ definition{
   result: Nat,
   body: (match fuel
     | Nat.zero => 0
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else ((if (isPlaying (WindowDesk::nthOr t 1)) then 1 else 0) + (playingCount fewer (WindowDesk::dropNums t 2))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then 0 else ((if (isPlaying (Numbers::nthOr t 1)) then 1 else 0) + (playingCount fewer (Numbers::dropNums t 2))))),
   recursive_argument: fuel,
   executable: true
 }
 
-definition{name: anchor, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (if (isAnchored (flagOf t w)) then t else (if ((anchoredCount (WindowDesk::numsLength t) t) <? (anchoredMost)) then (putFlag t w (if (isPlaying (flagOf t w)) then 3 else 1)) else t)), executable: true}
+definition{name: anchor, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (if (isAnchored (flagOf t w)) then t else (if ((anchoredCount (Numbers::numsLength t) t) <? (anchoredMost)) then (putFlag t w (if (isPlaying (flagOf t w)) then 3 else 1)) else t)), executable: true}
 
 definition{name: unanchor, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag t w (if (isPlaying (flagOf t w)) then 2 else 0)), executable: true}
 
-definition{name: plays, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag (hushed (WindowDesk::numsLength t) t) w (if (isAnchored (flagOf t w)) then 3 else 2)), executable: true}
+definition{name: plays, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag (hushed (Numbers::numsLength t) t) w (if (isAnchored (flagOf t w)) then 3 else 2)), executable: true}
 
 definition{name: stops, parameters: [t : (List Nat), w : Nat], result: (List Nat), body: (putFlag t w (if (isAnchored (flagOf t w)) then 1 else 0)), executable: true}
 
@@ -94,7 +94,7 @@ definition{
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (nil Nat)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? view) then (shown fewer (WindowDesk::dropNums t 2) view) else (cons (WindowDesk::nthOr t 0) (shown fewer (WindowDesk::dropNums t 2) view))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then (nil Nat) else (if ((Numbers::nthOr t 0) =? view) then (shown fewer (Numbers::dropNums t 2) view) else (cons (Numbers::nthOr t 0) (shown fewer (Numbers::dropNums t 2) view))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -104,15 +104,15 @@ definition{
   parameters: [fuel : Nat, t : (List Nat), count : Nat],
   result: Bool,
   body: (match fuel
-    | Nat.zero => ((WindowDesk::numsLength t) =? 0)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) =? 0) then true else (if ((((1 <=? (WindowDesk::nthOr t 0)) && ((WindowDesk::nthOr t 0) <=? count)) && ((1 <=? (WindowDesk::nthOr t 1)) && ((WindowDesk::nthOr t 1) <=? 3))) && ((1 <? (WindowDesk::numsLength t)) && ((QRules::findRule (WindowDesk::numsLength t) (WindowDesk::dropNums t 2) (WindowDesk::nthOr t 0)) =? 0))) then (tableOk fewer (WindowDesk::dropNums t 2) count) else false))),
+    | Nat.zero => ((Numbers::numsLength t) =? 0)
+    | Nat.succ fewer => (if ((Numbers::numsLength t) =? 0) then true else (if ((((1 <=? (Numbers::nthOr t 0)) && ((Numbers::nthOr t 0) <=? count)) && ((1 <=? (Numbers::nthOr t 1)) && ((Numbers::nthOr t 1) <=? 3))) && ((1 <? (Numbers::numsLength t)) && ((QRules::findRule (Numbers::numsLength t) (Numbers::dropNums t 2) (Numbers::nthOr t 0)) =? 0))) then (tableOk fewer (Numbers::dropNums t 2) count) else false))),
   recursive_argument: fuel,
   executable: true
 }
 
-definition{name: dockNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (WindowDesk::numsLength (shown (WindowDesk::numsLength (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers)))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::nthOr list 3))) (QKept::appendNums (shown (WindowDesk::numsLength (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers)))) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::nthOr list 3)) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::dropNums list (dockEventNumbers))))), executable: true}
+definition{name: dockNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (Numbers::numsLength (shown (Numbers::numsLength (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::dropNums list (dockEventNumbers)))) (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::dropNums list (dockEventNumbers))) (Numbers::nthOr list 3))) (QKept::appendNums (shown (Numbers::numsLength (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::dropNums list (dockEventNumbers)))) (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::dropNums list (dockEventNumbers))) (Numbers::nthOr list 3)) (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::dropNums list (dockEventNumbers))))), executable: true}
 
-definition{name: dockOk, parameters: [list : (List Nat)], result: Bool, body: (((((dockEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (opGone))) && (((WindowDesk::nthOr list 2) <=? (widgetsMost)) && ((WindowDesk::nthOr list 1) <=? (WindowDesk::nthOr list 2)))) && ((((WindowDesk::nthOr list 0) =? (opLook)) || (1 <=? (WindowDesk::nthOr list 1))) && (((WindowDesk::nthOr list 3) <=? (WindowDesk::nthOr list 2)) && ((tableOk (WindowDesk::numsLength (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::dropNums list (dockEventNumbers)) (WindowDesk::nthOr list 2)) && ((playingCount (WindowDesk::numsLength (WindowDesk::dropNums list (dockEventNumbers))) (WindowDesk::dropNums list (dockEventNumbers))) <=? 1))))), executable: true}
+definition{name: dockOk, parameters: [list : (List Nat)], result: Bool, body: (((((dockEventNumbers) <=? (Numbers::numsLength list)) && ((Numbers::nthOr list 0) <=? (opGone))) && (((Numbers::nthOr list 2) <=? (widgetsMost)) && ((Numbers::nthOr list 1) <=? (Numbers::nthOr list 2)))) && ((((Numbers::nthOr list 0) =? (opLook)) || (1 <=? (Numbers::nthOr list 1))) && (((Numbers::nthOr list 3) <=? (Numbers::nthOr list 2)) && ((tableOk (Numbers::numsLength (Numbers::dropNums list (dockEventNumbers))) (Numbers::dropNums list (dockEventNumbers)) (Numbers::nthOr list 2)) && ((playingCount (Numbers::numsLength (Numbers::dropNums list (dockEventNumbers))) (Numbers::dropNums list (dockEventNumbers))) <=? 1))))), executable: true}
 
 definition{name: dockRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20646f636b207769746820697473206e756d62657273}
 
@@ -120,7 +120,7 @@ definition{
   name: dockAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (dockOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (dockNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (dockRefusal)) else (dockRefusal)),
+  body: (if (Numbers::numbersText s from (Foundation.Bytes::byteLength s)) then (if (dockOk (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Numbers::numsText (dockNums (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (dockRefusal)) else (dockRefusal)),
   axioms: [Quot.sound, propext]
 }
 

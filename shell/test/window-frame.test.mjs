@@ -222,8 +222,8 @@ test("a frame ask whose numbers do not decode is refused", async () => {
 test("everything the right side shows has a row saying what vouches for it, and none reads verified before its κ path exists", () => {
   const checks = new Map(SURFACES.FrameChecksSurface.filter((e) => e.slot === "badge").map((e) => [e.id, e]));
   const key = (name) => `check-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-  // Every tab kind, the chat, Messenger, and every row or icon that opens something.
-  const shown = [...Object.keys(KIND), "chat", "messenger",
+  // Every tab kind, the chat, and every row or icon that opens something.
+  const shown = [...Object.keys(KIND), "chat",
     ...[...SURFACES.FrameColumnSurface, ...SURFACES.HomeDeskSurface].filter((e) => /^(open|kind) /.test(e.action)).map((e) => e.text)];
   for (const name of shown) assert.ok(checks.has(key(name)), `${name} has no check row`);
   // Two states only: outline is not verified, success is verified. Nothing is served by κ yet, so nothing may claim it.
@@ -240,22 +240,6 @@ test("the toolbar's presses are lines of its model: a model event by name, or a 
   // The toolbar host presses nothing of the frame's: it holds no wiring, only the toolbar's dress.
   const host = await readFile(new URL("../window-frame-bar.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(host, /renderSurface\(|\.click\(\)|dispatchEvent/);
-});
-
-test("every command of the app's native side has a row saying what a browser tab offers in its place", async () => {
-  const rows = new Map(SURFACES.FrameCapabilitiesSurface.filter((e) => e.slot === "badge").map((e) => [e.id, e]));
-  const lib = await readFile(new URL("../../desktop-tauri/src-tauri/src/lib.rs", import.meta.url), "utf8");
-  const handler = lib.slice(lib.indexOf("generate_handler!["), lib.indexOf("]", lib.indexOf("generate_handler![")));
-  const commands = [...handler.matchAll(/::([a-z_]+)/g)].map((m) => m[1]);
-  assert.ok(commands.length >= 30, "the handler's list was read");
-  // Which row answers for which commands. A command the app gains with no row here fails this test until it has one.
-  const ROW = [[/^browser_(snapshot|capture|act)$/, "cap-browser-agent"], [/^browser_/, "cap-browser"],
-    [/^machine_(look|pointer|screen|input|watch|watched|unwatch)$/, "cap-machine-screen"], [/^machine_(run|type|console)$/, "cap-machine-run"],
-    [/^machine_(files|read|write|remove)$/, "cap-machine-files"], [/^machine_(forward|unforward)$/, "cap-machine-ports"],
-    [/^machine_(list|state|wake|sleep|stop|prepare)$/, "cap-machine"], [/^settings_/, "cap-settings"]];
-  for (const c of commands) { const row = ROW.find(([re]) => re.test(c))?.[1]; assert.ok(row, `${c} has no row`); assert.ok(rows.has(row), `${row} is in the model`); }
-  // Three states only, and a row that is not the same in a browser says so in words.
-  for (const e of rows.values()) assert.ok(["success", "secondary", "outline"].includes(e.variant) && e.text.length > 10, e.id);
 });
 
 test("the Linux tab in a browser: each state's sentence and presses are its model's, and the stream host signs nothing itself", async () => {
@@ -276,15 +260,12 @@ test("the Linux tab in a browser: each state's sentence and presses are its mode
   assert.doesNotMatch(host, /v86|wasm|hologramMachine/);
 });
 
-test("the desktop's foot is the desktop's alone: clear of its icons, and never over a chat or a card of the chat page", async () => {
+test("the desktop's foot is the desktop's alone: clear of its icons, and never over a chat", async () => {
   const css = await readFile(new URL("../window-frame-bar.css", import.meta.url), "utf8");
   // The icons end above the foot, where the three views' dots and the shortcuts hint sit.
   assert.match(css, /#conv\.desk:not\(\[data-view="1"\]\) #deskicons \{[^}]*inset: 21px 21px 55px/);
   // Off the desktop neither is drawn: a chat's page has its composer there.
   assert.match(css, /#conv:not\(\.desk\) #home \.views, #conv:not\(\.desk\) \.keyshint \{ display: none !important; \}/);
-  // The chat page tells the frame while its New agent card is shown, as it does for its settings, so the clock is not over it.
-  const roster = await readFile(new URL("../agents-roster.mjs", import.meta.url), "utf8");
-  assert.match(roster, /type: "keys", open: !card\.hidden/);
 });
 
 test("Settings' added sections are a model: plain short rows, and one with nothing built offers no control", async () => {
@@ -307,7 +288,7 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
     if (state) assert.ok(["Ready", "Not yet"].includes(state.text), row.id);
     // Nothing is promised: a row that is not built has no press, and a press is a line the frame carries out.
     if (state?.text === "Not yet") assert.equal(press, undefined, `${row.id} is not built and offers no control`);
-    if (press) assert.match(press.action, /^(open https:\/\/holohub\.io\/[a-z]+\/|kind \w+|send (signIn|column|panel|menu 5)|shortcuts|models|listen|new-agent)$/, row.id);
+    if (press) assert.match(press.action, /^(open https:\/\/holohub\.io\/[a-z]+\/|kind \w+|send (signIn|column|panel|menu 5)|shortcuts|models|new-agent)$/, row.id);
     // No credential, balance or figure is a row here: those are their own screens' (HCI note, section 4).
     assert.doesNotMatch(`${name(row.id)} ${kids.map((e) => e.text).join(" ")}`, /secret|password|access key|\$\d|USDC/i, row.id);
   }

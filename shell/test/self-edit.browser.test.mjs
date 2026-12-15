@@ -108,7 +108,7 @@ const UI_MODEL = "ui/app/src/App.lex.tex";
 const ID = labelOf(new TextEncoder().encode("holospace/self/1")).slice("blake3:".length);
 const median = (values) => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)]; };
 const worst = (values) => Math.max(...values);
-// A theorem of the interface model's entry (App.lex.tex dispatch, the desk word's router): what one request is answered
+// A theorem of the interface model's entry (App.lex.tex dispatch, the router of the frame's words): what one request is answered
 // with. Lean's kernel decides it by evaluation, so a wrong answer is refused and the right one proved.
 const THEOREM = (name, right) => ["theorem{", `  name: ${name},`, "  parameters: [],", `  statement: ((dispatch 0x00) = ${right}),`, "  proof: reflexivity{},", "  axioms: []", "}", "", ""].join("\n");
 const BEFORE = "definition{\n  name: application,";
@@ -419,11 +419,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 3. A theorem that fails, then holds: Lean's kernel refuses the first on the branch and proves the second.
       const model = await s.read(UI_MODEL);
-      const provedDone = "Proved: a request without the desk word is refused.";
+      const provedDone = "Proved: a request that is none of its words is refused.";
       const proof = await s.ask("Prove what the interface model answers a request of one zero byte.", (turn) => (
         turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("a_zero_byte_is_refused", "0x00") + BEFORE) }]])
         : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]])
-        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("a_zero_byte_is_refused", "(WindowDesk::deskRefusal)") + BEFORE) }]])
+        : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("a_zero_byte_is_refused", "(FrameShell::frameRefusal)") + BEFORE) }]])
         : turn === 4 ? reply([["c", "prism.check", { dir: "ui" }]])
         : reply([], provedDone)), provedDone);
       const failed = resultsOf(proof.bodies[2])[0]?.text ?? "";

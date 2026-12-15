@@ -3,7 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Numbers}
 \importmodule{FrameShell}
 \importmodule{QRules}
 \title{Text application model}
@@ -24,7 +24,7 @@ definition{
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (if (0 <? acc) then (cons acc (nil Nat)) else (nil Nat))
-    | Nat.succ rest => (match (WindowDesk::byteAt s i)
+    | Nat.succ rest => (match (Numbers::byteAt s i)
       | Option.none => (if (0 <? acc) then (cons acc (nil Nat)) else (nil Nat))
       | Option.some d => (if ((letter d) =? 0) then (if (0 <? acc) then (cons acc (tokensFrom s (i + 1) 0 rest)) else (tokensFrom s (i + 1) 0 rest)) else (tokensFrom s (i + 1) (if (acc <? (tokenFull)) then ((prim multiply acc 37 : Nat) + (letter d)) else acc) rest)))),
   axioms: [Quot.sound, propext],
@@ -68,7 +68,7 @@ definition{
   executable: true
 }
 
-definition{name: asked, parameters: [raw : (List Nat)], result: (List Nat), body: (if ((WindowDesk::numsLength (weighty raw)) =? 0) then (foldedAll raw) else (weighty raw)), executable: true}
+definition{name: asked, parameters: [raw : (List Nat)], result: (List Nat), body: (if ((Numbers::numsLength (weighty raw)) =? 0) then (foldedAll raw) else (weighty raw)), executable: true}
 
 definition{
   name: startOf,
@@ -170,13 +170,13 @@ definition{name: matchNums, parameters: [s : Bytes, from : Nat], result: (List N
 
 definition{name: matchRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206d61746368207769746820666577657220776f726473}
 
-definition{name: matchAnswer, parameters: [s : Bytes, from : Nat], result: Bytes, body: (if ((Foundation.Bytes::byteLength s) <=? (from + (phraseMost))) then (WindowDesk::numsText (cons (WindowDesk::numsLength (matchNums s from)) (matchNums s from))) else (matchRefusal)), axioms: [Quot.sound, propext]}
+definition{name: matchAnswer, parameters: [s : Bytes, from : Nat], result: Bytes, body: (if ((Foundation.Bytes::byteLength s) <=? (from + (phraseMost))) then (Numbers::numsText (cons (Numbers::numsLength (matchNums s from)) (matchNums s from))) else (matchRefusal)), axioms: [Quot.sound, propext]}
 
 
 theorem{
   name: each_command_s_own_words_find_it_first,
   parameters: [],
-  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368204e65772063686174 6) 0) =? 800) && (((WindowDesk::nthOr (matchNums 0x6d617463682053657474696e6773 6) 0) =? 500) && (((WindowDesk::nthOr (matchNums 0x6d617463682053686f77206f7220686964652074686520636f6c756d6e 6) 0) =? 100) && ((WindowDesk::nthOr (matchNums 0x6d617463682053686f77206f722068696465207468652070616e656c 6) 0) =? 200)))) = true),
+  statement: ((((Numbers::nthOr (matchNums 0x6d61746368204e65772063686174 6) 0) =? 800) && (((Numbers::nthOr (matchNums 0x6d617463682053657474696e6773 6) 0) =? 500) && (((Numbers::nthOr (matchNums 0x6d617463682053686f77206f7220686964652074686520636f6c756d6e 6) 0) =? 100) && ((Numbers::nthOr (matchNums 0x6d617463682053686f77206f722068696465207468652070616e656c 6) 0) =? 200)))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -184,7 +184,7 @@ theorem{
 theorem{
   name: a_tab_s_or_a_theme_s_own_word_finds_it_first,
   parameters: [],
-  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368204368616e676573 6) 0) =? 1401) && (((WindowDesk::nthOr (matchNums 0x6d617463682042726f77736572 6) 0) =? 1402) && (((WindowDesk::nthOr (matchNums 0x6d617463682046696c6573 6) 0) =? 1403) && ((WindowDesk::nthOr (matchNums 0x6d61746368205465726d696e616c 6) 0) =? 1404)))) = true),
+  statement: ((((Numbers::nthOr (matchNums 0x6d61746368204368616e676573 6) 0) =? 1401) && (((Numbers::nthOr (matchNums 0x6d617463682042726f77736572 6) 0) =? 1402) && (((Numbers::nthOr (matchNums 0x6d617463682046696c6573 6) 0) =? 1403) && ((Numbers::nthOr (matchNums 0x6d61746368205465726d696e616c 6) 0) =? 1404)))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -192,7 +192,7 @@ theorem{
 theorem{
   name: the_rest_of_the_commands_are_found_by_their_own_words,
   parameters: [],
-  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368204c696e7578 6) 0) =? 1405) && (((WindowDesk::nthOr (matchNums 0x6d6174636820536964652063686174 6) 0) =? 1406) && (((WindowDesk::nthOr (matchNums 0x6d6174636820496d6d657273697665 6) 0) =? 1903) && (((WindowDesk::nthOr (matchNums 0x6d61746368204461726b 6) 0) =? 1901) && ((WindowDesk::nthOr (matchNums 0x6d61746368204c69676874 6) 0) =? 1902))))) = true),
+  statement: ((((Numbers::nthOr (matchNums 0x6d61746368204c696e7578 6) 0) =? 1405) && (((Numbers::nthOr (matchNums 0x6d6174636820536964652063686174 6) 0) =? 1406) && (((Numbers::nthOr (matchNums 0x6d6174636820496d6d657273697665 6) 0) =? 1903) && (((Numbers::nthOr (matchNums 0x6d61746368204461726b 6) 0) =? 1901) && ((Numbers::nthOr (matchNums 0x6d61746368204c69676874 6) 0) =? 1902))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -248,7 +248,7 @@ theorem{
 theorem{
   name: every_command_found_is_the_frame_s,
   parameters: [],
-  statement: (((QRules::ours (WindowDesk::nthOr (matchNums 0x6d617463682073686f77206f722068696465 6) 0)) && ((QRules::ours (WindowDesk::nthOr (matchNums 0x6d617463682073686f77206f722068696465 6) 1)) && ((QRules::ours (WindowDesk::nthOr (matchNums 0x6d61746368206461726b206c69676874 6) 0)) && (QRules::ours (WindowDesk::nthOr (matchNums 0x6d61746368206461726b206c69676874 6) 1))))) = true),
+  statement: (((QRules::ours (Numbers::nthOr (matchNums 0x6d617463682073686f77206f722068696465 6) 0)) && ((QRules::ours (Numbers::nthOr (matchNums 0x6d617463682073686f77206f722068696465 6) 1)) && ((QRules::ours (Numbers::nthOr (matchNums 0x6d61746368206461726b206c69676874 6) 0)) && (QRules::ours (Numbers::nthOr (matchNums 0x6d61746368206461726b206c69676874 6) 1))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -272,7 +272,7 @@ theorem{
 theorem{
   name: q_s_own_switch_is_found_by_its_words_and_is_no_command_a_rule_may_hold,
   parameters: [],
-  statement: ((((WindowDesk::nthOr (matchNums 0x6d61746368206c697374656e 6) 0) =? 2101) && ((((WindowDesk::nthOr (matchNums 0x6d61746368204865792051 6) 0) =? 2101) && ((WindowDesk::numsLength (matchNums 0x6d61746368206c697374656e 6)) =? 1)) && (if (QRules::ours (listenForQ)) then false else true))) = true),
+  statement: ((((Numbers::nthOr (matchNums 0x6d61746368206c697374656e 6) 0) =? 2101) && ((((Numbers::nthOr (matchNums 0x6d61746368204865792051 6) 0) =? 2101) && ((Numbers::numsLength (matchNums 0x6d61746368206c697374656e 6)) =? 1)) && (if (QRules::ours (listenForQ)) then false else true))) = true),
   proof: reflexivity{},
   axioms: []
 }

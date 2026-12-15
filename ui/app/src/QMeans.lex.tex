@@ -3,7 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Numbers}
 \importmodule{QRules}
 \importmodule{QMatch}
 \title{Text application model}
@@ -37,13 +37,13 @@ definition{name: mayMean, parameters: [x : Nat, y : Nat], result: Bool, body: ((
 
 definition{name: keepPair, parameters: [t : (List Nat), x : Nat, y : Nat, most : Nat], result: (List Nat), body: (if (mayMean x y) then (QRules::within (QRules::withRule (QRules::undone t x) x y) most) else t), axioms: [Quot.sound, propext]}
 
-definition{name: found, parameters: [t : (List Nat), x : Nat], result: Nat, body: (if (mayMean x (QRules::findRule (WindowDesk::numsLength t) t x)) then (QRules::findRule (WindowDesk::numsLength t) t x) else 0), axioms: [Quot.sound, propext]}
+definition{name: found, parameters: [t : (List Nat), x : Nat], result: Nat, body: (if (mayMean x (QRules::findRule (Numbers::numsLength t) t x)) then (QRules::findRule (Numbers::numsLength t) t x) else 0), axioms: [Quot.sound, propext]}
 
 definition{name: tableAfter, parameters: [op : Nat, x : Nat, y : Nat, t : (List Nat)], result: (List Nat), body: (if (op =? (QRules::opKeep)) then (keepPair t x y (meansMost)) else (if (op =? (QRules::opUndo)) then (QRules::undone t x) else t)), axioms: [Quot.sound, propext]}
 
-definition{name: meansNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (WindowDesk::nthOr list 0) (QMatch::folded (WindowDesk::nthOr list 1)) (QMatch::folded (WindowDesk::nthOr list 2)) (WindowDesk::dropNums list (meansEventNumbers))) (QMatch::folded (WindowDesk::nthOr list 1))) (tableAfter (WindowDesk::nthOr list 0) (QMatch::folded (WindowDesk::nthOr list 1)) (QMatch::folded (WindowDesk::nthOr list 2)) (WindowDesk::dropNums list (meansEventNumbers)))), axioms: [Quot.sound, propext]}
+definition{name: meansNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (Numbers::nthOr list 0) (QMatch::folded (Numbers::nthOr list 1)) (QMatch::folded (Numbers::nthOr list 2)) (Numbers::dropNums list (meansEventNumbers))) (QMatch::folded (Numbers::nthOr list 1))) (tableAfter (Numbers::nthOr list 0) (QMatch::folded (Numbers::nthOr list 1)) (QMatch::folded (Numbers::nthOr list 2)) (Numbers::dropNums list (meansEventNumbers)))), axioms: [Quot.sound, propext]}
 
-definition{name: meansOk, parameters: [list : (List Nat)], result: Bool, body: ((((meansEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (QRules::opUndo))) && (((WindowDesk::numsLength list) <=? ((meansEventNumbers) + (prim multiply (meansMost) 2 : Nat))) && ((prim multiply (prim quotient ((WindowDesk::numsLength list) + 1) 2 0 : Nat) 2 : Nat) =? ((WindowDesk::numsLength list) + 1)))), executable: true}
+definition{name: meansOk, parameters: [list : (List Nat)], result: Bool, body: ((((meansEventNumbers) <=? (Numbers::numsLength list)) && ((Numbers::nthOr list 0) <=? (QRules::opUndo))) && (((Numbers::numsLength list) <=? ((meansEventNumbers) + (prim multiply (meansMost) 2 : Nat))) && ((prim multiply (prim quotient ((Numbers::numsLength list) + 1) 2 0 : Nat) 2 : Nat) =? ((Numbers::numsLength list) + 1)))), executable: true}
 
 definition{name: meansRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b206d65616e73207769746820697473206e756d62657273}
 
@@ -51,7 +51,7 @@ definition{
   name: meansAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (meansOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (meansNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (meansRefusal)) else (meansRefusal)),
+  body: (if (Numbers::numbersText s from (Foundation.Bytes::byteLength s)) then (if (meansOk (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Numbers::numsText (meansNums (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (meansRefusal)) else (meansRefusal)),
   axioms: [Quot.sound, propext]
 }
 
@@ -67,7 +67,7 @@ theorem{
 theorem{
   name: a_word_that_names_a_command_never_means_another,
   parameters: [],
-  statement: (((WindowDesk::numsLength (keepPair (nil Nat) 204658 22955708 100)) + (WindowDesk::numsLength (keepPair (nil Nat) 849984919 22955708 100))) = 0),
+  statement: (((Numbers::numsLength (keepPair (nil Nat) 204658 22955708 100)) + (Numbers::numsLength (keepPair (nil Nat) 849984919 22955708 100))) = 0),
   proof: reflexivity{},
   axioms: []
 }
@@ -83,7 +83,7 @@ theorem{
 theorem{
   name: a_word_means_only_a_word_of_the_frame_s_commands,
   parameters: [],
-  statement: ((((WindowDesk::numsLength (keepPair (nil Nat) 236684477175 48984856 100)) + (WindowDesk::numsLength (keepPair (nil Nat) 236684477175 849984919 100))) + (WindowDesk::numsLength (keepPair (nil Nat) 236684477175 27681 100))) = 0),
+  statement: ((((Numbers::numsLength (keepPair (nil Nat) 236684477175 48984856 100)) + (Numbers::numsLength (keepPair (nil Nat) 236684477175 849984919 100))) + (Numbers::numsLength (keepPair (nil Nat) 236684477175 27681 100))) = 0),
   proof: reflexivity{},
   axioms: []
 }
@@ -91,7 +91,7 @@ theorem{
 theorem{
   name: a_meaning_never_leads_to_another_meaning,
   parameters: [],
-  statement: (((WindowDesk::numsLength (keepPair (cons 236684477175 (cons 22955708 (nil Nat))) 22955708 204658 100)) + (WindowDesk::numsLength (keepPair (cons 236684477175 (cons 22955708 (nil Nat))) 36692481 236684477175 100))) = 4),
+  statement: (((Numbers::numsLength (keepPair (cons 236684477175 (cons 22955708 (nil Nat))) 22955708 204658 100)) + (Numbers::numsLength (keepPair (cons 236684477175 (cons 22955708 (nil Nat))) 36692481 236684477175 100))) = 4),
   proof: reflexivity{},
   axioms: []
 }

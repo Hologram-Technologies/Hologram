@@ -91,7 +91,7 @@ test("with meanings: where a pick differs from the command by one word the perso
   // One of the other-words set is answered wrongly, and not by a meaning or a rule: the match reads "lights off" as
   // Light by its own word. In the search box it is a row the person sees before pressing; said aloud it is not done.
   assert.deepEqual([again.wrong, by.wrong, other.wrongly], [0, 0, ["lights off -> Light (words)"]]);
-  assert.equal(await qHear({ match: m, rules }).hear("lights off"), null);
+  assert.equal(await qHear({ match: m, rules }).plainly("lights off"), null);
   assert.deepEqual({ meaning: by.meaning, person: by.person, again: again.right, other: other.right }, { meaning: 5, person: 3, again: 12, other: 0 });
 });
 

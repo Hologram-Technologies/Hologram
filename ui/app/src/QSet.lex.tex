@@ -3,7 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Numbers}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: switchesMost, parameters: [], result: Nat, body: 6, executable: true}
@@ -40,9 +40,9 @@ definition{
   executable: true
 }
 
-definition{name: setNums, parameters: [list : (List Nat)], result: (List Nat), body: (if ((WindowDesk::nthOr list 0) =? (opReset)) then (asFirst) else (if ((WindowDesk::nthOr list 0) =? (opFlip)) then (flipAt (WindowDesk::dropNums list (setEventNumbers)) (WindowDesk::nthOr list 1)) else (WindowDesk::dropNums list (setEventNumbers)))), executable: true}
+definition{name: setNums, parameters: [list : (List Nat)], result: (List Nat), body: (if ((Numbers::nthOr list 0) =? (opReset)) then (asFirst) else (if ((Numbers::nthOr list 0) =? (opFlip)) then (flipAt (Numbers::dropNums list (setEventNumbers)) (Numbers::nthOr list 1)) else (Numbers::dropNums list (setEventNumbers)))), executable: true}
 
-definition{name: setOk, parameters: [list : (List Nat)], result: Bool, body: (((((WindowDesk::numsLength list) =? ((setEventNumbers) + (switchesMost))) && ((WindowDesk::nthOr list 0) <=? (opReset))) && (((WindowDesk::nthOr list 2) <=? 1) && (((WindowDesk::nthOr list 0) =? (opLook)) || ((WindowDesk::nthOr list 2) =? 1)))) && ((bitsOk (WindowDesk::dropNums list (setEventNumbers))) && (if ((WindowDesk::nthOr list 0) =? (opFlip)) then ((1 <=? (WindowDesk::nthOr list 1)) && ((WindowDesk::nthOr list 1) <=? (switchesMost))) else ((WindowDesk::nthOr list 1) =? 0)))), executable: true}
+definition{name: setOk, parameters: [list : (List Nat)], result: Bool, body: (((((Numbers::numsLength list) =? ((setEventNumbers) + (switchesMost))) && ((Numbers::nthOr list 0) <=? (opReset))) && (((Numbers::nthOr list 2) <=? 1) && (((Numbers::nthOr list 0) =? (opLook)) || ((Numbers::nthOr list 2) =? 1)))) && ((bitsOk (Numbers::dropNums list (setEventNumbers))) && (if ((Numbers::nthOr list 0) =? (opFlip)) then ((1 <=? (Numbers::nthOr list 1)) && ((Numbers::nthOr list 1) <=? (switchesMost))) else ((Numbers::nthOr list 1) =? 0)))), executable: true}
 
 definition{name: setRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b20736574207769746820697473206e756d62657273}
 
@@ -50,7 +50,7 @@ definition{
   name: setAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (setOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (setNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (setRefusal)) else (setRefusal)),
+  body: (if (Numbers::numbersText s from (Foundation.Bytes::byteLength s)) then (if (setOk (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Numbers::numsText (setNums (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (setRefusal)) else (setRefusal)),
   axioms: [Quot.sound, propext]
 }
 

@@ -1,8 +1,6 @@
 // The ui kernel's words: the ui kernel (ui/, Hologram's interface model, built by prism-code into a pinned holo) asked
-// for a model's next state and view, through App.lex.tex `dispatch`: the desk word for the desk's windows
-// (WindowDesk.lex.tex `step` and `view`), the panel word for the AI settings panel (AgentPanel.lex.tex), the side word
-// for the home sidebar (SideProjects.lex.tex), the card word for the agents list's card (AgentCard.lex.tex), the window word for the
-// window frame (FrameShell.lex.tex). The kernel is
+// for a model's next state and view, through App.lex.tex `dispatch`: the window word for the window frame
+// (FrameShell.lex.tex) and a word for each thing beside it (openRules and the rest, below). The kernel is
 // opened by the fixed rule every on-demand kernel is (kernel.mjs): pinned bytes by both names, verified as a holo,
 // its vectors settled by its pin. Nothing here decides anything; it carries the request and the answer.
 import { onDemandKernel, onDemandOf } from "./kernel.mjs";
@@ -136,30 +134,18 @@ export function openWord(word, { bytes = null } = {}) {
   });
 }
 
-/** The desk word (wm.mjs): the desk's windows. */
-export const openDesk = (options) => openWord("desk", options);
-/** The panel word (agent-panel.mjs): the AI settings panel. */
-export const openPanel = (options) => openWord("panel", options);
-/** The side word (agents-side.mjs): the home sidebar's sections of projects. */
-export const openSide = (options) => openWord("side", options);
-/** The card word (agents-roster.mjs): the agents list and its card. */
-export const openCard = (options) => openWord("card", options);
 /** The window word (window-frame.mjs): the window frame. */
 export const openWindowFrame = (options) => openWord("window", options);
 /** The rules word (window-frame-q.mjs): the rules the search box keeps. */
 export const openRules = (options) => openWord("rules", options);
 /** The match word (window-frame-q.mjs): which of the frame's commands a phrase names. */
 export const openMatch = (options) => openWord("match", options);
-/** The wake word (window-frame-q.mjs): whether what was heard is for Q, and where its words begin. */
-export const openWake = (options) => openWord("wake", options);
 /** The means word (window-frame-q.mjs): that one word means another, kept on a person's yes. */
 export const openMeans = (options) => openWord("means", options);
 /** What the left column holds of the person's widgets: `dock <op> <widget> <count> <in view> <table…>`. */
 export const openDock = (options) => openWord("dock", options);
 /** The person's desktop, its three views and the widgets on each: `home <op> <view> <widget> <count> <now> <table…>`. */
 export const openHome = (options) => openWord("home", options);
-/** The Messenger heading: `rooms <op> <room> <open> <count> <section unread muted>…`. */
-export const openRooms = (options) => openWord("rooms", options);
 /** The switches of Settings: `set <op> <switch> <by the person> <six switches>`. */
 export const openSet = (options) => openWord("set", options);
 /** What Home shows at a window's size: `fit <height> <width>`. */

@@ -3,7 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Numbers}
 \importmodule{QRules}
 \title{Text application model}
 \begin{semanticmodule}
@@ -21,7 +21,7 @@ definition{
   result: (List Nat),
   body: (match count
     | Nat.zero => (nil Nat)
-    | Nat.succ fewer => (cons (WindowDesk::nthOr list 0) (takeNums (WindowDesk::dropNums list 1) fewer))),
+    | Nat.succ fewer => (cons (Numbers::nthOr list 0) (takeNums (Numbers::dropNums list 1) fewer))),
   recursive_argument: count,
   executable: true
 }
@@ -53,19 +53,19 @@ definition{
   parameters: [a : (List Nat), b : (List Nat)],
   result: Bool,
   body: (match a
-    | List.nil => ((WindowDesk::numsLength b) =? 0)
-    | List.cons head rest => (((0 <? (WindowDesk::numsLength b)) && ((WindowDesk::nthOr b 0) =? head)) && (sameNums rest (WindowDesk::dropNums b 1)))),
+    | List.nil => ((Numbers::numsLength b) =? 0)
+    | List.cons head rest => (((0 <? (Numbers::numsLength b)) && ((Numbers::nthOr b 0) =? head)) && (sameNums rest (Numbers::dropNums b 1)))),
   recursive_argument: a,
   executable: true
 }
 
-definition{name: setOk, parameters: [ws : (List Nat)], result: Bool, body: (((0 <? (WindowDesk::numsLength ws)) && ((WindowDesk::numsLength ws) <=? (setMost))) && (ascending ws 0)), executable: true}
+definition{name: setOk, parameters: [ws : (List Nat)], result: Bool, body: (((0 <? (Numbers::numsLength ws)) && ((Numbers::numsLength ws) <=? (setMost))) && (ascending ws 0)), executable: true}
 
-definition{name: setAt, parameters: [t : (List Nat)], result: (List Nat), body: (takeNums (WindowDesk::dropNums t 1) (WindowDesk::nthOr t 0)), executable: true}
+definition{name: setAt, parameters: [t : (List Nat)], result: (List Nat), body: (takeNums (Numbers::dropNums t 1) (Numbers::nthOr t 0)), executable: true}
 
-definition{name: restAfter, parameters: [t : (List Nat)], result: (List Nat), body: (WindowDesk::dropNums t ((WindowDesk::nthOr t 0) + 2)), executable: true}
+definition{name: restAfter, parameters: [t : (List Nat)], result: (List Nat), body: (Numbers::dropNums t ((Numbers::nthOr t 0) + 2)), executable: true}
 
-definition{name: commandAt, parameters: [t : (List Nat)], result: Nat, body: (WindowDesk::nthOr t ((WindowDesk::nthOr t 0) + 1)), executable: true}
+definition{name: commandAt, parameters: [t : (List Nat)], result: Nat, body: (Numbers::nthOr t ((Numbers::nthOr t 0) + 1)), executable: true}
 
 definition{
   name: findSet,
@@ -73,7 +73,7 @@ definition{
   result: Nat,
   body: (match fuel
     | Nat.zero => 0
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else (if (sameNums ws (setAt t)) then (commandAt t) else (findSet fewer (restAfter t) ws)))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then 0 else (if (sameNums ws (setAt t)) then (commandAt t) else (findSet fewer (restAfter t) ws)))),
   recursive_argument: fuel,
   executable: true
 }
@@ -84,7 +84,7 @@ definition{
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (nil Nat)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if (sameNums ws (setAt t)) then (withoutSet fewer (restAfter t) ws) else (appendNums (takeNums t ((WindowDesk::nthOr t 0) + 2)) (withoutSet fewer (restAfter t) ws))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then (nil Nat) else (if (sameNums ws (setAt t)) then (withoutSet fewer (restAfter t) ws) else (appendNums (takeNums t ((Numbers::nthOr t 0) + 2)) (withoutSet fewer (restAfter t) ws))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -95,7 +95,7 @@ definition{
   result: Nat,
   body: (match fuel
     | Nat.zero => 0
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then 0 else (1 + (countSets fewer (restAfter t))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then 0 else (1 + (countSets fewer (restAfter t))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -105,35 +105,35 @@ definition{
   parameters: [fuel : Nat, t : (List Nat)],
   result: Bool,
   body: (match fuel
-    | Nat.zero => ((WindowDesk::numsLength t) =? 0)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) =? 0) then true else (if ((((1 <=? (WindowDesk::nthOr t 0)) && ((WindowDesk::nthOr t 0) <=? (setMost))) && (((WindowDesk::nthOr t 0) + 2) <=? (WindowDesk::numsLength t))) && (ascending (setAt t) 0)) then (tableOk fewer (restAfter t)) else false))),
+    | Nat.zero => ((Numbers::numsLength t) =? 0)
+    | Nat.succ fewer => (if ((Numbers::numsLength t) =? 0) then true else (if ((((1 <=? (Numbers::nthOr t 0)) && ((Numbers::nthOr t 0) <=? (setMost))) && (((Numbers::nthOr t 0) + 2) <=? (Numbers::numsLength t))) && (ascending (setAt t) 0)) then (tableOk fewer (restAfter t)) else false))),
   recursive_argument: fuel,
   executable: true
 }
 
-definition{name: within, parameters: [t : (List Nat), most : Nat], result: (List Nat), body: (if (most <? (countSets (WindowDesk::numsLength t) t)) then (restAfter t) else t), executable: true}
+definition{name: within, parameters: [t : (List Nat), most : Nat], result: (List Nat), body: (if (most <? (countSets (Numbers::numsLength t) t)) then (restAfter t) else t), executable: true}
 
-definition{name: undone, parameters: [t : (List Nat), ws : (List Nat)], result: (List Nat), body: (withoutSet (WindowDesk::numsLength t) t ws), executable: true}
+definition{name: undone, parameters: [t : (List Nat), ws : (List Nat)], result: (List Nat), body: (withoutSet (Numbers::numsLength t) t ws), executable: true}
 
-definition{name: keepSet, parameters: [t : (List Nat), ws : (List Nat), c : Nat, by : Nat, most : Nat], result: (List Nat), body: (if (((by =? (QRules::byPerson)) && (QRules::ours c)) && (setOk ws)) then (within (appendNums (undone t ws) (cons (WindowDesk::numsLength ws) (appendNums ws (cons c (nil Nat))))) most) else t), executable: true}
+definition{name: keepSet, parameters: [t : (List Nat), ws : (List Nat), c : Nat, by : Nat, most : Nat], result: (List Nat), body: (if (((by =? (QRules::byPerson)) && (QRules::ours c)) && (setOk ws)) then (within (appendNums (undone t ws) (cons (Numbers::numsLength ws) (appendNums ws (cons c (nil Nat))))) most) else t), executable: true}
 
-definition{name: found, parameters: [t : (List Nat), ws : (List Nat)], result: Nat, body: (if (QRules::ours (findSet (WindowDesk::numsLength t) t ws)) then (findSet (WindowDesk::numsLength t) t ws) else 0), executable: true}
+definition{name: found, parameters: [t : (List Nat), ws : (List Nat)], result: Nat, body: (if (QRules::ours (findSet (Numbers::numsLength t) t ws)) then (findSet (Numbers::numsLength t) t ws) else 0), executable: true}
 
 definition{name: tableAfter, parameters: [op : Nat, c : Nat, by : Nat, ws : (List Nat), t : (List Nat)], result: (List Nat), body: (if (op =? (QRules::opKeep)) then (keepSet t ws c by (keptMost)) else (if (op =? (QRules::opUndo)) then (undone t ws) else t)), executable: true}
 
-definition{name: setOf, parameters: [list : (List Nat)], result: (List Nat), body: (takeNums (WindowDesk::dropNums list (keptEventNumbers)) (WindowDesk::nthOr list 3)), executable: true}
+definition{name: setOf, parameters: [list : (List Nat)], result: (List Nat), body: (takeNums (Numbers::dropNums list (keptEventNumbers)) (Numbers::nthOr list 3)), executable: true}
 
-definition{name: tableOf, parameters: [list : (List Nat)], result: (List Nat), body: (WindowDesk::dropNums list ((keptEventNumbers) + (WindowDesk::nthOr list 3))), executable: true}
+definition{name: tableOf, parameters: [list : (List Nat)], result: (List Nat), body: (Numbers::dropNums list ((keptEventNumbers) + (Numbers::nthOr list 3))), executable: true}
 
-definition{name: keptNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (setOf list) (tableOf list)) (setOf list)) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (setOf list) (tableOf list))), executable: true}
+definition{name: keptNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::nthOr list 2) (setOf list) (tableOf list)) (setOf list)) (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::nthOr list 2) (setOf list) (tableOf list))), executable: true}
 
-definition{name: keptOk, parameters: [list : (List Nat)], result: Bool, body: ((((keptEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (QRules::opUndo))) && (((((keptEventNumbers) + (WindowDesk::nthOr list 3)) <=? (WindowDesk::numsLength list)) && (setOk (setOf list))) && ((tableOk (WindowDesk::numsLength (tableOf list)) (tableOf list)) && ((countSets (WindowDesk::numsLength (tableOf list)) (tableOf list)) <=? (keptMost))))), executable: true}
+definition{name: keptOk, parameters: [list : (List Nat)], result: Bool, body: ((((keptEventNumbers) <=? (Numbers::numsLength list)) && ((Numbers::nthOr list 0) <=? (QRules::opUndo))) && (((((keptEventNumbers) + (Numbers::nthOr list 3)) <=? (Numbers::numsLength list)) && (setOk (setOf list))) && ((tableOk (Numbers::numsLength (tableOf list)) (tableOf list)) && ((countSets (Numbers::numsLength (tableOf list)) (tableOf list)) <=? (keptMost))))), executable: true}
 
 definition{
   name: keptAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (keptOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (keptNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (QRules::rulesRefusal)) else (QRules::rulesRefusal)),
+  body: (if (Numbers::numbersText s from (Foundation.Bytes::byteLength s)) then (if (keptOk (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Numbers::numsText (keptNums (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (QRules::rulesRefusal)) else (QRules::rulesRefusal)),
   axioms: [Quot.sound, propext]
 }
 
@@ -149,7 +149,7 @@ theorem{
 theorem{
   name: words_not_a_person_s_pick_or_a_command_not_the_frame_s_keep_nothing,
   parameters: [],
-  statement: (((WindowDesk::numsLength (keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 1901 0 48)) + (WindowDesk::numsLength (keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 9999 1 48))) = 0),
+  statement: (((Numbers::numsLength (keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 1901 0 48)) + (Numbers::numsLength (keepSet (nil Nat) (cons 679177 (cons 26704030 (nil Nat))) 9999 1 48))) = 0),
   proof: reflexivity{},
   axioms: []
 }
@@ -173,7 +173,7 @@ theorem{
 theorem{
   name: a_word_set_out_of_order_or_empty_or_too_long_keeps_nothing,
   parameters: [],
-  statement: ((((WindowDesk::numsLength (keepSet (nil Nat) (cons 26704030 (cons 679177 (nil Nat))) 1901 1 48)) + (WindowDesk::numsLength (keepSet (nil Nat) (nil Nat) 1901 1 48))) + ((WindowDesk::numsLength (keepSet (nil Nat) (cons 8793 (cons 257683 (cons 2504198 (cons 4662274 (cons 7767078 (nil Nat)))))) 1901 1 48)) + (WindowDesk::numsLength (keepSet (nil Nat) (cons 679177 (cons 679177 (nil Nat))) 1901 1 48)))) = 0),
+  statement: ((((Numbers::numsLength (keepSet (nil Nat) (cons 26704030 (cons 679177 (nil Nat))) 1901 1 48)) + (Numbers::numsLength (keepSet (nil Nat) (nil Nat) 1901 1 48))) + ((Numbers::numsLength (keepSet (nil Nat) (cons 8793 (cons 257683 (cons 2504198 (cons 4662274 (cons 7767078 (nil Nat)))))) 1901 1 48)) + (Numbers::numsLength (keepSet (nil Nat) (cons 679177 (cons 679177 (nil Nat))) 1901 1 48)))) = 0),
   proof: reflexivity{},
   axioms: []
 }

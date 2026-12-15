@@ -5,7 +5,7 @@
 // host does (preview/route.mjs): the same few pinned files and nothing else. So the listener that serves the shell is
 // its own preview zone, `localhost:<port>`, and project.mjs uses it when the page is on loopback and names no other.
 // Nothing here runs an app or sees its traffic: the tab answers its previews itself (preview-host.mjs).
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,17 +17,6 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript; c
 export const isPreviewHost = (host) => /^[a-z0-9-]+(\.[a-z0-9-]+)*\.localhost(:\d+)?$/i.test(String(host ?? "")) && !isPageHost(host);
 /** True for page.<κ>.localhost, a shell page given an origin of its own (the catalogue's): answered with the shell's files. */
 export const isPageHost = (host) => /^page\.[a-z2-7]{52}\.localhost(:\d+)?$/i.test(String(host ?? ""));
-
-/** True when a source module in the shell's folder changed after this bundle was built. */
-async function stale(base, bundle) {
-  const built = (await stat(bundle).catch(() => null))?.mtimeMs;
-  if (!built) return false;
-  for (const name of await readdir(base)) {
-    if (!/\.mjs$/.test(name) || name.endsWith(".bundle.mjs")) continue;
-    if ((await stat(resolve(base, name)).catch(() => null))?.mtimeMs > built) return true;
-  }
-  return false;
-}
 
 /** Starts the listener; gives { server, port, zone }. */
 export async function serveShell({ port = 4173, host = "127.0.0.1", root = fileURLToPath(new URL(".", import.meta.url)) } = {}) {
@@ -44,9 +33,6 @@ export async function serveShell({ port = 4173, host = "127.0.0.1", root = fileU
         let file = resolve(base, `.${pathname}`);
         if (file !== base && !file.startsWith(base + sep)) { response.writeHead(403).end(); return; }
         if ((await stat(file).catch(() => null))?.isDirectory()) file = resolve(file, "index.html");
-        // The frame bundle, when older than any module beside it, is not served: the page then takes its modules, which are
-        // current. Only it has that fallback; the workers' bundles are always served.
-        if (/[\\/]window-frame\.bundle\.mjs$/.test(file) && await stale(base, file)) { response.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("stale bundle"); return; }
         body = await readFile(file).catch(() => null);
         if (body === null) { response.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("not found"); return; }
         headers = { "content-type": TYPES[extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-cache", "x-content-type-options": "nosniff" };

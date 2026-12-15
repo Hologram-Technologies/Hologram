@@ -3,7 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Bytes}
-\importmodule{WindowDesk}
+\importmodule{Numbers}
 \importmodule{FrameShell}
 \title{Text application model}
 \begin{semanticmodule}
@@ -35,7 +35,7 @@ definition{
   result: Nat,
   body: (match fuel
     | Nat.zero => 0
-    | Nat.succ fewer => (if (((WindowDesk::nthOr t 0) =? key) && (1 <? (WindowDesk::numsLength t))) then (WindowDesk::nthOr t 1) else (findRule fewer (WindowDesk::dropNums t 2) key))),
+    | Nat.succ fewer => (if (((Numbers::nthOr t 0) =? key) && (1 <? (Numbers::numsLength t))) then (Numbers::nthOr t 1) else (findRule fewer (Numbers::dropNums t 2) key))),
   recursive_argument: fuel,
   executable: true
 }
@@ -46,7 +46,7 @@ definition{
   result: (List Nat),
   body: (match fuel
     | Nat.zero => (nil Nat)
-    | Nat.succ fewer => (if ((WindowDesk::numsLength t) <? 2) then (nil Nat) else (if ((WindowDesk::nthOr t 0) =? key) then (withoutRule fewer (WindowDesk::dropNums t 2) key) else (cons (WindowDesk::nthOr t 0) (cons (WindowDesk::nthOr t 1) (withoutRule fewer (WindowDesk::dropNums t 2) key)))))),
+    | Nat.succ fewer => (if ((Numbers::numsLength t) <? 2) then (nil Nat) else (if ((Numbers::nthOr t 0) =? key) then (withoutRule fewer (Numbers::dropNums t 2) key) else (cons (Numbers::nthOr t 0) (cons (Numbers::nthOr t 1) (withoutRule fewer (Numbers::dropNums t 2) key)))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -62,19 +62,19 @@ definition{
   executable: true
 }
 
-definition{name: found, parameters: [t : (List Nat), key : Nat], result: Nat, body: (if (ours (findRule (WindowDesk::numsLength t) t key)) then (findRule (WindowDesk::numsLength t) t key) else 0), executable: true}
+definition{name: found, parameters: [t : (List Nat), key : Nat], result: Nat, body: (if (ours (findRule (Numbers::numsLength t) t key)) then (findRule (Numbers::numsLength t) t key) else 0), executable: true}
 
-definition{name: within, parameters: [t : (List Nat), most : Nat], result: (List Nat), body: (if ((prim multiply most 2 : Nat) <? (WindowDesk::numsLength t)) then (WindowDesk::dropNums t 2) else t), executable: true}
+definition{name: within, parameters: [t : (List Nat), most : Nat], result: (List Nat), body: (if ((prim multiply most 2 : Nat) <? (Numbers::numsLength t)) then (Numbers::dropNums t 2) else t), executable: true}
 
-definition{name: undone, parameters: [t : (List Nat), key : Nat], result: (List Nat), body: (withoutRule (WindowDesk::numsLength t) t key), executable: true}
+definition{name: undone, parameters: [t : (List Nat), key : Nat], result: (List Nat), body: (withoutRule (Numbers::numsLength t) t key), executable: true}
 
 definition{name: keepRule, parameters: [t : (List Nat), key : Nat, c : Nat, by : Nat, most : Nat], result: (List Nat), body: (if (((by =? (byPerson)) && (ours c)) && (0 <? key)) then (within (withRule (undone t key) key c) most) else t), executable: true}
 
 definition{name: tableAfter, parameters: [op : Nat, key : Nat, c : Nat, by : Nat, t : (List Nat)], result: (List Nat), body: (if (op =? (opKeep)) then (keepRule t key c by (rulesMost)) else (if (op =? (opUndo)) then (undone t key) else t)), executable: true}
 
-definition{name: rulesNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::nthOr list 3) (WindowDesk::dropNums list (rulesEventNumbers))) (WindowDesk::nthOr list 1)) (tableAfter (WindowDesk::nthOr list 0) (WindowDesk::nthOr list 1) (WindowDesk::nthOr list 2) (WindowDesk::nthOr list 3) (WindowDesk::dropNums list (rulesEventNumbers)))), executable: true}
+definition{name: rulesNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (found (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::nthOr list 2) (Numbers::nthOr list 3) (Numbers::dropNums list (rulesEventNumbers))) (Numbers::nthOr list 1)) (tableAfter (Numbers::nthOr list 0) (Numbers::nthOr list 1) (Numbers::nthOr list 2) (Numbers::nthOr list 3) (Numbers::dropNums list (rulesEventNumbers)))), executable: true}
 
-definition{name: rulesOk, parameters: [list : (List Nat)], result: Bool, body: ((((rulesEventNumbers) <=? (WindowDesk::numsLength list)) && ((WindowDesk::nthOr list 0) <=? (opUndo))) && (((WindowDesk::numsLength list) <=? ((rulesEventNumbers) + (prim multiply (rulesMost) 2 : Nat))) && ((prim multiply (prim quotient (WindowDesk::numsLength list) 2 0 : Nat) 2 : Nat) =? (WindowDesk::numsLength list)))), executable: true}
+definition{name: rulesOk, parameters: [list : (List Nat)], result: Bool, body: ((((rulesEventNumbers) <=? (Numbers::numsLength list)) && ((Numbers::nthOr list 0) <=? (opUndo))) && (((Numbers::numsLength list) <=? ((rulesEventNumbers) + (prim multiply (rulesMost) 2 : Nat))) && ((prim multiply (prim quotient (Numbers::numsLength list) 2 0 : Nat) 2 : Nat) =? (Numbers::numsLength list)))), executable: true}
 
 definition{name: rulesRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2072756c6573207769746820697473206e756d62657273}
 
@@ -82,7 +82,7 @@ definition{
   name: rulesAnswer,
   parameters: [s : Bytes, from : Nat],
   result: Bytes,
-  body: (if (WindowDesk::numbersText s from (Foundation.Bytes::byteLength s)) then (if (rulesOk (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (WindowDesk::numsText (rulesNums (WindowDesk::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (rulesRefusal)) else (rulesRefusal)),
+  body: (if (Numbers::numbersText s from (Foundation.Bytes::byteLength s)) then (if (rulesOk (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Numbers::numsText (rulesNums (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (rulesRefusal)) else (rulesRefusal)),
   axioms: [Quot.sound, propext]
 }
 

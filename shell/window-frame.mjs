@@ -11,19 +11,17 @@
 import { FRAME_CODES, FRAME_SAYS, SURFACES } from "./ui-surfaces.mjs";
 import { renderSurface } from "./surface-render.mjs";
 import { themePanel } from "./window-frame-theme.mjs";
-import { openWindowFrame, openRules, openMatch, openWake, openMeans, openDock, openHome, openRooms, openSet, openFit, openKeys } from "./desk-kernel.mjs";
+import { openWindowFrame, openRules, openMatch, openMeans, openDock, openHome, openSet, openFit, openKeys } from "./desk-kernel.mjs";
 import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
-import { qRooms, readRooms } from "./window-frame-rooms.mjs";
 import { qSet } from "./window-frame-set.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
-import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
+import { qMatch, qRules, qHear, qMeans, keptTable } from "./window-frame-q.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
 import { OLD_DESKTOP } from "./window-frame-way.mjs";
 import { linuxStream } from "./window-frame-linux.mjs";
-import { messengerAt, fromMessenger, messengerTarget, MESSENGER_SANDBOX } from "./window-frame-messenger.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE, app: APP } = FRAME_CODES;
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
@@ -127,8 +125,8 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { App: "cube", "Old desktop": "side", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
-// One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
+const ICON_OF = { App: "cube", "Old desktop": "side", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
+// One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps; holohub.io's
 // The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
 const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
 const ENTRIES = COLUMN_ROWS.map((e) => e.text);
@@ -160,7 +158,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -264,13 +262,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
   // A view opened from the column: its tab is picked when one is open, and added when none is.
-  const openKind = (kind) => { showMessenger(false); const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
+  const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
-  // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
   // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
   // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
-  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), "old-desktop": () => location.assign(OLD_DESKTOP), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(), listen: () => send(LISTEN.kind, LISTEN.a),
+  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), "old-desktop": () => location.assign(OLD_DESKTOP), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(),
     // Assistant is the one way to Q in the toolbar: beside a page being browsed it brings Q there, else it shows or hides the chat.
     assistant: () => (aloneNow() ? send(ON.assist) : send(ON.panel)) };
   const VERB = {
@@ -328,32 +325,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const q = chat ? el("iframe", { id: "q", title: "Q", src: chat }) : null;
   // The person's last choice wins: a chat page still opening one chat when the person has already chosen another (or New
   // chat) is told again, rather than the frame following the slower answer.
-  // Messenger, from the column's entry: its page at its own origin (window-frame-messenger.mjs), framed once and kept,
-  // shown in place of the chat. Leaving it for a chat, New chat or Home hides it. Where the shell has no Messenger
-  // origin there is no entry.
-  const messengerPlace = messengerAt(location.origin, document.documentElement.dataset.theme ?? "dark");
-  let messengerFrame = null, messengerNull = false;
-  // Only names, counts and fixed words go to it; where its origin reads "null" (the app's scheme only), to "*".
-  const toMessenger = (message) => messengerFrame?.contentWindow?.postMessage(message, messengerTarget(messengerPlace.origin, messengerNull));
-  const showMessenger = (on) => {
-    if (on && messengerPlace && !messengerFrame) {
-      messengerFrame = el("iframe", { id: "messenger", title: words("Messenger"), sandbox: MESSENGER_SANDBOX, referrerpolicy: "no-referrer", src: messengerPlace.src });
-      messengerFrame.addEventListener("load", () => tellTheme());
-      document.getElementById("conv")?.append(messengerFrame);
-    }
-    const shown = Boolean(on && messengerFrame);
-    document.getElementById("app")?.classList.toggle("messaging", shown);
-    for (const r of entries ?? []) if (r.textContent.trim() === words("Messenger")) r.setAttribute("aria-current", String(shown));
-  };
-  // A press on the tab already in view changes nothing in the model, so the strip puts Messenger away itself.
-  tabs.addEventListener("click", () => showMessenger(false));
   let chose = null, choseAt = 0, rechose = false;
-  const tell = (id) => { showMessenger(false); chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
+  const tell = (id) => { chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
   const tellTheme = () => {
-    if (messengerFrame && messengerPlace) toMessenger({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) });
     for (const f of [q, ...pages.values()]) f?.contentWindow?.postMessage({ hologramFrame: 1, type: "theme", theme: document.documentElement.dataset.theme ?? "dark", tones: Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k.toLowerCase(), hex(v)])) }, location.origin);
   };
-  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellWake(false); tellSet(q); });
+  q?.addEventListener("load", () => { tellTheme(); tellSubject(true); tellSet(q); });
   let chats = [], wanted = null;
   const work = el("div", { class: "kids", role: "group" });
   const drawChats = () => {
@@ -372,217 +349,10 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let phoneSaid = null, unreadSaid = null;
   const tellPhone = (force = false) => { const on = document.documentElement.dataset.size === "1"; if (force || on !== phoneSaid) { phoneSaid = on; post({ type: "phone", on }); } };
   const tellUnread = (force = false) => { const count = chats.filter((p) => p.unread).length; if (force || count !== unreadSaid) { unreadSaid = count; post({ type: "unread", count }); } };
-  // One bridge, to Q. The chat page holds the socket and decides nothing on its own; the frame shows the person the one
-  // pairing card and each per-call yes, and answers with their press. Everything the page sends is set as text.
-  const BRIDGE_AT = { off: "Not connected", connecting: "Connecting", unreachable: "No agent found", pairing: "Waiting for your answer", paired: "Connected", refused: "Refused" };
-  const ALLOWED = [["read", "Read"], ["write", "Write"], ["network", "Own"]];
-  // What each level gives, in a few words under its name. Own is commands and control of Linux together.
-  const ALLOWED_SAYS = { read: "See the screen and files", write: "Also change files", network: "Everything: files, commands and Linux" };
-  const cards = el("div", { id: "bridgecards", "aria-live": "polite" });
-  const waiting = new Map(); // id -> card
-  let bridgeAt = "off";
-  const bridgeState = el("small", { text: words(BRIDGE_AT.off) });
-  const bridgeBtn = el("button", { type: "button", class: "pbtn", text: words("Connect an agent") });
-  bridgeBtn.addEventListener("click", () => post(bridgeAt === "off" || bridgeAt === "unreachable" || bridgeAt === "refused" ? { type: "connect", port: 7358 } : { type: "connect", on: false }));
-  const bridgeRow = el("div", { class: "opt" }, el("div", {}, words("Connect an agent"), bridgeState), bridgeBtn);
-  // The agents this device has paired, as the page keeps them: each one's code, level, whether it asks first, what it
-  // may always do, and Disconnect, which drops the pairing and its rules. Asked for when Settings shows them.
-  const agentsBox = el("div", { class: "agents" });
-  const askAgents = () => post({ type: "agents" });
-  const group16 = (fp) => (String(fp).match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
-  const ruleWords = (rules) => (Array.isArray(rules) ? rules : []).slice(0, 8).map((r) => text(r?.scope, 120) || text(r?.prefix, 40) || text(r?.tool, 40)).filter(Boolean);
-  const drawAgents = (list) => agentsBox.replaceChildren(...list.slice(0, 16).map((a) => {
-    const fp = text(a?.fp, 200);
-    const level = ALLOWED.find(([k]) => k === a?.allowed)?.[1];
-    const facts = [level ? words(level) : "", words(a?.unasked === true ? "Runs without asking" : "Asks first")].filter(Boolean).join(" · ");
-    // Each standing rule on its own line, with its own button to take it back; the page answers with the new list.
-    const rules = (Array.isArray(a?.rules) ? a.rules : []).slice(0, 16).map((r) => {
-      const words_ = text(r?.scope, 120) || text(r?.tool, 40), rid = text(r?.id, 64);
-      const off = el("button", { type: "button", class: "link", text: words("Remove"), "aria-label": `${words("Remove")}: ${words_}` });
-      off.addEventListener("click", () => { off.disabled = true; post({ type: "unrule", fp, id: rid }); });
-      return el("div", { class: "rule" }, el("small", { text: `${words("Always allowed")}: ${words_}` }), rid ? off : null);
-    });
-    const forget = el("button", { type: "button", class: "pbtn", text: words("Disconnect") });
-    forget.addEventListener("click", () => { post({ type: "agentForget", fp }); forget.disabled = true; });
-    return el("div", { class: "opt agent" }, el("div", {}, el("code", { class: "fp", text: group16(fp), title: fp }), a?.live === true ? el("small", { class: "live", text: ` · ${words("Connected")}` }) : null, el("small", { text: facts }), ...rules), forget);
-  }));
-  const text = (v, most) => (typeof v === "string" ? v.slice(0, most) : "");
-  const answer = (id, type, body) => { const card = waiting.get(id); if (!card) return; waiting.delete(id); card.remove(); post({ type, id, ...body }); };
-  // An agent's asks for the same act stack on one card, so one answer settles them all: key -> { card, ids, count }.
-  const stacks = new Map();
-  const answerStack = (key, body) => { const s = stacks.get(key); if (!s) return; stacks.delete(key); s.card.remove(); for (const id of s.ids) { waiting.delete(id); post({ type: "confirmed", id, ...body }); } };
-  const restack = (key) => { const s = stacks.get(key); if (!s) return; if (!s.ids.size) { stacks.delete(key); s.card.remove(); return; } s.count.textContent = s.ids.size > 1 ? `${s.ids.size} ${words("requests")}` : ""; };
-  const bridgeHears = (m) => {
-    const id = text(m.id, 64);
-    if (m.type === "bridge" && Object.hasOwn(BRIDGE_AT, m.at)) {
-      bridgeAt = m.at;
-      const reason = (m.at === "unreachable" || m.at === "refused") ? text(m.reason, 200) : "";
-      // The page's own reason, set as text, says more than a fixed word when there is one.
-      bridgeState.textContent = reason || words(BRIDGE_AT[m.at]) + (m.at === "paired" && ALLOWED.some(([a]) => a === m.allowed) ? ` · ${words(ALLOWED.find(([a]) => a === m.allowed)[1])}` : "");
-      bridgeBtn.textContent = words(m.at === "off" || m.at === "unreachable" || m.at === "refused" ? "Connect an agent" : "Disconnect");
-      askAgents();
-      return;
-    }
-    if (m.type === "agents" && Array.isArray(m.list)) { drawAgents(m.list); return; }
-    if ((m.type !== "pair" && m.type !== "confirm") || !id) return;
-    if (m.done === true) {
-      const held = [...stacks].find(([, s]) => s.ids.has(id));
-      if (held) { held[1].ids.delete(id); waiting.delete(id); restack(held[0]); return; }
-      waiting.get(id)?.remove(); waiting.delete(id); return;
-    }
-    const back = m.type === "pair" ? "paired" : "confirmed";
-    if (waiting.has(id)) { post({ type: back, id, ok: false }); return; }
-    // The same act asked again joins its card; at most four cards and sixteen asks wait at once.
-    const key = m.type === "confirm" ? `${text(m.tool, 80)}\n${text(m.summary, 300)}\n${text(m.scope, 120)}\n${JSON.stringify(ruleWords(m.always))}\n${m.once === true}` : "";
-    if (m.type === "confirm" && stacks.has(key) && waiting.size < 16) { const s = stacks.get(key); s.ids.add(id); waiting.set(id, s.card); restack(key); return; }
-    if (new Set(waiting.values()).size >= 4 || waiting.size >= 16) { post({ type: back, id, ok: false }); return; }
-    let allowed = "read";
-    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
-    const no = el("button", { type: "button", class: "pbtn", text: words(m.type === "pair" ? "Not now" : "Refuse") });
-    if (m.type !== "pair") {
-      // What the act is, in words: the sentence's verb as the title ("Run in desktop"), what it acts on in the box.
-      const said = text(m.summary, 300), cut = said.indexOf(": ");
-      const head = cut > 0 && cut <= 40 ? said.slice(0, cut) : said || words("Q's agent asks to do this");
-      const what = cut > 0 && cut <= 40 ? said.slice(cut + 2) : "";
-      yes.textContent = words("Allow once");
-      no.textContent = words("Refuse");
-      const count = el("small", { class: "count" });
-      const ids = new Set([id]);
-      yes.addEventListener("click", () => answerStack(key, { ok: true, always: false }));
-      no.addEventListener("click", () => answerStack(key, { ok: false, always: false }));
-      // Always allow is offered unless the ask is one that must be asked each time (once: true); its scope is the page's.
-      // Always allow is offered only when the page says what it would cover (scope, or the rules it would keep), never
-      // with once: true; what it covers is shown under the buttons.
-      const covers = m.once === true ? "" : text(m.scope, 120) || ruleWords(m.always).join(", ");
-      const always = covers ? el("button", { type: "button", class: "pbtn", text: words("Always allow") }) : null;
-      always?.addEventListener("click", () => answerStack(key, { ok: true, always: true }));
-      const scope = always ? el("small", { class: "scope", text: covers }) : null;
-      const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": head }, el("div", { class: "ahead" }, el("strong", { text: head }), count), el("small", { text: text(m.tool, 80) }), what ? el("code", { text: what }) : null, el("div", { class: "acts" }, no, always, yes), scope);
-      stacks.set(key, { card, ids, count });
-      waiting.set(id, card); cards.append(card); yes.focus();
-      return;
-    }
-    // One choice of three levels, each its name and what it gives; Look is chosen until the person picks another.
-    const title = words("Let an agent use Hologram?");
-    const choice = el("div", { class: "pick", role: "radiogroup", "aria-label": title }, ...ALLOWED.map(([a, w]) => {
-      const r = el("input", { type: "radio", name: `pair-${id}`, value: a });
-      r.checked = a === allowed;
-      r.addEventListener("change", () => { if (r.checked) { allowed = a; askFollows(); } });
-      return el("label", { class: "opt" }, r, el("span", { class: "lvl" }, el("b", { text: words(w) }), el("small", { text: words(ALLOWED_SAYS[a]) })));
-    }));
-    // Asking before each action follows the level until the person sets it: on for Read and Write, off for Own (the
-    // owner's word: Own is Always allow, Q's full autonomy). The person can still turn it on, and then it stays theirs.
-    const ask = el("input", { type: "checkbox", role: "switch" }); ask.checked = true;
-    let askSet = false;
-    ask.addEventListener("change", () => { askSet = true; });
-    const askFollows = () => { if (!askSet) ask.checked = allowed !== "network"; };
-    const askRow = el("label", { class: "opt askrow" }, ask, el("span", { text: words("Ask me before each action") }));
-    // The code to compare: its first sixteen characters in fours; the whole of it on Show all.
-    const full = text(m.fingerprint, 200);
-    const short = (full.match(/[0-9a-f]/gi) ?? []).slice(0, 16).join("").replace(/(.{4})(?=.)/g, "$1 ");
-    const code = el("code", { class: "fp", text: short || full, title: full });
-    const all = el("button", { type: "button", class: "link", text: words("Show all") });
-    all.addEventListener("click", () => { code.textContent = full; all.remove(); });
-    yes.addEventListener("click", () => answer(id, back, { ok: true, allowed, controls: allowed === "network", unasked: ask.checked !== true }));
-    no.addEventListener("click", () => answer(id, back, { ok: false, controls: false, unasked: false }));
-    const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": title }, el("strong", { text: title }), el("div", { class: "who", text: text(m.name, 80) }),
-      el("small", { text: words("Same code as the agent shows?") }), el("div", { class: "code" }, code, all), choice, askRow, el("div", { class: "acts" }, no, yes));
-    waiting.set(id, card); cards.append(card); yes.focus();
-  };
-  // The frame's actions, for Q's session (agent-frame-tools.mjs): that session decides each call first; the frame does
-  // only a name on this list, and nothing else. Sign-in, the account, keys, grants, settings, payments, the kernels and
-  // the pairing are not on it. A tab's id holds while the tab is open; Home is "home".
-  const ACTS = ["tab.list", "tab.focus", "tab.open", "tab.close", "browser.open", "browser.read"];
-  const KIND_NAME = Object.fromEntries(Object.entries(KIND).map(([name, k]) => [k, name]));
-  let tabIds = [], tabKinds = [], tabNext = 0;
-  const tabsNow = () => {
-    const kinds = view?.tabs ?? [], ids = [];
-    let from = 0;
-    for (const k of kinds) {
-      const at = tabKinds.indexOf(k, from);
-      if (at >= 0) { ids.push(tabIds[at]); from = at + 1; } else ids.push(`tab-${++tabNext}`);
-    }
-    tabIds = ids; tabKinds = [...kinds];
-    return ids;
-  };
-  const tabAt = (id) => tabsNow().indexOf(typeof id === "string" ? id : "");
-  const native = () => globalThis.__TAURI_INTERNALS__?.invoke ?? null;
-  const ACT_MOST = 16;
-  let acting = 0;
-  // Q asked to open a page and the Browser's judge asks the person: their card, and only their press opens it.
-  const askOpen = (id, url) => {
-    const key = `open-${id}-${url}`;
-    if (waiting.has(key) || waiting.size >= 4) return;
-    const yes = el("button", { type: "button", class: "pbtn primary", text: words("Allow") });
-    const no = el("button", { type: "button", class: "pbtn", text: words("Refuse") });
-    const card = el("div", { class: "bcard", role: "alertdialog", "aria-label": words("Q asks to open this page") }, el("strong", { text: words("Q asks to open this page") }), el("code", { text: url }), el("div", { class: "acts" }, no, yes));
-    const done = () => { waiting.delete(key); card.remove(); };
-    yes.addEventListener("click", () => { done(); native()?.("browser_open", { body: { id, url } }).catch(() => {}); });
-    no.addEventListener("click", done);
-    waiting.set(key, card); cards.append(card); yes.focus();
-  };
-  const doAct = async (name, input) => {
-    if (name === "tab.list") {
-      const ids = tabsNow();
-      return { ok: true, result: [{ id: "home", kind: "home", title: words("Home"), current: !view?.tab }, ...(view?.tabs ?? []).map((k, i) => ({ id: ids[i], kind: KIND_NAME[k] ?? "tab", title: say(view.kinds[k - 1]), current: view.tab === i + 1 }))] };
-    }
-    if (name === "tab.focus") {
-      if (input.id === "home") { goHome(); return { ok: true, result: { id: "home" } }; }
-      const at = tabAt(input.id);
-      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
-      send(ON.tab, at + 1); await chain; return { ok: true, result: { id: input.id } };
-    }
-    if (name === "tab.close") {
-      if (input.id === "home") return { ok: false, error: "Home is never closed" };
-      const at = tabAt(input.id);
-      if (at < 0) return { ok: false, error: "no tab has that id: read tab.list again" };
-      send(ON.closeTab, at + 1); await chain; tabsNow(); return { ok: true, result: { id: input.id } };
-    }
-    if (name === "tab.open") {
-      const kind = input.kind;
-      if (kind === "home") { goHome(); return { ok: true, result: { id: "home" } }; }
-      if (kind === "projects" || kind === "apps") { scope = words(kind === "apps" ? "Apps" : "Projects"); send(ON.palette); await chain; return { ok: true, result: { shown: kind } }; }
-      const k = kind === "browser" ? KIND.browser : kind === "linux" || kind === "machines" ? KIND.linux : 0;
-      if (!k) return { ok: false, error: "no such kind of tab" };
-      const before = new Set(tabsNow());
-      send(ON.addTab, k); await chain;
-      const made = tabsNow().find((t) => !before.has(t));
-      return made ? { ok: true, result: { id: made } } : { ok: false, error: "the tab did not open" };
-    }
-    if (name === "browser.open" || name === "browser.read") {
-      const call = native();
-      if (!call) return { ok: false, error: "no browser here" };
-      const id = typeof input.id === "string" && /^[a-z0-9-]{1,40}$/.test(input.id) ? input.id : "q-reading";
-      try {
-        if (name === "browser.read") { const p = await call("browser_snapshot", { body: { id } }); return { ok: true, result: { id, url: text(p?.url, 2048), title: text(p?.title, 300), page: text(p?.yaml, 200000) } }; }
-        const url = text(input.url, 2048);
-        // Q's opening is put to the app's judge as Q's, granted by no host: the judge asks the person, never Q.
-        const p = await call("browser_navigate", { body: { id, url, who: "q", granted: false, tainted: false } });
-        return { ok: true, result: { id, url: text(p?.url, 2048) } };
-      } catch (e) {
-        if (e?.code === "browser.ask") { askOpen(id, text(input.url, 2048)); return { ok: false, error: "ask" }; }
-        return { ok: false, error: text(e?.message ?? String(e), 300) || "refused" };
-      }
-    }
-    return { ok: false, error: `refused: ${text(name, 40)} is not a frame action` };
-  };
-  const actHears = async (m) => {
-    const id = typeof m.id === "string" && m.id.length <= 64 ? m.id : "";
-    if (!id) return;
-    if (acting >= ACT_MOST) { post({ type: "acted", id, ok: false, error: "too many frame actions are waiting" }); return; }
-    const name = typeof m.name === "string" ? m.name : "";
-    const input = m.input && typeof m.input === "object" && !Array.isArray(m.input) ? m.input : {};
-    acting += 1;
-    let done;
-    try { done = ACTS.includes(name) ? await doAct(name, input) : { ok: false, error: `refused: ${text(name, 40)} is not a frame action` }; }
-    catch (e) { done = { ok: false, error: text(e?.message ?? String(e), 300) || "refused" }; }
-    finally { acting -= 1; }
-    post(done.ok ? { type: "acted", id, ok: true, result: done.result ?? null } : { type: "acted", id, ok: false, error: done.error });
-  };
   if (q) {
-    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); for (const [id, card] of waiting) { card.remove(); waiting.delete(id); } post({ type: "acts", version: 1 }); });
+    q.addEventListener("load", () => { tellPhone(true); tellUnread(true); });
     new MutationObserver(() => tellPhone()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-size"] });
-    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); else if (event.data.type === "act") actHears(event.data); else bridgeHears(event.data); } });
+    addEventListener("message", (event) => { if (event.source === q.contentWindow && event.origin === location.origin && event.data?.hologramFrame === 1) { if (event.data.type === "back") send(ON.back); else if (event.data.type === "menu") send(ON.column, 1); } });
   }
   if (q) addEventListener("message", (event) => {
     if (event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "chats" || !Array.isArray(event.data.list)) return;
@@ -606,35 +376,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     head.addEventListener("click", (e) => { e.stopPropagation(); const shown = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", String(shown)); rows.hidden = !shown; });
     return [head, rows];
   });
-  // The Messenger heading (window-frame-rooms.mjs): a row for each conversation its page says it has, in the order
-  // and with the count its model answers. It shows only while a page has sent a list; a row pressed opens that conversation.
-  const roomRows = el("div", { class: "kids", role: "group" });
-  const roomCount = el("span", { class: "count", hidden: "" });
-  const roomHead = el("button", { class: "head", type: "button", "aria-expanded": "true", hidden: "" }, words("Messenger"), roomCount, icon("down", "i tw"));
-  roomHead.addEventListener("click", (e) => { e.stopPropagation(); const on = roomHead.getAttribute("aria-expanded") !== "true"; roomHead.setAttribute("aria-expanded", String(on)); roomRows.hidden = !on; });
-  const drawRooms = () => {
-    const v = talks.view();
-    roomHead.hidden = v.rows.length === 0;
-    roomRows.hidden = roomHead.hidden || roomHead.getAttribute("aria-expanded") !== "true";
-    roomCount.hidden = v.total === 0; roomCount.textContent = String(v.total);
-    roomRows.replaceChildren(...v.rows.map((r) => {
-      const b = row(r.name, "chat", () => talks.open(r.id), r.unread > 0 ? [el("span", { class: "count", text: String(Math.min(99, r.unread)) })] : []);
-      b.classList.add("room"); b.dataset.muted = String(r.muted); b.setAttribute("aria-current", String(v.open === r.id));
-      return b;
-    }));
-  };
-  const talks = qRooms({ ask: askRooms, onChange: () => drawRooms() });
-  addEventListener("message", (event) => {
-    if (event.data?.hologramFrame !== 1 || event.data.type !== "rooms") return;
-    // The Messenger page, at its own origin, from the frame made for it; or a page of the shell's own origin.
-    const theirs = fromMessenger(event, messengerFrame, messengerPlace?.origin);
-    if (!theirs && event.origin !== location.origin) return;
-    if (theirs && event.origin === "null") messengerNull = true;
-    const list = readRooms(event.data), source = event.source;
-    const to = theirs ? (message) => toMessenger(message) : (message) => source.postMessage(message, location.origin);
-    if (list && source && source !== window) talks.notice(list, { to });
-  });
-  tree.unshift(roomHead, roomRows);
   // A row's "more" offers what is done to that row. Settings and the look are in the account menu and at the top right, once each.
   const item = (t, press, iconName = null) => { const r = row(words(t), iconName, press); r.setAttribute("role", "menuitem"); return r; };
   const rowItems = ["Rename", "Pin", "Archive"].map((t) => item(t, () => send(ON.close)));
@@ -1300,7 +1041,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // A kind of tab is offered only where pressing it shows something: a page held here, a view the chat page draws, a
   // view that runs only in the app (which says so), or the editor. What is not built is not on any list.
   const offeredKind = (k) => { const name = say(view.kinds[k - 1]); return Boolean(pages_[name] || REAL[name] || APP_ONLY[name] || name === words("Editor")); };
-  const commands = () => [...COMMANDS.filter(([, kind, a]) => kind !== ON.addTab || offeredKind(a)).map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a]), [LISTEN.say, LISTEN.kind, LISTEN.a]];
+  const commands = () => [...COMMANDS.filter(([, kind, a]) => kind !== ON.addTab || offeredKind(a)).map(([t, kind, a]) => [t ?? say(view.kinds[a - 1]), kind, a])];
   const find = el("input", { id: "find", type: "text", placeholder: words("Search"), "aria-label": words("Search") });
   const found = el("div", { id: "found", role: "listbox" });
   const choose = (kind, a) => { send(ON.close); send(kind, a); };
@@ -1324,43 +1065,15 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     both.dataset.means = `${m.x} ${m.y}`; only.dataset.means = "";
     found.replaceChildren(only, both);
   };
-  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); const m = teaches && o.kind !== LISTEN.kind ? means.offer(typed, o) : null; if (m) askMeaning(m, typed, o); else choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
-  // What the person says to Q is heard here first (agents.mjs asks before it sends the words to the agent): words
-  // that are plainly one of the frame's commands are done at once, with no language model, and Q says the command's
-  // own words back; words that plainly ask for the page in view are answered with its own lines, as text; anything
-  // else is passed on to Q's chat as before.
-  const ears = qHear({ match, rules, facts: () => facts });
-  // Listening for Q's name (QWake.lex.tex): off until the person turns it on, by the command among the others; kept
-  // on this device. While it is on, Q's page asks here whether each thing heard is for Q before anything is shown,
-  // sent or kept. The microphone itself still opens only at the person's own press (the voice word's rule).
-  const WAKE_KEY = "holo.q.wake";
-  const wakes = qWake({ ask: askWake });
-  let waking = false;
-  try { waking = localStorage.getItem(WAKE_KEY) === "1"; } catch { /* no store: off */ }
-  function tellWake(press) { q?.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", on: waking, press: press === true }, location.origin); }
-  function setWake(on) { waking = on === true; try { if (waking) localStorage.setItem(WAKE_KEY, "1"); else localStorage.removeItem(WAKE_KEY); } catch { /* not kept */ } tellWake(true); }
-  addEventListener("message", (event) => {
-    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "wake" || typeof event.data.text !== "string") return;
-    const id = event.data.id;
-    (waking ? wakes.heard(event.data.text.slice(0, 2000), event.data.attending === true) : Promise.resolve({ verdict: "yes", words: event.data.text })).then((got) => {
-      q.contentWindow?.postMessage({ hologramFrame: 1, type: "wake", id, verdict: got.verdict, words: got.words }, location.origin);
-    });
-  });
-  addEventListener("message", (event) => {
-    if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || event.data.type !== "heard" || typeof event.data.text !== "string") return;
-    const id = event.data.id;
-    ears.hear(event.data.text.slice(0, 400)).catch(() => null).then((c) => {
-      if (c?.what === "do") send(c.kind, c.a);
-      q.contentWindow?.postMessage({ hologramFrame: 1, type: "heard", id, say: c ? c.say : "" }, location.origin);
-    });
-  });
+  const doRow = (o, typed, teaches) => { const r = row(o.say, ICON_OF[o.say] ?? "chev", () => { if (teaches) rules.learn(typed, o).catch(() => {}); const m = teaches ? means.offer(typed, o) : null; if (m) askMeaning(m, typed, o); else choose(o.kind, o.a); }); if (o.from === "all" && typed) r.classList.add("other"); if (o.from === "rule") r.dataset.from = "rule"; return r; };
+  const ears = qHear({ match, rules });
   let listing = 0, listed = Promise.resolve();
   const list = () => (listed = (async () => {
     const typed = find.value.trim(), turn = (listing += 1);
     find.placeholder = scope || words("Search");
     if (scope && !typed) {
             const rows = scope === words("Apps")
-        ? [...(messengerAt(location.origin) ? [row(words("Messenger"), "chat", () => { send(ON.close); showMessenger(true); })] : []), ...Object.values(KIND).filter(offeredKind).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
+        ? [...Object.values(KIND).filter(offeredKind).map((k) => row(say(view.kinds[k - 1]), ICON_OF[say(view.kinds[k - 1])] ?? "app", () => choose(ON.addTab, k))),
           ...offered.map((w) => row(w.name, "app", () => { send(ON.close); goHome(); if (!(desk.where(w.key) > 0)) desk.place({ key: w.key, name: w.name, page: "Browser" }); }))]
         : [row(words("New chat"), "plus", () => { send(ON.close); newChat(); }), ...chats.map((p, i) => row(p.name, "folder", () => { send(ON.close); wanted = i + 1; send(ON.chat, i + 1); tell(p.id); }))];
       found.replaceChildren(...rows);
@@ -1441,7 +1154,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   { let x0 = null, y0 = 0; addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t ? t.clientX : null; y0 = t ? t.clientY : 0; }, { passive: true });
     addEventListener("touchend", (e) => { const t = e.changedTouches[0]; if (x0 === null || !t || view?.size !== SIZE.compact) return; const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const open = view.columnMode !== MODE.hidden;
       if (!open && x0 < 24 && dx > 60 && dy < dx) send(ON.column, 1); else if (open && dx < -60 && dy < -dx) send(ON.column, 3); x0 = null; }, { passive: true }); }
-  root.append(cards);
   root.append(splash, bar, app, tabBar, drawerVeil, grip, veil, palVeil, keyVeil, rowMenu, addMenu, barMenu, picker.node);
   root.before(picker.wall);
   // Arrow keys walk the column's rows, as in a tree.
@@ -1612,7 +1324,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (event.data?.hologramFrame !== 1 || event.data.type !== "palette") return;
     // Nothing else of the post is read: it only opens the frame's own Search, empty.
     const ours = event.origin === location.origin && [q, ...pages.values()].some((f) => f && event.source === f.contentWindow);
-    if (!ours && !fromMessenger(event, messengerFrame, messengerPlace?.origin)) return;
+    if (!ours) return;
     scope = ""; send(ON.palette);
   });
   const pages_ = tabPages ?? {};
@@ -1719,8 +1431,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const listShown = v.size === SIZE.compact && v.columnMode !== MODE.hidden && !v.overlay;
     title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     app.toggleAttribute("data-list", listShown);
-    // Messenger is drawn over the main area: it goes when another tab, or the panel, comes into view.
-    if (differs("over", v.tab, v.panelMode)) showMessenger(false);
     const menuHome = v.size === SIZE.compact ? root : column;
     if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
@@ -1777,7 +1487,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     if (differs("section", v.section)) sections.forEach((s, i) => { s.hidden = !(i === 0 || i >= 5 || (i === 1 && q) || (SAMPLE.settings[SECTIONS[i]] ?? []).some((o) => ACTED_ON.has(o.label))); if (i + 1 === v.section) s.setAttribute("aria-current", "true"); else s.removeAttribute("aria-current"); });
     const paneNew = differs("pane", `${v.section} ${v.theme} ${JSON.stringify(sets.view())}`);
     // The paired agents are asked for each time Settings opens on General, so the list is the page's as it is now.
-    if (differs("agents", `${v.modal} ${v.section}`) && v.modal && v.section === 1 && q) askAgents();
     if (paneNew) pane.replaceChildren(el("h3", { text: SECTIONS[v.section - 1] ?? "" }),
       // The look is the model's (the theme event), so it is set here as anywhere else.
       // What Hologram calls the person: their own words, kept on this device only; the greeting and the column follow.
@@ -1789,7 +1498,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
         box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); keep(); box.blur(); } });
         return box;
       })())] : []),
-      ...(v.section === 1 && q ? [bridgeRow, agentsBox] : []),
       ...(v.section === 1 ? [el("div", { class: "opt" }, el("div", {}, words("Theme")), el("div", { class: "seg", role: "radiogroup", "aria-label": words("Theme") }, ...["Immersive", "Dark", "Light"].map((t) => { const b = el("button", { type: "button", role: "radio", "aria-checked": String(v.theme === THEME[t.toLowerCase()]), text: words(t) }); // The model takes no look while a sheet is open, so the sheet is closed, the look set, and the sheet opened again where it was.
         b.addEventListener("click", () => { send(ON.close); send(ON.theme, THEME[t.toLowerCase()]); send(ON.settings); send(ON.section, 1); }); return b; })))] : []),
       // "Q and models": the keys and models are kept by the chat page; this row opens them there.
@@ -1825,7 +1533,6 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   }
 
   function send(kind, a = 0, b = 0) {
-    if (kind === LISTEN.kind) { setWake(!waking); return chain; }
     if (kind === ON.settings || kind === ON.account || kind === ON.palette) { const at = document.activeElement; if (at && at !== document.body && !menu.contains(at) && !pal.contains(at) && !set.contains(at)) before = at; }
     chain = chain.then(async () => {
       const began = performance.now();
