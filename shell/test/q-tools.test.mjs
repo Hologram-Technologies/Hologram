@@ -10,7 +10,8 @@ import { memoryBacking, openStore, labelOf } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
 import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
-import { outcomeOf } from "../agent-surface.mjs";
+import { outcomeOf, wireText } from "../agent-surface.mjs";
+import { qNext } from "../agent-q.mjs";
 import { createShell, openHolospace, memoryBacking as holospaceBacking } from "../holospace.mjs";
 import { kernels } from "./helpers.mjs";
 
@@ -48,7 +49,7 @@ test("every call is held to its tool's schema: a name it does not take is refuse
   // Defect: list_files {"path"} answered with every file of the workspace, the argument dropped without a word.
   const byPath = await one(tools, "list_files", { path: "probe" });
   assert.equal(byPath.result.error, "tool.arguments");
-  assert.equal(byPath.result.message, "list_files takes {dir?: string}: it does not take path.");
+  assert.equal(byPath.result.message, "list_files takes {dir?: string}: it does not take path, use only {dir}.");
   assert.ok((await one(tools, "list_files", { dir: "probe" })).result.every((p) => p.startsWith("probe/")));
   // Defect: prism_register answered ok and wrote a row with no failure or negative line, and the agent was never told.
   const rows = await one(tools, "prism.register", { dir: "probe", id: "APP-02", statement: "The app refuses nothing", theorems: ["App.answers_with_the_request"], failure: "refused: x", negative: "APP-02" });
@@ -114,4 +115,21 @@ test("the shell runs a verb given as its words: no line is read, the command wor
   const nowhere = await run([["cd", "nowhere"], ["eval", "x"]]);
   assert.notEqual(nowhere.status, 0);
   assert.equal(spawned.length, 2, "a failed cd runs nothing after it");
+});
+
+test("what Q says after a refusal is what to do about it, with tools named as the agent calls them", async () => {
+  const refusal = (error, message) => ({ answer: "ok", result: { error, message } });
+  // Defect: a write to ../outside.lex.tex was refused, and Q's next step was lexlean_check {"project":".."}.
+  const outside = qNext("write_file", { path: "../outside.lex.tex" }, refusal("agent.path", "not a path inside the workspace"));
+  assert.match(outside, /inside your workspace/);
+  assert.doesNotMatch(outside, /lexlean_check/);
+  // Defect: a call that failed was followed by the next step of one that worked.
+  assert.equal(qNext("write_file", { path: "app1/app/src/App.lex.tex" }, refusal("agent.conflict", "read it again")), null);
+  assert.match(qNext("write_file", { path: "app1/app/src/App.lex.tex" }, { answer: "ok", result: { path: "x" } }), /lexlean_check \{"project":"app1"\}\.$/);
+  // Defect: the refusal of a register named prism.register, which no agent can call; and a prism.toml was called prism_toml.
+  const tools = await world(async () => ({ status: 0, out: "", err: "" }));
+  const register = await one(tools, "write_file", { path: "probe/model/ids.toml", content: "x" });
+  assert.match(register.result.message, /call prism_register$/);
+  assert.match(qNext("write_file", { path: "probe/model/ids.toml" }, register), /prism_register/);
+  assert.equal(wireText("prism.check in a folder with a prism.toml, prism.lock"), "prism_check in a folder with a prism.toml, prism_lock");
 });

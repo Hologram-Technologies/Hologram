@@ -98,7 +98,7 @@ export const WELCOME = Object.freeze({
     "",
     "1. `prism.init` with `dir` and `name`: the template, written by the pinned toolchain.",
     "2. Get the prompt `prism`: the Prism skill of the pinned release. Read it before you write a model. Where it says `npx prism-code <verb>`, call the tool `prism_<verb>`.",
-    "3. `write_file` a module under `<dir>/app/src/`, then `lexlean_check` with `project` set to `<dir>` after every edit (milliseconds).",
+    "3. `write_file` a module under `<dir>/app/src/`, then `lexlean_check` with `project` set to `<dir>` after every edit.",
     "4. `prism.check`: Lean's kernel proves every theorem. `prism.register` names each capability and the theorems that prove it.",
     "5. `prism.build`, `prism.verify`, `prism.run`; `promote` to keep it, `prism.share` to publish it.",
     "",

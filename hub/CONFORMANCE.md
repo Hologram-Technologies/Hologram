@@ -324,6 +324,25 @@ The three honesty levels (R2):
 | `EVO-05` | `build` | Recording a run never changes its outcome, whatever was logged before | `Skill.Evolve.recording_never_changes_an_outcome`, `Skill.Evolve.no_log_so_far_changes_an_outcome` |
 | `EVO-06` | `build` | The record of a run is its words and its outcome | `Skill.Evolve.the_record_of_a_run_is_its_words_and_its_outcome` |
 
+## kappa-object
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KO-01` | `build` | A block whose bytes are not its kappa is refused before anything else is read | `Kappa.Object.KO_01_a_block_that_is_not_its_kappa_is_refused_first` |
+| `KO-02` | `build` | A stored object is one wrapped value in one block; any other shape is refused | `Kappa.Object.KO_02_a_block_that_is_not_one_wrapped_value_is_refused` |
+| `KO-03` | `build` | Bytes that are not the canonical encoding are refused | `Kappa.Object.KO_03_bytes_that_are_not_canonical_are_refused` |
+| `KO-04` | `build` | An object that names no kind is refused | `Kappa.Object.KO_04_an_object_that_names_no_kind_is_refused` |
+| `KO-05` | `build` | An object of a kind with no row in Kappa.Kind is refused | `Kappa.Object.KO_05_an_object_of_an_unknown_kind_is_refused` |
+| `KO-06` | `build` | An object whose outside identifier does not hold is refused | `Kappa.Object.KO_06_an_alias_that_does_not_hold_is_refused` |
+| `KO-07` | `build` | An object that passes every check is read | `Kappa.Object.KO_07_an_object_that_passes_every_check_is_read` |
+| `KO-08` | `build` | An outside identifier is an alias and never opens an object; only a kappa does | `Kappa.Object.KO_08_an_alias_never_opens_an_object`, `Kappa.Object.KO_08_a_kappa_opens_an_object` |
+| `KO-09` | `build` | A wrapped value of more than 262144 bytes is refused | `Kappa.Object.KO_09_a_value_over_262144_bytes_is_refused` |
+| `KO-10` | `build` | Only the first block of a chain is short, and nothing is one empty block | `Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short`, `Kappa.Object.KO_10_nothing_is_one_empty_block` |
+| `KO-11` | `build` | A length is written with its shortest head | `Kappa.Object.KO_11_a_length_takes_its_shortest_head` |
+| `KK-01` | `build` | A format that is not a row of Kappa.Kind is neither read nor written | `Kappa.Kind.KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written` |
+| `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
+| `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
