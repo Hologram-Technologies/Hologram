@@ -349,6 +349,54 @@ The three honesty levels (R2):
 | `KC-05` | `build` | A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused | `Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused`, `Kappa.Chain.KC_05_an_empty_block_before_another_is_refused`, `Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere` |
 | `KC-06` | `build` | A later full block and the first block the cut makes are read | `Kappa.Chain.KC_06_a_later_full_block_is_read`, `Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read` |
 
+## kappa-admission
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KA-01` | `build` | A refuted claim stops the app from opening | `Kappa.Admission.KA_01_a_refuted_claim_stops_the_app` |
+| `KA-02` | `build` | Nothing but a refuted claim stops it | `Kappa.Admission.KA_02_nothing_else_stops_the_app` |
+| `KA-03` | `build` | An app is shown as proved only when every claim of a record is proved | `Kappa.Admission.KA_03_shown_as_proved_only_when_every_claim_of_a_record_is_proved` |
+| `KA-04` | `build` | A refuted claim stays refuted when it is checked again | `Kappa.Admission.KA_04_a_refuted_claim_stays_refuted` |
+| `KA-05` | `build` | An unfinished run takes no proof away | `Kappa.Admission.KA_05_an_unfinished_run_takes_no_proof_away` |
+| `KA-06` | `build` | The order of the runs does not matter | `Kappa.Admission.KA_06_the_order_of_the_runs_does_not_matter` |
+| `KA-07` | `build` | The order of two claims does not matter | `Kappa.Admission.KA_07_the_order_of_two_claims_does_not_matter` |
+| `KA-08` | `build` | Claims join in any grouping | `Kappa.Admission.KA_08_claims_join_in_any_grouping` |
+| `KA-09` | `build` | Two claims open the app unless together they are refuted | `Kappa.Admission.KA_09_two_claims_open_the_app_unless_together_they_are_refuted` |
+| `KA-10` | `build` | Two claims show as proved exactly when together they are proved | `Kappa.Admission.KA_10_two_claims_show_as_proved_exactly_when_together_they_are_proved` |
+| `KA-11` | `build` | An app with every claim proved opens, and one with a refuted claim does not | `Kappa.Admission.KA_11_all_claims_proved_opens`, `Kappa.Admission.KA_11_one_refuted_claim_does_not_open` |
+| `KA-12` | `build` | An uncertain claim opens, and is not shown as proved | `Kappa.Admission.KA_12_an_uncertain_claim_opens`, `Kappa.Admission.KA_12_an_uncertain_claim_is_not_shown_as_proved` |
+| `KA-13` | `build` | An app with no proof record opens, and is not shown as proved | `Kappa.Admission.KA_13_no_record_opens`, `Kappa.Admission.KA_13_no_record_is_not_shown_as_proved` |
+| `KA-14` | `build` | A claim nobody checked is not shown as proved | `Kappa.Admission.KA_14_a_claim_nobody_checked_is_not_shown_as_proved` |
+| `KA-15` | `build` | An app that makes no claims is not shown as proved | `Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved` |
+| `KA-16` | `build` | The label says why a claim is uncertain, and says when there is no record or the reason is not known | `Kappa.Admission.KA_16_uncertain_says_its_reason`, `Kappa.Admission.KA_16_a_later_reason_is_shown_too`, `Kappa.Admission.KA_16_an_unknown_reason_says_so`, `Kappa.Admission.KA_16_no_record_says_so` |
+| `KA-17` | `build` | With several uncertain claims the label names no single reason | `Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason` |
+
+## kappa-read
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KR-01` | `build` | A length is read only from its shortest head | `Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes`, `Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes`, `Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes`, `Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes`, `Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes`, `Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes`, `Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes`, `Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes`, `Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes`, `Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes`, `Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes` |
+| `KR-02` | `build` | An item with no stated length is refused | `Kappa.Read.KR_02_an_item_with_no_stated_length_is_refused` |
+| `KR-03` | `build` | A list holds the items it says, a map two for each field, and text only bytes | `Kappa.Read.KR_03_a_list_holds_as_many_items_as_it_says`, `Kappa.Read.KR_03_a_map_holds_two_for_each_field`, `Kappa.Read.KR_03_text_holds_bytes_and_no_items`, `Kappa.Read.KR_03_a_list_holds_no_bytes_of_its_own`, `Kappa.Read.KR_03_text_holds_as_many_bytes_as_it_says` |
+| `KR-04` | `build` | Text, true, false and null are read; a tag that is no link and a number with a fraction are refused | `Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused`, `Kappa.Read.KR_04_a_number_with_a_fraction_is_refused`, `Kappa.Read.KR_04_true_false_and_null_are_read`, `Kappa.Read.KR_04_text_is_read` |
+
+## kappa-verdict
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `VD-01` | `build` | A claim Hologram did not check itself has no verdict | `Kappa.Verdict.VD_01_a_claim_hologram_did_not_check_itself_has_no_verdict`, `Kappa.Verdict.VD_01_a_claim_hologram_checked_may_have_one` |
+| `VD-02` | `build` | Refuted is given only when its opposite passes every check | `Kappa.Verdict.VD_02_refuted_is_given_only_when_its_opposite_passes_every_check`, `Kappa.Verdict.VD_02_refuted_is_given_when_it_does` |
+| `VD-03` | `build` | A missing opposite gives no verdict; one that is here and not proved, from another model or of another claim is refused | `Kappa.Verdict.VD_03_a_missing_opposite_gives_no_verdict`, `Kappa.Verdict.VD_03_an_opposite_that_is_here_and_not_proved_is_refused`, `Kappa.Verdict.VD_03_an_opposite_from_another_model_is_refused`, `Kappa.Verdict.VD_03_a_claim_that_is_not_the_opposite_is_refused`, `Kappa.Verdict.VD_03_the_opposite_of_the_claim_proved_in_its_model_is_taken` |
+| `VD-04` | `build` | An uncertain block has one of LexLean's two codes, and uncertain always says its reason | `Kappa.Verdict.VD_04_an_uncertain_block_has_one_of_two_codes`, `Kappa.Verdict.VD_04_uncertain_reason_2_is_said`, `Kappa.Verdict.VD_04_uncertain_reason_3_is_said`, `Kappa.Verdict.VD_04_uncertain_reason_5_is_said`, `Kappa.Verdict.VD_04_uncertain_reason_6_is_said`, `Kappa.Verdict.VD_04_uncertain_reason_7_is_said`, `Kappa.Verdict.VD_04_uncertain_reason_8_is_said`, `Kappa.Verdict.VD_04_uncertain_reason_9_is_said` |
+| `VD-05` | `build` | A refuted claim is never worth another proof; an uncertain one is | `Kappa.Verdict.VD_05_a_refuted_claim_is_never_worth_another_proof`, `Kappa.Verdict.VD_05_an_uncertain_claim_is_worth_another_proof` |
+| `VD-06` | `build` | A code, a label and an opposite stand only where their state allows, and a block has one of three states | `Kappa.Verdict.VD_06_a_proved_verdict_names_no_code`, `Kappa.Verdict.VD_06_a_proved_verdict_names_no_opposite`, `Kappa.Verdict.VD_06_a_refuted_verdict_names_its_code`, `Kappa.Verdict.VD_06_a_refuted_verdict_always_names_its_opposite`, `Kappa.Verdict.VD_06_a_refuted_verdict_carries_no_label`, `Kappa.Verdict.VD_06_an_uncertain_verdict_carries_no_label`, `Kappa.Verdict.VD_06_an_uncertain_verdict_names_no_opposite`, `Kappa.Verdict.VD_06_there_is_no_fourth_state`, `Kappa.Verdict.VD_06_a_proved_block_with_its_label_is_read`, `Kappa.Verdict.VD_06_a_refuted_block_with_its_code_and_opposite_is_read`, `Kappa.Verdict.VD_06_an_uncertain_block_with_its_code_is_read` |
+| `VD-07` | `build` | Claims hold only when one is proved and none is refuted or uncertain | `Kappa.Verdict.VD_07_claims_hold_only_when_one_is_proved_and_none_is_refuted_or_uncertain`, `Kappa.Verdict.VD_07_one_proved_claim_holds`, `Kappa.Verdict.VD_07_no_claim_does_not_hold` |
+| `VD-08` | `build` | Each state has one wording, and anything else has none | `Kappa.Verdict.VD_08_proved_is_the_word_for_the_first_state`, `Kappa.Verdict.VD_08_refuted_says_what_was_proved`, `Kappa.Verdict.VD_08_a_state_that_is_none_of_the_four_has_no_word` |
+| `VD-09` | `build` | No verdict always says why | `Kappa.Verdict.VD_09_no_verdict_30_says_why`, `Kappa.Verdict.VD_09_no_verdict_31_says_why`, `Kappa.Verdict.VD_09_no_verdict_32_says_why`, `Kappa.Verdict.VD_09_no_verdict_33_says_why`, `Kappa.Verdict.VD_09_no_verdict_34_says_why` |
+| `VD-10` | `build` | A proved claim needs its dependencies: a missing one gives no verdict; one that is not proved, or is from another model, is refused | `Kappa.Verdict.VD_10_a_missing_dependency_gives_no_verdict`, `Kappa.Verdict.VD_10_a_dependency_that_is_here_and_not_proved_is_refused`, `Kappa.Verdict.VD_10_a_dependency_from_another_model_is_refused`, `Kappa.Verdict.VD_10_dependencies_that_are_here_proved_and_of_this_model_are_taken`, `Kappa.Verdict.VD_10_proved_is_given_only_when_its_dependencies_pass` |
+| `VD-11` | `build` | A prover that finds no proof leaves the claim uncertain and never refutes it | `Kappa.Verdict.VD_11_a_prover_that_finds_no_proof_never_refutes`, `Kappa.Verdict.VD_11_a_proof_the_prover_does_not_accept_is_uncertain`, `Kappa.Verdict.VD_11_a_proof_it_accepts_is_proved` |
+| `VD-12` | `build` | An attestation counts as a proof only when its status is verified | `Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof`, `Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not`, `Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not` |
+
 ## Cited authorities
 
 An authority is cited, never re-derived: what it states is not claimed as established here, so the claim that reproduces it stays `some-true`.
