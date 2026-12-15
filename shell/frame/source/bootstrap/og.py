@@ -1,7 +1,7 @@
 """The app's social card: the 1200 x 630 image every platform shows when the
 page's link is shared. The brand's warm dark ground, the mark, the app's name
-and purpose, and the promise the page keeps: proved in Lean, verified in the
-visitor's browser.
+and purpose, and the promise the page keeps: checked in the visitor's
+browser.
 
     python -I bootstrap/og.py            # name, purpose and live URL from site/app.json
 
@@ -98,11 +98,11 @@ def card(name, purpose, live):
         d.text((PAD * S, y), line, font=body, fill=MUTED, anchor="lt")
         y += 46 * S
 
-    # The footer: what the page proves, and where it lives.
+    # The footer: what the page does, and where it lives.
     fy = H - PAD - 24
     d.line((PAD * S, (fy - 34) * S, (W - PAD) * S, (fy - 34) * S), fill=LINE, width=S)
     shield(d, PAD, fy - 16, 32, SUCCESS)
-    promise, said = font("Geist-Medium", 26), "Proved in Lean. Verified in your browser."
+    promise, said = font("Geist-Medium", 26), "Checked in your browser."
     d.text(((PAD + 46) * S, fy * S), said, font=promise, fill=INK, anchor="lm")
     # Where it lives, when it fits beside the promise; every platform prints
     # the link under the card anyway.

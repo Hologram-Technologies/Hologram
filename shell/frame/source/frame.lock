@@ -11,7 +11,7 @@
     },
     {
       "path": "bootstrap/og.py",
-      "sha256": "3794633d2e60896ae86c599f82b17400f04ad6cc32197c35276cde99850e0c7a"
+      "sha256": "9c0611149262c0ae19e9d1ed5d0d233db558d2c3cab5b37696b1bb307cd65ad5"
     },
     {
       "path": "bootstrap/page.mjs",
