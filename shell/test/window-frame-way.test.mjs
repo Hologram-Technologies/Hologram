@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { asksOld, FRAME, handOver, keepName, kept, NEEDS, OLD_DESKTOP, opens, reachable, wayIn } from "../window-frame-way.mjs";
+import { asksOld, enter, FRAME, handOver, keepName, kept, NEEDS, OLD_DESKTOP, opens, reachable, wayIn } from "../window-frame-way.mjs";
 import { SURFACES } from "../ui-surfaces.mjs";
 import { listed } from "../precache.mjs";
 
@@ -75,6 +75,26 @@ test("the site publishes, and keeps for use with no network, all that the frame'
     assert.ok(inList.includes(file), `${file} is kept`);
     assert.ok(NEEDS.includes(`./${file}`) || FRONT.includes(file), `${file} is waited for before the frame counts as kept`);
   }
+});
+
+test("a press that came in is settled before the desktop shows: the frame or the desktop, never one and then the other", async () => {
+  const did = [], show = () => did.push("desktop"), go = (to) => did.push(to);
+  let answer; const slow = () => new Promise((done) => { answer = done; });
+  const pressed = enter(show, { app: site, can: slow, go });
+  assert.deepEqual(did, [], "nothing shows or moves before the answer");
+  answer(true); await pressed;
+  assert.deepEqual(did.splice(0), [FRAME]);
+  await enter(show, { app: site, can: cannot, go });
+  assert.deepEqual(did.splice(0), ["desktop"]);
+  await enter(show, { app, can: async () => assert.fail("not asked inside the app"), go });
+  assert.deepEqual(did, ["desktop"]);
+});
+
+test("the sign-in page hands its desktop to the way in, and shows none of it first", async () => {
+  const login = await read("login.mjs");
+  assert.equal(login.match(/\benter\(shown\)/g)?.length, 2);
+  assert.ok(login.includes("asGuest(); enter(menu);"));
+  assert.doesNotMatch(login, /\benter\(\)/);
 });
 
 test("the old desktop is named as the service worker keeps it, and a frame that cannot be fetched leads there", async () => {

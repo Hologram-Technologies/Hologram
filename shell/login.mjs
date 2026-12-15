@@ -103,10 +103,9 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   const done = (result) => {
     state = { account: result.account, signedIn: true, keys: result.keys };
     try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
-    menu();
-    if (onward) { hide(); openApp(onward); return; }
-    hide();
-    enter();
+    const shown = () => { menu(); hide(); };
+    if (onward) { shown(); openApp(onward); return; }
+    enter(shown);
   };
   const run = async (ceremony) => {
     if (busy) return;
@@ -161,10 +160,9 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     // A name typed before going on as a guest is what Hologram calls them (the frame's greeting), kept on this device only.
     keepName($("login-name")?.value);
     state = { account: account.saved(), signedIn: false };
-    menu();
-    if (onward) { hide(); openApp(onward); return; }
-    hide();
-    enter();
+    const shown = () => { menu(); hide(); };
+    if (onward) { shown(); openApp(onward); return; }
+    enter(shown);
   });
 
   // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
@@ -194,7 +192,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   });
   // Pricing's Community tier starts the same way as Log in.
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
-  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); enter(); });
+  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); enter(menu); });
   // Lock ends a guest's session too: the welcome screen comes back after the clock.
   $("lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(GUEST); } catch { /* fine */ } menu(); });
 

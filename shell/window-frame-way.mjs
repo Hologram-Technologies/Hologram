@@ -26,7 +26,7 @@ export const asksOld = ({ search = "" } = {}) => new URLSearchParams(search).has
 // What the frame needs before it can start, each from this site. A test holds the page's own files to this list.
 export const NEEDS = ["./window-frame.html", "./window-frame-welcome.css", "./window-frame-theme.css", "./window-frame-bar.css", "./window-frame-start.mjs", "./window-frame-welcome.mjs", "./window-frame-bar.mjs", "./surface-render.mjs", "./surface.mjs", "./ui-surfaces.mjs", "./window-frame.bundle.mjs", "./desk-worker.bundle.mjs", "./kernels/kernel.json", "./kernels/hologram-ui.holo"];
 const RELEASE = "holospace-shell-", WHOLE = "./__whole"; // the service worker's own names for a release it holds (sw.js)
-const WAIT = 3000; // as long as the service worker waits for the site before it opens what is held
+const WAIT = 1500; // a press waits no longer than this for a site that does not answer
 
 /** Whether the release this device would open with no network holds everything the frame needs, not some of it. */
 export async function kept(store = globalThis.caches, needs = NEEDS) {
@@ -47,10 +47,12 @@ export const reachable = async (ask = fetch, online = globalThis.navigator?.onLi
 export const opens = async (held = kept, site = reachable) => (await held()) || site();
 
 /**
- * Taken on into the frame, from a press that came in. Inside the app, and where the frame cannot open (no network, and
- * not all of it kept), the person stays on this page, which is the old desktop for anyone who is in.
+ * A press that came in: on into the frame, or `show`, which puts this page's own desktop up. It is settled while the
+ * sign-in page still stands: once the desktop is on screen the person may have clicked or typed there, so they are
+ * never moved from it. Inside the app, and where the frame cannot open (no network, and not all of it kept), it is
+ * `show`; the next opening decides again.
  */
-export const enter = async () => { if (!inApp() && (await opens())) location.assign(FRAME); };
+export const enter = async (show, { app = inApp, can = opens, go = (to) => location.assign(to) } = {}) => { if (!app() && (await can())) go(FRAME); else show(); };
 
 /**
  * Where opening the front page leads: where its address already sends it (`to`, home.mjs), else the frame for someone
