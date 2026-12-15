@@ -594,7 +594,7 @@ jobs:
           cargo add --path "$RUNNER_TEMP/forward/plan_dep" 2>&1 | tail -1
           mkdir -p src/bin && echo 'fn main() { uor_generate_q8::bench_main() }' > src/bin/bench.rs
           RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
-          cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-256mb.wasm"
+          cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-256mb.wasm" || { echo "gate FAILED: the WebAssembly program did not build"; exit 1; }
           RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> " | head -4
           cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-1mb.wasm"
           # The same engine with threads (wasm32-wasip1-threads): rayon on, as in the native build, over one shared memory.
@@ -691,7 +691,8 @@ jobs:
           want="wasm: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | cut -d' ' -f1-24)"
           fail=0
           grep -qF "$want" "$RUNNER_TEMP/streamed.out" && echo "gate: streamed tab gives the reference tokens" || { echo "gate FAILED: the streamed tab did not give: $want"; fail=1; }
-          if grep -q "stopped" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
+          # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
+          if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
           grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
           exit $fail
       - name: The 8-bit program opens the file itself (no layout file) and generates, native
