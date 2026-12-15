@@ -1625,8 +1625,8 @@ theorems = ["Kappa.Improve.IMP_15_refusal_121_is_named_verdict", "Kappa.Improve.
 id = "HCI-60"
 level = "build"
 suite = "hci"
-statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name"
-theorems = ["Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
+statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, eighteen so far, none under a Harvester name"
+theorems = ["Hci.Policy.HCI_60_there_are_eighteen_policies_and_no_nineteenth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
 
 [[id]]
 id = "HCI-61"
@@ -1669,6 +1669,13 @@ level = "build"
 suite = "hci"
 statement = "A load balancer is defined at both versions Harvester serves it, v1beta1 stored and v1alpha1 served and marked deprecated, and no other kind has an older version"
 theorems = ["Hci.Crd.HCI_66_only_a_load_balancer_is_also_served_at_a_deprecated_older_version", "Hci.Crd.HCI_66_the_older_load_balancer_version_is_v1alpha1"]
+
+[[id]]
+id = "HCI-67"
+level = "build"
+suite = "hci"
+statement = "The six settings with a plain number range each have a generated policy for that setting alone, on create and update, over both its default and its value, which refuses what is no whole number and then what is out of range"
+theorems = ["Hci.Policy.HCI_67_policy_13_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_14_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_15_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_16_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_17_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_18_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_13_is_for_support_bundle_timeout", "Hci.Policy.HCI_67_policy_14_is_for_support_bundle_expiration", "Hci.Policy.HCI_67_policy_15_is_for_support_bundle_node_collection_timeout", "Hci.Policy.HCI_67_policy_16_is_for_default_vm_termination_grace_period_seconds", "Hci.Policy.HCI_67_policy_17_is_for_kubeconfig_default_token_ttl_minutes", "Hci.Policy.HCI_67_policy_18_is_for_max_hotplug_ratio", "Hci.Policy.HCI_67_the_other_policies_are_for_no_setting", "Hci.Policy.HCI_67_a_setting_is_checked_when_created_and_when_updated", "Hci.Policy.HCI_67_every_setting_with_a_policy_is_checked_by_harvester_on_both", "Hci.Policy.HCI_67_only_the_token_lifetime_has_a_limit_of_its_own"]
 
 [[id]]
 id = "EVO-01"

@@ -357,9 +357,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-60 @build
-  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name
+  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, eighteen so far, none under a Harvester name
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_eighteen_policies_and_no_nineteenth
     Then prism-code build replays the hub vectors
 
   @HCI-61 @build
@@ -396,4 +396,10 @@ Feature: hci
   Scenario: A load balancer is defined at both versions Harvester serves it, v1beta1 stored and v1alpha1 served and marked deprecated, and no other kind has an older version
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Crd.HCI_66_only_a_load_balancer_is_also_served_at_a_deprecated_older_version
+    Then prism-code build replays the hub vectors
+
+  @HCI-67 @build
+  Scenario: The six settings with a plain number range each have a generated policy for that setting alone, on create and update, over both its default and its value, which refuses what is no whole number and then what is out of range
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_67_policy_13_refuses_out_of_range_with_the_settings_message
     Then prism-code build replays the hub vectors
