@@ -314,6 +314,11 @@ The three honesty levels (R2):
 | `EVO-04` | `build` | A stricter exam refuses a skill with too few fitting runs | `Skill.Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs` |
 | `EVO-05` | `build` | Recording a run never changes its outcome, whatever was logged before | `Skill.Evolve.recording_never_changes_an_outcome`, `Skill.Evolve.no_log_so_far_changes_an_outcome` |
 | `EVO-06` | `build` | The record of a run is its words and its outcome | `Skill.Evolve.the_record_of_a_run_is_its_words_and_its_outcome` |
+
+## kappa-object
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
 | `KO-01` | `build` | A block whose bytes are not its kappa is refused before anything else is read | `Kappa.Object.KO_01_a_block_that_is_not_its_kappa_is_refused_first` |
 | `KO-02` | `build` | A stored object is one wrapped value in one block; any other shape is refused | `Kappa.Object.KO_02_a_block_that_is_not_one_wrapped_value_is_refused` |
 | `KO-03` | `build` | Bytes that are not the canonical encoding are refused | `Kappa.Object.KO_03_bytes_that_are_not_canonical_are_refused` |
