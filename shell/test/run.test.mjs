@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { HELD_OUT, TEST_TIMEOUT_MS, testFiles } from "./run.mjs";
+import { HELD_OUT, TEST_TIMEOUT_MS, partOf, testFiles } from "./run.mjs";
 import { withLimit } from "./browser-test.mjs";
 
 const here = new URL("./", import.meta.url);
@@ -43,4 +43,28 @@ test("a browser test with no timeout of its own is held to TEST_TIMEOUT_MS; one 
   assert.equal(withLimit().timeout, TEST_TIMEOUT_MS);
   assert.deepEqual(withLimit({ skip: "why" }), { skip: "why", timeout: TEST_TIMEOUT_MS });
   assert.equal(withLimit({ timeout: 1_200_000 }).timeout, 1_200_000);
+});
+
+// A job split into parts runs every file exactly once: the parts hold all the files, and no file twice.
+test("the parts of a split job hold every browser file exactly once, and a part that is none is refused", () => {
+  const { browser } = testFiles();
+  const parts = ["1/3", "2/3", "3/3"].map((part) => partOf(browser, part));
+  assert.deepEqual(parts.flat().sort(), [...browser].sort(), "every file, once");
+  assert.equal(new Set(parts.flat()).size, browser.length, "no file in two parts");
+  for (const part of parts) assert.ok(part.length > 0);
+  assert.deepEqual(partOf(browser), browser, "unsplit, a job runs them all");
+  assert.deepEqual(partOf(browser, "1/1"), browser);
+  for (const bad of ["0/3", "4/3", "1", "a/b", "2/0", ""]) assert.throws(() => partOf(browser, bad), /is no part/, bad);
+  assert.throws(() => partOf(["one.test.mjs"], "2/2"), /holds none/);
+  // The workflow's three WebKit parts are these three, and nothing else splits.
+  const workflow = readFileSync(new URL("../../.github/workflows/shell-test.yml", import.meta.url), "utf8");
+  assert.deepEqual([...workflow.matchAll(/of: "(\d\/\d)"/g)].map((m) => m[1]), ["1/3", "2/3", "3/3"]);
+});
+
+// A budget held out is one named step of one engine, with its reason, and the budget's own number is left as it was.
+test("the one self-edit budget not held is WebKit's check, with its reason, and the budget itself is unchanged", () => {
+  const source = readFileSync(new URL("./self-edit.browser.test.mjs", import.meta.url), "utf8");
+  const table = source.slice(source.indexOf("export const BUDGET_HELD_OUT"), source.indexOf("/** Cursor-like goals"));
+  assert.deepEqual([...table.matchAll(/^  (\w+): Object\.freeze\(\{ (\w+): "([^"]{40,})"/gm)].map((m) => `${m[1]}.${m[2]}`), ["webkit.check"]);
+  assert.match(source, /webkit: \{ open: 12000, patch: 3000, check: 20000, keep: 6000 \}/);
 });

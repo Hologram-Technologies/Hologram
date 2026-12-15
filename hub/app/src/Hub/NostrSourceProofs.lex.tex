@@ -1,0 +1,297 @@
+\begin{lexlean}{Hub.NostrSourceProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.HolospaceHubClaim}
+\importmodule{Hub.NostrSource}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaksSameJudge,
+  parameters: [fact : Hub.NostrSource::NostrFileFact, request : Hub.HolospaceHubClaim::HubClaimRequest],
+  result: Bool,
+  body: ((Hub.NostrSource::nostrRequestIs fact request) && (not ((Hub.HolospaceHubClaim::hubClaimJudge request) =? (Hub.NostrSource::nostrAnswer fact))))
+}
+
+theorem{
+  name: sameJudgeHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact, request : Hub.HolospaceHubClaim::HubClaimRequest],
+  statement: ((breaksSameJudge fact request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubClaim::hubClaimAnswerDerived,
+      Hub.HolospaceHubClaim::hubClaimAnswerHolds,
+      Hub.HolospaceHubClaim::hubClaimAnswerListed,
+      Hub.HolospaceHubClaim::hubClaimAnswerRefused,
+      Hub.HolospaceHubClaim::hubClaimBytesDiffer,
+      Hub.HolospaceHubClaim::hubClaimBytesMatch,
+      Hub.HolospaceHubClaim::hubClaimBytesUnread,
+      Hub.HolospaceHubClaim::hubClaimJudge,
+      Hub.HolospaceHubClaim::hubClaimRule1,
+      Hub.HolospaceHubClaim::hubClaimRule2,
+      Hub.HolospaceHubClaim::hubClaimRule3,
+      Hub.HolospaceHubClaim::hubClaimRule4,
+      Hub.HolospaceHubClaim::hubClaimRule5,
+      Hub.HolospaceHubClaim::hubClaimRule6,
+      Hub.HolospaceHubClaim::hubClaimSignedInvalid,
+      Hub.HolospaceHubClaim::hubClaimSignedValid,
+      Hub.HolospaceHubClaim::hubClaimSourceAdmitted,
+      Hub.HolospaceHubClaim::hubClaimSourceUnknown,
+      Hub.HolospaceHubClaim::hubClaimWitnessNone,
+      Hub.HolospaceHubClaim::hubClaimWitnessOne,
+      Hub.HolospaceHubClaim::hubClaimWitnessTwo,
+      Hub.NostrSource::nostrAnswer,
+      Hub.NostrSource::nostrBytes,
+      Hub.NostrSource::nostrHashPresent,
+      Hub.NostrSource::nostrHeldAgrees,
+      Hub.NostrSource::nostrHeldDiffers,
+      Hub.NostrSource::nostrKindTorrent,
+      Hub.NostrSource::nostrPublisherAdmitted,
+      Hub.NostrSource::nostrReadDiffer,
+      Hub.NostrSource::nostrReadMatch,
+      Hub.NostrSource::nostrRequestIs,
+      Hub.NostrSource::nostrSignatureValid,
+      Hub.NostrSource::nostrSigned,
+      Hub.NostrSource::nostrSource,
+      Hub.NostrSource::nostrWitness,
+      breaksSameJudge
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksBadSignatureRefused,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  result: Bool,
+  body: ((not (((project fact kind) =? (Hub.NostrSource::nostrKindTorrent)) && ((project fact signature) =? (Hub.NostrSource::nostrSignatureValid)))) && (not ((Hub.NostrSource::nostrAnswer fact) =? (Hub.HolospaceHubClaim::hubClaimAnswerRefused))))
+}
+
+theorem{
+  name: badSignatureRefusedHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  statement: ((breaksBadSignatureRefused fact) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubClaim::hubClaimAnswerDerived,
+      Hub.HolospaceHubClaim::hubClaimAnswerHolds,
+      Hub.HolospaceHubClaim::hubClaimAnswerListed,
+      Hub.HolospaceHubClaim::hubClaimAnswerRefused,
+      Hub.HolospaceHubClaim::hubClaimBytesDiffer,
+      Hub.HolospaceHubClaim::hubClaimBytesMatch,
+      Hub.HolospaceHubClaim::hubClaimBytesUnread,
+      Hub.HolospaceHubClaim::hubClaimSignedInvalid,
+      Hub.HolospaceHubClaim::hubClaimSignedValid,
+      Hub.HolospaceHubClaim::hubClaimSourceAdmitted,
+      Hub.HolospaceHubClaim::hubClaimSourceUnknown,
+      Hub.HolospaceHubClaim::hubClaimWitnessNone,
+      Hub.HolospaceHubClaim::hubClaimWitnessOne,
+      Hub.HolospaceHubClaim::hubClaimWitnessTwo,
+      Hub.NostrSource::nostrAnswer,
+      Hub.NostrSource::nostrBytes,
+      Hub.NostrSource::nostrHashPresent,
+      Hub.NostrSource::nostrHeldAgrees,
+      Hub.NostrSource::nostrHeldDiffers,
+      Hub.NostrSource::nostrKindTorrent,
+      Hub.NostrSource::nostrPublisherAdmitted,
+      Hub.NostrSource::nostrReadDiffer,
+      Hub.NostrSource::nostrReadMatch,
+      Hub.NostrSource::nostrSignatureValid,
+      Hub.NostrSource::nostrSigned,
+      Hub.NostrSource::nostrSource,
+      Hub.NostrSource::nostrWitness,
+      breaksBadSignatureRefused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknownPublisherRefused,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  result: Bool,
+  body: ((not ((project fact publisher) =? (Hub.NostrSource::nostrPublisherAdmitted))) && (not ((Hub.NostrSource::nostrAnswer fact) =? (Hub.HolospaceHubClaim::hubClaimAnswerRefused))))
+}
+
+theorem{
+  name: unknownPublisherRefusedHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  statement: ((breaksUnknownPublisherRefused fact) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubClaim::hubClaimAnswerDerived,
+      Hub.HolospaceHubClaim::hubClaimAnswerHolds,
+      Hub.HolospaceHubClaim::hubClaimAnswerListed,
+      Hub.HolospaceHubClaim::hubClaimAnswerRefused,
+      Hub.HolospaceHubClaim::hubClaimBytesDiffer,
+      Hub.HolospaceHubClaim::hubClaimBytesMatch,
+      Hub.HolospaceHubClaim::hubClaimBytesUnread,
+      Hub.HolospaceHubClaim::hubClaimSignedInvalid,
+      Hub.HolospaceHubClaim::hubClaimSignedValid,
+      Hub.HolospaceHubClaim::hubClaimSourceAdmitted,
+      Hub.HolospaceHubClaim::hubClaimSourceUnknown,
+      Hub.HolospaceHubClaim::hubClaimWitnessNone,
+      Hub.HolospaceHubClaim::hubClaimWitnessOne,
+      Hub.HolospaceHubClaim::hubClaimWitnessTwo,
+      Hub.NostrSource::nostrAnswer,
+      Hub.NostrSource::nostrBytes,
+      Hub.NostrSource::nostrHashPresent,
+      Hub.NostrSource::nostrHeldAgrees,
+      Hub.NostrSource::nostrHeldDiffers,
+      Hub.NostrSource::nostrKindTorrent,
+      Hub.NostrSource::nostrPublisherAdmitted,
+      Hub.NostrSource::nostrReadDiffer,
+      Hub.NostrSource::nostrReadMatch,
+      Hub.NostrSource::nostrSignatureValid,
+      Hub.NostrSource::nostrSigned,
+      Hub.NostrSource::nostrSource,
+      Hub.NostrSource::nostrWitness,
+      breaksUnknownPublisherRefused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHashDisagreementRefused,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  result: Bool,
+  body: ((((project fact held) =? (Hub.NostrSource::nostrHeldDiffers)) || ((project fact read) =? (Hub.NostrSource::nostrReadDiffer))) && (not ((Hub.NostrSource::nostrAnswer fact) =? (Hub.HolospaceHubClaim::hubClaimAnswerRefused))))
+}
+
+theorem{
+  name: hashDisagreementRefusedHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  statement: ((breaksHashDisagreementRefused fact) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubClaim::hubClaimAnswerDerived,
+      Hub.HolospaceHubClaim::hubClaimAnswerHolds,
+      Hub.HolospaceHubClaim::hubClaimAnswerListed,
+      Hub.HolospaceHubClaim::hubClaimAnswerRefused,
+      Hub.HolospaceHubClaim::hubClaimBytesDiffer,
+      Hub.HolospaceHubClaim::hubClaimBytesMatch,
+      Hub.HolospaceHubClaim::hubClaimBytesUnread,
+      Hub.HolospaceHubClaim::hubClaimSignedInvalid,
+      Hub.HolospaceHubClaim::hubClaimSignedValid,
+      Hub.HolospaceHubClaim::hubClaimSourceAdmitted,
+      Hub.HolospaceHubClaim::hubClaimSourceUnknown,
+      Hub.HolospaceHubClaim::hubClaimWitnessNone,
+      Hub.HolospaceHubClaim::hubClaimWitnessOne,
+      Hub.HolospaceHubClaim::hubClaimWitnessTwo,
+      Hub.NostrSource::nostrAnswer,
+      Hub.NostrSource::nostrBytes,
+      Hub.NostrSource::nostrHashPresent,
+      Hub.NostrSource::nostrHeldAgrees,
+      Hub.NostrSource::nostrHeldDiffers,
+      Hub.NostrSource::nostrKindTorrent,
+      Hub.NostrSource::nostrPublisherAdmitted,
+      Hub.NostrSource::nostrReadDiffer,
+      Hub.NostrSource::nostrReadMatch,
+      Hub.NostrSource::nostrSignatureValid,
+      Hub.NostrSource::nostrSigned,
+      Hub.NostrSource::nostrSource,
+      Hub.NostrSource::nostrWitness,
+      breaksHashDisagreementRefused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksKappaNeedsOwnRead,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  result: Bool,
+  body: (((Hub.NostrSource::nostrKappa fact) =? (Hub.NostrSource::nostrKappaBound)) && (not ((project fact read) =? (Hub.NostrSource::nostrReadMatch))))
+}
+
+theorem{
+  name: kappaNeedsOwnReadHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  statement: ((breaksKappaNeedsOwnRead fact) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubClaim::hubClaimAnswerDerived,
+      Hub.HolospaceHubClaim::hubClaimAnswerHolds,
+      Hub.HolospaceHubClaim::hubClaimAnswerListed,
+      Hub.HolospaceHubClaim::hubClaimAnswerRefused,
+      Hub.HolospaceHubClaim::hubClaimBytesDiffer,
+      Hub.HolospaceHubClaim::hubClaimBytesMatch,
+      Hub.HolospaceHubClaim::hubClaimBytesUnread,
+      Hub.HolospaceHubClaim::hubClaimSignedInvalid,
+      Hub.HolospaceHubClaim::hubClaimSignedValid,
+      Hub.HolospaceHubClaim::hubClaimSourceAdmitted,
+      Hub.HolospaceHubClaim::hubClaimSourceUnknown,
+      Hub.HolospaceHubClaim::hubClaimWitnessNone,
+      Hub.HolospaceHubClaim::hubClaimWitnessOne,
+      Hub.HolospaceHubClaim::hubClaimWitnessTwo,
+      Hub.NostrSource::nostrAnswer,
+      Hub.NostrSource::nostrBytes,
+      Hub.NostrSource::nostrHashPresent,
+      Hub.NostrSource::nostrHeldAgrees,
+      Hub.NostrSource::nostrHeldDiffers,
+      Hub.NostrSource::nostrKappa,
+      Hub.NostrSource::nostrKappaBound,
+      Hub.NostrSource::nostrKappaPending,
+      Hub.NostrSource::nostrKindTorrent,
+      Hub.NostrSource::nostrPublisherAdmitted,
+      Hub.NostrSource::nostrReadDiffer,
+      Hub.NostrSource::nostrReadMatch,
+      Hub.NostrSource::nostrSignatureValid,
+      Hub.NostrSource::nostrSigned,
+      Hub.NostrSource::nostrSource,
+      Hub.NostrSource::nostrWitness,
+      breaksKappaNeedsOwnRead
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksLoneSignatureNeverHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  result: Bool,
+  body: (((not ((project fact read) =? (Hub.NostrSource::nostrReadMatch))) && (not ((project fact held) =? (Hub.NostrSource::nostrHeldAgrees)))) && ((Hub.NostrSource::nostrAnswer fact) =? (Hub.HolospaceHubClaim::hubClaimAnswerHolds)))
+}
+
+theorem{
+  name: loneSignatureNeverHoldsHolds,
+  parameters: [fact : Hub.NostrSource::NostrFileFact],
+  statement: ((breaksLoneSignatureNeverHolds fact) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.HolospaceHubClaim::hubClaimAnswerDerived,
+      Hub.HolospaceHubClaim::hubClaimAnswerHolds,
+      Hub.HolospaceHubClaim::hubClaimAnswerListed,
+      Hub.HolospaceHubClaim::hubClaimAnswerRefused,
+      Hub.HolospaceHubClaim::hubClaimBytesDiffer,
+      Hub.HolospaceHubClaim::hubClaimBytesMatch,
+      Hub.HolospaceHubClaim::hubClaimBytesUnread,
+      Hub.HolospaceHubClaim::hubClaimSignedInvalid,
+      Hub.HolospaceHubClaim::hubClaimSignedValid,
+      Hub.HolospaceHubClaim::hubClaimSourceAdmitted,
+      Hub.HolospaceHubClaim::hubClaimSourceUnknown,
+      Hub.HolospaceHubClaim::hubClaimWitnessNone,
+      Hub.HolospaceHubClaim::hubClaimWitnessOne,
+      Hub.HolospaceHubClaim::hubClaimWitnessTwo,
+      Hub.NostrSource::nostrAnswer,
+      Hub.NostrSource::nostrBytes,
+      Hub.NostrSource::nostrHashPresent,
+      Hub.NostrSource::nostrHeldAgrees,
+      Hub.NostrSource::nostrHeldDiffers,
+      Hub.NostrSource::nostrKindTorrent,
+      Hub.NostrSource::nostrPublisherAdmitted,
+      Hub.NostrSource::nostrReadDiffer,
+      Hub.NostrSource::nostrReadMatch,
+      Hub.NostrSource::nostrSignatureValid,
+      Hub.NostrSource::nostrSigned,
+      Hub.NostrSource::nostrSource,
+      Hub.NostrSource::nostrWitness,
+      breaksLoneSignatureNeverHolds
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

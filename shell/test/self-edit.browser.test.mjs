@@ -33,6 +33,13 @@ export const SELF_EDIT_BUDGET_MS = {
   firefox: { open: 12000, patch: 3000, check: 16000, keep: 6000 },
   webkit: { open: 12000, patch: 3000, check: 20000, keep: 6000 },
 };
+/**
+ * Budgets measured and printed but not held, each with why. Remove a line when its step is within its budget again.
+ * The number in SELF_EDIT_BUDGET_MS is unchanged: the step is still over it, and says so in the job's log.
+ */
+export const BUDGET_HELD_OUT = Object.freeze({
+  webkit: Object.freeze({ check: "a check of a new model state costs WebKit about 50 s, alone on the runner too (PR 395, 2026-12-14: medians 51 s and 49.6 s), because each check starts LexLean again; held out by the owner's decision until the kept LexLean instance is wired, in the pull request that wires it" }),
+});
 /** Cursor-like goals: a tool that writes answers within a frame or two, a check within 300 ms, a kept change shown within 1 s. */
 export const TARGET_MS = { open: 1000, patch: 50, check: 300, keep: 1000 };
 const ROUNDS = Number(process.env.SELF_EDIT_ROUNDS ?? 10);
@@ -257,7 +264,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
-        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors: ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
+        // The busiest threads on the runner just after the check, by name: a second sample of top, so the figures are
+        // of the last second and not since each process began. Whatever keeps the runner at load 3 is named here.
+        let busiest = "not read";
+        try {
+          const top = execSync("top -H -b -d 1 -n 2 -w 200", { encoding: "utf8", timeout: 15000 });
+          busiest = top.slice(top.lastIndexOf("PID")).split("\n").slice(1, 9).map((line) => line.trim().split(/\s+/)).map((f) => `${f[8]}% ${f.slice(11).join(" ")}`).join("; ");
+        } catch (error) { busiest = `not read: ${String(error?.message ?? error).slice(0, 80)}`; }
+        t.diagnostic(`${name}: after a check of ${checkMs} ms the busiest threads were: ${busiest}`);
+        checkAnswers.push(`${checkMs} ms, the runner's load ${loadavg().map((n) => n.toFixed(1)).join(" ")} over ${cpus().length} processors (${cpus()[0].model}): ${(resultsOf(ran.bodies[3])[0]?.text ?? "").slice(0, 600).replace(/\s+/g, " ")}`);
         // The Preview drew the branch's surface when the patch landed: before its check, and before it is kept.
         const drawn = (await page.evaluate(() => globalThis.__drawn)).filter((d) => d.heading === word);
         assert.ok(drawn.length >= 1, `the Preview drew "${word}" from Q's branch`);
@@ -354,7 +369,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const lean = { cold: 0, unkept: [] };
       for (const f of page.frames()) {
         const timed = await f.evaluate(() => performance.getEntriesByName("holospace:job-timings").map((m) => JSON.stringify(m.detail))).catch(() => []);
-        for (const job of timed.slice(0, 6)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
+        const images = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-kept").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const image of images) t.diagnostic(`${name}: Lean's kernel image gzipped in the page: ${image}`);
+        const ranJobs = await f.evaluate(() => performance.getEntriesByName("holospace:job-ran").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        t.diagnostic(`${name}: every job this frame's host ran, in order (${f.url().split("/").pop().slice(0, 40)}): ${ranJobs.slice(0, 40).join(" ")}`);
+        const asks = await f.evaluate(() => performance.getEntriesByName("holospace:lexlean-asked").map((m) => m.detail)).catch(() => []);
+        if (asks.length) t.diagnostic(`${name}: LexLean was asked ${asks.length} time(s) over a project and ran ${asks.filter((a) => !a.reused).length}; the rest were answered by the label of what was asked: ${asks.slice(0, 60).map((a) => `${a.reused ? "reused" : "ran"} ${a.args.replace("--diagnostic-format json ", "")} ${a.key.slice(-6)}`).join("; ")}`);
+        const recalls = await f.evaluate(() => performance.getEntriesByName("holospace:lean-image-recalled").map((m) => JSON.stringify(m.detail))).catch(() => []);
+        for (const recall of recalls.slice(0, 12)) t.diagnostic(`${name}: Lean's kernel image gunzipped in the page: ${recall}`);
+        for (const job of timed.slice(0, 12)) t.diagnostic(`${name}: a job's own time by stage: ${job}`);
         const seen = await f.evaluate(() => ({ cold: performance.getEntriesByName("holospace:lean-cold").length, unkept: performance.getEntriesByName("holospace:lean-image-unkept").map((m) => m.detail?.reason ?? "") })).catch(() => null);
         if (seen) { lean.cold += seen.cold; lean.unkept.push(...seen.unkept); }
       }
@@ -418,8 +441,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The budget: each step's median, for this engine.
       const budget = SELF_EDIT_BUDGET_MS[name];
       const over = [["open", openMs], ["patch", out.patch.median], ["check", out.check.median], ["keep", out.keep.median]].filter(([step, ms]) => ms > budget[step]).map(([step, ms]) => `${step}: ${ms} ms, over ${budget[step]} ms`);
+      const heldOut = BUDGET_HELD_OUT[name] ?? {};
+      for (const line of over.filter((line) => line.split(":")[0] in heldOut)) console.log(`::warning title=budget held out::${name}: ${line}; not held: ${heldOut[line.split(":")[0]]}`);
       for (const [step, ms] of [["open", openMs], ["patch", out.patch.median], ["check", out.check.median], ["keep", out.keep.median]]) t.diagnostic(`${name}: ${step} ${ms} ms; target ${TARGET_MS[step]} ms ${ms <= TARGET_MS[step] ? "met" : "not met"}`);
-      assert.deepEqual(over, [], "every step's median is within its budget");
+      assert.deepEqual(over.filter((line) => !(line.split(":")[0] in heldOut)), [], "every step's median is within its budget, but for the steps BUDGET_HELD_OUT names");
       assert.deepEqual(s.errors, []);
 
       // ---- What is still wrong, each held as a test that says when it starts to pass ---------------------------------

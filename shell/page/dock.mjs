@@ -37,7 +37,7 @@ const still = (video) => { try { return video && video.videoWidth ? draw(video, 
 /** A widget's address: the BLAKE3 label of the text that names it. The same every visit and every release. */
 export const keyOf = (id) => kappa(new TextEncoder().encode(`hologram/widget/1 home ${id}`));
 /** Every widget of the home page: its name, and whether it says what plays (a card with controls) as well. */
-export const WIDGETS = [["music", "Music", true], ["video", "Video", true], ["now", "Now", false], ["films", "Films", false], ["games", "Games", false], ["wallet", "Wallet", false], ["github", "GitHub", false], ["markets", "Markets", false], ["weather", "Weather", false]]
+export const WIDGETS = [["music", "Music", true], ["video", "Video", true], ["now", "Now", false], ["films", "Films", false], ["games", "Games", false], ["wallet", "Wallet", false], ["markets", "Markets", false], ["weather", "Weather", false]]
   .map(([id, name, plays]) => ({ id, name, plays, key: keyOf(id) }));
 /** Says to the frame which widgets this page has and the address that shows each one alone; said again when asked. */
 export function announce(addressOf) {

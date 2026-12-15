@@ -1,0 +1,37 @@
+# Foundation once (hologram-spec 9.1, Phase 1): every Foundation/<Name>.lex.tex of one name is one file's bytes, the
+# seed project's (hub/app) where it has that name. Each project still carries a copy; this keeps the copies one file
+# until one model holds them all. The second step shows the check refuses a planted copy that differs.
+name: foundation-once
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: foundation-once-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  one-file:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Every Foundation file of one name is one file's bytes
+        run: bash .github/foundation-once.sh
+      - name: A planted copy that differs is refused, and an equal one is not
+        run: |
+          planted="$RUNNER_TEMP/planted"
+          mkdir -p "$planted/hub/app/src/Foundation" "$planted/other/app/src/Foundation"
+          cp hub/app/src/Foundation/Bytes.lex.tex "$planted/hub/app/src/Foundation/"
+          cp hub/app/src/Foundation/Bytes.lex.tex "$planted/other/app/src/Foundation/"
+          bash .github/foundation-once.sh "$planted"
+          echo "% planted" >> "$planted/other/app/src/Foundation/Bytes.lex.tex"
+          if bash .github/foundation-once.sh "$planted"; then echo "a differing copy was not refused"; exit 1; fi

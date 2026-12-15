@@ -1,6 +1,6 @@
 # Cursor capability map
 
-2026-12-03. Status: proposed. This map justifies `holo-build-cursor-replacement-prompt.md` at the repository root. It adds no model, registers no ID and changes no claim; every ID below past HK-71 is a proposal until its row lands in a `model/ids.toml`.
+2026-12-03. Status: proposed. This map justifies `docs/prompts/holo-build-cursor-replacement-prompt.md`. It adds no model, registers no ID and changes no claim; every ID below past HK-71 is a proposal until its row lands in a `model/ids.toml`.
 
 It extends `docs/CURSOR-PARITY.md` (the plan for Phases 1 to 3, gap rows CP-C1 to CP-C27) with what Cursor has today that the plan does not cover, and with the owner's new rule: an agent writes only LexLean models, and all code is projected from them.
 

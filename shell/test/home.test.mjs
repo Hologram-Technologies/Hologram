@@ -46,6 +46,11 @@ test("index.html runs home.mjs and nothing else (after old-webview.js, the updat
   // comes as a list of numbers instead of bytes. In a browser tab neither address leads anywhere.
   assert.deepEqual(directives, { "default-src": ["'none'"], "script-src": ["'self'", "blob:", "'wasm-unsafe-eval'"], "style-src": ["'self'"], "img-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev"], "frame-src": ["'self'"], "media-src": ["'self'"], "font-src": ["'self'"], "connect-src": ["'self'", "https://prism-unsplash.trinity-03d.workers.dev", "https://relay.gethologram.ai", "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://cdn.jsdelivr.net", "https://unpkg.com", "https://raw.githubusercontent.com", "http://127.0.0.1:*", "ws://127.0.0.1:*", "http://localhost:*", "ipc:", "http://ipc.localhost"], "worker-src": ["'self'", "blob:"], "form-action": ["'none'"], "base-uri": ["'none'"], "object-src": ["'none'"], "require-trusted-types-for": ["'script'"], "trusted-types": ["holospace"] });
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attributes, body]) => [attributes.trim(), body]), [['src="./old-webview.js"', ""], ['src="./modern-syntax.js"', ""], ['type="module" src="./home.mjs"', ""]]);
+  // An agent handed only this address finds where to start, in the head and as text, with nothing drawn for a person.
+  assert.match(html, /<meta name="description" content="[^"]*AI agents: start at https:\/\/gethologram\.ai\/llms\.txt">/);
+  assert.ok(html.includes('<link rel="alternate" type="text/plain" href="./llms.txt" title="For AI agents: how to use Hologram">'));
+  assert.ok(html.includes('<link rel="alternate" type="application/json" href="./.well-known/mcp.json" title="Hologram\'s MCP server card">'));
+  assert.match(html, /<noscript><p>AI agents: start at <a href="https:\/\/gethologram\.ai\/llms\.txt">/);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
   // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
   assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
@@ -77,9 +82,9 @@ test("the pages carry Hologram's mark as their icon and its name as their title;
   assert.match(await text("space.mjs"), /if \(!asked\.has\("new"\)\) document\.title = opened\.name;/);
 });
 
-// The boot's rule is the home/ app's (home/app/src/App.lex.tex): the same answers as its acceptance vectors.
+// The boot's rule is the one model's (hub/app/src/Home/Boot.lex.tex): the same answers as its acceptance vectors.
 test("decide answers the boot app's own examples", async () => {
-  const model = await text("../home/app/src/App.lex.tex");
+  const model = await text("../hub/app/src/Home/Boot.lex.tex");
   const vectors = [...model.matchAll(/request := 0x([0-9a-f]+), response := 0x([0-9a-f]+)/g)].map(([, q, a]) => [Buffer.from(q, "hex"), Buffer.from(a, "hex")]);
   const answered = vectors.filter(([q, a]) => q.length === 3 && a.length === 2);
   assert.ok(answered.length >= 5, "the model carries the boot's examples");
