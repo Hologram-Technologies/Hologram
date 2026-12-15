@@ -1912,8 +1912,8 @@ theorems = ["Kappa.Verdict.VD_09_no_verdict_30_says_why", "Kappa.Verdict.VD_09_n
 id = "VD-10"
 level = "build"
 suite = "kappa-verdict"
-statement = "A proved claim needs its dependencies: a missing one gives no verdict, one that is not proved is refused"
-theorems = ["Kappa.Verdict.VD_10_a_missing_dependency_gives_no_verdict", "Kappa.Verdict.VD_10_a_dependency_that_is_here_and_not_proved_is_refused", "Kappa.Verdict.VD_10_dependencies_that_are_here_and_proved_are_taken", "Kappa.Verdict.VD_10_proved_is_given_only_when_its_dependencies_pass"]
+statement = "A proved claim needs its dependencies: a missing one gives no verdict; one that is not proved, or is from another model, is refused"
+theorems = ["Kappa.Verdict.VD_10_a_missing_dependency_gives_no_verdict", "Kappa.Verdict.VD_10_a_dependency_that_is_here_and_not_proved_is_refused", "Kappa.Verdict.VD_10_a_dependency_from_another_model_is_refused", "Kappa.Verdict.VD_10_dependencies_that_are_here_proved_and_of_this_model_are_taken", "Kappa.Verdict.VD_10_proved_is_given_only_when_its_dependencies_pass"]
 
 [[id]]
 id = "VD-11"

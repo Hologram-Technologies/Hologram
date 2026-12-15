@@ -91,11 +91,12 @@ Feature: kappa-verdict
     Then prism-code build replays the hub vectors
 
   @VD-10 @build
-  Scenario: A proved claim needs its dependencies: a missing one gives no verdict, one that is not proved is refused
+  Scenario: A proved claim needs its dependencies: a missing one gives no verdict; one that is not proved, or is from another model, is refused
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Verdict.VD_10_a_missing_dependency_gives_no_verdict
     And prism-code check has Lean's kernel prove Kappa.Verdict.VD_10_a_dependency_that_is_here_and_not_proved_is_refused
-    And prism-code check has Lean's kernel prove Kappa.Verdict.VD_10_dependencies_that_are_here_and_proved_are_taken
+    And prism-code check has Lean's kernel prove Kappa.Verdict.VD_10_a_dependency_from_another_model_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Verdict.VD_10_dependencies_that_are_here_proved_and_of_this_model_are_taken
     And prism-code check has Lean's kernel prove Kappa.Verdict.VD_10_proved_is_given_only_when_its_dependencies_pass
     Then prism-code build replays the hub vectors
 

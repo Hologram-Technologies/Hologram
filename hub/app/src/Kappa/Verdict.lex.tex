@@ -27,7 +27,7 @@ definition{name: fieldRefusal, parameters: [state : Nat, code : Nat, proofLabel 
 
 definition{name: oppositeRefusal, parameters: [isHere : Bool, proved : Bool, sameModel : Bool, isTheOpposite : Bool], result: Nat, body: (if (not isHere) then 32 else (if (not proved) then 26 else (if (not sameModel) then 27 else (if (not isTheOpposite) then 28 else 0))))}
 
-definition{name: dependencyRefusal, parameters: [hereAreProved : Bool, allHere : Bool], result: Nat, body: (if (not hereAreProved) then 25 else (if (not allHere) then 33 else 0))}
+definition{name: dependencyRefusal, parameters: [hereAreProved : Bool, sameModel : Bool, allHere : Bool], result: Nat, body: (if (not hereAreProved) then 25 else (if (not sameModel) then 20 else (if (not allHere) then 33 else 0)))}
 
 definition{name: firstOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a =? 0) then b else a)}
 
@@ -35,7 +35,7 @@ definition{name: verdictRefusal, parameters: [object : Nat, fields : Nat, checke
 
 definition{name: isNoVerdict, parameters: [code : Nat], result: Bool, body: ((29 <? code) && (code <? 35))}
 
-definition{name: verdictRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 21) then "verdict.state" else (if (code =? 22) then "verdict.code" else (if (code =? 23) then "verdict.label" else (if (code =? 24) then "verdict.refutation" else (if (code =? 25) then "verdict.dependency-not-proved" else (if (code =? 26) then "verdict.opposite-not-proved" else (if (code =? 27) then "verdict.opposite-model" else (if (code =? 28) then "verdict.opposite-claim" else (if (code =? 29) then "verdict.field" else "")))))))))}
+definition{name: verdictRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 20) then "verdict.dependency-model" else (if (code =? 21) then "verdict.state" else (if (code =? 22) then "verdict.code" else (if (code =? 23) then "verdict.label" else (if (code =? 24) then "verdict.refutation" else (if (code =? 25) then "verdict.dependency-not-proved" else (if (code =? 26) then "verdict.opposite-not-proved" else (if (code =? 27) then "verdict.opposite-model" else (if (code =? 28) then "verdict.opposite-claim" else (if (code =? 29) then "verdict.field" else ""))))))))))}
 
 definition{name: oppositeOf, parameters: [claim : Bytes], result: Bytes, body: (Foundation.Text::cat3 0xc2ac28 claim 0x29)}
 
@@ -55,7 +55,7 @@ definition{name: attestationProves, parameters: [status : Nat], result: Bool, bo
 
 definition{name: claimsHold, parameters: [proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((0 <? proved) && ((refuted =? 0) && (uncertain =? 0)))}
 
-definition{name: noClaims, parameters: [], result: String, body: "States no claims"}
+definition{name: noClaims, parameters: [], result: String, body: "Makes no claims"}
 
 definition{name: countLine, parameters: [proved : Nat, refuted : Nat, uncertain : Nat, none : Nat], result: Bytes, body: (if ((((proved + refuted) + uncertain) + none) =? 0) then (prim utf8_encode (noClaims) : Bytes) else (Foundation.Text::cat (Foundation.Text::cat3 (Foundation.Text::cat (Foundation.Text::number proved) (prim utf8_encode " proved, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number refuted) (prim utf8_encode " refuted, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number uncertain) (prim utf8_encode " uncertain" : Bytes))) (if (none =? 0) then (Foundation.Text::empty) else (Foundation.Text::cat3 (prim utf8_encode ", " : Bytes) (Foundation.Text::number none) (prim utf8_encode " with no verdict" : Bytes)))))}
 
@@ -163,11 +163,13 @@ theorem{name: VD_09_no_verdict_33_says_why, parameters: [], statement: ((line 0 
 
 theorem{name: VD_09_no_verdict_34_says_why, parameters: [], statement: ((line 0 34) = "No verdict: Hologram has not checked this claim itself"), proof: reflexivity{}, axioms: []}
 
-theorem{name: VD_10_a_missing_dependency_gives_no_verdict, parameters: [], statement: ((isNoVerdict (dependencyRefusal true false)) = true), proof: decide{}, axioms: []}
+theorem{name: VD_10_a_missing_dependency_gives_no_verdict, parameters: [], statement: ((isNoVerdict (dependencyRefusal true true false)) = true), proof: decide{}, axioms: []}
 
-theorem{name: VD_10_a_dependency_that_is_here_and_not_proved_is_refused, parameters: [a : Bool], statement: ((dependencyRefusal false a) = 25), proof: reflexivity{}, axioms: []}
+theorem{name: VD_10_a_dependency_that_is_here_and_not_proved_is_refused, parameters: [a : Bool, b : Bool], statement: ((dependencyRefusal false a b) = 25), proof: reflexivity{}, axioms: []}
 
-theorem{name: VD_10_dependencies_that_are_here_and_proved_are_taken, parameters: [], statement: ((dependencyRefusal true true) = 0), proof: decide{}, axioms: []}
+theorem{name: VD_10_a_dependency_from_another_model_is_refused, parameters: [a : Bool], statement: ((dependencyRefusal true false a) = 20), proof: reflexivity{}, axioms: []}
+
+theorem{name: VD_10_dependencies_that_are_here_proved_and_of_this_model_are_taken, parameters: [], statement: ((dependencyRefusal true true true) = 0), proof: decide{}, axioms: []}
 
 definition{name: breaks_proved_needs_its_dependencies, parameters: [object : Nat, fields : Nat, opposite : Nat, dependencies : Nat], result: Bool, body: (((verdictRefusal object fields true 1 opposite dependencies) =? 0) && (not (dependencies =? 0)))}
 
