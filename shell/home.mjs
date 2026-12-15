@@ -484,8 +484,9 @@ function boot() {
 }
 
 if (typeof location === "object" && typeof document === "object") {
-  const to = wayIn(home(location));
-  if (to) location.replace(to);
-  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
-  else boot();
+  wayIn(home(location)).then((to) => {
+    if (to) location.replace(to);
+    else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+    else boot();
+  });
 }

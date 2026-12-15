@@ -3,29 +3,84 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { asksOld, FRAME, handOver, keepName, OLD_DESKTOP, wayIn } from "../window-frame-way.mjs";
+import { asksOld, FRAME, handOver, keepName, kept, NEEDS, OLD_DESKTOP, opens, reachable, wayIn } from "../window-frame-way.mjs";
 import { SURFACES } from "../ui-surfaces.mjs";
+import { listed } from "../precache.mjs";
+
+// What the front page loads itself, so a release that is whole always holds it.
+const FRONT = ["favicon.svg", "account.mjs", "polite-locks.mjs", "login.mjs", "qr.mjs", "window-frame-way.mjs"];
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const site = () => false, app = () => true, there = () => true, away = () => false;
 
-test("on the website someone already in is taken to the frame, and anyone else sees the front page", () => {
-  assert.equal(wayIn(null, { search: "" }, { app: site, there }), FRAME);
-  assert.equal(wayIn(null, { search: "" }, { app: site, there: away }), null);
+const can = async () => true, cannot = async () => false;
+
+test("on the website someone already in is taken to the frame, and anyone else sees the front page", async () => {
+  assert.equal(await wayIn(null, { search: "" }, { app: site, there, can }), FRAME);
+  assert.equal(await wayIn(null, { search: "" }, { app: site, there: away, can }), null);
 });
 
-test("an address that names something goes where it went before", () => {
-  assert.equal(wayIn("./space.html#x", { search: "" }, { app: site, there }), "./space.html#x");
+test("where the frame cannot open, someone already in stays on the front page, which is the old desktop for them", async () => {
+  assert.equal(await wayIn(null, { search: "" }, { app: site, there, can: cannot }), null);
 });
 
-test("inside the app nobody is taken to the frame", () => {
-  assert.equal(wayIn(null, { search: "" }, { app, there }), null);
+test("an address that names something goes where it went before", async () => {
+  assert.equal(await wayIn("./space.html#x", { search: "" }, { app: site, there, can }), "./space.html#x");
 });
 
-test("the old desktop asked for by name is shown, never turned back to the frame", () => {
+test("inside the app nobody is taken to the frame", async () => {
+  assert.equal(await wayIn(null, { search: "" }, { app, there, can }), null);
+});
+
+test("the old desktop asked for by name is shown, never turned back to the frame", async () => {
   const place = new URL(OLD_DESKTOP, "https://gethologram.ai/");
   assert.equal(asksOld(place), true);
-  assert.equal(wayIn(null, place, { app: site, there }), null);
+  assert.equal(await wayIn(null, place, { app: site, there, can }), null);
+});
+
+// The service worker's caches, as sw.js leaves them: one per release, whole once it holds its ./__whole entry.
+const held = (releases) => ({ keys: async () => Object.keys(releases), open: async (name) => ({ match: async (file) => (releases[name].includes(file) ? {} : undefined) }) });
+
+test("the frame counts as kept only when the newest whole release holds all it needs", async () => {
+  const whole = ["./__whole", ...NEEDS];
+  assert.equal(await kept(held({ "holospace-shell-1": whole })), true);
+  for (const file of NEEDS) assert.equal(await kept(held({ "holospace-shell-1": whole.filter((f) => f !== file) })), false, `without ${file}`);
+  assert.equal(await kept(held({ "holospace-shell-1": NEEDS })), false, "a release still being kept is never used");
+  assert.equal(await kept(held({ "holospace-shell-1": whole, "holospace-shell-2": ["./__whole"] })), false, "an older release's frame is not the one opened");
+  assert.equal(await kept(held({ "holospace-ide": whole })), false);
+  assert.equal(await kept(undefined), false, "no cache here");
+});
+
+test("the frame opens from this device with no network, else only when the site answers", async () => {
+  const asked = [];
+  const answers = (ok) => async (at, how) => { asked.push([at, how.method, how.cache]); return { ok }; };
+  assert.equal(await opens(can, async () => assert.fail("the site is not asked when all of it is kept")), true);
+  assert.equal(await reachable(answers(true), true), true);
+  assert.equal(await reachable(answers(false), true), false);
+  assert.equal(await reachable(async () => { throw new TypeError("Failed to fetch"); }, true), false);
+  assert.deepEqual(asked[0], [FRAME, "HEAD", "no-store"]);
+  assert.equal(await reachable(() => assert.fail("a device that says it is offline is not kept waiting"), false), false);
+  assert.equal(await opens(cannot, cannot), false);
+});
+
+test("the site publishes, and keeps for use with no network, all that the frame's page pulls in", async () => {
+  const published = (await read("site-files.txt")).split("\n"), inList = await listed();
+  const page = await read("window-frame.html");
+  const pulled = new Set([...page.matchAll(/(?:src|href)="\.\/([^"]+\.(?:mjs|js|css|svg))"/g)].map((m) => m[1]));
+  assert.ok(pulled.size >= 7);
+  for (const file of pulled) if (file.endsWith(".mjs")) for (const m of (await read(file)).matchAll(/(?:\bfrom|\n\s*import)\s*["']\.\/([^"']+)["']/g)) pulled.add(m[1]);
+  for (const file of NEEDS.map((f) => f.slice(2))) pulled.add(file);
+  for (const file of pulled) {
+    assert.ok(published.includes(file) || published.includes(file.split("/")[0]), `${file} is published`);
+    assert.ok(inList.includes(file), `${file} is kept`);
+    assert.ok(NEEDS.includes(`./${file}`) || FRONT.includes(file), `${file} is waited for before the frame counts as kept`);
+  }
+});
+
+test("the old desktop is named as the service worker keeps it, and a frame that cannot be fetched leads there", async () => {
+  assert.match(await read("precache.mjs"), /file === "index\.html" \? "\.\/" :/);
+  assert.equal(new URL(OLD_DESKTOP, "https://gethologram.ai/").pathname, "/");
+  assert.ok((await read("window-frame-start.mjs")).includes(`location.replace("${OLD_DESKTOP}")`));
 });
 
 test("the frame's column has the old desktop, opened in the same tab so the person is still in", async () => {

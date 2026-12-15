@@ -236,7 +236,13 @@ wasi-jco.bundle.mjs
 wasi-worker.bundle.mjs
 wasi.mjs
 wc-snapshot.mjs
+window-frame-bar.css
+window-frame-bar.mjs
 window-frame-start.mjs
+window-frame-theme.css
+window-frame-way.mjs
+window-frame-welcome.css
+window-frame-welcome.mjs
 window-frame.bundle.mjs
 window-frame.html
 wm.mjs

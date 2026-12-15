@@ -27,7 +27,7 @@ const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.m
 const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
 // Hologram's window frame (window-frame.html), where the welcome page takes a person once they are in: its page, the
 // one module it is and the worker that module starts to ask its kernel (its kernels are in the kernels tree; Q's page inside it is the home above).
-const FRAME_PAGE = ["window-frame.html", "window-frame-start.mjs", "window-frame.bundle.mjs", "desk-worker.bundle.mjs"];
+const FRAME_PAGE = ["window-frame.html", "window-frame-welcome.css", "window-frame-theme.css", "window-frame-bar.css", "window-frame-welcome.mjs", "window-frame-bar.mjs", "surface-render.mjs", "surface.mjs", "window-frame-start.mjs", "window-frame.bundle.mjs", "desk-worker.bundle.mjs"];
 // linux-entry.mjs asks the fleet kernel for a machine's size (api.mjs, fleet.mjs), loaded when first asked.
 const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // What runs a program (the WASI host's worker and jco) and the terminal (terminal.mjs and xterm): loaded only when
