@@ -1,6 +1,6 @@
 // Publishes the engine's programs as κ objects for the tab: each program (a WebAssembly file) is cut into the UOR
 // Containers block chain with a block list (shell/kappa-tree.mjs), one file per block named by its CID, and one
-// manifest block links them all under the model they were generated from:
+// manifest block links them all under the engine's model (engine/README.md says what else each one holds):
 //   { kind: "hologram.engine-programs/1", model: <the model's semantic id>, programs: { <name>: Link(block list) } }
 // The tab is given only the manifest's CID; it checks the manifest and every block of every program it loads.
 // Usage: node programs.mjs <outdir> <model semantic id> <name>=<file> ...   (prints the manifest's CID)
