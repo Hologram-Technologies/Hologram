@@ -5,19 +5,16 @@
 
 **Self-verifying neural computer for humans and agents.**
 
-Hologram brings storage, compute, networking and AI agents together in one virtual computer.
+Hologram is a computer in your browser: compute, storage, networking and AI agents in one place.
 
-It is designed around one model, written in LexLean, a language whose claims can be proved. All code is to be generated from that model, as objects named by a hash of their bytes, their κ, so anyone can check them.
+It is designed around one idea: **describe the whole computer in one model, prove its rules, and generate everything else.** Each piece is named by a hash of its bytes, so anyone can check it.
 
-| Part | Today |
+| | What you get today |
 | --- | --- |
-| **Storage** | Keeps your files in your browser as objects named by κ |
-| **Compute** | Runs apps, Node.js and Linux in the tab; the desktop app can run Linux on your computer's own hypervisor (measured only on KVM, Linux's own, so far) |
-| **Networking** | Links your tabs and devices over sealed connections |
-| **Agents** | Q, the built-in agent, calls only the models you allow and can turn finished work into a skill |
-| **Proof** | [Lean](https://lean-lang.org)'s kernel, a small proof checker, checks the proofs of Hologram's rules |
-
-It joins three ideas: a [neural computer](https://metauto.ai/neuralcomputer/), where abilities stay installed; a [model-centric runtime](https://ieeexplore.ieee.org/document/5741250), where software runs from models that can change as it runs; and hyperconverged infrastructure, where storage, compute and networking are one system, as in [Harvester](https://harvesterhci.io/).
+| **Compute** | Apps, Node.js and Linux, running in a tab |
+| **Storage** | Your files, kept in your browser |
+| **Networking** | Encrypted links between your tabs and devices |
+| **Agents** | Q, a built-in agent that calls only the AI models you allow |
 
 ## Try it
 
@@ -29,20 +26,19 @@ Nothing to install.
 
 ## How it works
 
-1. **Describe.** You or an agent write a model in LexLean.
-2. **Prove.** Lean's kernel checks every theorem.
-3. **Project.** The app is built from the model.
-4. **Run.** The app opens by its κ. Bytes that do not match are refused.
+1. **Describe.** You or an agent write a model in LexLean, a language whose claims can be proved.
+2. **Prove.** [Lean](https://lean-lang.org)'s kernel, a small proof checker, checks every theorem.
+3. **Generate.** The app is built from the model and named by its hash.
+4. **Run.** The app opens by that name. If its bytes do not match, it is refused.
 
 ## Status
 
 Early, not yet a product.
 
-- Hologram is not itself a neural network. It calls AI models, and separate rules decide what they may do.
-- One model is the goal. Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
-- It does not replace server infrastructure such as Harvester.
-- The rules are proved. That the browser code follows them is tested, not proved.
-- "Verified" means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
+- **One model is the goal.** Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
+- **The rules are proved.** That the browser code follows them is tested, not proved.
+- **"Verified"** means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
+- **Hologram is not itself a neural network.** It calls AI models, and separate rules decide what they may do.
 
 See all [known limits](shell/README.md#known-limits).
 
@@ -63,13 +59,19 @@ npm run collect   # fetch the test apps
 npm test
 ```
 
-## Built on UOR Foundation
+## Foundations
 
 Hologram builds on open source work by the [UOR Foundation](https://uor.foundation) (Universal Object Reference), on [GitHub](https://github.com/UOR-Foundation):
 
 - [LexLean](https://github.com/UOR-Foundation/lexlean): the language and compiler for models
 - [PrismPM](https://github.com/UOR-Foundation/prismpm): the toolchain behind `prism-code`
 - [kappa-registry](https://github.com/UOR-Foundation/kappa-registry): the storage layout Hologram follows
+
+It draws on three ideas:
+
+- [Neural computer](https://metauto.ai/neuralcomputer/): abilities are installed in the computer and stay there
+- [Model-centric runtime](https://ieeexplore.ieee.org/document/5741250): software runs from models that can change as it runs
+- Hyperconverged infrastructure: compute, storage and networking as one system, as in [Harvester](https://harvesterhci.io/)
 
 ## Learn more
 
