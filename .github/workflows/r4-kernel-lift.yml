@@ -553,6 +553,21 @@ jobs:
           fresh = open(os.path.join(os.environ["RUNNER_TEMP"], "q8", "expect.txt")).read().split(); fixed = open(os.environ["QWEN_EXPECT"]).read().split()
           print(f"for reading: this run's llama.cpp agrees with the reference on {next((i for i, (a, b) in enumerate(zip(fresh, fixed)) if a != b), min(len(fresh), len(fixed)))} leading tokens of {len(fixed)}")
           PY
+          # A prompt near 4,000 tokens, where an error in a position would be largest: llama.cpp, the engine, and the engine
+          # with its old limit of 18 halvings, under which the slowest six of 64 turns never moved. A measurement.
+          long="$RUNNER_TEMP/q8/long"; tok="$RUNNER_TEMP/q8/tokenizer.json"; py="$GITHUB_WORKSPACE/kernels-trial/test/long_prompt.py"
+          python3 "$py" make "$tok" "$QWEN_LAYOUT" "$long"
+          timeout 900 "$RUNNER_TEMP/llama/build/bin/llama-simple" -m "$QWEN_WEIGHTS" -n 16 -ngl 0 "$(cat "$long/prompt.txt")" > "$long/llama.out" 2> "$long/llama.err"
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8_fast" "$RUNNER_TEMP/forward/uor_generate_q8_before"
+          sed -i 's/for _ in 0\.\.24 { if n < 1/for _ in 0..18 { if n < 1/' "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
+          grep -c "for _ in 0\.\.18 { if n < 1" "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
+          for v in fast before; do
+            cd "$RUNNER_TEMP/forward/uor_generate_q8_$v"
+            QWEN_LAYOUT="$long/layout.txt" QWEN_COUNT=16 timeout 1200 cargo test --release forward -- --nocapture > "$long/$v.out" 2>&1
+            grep -E "^error|prompt tokens then|panicked|overflow|returned an error" "$long/$v.out" | cut -c1-300
+          done
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" "before=$long/before.out"
           # Where the native 8-bit run spends its time, by generated function (perf), with each function's
           # signature so it can be matched to its LexLean definition.
           sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" 2>&1 | tail -2
