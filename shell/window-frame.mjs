@@ -1590,5 +1590,5 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let keptTheme = null;
   try { keptTheme = localStorage.getItem(KEPT); } catch { /* no store: the model's start */ }
   if (THEME[keptTheme]) send(ON.theme, THEME[keptTheme]);
-  return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }
