@@ -1720,6 +1720,20 @@ statement = "The storage endpoint tells the listings, object requests and part u
 theorems = ["Hci.S3.HCI_73_a_request_the_endpoint_does_not_serve_is_refused", "Hci.S3.HCI_73_an_unknown_method_is_refused", "Hci.S3.HCI_73_both_list_forms_are_told_apart", "Hci.S3.HCI_73_the_four_object_requests_are_told_apart", "Hci.S3.HCI_73_a_bucket_is_never_deleted_or_written", "Hci.S3.HCI_73_abandoning_an_upload_never_deletes_the_object"]
 
 [[id]]
+id = "HCI-74"
+level = "build"
+suite = "hci"
+statement = "For each of the eighteen policies, the claim that its rule admits what it must refuse is stated and proved false"
+theorems = ["Hci.Policy.HCI_74_policy_1_never_admits_a_key_pair_with_no_key", "Hci.Policy.HCI_74_policy_2_never_admits_a_changed_upgrade_name", "Hci.Policy.HCI_74_policy_3_never_admits_a_changed_support_bundle_spec", "Hci.Policy.HCI_74_policy_4_never_admits_an_image_with_no_display_name", "Hci.Policy.HCI_74_policy_5_never_admits_a_download_or_restore_with_no_url", "Hci.Policy.HCI_74_policy_6_never_admits_a_changed_display_name", "Hci.Policy.HCI_74_policy_7_never_admits_a_changed_source_type", "Hci.Policy.HCI_74_policy_8_never_admits_a_changed_url", "Hci.Policy.HCI_74_policy_9_never_admits_a_changed_volume_namespace_on_an_export", "Hci.Policy.HCI_74_policy_10_never_admits_a_changed_volume_name_on_an_export", "Hci.Policy.HCI_74_policy_11_never_admits_changed_storage_class_parameters_on_a_backing_image", "Hci.Policy.HCI_74_policy_12_never_admits_changed_security_parameters_on_a_backing_image", "Hci.Policy.HCI_74_policy_13_never_admits_a_bad_support_bundle_timeout", "Hci.Policy.HCI_74_policy_14_never_admits_a_bad_support_bundle_expiration", "Hci.Policy.HCI_74_policy_15_never_admits_a_bad_node_collection_timeout", "Hci.Policy.HCI_74_policy_16_never_admits_a_bad_grace_period", "Hci.Policy.HCI_74_policy_17_never_admits_a_bad_token_lifetime", "Hci.Policy.HCI_74_policy_18_never_admits_a_bad_hotplug_ratio"]
+
+[[id]]
+id = "HCI-75"
+level = "build"
+suite = "hci"
+statement = "That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false"
+theorems = ["Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table", "Hci.Crd.HCI_75_no_kind_but_a_load_balancer_is_served_at_an_older_version"]
+
+[[id]]
 id = "EVO-01"
 level = "build"
 suite = "skill-evolve"

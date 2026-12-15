@@ -439,3 +439,15 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.S3.HCI_73_a_request_the_endpoint_does_not_serve_is_refused
     Then prism-code build replays the hub vectors
+
+  @HCI-74 @build
+  Scenario: For each of the eighteen policies, the claim that its rule admits what it must refuse is stated and proved false
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_74_policy_1_never_admits_a_key_pair_with_no_key
+    Then prism-code build replays the hub vectors
+
+  @HCI-75 @build
+  Scenario: That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table
+    Then prism-code build replays the hub vectors
