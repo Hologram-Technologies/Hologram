@@ -199,7 +199,7 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-32 @build
-  Scenario: The list of what differs holds nothing both lists permit
+  Scenario: In the lists named, the list of what differs holds what one list permits and not what both permit
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_32_a_place_one_list_permits_is_in_this_differing_list
     And prism-code check has Lean's kernel prove Kappa.Run.KU_32_a_place_both_permit_is_not_in_this_differing_list

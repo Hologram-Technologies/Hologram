@@ -2297,7 +2297,7 @@ theorems = ["Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_cal
 id = "KU-32"
 level = "build"
 suite = "kappa-run"
-statement = "The list of what differs holds nothing both lists permit"
+statement = "In the lists named, the list of what differs holds what one list permits and not what both permit"
 theorems = ["Kappa.Run.KU_32_a_place_one_list_permits_is_in_this_differing_list", "Kappa.Run.KU_32_a_place_both_permit_is_not_in_this_differing_list"]
 
 [[id]]
