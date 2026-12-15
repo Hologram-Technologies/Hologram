@@ -86,6 +86,7 @@ export async function inspect(bytes, { receipt = null, replayer = defaultReplaye
   }
   let replay = null;
   let failedVectors = null;
+  let unanswered = null;
   // A verdict receipt (receipt.mjs) stands in for the replay, and only when every fact read from these bytes
   // just now is the one it records: the bytes are the ones it was written for, read the same way. It may be
   // a promise, read while the bytes were being read.
@@ -104,12 +105,15 @@ export async function inspect(bytes, { receipt = null, replayer = defaultReplaye
       if (Array.isArray(result.failed)) failedVectors = result.failed.map((f) => (typeof f === "object" && f !== null ? f.index : f)).filter((i) => Number.isSafeInteger(i));
       // No vectors is no evidence: an app that shows nothing is not shown as verified.
       facts.vectors = result.total > 0 && failed === 0 ? "passed" : result.total > 0 ? "failed" : "skipped";
-    } catch {
+    } catch (error) {
+      // No answer is never a pass. Why there was none is said (`error`): a worker that never answered (engine.time)
+      // is not a vector answered wrongly.
       facts.vectors = "failed";
+      unanswered = error?.code ?? "engine.trap";
     }
   }
   // Whether the replay was skipped for a receipt: "used", or null when the vectors were replayed (or could not run).
-  return { facts, app, replay, failedVectors, attestations, signatures, error: null, receipt: answered && facts.seal === "intact" && facts.members === "match" && facts.provenance === "consistent" ? "used" : null };
+  return { facts, app, replay, failedVectors, attestations, signatures, error: unanswered, receipt: answered && facts.seal === "intact" && facts.members === "match" && facts.provenance === "consistent" ? "used" : null };
 }
 
 /**
@@ -130,7 +134,8 @@ export async function openApp(bytes, kernels, { inspector = inspect, receipt = n
     failedVectors,
     // What the vectors fact rests on: "vectors" replayed just now, "receipt" a verdict receipt for these bytes (receipt.mjs), null when they were not run.
     replayedFrom: used === "used" ? "receipt" : replay === null ? null : "vectors",
-    // Why nothing runs, when the verdict alone does not say: a Hologram archive, a signed statement refused (its code,
+    // Why nothing runs, when the verdict alone does not say: a Hologram archive, a replay that gave no answer (its
+    // code: engine.time, engine.trap), a signed statement refused (its code,
     // signatures.mjs), or a signature that could not be judged here.
     error: kind === "hologram" ? "format.hologram" : error ?? (verdict !== "verified" && facts.vectors === "passed" ? signatureError(facts.signature, signatures) : null),
     // Statements the holo carries about how it was built, signed or not, and what each signed one was judged:
