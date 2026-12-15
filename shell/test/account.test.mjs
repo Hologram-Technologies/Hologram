@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { b64u, credentialKey, hueOf, initials, nameOfHandle, unb64u, userHandle } from "../account.mjs";
-import { inApp, reasonOf } from "../login.mjs";
+import { reasonOf } from "../login.mjs";
+import { inApp } from "../window-frame-way.mjs";
 
 test("a passkey's P-256 key becomes the JWK Prism ID binds, and nothing more", async () => {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);

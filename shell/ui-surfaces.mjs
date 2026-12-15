@@ -263,6 +263,7 @@ export const SURFACES = Object.freeze({
     Object.freeze({"id":"col-compute","parent":"col-rows","slot":"button","text":"Compute","variant":"ghost","action":"open https://holohub.io/compute/"}),
     Object.freeze({"id":"col-network","parent":"col-rows","slot":"button","text":"Network","variant":"ghost","action":"soon"}),
     Object.freeze({"id":"col-apps","parent":"col-rows","slot":"button","text":"Apps","variant":"ghost","action":"list Apps"}),
+    Object.freeze({"id":"col-old","parent":"col-rows","slot":"button","text":"Old desktop","variant":"ghost","action":"old-desktop"}),
   ]),
   FrameLinuxSurface: Object.freeze([
     Object.freeze({"id":"linux","parent":"","slot":"group","text":"","variant":"","action":""}),

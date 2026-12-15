@@ -17,6 +17,7 @@ import { forgetLastFrames, sizeHere, startLinuxEntry } from "./linux-entry.mjs";
 import { startLinuxAgent } from "./linux-agent.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
+import { handOver, wayIn } from "./window-frame-way.mjs";
 import { holospace } from "./account.mjs";
 import { startWindows } from "./wm.mjs";
 import { startDesk } from "./desk.mjs";
@@ -361,10 +362,7 @@ function boot() {
       // Inside the app, coming in leads straight to Linux, the machine's own screen over the page (linux-entry.mjs).
       if (!inSession) { linux.leave(); frontApp.leave(); }
       else if (linux.can) linux.enter();
-      // Someone who has just come in is on their way into Hologram's frame (login.mjs's `enter`): asking the app to
-      // open here would cancel that, since a hologram: link is a navigation too. The hand-over is for someone who
-      // is already in and opens this page again.
-      else if (!justIn) frontApp.enter(false);
+      else handOver(frontApp, justIn); // in the app its own hand-over; on the website the frame is next
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();
@@ -486,7 +484,7 @@ function boot() {
 }
 
 if (typeof location === "object" && typeof document === "object") {
-  const to = home(location);
+  const to = wayIn(home(location));
   if (to) location.replace(to);
   else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
   else boot();

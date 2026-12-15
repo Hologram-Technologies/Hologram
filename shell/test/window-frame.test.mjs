@@ -67,7 +67,7 @@ test("Home shows the desktop with no tab or chat before it, and a new chat leave
 
 test("the column's rows and the desktop's icons are the model's, each asking for something the frame carries out", () => {
   const rows = SURFACES.FrameColumnSurface.filter((e) => e.action);
-  assert.deepEqual(rows.map((e) => e.text), ["New chat", "New agent", "Home", "Projects", "Models", "Storage", "Compute", "Network", "Apps"]);
+  assert.deepEqual(rows.map((e) => e.text), ["New chat", "New agent", "Home", "Projects", "Models", "Storage", "Compute", "Network", "Apps", "Old desktop"]);
   const icons = SURFACES.HomeDeskSurface.filter((e) => e.action);
   assert.ok(icons.length >= 5);
   // Three desktops, each its own: the first holds no icon (the greeting and Q's box), the others a group each, and no icon is on two.
@@ -76,7 +76,7 @@ test("the column's rows and the desktop's icons are the model's, each asking for
   for (const v of views) assert.ok(icons.filter((e) => e.parent === v).length >= 3, v);
   assert.ok(icons.every((e) => views.includes(e.parent)) && new Set(icons.map((e) => e.text)).size === icons.length);
   // The lines the frame answers (window-frame.mjs ASKED and VERB); a line of any other shape would do nothing.
-  const carried = /^(new-chat|new-agent|home|soon|list (Projects|Apps)|open https:\/\/holohub\.io\/[a-z]+\/|kind (\w+))$/;
+  const carried = /^(new-chat|new-agent|home|soon|old-desktop|list (Projects|Apps)|open https:\/\/holohub\.io\/[a-z]+\/|kind (\w+))$/;
   for (const e of [...rows, ...icons]) { const m = carried.exec(e.action); assert.ok(m, `${e.id}: ${e.action}`); if (m[3]) assert.ok(KIND[m[3]], `${e.id} names a kind the model has`); }
 });
 

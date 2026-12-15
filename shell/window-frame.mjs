@@ -19,9 +19,9 @@ import { qRooms, readRooms } from "./window-frame-rooms.mjs";
 import { qSet } from "./window-frame-set.mjs";
 import { SAMPLE } from "./window-frame-sample.mjs";
 import { qMatch, qRules, qHear, qWake, qMeans, LISTEN, keptTable } from "./window-frame-q.mjs";
-import { qMemory } from "./window-frame-memory.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
+import { OLD_DESKTOP } from "./window-frame-way.mjs";
 import { linuxStream } from "./window-frame-linux.mjs";
 import { messengerAt, fromMessenger, messengerTarget, MESSENGER_SANDBOX } from "./window-frame-messenger.mjs";
 
@@ -127,7 +127,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const GET_APP = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
 // The apps that run only in the Hologram app: why, and the words on the button that gets it. Each app has its own.
 const APP_ONLY = { Linux: { why: "Linux runs in the Hologram app, on this device", get: "Download the app to run Linux" } };
-const ICON_OF = { App: "cube", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
+const ICON_OF = { App: "cube", "Old desktop": "side", Home: "home", Network: "net", Models: "cube", Compute: "chip", Storage: "db", Messenger: "chat", Session: "chat", Preview: "image", Editor: "folder", "Show Q": "chat", "Add to Home": "plus", Theme: "sun", Light: "sun", Dark: "moon", Immersive: "image", "Add a tab": "plus", "Close tab": "x", "Show or hide the column": "side", "Full column": "side", "Icons only": "more", "Hide the column": "x", "Show or hide the panel": "panel", Changes: "changes", "Side chat": "chat", "New chat": "plus", "New agent": "chat", Usage: "gauge", Wallet: "key", Search: "search", Projects: "folder", Machines: "machine", Apps: "app", More: "more", Settings: "gear", Language: "globe", Help: "help", Devices: "machine", "Get Hologram": "app", "Keys and models": "key", "Sign out": "out", General: "gear", "Q and models": "chat", Guard: "shield", Account: "key", Files: "file", Linux: "machine", Terminal: "term", Browser: "globe" };
 // One list (owner 2026-12-13): Home is New chat; Browser and Machines are kinds in Apps, with Messenger; holohub.io's
 // The column's rows, in order, and what each asks for, are the model's (ui/app/src/FrameColumnSurface.lex.tex).
 const COLUMN_ROWS = SURFACES.FrameColumnSurface.filter((e) => e.action);
@@ -160,7 +160,7 @@ export function platformOf({ ua = globalThis.navigator?.userAgent ?? "", touch =
  * The frame in `root`. `ask` is the window word (the ui kernel's, by default); `host` is the model's number for where
  * this runs. Gives { send(kind, a, b), settled(), state(), view(), timings }.
  */
-export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, openMemory = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
+export function frameShell({ root, ask = openWindowFrame(), askRules = openRules(), askMatch = openMatch(), askWake = openWake(), askMeans = openMeans(), askDock = openDock(), askHome = openHome(), askRooms = openRooms(), askSet = openSet(), person = personNow(), askFit = openFit(), askKeys = openKeys(), apple = appleOf(), nativeSet = globalThis.hologramSettings ?? null, liveOrb = null, wallHeld = null, host = HOST.browser, width = () => root.clientWidth, chat = null, tabPages = null }) {
   let asked = "";
   try { asked = new URL(location.href).searchParams.get("platform") ?? ""; } catch { /* no address */ }
   const platform = platformOf({ asked });
@@ -264,13 +264,13 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
 
   const row = (label, iconName, onPress, extra = []) => { const b = el("button", { class: "row", type: "button", title: label }, iconName ? icon(iconName) : null, el("span", { class: "tt", text: label }), ...extra); b.addEventListener("click", (e) => { e.stopPropagation(); onPress(); }); return b; };
   // A view opened from the column: its tab is picked when one is open, and added when none is.
-  const openKind = (kind) => { const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
+  const openKind = (kind) => { showMessenger(false); const at = view ? view.tabs.indexOf(kind) : -1; if (at >= 0) send(ON.tab, at + 1); else send(ON.addTab, kind); };
   // Apps and Projects open the search list holding only theirs: every app with its label, every project of Q's.
   let scope = "";
   // Messenger's entry is listed only where the shell has a Messenger page (messengerAt).
   // What a row of the column, or an icon of the desktop, asks for is one line the model wrote: a name the frame
   // answers itself, or a verb and what it acts on. The frame carries each out and decides nothing.
-  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(), listen: () => send(LISTEN.kind, LISTEN.a),
+  const ASKED = { "new-chat": () => newChat(), "new-agent": () => { newChat(); newAgent(); }, home: () => goHome(), soon: () => {}, stream: () => linux.start(), "get-app": () => open(GET_APP, "_blank", "noopener"), "old-desktop": () => location.assign(OLD_DESKTOP), search: () => { scope = ""; send(ON.palette); }, reload: () => reload.click(), voice: () => orb.click(), shortcuts: () => showKeys(true), models: () => openKeys(), listen: () => send(LISTEN.kind, LISTEN.a),
     // Assistant is the one way to Q in the toolbar: beside a page being browsed it brings Q there, else it shows or hides the chat.
     assistant: () => (aloneNow() ? send(ON.assist) : send(ON.panel)) };
   const VERB = {
@@ -345,6 +345,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     document.getElementById("app")?.classList.toggle("messaging", shown);
     for (const r of entries ?? []) if (r.textContent.trim() === words("Messenger")) r.setAttribute("aria-current", String(shown));
   };
+  // A press on the tab already in view changes nothing in the model, so the strip puts Messenger away itself.
+  tabs.addEventListener("click", () => showMessenger(false));
   let chose = null, choseAt = 0, rechose = false;
   const tell = (id) => { showMessenger(false); chose = id; choseAt = performance.now(); rechose = false; q?.contentWindow?.postMessage({ hologramFrame: 1, type: "open", id }, location.origin); };
   const tellTheme = () => {
@@ -1043,7 +1045,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     drawPick();
   }
   let desk = null;
-  desk = qHome({ ask: askHome, kept: keptHome({ local: (() => { try { return localStorage; } catch { return null; } })(), open: openMemory }), onChange: () => { drawDesk(); drawDock(); } });
+  desk = qHome({ ask: askHome, kept: keptHome({ local: (() => { try { return localStorage; } catch { return null; } })() }), onChange: () => { drawDesk(); drawDock(); } });
   addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.data?.hologramFrame !== 1) return;
     if (event.data.type === "widgets") {
@@ -1310,16 +1312,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const match = qMatch({ ask: askMatch, commands: () => commands().map(([t, kind, a]) => ({ say: t, kind, a })), facts: () => facts, canon: (text) => means.canon(text) });
   const keptIn = (name) => keptTable((() => { try { return localStorage; } catch { return null; } })(), name);
   // That one word means another (QMeans.lex.tex): kept only at the person's own yes, and read before every match and rule.
-  // Where the host gives a store, Q's memory is one object in it under one address (window-frame-memory.mjs), read
-  // before the first ask. Tables kept by this page before then are carried into it once; with no store, or one that
-  // does not open, the tables are kept by this page as before.
-  const localRules = keptIn(), localMeans = keptIn("holo.q.means.1");
-  const memory = openMemory ? qMemory({ open: openMemory }) : null;
-  let inStore = false;
-  const stored = memory ? memory.ready.then((found) => { inStore = true; if (!found) memory.keep({ rules: localRules.table, means: localMeans.table }); return found ? memory.state() : { rules: localRules.table, means: localMeans.table }; }, () => ({ rules: localRules.table, means: localMeans.table })) : null;
-  const keptBy = (local, part) => (memory ? { from: stored.then((tables) => tables[part]), fresh: () => (inStore ? memory.renewed().then((now) => now[part]) : null), keep: (table) => (inStore ? memory.commit({ [part]: table }) : local.keep(table)) } : local);
-  const means = qMeans({ ask: askMeans, ...keptBy(localMeans, "means") });
-  const rules = qRules({ ask: askRules, ...keptBy(localRules, "rules"), canon: means.canon });
+  const means = qMeans({ ask: askMeans, ...keptIn("holo.q.means.1") });
+  const rules = qRules({ ask: askRules, ...keptIn(), canon: means.canon });
   // A pick that teaches keeps the phrase as a rule. Where the phrase and the command's own words differ by exactly one
   // word, the person is then asked once whether that word means the other from now on: the first row goes on with the
   // phrase alone, the second keeps the meaning, and lets the rule go since the meaning covers it.
@@ -1725,6 +1719,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     const listShown = v.size === SIZE.compact && v.columnMode !== MODE.hidden && !v.overlay;
     title.textContent = listShown ? words("Projects") : v.welcome ? say(v.titleSay) : (chats[v.chat - 1]?.name ?? "");
     app.toggleAttribute("data-list", listShown);
+    // Messenger is drawn over the main area: it goes when another tab, or the panel, comes into view.
+    if (differs("over", v.tab, v.panelMode)) showMessenger(false);
     const menuHome = v.size === SIZE.compact ? root : column;
     if (menu.parentElement !== menuHome) { if (menuHome === column) column.insertBefore(menu, column.lastElementChild); else root.append(menu); }
     talk.classList.toggle("welcome", v.welcome);
@@ -1892,5 +1888,5 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   let keptTheme = null;
   try { keptTheme = localStorage.getItem(KEPT); } catch { /* no store: the model's start */ }
   if (THEME[keptTheme]) send(ON.theme, THEME[keptTheme]);
-  return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, memory, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
+  return { send, keys, fit: () => ({ middle: middleNow, ...home.dataset }), settings: () => sets.view(), settled: () => chain, state: () => state, kappa: () => stateKappa, view: () => view, drawn: () => ({ ...drawn }), q: { match, rules, means, ears, wakes, waking: () => waking, listed: () => listed }, timings, kept: () => ({ ...kept, held: keptAnswers.size }), facts: () => facts, started: () => send(ON.started) };
 }

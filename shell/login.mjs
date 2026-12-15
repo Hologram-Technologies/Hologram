@@ -4,6 +4,7 @@
 // coming back asks for the fingerprint, face or PIN again. No company's name appears: it is the person's own device.
 import * as account from "./account.mjs";
 import { qr, drawQr } from "./qr.mjs";
+import { enter as enterFrame, goOn, keepName } from "./window-frame-way.mjs";
 
 const $ = (id) => document.getElementById(id);
 const GUEST = "holo.guest";
@@ -39,13 +40,8 @@ export function reasonOf(error) {
   return "Something went wrong. Try again, or continue as a guest.";
 }
 
-// Once in, signed in or as a guest, the person is taken into Hologram itself: its window frame (window-frame.html).
-// The welcome page stays the way in; `enter` is what takes them on. Inside the app nothing is opened yet: the app's
-// own desktop holds its Linux and its Browser, which the frame does not reach, so there the person stays where they are.
-// The app is the desktop's (hologramBrowser) or the phone's, which has only Tauri's own bridge (__TAURI_INTERNALS__):
-// on the phone too the person stays on the front door, where the probe checks the door word as a guest.
-export const inApp = (g = globalThis) => Boolean(g.hologramBrowser || g.__TAURI_INTERNALS__);
-export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html"), enter = () => { if (!inApp()) location.assign("./window-frame.html"); } } = {}) {
+// Once in, signed in or as a guest, the person is taken on into Hologram: its window frame (window-frame-way.mjs).
+export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html"), enter = enterFrame } = {}) {
   const screen = $("login");
   let busy = false;
   let state = { account: account.saved(), signedIn: account.unlockedHere() };
@@ -163,8 +159,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   $("login-guest").addEventListener("click", () => {
     asGuest();
     // A name typed before going on as a guest is what Hologram calls them (the frame's greeting), kept on this device only.
-    const typed = String($("login-name")?.value ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
-    if (typed) { try { localStorage.setItem("holo.callme", typed); } catch { /* not kept */ } }
+    keepName($("login-name")?.value);
     state = { account: account.saved(), signedIn: false };
     menu();
     if (onward) { hide(); openApp(onward); return; }
@@ -193,7 +188,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     }
   };
   $("cta-login").addEventListener("click", () => {
-    if (state.signedIn) { if (inApp()) openApp("assistant"); else enter(); return; }
+    if (state.signedIn) { goOn(openApp); return; }
     if (account.saved()) { show("unlock"); $("login-unlock").click(); return; }
     show("new");
   });
