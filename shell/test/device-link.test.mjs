@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { labelOf, memoryBacking, openStore } from "../store.mjs";
-import { deviceSync } from "../device-sync.mjs";
+import { SIGNAL, deviceSync, signSignal } from "../device-sync.mjs";
 import { netKernel } from "../net-kernel.mjs";
 import { createVfs } from "../vfs.mjs";
 import { treeLabelOf, filesOf } from "../agent-branch.mjs";
@@ -355,4 +355,82 @@ test("a window sent to another device is not listed or opened here, and what is 
   await assert.rejects(links[1].open(labelOf(enc.encode("not a window"))), { code: "window.missing" });
   await assert.rejects(links[0].send({ app: "Not An App", state: {} }), { code: "window.app" });
   stop();
+});
+
+// The relay keeps what it carried and hands it to whoever starts listening, as the frame's bus does (createRelayBus
+// subscribe): `late` is how long after the start that comes (ms), null for a relay that keeps nothing.
+function keepingRelay(late) {
+  const listeners = new Set(), kept = [];
+  return {
+    channel: async (listen) => {
+      const me = { listen }, before = late === null ? [] : kept.slice();
+      listeners.add(me);
+      if (before.length) setTimeout(() => { if (listeners.has(me)) for (const m of before) if (m.by !== me) me.listen(JSON.parse(m.text)); }, late);
+      return {
+        send: async (value) => { const text = JSON.stringify(value); kept.push({ by: me, text }); for (const l of listeners) if (l !== me) setTimeout(() => l.listen(JSON.parse(text))); },
+        seal: async (value) => JSON.stringify(value),
+        open: async (text) => JSON.parse(text),
+        stop: () => listeners.delete(me),
+      };
+    },
+  };
+}
+// The device whose key sorts first offers; the other answers.
+const [offers, answers] = [...ids].sort((x, y) => (x.account().key < y.account().key ? -1 : 1));
+const started = async (identity, relay, RTC) => {
+  const sync = deviceSync({ net, identity, channel: relay.channel, store: openStore(memoryBacking(), kernels), admit, RTC, direct: 1500, origin: ORIGIN });
+  await sync.start();
+  return sync;
+};
+const isDirect = (sync) => sync.peers().some((p) => p.path === "direct");
+const holds = async (syncs, ms = 700) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 5))) if (!syncs.every(isDirect)) return false; return true; };
+
+for (const [who, again] of [["offers", 0], ["answers", 1]]) for (const late of [null, 0, 60, 300]) {
+  test(`the device that ${who} starts again five times and the direct path holds, what the relay kept coming ${late === null ? "never" : `${late} ms after`}`, async () => {
+    const relay = keepingRelay(late), RTC = loop(), who = [offers, answers];
+    const syncs = [await started(offers, relay, RTC), await started(answers, relay, RTC)];
+    try {
+      assert.ok(await until(() => syncs.every(isDirect)), "joined");
+      for (let i = 0; i < 5; i++) {
+        syncs[again].stop();
+        syncs[again] = await started(who[again], relay, RTC);
+        assert.ok(await until(() => isDirect(syncs[again])), "joined again");
+      }
+      assert.ok(await holds(syncs), "no offer of a session that is over closed the path");
+    } finally { for (const s of syncs) s.stop(); }
+  });
+}
+
+test("an offer made before the newest one taken from that device is left, so after a clock steps back its offers wait, at most twice the age a signal may have", async () => {
+  const relay = keepingRelay(null), answered = [];
+  const sync = await started(answers, relay, loop());
+  const other = await relay.channel((value) => { if (value.kind === SIGNAL) { const s = JSON.parse(value.signal); if (s.type === "answer") answered.push(s.session); } });
+  const offer = async (name, at) => { const session = name.repeat(32); await other.send(await signSignal(offers, { type: "offer", from: offers.account().key, to: answers.account().key, session, at, sdp: "loop 0" })); return session; };
+  try {
+    const now = Date.now();
+    // The furthest apart two signals can be and both be fresh: one made as far ahead as is taken, one as far behind.
+    const ahead = await offer("a", now + 110_000);
+    assert.ok(await until(() => answered.includes(ahead)), "the clock was ahead: taken");
+    const behind = await offer("b", now - 110_000);
+    const same = await offer("c", now + 110_000);
+    assert.ok(await until(() => answered.includes(same)), "made at the same moment as the newest: taken");
+    const newer = await offer("d", now + 110_001);
+    assert.ok(await until(() => answered.includes(newer)), "once its clock has passed the newest: taken");
+    assert.ok(!answered.includes(behind), "the clock stepped back: left");
+  } finally { sync.stop(); other.stop(); }
+});
+
+test("two pages of one device: the other device is joined to one of them, and stays joined when it starts again", async () => {
+  const relay = keepingRelay(60), RTC = loop();
+  const pages = [await started(offers, relay, RTC), await started(offers, relay, RTC)];
+  let sync = await started(answers, relay, RTC);
+  try {
+    assert.ok(await until(() => isDirect(sync) && pages.some(isDirect)), "joined");
+    sync.stop();
+    sync = await started(answers, relay, RTC);
+    assert.ok(await until(() => isDirect(sync) && pages.some(isDirect)), "joined again");
+    await new Promise((r) => setTimeout(r, 200)); // both pages' offers are answered; the later one is the path
+    assert.ok(await holds([sync]), "the path holds");
+    assert.ok(pages.some(isDirect));
+  } finally { for (const s of [...pages, sync]) s.stop(); }
 });
