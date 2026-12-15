@@ -64,7 +64,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const wrong = (await tool(page, "lexlean_check", { dir: "app1" })).json;
       assert.equal(wrong.error, "tool.arguments");
       assert.match(wrong.message, /lexlean_check takes \{project: string/);
-      assert.match(wrong.message, /does not take dir; it needs project/);
+      assert.match(wrong.message, /does not take dir, use only \{project, files, all\}; it needs project/);
       // Q's next step, after each step.
       const made = (await tool(page, "prism_init", { dir: "app1", name: "app1" })).json;
       assert.match(made.q, /write your model in app1\/app\/src\/App\.lex\.tex/);
