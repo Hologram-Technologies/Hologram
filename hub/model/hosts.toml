@@ -103,7 +103,7 @@ what = "LexLean projects a record type to JSON Schema 2020-12 in OpenAI's strict
 declared_for = "q"
 
 [[host]]
-file = "dashboard/test/account-standin.mjs"
+file = "hosts/dashboard/test/account-standin.mjs"
 branches = 0
 lines = 134
 class = "test"
@@ -111,7 +111,7 @@ why = "Stands in for the passkey account in the test page."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/machines-standin.mjs"
+file = "hosts/dashboard/test/machines-standin.mjs"
 branches = 0
 lines = 15
 class = "test"
@@ -119,7 +119,7 @@ why = "Stands in for the app's machine driver in the test page."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/serve.mjs"
+file = "hosts/dashboard/test/serve.mjs"
 branches = 0
 lines = 158
 class = "test"
@@ -127,7 +127,7 @@ why = "Serves the Dashboard with made-up records for local tries."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/wallet-sign-in.test.mjs"
+file = "hosts/dashboard/test/wallet-sign-in.test.mjs"
 branches = 0
 lines = 25
 class = "test"
@@ -135,7 +135,7 @@ why = "Checks signer recovery against a published signature."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/wallet-standin.mjs"
+file = "hosts/dashboard/test/wallet-standin.mjs"
 branches = 0
 lines = 21
 class = "test"
@@ -143,7 +143,7 @@ why = "Stands in for a browser wallet in the test page."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/web/account.mjs"
+file = "hosts/dashboard/web/account.mjs"
 branches = 0
 lines = 2
 class = "browser page"
@@ -152,7 +152,7 @@ removed_by = "Stays: one line, no decision."
 needs = ["js-projection"]
 
 [[host]]
-file = "dashboard/web/dashboard.mjs"
+file = "hosts/dashboard/web/dashboard.mjs"
 branches = 434
 lines = 778
 class = "browser page"
@@ -161,7 +161,7 @@ removed_by = "Effect plans (the model returns a typed list of effects and one ge
 needs = ["js-projection", "browser-dom", "browser-messaging", "io-http-client", "io-storage", "io-clock", "text-parsing"]
 
 [[host]]
-file = "dashboard/web/index.html"
+file = "hosts/dashboard/web/index.html"
 branches = 0
 lines = 14
 class = "browser page"
@@ -170,7 +170,7 @@ removed_by = "Stays: no decision."
 needs = ["browser-dom"]
 
 [[host]]
-file = "dashboard/web/qr.mjs"
+file = "hosts/dashboard/web/qr.mjs"
 branches = 0
 lines = 2
 class = "browser page"
@@ -179,7 +179,7 @@ removed_by = "Stays: one line, no decision."
 needs = ["js-projection"]
 
 [[host]]
-file = "dashboard/web/wallet-sign-in.mjs"
+file = "hosts/dashboard/web/wallet-sign-in.mjs"
 branches = 26
 lines = 113
 class = "browser page"
@@ -188,7 +188,7 @@ removed_by = "secp256k1 and keccak as LexLean primitives, the same signature-che
 needs = ["crypto-signatures", "browser-messaging", "io-storage", "js-projection"]
 
 [[host]]
-file = "dashboard/web/worker.mjs"
+file = "hosts/dashboard/web/worker.mjs"
 branches = 2
 lines = 16
 class = "browser page"

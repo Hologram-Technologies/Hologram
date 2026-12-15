@@ -1,5 +1,5 @@
 // TEST ONLY: the Dashboard on 127.0.0.1 with made-up records standing in for the router, payments and storage.
-// node dashboard/test/serve.mjs [port]   then open http://127.0.0.1:<port>/dashboard/
+// node hosts/dashboard/test/serve.mjs [port]   then open http://127.0.0.1:<port>/dashboard/
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const dashboard = join(here, "..");
-const repo = join(dashboard, "..");
+const repo = join(dashboard, "..", "..");
 const port = Number(process.argv[2] ?? 8790);
 const types = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".holo": "application/octet-stream", ".css": "text/css" };
 
@@ -110,7 +110,7 @@ createServer(async (req, res) => {
   if (p === "/dashboard/qr.mjs") return file(res, join(repo, "shell", "qr.mjs"));
   // The one hub project's holo: named accounts.holo until the keeper renames it hub.holo.
   if (p === "/dashboard/hub.holo") {
-    const built = join(dashboard, "..", "hub", "app", ".prism", "build");
+    const built = join(repo, "hub", "app", ".prism", "build");
     return file(res, existsSync(join(built, "hub.holo")) ? join(built, "hub.holo") : join(built, "accounts.holo"));
   }
   if (p === "/dashboard/sources.json") {

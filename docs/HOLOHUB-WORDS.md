@@ -21,7 +21,7 @@ About 860 distinct sentences, roughly 3,800 English words:
 | Site: header, home, Models, model page, Spaces, Storage, Compute, Docs | hub `app/tools/site_spec.py` SCREENS | 505 (2,424 words); Docs 183 of them |
 | Q's answers | holospace `qhub/tools/qhub_texts.py` | 49 (690 words), already in 12 languages |
 | Q's panel labels | Q kernel's view word | 33 |
-| Dashboard (wallet and Payments screens inside it) | `dashboard/app/src/Page.lex.tex`, `dashboard/web/dashboard.mjs` | about 190 plus 27, words mixed into markup |
+| Dashboard (wallet and Payments screens inside it) | `dashboard/app/src/Page.lex.tex`, `hosts/dashboard/web/dashboard.mjs` | about 190 plus 27, words mixed into markup |
 | MyTerms | `terms/tools/gen_terms.py` | about 47 |
 | Payments, account shell | `shell/account.mjs` | about 24 |
 | Compute router's own page | `inference-router/host/src/hub.html` | about 26 |
