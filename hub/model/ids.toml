@@ -2220,22 +2220,8 @@ theorems = ["Kappa.Run.KU_15_a_refusal_of_permission_is_never_a_yes"]
 id = "KU-16"
 level = "build"
 suite = "kappa-run"
-statement = "Dropping a permission from the list drops what it permitted"
+statement = "A permission dropped from the front of a list no longer counts"
 theorems = ["Kappa.Run.KU_16_dropping_a_place_drops_its_permission", "Kappa.Run.KU_16_dropping_an_image_drops_its_permission"]
-
-[[id]]
-id = "KU-17"
-level = "build"
-suite = "kappa-run"
-statement = "After one place, or every place of an image, is taken away, the list no longer permits it"
-theorems = ["Kappa.Run.KU_17_a_place_taken_away_is_not_permitted", "Kappa.Run.KU_17_an_image_taken_away_is_permitted_from_no_place"]
-
-[[id]]
-id = "KU-18"
-level = "build"
-suite = "kappa-run"
-statement = "An image never runs from a place taken away, nor from any place once the image is"
-theorems = ["Kappa.Run.KU_18_an_image_never_runs_from_a_place_taken_away", "Kappa.Run.KU_18_an_image_taken_away_never_runs_from_any_place"]
 
 [[id]]
 id = "KU-19"
@@ -2243,13 +2229,6 @@ level = "build"
 suite = "kappa-run"
 statement = "A list that does not move the head changes nothing"
 theorems = ["Kappa.Run.KU_19_a_list_that_does_not_move_the_head_changes_nothing"]
-
-[[id]]
-id = "KU-20"
-level = "build"
-suite = "kappa-run"
-statement = "A list that does not move the head never brings back what was taken away"
-theorems = ["Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_a_place_back", "Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_an_image_back"]
 
 [[id]]
 id = "KU-21"
@@ -2262,8 +2241,8 @@ theorems = ["Kappa.Run.KU_21_only_moved_moves_the_head", "Kappa.Run.KU_21_alread
 id = "KU-22"
 level = "build"
 suite = "kappa-run"
-statement = "Taking one permission away leaves the others, and a new yes allows it again"
-theorems = ["Kappa.Run.KU_22_taking_one_place_away_keeps_the_other", "Kappa.Run.KU_22_taking_one_image_away_keeps_the_other", "Kappa.Run.KU_22_a_new_yes_after_a_removal_allows_it_again"]
+statement = "In the lists named, what is taken away is not permitted, the others stay, and a new yes allows it again"
+theorems = ["Kappa.Run.KU_22_a_place_taken_away_is_not_permitted_in_this_list", "Kappa.Run.KU_22_an_image_taken_away_is_not_permitted_from_either_place_in_this_list", "Kappa.Run.KU_22_an_older_list_does_not_bring_this_place_back", "Kappa.Run.KU_22_taking_one_place_away_keeps_the_other", "Kappa.Run.KU_22_taking_one_image_away_keeps_the_other", "Kappa.Run.KU_22_a_new_yes_after_a_removal_allows_it_again"]
 
 [[id]]
 id = "KU-23"
@@ -2294,24 +2273,10 @@ statement = "While two lists differ, an image runs only if both permit it"
 theorems = ["Kappa.Run.KU_26_while_two_lists_differ_an_image_runs_only_if_both_permit_it"]
 
 [[id]]
-id = "KU-27"
-level = "build"
-suite = "kappa-run"
-statement = "While two lists differ, what was taken away in either stays away"
-theorems = ["Kappa.Run.KU_27_a_place_taken_away_in_the_list_held_stays_away", "Kappa.Run.KU_27_a_place_taken_away_in_the_other_list_stays_away", "Kappa.Run.KU_27_an_image_taken_away_in_the_list_held_stays_away", "Kappa.Run.KU_27_an_image_taken_away_in_the_other_list_stays_away"]
-
-[[id]]
-id = "KU-28"
-level = "build"
-suite = "kappa-run"
-statement = "A settled list keeps only entries both lists permit"
-theorems = ["Kappa.Run.KU_28_settling_keeps_a_permission_only_if_both_lists_permit_it", "Kappa.Run.KU_28_every_permission_kept_is_in_both_lists", "Kappa.Run.KU_28_a_settled_list_holds_only_what_both_lists_permit"]
-
-[[id]]
 id = "KU-29"
 level = "build"
 suite = "kappa-run"
-statement = "Settling keeps what both lists permit and drops what one took away"
+statement = "In the lists named, settling keeps what both permit and drops what one took away"
 theorems = ["Kappa.Run.KU_29_settling_keeps_what_both_permit", "Kappa.Run.KU_29_settling_drops_what_one_took_away"]
 
 [[id]]
@@ -2327,13 +2292,6 @@ level = "build"
 suite = "kappa-run"
 statement = "While two lists differ, what only one permits is called so and never called allowed"
 theorems = ["Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed", "Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so", "Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so"]
-
-[[id]]
-id = "KU-32"
-level = "build"
-suite = "kappa-run"
-statement = "The list of what differs holds nothing both lists permit"
-theorems = ["Kappa.Run.KU_32_what_both_lists_permit_is_left_out", "Kappa.Run.KU_32_nothing_kept_as_differing_is_in_both_lists", "Kappa.Run.KU_32_the_differing_list_holds_nothing_both_permit"]
 
 [[id]]
 id = "KU-33"

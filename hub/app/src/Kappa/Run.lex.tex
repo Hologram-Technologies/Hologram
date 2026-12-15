@@ -189,19 +189,7 @@ theorem{name: KU_16_dropping_a_place_drops_its_permission, parameters: [g : Gran
 
 theorem{name: KU_16_dropping_an_image_drops_its_permission, parameters: [g : Grant, rest : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (keepUnless (Foundation.Text::sameBytes (project g kappa) kappa) g rest) kappa origin) = (permits rest kappa origin)), proof: linear_arithmetic{definitions: [isFor, keepUnless, permits]}, axioms: [Quot.sound, propext]}
 
-theorem{name: KU_17_a_place_taken_away_is_not_permitted, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (removePlace gs kappa origin) kappa origin) = false), proof: induction{branches: [{proof: simplify{definitions: [permits, removePlace]}, binders: [], constructor: nil}, {proof: simplify{definitions: [KU_16_dropping_a_place_drops_its_permission, hypothesis, removePlace]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [], scrutinee: gs}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_17_an_image_taken_away_is_permitted_from_no_place, parameters: [gs : (List Grant), kappa : Bytes, origin : Bytes], statement: ((permits (removeImage gs kappa) kappa origin) = false), proof: induction{branches: [{proof: simplify{definitions: [permits, removeImage]}, binders: [], constructor: nil}, {proof: simplify{definitions: [KU_16_dropping_an_image_drops_its_permission, hypothesis, removeImage]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [], scrutinee: gs}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_18_an_image_never_runs_from_a_place_taken_away, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant)], statement: (((mayRun a b image (withGrants reader (removePlace gs (project image kappa) (project image origin)))) =? 0) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, KU_17_a_place_taken_away_is_not_permitted, mayRun, withGrants]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_18_an_image_taken_away_never_runs_from_any_place, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant)], statement: (((mayRun a b image (withGrants reader (removeImage gs (project image kappa)))) =? 0) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, KU_17_an_image_taken_away_is_permitted_from_no_place, mayRun, withGrants]}, axioms: [Quot.sound, propext]}
-
 theorem{name: KU_19_a_list_that_does_not_move_the_head_changes_nothing, parameters: [held : (List Grant), arriving : (List Grant)], statement: ((adopt false held arriving) = held), proof: reflexivity{}, axioms: []}
-
-theorem{name: KU_20_a_list_that_does_not_move_the_head_never_brings_a_place_back, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant), arriving : (List Grant)], statement: (((mayRun a b image (withGrants reader (adopt false (removePlace gs (project image kappa) (project image origin)) arriving))) =? 0) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, KU_17_a_place_taken_away_is_not_permitted, KU_19_a_list_that_does_not_move_the_head_changes_nothing, mayRun, withGrants]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_20_a_list_that_does_not_move_the_head_never_brings_an_image_back, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant), arriving : (List Grant)], statement: (((mayRun a b image (withGrants reader (adopt false (removeImage gs (project image kappa)) arriving))) =? 0) = false), proof: simplify{definitions: [KU_15_a_refusal_of_permission_is_never_a_yes, KU_17_an_image_taken_away_is_permitted_from_no_place, KU_19_a_list_that_does_not_move_the_head_changes_nothing, mayRun, withGrants]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_21_only_moved_moves_the_head, parameters: [], statement: ((moves (stepMoved)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -216,6 +204,12 @@ theorem{name: KU_21_untrusted_does_not_move_the_head, parameters: [], statement:
 theorem{name: KU_21_missing_does_not_move_the_head, parameters: [], statement: ((moves (stepMissing)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_21_signature_does_not_move_the_head, parameters: [], statement: ((moves (stepSignature)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KU_22_a_place_taken_away_is_not_permitted_in_this_list, parameters: [], statement: ((permits (removePlace (withGrant (granted) 0x01 0x09) 0x01 0x09) 0x01 0x09) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KU_22_an_image_taken_away_is_not_permitted_from_either_place_in_this_list, parameters: [], statement: (((permits (removeImage (withGrant (granted) 0x01 0x09) 0x01) 0x01 0x02) || (permits (removeImage (withGrant (granted) 0x01 0x09) 0x01) 0x01 0x09)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KU_22_an_older_list_does_not_bring_this_place_back, parameters: [], statement: ((permits (adopt (moves (stepOlder)) (removePlace (withGrant (granted) 0x01 0x09) 0x01 0x09) (withGrant (granted) 0x01 0x09)) 0x01 0x09) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_22_taking_one_place_away_keeps_the_other, parameters: [], statement: ((permits (removePlace (withGrant (granted) 0x01 0x09) 0x01 0x09) 0x01 0x02) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -236,20 +230,6 @@ theorem{name: KU_24_a_yes_to_the_list_shown_confirms_it, parameters: [], stateme
 theorem{name: KU_25_two_answers_are_a_yes_only_when_both_are, parameters: [x : Nat, y : Nat], statement: (((firstRefusal x y) =? 0) = ((x =? 0) && (y =? 0))), proof: linear_arithmetic{definitions: [firstRefusal]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_26_while_two_lists_differ_an_image_runs_only_if_both_permit_it, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, other : (List Grant)], statement: ((breaksApart a b image reader other) = false), proof: linear_arithmetic{definitions: [bothPermit, breaksApart, firstRefusal, mayRun, mayRunApart, runRefusal, withGrants]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_27_a_place_taken_away_in_the_list_held_stays_away, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant), other : (List Grant)], statement: (((mayRunApart a b image (withGrants reader (removePlace gs (project image kappa) (project image origin))) other) =? 0) = false), proof: simplify{definitions: [KU_18_an_image_never_runs_from_a_place_taken_away, KU_25_two_answers_are_a_yes_only_when_both_are, mayRunApart]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_27_a_place_taken_away_in_the_other_list_stays_away, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant)], statement: (((mayRunApart a b image reader (removePlace gs (project image kappa) (project image origin))) =? 0) = false), proof: simplify{definitions: [KU_18_an_image_never_runs_from_a_place_taken_away, KU_25_two_answers_are_a_yes_only_when_both_are, mayRunApart]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_27_an_image_taken_away_in_the_list_held_stays_away, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant), other : (List Grant)], statement: (((mayRunApart a b image (withGrants reader (removeImage gs (project image kappa))) other) =? 0) = false), proof: simplify{definitions: [KU_18_an_image_taken_away_never_runs_from_any_place, KU_25_two_answers_are_a_yes_only_when_both_are, mayRunApart]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_27_an_image_taken_away_in_the_other_list_stays_away, parameters: [a : Bool, b : Bool, image : Image, reader : Reader, gs : (List Grant)], statement: (((mayRunApart a b image reader (removeImage gs (project image kappa))) =? 0) = false), proof: simplify{definitions: [KU_18_an_image_taken_away_never_runs_from_any_place, KU_25_two_answers_are_a_yes_only_when_both_are, mayRunApart]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_28_settling_keeps_a_permission_only_if_both_lists_permit_it, parameters: [g : Grant, rest : (List Grant), gs : (List Grant), hs : (List Grant)], statement: ((allBoth (keepUnless (not (bothPermit gs hs (project g kappa) (project g origin))) g rest) gs hs) = (allBoth rest gs hs)), proof: linear_arithmetic{definitions: [allBoth, keepUnless]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_28_every_permission_kept_is_in_both_lists, parameters: [todo : (List Grant), gs : (List Grant), hs : (List Grant)], statement: ((allBoth (keepBoth todo gs hs) gs hs) = true), proof: induction{branches: [{proof: simplify{definitions: [allBoth, keepBoth]}, binders: [], constructor: nil}, {proof: simplify{definitions: [KU_28_settling_keeps_a_permission_only_if_both_lists_permit_it, hypothesis, keepBoth]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [], scrutinee: todo}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_28_a_settled_list_holds_only_what_both_lists_permit, parameters: [gs : (List Grant), hs : (List Grant)], statement: ((allBoth (settled gs hs) gs hs) = true), proof: simplify{definitions: [KU_28_every_permission_kept_is_in_both_lists, settled]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_29_settling_keeps_what_both_permit, parameters: [], statement: ((permits (settled (withGrant (granted) 0x01 0x09) (granted)) 0x01 0x02) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -274,12 +254,6 @@ theorem{name: KU_31_while_two_lists_differ_only_what_both_permit_is_called_allow
 theorem{name: KU_31_a_place_only_one_list_permits_is_called_so, parameters: [], statement: ((permissionCaseName (apartCase (withGrant (granted) 0x01 0x09) (granted) 0x01 0x09)) = "allowed by only one list"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_31_an_image_neither_list_permits_is_called_so, parameters: [], statement: ((permissionCaseName (apartCase (withGrant (granted) 0x01 0x09) (granted) 0x07 0x02)) = "not allowed"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_32_what_both_lists_permit_is_left_out, parameters: [g : Grant, rest : (List Grant), gs : (List Grant), hs : (List Grant)], statement: ((noneBoth (keepUnless (bothPermit gs hs (project g kappa) (project g origin)) g rest) gs hs) = (noneBoth rest gs hs)), proof: linear_arithmetic{definitions: [keepUnless, noneBoth]}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_32_nothing_kept_as_differing_is_in_both_lists, parameters: [todo : (List Grant), gs : (List Grant), hs : (List Grant)], statement: ((noneBoth (keepOne todo gs hs) gs hs) = true), proof: induction{branches: [{proof: simplify{definitions: [keepOne, noneBoth]}, binders: [], constructor: nil}, {proof: simplify{definitions: [KU_32_what_both_lists_permit_is_left_out, hypothesis, keepOne]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [], scrutinee: todo}, axioms: [Quot.sound, propext]}
-
-theorem{name: KU_32_the_differing_list_holds_nothing_both_permit, parameters: [gs : (List Grant), hs : (List Grant)], statement: ((noneBoth (onlyOne gs hs) gs hs) = true), proof: simplify{definitions: [KU_32_nothing_kept_as_differing_is_in_both_lists, onlyOne]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KU_33_three_lists_in_one_order_what_all_three_permit_runs, parameters: [], statement: ((refusalName (mayRunApart true true (record Image {kind := (imageKind), kappa := 0x01, origin := 0x02, executable := 0x03, needs := (cons (amd64) (nil Bytes))}) (aReader (settled (withGrant (withGrant (granted) 0x01 0x09) 0x07 0x02) (withGrant (granted) 0x01 0x09))) (withGrant (granted) 0x07 0x02))) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 

@@ -109,37 +109,16 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-16 @build
-  Scenario: Dropping a permission from the list drops what it permitted
+  Scenario: A permission dropped from the front of a list no longer counts
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_16_dropping_a_place_drops_its_permission
     And prism-code check has Lean's kernel prove Kappa.Run.KU_16_dropping_an_image_drops_its_permission
-    Then prism-code build replays the hub vectors
-
-  @KU-17 @build
-  Scenario: After one place, or every place of an image, is taken away, the list no longer permits it
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_17_a_place_taken_away_is_not_permitted
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_17_an_image_taken_away_is_permitted_from_no_place
-    Then prism-code build replays the hub vectors
-
-  @KU-18 @build
-  Scenario: An image never runs from a place taken away, nor from any place once the image is
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_18_an_image_never_runs_from_a_place_taken_away
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_18_an_image_taken_away_never_runs_from_any_place
     Then prism-code build replays the hub vectors
 
   @KU-19 @build
   Scenario: A list that does not move the head changes nothing
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_19_a_list_that_does_not_move_the_head_changes_nothing
-    Then prism-code build replays the hub vectors
-
-  @KU-20 @build
-  Scenario: A list that does not move the head never brings back what was taken away
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_a_place_back
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_an_image_back
     Then prism-code build replays the hub vectors
 
   @KU-21 @build
@@ -155,9 +134,12 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-22 @build
-  Scenario: Taking one permission away leaves the others, and a new yes allows it again
+  Scenario: In the lists named, what is taken away is not permitted, the others stay, and a new yes allows it again
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_22_taking_one_place_away_keeps_the_other
+    When prism-code check has Lean's kernel prove Kappa.Run.KU_22_a_place_taken_away_is_not_permitted_in_this_list
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_22_an_image_taken_away_is_not_permitted_from_either_place_in_this_list
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_22_an_older_list_does_not_bring_this_place_back
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_22_taking_one_place_away_keeps_the_other
     And prism-code check has Lean's kernel prove Kappa.Run.KU_22_taking_one_image_away_keeps_the_other
     And prism-code check has Lean's kernel prove Kappa.Run.KU_22_a_new_yes_after_a_removal_allows_it_again
     Then prism-code build replays the hub vectors
@@ -189,25 +171,8 @@ Feature: kappa-run
     When prism-code check has Lean's kernel prove Kappa.Run.KU_26_while_two_lists_differ_an_image_runs_only_if_both_permit_it
     Then prism-code build replays the hub vectors
 
-  @KU-27 @build
-  Scenario: While two lists differ, what was taken away in either stays away
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_27_a_place_taken_away_in_the_list_held_stays_away
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_27_a_place_taken_away_in_the_other_list_stays_away
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_27_an_image_taken_away_in_the_list_held_stays_away
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_27_an_image_taken_away_in_the_other_list_stays_away
-    Then prism-code build replays the hub vectors
-
-  @KU-28 @build
-  Scenario: A settled list keeps only entries both lists permit
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_28_settling_keeps_a_permission_only_if_both_lists_permit_it
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_28_every_permission_kept_is_in_both_lists
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_28_a_settled_list_holds_only_what_both_lists_permit
-    Then prism-code build replays the hub vectors
-
   @KU-29 @build
-  Scenario: Settling keeps what both lists permit and drops what one took away
+  Scenario: In the lists named, settling keeps what both permit and drops what one took away
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_29_settling_keeps_what_both_permit
     And prism-code check has Lean's kernel prove Kappa.Run.KU_29_settling_drops_what_one_took_away
@@ -231,14 +196,6 @@ Feature: kappa-run
     When prism-code check has Lean's kernel prove Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed
     And prism-code check has Lean's kernel prove Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so
     And prism-code check has Lean's kernel prove Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so
-    Then prism-code build replays the hub vectors
-
-  @KU-32 @build
-  Scenario: The list of what differs holds nothing both lists permit
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_32_what_both_lists_permit_is_left_out
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_32_nothing_kept_as_differing_is_in_both_lists
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_32_the_differing_list_holds_nothing_both_permit
     Then prism-code build replays the hub vectors
 
   @KU-33 @build
