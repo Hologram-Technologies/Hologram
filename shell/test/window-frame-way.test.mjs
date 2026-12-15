@@ -40,10 +40,18 @@ test("the page the entry opens holds the account's own controls", async () => {
   assert.match(page, /Link for your guardian/);
 });
 
-test("the website's press that came in is not handed to the app, which would cancel the way to the frame", () => {
-  const asked = [];
-  handOver({ enter: (x) => asked.push(x) }, true);
-  assert.deepEqual(asked, []);
+test("the app is offered on the old desktop to someone already in, and never to a press that came in", () => {
+  const asked = (justIn, search, where) => { const got = []; handOver({ enter: (x) => got.push(x) }, justIn, { search }, where); return got; };
+  assert.deepEqual(asked(false, "?desktop", site), [false]);
+  assert.deepEqual(asked(true, "?desktop", site), [], "it would cancel the way to the frame");
+  assert.deepEqual(asked(false, "", site), []);
+  assert.deepEqual([asked(true, "", app), asked(false, "", app)], [[true], [false]], "inside the app as on main");
+});
+
+test("the account menu names the account's own controls and leads to the page that holds them", async () => {
+  const rows = SURFACES.FrameAccountSurface.filter((e) => e.action);
+  assert.deepEqual(rows.map((e) => [e.text, e.action]), [["Devices, recovery kit and Lock", "old-desktop"]]);
+  assert.ok((await read("window-frame.mjs")).includes("SURFACES.FrameAccountSurface"));
 });
 
 test("a guest's typed name is kept trimmed and cut, and an empty one is not kept", () => {

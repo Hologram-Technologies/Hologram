@@ -205,6 +205,10 @@ export const SURFACES = Object.freeze({
     Object.freeze({"id":"agent-github-use","parent":"agent-github-form","slot":"button","text":"Use","variant":"","action":""}),
     Object.freeze({"id":"status","parent":"settings","slot":"region","text":"","variant":"","action":""}),
   ]),
+  FrameAccountSurface: Object.freeze([
+    Object.freeze({"id":"acct","parent":"","slot":"group","text":"","variant":"","action":""}),
+    Object.freeze({"id":"acct-old","parent":"acct","slot":"button","text":"Devices, recovery kit and Lock","variant":"ghost","action":"old-desktop"}),
+  ]),
   FrameBarSurface: Object.freeze([
     Object.freeze({"id":"bar","parent":"","slot":"group","text":"","variant":"","action":""}),
     Object.freeze({"id":"bar-head","parent":"bar","slot":"group","text":"","variant":"","action":""}),

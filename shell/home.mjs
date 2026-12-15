@@ -362,7 +362,7 @@ function boot() {
       // Inside the app, coming in leads straight to Linux, the machine's own screen over the page (linux-entry.mjs).
       if (!inSession) { linux.leave(); frontApp.leave(); }
       else if (linux.can) linux.enter();
-      else handOver(frontApp, justIn); // in the app its own hand-over; on the website the frame is next
+      else handOver(frontApp, justIn); // in the app and on the old desktop; a press that came in goes to the frame
       // The wallpaper is there from the sign-in page on, and stays for the desktop.
       wallpaper.session(true);
       desk.load();

@@ -1754,6 +1754,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
       // Of the entries the view lists, those a press does something for are shown, in the view's order, a line between its groups.
       const does = { [words("Settings")]: () => send(ON.settings), [words("Keys and models")]: () => openKeys(), [words("Get Hologram")]: () => { send(ON.close); open(GET_APP, "_blank", "noopener"); } };
       v.items.filter((item) => does[say(item.say)]).forEach((item, i, shown) => { if (i && item.group !== shown[i - 1].group) rows.push(el("hr")); const t = say(item.say); rows.push(row(t, ICON_OF[t], does[t])); });
+      // The account's own controls, on the old desktop until the frame has them: the rows are their model's (FrameAccountSurface).
+      rows.push(el("hr"), ...SURFACES.FrameAccountSurface.filter((e) => e.action).map((e) => row(e.text, "gear", () => carryOut(e.action))));
       rows.forEach((r) => r.classList?.contains("row") && r.setAttribute("role", "menuitem"));
       menu.replaceChildren(...rows);
     }

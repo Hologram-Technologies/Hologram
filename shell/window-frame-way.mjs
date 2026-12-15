@@ -37,8 +37,12 @@ export function keepName(typed, storage = globalThis.localStorage) {
   if (name) { try { storage.setItem(CALLED, name); } catch { /* not kept */ } }
 }
 
-/** The front page's hand-over to the app is the app's own there; on the website a press that came in leads to the frame. */
-export const handOver = (front, justIn) => { if (inApp()) front.enter(justIn); };
+/**
+ * The front page's hand-over to the app. Inside the app it is the app's own. On the website it is offered on the old
+ * desktop, to someone already in; never to a press that came in, which is on its way to the frame: a hologram: link is
+ * a navigation too and would cancel that one.
+ */
+export const handOver = (front, justIn, place = globalThis.location, app = inApp) => { if (app()) front.enter(justIn); else if (!justIn && asksOld(place)) front.enter(false); };
 
 /** Someone already in pressed on: the chat page inside the app, as before, and the frame on the website. */
 export const goOn = (openApp) => { if (inApp()) openApp("assistant"); else location.assign(FRAME); };
