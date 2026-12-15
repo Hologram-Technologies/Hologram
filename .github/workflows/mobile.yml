@@ -10,9 +10,9 @@ name: mobile
 on:
   push:
     branches: [main]
-    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", "!hosts/desktop/projections/**", ".github/workflows/mobile.yml"]
   pull_request:
-    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", "!hosts/desktop/projections/**", ".github/workflows/mobile.yml"]
   workflow_dispatch:
     inputs:
       phones:

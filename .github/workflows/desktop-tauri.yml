@@ -11,10 +11,10 @@ name: desktop-tauri
 on:
   push:
     branches: [main]
-    paths: ["hosts/desktop/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "!hosts/desktop/projections/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
     tags: ["desktop-v*"]
   pull_request:
-    paths: ["hosts/desktop/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "!hosts/desktop/projections/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
 permissions:
