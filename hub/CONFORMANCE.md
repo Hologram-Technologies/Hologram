@@ -365,6 +365,66 @@ The three honesty levels (R2):
 | `KA-16` | `build` | The label says why a claim is uncertain, and says when there is no record or the reason is not known | `Kappa.Admission.KA_16_uncertain_says_its_reason`, `Kappa.Admission.KA_16_a_later_reason_is_shown_too`, `Kappa.Admission.KA_16_an_unknown_reason_says_so`, `Kappa.Admission.KA_16_no_record_says_so` |
 | `KA-17` | `build` | With several uncertain claims the label names no single reason | `Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason` |
 
+## kappa-container
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KN-01` | `build` | A block that is not its own label is refused first | `Kappa.Container.KN_01_a_block_that_is_not_its_kappa_is_refused_first` |
+| `KN-02` | `build` | A block that is not the one its list names is refused | `Kappa.Container.KN_02_a_block_that_is_not_the_listed_one_is_refused` |
+| `KN-03` | `build` | A block of another size than its place in the file needs is refused | `Kappa.Container.KN_03_a_block_of_the_wrong_size_is_refused` |
+| `KN-04` | `build` | A block that links to another block than the list does is refused | `Kappa.Container.KN_04_a_link_to_another_block_is_refused` |
+| `KN-05` | `build` | Every byte of a file is at one place in one block, inside the file | `Kappa.Container.KN_05_every_byte_of_a_file_is_at_one_place_in_one_block` |
+| `KN-06` | `build` | A read past the end of a file is refused | `Kappa.Container.KN_06_a_byte_past_the_end_is_refused` |
+| `KN-07` | `build` | A whole chain that matches its list is accepted | `Kappa.Container.KN_07_a_whole_chain_is_accepted` |
+| `KN-08` | `build` | A list of the same blocks in another order is not accepted | `Kappa.Container.KN_08_a_list_in_another_order_is_not_accepted` |
+| `KN-09` | `build` | A list that starts at another block than the one asked for is refused | `Kappa.Container.KN_09_a_list_for_another_head_is_refused` |
+| `KN-10` | `build` | A chain is not accepted for a file of another size | `Kappa.Container.KN_10_another_size_is_not_accepted` |
+| `KN-11` | `build` | Blocks that match a list are called that file only after the whole list was walked | `Kappa.Container.KN_11_without_the_whole_walk_it_is_never_called_that_file` |
+| `KN-12` | `build` | A revision has its kind, its manifest, its members and its executable | `Kappa.Container.KN_12_a_revision_has_its_four_fields` |
+| `KN-13` | `build` | A revision with a fifth field is refused | `Kappa.Container.KN_13_a_fifth_field_is_refused` |
+| `KN-14` | `build` | A revision that lacks a declared member is refused | `Kappa.Container.KN_14_a_missing_member_is_refused` |
+| `KN-15` | `build` | A revision with a member it did not declare is refused | `Kappa.Container.KN_15_an_extra_member_is_refused` |
+| `KN-16` | `build` | A member named twice is refused | `Kappa.Container.KN_16_a_repeated_member_is_refused` |
+| `KN-17` | `build` | Exactly the declared members are accepted | `Kappa.Container.KN_17_the_exact_member_set_is_accepted` |
+
+## kappa-run
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KU-01` | `build` | An image whose blocks, kind, executable, pin, platform or permission fails never runs | `Kappa.Run.KU_01_blocks_that_do_not_hold_never_runs`, `Kappa.Run.KU_01_a_kind_that_is_not_an_image_never_runs`, `Kappa.Run.KU_01_a_missing_executable_never_runs`, `Kappa.Run.KU_01_an_executable_that_is_not_pinned_never_runs`, `Kappa.Run.KU_01_a_platform_refusal_never_runs`, `Kappa.Run.KU_01_an_image_without_permission_never_runs` |
+| `KU-02` | `build` | With no permission given, no image runs | `Kappa.Run.KU_02_with_no_grants_no_image_is_permitted`, `Kappa.Run.KU_02_with_no_grants_no_image_runs` |
+| `KU-03` | `build` | The first check that fails is the one named | `Kappa.Run.KU_03_blocks_are_named_first`, `Kappa.Run.KU_03_then_the_kind`, `Kappa.Run.KU_03_then_the_executable`, `Kappa.Run.KU_03_then_the_pin`, `Kappa.Run.KU_03_then_an_unknown_need`, `Kappa.Run.KU_03_then_the_platform`, `Kappa.Run.KU_03_then_permission` |
+| `KU-04` | `build` | An image that passes every check runs | `Kappa.Run.KU_04_an_image_that_passes_every_check_runs` |
+| `KU-05` | `build` | A skill is not run as an image | `Kappa.Run.KU_05_a_skill_is_not_run_as_an_image` |
+| `KU-06` | `build` | A pinned runner does not permit the image it runs | `Kappa.Run.KU_06_a_pinned_runner_does_not_permit_the_image` |
+| `KU-07` | `build` | Permission for an image from one place does not count for another place | `Kappa.Run.KU_07_permission_for_the_same_image_from_elsewhere_does_not_count` |
+| `KU-08` | `build` | An image for another processor is refused before it runs | `Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it_runs` |
+| `KU-09` | `build` | A need the reader does not know is refused, not skipped | `Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped` |
+| `KU-10` | `build` | An image that states no need is refused | `Kappa.Run.KU_10_an_image_that_states_no_need_is_refused` |
+| `KU-11` | `build` | Only a permission for this image from this place is called allowed | `Kappa.Run.KU_11_only_a_grant_for_this_place_is_called_allowed` |
+| `KU-12` | `build` | An image not allowed is told apart from one allowed from another place | `Kappa.Run.KU_12_an_image_not_allowed_anywhere_is_called_so`, `Kappa.Run.KU_12_an_image_allowed_elsewhere_is_called_so` |
+| `KU-13` | `build` | The places an image is allowed from are named | `Kappa.Run.KU_13_the_places_allowed_before_are_named` |
+| `KU-14` | `build` | Allowing a new place adds it beside the old one | `Kappa.Run.KU_14_a_yes_to_a_new_place_allows_it`, `Kappa.Run.KU_14_a_yes_to_a_new_place_keeps_the_old_one` |
+| `KU-15` | `build` | An image refused for its permission never runs | `Kappa.Run.KU_15_a_refusal_of_permission_is_never_a_yes` |
+| `KU-16` | `build` | Dropping a permission from the list drops what it permitted | `Kappa.Run.KU_16_dropping_a_place_drops_its_permission`, `Kappa.Run.KU_16_dropping_an_image_drops_its_permission` |
+| `KU-17` | `build` | After one place, or every place of an image, is taken away, the list no longer permits it | `Kappa.Run.KU_17_a_place_taken_away_is_not_permitted`, `Kappa.Run.KU_17_an_image_taken_away_is_permitted_from_no_place` |
+| `KU-18` | `build` | An image never runs from a place taken away, nor from any place once the image is | `Kappa.Run.KU_18_an_image_never_runs_from_a_place_taken_away`, `Kappa.Run.KU_18_an_image_taken_away_never_runs_from_any_place` |
+| `KU-19` | `build` | A list that does not move the head changes nothing | `Kappa.Run.KU_19_a_list_that_does_not_move_the_head_changes_nothing` |
+| `KU-20` | `build` | A list that does not move the head never brings back what was taken away | `Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_a_place_back`, `Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_an_image_back` |
+| `KU-21` | `build` | Only the step named moved moves the head | `Kappa.Run.KU_21_only_moved_moves_the_head`, `Kappa.Run.KU_21_already_does_not_move_the_head`, `Kappa.Run.KU_21_older_does_not_move_the_head`, `Kappa.Run.KU_21_conflict_does_not_move_the_head`, `Kappa.Run.KU_21_untrusted_does_not_move_the_head`, `Kappa.Run.KU_21_missing_does_not_move_the_head`, `Kappa.Run.KU_21_signature_does_not_move_the_head` |
+| `KU-22` | `build` | Taking one permission away leaves the others, and a new yes allows it again | `Kappa.Run.KU_22_taking_one_place_away_keeps_the_other`, `Kappa.Run.KU_22_taking_one_image_away_keeps_the_other`, `Kappa.Run.KU_22_a_new_yes_after_a_removal_allows_it_again` |
+| `KU-23` | `build` | A first list permits nothing on a device until it is confirmed there | `Kappa.Run.KU_23_a_list_not_confirmed_here_permits_nothing`, `Kappa.Run.KU_23_no_image_runs_by_a_list_not_confirmed_here` |
+| `KU-24` | `build` | A yes confirms only the list that was shown | `Kappa.Run.KU_24_without_the_persons_yes_no_list_is_confirmed`, `Kappa.Run.KU_24_a_yes_to_another_list_does_not_confirm_this_one`, `Kappa.Run.KU_24_a_yes_to_the_list_shown_confirms_it` |
+| `KU-25` | `build` | Two answers are a yes only when both are | `Kappa.Run.KU_25_two_answers_are_a_yes_only_when_both_are` |
+| `KU-26` | `build` | While two lists differ, an image runs only if both permit it | `Kappa.Run.KU_26_while_two_lists_differ_an_image_runs_only_if_both_permit_it` |
+| `KU-27` | `build` | While two lists differ, what was taken away in either stays away | `Kappa.Run.KU_27_a_place_taken_away_in_the_list_held_stays_away`, `Kappa.Run.KU_27_a_place_taken_away_in_the_other_list_stays_away`, `Kappa.Run.KU_27_an_image_taken_away_in_the_list_held_stays_away`, `Kappa.Run.KU_27_an_image_taken_away_in_the_other_list_stays_away` |
+| `KU-28` | `build` | A settled list keeps only entries both lists permit | `Kappa.Run.KU_28_settling_keeps_a_permission_only_if_both_lists_permit_it`, `Kappa.Run.KU_28_every_permission_kept_is_in_both_lists`, `Kappa.Run.KU_28_a_settled_list_holds_only_what_both_lists_permit` |
+| `KU-29` | `build` | Settling keeps what both lists permit and drops what one took away | `Kappa.Run.KU_29_settling_keeps_what_both_permit`, `Kappa.Run.KU_29_settling_drops_what_one_took_away` |
+| `KU-30` | `build` | Only a conflict sets two lists apart | `Kappa.Run.KU_30_only_a_conflict_sets_two_lists_apart`, `Kappa.Run.KU_30_moved_does_not_set_two_lists_apart`, `Kappa.Run.KU_30_already_does_not_set_two_lists_apart`, `Kappa.Run.KU_30_older_does_not_set_two_lists_apart`, `Kappa.Run.KU_30_untrusted_does_not_set_two_lists_apart`, `Kappa.Run.KU_30_missing_does_not_set_two_lists_apart`, `Kappa.Run.KU_30_signature_does_not_set_two_lists_apart` |
+| `KU-31` | `build` | While two lists differ, what only one permits is called so and never called allowed | `Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed`, `Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so`, `Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so` |
+| `KU-32` | `build` | The list of what differs holds nothing both lists permit | `Kappa.Run.KU_32_what_both_lists_permit_is_left_out`, `Kappa.Run.KU_32_nothing_kept_as_differing_is_in_both_lists`, `Kappa.Run.KU_32_the_differing_list_holds_nothing_both_permit` |
+| `KU-33` | `build` | Three lists settled in two orders give the same answers | `Kappa.Run.KU_33_three_lists_in_one_order_what_all_three_permit_runs`, `Kappa.Run.KU_33_three_lists_in_another_order_what_all_three_permit_runs`, `Kappa.Run.KU_33_three_lists_in_one_order_what_one_took_away_does_not`, `Kappa.Run.KU_33_three_lists_in_another_order_what_one_took_away_does_not` |
+
 ## kappa-read
 
 | ID | Level | Statement | Evidence |

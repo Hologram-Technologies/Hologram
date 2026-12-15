@@ -1993,6 +1993,356 @@ statement = "With several uncertain claims the label names no single reason"
 theorems = ["Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason"]
 
 [[id]]
+id = "KN-01"
+level = "build"
+suite = "kappa-container"
+statement = "A block that is not its own label is refused first"
+theorems = ["Kappa.Container.KN_01_a_block_that_is_not_its_kappa_is_refused_first"]
+
+[[id]]
+id = "KN-02"
+level = "build"
+suite = "kappa-container"
+statement = "A block that is not the one its list names is refused"
+theorems = ["Kappa.Container.KN_02_a_block_that_is_not_the_listed_one_is_refused"]
+
+[[id]]
+id = "KN-03"
+level = "build"
+suite = "kappa-container"
+statement = "A block of another size than its place in the file needs is refused"
+theorems = ["Kappa.Container.KN_03_a_block_of_the_wrong_size_is_refused"]
+
+[[id]]
+id = "KN-04"
+level = "build"
+suite = "kappa-container"
+statement = "A block that links to another block than the list does is refused"
+theorems = ["Kappa.Container.KN_04_a_link_to_another_block_is_refused"]
+
+[[id]]
+id = "KN-05"
+level = "build"
+suite = "kappa-container"
+statement = "Every byte of a file is at one place in one block, inside the file"
+theorems = ["Kappa.Container.KN_05_every_byte_of_a_file_is_at_one_place_in_one_block"]
+
+[[id]]
+id = "KN-06"
+level = "build"
+suite = "kappa-container"
+statement = "A read past the end of a file is refused"
+theorems = ["Kappa.Container.KN_06_a_byte_past_the_end_is_refused"]
+
+[[id]]
+id = "KN-07"
+level = "build"
+suite = "kappa-container"
+statement = "A whole chain that matches its list is accepted"
+theorems = ["Kappa.Container.KN_07_a_whole_chain_is_accepted"]
+
+[[id]]
+id = "KN-08"
+level = "build"
+suite = "kappa-container"
+statement = "A list of the same blocks in another order is not accepted"
+theorems = ["Kappa.Container.KN_08_a_list_in_another_order_is_not_accepted"]
+
+[[id]]
+id = "KN-09"
+level = "build"
+suite = "kappa-container"
+statement = "A list that starts at another block than the one asked for is refused"
+theorems = ["Kappa.Container.KN_09_a_list_for_another_head_is_refused"]
+
+[[id]]
+id = "KN-10"
+level = "build"
+suite = "kappa-container"
+statement = "A chain is not accepted for a file of another size"
+theorems = ["Kappa.Container.KN_10_another_size_is_not_accepted"]
+
+[[id]]
+id = "KN-11"
+level = "build"
+suite = "kappa-container"
+statement = "Blocks that match a list are called that file only after the whole list was walked"
+theorems = ["Kappa.Container.KN_11_without_the_whole_walk_it_is_never_called_that_file"]
+
+[[id]]
+id = "KN-12"
+level = "build"
+suite = "kappa-container"
+statement = "A revision has its kind, its manifest, its members and its executable"
+theorems = ["Kappa.Container.KN_12_a_revision_has_its_four_fields"]
+
+[[id]]
+id = "KN-13"
+level = "build"
+suite = "kappa-container"
+statement = "A revision with a fifth field is refused"
+theorems = ["Kappa.Container.KN_13_a_fifth_field_is_refused"]
+
+[[id]]
+id = "KN-14"
+level = "build"
+suite = "kappa-container"
+statement = "A revision that lacks a declared member is refused"
+theorems = ["Kappa.Container.KN_14_a_missing_member_is_refused"]
+
+[[id]]
+id = "KN-15"
+level = "build"
+suite = "kappa-container"
+statement = "A revision with a member it did not declare is refused"
+theorems = ["Kappa.Container.KN_15_an_extra_member_is_refused"]
+
+[[id]]
+id = "KN-16"
+level = "build"
+suite = "kappa-container"
+statement = "A member named twice is refused"
+theorems = ["Kappa.Container.KN_16_a_repeated_member_is_refused"]
+
+[[id]]
+id = "KN-17"
+level = "build"
+suite = "kappa-container"
+statement = "Exactly the declared members are accepted"
+theorems = ["Kappa.Container.KN_17_the_exact_member_set_is_accepted"]
+
+[[id]]
+id = "KU-01"
+level = "build"
+suite = "kappa-run"
+statement = "An image whose blocks, kind, executable, pin, platform or permission fails never runs"
+theorems = ["Kappa.Run.KU_01_blocks_that_do_not_hold_never_runs", "Kappa.Run.KU_01_a_kind_that_is_not_an_image_never_runs", "Kappa.Run.KU_01_a_missing_executable_never_runs", "Kappa.Run.KU_01_an_executable_that_is_not_pinned_never_runs", "Kappa.Run.KU_01_a_platform_refusal_never_runs", "Kappa.Run.KU_01_an_image_without_permission_never_runs"]
+
+[[id]]
+id = "KU-02"
+level = "build"
+suite = "kappa-run"
+statement = "With no permission given, no image runs"
+theorems = ["Kappa.Run.KU_02_with_no_grants_no_image_is_permitted", "Kappa.Run.KU_02_with_no_grants_no_image_runs"]
+
+[[id]]
+id = "KU-03"
+level = "build"
+suite = "kappa-run"
+statement = "The first check that fails is the one named"
+theorems = ["Kappa.Run.KU_03_blocks_are_named_first", "Kappa.Run.KU_03_then_the_kind", "Kappa.Run.KU_03_then_the_executable", "Kappa.Run.KU_03_then_the_pin", "Kappa.Run.KU_03_then_an_unknown_need", "Kappa.Run.KU_03_then_the_platform", "Kappa.Run.KU_03_then_permission"]
+
+[[id]]
+id = "KU-04"
+level = "build"
+suite = "kappa-run"
+statement = "An image that passes every check runs"
+theorems = ["Kappa.Run.KU_04_an_image_that_passes_every_check_runs"]
+
+[[id]]
+id = "KU-05"
+level = "build"
+suite = "kappa-run"
+statement = "A skill is not run as an image"
+theorems = ["Kappa.Run.KU_05_a_skill_is_not_run_as_an_image"]
+
+[[id]]
+id = "KU-06"
+level = "build"
+suite = "kappa-run"
+statement = "A pinned runner does not permit the image it runs"
+theorems = ["Kappa.Run.KU_06_a_pinned_runner_does_not_permit_the_image"]
+
+[[id]]
+id = "KU-07"
+level = "build"
+suite = "kappa-run"
+statement = "Permission for an image from one place does not count for another place"
+theorems = ["Kappa.Run.KU_07_permission_for_the_same_image_from_elsewhere_does_not_count"]
+
+[[id]]
+id = "KU-08"
+level = "build"
+suite = "kappa-run"
+statement = "An image for another processor is refused before it runs"
+theorems = ["Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it_runs"]
+
+[[id]]
+id = "KU-09"
+level = "build"
+suite = "kappa-run"
+statement = "A need the reader does not know is refused, not skipped"
+theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped"]
+
+[[id]]
+id = "KU-10"
+level = "build"
+suite = "kappa-run"
+statement = "An image that states no need is refused"
+theorems = ["Kappa.Run.KU_10_an_image_that_states_no_need_is_refused"]
+
+[[id]]
+id = "KU-11"
+level = "build"
+suite = "kappa-run"
+statement = "Only a permission for this image from this place is called allowed"
+theorems = ["Kappa.Run.KU_11_only_a_grant_for_this_place_is_called_allowed"]
+
+[[id]]
+id = "KU-12"
+level = "build"
+suite = "kappa-run"
+statement = "An image not allowed is told apart from one allowed from another place"
+theorems = ["Kappa.Run.KU_12_an_image_not_allowed_anywhere_is_called_so", "Kappa.Run.KU_12_an_image_allowed_elsewhere_is_called_so"]
+
+[[id]]
+id = "KU-13"
+level = "build"
+suite = "kappa-run"
+statement = "The places an image is allowed from are named"
+theorems = ["Kappa.Run.KU_13_the_places_allowed_before_are_named"]
+
+[[id]]
+id = "KU-14"
+level = "build"
+suite = "kappa-run"
+statement = "Allowing a new place adds it beside the old one"
+theorems = ["Kappa.Run.KU_14_a_yes_to_a_new_place_allows_it", "Kappa.Run.KU_14_a_yes_to_a_new_place_keeps_the_old_one"]
+
+[[id]]
+id = "KU-15"
+level = "build"
+suite = "kappa-run"
+statement = "An image refused for its permission never runs"
+theorems = ["Kappa.Run.KU_15_a_refusal_of_permission_is_never_a_yes"]
+
+[[id]]
+id = "KU-16"
+level = "build"
+suite = "kappa-run"
+statement = "Dropping a permission from the list drops what it permitted"
+theorems = ["Kappa.Run.KU_16_dropping_a_place_drops_its_permission", "Kappa.Run.KU_16_dropping_an_image_drops_its_permission"]
+
+[[id]]
+id = "KU-17"
+level = "build"
+suite = "kappa-run"
+statement = "After one place, or every place of an image, is taken away, the list no longer permits it"
+theorems = ["Kappa.Run.KU_17_a_place_taken_away_is_not_permitted", "Kappa.Run.KU_17_an_image_taken_away_is_permitted_from_no_place"]
+
+[[id]]
+id = "KU-18"
+level = "build"
+suite = "kappa-run"
+statement = "An image never runs from a place taken away, nor from any place once the image is"
+theorems = ["Kappa.Run.KU_18_an_image_never_runs_from_a_place_taken_away", "Kappa.Run.KU_18_an_image_taken_away_never_runs_from_any_place"]
+
+[[id]]
+id = "KU-19"
+level = "build"
+suite = "kappa-run"
+statement = "A list that does not move the head changes nothing"
+theorems = ["Kappa.Run.KU_19_a_list_that_does_not_move_the_head_changes_nothing"]
+
+[[id]]
+id = "KU-20"
+level = "build"
+suite = "kappa-run"
+statement = "A list that does not move the head never brings back what was taken away"
+theorems = ["Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_a_place_back", "Kappa.Run.KU_20_a_list_that_does_not_move_the_head_never_brings_an_image_back"]
+
+[[id]]
+id = "KU-21"
+level = "build"
+suite = "kappa-run"
+statement = "Only the step named moved moves the head"
+theorems = ["Kappa.Run.KU_21_only_moved_moves_the_head", "Kappa.Run.KU_21_already_does_not_move_the_head", "Kappa.Run.KU_21_older_does_not_move_the_head", "Kappa.Run.KU_21_conflict_does_not_move_the_head", "Kappa.Run.KU_21_untrusted_does_not_move_the_head", "Kappa.Run.KU_21_missing_does_not_move_the_head", "Kappa.Run.KU_21_signature_does_not_move_the_head"]
+
+[[id]]
+id = "KU-22"
+level = "build"
+suite = "kappa-run"
+statement = "Taking one permission away leaves the others, and a new yes allows it again"
+theorems = ["Kappa.Run.KU_22_taking_one_place_away_keeps_the_other", "Kappa.Run.KU_22_taking_one_image_away_keeps_the_other", "Kappa.Run.KU_22_a_new_yes_after_a_removal_allows_it_again"]
+
+[[id]]
+id = "KU-23"
+level = "build"
+suite = "kappa-run"
+statement = "A first list permits nothing on a device until it is confirmed there"
+theorems = ["Kappa.Run.KU_23_a_list_not_confirmed_here_permits_nothing", "Kappa.Run.KU_23_no_image_runs_by_a_list_not_confirmed_here"]
+
+[[id]]
+id = "KU-24"
+level = "build"
+suite = "kappa-run"
+statement = "A yes confirms only the list that was shown"
+theorems = ["Kappa.Run.KU_24_without_the_persons_yes_no_list_is_confirmed", "Kappa.Run.KU_24_a_yes_to_another_list_does_not_confirm_this_one", "Kappa.Run.KU_24_a_yes_to_the_list_shown_confirms_it"]
+
+[[id]]
+id = "KU-25"
+level = "build"
+suite = "kappa-run"
+statement = "Two answers are a yes only when both are"
+theorems = ["Kappa.Run.KU_25_two_answers_are_a_yes_only_when_both_are"]
+
+[[id]]
+id = "KU-26"
+level = "build"
+suite = "kappa-run"
+statement = "While two lists differ, an image runs only if both permit it"
+theorems = ["Kappa.Run.KU_26_while_two_lists_differ_an_image_runs_only_if_both_permit_it"]
+
+[[id]]
+id = "KU-27"
+level = "build"
+suite = "kappa-run"
+statement = "While two lists differ, what was taken away in either stays away"
+theorems = ["Kappa.Run.KU_27_a_place_taken_away_in_the_list_held_stays_away", "Kappa.Run.KU_27_a_place_taken_away_in_the_other_list_stays_away", "Kappa.Run.KU_27_an_image_taken_away_in_the_list_held_stays_away", "Kappa.Run.KU_27_an_image_taken_away_in_the_other_list_stays_away"]
+
+[[id]]
+id = "KU-28"
+level = "build"
+suite = "kappa-run"
+statement = "A settled list keeps only entries both lists permit"
+theorems = ["Kappa.Run.KU_28_settling_keeps_a_permission_only_if_both_lists_permit_it", "Kappa.Run.KU_28_every_permission_kept_is_in_both_lists", "Kappa.Run.KU_28_a_settled_list_holds_only_what_both_lists_permit"]
+
+[[id]]
+id = "KU-29"
+level = "build"
+suite = "kappa-run"
+statement = "Settling keeps what both lists permit and drops what one took away"
+theorems = ["Kappa.Run.KU_29_settling_keeps_what_both_permit", "Kappa.Run.KU_29_settling_drops_what_one_took_away"]
+
+[[id]]
+id = "KU-30"
+level = "build"
+suite = "kappa-run"
+statement = "Only a conflict sets two lists apart"
+theorems = ["Kappa.Run.KU_30_only_a_conflict_sets_two_lists_apart", "Kappa.Run.KU_30_moved_does_not_set_two_lists_apart", "Kappa.Run.KU_30_already_does_not_set_two_lists_apart", "Kappa.Run.KU_30_older_does_not_set_two_lists_apart", "Kappa.Run.KU_30_untrusted_does_not_set_two_lists_apart", "Kappa.Run.KU_30_missing_does_not_set_two_lists_apart", "Kappa.Run.KU_30_signature_does_not_set_two_lists_apart"]
+
+[[id]]
+id = "KU-31"
+level = "build"
+suite = "kappa-run"
+statement = "While two lists differ, what only one permits is called so and never called allowed"
+theorems = ["Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed", "Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so", "Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so"]
+
+[[id]]
+id = "KU-32"
+level = "build"
+suite = "kappa-run"
+statement = "The list of what differs holds nothing both lists permit"
+theorems = ["Kappa.Run.KU_32_what_both_lists_permit_is_left_out", "Kappa.Run.KU_32_nothing_kept_as_differing_is_in_both_lists", "Kappa.Run.KU_32_the_differing_list_holds_nothing_both_permit"]
+
+[[id]]
+id = "KU-33"
+level = "build"
+suite = "kappa-run"
+statement = "Three lists settled in two orders give the same answers"
+theorems = ["Kappa.Run.KU_33_three_lists_in_one_order_what_all_three_permit_runs", "Kappa.Run.KU_33_three_lists_in_another_order_what_all_three_permit_runs", "Kappa.Run.KU_33_three_lists_in_one_order_what_one_took_away_does_not", "Kappa.Run.KU_33_three_lists_in_another_order_what_one_took_away_does_not"]
+
+[[id]]
 id = "KR-01"
 level = "build"
 suite = "kappa-read"
