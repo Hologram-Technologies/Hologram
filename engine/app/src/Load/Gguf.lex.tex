@@ -696,7 +696,7 @@ definition{
   name: mantissaOf,
   parameters: [bits : Nat],
   result: Nat,
-  body: ((prim remainder bits 8388608 0 : Nat) + 8388608),
+  body: (8388608 + (prim remainder bits 8388608 0 : Nat)),
   executable: true
 }
 
@@ -714,13 +714,13 @@ definition{
   result: Nat,
   body: (if (2147483647 <? bits)
     then 0
-    else (if (below (exponentOf bits) 102)
+    else (let e : Nat := (exponentOf bits); (if (below e 102)
       then 0
-      else (if (below 150 (exponentOf bits))
+      else (if (below 150 e)
         then 0
-        else (if (below (exponentOf bits) 126)
-          then (halfUp (mantissaOf bits) (pow2 (prim subtract 126 (exponentOf bits) : Nat)))
-          else (prim multiply (mantissaOf bits) (pow2 (prim subtract (exponentOf bits) 126 : Nat)) : Nat))))),
+        else (if (below e 126)
+          then (halfUp (mantissaOf bits) (pow2 (prim subtract 126 e : Nat)))
+          else (prim multiply (mantissaOf bits) (pow2 (prim subtract e 126 : Nat)) : Nat)))))),
   executable: true
 }
 
