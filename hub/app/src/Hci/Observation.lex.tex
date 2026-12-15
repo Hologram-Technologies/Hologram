@@ -5,11 +5,12 @@
 \importmodule{Foundation.Text}
 \importmodule{Hci.Json}
 \importmodule{Hci.Review}
+\importmodule{Kappa.Kind}
 \importmodule{Kappa.Object}
 \importmodule{Net.Http}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: kindText, parameters: [], result: Bytes, body: (prim utf8_encode "hologram.observation/1" : Bytes)}
+definition{name: kindText, parameters: [], result: Bytes, body: (prim utf8_encode (Kappa.Kind::kindName 20) : Bytes)}
 
 definition{name: entry, parameters: [name : Bytes, value : Bytes], result: Kappa.Object::Field, body: (record Kappa.Object::Field {key := name, item := value})}
 
