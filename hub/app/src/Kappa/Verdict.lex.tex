@@ -55,7 +55,9 @@ definition{name: attestationProves, parameters: [status : Nat], result: Bool, bo
 
 definition{name: claimsHold, parameters: [proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((0 <? proved) && ((refuted =? 0) && (uncertain =? 0)))}
 
-definition{name: countLine, parameters: [proved : Nat, refuted : Nat, uncertain : Nat, none : Nat], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::cat3 (Foundation.Text::cat (Foundation.Text::number proved) (prim utf8_encode " proved, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number refuted) (prim utf8_encode " refuted, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number uncertain) (prim utf8_encode " uncertain" : Bytes))) (if (none =? 0) then (Foundation.Text::empty) else (Foundation.Text::cat3 (prim utf8_encode ", " : Bytes) (Foundation.Text::number none) (prim utf8_encode " with no verdict" : Bytes))))}
+definition{name: noClaims, parameters: [], result: String, body: "States no claims"}
+
+definition{name: countLine, parameters: [proved : Nat, refuted : Nat, uncertain : Nat, none : Nat], result: Bytes, body: (if ((((proved + refuted) + uncertain) + none) =? 0) then (prim utf8_encode (noClaims) : Bytes) else (Foundation.Text::cat (Foundation.Text::cat3 (Foundation.Text::cat (Foundation.Text::number proved) (prim utf8_encode " proved, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number refuted) (prim utf8_encode " refuted, " : Bytes)) (Foundation.Text::cat (Foundation.Text::number uncertain) (prim utf8_encode " uncertain" : Bytes))) (if (none =? 0) then (Foundation.Text::empty) else (Foundation.Text::cat3 (prim utf8_encode ", " : Bytes) (Foundation.Text::number none) (prim utf8_encode " with no verdict" : Bytes)))))}
 
 theorem{name: VD_01_a_claim_hologram_did_not_check_itself_has_no_verdict, parameters: [state : Nat, opposite : Nat, dependencies : Nat], statement: ((verdictRefusal 0 0 false state opposite dependencies) = 34), proof: reflexivity{}, axioms: []}
 

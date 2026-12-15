@@ -335,6 +335,15 @@ The three honesty levels (R2):
 | `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
 | `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
 
+## kappa-read
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KR-01` | `build` | A length is read only from its shortest head | `Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes`, `Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes`, `Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes`, `Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes`, `Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes`, `Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes`, `Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes`, `Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes`, `Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes`, `Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes`, `Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes` |
+| `KR-02` | `build` | An item with no stated length is refused | `Kappa.Read.KR_02_an_item_with_no_stated_length_is_refused` |
+| `KR-03` | `build` | A list holds the items it says, a map two for each field, and text only bytes | `Kappa.Read.KR_03_a_list_holds_as_many_items_as_it_says`, `Kappa.Read.KR_03_a_map_holds_two_for_each_field`, `Kappa.Read.KR_03_text_holds_bytes_and_no_items`, `Kappa.Read.KR_03_a_list_holds_no_bytes_of_its_own`, `Kappa.Read.KR_03_text_holds_as_many_bytes_as_it_says` |
+| `KR-04` | `build` | Text, true, false and null are read; a tag that is no link and a number with a fraction are refused | `Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused`, `Kappa.Read.KR_04_a_number_with_a_fraction_is_refused`, `Kappa.Read.KR_04_true_false_and_null_are_read`, `Kappa.Read.KR_04_text_is_read` |
+
 ## kappa-verdict
 
 | ID | Level | Statement | Evidence |
