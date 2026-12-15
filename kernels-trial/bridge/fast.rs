@@ -47,9 +47,7 @@ pub fn JOINED(v0: List<i64>, v1: List<i64>) -> List<i64> {
 /// Kernel.Attention::attend: scores, softmax and the weighted sum of values for one head.
 pub fn ATTEND(v0: List<i64>, v1: List<List<i64>>, v2: List<List<i64>>, v3: i64) -> R<List<i64>> {
     let t = fast::now();
-    let keys: Vec<Vec<i64>> = fast::items_of(&v1).iter().map(fast::items_of).collect();
-    let values: Vec<Vec<i64>> = fast::items_of(&v2).iter().map(fast::items_of).collect();
-    let made = fast::attend(&fast::items_of(&v0), &keys, &values, v3).map(fast::list_of);
+    let made = fast::attend(&fast::stored(&v0), &fast::stored_rows(&v1), &fast::stored_rows(&v2), v3).map(fast::list_of);
     fast::count(4, t, made.is_some());
     match made { Some(l) => Ok(l), None => ATTEND_generated(v0, v1, v2, v3) }
 }
@@ -121,12 +119,12 @@ mod prep_test {
 
 // ---- headsOutC begins (left out of crates without Quant.Batch)
 /// Quant.Batch::headsOutC: every head's attention for a run of positions, each position seeing the run's earlier
-/// positions and the cache.
+/// positions and the cache. The cache is read where it lies: no number of it is copied.
 pub fn HEADSC(v0: List<List<i64>>, v1: List<List<i64>>, v2: List<List<i64>>, v3: u64, v4: u64, v5: u64, v6: i64, v7: List<List<List<i64>>>, v8: List<List<List<i64>>>) -> R<List<List<i64>>> {
     let t = fast::now();
-    let vecs = |l: &List<List<i64>>| -> Vec<Vec<i64>> { fast::items_of(l).iter().map(fast::items_of).collect() };
-    let cache = |l: &List<List<List<i64>>>| -> Vec<Vec<Vec<i64>>> { fast::items_of(l).iter().map(|e| vecs(e)).collect() };
-    let made = fast::heads_out(&vecs(&v0), &vecs(&v1), &vecs(&v2), v3, v4, v5, v6, &cache(&v7), &cache(&v8))
+    let keys: Vec<_> = fast::refs_of(&v7).into_iter().map(fast::stored_rows).collect();
+    let values: Vec<_> = fast::refs_of(&v8).into_iter().map(fast::stored_rows).collect();
+    let made = fast::heads_out(&fast::stored_rows(&v0), &fast::stored_rows(&v1), &fast::stored_rows(&v2), v3, v4, v5, v6, &keys, &values)
         .map(|rows| List::onto(rows.into_iter().map(fast::list_of).collect(), List::nil()));
     fast::count(9, t, made.is_some());
     match made { Some(l) => Ok(l), None => HEADSC_generated(v0, v1, v2, v3, v4, v5, v6, v7, v8) }
@@ -136,8 +134,18 @@ mod heads_test {
     use super::*;
     fn rng(seed: &mut u64) -> u64 { *seed ^= *seed << 13; *seed ^= *seed >> 7; *seed ^= *seed << 17; *seed }
     fn list(v: &[i64]) -> List<i64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) }
-    fn lists(v: &[Vec<i64>]) -> List<List<i64>> { v.iter().rev().fold(List::nil(), |l, x| List::cons(list(x), l)) }
+    /// The same list as cells over a run: its tail is held by another list when the rest is put before it.
+    fn celled(v: &[i64]) -> List<i64> { let (front, back) = v.split_at(v.len() / 2); let tail = list(back); let held = tail.clone(); let l = front.iter().rev().fold(tail, |l, &x| List::cons(x, l)); drop(held); l }
+    fn lists(v: &[Vec<i64>]) -> List<List<i64>> { v.iter().enumerate().rev().fold(List::nil(), |l, (i, x)| List::cons([list, celled][i % 2](x), l)) }
     fn vector(seed: &mut u64, len: usize, shift: u32) -> Vec<i64> { (0..len).map(|_| (rng(seed) as i64) >> shift).collect() }
+    #[test]
+    fn a_run_is_read_where_it_lies() {
+        let (run, cells) = (list(&[1, 2, 3, 4]), celled(&[1, 2, 3, 4]));
+        assert!(matches!(fast::stored(&run), std::borrow::Cow::Borrowed(_)) && matches!(fast::stored(&cells), std::borrow::Cow::Owned(_)));
+        assert_eq!([&fast::stored(&run)[..], &fast::stored(&cells)[..]], [&[4, 3, 2, 1][..]; 2]);
+        // What the model puts in the cache is a slice of a row (Quant.Batch::pushedHeads): each is one run, as here.
+        println!("fast bridge: a run is borrowed, a list of cells is copied");
+    }
     #[test]
     fn heads_out_equals_the_generated_code() {
         let mut seed = 0xbe5466cf34e90c6cu64;
@@ -171,8 +179,9 @@ mod heads_test {
 
 mod fast {
     use super::*;
-    #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
+    #[cfg(any(not(target_arch = "wasm32"), threads))]
     use rayon::prelude::*;
+    use std::borrow::Cow;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::time::Instant;
@@ -197,19 +206,37 @@ mod fast {
     /// The same line the thread prints when it ends, on demand.
     pub fn summary() { let _ = TALLY.try_with(|t| println!("fast kernels: {}", t.line())); }
 
-    /// A list's items, first to last, without the work counter (the generated code's own walk ticks it per item).
-    pub fn items_of<T: Clone>(l: &List<T>) -> Vec<T> {
-        let mut out = Vec::new();
+    /// A list where it lies: the heads of its cells, first to last, then its run as stored, last item first. Like
+    /// everything below it walks without the work counter (the generated code's own walk ticks it per item).
+    fn parts<T>(l: &List<T>) -> (Vec<&T>, &[T]) {
+        let mut heads = Vec::new();
         let mut cursor = l;
         loop {
             match &cursor.0 {
-                Repr::Cell(cell) => { out.push(cell.head.clone()); cursor = &cell.tail; }
-                Repr::Run { buffer, len } => { out.extend(buffer[..*len].iter().rev().cloned()); break; }
-                Repr::Nil => break,
+                Repr::Cell(cell) => { heads.push(&cell.head); cursor = &cell.tail; }
+                Repr::Run { buffer, len } => return (heads, &buffer[..*len]),
+                Repr::Nil => return (heads, &[]),
             }
         }
-        out
     }
+    /// A list's items, first to last, copied.
+    pub fn items_of<T: Clone>(l: &List<T>) -> Vec<T> {
+        let (heads, run) = parts(l);
+        heads.into_iter().chain(run.iter().rev()).cloned().collect()
+    }
+    /// A list's items, first to last, borrowed.
+    pub fn refs_of<T>(l: &List<T>) -> Vec<&T> {
+        let (heads, run) = parts(l);
+        heads.into_iter().chain(run.iter().rev()).collect()
+    }
+    /// A list's items last first, the order a run keeps them in: a list that is one run is borrowed, not copied.
+    pub fn stored(l: &List<i64>) -> Cow<'_, [i64]> {
+        let (heads, run) = parts(l);
+        if heads.is_empty() { return Cow::Borrowed(run); }
+        Cow::Owned(run.iter().chain(heads.into_iter().rev()).copied().collect())
+    }
+    /// The rows first to last, each as `stored`.
+    pub fn stored_rows(l: &List<List<i64>>) -> Vec<Cow<'_, [i64]>> { refs_of(l).into_iter().map(stored).collect() }
     /// A list of these items in one run of memory (a run keeps its items last first).
     pub fn list_of(mut v: Vec<i64>) -> List<i64> {
         if v.is_empty() { return List::nil(); }
@@ -269,13 +296,12 @@ mod fast {
     }
     pub fn silu(x: i64) -> Option<i64> { div(mul(x, sigmoid(x)?)?, 65536) }
 
-    /// Kernel.Attention::dot: products first to last, summed from the last (a right fold).
+    /// Kernel.Attention::dot of two vectors given last item first: the products of the items both have, summed from the
+    /// last (a right fold), which is the order they lie in.
     fn dot(a: &[i64], b: &[i64]) -> Option<i64> {
         let n = a.len().min(b.len());
-        let mut p = Vec::with_capacity(n);
-        for j in 0..n { p.push(mul(a[j], b[j])?); }
         let mut acc = 0i64;
-        for j in (0..n).rev() { acc = plus(p[j], acc)?; }
+        for (&x, &y) in a[a.len() - n..].iter().zip(&b[b.len() - n..]) { acc = plus(mul(x, y)?, acc)?; }
         Some(acc)
     }
 
@@ -290,7 +316,8 @@ mod fast {
         w.iter().map(|&v| div(mul(v, 65536)?, sum)).collect()
     }
 
-    /// Kernel.Attention::attend = mix (softmax (scoresOf q keys scale)) values.
+    /// Kernel.Attention::attend = mix (softmax (scoresOf q keys scale)) values. The query and every key and value are given
+    /// last item first (`stored`); the answer is first to last.
     pub fn attend<K: AsRef<[i64]>, V: AsRef<[i64]>>(q: &[i64], keys: &[K], values: &[V], scale: i64) -> Option<Vec<i64>> {
         let scores = keys.iter().map(|k| div(mul(div(dot(q, k.as_ref())?, 65536)?, scale)?, 65536)).collect::<Option<Vec<i64>>>()?;
         let w = softmax(&scores)?;
@@ -300,9 +327,8 @@ mod fast {
         let m = w.len().min(values.len());
         let mut acc: Vec<i64> = Vec::new();
         for i in (0..m).rev() {
-            let v = values[i].as_ref();
-            for j in 0..v.len() {
-                let s = div(mul(v[j], w[i])?, 65536)?;
+            for (j, &x) in values[i].as_ref().iter().rev().enumerate() {
+                let s = div(mul(x, w[i])?, 65536)?;
                 if j < acc.len() { acc[j] = plus(s, acc[j])?; } else { acc.push(s); }
             }
         }
@@ -348,16 +374,17 @@ mod fast {
 
     /// Quant.Batch::headsOutC qs ks vs left group headDim scale keys values: for each position i and head h (group
     /// g = h / group), attend with the query's slice h, the keys' slices g of positions i down to 0, then the cache's
-    /// keys of head g; the heads' answers joined in order for each position.
-    pub fn heads_out<'a>(qs: &'a [Vec<i64>], ks: &'a [Vec<i64>], vs: &'a [Vec<i64>], left: u64, group: u64, head: u64, scale: i64, keys: &'a [Vec<Vec<i64>>], values: &'a [Vec<Vec<i64>>]) -> Option<Vec<Vec<i64>>> {
+    /// keys of head g; the heads' answers joined in order for each position. Every vector is given as `stored`.
+    pub fn heads_out<'a>(qs: &'a [Cow<'a, [i64]>], ks: &'a [Cow<'a, [i64]>], vs: &'a [Cow<'a, [i64]>], left: u64, group: u64, head: u64, scale: i64, keys: &'a [Vec<Cow<'a, [i64]>>], values: &'a [Vec<Cow<'a, [i64]>>]) -> Option<Vec<Vec<i64>>> {
         if group == 0 || left > 4096 || head > 1 << 20 { return None; }
         if left == 0 { return Some(Vec::new()); }
         let n = qs.len().min(ks.len()).min(vs.len());
-        let slice = |x: &'a [i64], skip: u64| -> &'a [i64] { take(head, drop(skip, x)) };
+        // Quant.Forward::take head (drop skip x) of a vector stored last item first: what is left before the skipped end.
+        let slice = |x: &'a [i64], skip: u64| -> &'a [i64] { let rest = &x[..x.len() - take(skip, x).len()]; &rest[rest.len() - take(head, rest).len()..] };
         let groups = ((left - 1) / group + 1) as usize;
         // For each group: its slices of the run, newest first, then the cache's entries, all borrowed in place;
         // position i sees the tail from n - 1 - i.
-        let seen = |all: &'a [Vec<i64>], cache: &'a [Vec<Vec<i64>>], g: usize| -> Vec<&'a [i64]> {
+        let seen = |all: &'a [Cow<'a, [i64]>], cache: &'a [Vec<Cow<'a, [i64]>>], g: usize| -> Vec<&'a [i64]> {
             let mut v: Vec<&[i64]> = (0..n).rev().map(|i| slice(&all[i], g as u64 * head)).collect();
             if let Some(c) = cache.get(g) { v.extend(c.iter().map(|e| &e[..])); }
             v
@@ -369,9 +396,9 @@ mod fast {
             let g = (h / group) as usize;
             (0..n).map(|i| attend(slice(&qs[i], h * head), &gk[g][n - 1 - i..], &gv[g][n - 1 - i..], scale)).collect()
         };
-        #[cfg(all(target_arch = "wasm32", not(target_feature = "atomics")))]
+        #[cfg(all(target_arch = "wasm32", not(threads)))]
         let by_head: Option<Vec<Vec<Vec<i64>>>> = (0..left).map(one).collect();
-        #[cfg(any(not(target_arch = "wasm32"), target_feature = "atomics"))]
+        #[cfg(any(not(target_arch = "wasm32"), threads))]
         let by_head: Option<Vec<Vec<Vec<i64>>>> = (0..left).into_par_iter().map(one).collect();
         let by_head = by_head?;
         Some((0..n).map(|i| by_head.iter().flat_map(|a| a[i].iter().copied()).collect()).collect())
@@ -454,7 +481,8 @@ mod fast_test {
             }
             assert_eq!(JOINED(list(&a), list(&b)).items(), JOINED_generated(list(&a), list(&b)).items(), "joined");
             let positions = [1usize, 2, 5, 0, 9][round % 5];
-            let keys: Vec<Vec<i64>> = (0..positions).map(|p| vector(&mut seed, round + p, if round % 13 == 0 && p == 1 { n + 1 } else { n })).collect();
+            // Now and then a key longer or shorter than the query: only the items both have are multiplied.
+            let keys: Vec<Vec<i64>> = (0..positions).map(|p| vector(&mut seed, round + p, [n, n + 1, n.saturating_sub(1), n][(round % 13 == p) as usize + 2 * (round % 11 == p) as usize])).collect();
             let values: Vec<Vec<i64>> = (0..positions + if round % 11 == 0 { 1 } else { 0 }).map(|p| vector(&mut seed, round + 2 * p, if round % 17 == 0 && p == 0 { n + 3 } else { n })).collect();
             let scale = [5793i64, 0, -3, 1 << 40][round % 4];
             let (mine, theirs) = (ATTEND(list(&a), lists(&keys), lists(&values), scale), ATTEND_generated(list(&a), lists(&keys), lists(&values), scale));
