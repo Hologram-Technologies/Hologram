@@ -264,7 +264,11 @@ an independent Python reading of the same rules. A resolve request is 104
 bytes, an accept request 81; the answer is always three bytes (answer code,
 source slot, ETag kind). The layout is in `README.md`.
 
-Lean proves eleven theorems, one module each, all quantified over every input:
+Eleven theorems are stated, one module each, each over the kernel's decoded
+fields; reading a request into those fields is tested by examples, not proved.
+Seven are proved in this repository (`privacyHolds`, `deliveryHolds`,
+`runnerHolds`, `pinHolds`, `etagHolds`, `revisionHolds`, `acceptsDecides`); the
+other four are not proved here yet. As written when all eleven were proved:
 `privacyHolds`, `deliveryHolds`, `runnerHolds`, `vettedHolds`, `sourcedHolds`,
 `soundHolds`, `pinHolds`, `healthyHolds`, `etagHolds` and `revisionHolds` by
 `linear_arithmetic`, and `acceptsDecides` by `simplify`. Their axiom sets are
@@ -840,7 +844,8 @@ each of which names the four slots explicitly. Nothing here needed that.
 
 `pirateface` is never vetted, and that is what the word means: a vetted source
 is one the edge may redirect a client to. `HK-04` therefore keeps the swarm off
-the edge for every input, already proved, with no new code. What was missing is
+the edge for every value of the kernel's facts, as a rule that is stated and
+not proved in this repository yet, with no new code. What was missing is
 the other half. `eligible` read `holds && !failed && (runner || vetted)`, so a
 local runner could fetch from a source nobody vetted for a file the record
 gives no address for - and then the only thing standing between the swarm and

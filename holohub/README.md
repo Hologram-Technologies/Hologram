@@ -67,7 +67,9 @@ redirect, 2 serve, 10 repository not found, 11 revision not found, 12 entry not
 found, 13 gated, 14 disabled, 15 unknown source, 16 source lacks the file, 17
 no source, 20 deliver, 21 quarantine, 0 invalid request.
 
-Lean proves the claims below for every possible request, except holohub's `HK-04`,
+Lean proves the claims below over the facts the kernel decides on, for every
+value of those facts; reading a request into those facts is tested by 33
+examples, not proved. The exceptions are holohub's `HK-04`,
 `HK-05`, `HK-07` and `HK-19`, which are not proved in this repository yet. These
 numbers are holohub's own: other kernels in Hologram use the same numbers for
 different rules. The proved claims are registered in `model/ids.toml`, specified in `features/suites/kernel.feature` and
@@ -183,8 +185,8 @@ address of its bytes, the parameter counts, the last change and whether the
 publisher gates access. Operation 6 answers from those facts: answer from the
 index, ask the source dialect, or answer and say the answer is partial
 (`X-Hub-Partial` names the absent fields). An incomplete record is never
-served as though it were whole, and `HK-15` proves there is no input for which
-it could be. Counts of another host's traffic - downloads and likes - sit
+served as though it were whole, and `HK-15` proves there is no value of the
+record's decoded fields for which it could be. Counts of another host's traffic - downloads and likes - sit
 under `observed`, which names the host and the day they were read, because
 nobody holding a copy of the index can re-derive them.
 
@@ -578,8 +580,8 @@ first. Every instance gets the same page; an app edits one file.
   and the bar narrow by its width (the page sets `--prism-aside` on
   `<html>`, which the frame reads) and nothing in the app moves or scales; on
   a phone the spec takes the screen. It reads in the order a newcomer asks:
-  the promise and the three facts behind it (proved for every input,
-  tested by the examples it carries, sealed to bytes in and bytes out), each
+  the promise and the three facts behind it (the rules proved over their
+  decoded fields, the reading tested by the examples it carries, sealed to bytes in and bytes out), each
   theorem as it reads with its method and the rules it names (opened in
   place, read from the LexLean source under `app/src`), then the package:
   what goes in and out, every example replayed here, the fingerprint and the
