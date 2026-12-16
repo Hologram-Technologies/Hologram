@@ -27,3 +27,7 @@ shell/test/.models/*
 
 # Hologram's interface kernel and its listing: the site builds them from ui/ (shell/desk-kernel.mjs).
 shell/ui-kernel/
+# Local secrets and test wallets, wherever they sit.
+.env
+.env.*
+.live/

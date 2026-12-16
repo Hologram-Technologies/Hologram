@@ -1,0 +1,80 @@
+\begin{lexlean}{Kappa.Shape}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
+\importmodule{Kappa.Kind}
+\importmodule{Kappa.Read}
+\importmodule{Kappa.Verdict}
+\importmodule{Kappa.VerdictRoute}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Rule, type_parameters: [], parameters: [], fields: [{name: key, type: Bytes}, {name: holds, type: Nat}, {name: needed, type: Bool}]}
+
+definition{name: isStated, parameters: [row : Nat], result: Bool, body: (((1 <? row) && (row <? 11)) || (row =? 18))}
+
+definition{name: rulesOf, parameters: [row : Nat], result: (List Rule), body: (if ((row =? 2) || (row =? 3)) then (cons (record Rule {key := (prim utf8_encode "root" : Bytes), holds := 6, needed := true}) (cons (record Rule {key := (prim utf8_encode "count" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "size" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "parent" : Bytes), holds := 6, needed := false}) (nil Rule))))) else (if (row =? 4) then (cons (record Rule {key := (prim utf8_encode "channel" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "seq" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "prev" : Bytes), holds := 8, needed := true}) (cons (record Rule {key := (prim utf8_encode "root" : Bytes), holds := 8, needed := true}) (cons (record Rule {key := (prim utf8_encode "head" : Bytes), holds := 6, needed := true}) (cons (record Rule {key := (prim utf8_encode "keys" : Bytes), holds := 4, needed := true}) (cons (record Rule {key := (prim utf8_encode "need" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "sigs" : Bytes), holds := 4, needed := true}) (nil Rule))))))))) else (if (row =? 5) then (cons (record Rule {key := (prim utf8_encode "list" : Bytes), holds := 6, needed := true}) (cons (record Rule {key := (prim utf8_encode "size" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "part" : Bytes), holds := 4, needed := false}) (cons (record Rule {key := (prim utf8_encode "tree" : Bytes), holds := 9, needed := false}) (cons (record Rule {key := (prim utf8_encode "lens" : Bytes), holds := 4, needed := true}) (nil Rule)))))) else (if (row =? 6) then (cons (record Rule {key := (prim utf8_encode "object" : Bytes), holds := 6, needed := true}) (cons (record Rule {key := (prim utf8_encode "size" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "part" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "parts" : Bytes), holds := 9, needed := true}) (nil Rule))))) else (if (row =? 7) then (cons (record Rule {key := (prim utf8_encode "repo" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "commit" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "files" : Bytes), holds := 4, needed := true}) (nil Rule)))) else (if (row =? 8) then (cons (record Rule {key := (prim utf8_encode "claims" : Bytes), holds := 4, needed := true}) (nil Rule)) else (if (row =? 9) then (cons (record Rule {key := (prim utf8_encode "source" : Bytes), holds := 11, needed := true}) (cons (record Rule {key := (prim utf8_encode "read" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "claims" : Bytes), holds := 1, needed := true}) (cons (record Rule {key := (prim utf8_encode "pages" : Bytes), holds := 10, needed := true}) (cons (record Rule {key := (prim utf8_encode "counts" : Bytes), holds := 4, needed := true}) (cons (record Rule {key := (prim utf8_encode "firsts" : Bytes), holds := 10, needed := true}) (nil Rule))))))) else (if (row =? 10) then (cons (record Rule {key := (prim utf8_encode "name" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "of" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "address" : Bytes), holds := 3, needed := true}) (cons (record Rule {key := (prim utf8_encode "hash" : Bytes), holds := 3, needed := true}) (nil Rule))))) else (if (row =? 18) then (cons (record Rule {key := (prim utf8_encode "project" : Bytes), holds := 6, needed := true}) (cons (record Rule {key := (prim utf8_encode "lock" : Bytes), holds := 6, needed := true}) (cons (record Rule {key := (prim utf8_encode "modules" : Bytes), holds := 4, needed := true}) (cons (record Rule {key := (prim utf8_encode "files" : Bytes), holds := 4, needed := true}) (cons (record Rule {key := (prim utf8_encode "lexlean_label" : Bytes), holds := 11, needed := true}) (nil Rule)))))) else (nil Rule))))))))))}
+
+definition{name: isNumber, parameters: [item : Bytes], result: Bool, body: (((Kappa.Read::majorAt item 0) =? 0) && (Kappa.Read::headHolds item 0))}
+
+definition{name: holdsA, parameters: [want : Nat, item : Bytes], result: Bool, body: (if (want =? 1) then (isNumber item) else (if (want =? 2) then ((Kappa.Read::majorAt item 0) =? 2) else (if (want =? 3) then (Kappa.Read::isText item) else (if (want =? 4) then ((Kappa.Read::majorAt item 0) =? 4) else (if (want =? 6) then (Kappa.Read::isLink item) else (if (want =? 8) then ((Foundation.Text::same item 0xf6) || (Kappa.Read::isLink item)) else (if (want =? 9) then (Kappa.Read::isListOf item true) else (if (want =? 10) then (Kappa.Read::isListOf item false) else (if (want =? 11) then ((Kappa.Read::isText item) && (Kappa.VerdictRoute::isLabel (Kappa.Read::content item))) else false)))))))))}
+
+definition{name: firstOf, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a =? 0) then b else a)}
+
+definition{name: fieldRefusal, parameters: [missing : Bool, needed : Bool, right : Bool], result: Nat, body: (if missing then (if needed then 10 else 0) else (if right then 0 else 11))}
+
+definition{name: ruleRefusal, parameters: [rules : (List Rule), fs : (List Kappa.Object::Field)], result: Nat, body: (match rules | List.nil => 0 | List.cons r more => (firstOf (fieldRefusal (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (project r key))) (project r needed) (holdsA (project r holds) (Kappa.Read::itemOf fs (project r key)))) (ruleRefusal more fs))), recursive_argument: rules}
+
+definition{name: isRuled, parameters: [rules : (List Rule), key : Bytes], result: Bool, body: (match rules | List.nil => false | List.cons r more => (if (Foundation.Text::same (project r key) key) then true else (isRuled more key))), recursive_argument: rules}
+
+definition{name: extraRefusal, parameters: [rules : (List Rule), fs : (List Kappa.Object::Field)], result: Nat, body: (match fs | List.nil => 0 | List.cons f more => (if ((Foundation.Text::same (project f key) (prim utf8_encode "kind" : Bytes)) || (isRuled rules (project f key))) then (extraRefusal rules more) else 12)), recursive_argument: fs}
+
+definition{name: channelAgrees, parameters: [isFirst : Bool, noPrev : Bool, noRoot : Bool], result: Bool, body: (if isFirst then (if noPrev then noRoot else false) else (if noPrev then false else (not noRoot)))}
+
+definition{name: chunksAgree, parameters: [hasPart : Bool, hasTree : Bool], result: Bool, body: (if hasPart then (not hasTree) else hasTree)}
+
+definition{name: agrees, parameters: [row : Nat, fs : (List Kappa.Object::Field)], result: Bool, body: (if (row =? 4) then (channelAgrees (Foundation.Text::same (Kappa.Read::itemOf fs (prim utf8_encode "seq" : Bytes)) 0x00) (Foundation.Text::same (Kappa.Read::itemOf fs (prim utf8_encode "prev" : Bytes)) 0xf6) (Foundation.Text::same (Kappa.Read::itemOf fs (prim utf8_encode "root" : Bytes)) 0xf6)) else (if (row =? 5) then (chunksAgree (not (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (prim utf8_encode "part" : Bytes)))) (not (Foundation.Text::isEmpty (Kappa.Read::itemOf fs (prim utf8_encode "tree" : Bytes))))) else true))}
+
+definition{name: fieldsRefusal, parameters: [stated : Bool, rules : Nat, extra : Nat, together : Bool], result: Nat, body: (if stated then (firstOf rules (firstOf extra (if together then 0 else 13))) else 14)}
+
+definition{name: shapeRefusal, parameters: [row : Nat, fs : (List Kappa.Object::Field)], result: Nat, body: (fieldsRefusal (isStated row) (ruleRefusal (rulesOf row) fs) (extraRefusal (rulesOf row) fs) (agrees row fs))}
+
+definition{name: statementRefusal, parameters: [fs : (List Kappa.Object::Field)], result: Nat, body: (firstOf (if ((Kappa.VerdictRoute::eachFieldHolds fs) && (Kappa.VerdictRoute::noneMissing fs)) then 0 else 29) (Kappa.VerdictRoute::fieldsRefusal fs))}
+
+definition{name: kindRefusal, parameters: [named : Bool, row : Nat], result: Nat, body: (if (not named) then 4 else (if (row =? 0) then 5 else 0))}
+
+definition{name: valueRefusal, parameters: [kind : Bytes, fs : (List Kappa.Object::Field)], result: Nat, body: (firstOf (kindRefusal (Kappa.Object::kindNameHolds kind) (Kappa.Kind::rowOf kind)) (if ((Kappa.Kind::rowOf kind) =? 19) then (statementRefusal fs) else (shapeRefusal (Kappa.Kind::rowOf kind) fs)))}
+
+definition{name: readRefusal, parameters: [block : Bytes, fs : (List Kappa.Object::Field)], result: Nat, body: (if (not (Kappa.Read::isOneBlock block)) then 2 else (if (not (Kappa.Read::isCanonical block fs)) then 3 else (valueRefusal (Kappa.Read::textOf fs (prim utf8_encode "kind" : Bytes)) fs)))}
+
+definition{name: blockRefusal, parameters: [block : Bytes], result: Nat, body: (readRefusal block (Kappa.Read::read block))}
+
+definition{name: shapeRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 10) then "object.field-missing" else (if (code =? 11) then "object.field-type" else (if (code =? 12) then "object.field-unknown" else (if (code =? 13) then "object.fields-disagree" else (if (code =? 14) then "object.fields-not-stated" else (if (19 <? code) then (Kappa.Verdict::verdictRefusalName code) else (Kappa.Object::objectRefusalName code)))))))}
+
+theorem{name: KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold, parameters: [rules : Nat, extra : Nat, together : Bool], statement: ((fieldsRefusal false rules extra together) = 14), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_01_the_kinds_not_stated_are_these, parameters: [], statement: ((((((((((isStated 0) || (isStated 1)) || (isStated 11)) || (isStated 12)) || (isStated 13)) || (isStated 14)) || (isStated 15)) || (isStated 16)) || (isStated 17)) = false), proof: decide{}, axioms: []}
+
+theorem{name: KF_02_a_needed_field_that_is_not_there_is_refused, parameters: [right : Bool], statement: ((fieldRefusal true true right) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is, parameters: [right : Bool], statement: ((fieldRefusal true false right) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_02_a_field_that_is_not_what_it_must_be_is_refused, parameters: [needed : Bool], statement: ((fieldRefusal false needed false) = 11), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_03_the_first_of_a_channel_names_no_promotion_before_it, parameters: [noRoot : Bool], statement: ((channelAgrees true false noRoot) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_03_a_later_promotion_names_the_one_before_it, parameters: [noRoot : Bool], statement: ((channelAgrees false true noRoot) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_03_a_later_promotion_names_the_first, parameters: [], statement: ((channelAgrees false false true) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_04_a_chunk_index_lists_chunks_or_indexes_and_not_both, parameters: [], statement: (((chunksAgree true true) || (chunksAgree false false)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole, parameters: [together : Bool, extra : Nat], statement: ((fieldsRefusal true 10 extra together) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_06_fields_that_disagree_are_refused, parameters: [], statement: ((fieldsRefusal true 0 0 false) = 13), proof: reflexivity{}, axioms: []}
+
+theorem{name: KF_06_fields_that_pass_every_rule_hold, parameters: [], statement: ((fieldsRefusal true 0 0 true) = 0), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

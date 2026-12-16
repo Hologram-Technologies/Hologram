@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createRelay } from './relay.mjs';
+import { createRelay, fromHere } from './relay.mjs';
 
 const file = fileURLToPath(new URL('../.env.local', import.meta.url));
 const env = { ...(existsSync(file) ? Object.fromEntries(readFileSync(file, 'utf8').split(/\r?\n/).filter(l => /^\s*[A-Z_]+\s*=/.test(l)).map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; })) : {}), ...process.env };
@@ -13,6 +13,7 @@ const PORT = Number(process.argv[2] ?? 8792);
 const ORIGIN = env.RELAY_ALLOWED_ORIGIN ?? 'http://localhost:8791';
 
 createServer(async (req, res) => {
+  if (!fromHere(req, PORT, [ORIGIN])) { res.writeHead(403).end(); return; }
   const cors = { 'access-control-allow-origin': ORIGIN, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', vary: 'origin' };
   if (req.method === 'OPTIONS') { res.writeHead(204, cors).end(); return; }
   const chunks = []; for await (const c of req) chunks.push(c);

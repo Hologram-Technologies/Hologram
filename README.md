@@ -3,7 +3,7 @@
 [![pages](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/pages.yml)
 [![shell test](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml/badge.svg?branch=main)](https://github.com/Hologram-Technologies/Hologram/actions/workflows/shell-test.yml)
 
-**Self-verifying neural computer for humans and agents.**
+**A self-verifying neural computer.**
 
 Hologram is a computer in your browser: compute, storage, networking and AI agents in one place.
 
@@ -59,19 +59,13 @@ npm run collect   # fetch the test apps
 npm test
 ```
 
-## Foundations
+## Built on UOR Foundation
 
 Hologram builds on open source work by the [UOR Foundation](https://uor.foundation) (Universal Object Reference), on [GitHub](https://github.com/UOR-Foundation):
 
 - [LexLean](https://github.com/UOR-Foundation/lexlean): the language and compiler for models
 - [PrismPM](https://github.com/UOR-Foundation/prismpm): the toolchain behind `prism-code`
 - [kappa-registry](https://github.com/UOR-Foundation/kappa-registry): the storage layout Hologram follows
-
-It draws on three ideas:
-
-- [Neural computer](https://metauto.ai/neuralcomputer/): abilities are installed in the computer and stay there
-- [Model-centric runtime](https://ieeexplore.ieee.org/document/5741250): software runs from models that can change as it runs
-- Hyperconverged infrastructure: compute, storage and networking as one system, as in [Harvester](https://harvesterhci.io/)
 
 ## Learn more
 

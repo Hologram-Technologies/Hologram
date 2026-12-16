@@ -1,7 +1,7 @@
 spec = "lexlean/lock/2"
 language = "1.2"
 compiler_semantics = "4b3ed2378d6c43bb32a41d466cf140337e8b1cedc5e1f345aaf3395f488f63a9"
-project_config_sha256 = "1e889439270196be5809ce84c1f526b8e4b803b31bc3a414bb6c58980efe12ff"
+project_config_sha256 = "a69975507935ef1fd5d690f3bd25c67e497f880f838fcc78debc4ae722d89b5a"
 lean_toolchain = "leanprover/lean4:v4.32.2"
 
 [[workspace_file]]
