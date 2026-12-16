@@ -1,44 +1,117 @@
-import { createServer } from "node:http"; import { readFile, readdir } from "node:fs/promises"; import { join, relative, extname } from "node:path"; import { pathToFileURL } from "node:url";
-// Times `prism-code check` on the interface model, as the page runs it, several rounds in one page, and prints each LexLean
-// run inside a check: its time, its memory and, when it stopped early, the engine's own message. A trial, not a test.
-//   node check-retry.mjs <shell folder> <check tool's files> <engines> <rounds> <name=ui folder=limit in seconds>...
-const [shell, kept, engines, count, ...named] = process.argv.slice(2), only = engines.split(","), rounds = Number(count), which = named.map((one) => one.split("="));
-// The recorder is added to the one file as it is served; the file on disk stays as it is.
-const PLAIN = "  const taken = await m.lexlean.lexleanSnapshot(job.admitted, modelFiles);\n  timings.lexleanSnapshot = Math.round(performance.now() - at);";
-const RECORDED = `  const runs = [], made = WebAssembly.instantiate;
-  WebAssembly.instantiate = async (...given) => {
-    const t = performance.now(), inst = await made.apply(WebAssembly, given), ready = Math.round(performance.now() - t);
-    if (!inst.exports?._start) return inst;
-    const size = () => Math.round(inst.exports.memory.buffer.byteLength / 1048576);
-    const _start = () => { const b = performance.now(); let why = "answered"; try { return inst.exports._start(); } catch (e) { if (e instanceof WebAssembly.RuntimeError) why = String(e.message).slice(0, 140); throw e; } finally { const one = { ready, ms: Math.round(performance.now() - b), mb: size(), why }; runs.push(one); console.log("RUN " + JSON.stringify(one)); } };
-    return { exports: { ...inst.exports, _start } };
+// Times `prism-code check` on the interface model in one kind of page, and prints every job and every LexLean run inside it:
+// time, memory, exit code, error text. A trial, not a test.
+//   node check-retry.mjs record <shell folder>
+//     adds the recorder to toolchain-job.mjs, and a console line to the self-edit test, in this working copy only
+//   node check-retry.mjs <case> <shell folder> <check tool's files> <rounds> <name=ui folder=limit in seconds>...
+//   node check-retry.mjs watch     prints the memory lines alone, until it is ended
+//     clean | slow-code (WebKit's two wasm compilers off) | small-code (little room for compiled code) | wasm-idle | whole | chat | chat-used | chat-fewer-workers
+import { createServer } from "node:http"; import { readFile, readdir, writeFile } from "node:fs/promises"; import { join, relative, extname, dirname } from "node:path"; import { pathToFileURL } from "node:url"; import { readFileSync, readdirSync } from "node:fs";
+const [kind, shell, kept, count, ...named] = process.argv.slice(2);
+
+const RECORDER = `
+const madeBefore = WebAssembly.instantiate, memories = new Set();
+const holdWeakly = (memory) => { if (memory instanceof WebAssembly.Memory && ![...memories].some((m) => m.deref() === memory)) memories.add(new WeakRef(memory)); };
+const heldNow = () => { const open = [...memories].map((m) => m.deref()).filter(Boolean); return { memories: open.length, memoriesMb: Math.round(open.reduce((sum, m) => sum + m.buffer.byteLength, 0) / 1048576) }; };
+WebAssembly.instantiate = async (code, imports, ...rest) => {
+  const io = imports?.wasi_snapshot_preview1; let inst = null, said = "";
+  const given = io?.fd_write ? { ...imports, wasi_snapshot_preview1: { ...io, fd_write: (fd, at, n, out) => {
+    if (fd === 2 && inst && said.length < 600) { const view = new DataView(inst.exports.memory.buffer); for (let i = 0; i < n; i += 1) said += new TextDecoder().decode(new Uint8Array(inst.exports.memory.buffer, view.getUint32(at + 8 * i, true), view.getUint32(at + 8 * i + 4, true))); }
+    return io.fd_write(fd, at, n, out);
+  } } } : imports;
+  const t = performance.now(), made = await madeBefore.call(WebAssembly, code, given, ...rest), ready = Math.round(performance.now() - t);
+  inst = made.instance ?? made;
+  if (inst.exports) for (const one of Object.values(inst.exports)) holdWeakly(one);
+  if (made.instance || !io || !inst.exports?._start) return made;
+  const _start = () => {
+    const b = performance.now(); let end = "returned";
+    try { return inst.exports._start(); } catch (e) { end = e instanceof WebAssembly.RuntimeError ? "TRAP " + String(e.message).slice(0, 200) : "exit " + (e?.code ?? String(e)); throw e; }
+    finally { console.log("RUN " + JSON.stringify({ ready, ms: Math.round(performance.now() - b), mb: Math.round(inst.exports.memory.buffer.byteLength / 1048576), end, ...heldNow(), stderr: said.slice(0, 600) })); }
   };
-  let taken;
-  try { taken = await m.lexlean.lexleanSnapshot(job.admitted, modelFiles); } finally { WebAssembly.instantiate = made; }
-  timings.lexleanSnapshot = Math.round(performance.now() - at); timings.retried = Number(taken.retried ?? -1); timings.runs = runs;`;
-const recorded = (text) => { if (text.split(PLAIN).length !== 2) throw new Error("toolchain-job.mjs is not the file this was written for"); return text.replace(PLAIN, () => RECORDED); };
+  return { exports: { ...inst.exports, _start } };
+};
+const nameJob = async (job) => {
+  const files = [...(job.project?.files ?? [])], size = (b) => b?.byteLength ?? b?.length ?? 0;
+  const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", await new Blob(files.flatMap(([path, bytes]) => [path + " " + size(bytes) + " ", bytes])).arrayBuffer()));
+  console.log("JOB " + JSON.stringify({ command: job.command, args: job.args ?? null, files: files.length, digest: [...sum.slice(0, 6)].map((b) => b.toString(16).padStart(2, "0")).join(""), ...heldNow() }));
+};
+`;
+// The machine's free memory and each WebKit page process's own, from Linux; every 5 seconds, and beside each line above.
+const machine = () => {
+  try {
+    const mb = (text, name) => Math.round(Number(new RegExp(`^${name}:\\s+(\\d+)`, "m").exec(text)?.[1] ?? 0) / 1024);
+    const pages = readdirSync("/proc").filter((id) => /^\d+$/.test(id)).flatMap((id) => { try { const status = readFileSync(`/proc/${id}/status`, "utf8"); return /^Name:\s+W\w*WebProc/m.test(status) ? [{ pid: Number(id), mb: mb(status, "VmRSS"), mostMb: mb(status, "VmHWM"), swapMb: mb(status, "VmSwap") }] : []; } catch { return []; } });
+    return JSON.stringify({ freeMb: mb(readFileSync("/proc/meminfo", "utf8"), "MemAvailable"), pages });
+  } catch (e) { return `not read: ${String(e).slice(0, 80)}`; }
+};
+if (kind === "watch") { setInterval(() => console.log(`MEMORY ${new Date().toISOString().slice(11, 19)} ${machine()}`), 5000); await new Promise(() => {}); }
+const SIGNATURE = "export async function runJob(job, { mount, load = null, say = () => {}, warm = null }) {\n";
+const once = (text, part, whole) => { if (text.split(part).length !== 2) throw new Error("a file is not the one this was written for"); return text.replace(part, () => whole); };
+const recorded = (text) => once(text, SIGNATURE, `${SIGNATURE}  await nameJob(job);\n`) + RECORDER;
+
+if (kind === "record") {
+  const job = join(shell, "toolchain-job.mjs"), test = join(shell, "test/self-edit.browser.test.mjs");
+  await writeFile(job, recorded(await readFile(job, "utf8")));
+  const line = "  const page = await context.newPage();\n  const errors = [];\n  page.on(\"pageerror\", noting(errors));\n";
+  await writeFile(test, once(await readFile(test, "utf8"), line, `${line}  page.on("console", (m) => { if (/^(JOB|RUN) /.test(m.text())) console.log("# " + new Date().toISOString().slice(11, 19) + " " + m.text()); });\n`));
+  console.log("recorder added"); process.exit(0);
+}
+
+const rounds = Number(count), models = named.map((one) => one.split("=")), root = dirname(shell);
+const CODE = { "slow-code": { JSC_useBBQJIT: "0", JSC_useOMGJIT: "0" }, "small-code": { JSC_jitMemoryReservationSize: String(16 * 1048576) } }[kind] ?? {};
 const pw = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 const walk = async (d, b = d) => (await Promise.all((await readdir(d, { withFileTypes: true })).map(async (e) => e.isDirectory() ? walk(join(d, e.name), b) : [[relative(b, join(d, e.name)).split("\\").join("/"), (await readFile(join(d, e.name))).toString("base64")]]))).flat();
-const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm" };
-const server = createServer(async (q, r) => { const p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p === "/blank.html") { r.setHeader("content-type", "text/html"); return r.end("<!doctype html><title>t</title>"); } try { r.setHeader("content-type", types[extname(p)] ?? "application/octet-stream"); const body = await readFile(join(shell, p)); r.end(p === "/toolchain-job.mjs" ? recorded(body.toString("utf8")) : body); } catch { r.writeHead(404).end(); } });
-await new Promise((d) => server.listen(0, "127.0.0.1", d)); const url = `http://127.0.0.1:${server.address().port}/`;
+const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
+const server = createServer(async (q, r) => { const p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p === "/blank.html") { r.setHeader("content-type", "text/html"); return r.end("<!doctype html><title>t</title>"); } try { const body = await readFile(join(shell, p)); r.setHeader("content-type", types[extname(p)] ?? "application/octet-stream"); r.end(p === "/toolchain-job.mjs" ? recorded(body.toString("utf8")) : body); } catch { r.writeHead(404).end(); } });
 recorded(await readFile(join(shell, "toolchain-job.mjs"), "utf8"));
-for (const name of only) for (const [set, folder, seconds] of which) {
-  const cap = Number(seconds) * 1000;
-  const files = await walk(folder);
-  const b = await pw[name].launch(); console.log(name, b.version(), set, `${files.length} files`); try {
-    const c = await b.newContext(), page = await c.newPage(); page.on("console", (m) => { if (/^(ROUND|RUN) /.test(m.text())) console.log(new Date().toISOString().slice(11, 19), name, set, m.text()); }); page.on("pageerror", (e) => console.log("page error", String(e).slice(0, 200)));
-    await c.route(/uor-foundation\.github\.io/, async (route) => { const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1]; try { await route.fulfill({ status: 200, body: await readFile(join(kept, hex)), headers: { "access-control-allow-origin": "*" } }); } catch { console.log("not held", hex); await route.abort(); } });
-    await page.goto(`${url}blank.html`); page.setDefaultTimeout(0);
-    const run = page.evaluate(async ({ files, rounds }) => {
-      const { openHolospace } = await import("./holospace.mjs"); const h = await openHolospace({ base: new URL("./", location.href) }); const t = h.toolchain(); const out = [];
-      const bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)); globalThis.__out = out;
-      for (let i = 0; i < rounds; i += 1) { const all = files.map(([p, s]) => { let d = bytes(s); if (p.endsWith("AiSettingsSurface.lex.tex")) d = new TextEncoder().encode(new TextDecoder().decode(d).replace('text := "Agents"', `text := "Agents ${i}"`)); return [p, d]; });
-        if (i === 0) globalThis.__p = await h.project({ files: { "prism.project": new TextEncoder().encode(`# Written by prism-code init.\nid = "${"5e".repeat(32)}"\n`), ...Object.fromEntries(all.map(([p, d]) => ["ui/" + p, d])) } }); else if (i % 2) await globalThis.__p.workspace.writeFile("ui/probe-note.txt", new TextEncoder().encode(`round ${i}`)); else await globalThis.__p.workspace.writeFile("ui/app/src/AiSettingsSurface.lex.tex", all.find(([p]) => p.endsWith("AiSettingsSurface.lex.tex"))[1]);
-        const said = []; const sh = globalThis.__p.shell({ toolchain: t }); const at = performance.now(); const r = await sh.run("prism-code check ui --json", { out: (x) => said.push(new TextDecoder().decode(x)), err: () => {} }); const ms = Math.round(performance.now() - at); await new Promise((d) => setTimeout(d, 2500));
-        let rep = {}; try { rep = JSON.parse(said.join("")); } catch { rep = { summary: {}, diagnostics: [{ message: said.join("").slice(0, 200) }] }; }
-        out.push({ ms, edit: i === 0 ? "first" : i % 2 ? "none" : "one heading", code: r.code, proved: rep.summary?.theoremsVerified, of: rep.summary?.theoremsDeclared, why: rep.diagnostics?.[0]?.message?.slice(0, 160), timings: performance.getEntriesByName("holospace:job-timings").at(-1)?.detail }); console.log("ROUND " + JSON.stringify(out.at(-1))); }
-      return out; }, { files, rounds });
-    const res = await Promise.race([run, new Promise((d) => setTimeout(d, cap, null))]); console.log(name, set, JSON.stringify(res ?? { cutOffAfter: cap, sofar: await Promise.race([page.evaluate(() => globalThis.__out), new Promise((d) => setTimeout(d, 4000, "page busy"))]) }));
-  } catch (e) { console.log(name, set, "failed", String(e).slice(0, 400)); } finally { await b.close(); } }
+await new Promise((d) => server.listen(0, "127.0.0.1", d)); const url = `http://127.0.0.1:${server.address().port}/`;
+const serveTool = (c) => c.route(/uor-foundation\.github\.io/, async (route) => { const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1]; try { await route.fulfill({ status: 200, body: await readFile(join(kept, hex)), headers: { "access-control-allow-origin": "*" } }); } catch { console.log("not held", hex); await route.abort(); } });
+const openChat = async (page) => { await page.goto(`${url}agents.html`); await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 }); };
+const now = () => new Date().toISOString().slice(11, 19);
+setInterval(() => console.log("MEMORY", now(), machine()), 5000);
+
+for (const [set, folder, seconds] of models) {
+  const own = await walk(folder);
+  const rest = kind !== "whole" ? [] : (await Promise.all(Object.keys(JSON.parse(await readFile(join(shell, "self/index.json"), "utf8")).files).filter((p) => !p.startsWith("ui/")).map(async (p) => { try { return [p, (await readFile(join(root, p))).toString("base64")]; } catch { return null; } }))).filter(Boolean);
+  const b = await pw.webkit.launch({ env: { ...process.env, ...CODE } });
+  console.log(`== ${kind} ${set}: webkit ${b.version()}, ${own.length} model files, ${rest.length} others ${JSON.stringify(CODE)}`);
+  try {
+    let wasm = [];
+    if (kind === "wasm-idle") { const c = await b.newContext(), p = await c.newPage(); const seen = new Set(); await serveTool(c); c.on("response", (r) => { if (/\.wasm(\?|$)/.test(r.url()) || (r.headers()["content-type"] ?? "").includes("wasm")) seen.add(new URL(r.url()).pathname); }); await openChat(p); await p.waitForTimeout(5000); wasm = [...seen]; await c.close(); console.log("the chat page loaded:", JSON.stringify(wasm)); }
+    const c = await b.newContext(), page = await c.newPage(); await serveTool(c);
+    page.on("console", (m) => { if (/^(ROUND|RUN|JOB|NOTE) /.test(m.text())) console.log(now(), kind, set, m.text(), "| MEMORY", machine()); }); page.on("pageerror", (e) => console.log("page error", String(e).slice(0, 200)));
+    await page.addInitScript(() => {
+      const held = new Set(), add = (m) => { if (m instanceof WebAssembly.Memory && ![...held].some((w) => w.deref() === m)) held.add(new WeakRef(m)); return m; };
+      const all = (made) => { for (const one of Object.values((made.instance ?? made).exports ?? {})) add(one); return made; };
+      const Memory = WebAssembly.Memory, plain = WebAssembly.instantiate, stream = WebAssembly.instantiateStreaming;
+      WebAssembly.Memory = new Proxy(Memory, { construct: (T, given, N) => add(Reflect.construct(T, given, N === WebAssembly.Memory ? T : N)) });
+      WebAssembly.instantiate = async (...given) => all(await plain.apply(WebAssembly, given)); if (stream) WebAssembly.instantiateStreaming = async (...given) => all(await stream.apply(WebAssembly, given));
+      globalThis.__memories = () => { const open = [...held].map((w) => w.deref()).filter(Boolean); return { pageMemories: open.length, pageMemoriesMb: Math.round(open.reduce((n, m) => n + m.buffer.byteLength, 0) / 1048576) }; };
+      const Made = globalThis.Worker; globalThis.__workers = []; globalThis.Worker = class extends Made { constructor(at, ...more) { super(at, ...more); globalThis.__workers.push([String(at), this]); } }; });
+    if (kind.startsWith("chat")) await openChat(page); else await page.goto(`${url}blank.html`);
+    page.setDefaultTimeout(0);
+    if (kind === "chat-used") { await page.click("#start-pick"); await page.click("#pick .opt >> text=Hologram itself"); await page.waitForFunction(() => globalThis.holospaceHome.open?.id, null, { timeout: 120_000 }); await page.waitForTimeout(5000); }
+    await page.evaluate(async ({ kind, wasm }) => {
+      const short = (at) => at.split("/").pop().slice(0, 60);
+      console.log("NOTE workers open " + JSON.stringify(globalThis.__workers.map(([at]) => short(at))));
+      if (kind === "chat-fewer-workers") { const ended = globalThis.__workers.filter(([at]) => !/backing|store|toolchain/.test(at)); ended.forEach(([, w]) => w.terminate()); console.log("NOTE workers ended " + JSON.stringify(ended.map(([at]) => short(at)))); }
+      globalThis.__held = await Promise.all(wasm.map(async (at) => WebAssembly.compile(await (await fetch(at)).arrayBuffer()).catch((e) => String(e)))); if (wasm.length) console.log("NOTE wasm held " + globalThis.__held.filter((m) => m instanceof WebAssembly.Module).length);
+    }, { kind, wasm });
+    const run = page.evaluate(async ({ own, rest, rounds }) => {
+      const h = globalThis.holospaceHome?.h ?? await (await import("./holospace.mjs")).openHolospace({ base: new URL("./", location.href) });
+      const t = h.toolchain(), bytes = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0)), SCREEN = "app/src/AiSettingsSurface.lex.tex"; let p = null;
+      for (let i = 0; i < rounds; i += 1) {
+        const screen = new TextEncoder().encode(new TextDecoder().decode(bytes(own.find(([path]) => path === SCREEN)[1])).replace('text := "Agents"', `text := "Agents ${i}"`));
+        if (p === null) p = await h.project({ files: { "prism.project": new TextEncoder().encode(`# Written by prism-code init.\nid = "${"5e".repeat(32)}"\n`), ...Object.fromEntries(rest.filter(([path]) => path !== "prism.project").map(([path, s]) => [path, bytes(s)])), ...Object.fromEntries(own.map(([path, s]) => ["ui/" + path, path === SCREEN ? screen : bytes(s)])) } });
+        else await p.workspace.writeFile("ui/" + SCREEN, screen);
+        const said = [], at = performance.now(), r = await p.shell({ toolchain: t }).run("prism-code check ui --json", { out: (x) => said.push(new TextDecoder().decode(x)), err: () => {} }), ms = Math.round(performance.now() - at);
+        await new Promise((d) => setTimeout(d, 1500));
+        let rep = {}; try { rep = JSON.parse(said.join("")); } catch { rep = { diagnostics: [{ message: said.join("").slice(0, 200) }] }; }
+        console.log("ROUND " + JSON.stringify({ ms, round: i + 1, ...globalThis.__memories(), code: r.code, proved: rep.summary?.theoremsVerified, of: rep.summary?.theoremsDeclared, why: rep.diagnostics?.[0]?.message?.slice(0, 160), timings: performance.getEntriesByName("holospace:job-timings").at(-1)?.detail }));
+      }
+      return true;
+    }, { own, rest, rounds });
+    const ended = await Promise.race([run, new Promise((d) => setTimeout(d, Number(seconds) * 1000, false))]);
+    console.log(now(), kind, set, ended ? "all rounds ended" : `cut off after ${seconds} s`);
+  } catch (e) { console.log(kind, set, "failed", String(e).slice(0, 500)); } finally { await Promise.race([b.close(), new Promise((d) => setTimeout(d, 10_000))]); }
+}
 server.close(); process.exit(0);

@@ -1,8 +1,8 @@
 // Times `lexlean snapshot --all` three ways on the same model: a new instance for each run, a new instance of a
 // copy whose memory starts at 256 MiB, and one instance entered again. First it times the engine growing a memory alone, with no LexLean: page by page, and in one step, over the
 // sizes LexLean goes through on a 384 KB model. Usage:
-//   node lexlean-webkit-compare.mjs <node|webkit|chromium> <prism-code package folder> <name=model folder>... [--rounds N]
-// Changes nothing on disk. Every answer's SHA-256 is printed, so equal answers can be seen. A trial, not a test.
+//   node lexlean-webkit-compare-3.mjs <node|webkit|chromium> <prism-code package folder> <name=model folder>... [--rounds N]
+// A run that does not end with exit 0 also prints what LexLean wrote to its error output. Changes nothing on disk. Every answer's SHA-256 is printed, so equal answers can be seen. A trial, not a test.
 import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -56,10 +56,10 @@ const host = `${shipped.slice(0, from)}  const runs = [];
     const at = performance.now();
     let exit = 0;
     try { if (i === 0) instance.exports._start(); else instance.exports.__main_void(); } catch (error) {
-      if (!(error instanceof WasiExit)) { runs.push({ ms: Math.round(performance.now() - at), trap: String(error.message) }); break; }
+      if (!(error instanceof WasiExit)) { runs.push({ ms: Math.round(performance.now() - at), trap: String(error.message), errors: out[2].slice() }); break; }
       exit = error.code;
     }
-    runs.push({ ms: Math.round(performance.now() - at), exit, pages: memory.buffer.byteLength / 65536, chunks: out[1].slice() });
+    runs.push({ ms: Math.round(performance.now() - at), exit, pages: memory.buffer.byteLength / 65536, chunks: out[1].slice(), errors: out[2].slice() });
   }
   globalThis.RUNS = runs;
   const exit = 0;
@@ -85,7 +85,7 @@ async function measure({ runWasi, wasm, larger, models, rounds, say }) {
       globalThis.TIMES = times;
       try { await runWasi(module, { files, args: ["snapshot", "--all"] }); } catch (error) { say([name, way, "threw " + error.message]); continue; }
       const whole = Math.round(performance.now() - at);
-      for (const run of globalThis.RUNS) say([name, way, run.ms + " ms", run.trap ? "TRAP " + run.trap : "exit " + run.exit, (run.pages ?? "?") + " pages", run.chunks ? await digest(run.chunks) : "", times === 1 ? "with start-up " + whole + " ms" : ""]);
+      for (const run of globalThis.RUNS) say([name, way, run.ms + " ms", run.trap ? "TRAP " + run.trap : "exit " + run.exit, (run.pages ?? "?") + " pages", run.chunks ? await digest(run.chunks) : "", times === 1 ? "with start-up " + whole + " ms" : "", run.exit === 0 ? "" : "LexLean wrote: " + (await new Blob(run.errors).text()).trim().replace(/\\s+/g, " ").slice(0, 2000)]);
     }
   }
 }`;
