@@ -92,3 +92,11 @@ test("the frame finds its parts against the page, and runs each only if its SHA-
   const q = panels.indexOf("prism-id.mjs`, FRAME_BASE"), qc = panels.indexOf('throw new Error("Prism id is not the module this frame names")', q), qi = panels.indexOf("import(", q);
   assert.ok(q > 0 && qc > q && (qi < 0 || qi > qc), "Prism ID is compared before it is imported");
 });
+
+test("the app frame's panel claims only what it checked: the proof is as published, and examples match", async () => {
+  const source = await readFile(at("source/frame/frame.mjs"), "utf8");
+  for (const never of ["Formally proved", "Behaves as proved", "proved answers", "Proved in Lean"]) assert.ok(!source.includes(never), never);
+  assert.ok(source.includes("Only its bytes were checked here, not its proof."));
+  assert.ok(source.includes('checks.proved = { state: "unchecked", detail: proof }'), "a proof not checked here is never marked good");
+  assert.ok(source.includes("${total} of ${total} examples match"));
+});

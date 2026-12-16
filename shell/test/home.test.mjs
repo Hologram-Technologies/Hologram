@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { home, decide, logLine } from "../home.mjs";
+import { home, decide, logLine, verifyBoot } from "../home.mjs";
 import { siteFiles } from "./site-files.mjs";
 
 const text = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
@@ -103,4 +103,26 @@ test("a boot log line has the kernel's time column and systemd's status", () => 
   assert.deepEqual(logLine(1234.5, "ok", "x"), { t: "[    1.234500]", tag: "[  OK  ]", text: "x" });
   assert.equal(logLine(0, "fail", "x").tag, "[FAILED]");
   assert.equal(logLine(0, "", "x").tag, "");
+});
+
+test("the boot check never calls bytes that did not arrive wrong bytes", async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", { value: new URL("https://home.test/"), configurable: true });
+  try {
+    const boot = async (app) => {
+      const lines = [], badge = { dataset: {}, setAttribute() {} };
+      const runtime = async () => ({ labelOf: () => "blake3:other", openHolospace: async () => { throw new Error("no kernel"); } });
+      const fetch = async (url) => (String(url).endsWith(".json") ? Response.json({ holo: app.pin ?? "blake3:pinned" }) : app.answer());
+      const { verified } = await verifyBoot([], (state, text) => lines.push(text), badge, { runtime, fetch });
+      assert.equal(verified, false);
+      assert.equal(badge.dataset.state, "fail");
+      assert.ok(lines.at(-1).startsWith(`${badge.dataset.text}: `), "the log says what the badge says, then why");
+      return badge.dataset.text;
+    };
+    const bytes = () => new Response(new Uint8Array([1]));
+    assert.equal(await boot({ answer: () => { throw new TypeError("Failed to fetch"); } }), "The boot app did not arrive");
+    assert.equal(await boot({ answer: () => new Response("not here", { status: 404 }) }), "The boot app did not arrive");
+    assert.equal(await boot({ answer: bytes }), "Does not match its κ");
+    assert.equal(await boot({ answer: bytes, pin: "blake3:other" }), "Not verified");
+  } finally { if (had) Object.defineProperty(globalThis, "location", had); else delete globalThis.location; }
 });

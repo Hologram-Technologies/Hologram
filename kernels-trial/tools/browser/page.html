@@ -9,8 +9,11 @@
 const out = document.getElementById("out");
 const say = (s) => { console.log(s); out.textContent += s + "\n"; };
 addEventListener("unhandledrejection", (e) => say("wasm: stopped: " + (e.reason?.message ?? e.reason)));
-const q = new URLSearchParams(location.search), root = q.get("root");
-const args = ["/data/qwen.gguf", "/data/layout.txt", q.get("count") || "24"];
+// Defaults first: a parameter in the address comes later and wins (last).
+const q = new URLSearchParams("count=24&tokens=785,6722,315,9625,374&" + location.search.slice(1)), root = q.get("root");
+const last = (name) => q.getAll(name).at(-1);
+// The program opens the file itself: its arguments are the count, then the prompt's token ids ("The capital of France is").
+const args = ["/data/qwen.gguf", last("count"), ...last("tokens").split(",")];
 // With ?programs=<CID>, the programs are κ objects too: the manifest block names each program's block list under the
 // model it was generated from; every block is checked before the program is compiled.
 const get = async (cid) => { const r = await fetch("blocks/" + cid); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; };
@@ -31,7 +34,7 @@ const start = async (weights) => {
   const worker = new Worker("worker.js");
   worker.onmessage = (e) => say(e.data);
   worker.onerror = (e) => say("wasm: stopped: " + e.message);
-  worker.postMessage({ program: await programBytes(engineName, q.get("program") || "bench.wasm"), files: { "qwen.gguf": weights, "layout.txt": "layout.txt" }, args });
+  worker.postMessage({ program: await programBytes(engineName, q.get("program") || "bench.wasm"), files: { "qwen.gguf": weights }, args });
 };
 if (!root) start("qwen.gguf");
 else if (!crossOriginIsolated) say("wasm: stopped: the page is not cross-origin isolated, so it cannot share memory");

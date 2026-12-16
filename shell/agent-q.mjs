@@ -51,9 +51,16 @@ export function greeting({ account, space, projects = [], model = null, made = f
   return lines.join(" ");
 }
 
-const errorOf = (out) => (out?.answer === "ok" && out.result && typeof out.result === "object" ? out.result.error ?? null : null);
+const errorOf = (out) => (out?.answer === "ok" ? out.result?.error ?? null : null);
 const codesOf = (out) => { const s = JSON.stringify(out?.result ?? ""); return new Set(s.match(/"code":"[a-z][a-z.-]+"/g)?.map((c) => c.slice(8, -1)) ?? []); };
 const failedCheck = (out) => out?.answer === "ok" && out.result && typeof out.result === "object" && (out.result.status === 1 || out.result.report?.ok === false);
+
+/** What to do about a refusal whose meaning is the same whatever the call was. */
+const REFUSED = Object.freeze({
+  "agent.source": `Only LexLean modules (.lex.tex) are yours to write. To register a capability, call ${w("prism.register")} with its id, statement and theorems.`,
+  "agent.path": `A path is inside your workspace and never holds "..": write to <your project>/app/src/App.lex.tex. ${w("list_files")} {} shows what is there.`,
+  "agent.apply": `Your branch and the holospace's files disagree. Open the holospace again (${w("space")} {"action":"open","name":"<it>"}) and promote once more.`,
+});
 
 /**
  * What Q says after a call: the next step, or what a refusal or error means and what to do. Null when there is
@@ -65,18 +72,18 @@ export function qNext(name, args, out) {
   if (out?.answer && out.answer !== "ok") return `The kernel word answered ${out.answer}${out.reason ? ` (${out.reason})` : ""}: that call is not one this holospace allows. Ask me q {"ask":"errors"} if it is unclear.`;
   const error = errorOf(out);
   if (error === "tool.arguments") return out.result.message;
-  if (error === "agent.source") return `Only LexLean modules (.lex.tex) are yours to write. To register a capability, call ${w("prism.register")} with its id, statement and theorems.`;
-  if (error === "agent.apply") return `Your branch and the holospace's files disagree. Open the holospace again (${w("space")} {"action":"open","name":"<it>"}) and promote once more.`;
+  if (error in REFUSED) return REFUSED[error];
   const codes = codesOf(out);
   if (codes.has("contract.theorem-unstated")) return `A register row names a theorem your model does not state (the template's own row, at first). Replace it: ${w("prism.register")} {"dir":"<project>","id":"APP-01","statement":"...","theorems":["App.<your theorem>"]}.`;
   if (codes.has("contract.conformance") && codes.size === 1) return `Only CONFORMANCE.md is out of date: ${w("prism.build")} ${at} writes it.`;
   if (codes.has("proof.rejected")) return "Lean's kernel did not accept a proof. Try simplify for definitions that compute, linear_arithmetic for sums and orders; state a smaller lemma if a theorem is too broad. The prompt `prism` has worked examples.";
   if ([...codes].some((c) => /^LL[LPT]\d/.test(c)) || (name === "lexlean_check" && failedCheck(out))) return `LexLean found a problem at the line it names. A \\title may use only words of the glossary; a string is (prim utf8_encode "...") in LexLean, but Lean's prover takes Bytes as hex (0x...). Fix it and run ${w("lexlean_check")} again.`;
-  if (failedCheck(out)) return null;
+  // A call that failed is not followed by the next step of one that worked.
+  if (error || failedCheck(out)) return null;
   switch (name) {
     case "account": return args?.action === "create" ? greeting({ account: out.result, made: true, space: "home" }) : null;
     case "prism.init": return `Your project is ready. Read the prompt \`prism\`, write your model in ${dir}/app/src/App.lex.tex with ${w("write_file")}, then ${w("lexlean_check")} {"project":"${dir}"}.`;
-    case "write_file": return /\.lex\.tex$/.test(args?.path ?? "") ? `Check it: ${w("lexlean_check")} {"project":"${String(args.path).split("/")[0]}"} (milliseconds).` : null;
+    case "write_file": return /\.lex\.tex$/.test(args?.path ?? "") ? `Check it: ${w("lexlean_check")} {"project":"${String(args.path).split("/")[0]}"}.` : null;
     case "lexlean_check": return `LexLean is satisfied. Now ${w("prism.check")} {"dir":"${dir}"}: Lean's kernel proves every theorem.`;
     case "prism.check": return `Proved. Register what your theorems prove with ${w("prism.register")}, then ${w("prism.build")} ${at}.`;
     case "prism.register": return `Registered. ${w("prism.build")} ${at} writes CONFORMANCE.md and the holo.`;
@@ -106,7 +113,7 @@ export function argumentsProblem(tool, args) {
   if (!unknown.length && !missing.length && !wrong.length) return null;
   // Why the tool refuses an argument it will not take (agent-tools.mjs `refuses`, listed as _meta), said beside its name.
   const why = tool._meta?.["hologram/refuses"] ?? {};
-  const said = [unknown.length && `it does not take ${unknown.map((k) => (why[k] ? `${k} (${why[k]})` : k)).join(", ")}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
+  const said = [unknown.length && `it does not take ${unknown.map((k) => (why[k] ? `${k} (${why[k]})` : k)).join(", ")}, use only {${takes.join(", ")}}`, missing.length && `it needs ${missing.join(", ")}`, wrong.length && `${wrong.map((k) => `${k} is a ${props[k].type}`).join(", ")}`].filter(Boolean).join("; ");
   return `${shape}: ${said}.`;
 }
 
