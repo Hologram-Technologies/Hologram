@@ -39,7 +39,7 @@ import { attachDisplay } from "./machine-display.mjs";
 import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { storedAuthority } from "./machine-ca.mjs";
-import { mine } from "./account.mjs";
+import { mine } from "./window-frame-set.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
 import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";

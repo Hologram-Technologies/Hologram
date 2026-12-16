@@ -28,7 +28,7 @@ import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-p
 const NAMES = "names:";
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
-import { mine } from "./account.mjs";
+import { mine as keptAs } from "./window-frame-set.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
 
 const el = (tag, props = {}, ...children) => {
@@ -163,12 +163,12 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
       const w = Math.round(Math.max(least, Math.min(most(), px)));
       document.body.style.setProperty(name, `${w}px`);
       bar.setAttribute("aria-valuenow", String(w));
-      try { localStorage.setItem(mine(key), String(w)); } catch {}
+      try { localStorage.setItem(keptAs(key), String(w)); } catch {}
     };
     let held = 0;
     const move = (event) => to(held + side * event.clientX);
     const bar = el("div", { class: "aside-grip", role: "separator", "aria-orientation": "vertical", "aria-label": label, tabindex: "0" });
-    try { const kept = Number(localStorage.getItem(mine(key))); if (kept > 0) document.body.style.setProperty(name, `${kept}px`); } catch {}
+    try { const kept = Number(localStorage.getItem(keptAs(key))); if (kept > 0) document.body.style.setProperty(name, `${kept}px`); } catch {}
     bar.addEventListener("pointerdown", (event) => { event.preventDefault(); held = at() - side * event.clientX; bar.setPointerCapture(event.pointerId); bar.addEventListener("pointermove", move); document.body.classList.add("aside-dragging"); });
     bar.addEventListener("lostpointercapture", () => { bar.removeEventListener("pointermove", move); document.body.classList.remove("aside-dragging"); });
     bar.addEventListener("dblclick", () => to(usual()));

@@ -87,6 +87,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await be("made-up-two"); await open(); assert.equal((await view()).bar, two, "the second person's own");
       await be(null); await open(); assert.equal((await view()).bar, 240, "the guest's own");
       assert.notEqual(one, two); assert.notEqual(one, 240); assert.notEqual(two, 240);
+      // The panel the chat page draws itself has that page's own edge, and the frame draws none over it.
+      const files = async () => { await open(); await page.evaluate(async () => { const { FRAME_CODES: F } = await import("./ui-surfaces.mjs"); hologramFrame.send(F.on.addTab, F.kind.files); }); await settle(); const edge = page.frameLocator("#q").locator('[aria-label="Resize the panel"]'); await edge.waitFor({ timeout: 60_000 }); await page.waitForTimeout(1_000); return edge.boundingBox(); };
+      const e = await files();
+      assert.equal(await page.locator("#grip").isVisible(), false, "one edge, not two");
+      await page.mouse.move(e.x + 3, e.y + 300); await page.mouse.down(); await page.mouse.move(e.x - 67, e.y + 300, { steps: 10 }); await page.mouse.up();
+      assert.ok(Math.abs((await files()).x - (e.x - 70)) <= 1, "its width comes back too");
+      await be("made-up-one"); const theirs = await files(), chat = await page.locator("#q").boundingBox();
+      assert.ok(Math.abs(theirs.x - (chat.x + chat.width / 2)) <= 4, "and is each person's own: one who drew none has the usual half"); await be(null);
       // A damaged width is brought back within bounds, or not read at all.
       for (const [kept, bar] of [["1 999999 999999", 400], ["not a width", 48]]) { await page.evaluate((k) => localStorage.setItem("holo.widths", k), kept); await open(); assert.equal((await view()).bar, bar, kept); }
     } finally { await browser.close(); }

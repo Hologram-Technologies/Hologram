@@ -58,3 +58,9 @@ export function qSet({ ask, store = null, native = null, onChange = () => {} }) 
     counts,
   };
 }
+
+/**
+ * The name something is kept under on this device for the person here: after it, their account's public id as the
+ * account record (account.mjs) spells it; for a guest the plain name. Read as text, so no account code comes with it.
+ */
+export const mine = (key) => key + String(localStorage.getItem("holo.account")).match(/"prism":"[^"]*"|$/)[0];

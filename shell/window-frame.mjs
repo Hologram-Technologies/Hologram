@@ -13,11 +13,10 @@ import { openWindowFrame, openRules, openMatch, openMeans, openDock, openHome, o
 import { qKeys, appleOf, COMMAND } from "./window-frame-keys.mjs";
 import { qDock, readNotice, readWidgets, keptAnchors, WIDGETS_KEPT } from "./window-frame-dock.mjs";
 import { qHome, keptHome, HOME_VIEWS } from "./window-frame-home.mjs";
-import { qSet } from "./window-frame-set.mjs";
+import { qSet, mine } from "./window-frame-set.mjs";
 import { qMatch, qRules, qHear, qMeans, keptTable } from "./window-frame-q.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
-import { mine } from "./account.mjs";
 import { linuxStream } from "./window-frame-linux.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE, app: APP } = FRAME_CODES;
@@ -1134,7 +1133,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; kee
   let wideWas = 0;
   colGrip.addEventListener("pointerdown", () => { wideWas = part(FRAME_CODES.wideAt); });
   colGrip.addEventListener("lostpointercapture", () => setTimeout(() => send(ON.dropped, wideWas), 100)); // after the last place drawn
-  // The bar (open or folded) and both widths, kept on this device for the person here (account.mjs `mine`) and sent back
+  // The bar (open or folded) and both widths, kept on this device for the person here (`mine`) and sent back
   // when they are the one here; a person with none yet keeps what is on the screen. The model bounds what is read back.
   let widthsOf = "";
   const keepWidths = () => {
