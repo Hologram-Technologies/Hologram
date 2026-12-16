@@ -66,7 +66,7 @@ fn release_url(path: &str) -> Url {
 /// The release, opened once: the manifest Tauri embedded, held to this binary's release root.
 static RELEASE: OnceLock<Option<Release>> = OnceLock::new();
 
-/// For the desktop benchmark only (bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, the start's timeline is
+/// For the desktop benchmark only (tools/bench/native/desktop.mjs): when HOLOGRAM_BENCH names a file, the start's timeline is
 /// written beside it (`<file>.timeline`), one line a step: milliseconds since `run` began, the step, and for each
 /// release file served, its bytes and the microseconds it took to read and check. Nothing else reads it.
 static STARTED: OnceLock<std::time::Instant> = OnceLock::new();
@@ -323,7 +323,7 @@ pub fn run() {
                     tauri::webview::NewWindowResponse::Deny
                 })
                 // One hook: Tauri keeps only the last on_page_load given. When the main frame has finished loading,
-                // the benchmark's marker is written (bench/native/desktop.mjs: HOLOGRAM_BENCH names a file, written
+                // the benchmark's marker is written (tools/bench/native/desktop.mjs: HOLOGRAM_BENCH names a file, written
                 // once, the moment Electron's did-finish-load marks), and the exit test's script runs when probing.
                 .on_page_load(move |webview, payload| {
                     if !matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {

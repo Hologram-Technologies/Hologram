@@ -1,5 +1,5 @@
 // Holospace's own hot paths, measured on one page: what a process costs to start (first and warm), how fast its
-// output streams, and how the cost of a spawn grows with the workspace. bench/run.mjs opens this page twice in the
+// output streams, and how the cost of a spawn grows with the workspace. tools/bench/run.mjs opens this page twice in the
 // same browser profile (`visit` 1 and 2), so what a returning visit keeps is measured too.
 import { WebContainer } from "../shell/api.mjs";
 

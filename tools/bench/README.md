@@ -5,12 +5,12 @@ headless), each run in a fresh browser so no cache carries over. This is how `do
 "faster": by a number anyone can rerun here, never by a claim.
 
 ```
-node bench/run.mjs webcontainers 3      # @webcontainer/api 1.6.4, on a cross-origin isolated page
-node bench/run.mjs holospace 3          # shell/api.mjs, on a page with no isolation headers (run `node shell/bundle.mjs` first)
-node bench/run.mjs <page> <runs> chromium,firefox   # a subset of engines
+node tools/bench/run.mjs webcontainers 3      # @webcontainer/api 1.6.4, on a cross-origin isolated page
+node tools/bench/run.mjs holospace 3          # shell/api.mjs, on a page with no isolation headers (run `node shell/bundle.mjs` first)
+node tools/bench/run.mjs <page> <runs> chromium,firefox   # a subset of engines
 ```
 
-Each run writes `bench/results/<date>-<page>.json`: every run's steps and facts, the median of each step per engine,
+Each run writes `tools/bench/results/<date>-<page>.json`: every run's steps and facts, the median of each step per engine,
 the engine versions and the machine. Results are measurements on one machine, not benchmarks: run on a quiet machine,
 and say the machine, the network and the number of runs whenever a number is quoted.
 
