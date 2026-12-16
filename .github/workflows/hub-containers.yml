@@ -1,17 +1,17 @@
-# The containers sweep (HK-77, HK-84, HK-85): one round every six hours.
+# The containers sweep (HK-77, HK-84, HK-85): one round each time it is started.
 #
 # A round packs the descriptor and block lists of the signed index's revisions that holohub.io does not pin yet, most
 # downloaded first, reading every byte from Hugging Face once to name it. It keeps none of the weights: a reader gets
 # them as range reads from any host, and the lists check every block. The round goes to an IPFS node of this job's own,
 # is signed by this workflow, and holohub.io's publish service fetches, checks and pins each block
-# (deploy/publish/containers.mjs).
+# (holohub/deploy/publish/containers.mjs).
 #
-# Its own workflow, not a job of pages.yml: a round runs for hours, and pages.yml's runs queue behind each other.
-name: containers
+# Started by hand only, and only from main: the signing identity holohub.io checks is this file's path at
+# refs/heads/main. Until the server's policy names this file (Hub.Site's trust policy, deploy/publish/policy.json) it
+# refuses what this signs, so starting it before then changes nothing on holohub.io.
+name: hub-containers
 
 on:
-  schedule:
-    - cron: "41 */6 * * *"
   workflow_dispatch:
     inputs:
       budget:
@@ -23,14 +23,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: containers
+  group: hub-containers
   cancel-in-progress: false
 
 jobs:
   round:
     name: pack and pin one round of block lists
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: holohub
     permissions:
       contents: read
       id-token: write
@@ -48,6 +52,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # holohub's tools import shell's files at their old paths; nothing placed is committed.
+      - uses: ./.github/actions/hub-shell-files
       - name: Plan the round against the signed index and what holohub.io already pins
         id: plan
         shell: bash
@@ -80,7 +86,7 @@ jobs:
       - name: Add the round and its blocks to an IPFS node of this job's own
         if: env.packed != '0'
         shell: bash
-        # As pages.yml starts its node: as root inside the container, readiness read from the daemon's log.
+        # As root inside the container, readiness read from the daemon's log.
         run: |
           set -euo pipefail
           docker run -d --name ipfs --user 0:0 --entrypoint sh -v "$RUNNER_TEMP/round:/round:ro" "$KUBO" -c 'ipfs init --profile=server >/dev/null && exec ipfs daemon' >/dev/null
@@ -95,7 +101,7 @@ jobs:
           docker exec ipfs ipfs swarm peering add "$PEER" >/dev/null
           for _ in $(seq 1 10); do docker exec ipfs ipfs swarm connect "$PEER" >/dev/null 2>&1 && break; sleep 5; done
           echo "round: /ipfs/$round"
-      - name: Sign the round statement as this repository's containers workflow
+      - name: Sign the round statement as this repository's hub-containers workflow
         if: env.packed != '0'
         id: sig
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
