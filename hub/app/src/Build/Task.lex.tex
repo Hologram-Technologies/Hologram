@@ -713,10 +713,38 @@ theorem{
 }
 
 definition{
+  name: refusalRow,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if (code =? 141) then 1 else (if (code =? 142) then 2 else (if (code =? 143) then 3 else (if (code =? 144) then 4 else (if (code =? 145) then 5 else (if (code =? 146) then 6 else (if (code =? 148) then 7 else (if (code =? 149) then 8 else 0))))))))
+}
+
+definition{
+  name: rowName,
+  parameters: [row : Nat],
+  result: String,
+  body: (if (row =? 1) then "build.not-a-model" else (if (row =? 2) then "build.frozen" else (if (row =? 3) then "build.no-branch" else (if (row =? 4) then "build.not-shown" else (if (row =? 5) then "build.unproved" else (if (row =? 6) then "build.source" else (if (row =? 7) then "build.no-model" else (if (row =? 8) then "build.request" else ""))))))))
+}
+
+definition{
+  name: rowLine,
+  parameters: [row : Nat],
+  result: String,
+  body: (if (row =? 1) then "Only a LexLean module can be written here. Put the change in a file that ends in .lex.tex." else (if (row =? 2) then "This file is part of Hologram's frozen core. Propose the change as its own pull request, for a person to review." else (if (row =? 3) then "There is no branch to write on. Open a branch, then write again." else (if (row =? 4) then "Only a finished build that has been shown can be kept. Finish the build and look at its result, then keep it." else (if (row =? 5) then "Not every guarantee of this build is proved. Change the model, check it again, then keep it." else (if (row =? 6) then "It is not known where this change came from. Start it again from a request, or from an app that has been admitted." else (if (row =? 7) then "No model may answer this, and nobody is here to choose one. Grant a model, or ask again from an agent that brings its own." else (if (row =? 8) then "This is neither a tool call nor a request to think. Send one of the two." else ""))))))))
+}
+
+definition{
   name: refusalName,
   parameters: [code : Nat],
   result: String,
-  body: (if (code =? 141) then "build.not-a-model" else (if (code =? 142) then "build.frozen" else (if (code =? 143) then "build.no-branch" else (if (code =? 144) then "build.not-shown" else (if (code =? 145) then "build.unproved" else (if (code =? 146) then "build.source" else (if (code =? 148) then "build.no-model" else (if (code =? 149) then "build.request" else ""))))))))
+  body: (rowName (refusalRow code))
+}
+
+definition{
+  name: refusalLine,
+  parameters: [code : Nat],
+  result: String,
+  body: (rowLine (refusalRow code))
 }
 
 theorem{
@@ -778,6 +806,101 @@ theorem{
   name: BLD_15_refusal_149_is_named_request,
   parameters: [],
   statement: ((refusalName 149) = "build.request"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_a_code_has_a_row_exactly_when_it_is_a_refusal,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (((0 <? (refusalRow code)) && (not (((140 <? code) && (code <? 150)) && (not (code =? 147))))) || (((refusalRow code) =? 0) && (((140 <? code) && (code <? 150)) && (not (code =? 147)))))
+}
+
+theorem{
+  name: BLD_19_a_code_has_a_row_exactly_when_it_is_a_refusal,
+  parameters: [code : Nat],
+  statement: ((breaks_a_code_has_a_row_exactly_when_it_is_a_refusal code) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_code_has_a_row_exactly_when_it_is_a_refusal, refusalRow]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: BLD_19_a_code_with_no_row_has_no_name,
+  parameters: [],
+  statement: ((rowName 0) = ""),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_a_code_with_no_row_has_no_line,
+  parameters: [],
+  statement: ((rowLine 0) = ""),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_141_not_a_model_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 141) = "Only a LexLean module can be written here. Put the change in a file that ends in .lex.tex."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_142_frozen_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 142) = "This file is part of Hologram's frozen core. Propose the change as its own pull request, for a person to review."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_143_no_branch_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 143) = "There is no branch to write on. Open a branch, then write again."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_144_not_shown_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 144) = "Only a finished build that has been shown can be kept. Finish the build and look at its result, then keep it."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_145_unproved_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 145) = "Not every guarantee of this build is proved. Change the model, check it again, then keep it."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_146_source_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 146) = "It is not known where this change came from. Start it again from a request, or from an app that has been admitted."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_148_no_model_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 148) = "No model may answer this, and nobody is here to choose one. Grant a model, or ask again from an agent that brings its own."),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_19_refusal_149_request_says_why_and_what_next,
+  parameters: [],
+  statement: ((refusalLine 149) = "This is neither a tool call nor a request to think. Send one of the two."),
   proof: reflexivity{},
   axioms: []
 }
