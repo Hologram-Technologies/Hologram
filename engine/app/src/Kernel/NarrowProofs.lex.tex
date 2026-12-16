@@ -1,0 +1,71 @@
+\begin{lexlean}{Kernel.NarrowProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Narrow}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: small_values_keep_a_unit_of_one,
+  parameters: [],
+  statement: ((Kernel.Narrow::unitOf (cons (5 : Int) (cons (prim negate (127 : Int) : Int) (cons (0 : Int) (cons (127 : Int) (cons (prim negate (1 : Int) : Int) (nil Int))))))) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: small_values_are_their_own_codes,
+  parameters: [],
+  statement: ((Kernel.Narrow::narrowed (cons (5 : Int) (cons (prim negate (127 : Int) : Int) (cons (0 : Int) (cons (127 : Int) (cons (prim negate (1 : Int) : Int) (nil Int)))))) (Kernel.Narrow::unitOf (cons (5 : Int) (cons (prim negate (127 : Int) : Int) (cons (0 : Int) (cons (127 : Int) (cons (prim negate (1 : Int) : Int) (nil Int)))))))) = (cons (5 : Int) (cons (prim negate (127 : Int) : Int) (cons (0 : Int) (cons (127 : Int) (cons (prim negate (1 : Int) : Int) (nil Int))))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: large_values_take_a_power_of_two_unit,
+  parameters: [],
+  statement: ((Kernel.Narrow::unitOf (cons (1000 : Int) (cons (prim negate (70000 : Int) : Int) (cons (65 : Int) (cons (prim negate (33 : Int) : Int) (cons (123456 : Int) (nil Int))))))) = (1024 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: large_values_round_to_the_nearest_code,
+  parameters: [],
+  statement: ((Kernel.Narrow::narrowed (cons (1000 : Int) (cons (prim negate (70000 : Int) : Int) (cons (65 : Int) (cons (prim negate (33 : Int) : Int) (cons (123456 : Int) (nil Int)))))) (Kernel.Narrow::unitOf (cons (1000 : Int) (cons (prim negate (70000 : Int) : Int) (cons (65 : Int) (cons (prim negate (33 : Int) : Int) (cons (123456 : Int) (nil Int)))))))) = (cons (1 : Int) (cons (prim negate (68 : Int) : Int) (cons (0 : Int) (cons (0 : Int) (cons (121 : Int) (nil Int))))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_code_never_passes_127,
+  parameters: [],
+  statement: ((Kernel.Narrow::narrowed (cons (255 : Int) (cons (prim negate (255 : Int) : Int) (cons (254 : Int) (nil Int)))) (Kernel.Narrow::unitOf (cons (255 : Int) (cons (prim negate (255 : Int) : Int) (cons (254 : Int) (nil Int)))))) = (cons (127 : Int) (cons (prim negate (127 : Int) : Int) (cons (127 : Int) (nil Int))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: an_empty_vector_has_a_unit_of_one,
+  parameters: [],
+  statement: ((Kernel.Narrow::unitOf (nil Int)) = (1 : Int)),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_sum_returns_at_its_unit,
+  parameters: [],
+  statement: ((Kernel.Narrow::widened (50331648 : Int) (4 : Int)) = (12 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_block_fits_thirty_two_bits,
+  parameters: [],
+  statement: ((Kernel.Narrow::blockBound 0) = 520192),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

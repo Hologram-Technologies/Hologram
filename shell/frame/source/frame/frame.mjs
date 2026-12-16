@@ -245,15 +245,15 @@ const markup = (e) => `
       <li id="check-proved" class="check wait" hidden>
         <span class="mark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle class="ring" cx="12" cy="12" r="9" /><path class="wait" d="M8 12h.01M12 12h.01M16 12h.01" /><path class="ok" d="m8 12.5 2.8 2.8L16.5 9.5" /><path class="bad" d="M12 7.5v5M12 16.2h.01" /></svg></span>
         <div class="check-words">
-          <p class="check-title">Formally proved</p>
+          <p class="check-title">Proof, as published</p>
           <p id="proved-detail" class="check-detail"></p>
-          <p class="check-meta"><span>Proved in Lean when this app was built</span><a id="trust-proof" class="text" target="_blank" rel="noopener noreferrer" hidden>Attestation</a></p>
+          <p class="check-meta"><span>Stated when this app was built. Only its bytes were checked here, not its proof.</span><a id="trust-proof" class="text" target="_blank" rel="noopener noreferrer" hidden>Attestation</a></p>
         </div>
       </li>
       <li id="check-replayed" class="check wait" hidden>
         <span class="mark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle class="ring" cx="12" cy="12" r="9" /><path class="wait" d="M8 12h.01M12 12h.01M16 12h.01" /><path class="ok" d="m8 12.5 2.8 2.8L16.5 9.5" /><path class="bad" d="M12 7.5v5M12 16.2h.01" /></svg></span>
         <div class="check-words">
-          <p class="check-title">Behaves as proved</p>
+          <p class="check-title">Examples</p>
           <p id="replayed-detail" class="check-detail">Replaying its examples</p>
         </div>
       </li>
@@ -588,11 +588,11 @@ class PrismFrame extends Element {
   }
 
   // The shield and its panel: three checks, each from what the page found.
-  // Authentic: the holo's bytes match its fingerprint. Formally proved: the
-  // theorem those bytes were built from, proved in Lean when they were
-  // built, so it holds for this app only when they are authentic. Behaves as
-  // proved: every example the holo carries gives its proved answer here.
-  // The shield is the sum: green only when every check it has passed.
+  // Authentic: the holo's bytes match its fingerprint. Proof, as published:
+  // what the page says was proved when those bytes were built. Nothing is
+  // proved here, so the row says so and is never marked good. Examples: every
+  // example the holo carries gives its recorded answer here, which is a test.
+  // The shield is the sum: green only when every check made here has passed.
   checks() {
     const verdict = this.getAttribute("verdict") ?? "wait";
     const label = this.getAttribute("verdict-label") ?? "";
@@ -606,7 +606,7 @@ class PrismFrame extends Element {
         detail: { wait: "Checking every byte against its fingerprint", good: "Every byte matches its fingerprint", bad: failed }[authentic],
       },
     };
-    if (proof) checks.proved = { state: authentic, detail: proof };
+    if (proof) checks.proved = { state: "unchecked", detail: proof };
     if (examples !== null) {
       const [passed, total] = examples.split("/").map(Number);
       const counted = Number.isInteger(passed) && Number.isInteger(total) && total > 0;
@@ -614,7 +614,7 @@ class PrismFrame extends Element {
       let detail = "Replaying its examples in your browser";
       if (authentic === "bad") [state, detail] = ["bad", "Not run: the app is not authentic"];
       else if (examples === "error") [state, detail] = ["bad", "Its examples could not be replayed"];
-      else if (counted && authentic === "good" && passed === total) [state, detail] = ["good", `${total} of ${total} examples give their proved answers in your browser`];
+      else if (counted && authentic === "good" && passed === total) [state, detail] = ["good", `${total} of ${total} examples match`];
       else if (counted && authentic === "good") [state, detail] = ["bad", `${total - passed} of ${total} examples gave a wrong answer`];
       checks.replayed = { state, detail };
     }
@@ -629,7 +629,7 @@ class PrismFrame extends Element {
     const title = { wait: "Verifying this app", good: "Verified app", bad: "Not verified" }[state];
     const sub = {
       wait: "Checking it in your browser",
-      good: checks.proved ? "Proved in Lean. Checked in your browser." : "Checked in your browser.",
+      good: "Checked in your browser.",
       bad: "A check failed. Do not trust its answers.",
     }[state];
     const shield = this.$("trust");

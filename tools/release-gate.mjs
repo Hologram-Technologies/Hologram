@@ -119,7 +119,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const dir = join(ROOT, RELEASES);
     if (existsSync(dir)) for (const name of readdirSync(dir)) { try { labelOfCid(name); blocks.set(name, new Uint8Array(readFileSync(join(dir, name)))); } catch { /* not a block */ } }
     const live = await readLive(args.includes("--live") ? args[args.indexOf("--live") + 1] : LIVE);
-    const changed = (from, to) => { git("cat-file", "-e", `${from}^{commit}`); return git("diff", "--name-only", from, to).split("\n").filter(Boolean); };
+    const changed = (from, to) => { git("cat-file", "-e", `${from}^{commit}`); return git("diff", "--name-only", "--no-renames", from, to).split("\n").filter(Boolean); };
     const r = await decide({ pin, blocks, live, building: git("rev-parse", "HEAD").trim(), changed });
     process.stdout.write(`deploy=${r.deploy}\nwhy=${r.why.replace(/\n/g, " ")}\npromotion=${r.promotion ?? ""}\nseq=${r.seq ?? ""}\n`);
   }

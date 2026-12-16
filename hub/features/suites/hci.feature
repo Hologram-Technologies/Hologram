@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -357,9 +357,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-60 @build
-  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name
+  Scenario: Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, eighteen so far, none under a Harvester name
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_60_there_are_eighteen_policies_and_no_nineteenth
     Then prism-code build replays the hub vectors
 
   @HCI-61 @build
@@ -369,7 +369,85 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-62 @build
-  Scenario: A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest
+  Scenario: A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest, the kind definition, the machine, the machine a step creates, the admission review answer and the object listing
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Route.HCI_62_only_the_manifest_word_answers_long_text
+    When prism-code check has Lean's kernel prove Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text
+    Then prism-code build replays the hub vectors
+
+  @HCI-63 @build
+  Scenario: Each of Harvester's forty-seven kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_63_harvesters_forty_seven_kinds_are_defined_and_no_other
+    Then prism-code build replays the hub vectors
+
+  @HCI-64 @build
+  Scenario: Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_64_a_setting_is_cluster_scoped
+    Then prism-code build replays the hub vectors
+
+  @HCI-65 @build
+  Scenario: Each generated definition of the other twenty-nine kinds carries the plural, scope, short names and status subresource that the component Harvester v1.9.1 pins gives that kind
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_65_a_vlan_status_is_vlanstatuses
+    Then prism-code build replays the hub vectors
+
+  @HCI-66 @build
+  Scenario: A load balancer is defined at both versions Harvester serves it, v1beta1 stored and v1alpha1 served and marked deprecated, and no other kind has an older version
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_66_only_a_load_balancer_is_also_served_at_a_deprecated_older_version
+    Then prism-code build replays the hub vectors
+
+  @HCI-67 @build
+  Scenario: The six settings with a plain number range each have a generated policy for that setting alone, on create and update, over both its default and its value, which refuses what is no whole number and then what is out of range
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_67_policy_13_refuses_out_of_range_with_the_settings_message
+    Then prism-code build replays the hub vectors
+
+  @HCI-68 @build
+  Scenario: Where a machine's description leaves them out, a CD-ROM is put on SATA, a hot-plugged disk on SCSI and any other disk on virtio, and the management network is masqueraded and any other bridged, as Harvester's Terraform provider does
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Machine.HCI_68_a_cdrom_is_on_sata
+    Then prism-code build replays the hub vectors
+
+  @HCI-69 @build
+  Scenario: A machine with no name, no processor, secure boot without EFI, no disk or no network is refused under its own name before anything is written
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Machine.HCI_69_a_whole_machine_is_not_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-70 @build
+  Scenario: A machine is created, and a policy changed, only by a step the one session chain accepts; Q never changes a policy, and a private machine is never placed on a foreign site; otherwise no object is written
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Step.HCI_70_a_machine_comes_only_from_a_step_the_session_accepts
+    Then prism-code build replays the hub vectors
+
+  @HCI-71 @build
+  Scenario: An address range that shares any address with a range already taken, or that ends before it starts, is refused
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Step.HCI_71_ranges_that_share_one_address_overlap
+    Then prism-code build replays the hub vectors
+
+  @HCI-72 @build
+  Scenario: Live admission allows every write to an object that is not Hologram HCI's own, and changes its own only with the person's signed step, never by Q
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Review.HCI_72_a_write_by_kubectl_terraform_or_rancher_is_allowed
+    Then prism-code build replays the hub vectors
+
+  @HCI-73 @build
+  Scenario: The storage endpoint tells the listings, object requests and part uploads Longhorn and Harvester send apart, and refuses every other request
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.S3.HCI_73_a_request_the_endpoint_does_not_serve_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-74 @build
+  Scenario: For each of the eighteen policies, the claim that its rule admits what it must refuse is stated and proved false
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Policy.HCI_74_policy_1_never_admits_a_key_pair_with_no_key
+    Then prism-code build replays the hub vectors
+
+  @HCI-75 @build
+  Scenario: That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table
     Then prism-code build replays the hub vectors

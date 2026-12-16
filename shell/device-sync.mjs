@@ -173,6 +173,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   const seen = new Set();
   const peers = new Map(); // device -> { device, path: "connecting" | "direct" | "relay", session, pc, dc, settled }
   const pending = new Map(); // label -> { parts, got: Map }
+  const latest = new Map(); // device -> when the newest hello or offer taken from it was made, by its own clock
   const asked = new Set(); // labels this end asked another for, and has not yet been given
   const page = randomHex(16); // this page's hello, so a device that reloads is offered again
   let me = null;
@@ -230,11 +231,11 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   // The link's pipe over a data channel: whole binary messages, in order, with the channel's own count of what waits.
   const pipeOf = (lc) => ({
     send: (bytes) => sendOpen(lc, bytes),
-    buffered: () => lc.bufferedAmount ?? 0,
+    buffered: () => lc.bufferedAmount,
     drained: (low) => new Promise((done) => {
-      if ((lc.bufferedAmount ?? 0) <= low) return done();
+      if (lc.bufferedAmount <= low) return done();
       lc.bufferedAmountLowThreshold = low;
-      const tick = () => { if ((lc.bufferedAmount ?? 0) <= low || lc.readyState !== "open") { lc.removeEventListener?.("bufferedamountlow", tick); clearInterval(poll); done(); } };
+      const tick = () => { if (lc.bufferedAmount <= low || lc.readyState !== "open") { lc.removeEventListener?.("bufferedamountlow", tick); clearInterval(poll); done(); } };
       const poll = setInterval(tick, 50);
       lc.addEventListener?.("bufferedamountlow", tick);
     }),
@@ -259,15 +260,13 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
       peer.dc = peer.pc.createDataChannel("holospace-sync", { negotiated: true, id: 0, ordered: true });
       peer.lc = peer.pc.createDataChannel("holospace-link", { negotiated: true, id: 1, ordered: true });
     } catch { fallBack(peer); return peer; }
-    if (peer.lc) {
-      peer.lc.binaryType = "arraybuffer";
-      peer.lc.onopen = () => {
-        if (peers.get(device) !== peer) return;
-        peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared: (request) => shared({ ...request, device }), ports: portsOf(device) });
-        peer.link.on("refused", (event) => { note({ refused: event.code, via: "link" }); emit("refused", { code: event.code, via: "link", answer: event.answer, label: event.label }); });
-      };
-      peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
-    }
+    peer.lc.binaryType = "arraybuffer";
+    peer.lc.onopen = () => {
+      if (peers.get(device) !== peer) return;
+      peer.link = link({ pipe: pipeOf(peer.lc), first: me.key < device, party, net, object: (label) => store.getBlob(label), admit, shared: (request) => shared({ ...request, device }), ports: portsOf(device) });
+      peer.link.on("refused", (event) => { note({ refused: event.code, via: "link" }); emit("refused", { code: event.code, via: "link", answer: event.answer, label: event.label }); });
+    };
+    peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
     peer.dc.onopen = () => { if (peers.get(device) === peer) { clearTimeout(peer.timer); clearTimeout(peer.wider); setPath(peer, "direct"); } };
     peer.dc.onclose = () => { if (peers.get(device) === peer && peer.path === "direct") fallBack(peer); };
     peer.dc.onmessage = (event) => { if (typeof event.data === "string") ch.open(event.data).then((value) => take(value, "direct"), () => emit("refused", { code: "sync.sealed", via: "direct" })).catch((error) => note({ failed: error?.code ?? String(error) })); };
@@ -339,6 +338,12 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     }
     if (s.from === me.key || (s.to !== "*" && s.to !== me.key)) return;
     note({ heard: s.type, from: s.from });
+    // The relay hands a page that starts listening what it still keeps, so a hello or an offer of a session that is over
+    // can come after the live one. Older than what was already taken from that device, it is left.
+    if (s.type === "hello" || s.type === "offer") {
+      if (latest.get(s.from) > s.at) return;
+      latest.set(s.from, s.at);
+    }
     const peer = peers.get(s.from);
     if (s.type === "hello") {
       // A device already reached from this same page needs nothing new.
