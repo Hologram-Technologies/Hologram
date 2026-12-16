@@ -37,7 +37,6 @@ on:
       - "prism.toml"
       - "CONFORMANCE.md"
       - "shell/kernels/**"
-      - "shell/kernel-modules.json"
       - "shell/toolchain-pin.mjs"
       - "shell/toolchain/**"
       - ".github/workflows/pages.yml"
@@ -97,9 +96,12 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      # actions: read only to ask which runs of shell test passed on these inputs (.github/ci-plan.sh).
+      actions: read
     outputs:
       deploy: ${{ steps.g.outputs.deploy }}
       promotion: ${{ steps.g.outputs.promotion }}
+      tests: ${{ steps.tested.outputs.tests }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -110,11 +112,58 @@ jobs:
           node-version: 22
       - id: g
         uses: ./.github/actions/release-gate
+      # On a push to main the shell's Node tests are not run a second time on inputs shell test already passed them on:
+      # it kept their mark under the same κ, or the push merges a head whose tree it equals and that run tested whole. That
+      # is the rule shell test skips itself by (.github/ci-plan.sh, held by shell/test/ci-plan.test.mjs). A request, and
+      # any push it does not know, run them in `tests`; so does every release, which never rests on a pull request's result.
+      - name: Did shell test already pass the Node tests on this tree?
+        id: tested
+        if: github.event_name == 'push' && steps.g.outputs.deploy != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: push
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+        run: bash .github/ci-plan.sh
 
+  # The shell's Node tests, on four runners as shell test runs them, before anything is built to be signed or published.
+  # Not on a pull request: shell test runs them on every one, its `qualification` is the check main requires, and a pull
+  # request signs and publishes nothing. npm test reads no kernel `build` makes: the committed ones.
+  tests:
+    needs: [release]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.release.outputs.tests != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["1/4", "2/4", "3/4", "4/4"]
+    name: node tests, part ${{ matrix.node }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
+      - name: Collect the shell's compatibility corpus
+        working-directory: shell
+        run: npm run collect
+      - name: The shell's kernels, open path, host and compatibility
+        working-directory: shell
+        env:
+          TEST_PART: ${{ matrix.node }}
+        run: npm test
+
+  # Off a pull request it signs, so it runs only when the Node tests passed here, or `release` said they already had. A
+  # `tests` job skipped for any other reason is not a pass.
   build:
-    needs: [plan, release]
+    needs: [plan, release, tests]
     name: both kernels and the shell; sign the kernels' provenance
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
+    if: ${{ !cancelled() && ((github.event_name != 'pull_request' && (needs.tests.result == 'success' || needs.release.outputs.tests == 'false')) || (github.event_name == 'pull_request' && github.event.pull_request.draft != true && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -363,6 +412,13 @@ jobs:
       - name: Verify the boot app
         working-directory: home
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The page proves this app's theorems again with the shell's own copy of the prover, which can be older than the
+      # prism-code that built it. Asked here, so a site whose home page would say "Not verified" is never assembled.
+      - name: The page's own prover proves the boot app again
+        working-directory: shell
+        env:
+          HOLOGRAM_BOOT_APP: ${{ github.workspace }}/home/app/.prism/site/app.holo
+        run: test -f "$HOLOGRAM_BOOT_APP" && node --test test/reprove.test.mjs
       # Hologram's interface model, in ui/ (made by npx prism-code init): its screens as LexLean surfaces, projected
       # into shell/ui-surfaces.mjs (shell/ui-sync.mjs; test/ui-surfaces.test.mjs holds the projection to the model).
       - name: Build the interface model
@@ -496,28 +552,6 @@ jobs:
         with:
           path: ~/.prism/kappa
           key: ${{ steps.proofs.outputs.cache-primary-key }}
-      # On a push to main the shell's tests are not run a second time on a tree shell test already ran them on whole:
-      # the push merges a pull request's head whose tree it equals (main held nothing the head did not), and a
-      # pull_request run of shell test passed every one of its jobs on that head, npm test among them. That is the rule
-      # shell test skips itself by (.github/ci-plan.sh, held by shell/test/ci-plan.test.mjs). Any other push, every pull
-      # request and every request run them here. npm test reads no kernel this job builds: the committed ones.
-      - name: Did shell test already test this tree whole?
-        id: tested
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: push
-          REPO: ${{ github.repository }}
-        run: bash .github/ci-plan.sh
-      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
-      - name: Collect the shell's compatibility corpus
-        if: steps.tested.outputs.tests != 'false'
-        working-directory: shell
-        run: npm run collect
-      - name: The shell's kernels, open path, host and compatibility
-        if: steps.tested.outputs.tests != 'false'
-        working-directory: shell
-        run: npm test
       # Where the site is published: the custom domain when the repository has one (gethologram.ai), else its github.io
       # address. The frame and kernel.html name it absolutely, and github.io's redirect to a custom domain carries no CORS
       # header, so they must name the address the site is served at. A pull request is not published: github.io stands in.
@@ -700,7 +734,7 @@ jobs:
 
   deploy:
     name: publish the page
-    if: needs.release.outputs.deploy == 'true'
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.release.outputs.deploy == 'true' }}
     needs: [release, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

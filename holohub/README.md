@@ -757,8 +757,7 @@ first. Every instance gets the same page; an app edits one file.
   [identity/README.md](identity/README.md).
 - **Made to be shared.** `bootstrap/og.py` draws `site/og.png`, the 1200 x
   630 card every platform shows for the link (the brand's dark ground, the
-  mark, the app's name and purpose, "Proved in Lean. Verified in your
-  browser."), from `app.json` and the page's own fonts. Run it whenever the
+  mark, the app's name and purpose, "Checked in your browser."), from `app.json` and the page's own fonts. Run it whenever the
   name, purpose or live URL changes and commit the image; `page.mjs` refuses
   to render without it and writes the Open Graph and Twitter Card tags, all
   absolute on the live URL. On a phone the share button opens the system

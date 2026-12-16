@@ -70,15 +70,19 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
   const say = (state, text) => { if (badge) { badge.dataset.state = state; badge.dataset.text = text; badge.setAttribute("aria-label", `System status: ${text}`); badge.title = text; } };
   say("busy", "Verifying");
   const t = performance.now();
+  // What the badge says if the next step fails: bytes that did not arrive are never called wrong bytes.
+  let failed = "The boot app did not arrive";
   try {
     const [{ openHolospace }, pin, bytes] = await Promise.all([
       runtime(),
       fetch(new URL("app.holo.json", new URL(BOOT_APP, location.href)), { cache: "no-cache" }).then((r) => r.json()),
-      fetch(new URL("app.holo", new URL(BOOT_APP, location.href))).then(async (r) => new Uint8Array(await r.arrayBuffer())),
+      fetch(new URL("app.holo", new URL(BOOT_APP, location.href))).then(async (r) => { if (!r.ok) throw new Error(`app.holo answered ${r.status}`); return new Uint8Array(await r.arrayBuffer()); }),
     ]);
+    failed = "Does not match its κ";
     const { labelOf } = await runtime();
     const label = labelOf ? labelOf(bytes) : null;
     if (label && label !== pin.holo) throw new Error(`the boot app's bytes are ${label}, not the pinned ${pin.holo}`);
+    failed = "Not verified";
     // The desktop only reads here: the store's lock is the apps' (polite-locks.mjs), given back once checked.
     const h = await holospace(() => openHolospace({ reprove: "pinned", locks: desktopLocks }));
     const opened = await h.open(bytes);
@@ -98,8 +102,8 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
     return { verified: true, decisions: same };
   } catch (error) {
     desktopLocks.release();
-    write("fail", `Boot not verified: ${error?.message ?? error}`);
-    say("fail", "Not verified");
+    write("fail", `${failed}: ${error?.message ?? error}`);
+    say("fail", failed);
     return { verified: false, reason: String(error?.message ?? error) };
   }
 }
