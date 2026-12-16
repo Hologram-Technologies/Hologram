@@ -1,11 +1,12 @@
-// The ways between the front page (index.html) and Hologram's window frame (window-frame.html), on the website only.
+// The ways between the front page (index.html) and Hologram's window frame (window-frame.html).
 //
-// Someone who is in, signed in on this tab or a guest of it, belongs in the frame: coming in takes them there, and so
-// does opening the front page again. The old desktop stays at an address of its own, ./?desktop, which the
-// frame's column opens in this same tab, so the person is still in when they get there; it holds what the frame has
-// no place for yet (Add a device, the recovery kit, the guardian's link, Lock, the person's own icons and folders,
-// and the old voice assistant). The desktop app and the phone's keep the front page as it was: the frame does not
-// reach the app's Browser.
+// Hologram has one welcome, the frame's (owner 2026-12-16: "one welcome screen", "for both browser and local
+// Hologram"): on the website, opening the front page leads there for everyone, in or not, and so does coming in. The
+// old desktop stays at an address of its own, ./?desktop, which the frame's column opens in this same tab, so the
+// person is still in when they get there; it holds what the frame has no place for yet (Add a device, the recovery
+// kit, the guardian's link, Lock, the person's own icons and folders, and the old voice assistant). The front page's
+// own sign-in is seen only there, and where the frame cannot open. The desktop app and the phone's keep the front page
+// until their release carries the interface kernel the frame needs (ui-kernel, which their build does not make yet).
 import { unlockedHere } from "./account.mjs";
 
 export const FRAME = "./window-frame.html";
@@ -55,10 +56,11 @@ export const opens = async (held = kept, site = reachable) => (await held()) || 
 export const enter = async (show, { app = inApp, can = opens, go = (to) => location.assign(to) } = {}) => { if (!app() && (await can())) go(FRAME); else show(); };
 
 /**
- * Where opening the front page leads: where its address already sends it (`to`, home.mjs), else the frame for someone
- * who is in, where it can open, else null, and the front page is shown. The old desktop, asked for by name, always is.
+ * Where opening the front page leads: where its address already sends it (`to`, home.mjs), else the frame, whose
+ * welcome is the only one, where it can open, else null, and the front page is shown. The old desktop, asked for by
+ * name, always is.
  */
-export const wayIn = async (to, place = globalThis.location, { app = inApp, there = isIn, can = opens } = {}) => to ?? (!app() && !asksOld(place) && there() && (await can()) ? FRAME : null);
+export const wayIn = async (to, place = globalThis.location, { app = inApp, can = opens } = {}) => to ?? (!app() && !asksOld(place) && (await can()) ? FRAME : null);
 
 /** The name a guest typed on the way in is what Hologram calls them (the frame's greeting), on this device only. */
 export function keepName(typed, storage = globalThis.localStorage) {

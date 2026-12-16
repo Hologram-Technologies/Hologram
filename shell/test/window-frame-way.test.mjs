@@ -11,31 +11,32 @@ import { later, listed } from "../precache.mjs";
 const FRONT = ["favicon.svg", "account.mjs", "polite-locks.mjs", "login.mjs", "qr.mjs", "window-frame-way.mjs"];
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
-const site = () => false, app = () => true, there = () => true, away = () => false;
+const site = () => false, app = () => true;
 
 const can = async () => true, cannot = async () => false;
 
-test("on the website someone already in is taken to the frame, and anyone else sees the front page", async () => {
-  assert.equal(await wayIn(null, { search: "" }, { app: site, there, can }), FRAME);
-  assert.equal(await wayIn(null, { search: "" }, { app: site, there: away, can }), null);
+test("on the website there is one welcome, the frame's: opening the front page leads there for everyone, in or not", async () => {
+  assert.equal(await wayIn(null, { search: "" }, { app: site, can }), FRAME);
+  const way = await read("window-frame-way.mjs");
+  assert.doesNotMatch(way.match(/export const wayIn =.*/)[0], /\b(isIn|there)\(/, "who is in does not change it");
 });
 
-test("where the frame cannot open, someone already in stays on the front page, which is the old desktop for them", async () => {
-  assert.equal(await wayIn(null, { search: "" }, { app: site, there, can: cannot }), null);
+test("where the frame cannot open, the front page is shown", async () => {
+  assert.equal(await wayIn(null, { search: "" }, { app: site, can: cannot }), null);
 });
 
 test("an address that names something goes where it went before", async () => {
-  assert.equal(await wayIn("./space.html#x", { search: "" }, { app: site, there, can }), "./space.html#x");
+  assert.equal(await wayIn("./space.html#x", { search: "" }, { app: site, can }), "./space.html#x");
 });
 
 test("inside the app nobody is taken to the frame", async () => {
-  assert.equal(await wayIn(null, { search: "" }, { app, there, can }), null);
+  assert.equal(await wayIn(null, { search: "" }, { app, can }), null);
 });
 
 test("the old desktop asked for by name is shown, never turned back to the frame", async () => {
   const place = new URL(OLD_DESKTOP, "https://gethologram.ai/");
   assert.equal(asksOld(place), true);
-  assert.equal(await wayIn(null, place, { app: site, there, can }), null);
+  assert.equal(await wayIn(null, place, { app: site, can }), null);
 });
 
 // The service worker's caches, as sw.js leaves them: one per release, whole once it holds its ./__whole entry.
