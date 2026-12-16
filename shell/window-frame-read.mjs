@@ -36,5 +36,5 @@ export function readModelWords(text, { list = "says", groups, sizes, tag }) {
 export const readFrameShell = (text) => readModelWords(text, {
   list: "frameSays", tag: "frame-model.form",
   groups: ["on", "over", "mode", "do", "host", "px", "kind", "theme", "tone", "size", "app"],
-  sizes: { eventNumbers: "frameEventNumbers", stateNumbers: "frameStateNumbers", viewNumbers: "frameViewNumbers", mostSections: "mostSections", mostTabs: "mostTabs", mostKinds: "mostKinds", mostThemes: "mostThemes" },
+  sizes: { eventNumbers: "frameEventNumbers", stateNumbers: "frameStateNumbers", columnAt: "frameColumnAt", shareAt: "frameShareAt", wideAt: "frameWideAt", viewNumbers: "frameViewNumbers", mostSections: "mostSections", mostTabs: "mostTabs", mostKinds: "mostKinds", mostThemes: "mostThemes" },
 });

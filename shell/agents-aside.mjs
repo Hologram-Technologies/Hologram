@@ -155,33 +155,30 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "m") { if (canMark() || marksOpen) { event.preventDefault(); act("panel marks"); } return; }
     if (event.key === "Escape" && marksOpen && !mode) { event.preventDefault(); marks(false); marksButton.focus({ preventScroll: true }); }
   });
-  // The splitter between the chat and the panel: dragged, or moved by the arrow keys; its width is kept for next time.
-  const grip = el("div", { class: "aside-grip", role: "separator", "aria-orientation": "vertical", "aria-label": "Resize the panel", tabindex: "0" });
-  const WIDTH = "holospace.aside.width";
-  const widthTo = (px) => {
-    const most = Math.max(320, globalThis.innerWidth - 360);
-    const w = Math.round(Math.min(most, Math.max(320, px)));
-    document.body.style.setProperty("--aside-w", `${w}px`);
-    grip.setAttribute("aria-valuenow", String(w));
-    try { localStorage.setItem(WIDTH, String(w)); } catch {}
+  // An edge a person drags, or moves by the arrow keys: the panel's, and the file list's inside it. It is held where it was
+  // taken; its width is kept on this device for the person here (a guest's is the one with no account after its name).
+  const whose = (() => { try { return `.${JSON.parse(localStorage.getItem("holo.account")).prism}`; } catch { return ""; } })();
+  const splitter = (label, name, key, side, least, most, at) => {
+    const to = (px) => {
+      const w = Math.round(Math.max(least, Math.min(most(), px)));
+      document.body.style.setProperty(name, `${w}px`);
+      bar.setAttribute("aria-valuenow", String(w));
+      try { localStorage.setItem(key + whose, String(w)); } catch {}
+    };
+    let held = 0;
+    const bar = el("div", { class: "aside-grip", role: "separator", "aria-orientation": "vertical", "aria-label": label, tabindex: "0" });
+    try { const kept = Number(localStorage.getItem(key + whose) ?? localStorage.getItem(key)); if (kept > 0) document.body.style.setProperty(name, `${kept}px`); } catch {}
+    bar.addEventListener("pointerdown", (event) => { event.preventDefault(); held = at() - side * event.clientX; bar.setPointerCapture(event.pointerId); document.body.classList.add("aside-dragging"); });
+    bar.addEventListener("pointermove", (event) => { if (bar.hasPointerCapture(event.pointerId)) to(held + side * event.clientX); });
+    bar.addEventListener("lostpointercapture", () => document.body.classList.remove("aside-dragging"));
+    bar.addEventListener("dblclick", () => { document.body.style.removeProperty(name); try { localStorage.removeItem(key + whose); } catch {} });
+    bar.addEventListener("keydown", (event) => {
+      const by = { ArrowLeft: -32, ArrowRight: 32 }[event.key];
+      if (by) { event.preventDefault(); to(at() + side * by); }
+    });
+    return bar;
   };
-  try { const kept = Number(localStorage.getItem(WIDTH)); if (kept > 0) document.body.style.setProperty("--aside-w", `${kept}px`); } catch {}
-  grip.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    grip.setPointerCapture(event.pointerId);
-    document.body.classList.add("aside-dragging");
-    const move = (e) => widthTo(globalThis.innerWidth - e.clientX);
-    const up = () => { grip.removeEventListener("pointermove", move); document.body.classList.remove("aside-dragging"); };
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", up, { once: true });
-    grip.addEventListener("pointercancel", up, { once: true });
-  });
-  grip.addEventListener("keydown", (event) => {
-    const by = event.key === "ArrowLeft" ? 32 : event.key === "ArrowRight" ? -32 : 0;
-    if (!by) return;
-    event.preventDefault();
-    widthTo(root.getBoundingClientRect().width + by);
-  });
+  const grip = splitter("Resize the panel", "--aside-w", "holospace.aside.width", -1, 320, () => Math.max(320, globalThis.innerWidth - 360), () => root.getBoundingClientRect().width);
   root.replaceChildren(grip, chrome);
   queueMicrotask(() => root.append(menu, more));
   const widen = (on) => { document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); };
@@ -986,7 +983,9 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const known = new Set([...entries, ...made.map((m) => m.path)]);
     const first = tab.path && known.has(tab.path) ? tab.path : entries[0];
     if (first) show(first);
-    return el("div", { class: "aside-file-tab" }, el("div", { class: "aside-pick" }, filter, shelf, list), view);
+    const pick = el("div", { class: "aside-pick" }, filter, shelf, list);
+    pick.append(splitter("Resize the file list", "--pick-w", "holospace.files.width", 1, 120, () => root.getBoundingClientRect().width / 2, () => pick.getBoundingClientRect().width));
+    return el("div", { class: "aside-file-tab" }, pick, view);
   }
 
   // ---- the preview: a surface module, drawn as Q's branch has it ---------------------------------------------------

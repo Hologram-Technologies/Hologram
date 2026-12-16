@@ -67,10 +67,11 @@
   #brand { font-weight: 600; letter-spacing: 0.01em; margin-right: var(--px-spacec); }
   .mb { height: 24px; padding: 0 var(--px-spacec); border-radius: 6px; color: var(--t2); }
   .mb:hover, .mb[aria-expanded="true"] { background: var(--hi2); color: var(--t); }
-  #grip { position: fixed; top: var(--bar); bottom: 0; width: 8px; z-index: 12; cursor: col-resize; touch-action: none; }
-  #grip::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background 0.12s; }
-  #grip:hover::after, #grip:focus-visible::after, .dragging #grip::after { background: var(--blue); }
-  #grip:focus-visible { outline: 0; }
+  .sash { position: fixed; top: var(--bar); bottom: 0; width: 8px; z-index: 12; cursor: col-resize; touch-action: none; }
+  .sash::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background 0.12s; }
+  .sash:hover::after, .sash:focus-visible::after, .sash.drawn::after { background: var(--blue); }
+  .sash:focus-visible { outline: 0; }
+  #app[data-real] ~ #grip { display: none; } /* the chat page shows the tab itself, and has its own edge */
   .dragging { cursor: col-resize; user-select: none; }
   .dragging iframe { pointer-events: none; }
   #barmenu { position: fixed; top: calc(var(--bar) - 2px); right: auto; bottom: auto; width: 250px; z-index: 30; }
@@ -256,9 +257,9 @@
   .menu .who { padding: var(--px-spaceb) var(--px-spacec) var(--px-spacea); color: var(--t3); font-size: var(--px-textsmall); }
   .menu hr, #set aside hr { border: 0; border-top: 1px solid var(--line); margin: var(--px-spacea) 0; }
   #main { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; min-width: 0; }
-  #app[data-panel="1"] #main { grid-template-columns: var(--talk) var(--side); }
+  #app[data-panel="1"] #main { grid-template-columns: minmax(0, 1fr) calc(var(--side) - 9px); } /* 9px: the card's margin and line, so the edge drawn is the edge dragged */
   /* A page being browsed with Q asked for: the page keeps the left, Q is beside it on the right. */
-  #app[data-panel="5"] #main { grid-template-columns: var(--side) var(--talk); }
+  #app[data-panel="5"] #main { grid-template-columns: minmax(0, 1fr) calc(var(--talk) - 9px); }
   #app[data-panel="5"] #side { order: -1; }
   /* A tab the chat page shows itself: that page has the whole main region, chat and view. */
   #app[data-real][data-panel] #main { grid-template-columns: minmax(0, 1fr); }

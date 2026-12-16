@@ -147,13 +147,26 @@ test("a menu of the top line opens, gives way to the next, closes on a second pr
 test("the panel's width is the person's within the model's bounds, and the regions still fill", async () => {
   const docked = [[ON.sized, 1280, HOST.browser], [ON.started], [ON.pictured], [ON.column, 1], [ON.panel]];
   const dragged = await run([...docked, [ON.panelWide, 600]]);
-  assert.deepEqual([dragged.view.columnWide, dragged.view.talkWide, dragged.view.panelWide], [184, 505, 591]);
+  assert.deepEqual([dragged.view.columnWide, dragged.view.talkWide, dragged.view.panelWide], [184, 496, 600]);
   const least = await run([...docked, [ON.panelWide, 5]]), most = await run([...docked, [ON.panelWide, 5000]]);
   assert.ok(least.view.panelWide < dragged.view.panelWide && most.view.panelWide > dragged.view.panelWide && most.view.talkWide > 250);
   for (const v of [least.view, most.view]) assert.equal(v.columnWide + v.talkWide + v.panelWide, 1280);
   assert.equal((await run([[ON.panelWide, 0]], dragged.state)).view.panelWide, (await run(docked)).view.panelWide, "asking for none gives the model's own width");
-  assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 591, "nothing is dragged behind settings");
-  assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 184) * 54 / 100), "the share is kept as the window is sized");
+  assert.equal((await run([[ON.settings], [ON.panelWide, 300]], dragged.state)).view.panelWide, 600, "nothing is dragged behind settings");
+  assert.equal((await run([[ON.sized, 1600, HOST.browser]], dragged.state)).view.panelWide, Math.floor((1600 - 184) * 5475 / 10000), "the share is kept as the window is sized");
+});
+
+test("the left bar is as wide as the person draws it, folds when drawn narrow, and a kept width comes back in bounds", async () => {
+  const open = [[ON.sized, 1280, HOST.browser], [ON.started], [ON.pictured], [ON.column, 1]];
+  const at = async (...more) => { const { view } = await run([...open, ...more]); return [view.columnMode, view.columnWide]; };
+  assert.deepEqual(await at([ON.columnWide, 300]), [MODE.docked, 300]);
+  assert.deepEqual(await at([ON.columnWide, 300], [ON.columnWide, 0]), [MODE.docked, 184], "asking for none gives the model's own width");
+  assert.deepEqual(await at([ON.columnWide, 300], [ON.columnWide, 60]), [MODE.rail, 48], "drawn narrow, it folds to its icons");
+  assert.deepEqual(await at([ON.columnWide, 60], [ON.columnWide, 240]), [MODE.docked, 240], "drawn out again, it opens");
+  assert.deepEqual(await at([ON.kept, 300, 5475]), [MODE.docked, 300]);
+  assert.deepEqual(await at([ON.kept, 999999, 999999]), [MODE.docked, 400], "a damaged width comes back within bounds");
+  const { state } = await run([...open, [ON.kept, 300, 5475]]), n = state.split(" ").map(Number);
+  assert.deepEqual([n[FRAME_CODES.wideAt], n[FRAME_CODES.shareAt]], [300, 5475], "the two numbers kept for a person are read where the model says");
 });
 
 test("a new person starts with the column folded to its rail", async () => {

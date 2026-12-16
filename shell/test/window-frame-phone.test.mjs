@@ -26,9 +26,9 @@ test("the size classes and back are the model's codes", () => {
 });
 
 test("the page reads the size class after the view's lists, and a view without one reads as no size", () => {
-  // Sixteen numbers, an empty entries list, an empty tabs list, the kinds list, then the size class.
+  // Seventeen numbers, an empty entries list, an empty tabs list, the kinds list, then the size class.
   const head = "1 0 0 0 0 375 0 1 0 0 38 3 0 0";
-  const sixteen = Array.from({ length: 16 }, () => 0);
+  const sixteen = Array.from({ length: 17 }, () => 0);
   const withSize = readFrameAnswer(`${head} ${[...sixteen, 0, 0, 0, 1].join(" ")}`);
   const without = readFrameAnswer(`${head} ${[...sixteen, 0, 0, 0].join(" ")}`);
   assert.equal(typeof withSize.view.size, "number");

@@ -228,3 +228,10 @@ statement = "A proof ask that is not its number is refused with the words to ask
 theorems = ["App.a_proof_ask_that_is_not_its_number_is_refused"]
 failure = "refused: ask proof with its number"
 negative = "UI-35"
+
+[[id]]
+id = "UI-38"
+level = "build"
+suite = "app"
+statement = "The edge of the left bar and the edge of the panel are drawn to the width the person puts them at, within bounds: drawn narrow the bar folds to its icons, it never takes more than half the window, and a width kept for a person comes back as it was, or within bounds if it was damaged"
+theorems = ["FrameShell.the_left_bar_is_as_wide_as_the_person_drew_it_within_bounds", "FrameShell.drawn_narrow_the_left_bar_folds_to_its_icons_and_drawn_wide_it_opens_again", "FrameShell.the_left_bar_s_edge_does_nothing_on_a_narrow_window_or_behind_settings", "FrameShell.the_left_bar_never_takes_more_than_half_the_window_and_its_kept_width_returns", "FrameShell.kept_widths_come_back_as_they_were_and_a_damaged_one_comes_back_within_bounds", "FrameShell.the_panel_is_drawn_exactly_as_wide_as_its_edge_was_put", "FrameShell.the_regions_fill_the_window_even_for_a_share_no_one_should_send"]
