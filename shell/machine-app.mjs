@@ -127,9 +127,8 @@ export function fetchAcross(places, { rounds = 6 } = {}) {
 export function plain(text) {
   let out = "";
   // A carriage return before a line feed ends the line; it erases nothing (the shell's line editor wraps a
-  // long command line with "\r\r\n"). With nothing printed after it yet, it has erased nothing either: after Ctrl-C, bash
-  // can go back to the start of its prompt's line and print no prompt again (Firefox and WebKit, 2026-12-16).
-  for (const part of text.replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]|\u001b\][^\u0007]*\u0007|\u001b[@-_]/g, "").replace(/\r+\n/g, "\n").replace(/\r+$/, "").split(/(\n|\r|\u0008)/)) {
+  // long command line with "\r\r\n").
+  for (const part of text.replace(/\u001b\[[0-9;?]*[ -\/]*[@-~]|\u001b\][^\u0007]*\u0007|\u001b[@-_]/g, "").replace(/\r+\n/g, "\n").split(/(\n|\r|\u0008)/)) {
     if (part === "\n") out += "\n";
     else if (part === "\r") out = out.slice(0, out.lastIndexOf("\n") + 1);
     else if (part === "\u0008") { if (out && !out.endsWith("\n")) out = out.slice(0, -1); }

@@ -1,7 +1,7 @@
 // What a command line answers, read from what Alpine's shell printed for it (machine-app.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { atPrompt, answerBetween, echoEnd, fetchAcross, plain, promptAt } from "../machine-app.mjs";
+import { answerBetween, echoEnd, fetchAcross, plain, promptAt } from "../machine-app.mjs";
 import { labelOf } from "../store.mjs";
 
 // What the shell answered after a command: past its echo, up to the prompt, as run() reads it.
@@ -297,20 +297,36 @@ test("a command whose echo is not what was typed answers, an earlier command's p
 });
 
 // After Ctrl-C, Debian's bash can go back to the start of its prompt's line and print no prompt again (5 of 83 times in
-// Firefox and WebKit, 2026-12-16): the prompt is still on the screen, and the next command was refused.
-test("a carriage return erases nothing until something is printed after it: the prompt is still there", () => {
-  const prompt = "root@holo-debian:~# ";
-  const back = "out\r\n\u001b[?2004hroot@holo-debian:/workspace# ";
-  assert.equal(atPrompt(plain(`${back}\u001b[?2004l\r\u001b[?2004h`), prompt), true);
-  assert.equal(atPrompt(plain(`${back}\rrunning`), prompt), false);
-  assert.equal(atPrompt(plain(`${back}echo a\r\n\u001b[?2004l\r`), prompt), false);
+// Firefox and WebKit, 2026-12-16). It is not ready then: a command typed there ran without its first letter ("=0" for
+// "i=0", WebKit). So the next command is refused, and not typed, until a key typed in the terminal brings a prompt.
+test("after a Ctrl-C that brought no new prompt, a command is refused and not typed, until a key brings one", async () => {
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = ConsoleWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: CONSOLE_PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 100 });
+    assert.equal(await machine.run("first"), "first-out");
+    const terminal = machine.terminal(() => {});
+    ConsoleWorker.inputs = [];
+    terminal.write("\u0003");
+    ConsoleWorker.latest.print("\u001b[?2004l\r\u001b[?2004h");
+    await assert.rejects(machine.run("held"), { code: "machine.busy" });
+    assert.deepEqual(ConsoleWorker.inputs, ["\u0003"], "nothing typed");
+    terminal.write("\r");
+    assert.equal(await machine.run("after"), "after-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
 });
 
 // A terminal and an asked command on one console: the shell runs a line at a time, "slow" for 200 ms, and prints its
 // prompt apart from a line's output, as Firefox has seen it.
 const CONSOLE_PROMPT = "root@holo-debian:~# ";
 class ConsoleWorker {
-  constructor() { ConsoleWorker.inputs = []; this.counted = 0; this.line = ""; this.lines = []; this.busy = false; }
+  constructor() { ConsoleWorker.inputs = []; ConsoleWorker.latest = this; this.counted = 0; this.line = ""; this.lines = []; this.busy = false; }
   print(text) { this.onmessage?.({ data: { kind: "output", text } }); }
   next() {
     if (this.busy || this.lines.length === 0) return;
