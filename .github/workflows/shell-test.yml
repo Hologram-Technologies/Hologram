@@ -6,15 +6,18 @@ name: shell test
 #
 # What a run costs is decided before it costs anything (the `plan` job, .github/ci-plan.sh, after
 # UOR-Foundation/lexlean's): a draft pull request, or one into a branch other than main, runs the Node tests alone; a
-# ready one into main runs the browsers too, once the Node tests pass; a push to main whose tree a pull request's run
+# ready one into main runs the browsers too, beside the Node tests; a push to main whose tree a pull request's run
 # already tested whole runs nothing. A head pushed again cancels the run of the head before it.
 on:
   push:
     branches: [main]
-    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/workflows/shell-test.yml"]
+    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/browsers-tree.sh", ".github/workflows/shell-test.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+  # Every day on main, everything, with no kept result reused (ci-plan.sh): a fault that comes and goes is still met.
+  schedule:
+    - cron: "17 3 * * *"
 permissions:
   contents: read
 # One run per pull request: a newer head's run takes the place of the older one's, running or waiting. On main each
@@ -25,11 +28,13 @@ concurrency:
 defaults:
   run:
     working-directory: shell
-# The one test the browsers' `v64` part runs and their `rest` part skips, by its name.
+# The tests a browser's `v64` and `machines` parts run and its `rest` part skips, by name (test/run.test.mjs holds that
+# each name is one test of test/browser.test.mjs).
 env:
   # prism-code records and sends the gaps it meets unless this is off (prism-code src/gaps.mjs): nothing leaves CI.
   PRISM_TELEMETRY: "0"
   V64: "x86-64 Linux boots on v64 to Alpine's root shell"
+  MACHINES: "an app whose code names a machine runs it in its holospace|Holo Linux boots in the tab to Debian's bash"
 jobs:
   plan:
     name: plan
@@ -43,6 +48,8 @@ jobs:
       browsers: ${{ steps.plan.outputs.browsers }}
       kappa: ${{ steps.plan.outputs.kappa }}
       docs: ${{ steps.plan.outputs.docs }}
+      browsersKappa: ${{ steps.plan.outputs.browsersKappa }}
+      whole: ${{ steps.plan.outputs.whole }}
     defaults:
       run:
         working-directory: .
@@ -50,6 +57,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 2
+      # The Node.js the jobs run: its exact version is part of the κ (ci-kappa.mjs).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
       - name: Decide what this run is
         id: plan
         env:
@@ -61,6 +72,32 @@ jobs:
           REPO_ID: ${{ github.repository_id }}
         run: bash .github/ci-plan.sh
 
+  # The Node tests on four runners, each file in exactly one part (TEST_PART, test/run.mjs partOf). On one runner they took
+  # 7.3 minutes (run 49502834199: 1021 s of tests, three files at once), and everything else waited for them.
+  node:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.tests == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["1/4", "2/4", "3/4", "4/4"]
+    name: node tests, part ${{ matrix.node }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
+      - name: Collect the compatibility corpus
+        run: npm run collect
+      - name: Kernels, open path, host and compatibility
+        env:
+          TEST_PART: ${{ matrix.node }}
+        run: npm test
+
+  # What the Node tests do not cover: the toolchain's pin, the Linux machine's build and the frame's own tests.
   shell:
     needs: [plan]
     if: ${{ needs.plan.outputs.tests == 'true' }}
@@ -71,11 +108,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
-      - name: Collect the compatibility corpus
-        run: npm run collect
-      - name: Kernels, open path, host and compatibility
-        run: npm test
       # The shell's prism-code verbs are prism-code's npm release (toolchain-pin.mjs). A newer release is a warning here, and
       # the daily pin workflow fails on it: re-pinning is a person's call, with the IDE's pin beside it.
       - name: Is the toolchain's prism-code npm's latest?
@@ -132,9 +164,10 @@ jobs:
   # last of the three) failed a different test on each run, the emulator out of memory as it resumed its 540 MB
   # snapshot ("unreachable" in workspace_resume_devcontainer), on main as on every branch; the same WebKit suite alone,
   # in Playwright's own Linux image, passed 29 of 29. A fresh runner per browser gives each the whole machine.
-  # They start once the Node tests pass: a change those refuse costs one runner, not five.
+  # They start beside the Node tests and do not wait for them: of 53 runs to 2026-12-15 the Node tests refused 3, and
+  # waiting cost every whole run about 8.5 minutes. `qualification` still needs both.
   browsers:
-    needs: [plan, shell]
+    needs: [plan]
     if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
     # A healthy browser job takes 14.5 to 21.6 minutes, setup included (main, late 2026-12-08; it was 11 to 15 that
@@ -153,7 +186,11 @@ jobs:
         include:
           - { browser: chromium, part: rest }
           - { browser: chromium, part: v64 }
-          - { browser: firefox, part: rest }
+      # In Firefox two more machine boots take 3.5 minutes each, half of what is left of that file (run 49502834199), so
+      # they get a runner too, and the rest runs on two.
+          - { browser: firefox, part: rest, of: "1/2" }
+          - { browser: firefox, part: rest, of: "2/2" }
+          - { browser: firefox, part: machines }
           - { browser: firefox, part: v64 }
       # WebKit's rest runs on three runners, two files at once on each (TEST_PART, test/run.mjs partOf). On one
       # runner, with several files at once, ten different long tests failed across unrelated pull requests on
@@ -163,12 +200,15 @@ jobs:
           - { browser: webkit, part: rest, of: "1/3" }
           - { browser: webkit, part: rest, of: "2/3" }
           - { browser: webkit, part: rest, of: "3/3" }
-    name: ${{ matrix.browser }}, online and offline${{ matrix.part == 'v64' && ', x86-64 machine' || '' }}${{ matrix.of && format(', part {0}', matrix.of) || '' }}
+    name: ${{ matrix.browser }}, online and offline${{ matrix.part == 'v64' && ', x86-64 machine' || matrix.part == 'machines' && ', machines' || '' }}${{ matrix.of && format(', part {0}', matrix.of) || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
+        working-directory: .
+        run: bash .github/browsers-tree.sh --take-away
       - name: Collect the compatibility corpus
         run: npm run collect
       # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
@@ -252,7 +292,16 @@ jobs:
         env:
           BROWSERS: ${{ matrix.browser }}
           TEST_PART: ${{ matrix.of || '1/1' }}
-        run: npm run test:browser -- "--test-skip-pattern=${V64}" ${{ matrix.of && '--test-concurrency=2' || '' }}
+          FLAKY_FILE: ${{ runner.temp }}/flaky
+        run: npm run test:browser -- "--test-skip-pattern=${V64}" ${{ matrix.browser == 'firefox' && '"--test-skip-pattern=${MACHINES}"' || '' }} ${{ matrix.browser == 'webkit' && '--test-concurrency=2' || '' }}
+      - name: The machines' boots, in ${{ matrix.browser }}
+        if: matrix.part == 'machines'
+        timeout-minutes: 30
+        env:
+          BROWSERS: ${{ matrix.browser }}
+          TEST_ONLY: browser.test.mjs
+          FLAKY_FILE: ${{ runner.temp }}/flaky
+        run: npm run test:browser -- "--test-name-pattern=${MACHINES}"
       - name: The x86-64 machine's boot, in ${{ matrix.browser }}
         if: matrix.part == 'v64'
         timeout-minutes: 30
@@ -262,12 +311,24 @@ jobs:
           node frame/build.mjs && node bundle.mjs && node precache.mjs
           node --test "--test-name-pattern=${V64}" test/browser.test.mjs
 
+      # A test that passed on its second try is named here, and `qualification` then keeps no pass of this run.
+      - name: Whether a test needed a second try
+        id: flaky
+        run: if [ -s "$RUNNER_TEMP/flaky" ]; then echo "some=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep the names of the tests that needed a second try
+        if: ${{ steps.flaky.outputs.some == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: flaky-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/flaky
+          overwrite: true
+
   # Phase 2's open budgets, measured under fixed throttling (measure-cold.mjs): a first open of an app under 200 KB in
   # 600 ms, and the same app opened again in 50 ms, at 50 Mbps down, 10 up, 40 ms round trip. Chromium only: Playwright
   # throttles the network only through Chromium's DevTools protocol, so Firefox and WebKit are not measured here.
   # Reported in the job's summary, not enforced, until the kernel split lands; ENFORCE=1 then makes it a gate.
   cold-open:
-    needs: [plan, shell]
+    needs: [plan]
     if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -277,6 +338,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
+        working-directory: .
+        run: bash .github/browsers-tree.sh --take-away
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1
@@ -289,11 +353,13 @@ jobs:
           SUMMARY: ${{ github.step_summary }}
         run: node measure-cold.mjs
 
+  # Run on every whole run, its result never reused with the browsers': the macOS image it runs on is in no κ, since a
+  # plan on Linux cannot know it.
   # Safari itself, not WebKit: GitHub's macOS runners carry Safari and safaridriver. test/safari.mac.test.mjs drives it
   # over plain WebDriver (no Playwright, no npm install) and serves the shell from its own server; elsewhere it skips.
   safari:
-    needs: [plan, shell]
-    if: ${{ needs.plan.outputs.browsers == 'true' }}
+    needs: [plan]
+    if: ${{ needs.plan.outputs.whole == 'true' }}
     runs-on: macos-15
     timeout-minutes: 20
     name: safari on macOS
@@ -302,6 +368,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
+        working-directory: .
+        run: bash .github/browsers-tree.sh --take-away
       - name: The pages as the site serves them (frame, bundles, precache)
         run: npm run precache
       - name: Let safaridriver drive Safari
@@ -327,6 +396,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
+        working-directory: .
+        run: bash .github/browsers-tree.sh --take-away
       - name: Keep the pinned toolchain
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -344,20 +416,76 @@ jobs:
   # Runs when a job it needs failed, so a failure is reported, never skipped (a skipped required check counts as
   # passed). Not when the run is cancelled: a newer push replaced it and its own qualification answers.
   qualification:
-    needs: [plan, shell, browsers, cold-open, safari, self-edit]
+    needs: [plan, node, shell, browsers, cold-open, safari, self-edit]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      actions: read
     defaults:
       run:
         working-directory: .
     steps:
+      # Only a pass at the first try is kept: not a re-run's, and not one where a test was run again in its job. When
+      # that cannot be read, nothing is kept.
+      - name: Whether everything here passed at its first try
+        id: first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ github.run_attempt }}
+          ARTIFACTS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100
+        run: |
+          keep=false
+          if [ "$ATTEMPT" = 1 ] && flaky=$(gh api "$ARTIFACTS" --jq '[.artifacts[].name | select(startswith("flaky-"))] | join(" ")') && [ -z "$flaky" ]; then keep=true; fi
+          echo "keep=$keep" >> "$GITHUB_OUTPUT"
+          [ "$keep" = true ] || echo "No pass of this run is kept for reuse: attempt $ATTEMPT${flaky:+, second tries in $flaky}." >> "$GITHUB_STEP_SUMMARY"
+      # The Node tests' own mark, kept whatever the browsers said: the Node tests are not run again on these inputs, by this
+      # workflow or by pages.yml on main. Before the step that judges the jobs, which ends this one
+      # when anything failed. A mark that could not be kept costs a later run its time and never fails this one.
+      - name: The κ of these inputs, for the Node tests' mark
+        id: node
+        if: ${{ steps.first.outputs.keep == 'true' && needs.plan.outputs.tests == 'true' && needs.node.result == 'success' && needs.shell.result == 'success' }}
+        env:
+          KAPPA: ${{ needs.plan.outputs.kappa }}
+        run: |
+          mkdir -p pass && printf '%s\n' "$KAPPA" > pass/kappa
+          echo "mark=shell-node-pass-${KAPPA#blake3:}" >> "$GITHUB_OUTPUT"
+      - name: Keep the mark of the Node tests' pass on these inputs
+        if: ${{ steps.node.outputs.mark != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.node.outputs.mark }}
+          overwrite: true
+          path: pass/kappa
+          retention-days: 90
+      # The browsers' own mark, over only the files they read (browsers-tree.sh), the same way.
+      - name: The κ of what the browsers read, for their mark
+        id: browsers
+        if: ${{ steps.first.outputs.keep == 'true' && needs.plan.outputs.browsers == 'true' && needs.browsers.result == 'success' && needs.cold-open.result == 'success' }}
+        env:
+          KAPPA: ${{ needs.plan.outputs.browsersKappa }}
+        run: |
+          mkdir -p pass && printf '%s\n' "$KAPPA" > pass/browsers
+          echo "mark=shell-browsers-pass-${KAPPA#blake3:}" >> "$GITHUB_OUTPUT"
+      - name: Keep the mark of the browsers' pass on what they read
+        if: ${{ steps.browsers.outputs.mark != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.browsers.outputs.mark }}
+          overwrite: true
+          path: pass/browsers
+          retention-days: 90
       - name: Every job the plan asked for passed
+        if: ${{ !cancelled() }}
         env:
           TESTS: ${{ needs.plan.outputs.tests }}
+          WHOLE: ${{ needs.plan.outputs.whole }}
           BROWSERS: ${{ needs.plan.outputs.browsers }}
           PLAN: ${{ needs.plan.result }}
-          SHELL: ${{ needs.shell.result }}
+          NODE: ${{ needs.node.result }}
+          SHELL_JOB: ${{ needs.shell.result }}
           BROWSER_JOBS: ${{ needs.browsers.result }}
           COLD: ${{ needs.cold-open.result }}
           SAFARI: ${{ needs.safari.result }}
@@ -367,24 +495,63 @@ jobs:
           fail=0
           [ "$PLAN" = success ] || { echo "plan: $PLAN"; fail=1; }
           if [ "$DOCS" = true ]; then [ "$SELF_EDIT" = success ] || { echo "self-edit: $SELF_EDIT"; fail=1; }; fi
-          if [ "$TESTS" = true ]; then [ "$SHELL" = success ] || { echo "shell: $SHELL"; fail=1; }; fi
-          if [ "$BROWSERS" = true ]; then
-            for pair in "browsers:$BROWSER_JOBS" "cold-open:$COLD" "safari:$SAFARI"; do
+          if [ "$TESTS" = true ]; then
+            for pair in "node tests:$NODE" "shell:$SHELL_JOB"; do
               [ "${pair#*:}" = success ] || { echo "$pair"; fail=1; }
             done
           fi
+          if [ "$BROWSERS" = true ]; then
+            for pair in "browsers:$BROWSER_JOBS" "cold-open:$COLD"; do
+              [ "${pair#*:}" = success ] || { echo "$pair"; fail=1; }
+            done
+          fi
+          if [ "$WHOLE" = true ]; then [ "$SAFARI" = success ] || { echo "safari: $SAFARI"; fail=1; }; fi
           exit $fail
       - name: The κ of these inputs, for the mark
-        if: ${{ needs.plan.outputs.tests == 'true' && needs.plan.outputs.browsers == 'true' }}
+        if: ${{ success() && steps.first.outputs.keep == 'true' && needs.plan.outputs.whole == 'true' }}
         env:
           KAPPA: ${{ needs.plan.outputs.kappa }}
         run: |
           mkdir -p pass && printf '%s\n' "$KAPPA" > pass/kappa
           echo "MARK=shell-test-pass-${KAPPA#blake3:}" >> "$GITHUB_ENV"
       - name: Keep the mark of a whole pass on these inputs
-        if: ${{ needs.plan.outputs.tests == 'true' && needs.plan.outputs.browsers == 'true' }}
+        if: ${{ success() && steps.first.outputs.keep == 'true' && needs.plan.outputs.whole == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.MARK }}
           path: pass/kappa
           retention-days: 90
+
+  # The daily run's faults, where they are seen: one issue, opened once and added to while it is open, that names the jobs
+  # and the tests. A fault met here and not on a pull request is one that comes and goes, or came from outside.
+  daily:
+    name: say what the daily run found
+    needs: [qualification]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.qualification.result != 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Name the failed jobs and tests in the daily run's issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          TITLE: The daily full test run failed
+        run: |
+          {
+            echo "Run: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$RUN"
+            gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" and .name != "qualification") | "\(.id)\t\(.name)"' > jobs.tsv
+            while IFS=$'\t' read -r id name; do
+              printf '\n**%s**\n\n```\n' "$name"
+              (gh api "repos/$GH_REPO/actions/jobs/$id/logs" || true) | sed -E 's/^[^ ]+Z //' | grep -E '^not ok [0-9]+ - ' | grep -vE ' # (TODO|SKIP)' | sort -u | head -20 || true
+              printf '```\n'
+            done < jobs.tsv
+          } > body.md
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md; else gh issue create --title "$TITLE" --body-file body.md; fi
