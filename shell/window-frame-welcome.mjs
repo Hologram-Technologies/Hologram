@@ -114,6 +114,18 @@ async function welcome() {
     enter(() => [...document.querySelectorAll("#col .row")].find((r) => r.title === name)?.click());
   };
   renderSurface(card, SURFACES.WelcomeSurface, { onAction: (line) => (line.startsWith("way ") ? way(line.slice(4)) : ACTIONS[line]?.()) });
+  // The badge (WelcomeSurface's welcome-proof elements). The check is the front page's own (boot-proof.mjs), run once
+  // the welcome is drawn. This host gives the model one number, from the check's state alone and never its words, and
+  // shows the one badge the model names with its sentence (WelcomeProof shownOf). With no answer, no badge is shown.
+  const proofAt = (n) => [$(`[data-surface-id="welcome-proof-${n}"]`, card), $(`[data-surface-id="welcome-proof-says-${n}"]`, card)];
+  const showProof = (shown) => { for (const n of [1, 2, 3, 4]) for (const node of proofAt(n)) { if (node) node.hidden = n !== shown; } };
+  showProof(0);
+  for (const n of [1, 2, 3, 4]) { const [badge, says] = proofAt(n); if (badge && says) { says.id = `welcome-proof-says-${n}`; says.setAttribute("role", "tooltip"); badge.tabIndex = 0; badge.setAttribute("aria-describedby", says.id); } }
+  let proofTold = Promise.resolve();
+  const tellProof = (number) => { proofTold = proofTold.then(async () => { const shown = Number(await (await frameNow()).askProof(String(number))); showProof(Number.isInteger(shown) ? shown : 0); }).catch(() => showProof(0)); };
+  const proofSeen = { dataset: { set state(state) { tellProof(state === "ok" ? 1 : state === "busy" ? 4 : 3); } }, setAttribute() {} };
+  const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
+  later(() => import("./boot-proof.mjs").then(({ verifyBoot }) => verifyBoot([], () => {}, proofSeen)).catch(() => tellProof(0)));
   $('[data-surface-id="welcome-lockup"]', card)?.append(...[mark(), el("span", { className: "wl-word", textContent: "Hologram" })].filter(Boolean));
   $('[data-surface-id="welcome-mark"]', card)?.append(...[mark()].filter(Boolean));
   const field = $("#welcome-field", card), send = $("#welcome-send", card);

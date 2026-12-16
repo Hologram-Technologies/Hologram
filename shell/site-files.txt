@@ -32,6 +32,7 @@ api.mjs
 asked.mjs
 backing.mjs
 blocking.mjs
+boot-proof.mjs
 boot-splash.css
 boot-splash.html
 boot-splash.mjs

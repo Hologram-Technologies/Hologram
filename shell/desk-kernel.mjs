@@ -180,3 +180,5 @@ export const openSet = (options) => openWord("set", options);
 export const openFit = (options) => openWord("fit", options);
 /** Which keys do which command: `keys <0 Windows and others, 1 Apple>`. */
 export const openKeys = (options) => openWord("keys", options);
+/** Which of the welcome's four badges shows (WelcomeProof.lex.tex): `proof <0 no verdict, 1 proved, 2 refuted, 3 uncertain, 4 checking>`. */
+export const openProof = (options) => openWord("proof", options);

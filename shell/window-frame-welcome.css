@@ -124,3 +124,15 @@ html.bd-on #wall { visibility: hidden; }
 .wl.wl-light [data-surface-id="welcome-ways"] button:hover { background: rgb(0 0 0 / .1); }
 .wl.wl-light [data-surface-id="welcome-foot"] button { color: rgb(0 0 0 / .62); }
 .wl.wl-light [data-surface-id="welcome-foot"] button:hover { color: rgb(0 0 0 / .9); }
+/* The badge of this release's own check (WelcomeSurface welcome-proof): one badge, its sentence under it on hover or focus. */
+[data-surface-id="welcome-proof"] { position: relative; display: flex; align-items: center; }
+[data-surface-id="welcome-proof"] [hidden] { display: none; }
+[data-surface-id="welcome-proof"] [data-slot="badge"] { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); color: rgb(255 255 255 / .62); font: 500 12px/1 inherit; font-family: inherit; white-space: nowrap; cursor: default; }
+[data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="success"] { color: rgb(134 239 172); border-color: rgb(134 239 172 / .4); }
+[data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="destructive"] { color: rgb(252 165 165); border-color: rgb(252 165 165 / .45); }
+[data-surface-id="welcome-proof"] [data-slot="badge"]:focus-visible { outline: 2px solid rgb(255 255 255 / .6); outline-offset: 2px; }
+[data-surface-id="welcome-proof"] p { position: absolute; top: calc(100% + 8px); right: 0; width: min(320px, 80vw); margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgb(255 255 255 / .12); background: rgb(20 20 22 / .92); color: rgb(255 255 255 / .82); font: 400 12px/1.45 inherit; font-family: inherit; text-align: left; opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 2; }
+[data-surface-id="welcome-proof"]:hover p:not([hidden]), [data-surface-id="welcome-proof"]:focus-within p:not([hidden]) { opacity: 1; visibility: visible; }
+.wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"] { color: rgb(0 0 0 / .62); border-color: rgb(0 0 0 / .16); }
+.wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="success"] { color: rgb(21 128 61); border-color: rgb(21 128 61 / .4); }
+.wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="destructive"] { color: rgb(185 28 28); border-color: rgb(185 28 28 / .4); }

@@ -2,6 +2,7 @@
 import { mountOrb } from "./q/orb.mjs";
 import { FRAME_CODES } from "./ui-surfaces.mjs";
 import { frameShell } from "./window-frame.mjs";
+import { openProof } from "./desk-kernel.mjs";
 
 // The app gives its pages `hologramBrowser`; a browser tab has none (front-app.mjs tells them apart the same way).
 const host = globalThis.hologramBrowser ? FRAME_CODES.host.app : FRAME_CODES.host.browser;
@@ -62,4 +63,6 @@ const backdropReady = new Promise((done) => {
 const timeUp = new Promise((done) => setTimeout(done, STARTS_FOR));
 frame.settled().then(() => { timeUp.then(() => frame.started()); backdropReady.then(() => frame.send(FRAME_CODES.on.pictured)); });
 Promise.all([frame.settled(), timeUp, backdropReady]).then(() => shown());
+// The welcome asks which badge shows (window-frame-welcome.mjs) through the frame's one kernel worker.
+frame.askProof = openProof();
 globalThis.hologramFrame = frame;

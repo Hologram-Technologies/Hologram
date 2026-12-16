@@ -1,0 +1,94 @@
+\begin{lexlean}{WelcomeProof}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Numbers}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: noVerdict, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: proved, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: refuted, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: uncertain, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: checking, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: showsChecking, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: showsVerified, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: showsNotVerified, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: showsNotChecked, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: shownOf, parameters: [state : Nat], result: Nat, body: (if (state =? (proved)) then (showsVerified) else (if ((state =? (refuted)) || (state =? (uncertain))) then (showsNotVerified) else (if (state =? (checking)) then (showsChecking) else (showsNotChecked)))), executable: true}
+
+definition{name: proofNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (shownOf (Numbers::nthOr list 0)) (nil Nat)), executable: true}
+
+definition{name: proofOk, parameters: [list : (List Nat)], result: Bool, body: (((Numbers::numsLength list) =? 1) && ((Numbers::nthOr list 0) <=? 4)), executable: true}
+
+definition{name: proofRefusal, parameters: [], result: Bytes, body: 0x726566757365643a2061736b2070726f6f66207769746820697473206e756d626572}
+
+definition{
+  name: proofAnswer,
+  parameters: [s : Bytes, from : Nat],
+  result: Bytes,
+  body: (if (Numbers::numbersText s from (Foundation.Bytes::byteLength s)) then (if (proofOk (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s))) then (Numbers::numsText (proofNums (Numbers::parseNums s from 0 false (Foundation.Bytes::byteLength s)))) else (proofRefusal)) else (proofRefusal)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: breaks_only_proved_shows_verified, parameters: [state : Nat], result: Bool, body: (((shownOf state) =? 2) && (not (state =? 1)))}
+
+theorem{
+  name: only_proved_shows_verified,
+  parameters: [state : Nat],
+  statement: ((breaks_only_proved_shows_verified state) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_proved_shows_verified, checking, proved, refuted, shownOf, showsChecking, showsNotChecked, showsNotVerified, showsVerified, uncertain]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: of_the_five_states_only_proved_shows_verified,
+  parameters: [],
+  statement: ((((shownOf 1) =? 2) && ((not ((shownOf 0) =? 2)) && ((not ((shownOf 2) =? 2)) && ((not ((shownOf 3) =? 2)) && (not ((shownOf 4) =? 2)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_check_that_did_not_run_is_shown_as_not_checked,
+  parameters: [],
+  statement: ((shownOf 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_check_still_running_is_shown_as_checking,
+  parameters: [],
+  statement: ((shownOf 4) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: refuted_and_uncertain_are_shown_as_not_verified,
+  parameters: [],
+  statement: ((((shownOf 2) =? 3) && ((shownOf 3) =? 3)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_ask_that_is_not_a_state_is_not_taken,
+  parameters: [],
+  statement: (((proofOk (cons 0 (nil Nat))) && ((proofOk (cons 4 (nil Nat))) && ((not (proofOk (cons 5 (nil Nat)))) && ((not (proofOk (cons 1 (cons 1 (nil Nat))))) && (not (proofOk (nil Nat))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -168,3 +168,17 @@ Feature: app
     When prism-code check has Lean's kernel prove App.a_keys_ask_that_is_not_its_number_is_refused
     Then the answer to a keys ask that is not its numbers is exactly: refused: ask keys with its number
     And prism-code build replays an acceptance vector answered with that text
+
+  @UI-34 @build
+  Scenario: Which of the welcome's four badges is shown is decided by a model from one number: only a proved check shows Verified, a check that did not run shows Not checked, one still running shows Checking, and a refuted or an uncertain one shows Not verified
+    Given the model in app/src/WelcomeProof.lex.tex
+    When prism-code check has Lean's kernel prove its 6 theorems
+    Then the proof word's answer is the model's number
+    And prism-code build replays an ask answered with the model's number
+
+  @UI-35 @build @rejects
+  Scenario: A proof ask that is not its number is refused with the words to ask with its number
+    Given the model in app/src/WelcomeProof.lex.tex
+    When prism-code check has Lean's kernel prove App.a_proof_ask_that_is_not_its_number_is_refused
+    Then the answer to a proof ask that is not its number is exactly: refused: ask proof with its number
+    And prism-code build replays an acceptance vector answered with that text

@@ -212,3 +212,19 @@ statement = "A keys ask that is not its number is refused with the words to ask 
 theorems = ["App.a_keys_ask_that_is_not_its_number_is_refused"]
 failure = "refused: ask keys with its number"
 negative = "UI-33"
+
+[[id]]
+id = "UI-34"
+level = "build"
+suite = "app"
+statement = "Which of the welcome's four badges is shown is decided by a model from one number: only a proved check shows Verified, a check that did not run shows Not checked, one still running shows Checking, and a refuted or an uncertain one shows Not verified"
+theorems = ["WelcomeProof.only_proved_shows_verified", "WelcomeProof.of_the_five_states_only_proved_shows_verified", "WelcomeProof.a_check_that_did_not_run_is_shown_as_not_checked", "WelcomeProof.a_check_still_running_is_shown_as_checking", "WelcomeProof.refuted_and_uncertain_are_shown_as_not_verified", "WelcomeProof.an_ask_that_is_not_a_state_is_not_taken"]
+
+[[id]]
+id = "UI-35"
+level = "build"
+suite = "app"
+statement = "A proof ask that is not its number is refused with the words to ask with its number"
+theorems = ["App.a_proof_ask_that_is_not_its_number_is_refused"]
+failure = "refused: ask proof with its number"
+negative = "UI-35"
