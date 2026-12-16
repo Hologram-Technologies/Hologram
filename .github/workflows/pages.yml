@@ -47,6 +47,9 @@ on:
       - ".github/actions/home-model/**"
       - "hub/app/src/Skill/**"
       - ".github/actions/skill-model/**"
+      - "plugins/surface-kit/**"
+      - "hub/app/src/SurfaceKit/**"
+      - ".github/actions/surface-kit-model/**"
   workflow_dispatch:
 
 permissions:
@@ -429,12 +432,27 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # Q's first plugin, in plugins/surface-kit/ (made by npx prism-code init): its manifest and tools are its model's
       # answers (docs/Q-HARNESS.md). The shell ships its holo in shell/plugins/; installing it verifies it again.
+      # Its tools are hub/app/src/SurfaceKit, part of the one model, placed here before the build.
+      - uses: ./.github/actions/surface-kit-model
       - name: Build the surface-kit plugin
         working-directory: plugins/surface-kit
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the surface-kit plugin
         working-directory: plugins/surface-kit
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The holo the shell ships is this build's, byte for byte: a model that changed without it is refused.
+      - name: The shipped surface-kit plugin is this build
+        id: kit
+        run: cmp plugins/surface-kit/app/.prism/build/surface-kit.holo shell/plugins/surface-kit.holo
+      # When they differ, this build is kept for a day, so the shipped file is replaced by these bytes and no others.
+      - name: Keep the plugin this run built
+        if: failure() && steps.kit.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: surface-kit-built
+          path: plugins/surface-kit/app/.prism/build/surface-kit.holo
+          include-hidden-files: true
+          retention-days: 1
       # The agents' entry, in entry/ (made by npx prism-code init): llms.txt and .well-known/mcp.json of gethologram.ai
       # and holohub.io are its model's answers, one per path, so no copy of them is committed. The site is assembled from
       # the holo this build writes.
