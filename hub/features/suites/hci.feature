@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status, 19 Refusal, 20 Hook, 21 Unpack; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -537,7 +537,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-90 @build
-  Scenario: Every refusal number an HCI rule gives of its own has exactly one name and one sentence, in one table; that the table lists every number the rules give, and that no sentence is empty, are tested by examples, not proved
+  Scenario: Every refusal number an HCI rule gives of its own has exactly one name and one sentence, in one table; that the table lists every number the rules give was checked by reading them, and that no sentence is empty is tested by examples; neither is proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Refusal.HCI_90_every_refusal_number_has_exactly_one_name_and_sentence
     Then prism-code build replays the hub vectors
