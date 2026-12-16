@@ -306,9 +306,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       for (let i = 0; i < 100 && (await page.inputValue("#start")) !== made.id; i += 1) await page.waitForTimeout(100);
       assert.deepEqual([await page.inputValue("#start"), await page.isDisabled("#side-forward")], [made.id, false]);
 
-      // 100% browser native: no host of ours. The page asked its own origin, the toolchain's κ folder and the provider.
+      // 100% browser native: no host of ours. The page asked its own origin and the provider.
       const own = new URL(url).host;
-      assert.deepEqual([...hosts].filter((host) => host !== own).sort(), ["api.anthropic.com", new URL(SOURCE).host].sort());
+      assert.deepEqual([...hosts].filter((host) => host !== own).sort(), ["api.anthropic.com"]);
       assert.deepEqual(await page.evaluate(() => window.violations), [], "nothing the page's policy refuses was asked for");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
