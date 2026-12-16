@@ -95,11 +95,12 @@
     "project",
     "steer",
     "compact",
-    "drive"
+    "drive",
+    "kept"
    ],
-   "blake3": "blake3:629e978cbe32221b45c5cbfa2cc19a2621152102e581bdadef7921f06a71cacb",
-   "sha256": "sha256:2f7776b6b191072a00fa0eb4e880ef6304c734d360b92a0522488dfaad3bf849",
-   "vectors": 911,
+   "blake3": "blake3:b7b6b7dff01a48036a546713cecdd57f59657cd8a37c53f441c67172a46ddda9",
+   "sha256": "sha256:2be5dd9bca6856afebb396bd4bd309e47e891f4da1f8c392729ac6b88b10454c",
+   "vectors": 940,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {
