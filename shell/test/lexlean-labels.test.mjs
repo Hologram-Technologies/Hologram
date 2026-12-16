@@ -1,8 +1,10 @@
 // LexLean module identities (lexlean-labels.mjs), held to the reference kernel's own vectors (UOR-Foundation/lexlean
 // PR 651 at f9441b828a, kernel/EXAMPLE.md), then to the pinned kernels: every module of every pinned kernel holo has
-// both labels, and kernel-modules.json states exactly what its holos give.
+// both labels, derived from its holo each time (kernel-modules.mjs) and never committed.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { conformsLinked, labelsOf, linkedRecord, moduleKappa, treeOf } from "../lexlean-labels.mjs";
 import { kappa } from "../hash.mjs";
@@ -60,11 +62,14 @@ test("conformsLinked: a record's shape, as the reference judges it", () => {
   assert.equal(conformsLinked(`${head} (8:glossary))`), true, "no glossary, no import");
 });
 
-test("every module of every pinned kernel has both labels, and kernel-modules.json states what the holos give", async () => {
+test("every module of every pinned kernel has both labels, derived from the holos each time and never committed", async () => {
+  // The labels are derived from the pinned holos, never stored (κ is regenerated, never kept by hand): a committed
+  // kernel-modules.json is refused, and two derivations must agree byte for byte.
+  const tracked = execFileSync("git", ["ls-files", "--", "kernel-modules.json"], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
+  assert.equal(tracked, "", "kernel-modules.json is derived: never commit it");
   const pins = JSON.parse(await readFile(new URL("../kernels/kernel.json", import.meta.url), "utf8"));
-  const stated = JSON.parse(await readFile(new URL("../kernel-modules.json", import.meta.url), "utf8"));
   const given = await kernelModules(pins);
-  assert.deepEqual(stated, given);
+  assert.equal(JSON.stringify(await kernelModules(pins)), JSON.stringify(given), "two derivations differ");
   for (const kernel of given.kernels) {
     assert.ok(kernel.modules.length > 0, kernel.name);
     for (const m of kernel.modules) { assert.match(m.kappa, /^blake3:[0-9a-f]{64}$/); assert.match(m.linked, /^blake3:[0-9a-f]{64}$/); }

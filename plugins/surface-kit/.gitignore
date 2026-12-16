@@ -12,3 +12,6 @@
 
 # What prism-code records about the last check and build, per machine.
 **/session.json
+
+# Placed before each build from hub/app/src/SurfaceKit (the one model); never committed here.
+app/src/SurfaceKit/
