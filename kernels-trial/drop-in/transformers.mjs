@@ -13,12 +13,13 @@ export const env = {
   remoteHost: "https://holohub.io/",
   remotePathTemplate: "{model}/resolve/{revision}/",
   allowRemoteModels: true,
-  engineUrl: new URL("./r4-engine.wasm", import.meta.url).href,
-  // Compiles tokenizer.json to R4's UORTK13 bytes once per model; the engine never parses JSON.
-  tokenizerUrl: new URL("./r4-tokenizer.wasm", import.meta.url).href,
   fetch: (...args) => globalThis.fetch(...args),
-  // The engine's WASI program and the worker that hosts it (tools/browser/worker.js).
-  programUrl: new URL("./bench.wasm", import.meta.url).href,
+  // Every program by κ: `programs` is the CID of the manifest that names them (engine, r4-engine, r4-tokenizer), and only
+  // the caller can give it; `blocksUrl` is where blocks are fetched by CID. A program with a byte that is not its κ, or
+  // with no κ to check it by, is never compiled.
+  programs: undefined,
+  blocksUrl: new URL("./blocks/", import.meta.url).href,
+  // The worker that hosts the engine's WASI program (tools/browser/worker.js).
   workerUrl: new URL("../tools/browser/worker.js", import.meta.url).href,
   // Runs the program on the weights with these arguments and resolves with the lines it printed. Any host that
   // runs a WASI program with the file at /data/model.gguf will do (Node: tools/wasi_run.mjs).
@@ -36,6 +37,19 @@ const TASKS = new Set(["text-generation"]);
 function fileUrl(model, revision, file) {
   const path = env.remotePathTemplate.replace("{model}", model).replace("{revision}", encodeURIComponent(revision));
   return new URL(path + file, env.remoteHost).href;
+}
+
+// A program named by a programs manifest (tools/browser/programs.mjs), with every block checked against its κ before
+// any of it is used: { bytes, model }, the model being the semantic id the manifest gives. Throws on any difference.
+export async function checkedProgram(name, manifestCid, blocksUrl) {
+  if (!manifestCid) throw new Error("the engine's κ is missing: set env.programs to the CID of its programs manifest");
+  const { decode, cidOfBlock } = await import("../../shell/kappa-blocks.mjs"), { fromTree } = await import("../../shell/kappa-tree.mjs");
+  const get = async (cid) => { const r = await env.fetch(blocksUrl + cid); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; };
+  const block = await get(manifestCid);
+  if (!block || cidOfBlock(block) !== manifestCid) throw new Error(`the programs manifest ${manifestCid} is not held, or its bytes are not this κ`);
+  const manifest = decode(block), link = manifest.programs?.[name];
+  if (manifest.kind !== "hologram.engine-programs/1" || !link) throw new Error(`the manifest names no program ${name}`);
+  return { bytes: await fromTree(link.cid, get), model: manifest.model };
 }
 
 async function getText(model, revision, file) {
@@ -59,11 +73,6 @@ async function instantiate(bytes) {
 // The tokenizer: one wasm instance of R4's engine, of whose C ABI (kernels-trial/r4-engine) only begin, encode and
 // decode are used.
 class Engine {
-  static async load(url) {
-    const bytes = await (await env.fetch(url)).arrayBuffer();
-    const instance = await instantiate(bytes);
-    return new Engine(instance.exports);
-  }
   // As the original's byte-level decoder: a byte-order mark is kept, and a cut character reads as U+FFFD.
   constructor(x) { this.x = x; this.enc = new TextEncoder(); this.dec = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }); }
   bytes(data) {
@@ -162,16 +171,17 @@ export class TextStreamer {
 }
 
 class TextGenerationPipeline {
-  constructor(weights, tokenizer, model, eos) { Object.assign(this, { weights, tokenizer, model, eos }); }
+  constructor(program, weights, tokenizer, model, eos) { Object.assign(this, { program, weights, tokenizer, model, eos }); }
   async _call(input, { max_new_tokens = 64, streamer, return_full_text = true } = {}) {
     const chat = Array.isArray(input) && input.length && typeof input[0] === "object";
     const prompt = chat ? this.tokenizer.apply_chat_template(input) : input;
     const ids = this.tokenizer.encode(prompt);
     streamer?.put(ids);
     // The program generates exactly the count it is given; the reply is cut at the end-of-text token here.
-    const lines = await env.run(env.programUrl, this.weights, [String(max_new_tokens), ...ids.map(String)]);
+    const lines = await env.run(this.program, this.weights, [String(max_new_tokens), ...ids.map(String)]);
     const made = lines.find((l) => l.startsWith("wasm: tokens "));
-    if (!made) throw new Error(`the engine gave no tokens: ${lines.at(-1)}`);
+    // The reader's own reason when it refused the file, else the last line.
+    if (!made) throw new Error(`the engine gave no tokens: ${lines.join("\n").match(/wasm: refused.*|[^\n]*$/)[0]}`);
     const all = made.slice("wasm: tokens ".length).split(" ").map(Number);
     const end = all.indexOf(this.eos);
     const out = end < 0 ? all : all.slice(0, end);
@@ -186,10 +196,9 @@ class TextGenerationPipeline {
   }
 }
 
-// tokenizer.json -> UORTK13 bytes, by the converter module (kernels-trial/r4-tokenizer).
-async function compileTokenizer(json) {
-  const bytes = await (await env.fetch(env.tokenizerUrl)).arrayBuffer();
-  const { exports: x } = await instantiate(bytes);
+// tokenizer.json -> UORTK13 bytes, by the converter module's exports (kernels-trial/r4-tokenizer), once per model: the
+// engine never parses JSON.
+function compileTokenizer(x, json) {
   const data = new TextEncoder().encode(json);
   const p = x.alloc(data.length);
   new Uint8Array(x.memory.buffer, p, data.length).set(data);
@@ -209,8 +218,10 @@ async function loadModel(model, { revision = "main", model_file_name = `${model.
 
 export async function pipeline(task, model, options = {}) {
   if (!TASKS.has(task)) throw new Error(`task ${task} is not supported yet; supported: ${[...TASKS].join(", ")}`);
+  // The engine first: nothing of the model is fetched, and nothing runs, until its every block is checked.
+  const { bytes } = await checkedProgram("engine", env.programs, env.blocksUrl);
   const { tokenizer, weights } = await loadModel(model, options);
-  const p = new TextGenerationPipeline(weights, tokenizer, model, tokenizer.config.eos_token_id);
+  const p = new TextGenerationPipeline(bytes.buffer, weights, tokenizer, model, tokenizer.config.eos_token_id);
   const call = (input, opts) => p._call(input, opts);
   return Object.assign(call, { task, model, tokenizer, pipeline: p, dispose: async () => {} });
 }
@@ -218,9 +229,12 @@ export async function pipeline(task, model, options = {}) {
 export const AutoTokenizer = {
   // Only config.json and tokenizer.json are fetched: a tokenizer needs no weights.
   async from_pretrained(model, { revision = "main" } = {}) {
-    const engine = await Engine.load(env.engineUrl);
+    // Both programs are checked before either is compiled, and before anything of the model is fetched.
+    const checked = await Promise.all(["r4-engine", "r4-tokenizer"].map((name) => checkedProgram(name, env.programs, env.blocksUrl)));
+    const [r4, converter] = await Promise.all(checked.map(({ bytes }) => instantiate(bytes)));
+    const engine = new Engine(r4.exports);
     const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
-    engine.begin(model, config, await compileTokenizer(tokenizer));
+    engine.begin(model, config, compileTokenizer(converter.exports, tokenizer));
     return new PreTrainedTokenizer(engine, JSON.parse(config), JSON.parse(tokenizer));
   },
 };

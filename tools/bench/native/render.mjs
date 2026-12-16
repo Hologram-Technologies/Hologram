@@ -14,15 +14,15 @@
 // same bench measures the renderer before a change; a renderer with no redrawInView draws every line, and its
 // terminal scroll is reported as not applicable.
 //
-//   node bench/native/render.mjs > bench/native/render.json
-//   SURFACE_RENDER=/path/to/old/surface-render.mjs node bench/native/render.mjs
+//   node tools/bench/native/render.mjs > tools/bench/native/render.json
+//   SURFACE_RENDER=/path/to/old/surface-render.mjs node tools/bench/native/render.mjs
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { execSync } from "node:child_process";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const shell = fileURLToPath(new URL("../../shell/", import.meta.url));
+const shell = fileURLToPath(new URL("../../../shell/", import.meta.url));
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;

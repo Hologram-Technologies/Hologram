@@ -11,8 +11,8 @@ The holohub payment path, around the accounts rules in `hub/app/src/Accounts`. O
   - `onramp.mjs`: card top-ups into the person's wallet through Stripe's onramp.
   - `connect.mjs`: card payments to sellers through Stripe Connect.
   - `stand-in.mjs`: a Stripe stand-in for tests only.
-- `pay`: the payer page, with the server that runs it locally.
-- `stress`: the browser stress test.
+- `pay`: the payer page, and the local services it calls. Nothing serves the page itself today.
+- `stress`: the browser stress test, and the test seller it calls. Nothing serves the page itself today.
 
 ## Build the rules app first
 

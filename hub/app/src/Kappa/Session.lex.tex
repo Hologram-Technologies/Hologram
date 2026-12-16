@@ -78,6 +78,122 @@ definition{
   body: (if ((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need) =? (stepAccept)) then (kindAnswer kind signer tightens) else (stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need))
 }
 
+definition{name: kindApp, parameters: [], result: Nat, body: 3}
+
+theorem{
+  name: a_keep_of_an_app_never_goes_through_the_skill_door,
+  parameters: [],
+  statement: ((stepKindAnswer 1 1 4 5 1 1 3 2 3 1 0) = 15),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: needOf,
+  parameters: [class : Nat],
+  result: Nat,
+  body: (if (class =? 1) then (levelWrite) else (if (class =? 2) then (levelOwn) else 4))
+}
+
+definition{
+  name: appStepAnswer,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  result: Nat,
+  body: (if (not ((signer =? 1) || ((signer =? 2) || (signer =? 3)))) then 16 else (if (signer =? 3) then 18 else (if (not ((class =? 1) || (class =? 2))) then 17 else (stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (needOf class)))))
+}
+
+definition{
+  name: breaks_an_act_that_asks_is_never_accepted_from_a_key_below_own,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  result: Bool,
+  body: (((appStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) =? (stepAccept)) && ((class =? 2) && (level <? (levelOwn))))
+}
+
+theorem{
+  name: an_act_that_asks_is_never_accepted_from_a_key_below_own,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  statement: ((breaks_an_act_that_asks_is_never_accepted_from_a_key_below_own runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) = false),
+  proof: linear_arithmetic{definitions: [appStepAnswer, breaks_an_act_that_asks_is_never_accepted_from_a_key_below_own, levelOwn, levelWrite, needOf, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_act_of_no_known_class_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  result: Bool,
+  body: (((appStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) =? (stepAccept)) && (not ((class =? 1) || (class =? 2))))
+}
+
+theorem{
+  name: an_act_of_no_known_class_is_never_accepted,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  statement: ((breaks_an_act_of_no_known_class_is_never_accepted runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) = false),
+  proof: linear_arithmetic{definitions: [appStepAnswer, breaks_an_act_of_no_known_class_is_never_accepted, levelOwn, levelWrite, needOf, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_app_steps_keep_every_step_rule,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  result: Bool,
+  body: (((appStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) =? (stepAccept)) && (not ((stepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level (needOf class)) =? (stepAccept))))
+}
+
+theorem{
+  name: app_steps_keep_every_step_rule,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  statement: ((breaks_app_steps_keep_every_step_rule runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) = false),
+  proof: linear_arithmetic{definitions: [appStepAnswer, breaks_app_steps_keep_every_step_rule, levelOwn, levelWrite, needOf, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_accepted_app_step_is_signed_by_the_person_or_by_q,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  result: Bool,
+  body: (((appStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) =? (stepAccept)) && (not ((signer =? 1) || (signer =? 2))))
+}
+
+theorem{
+  name: an_accepted_app_step_is_signed_by_the_person_or_by_q,
+  parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, class : Nat, signer : Nat],
+  statement: ((breaks_an_accepted_app_step_is_signed_by_the_person_or_by_q runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) = false),
+  proof: linear_arithmetic{definitions: [appStepAnswer, breaks_an_accepted_app_step_is_signed_by_the_person_or_by_q, levelOwn, levelWrite, needOf, stepAccept, stepAnswer, stepFits, stepWhy]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_app_step_of_no_known_class_answers_17,
+  parameters: [],
+  statement: ((appStepAnswer 1 1 4 5 1 1 3 0 1) = 17),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_verifier_keeps_no_app,
+  parameters: [],
+  statement: ((appStepAnswer 1 1 4 5 1 1 3 1 3) = 18),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: q_at_write_keeps_an_act_that_can_be_undone,
+  parameters: [],
+  statement: ((appStepAnswer 1 1 4 5 1 1 2 1 2) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: q_at_write_is_refused_an_act_that_asks,
+  parameters: [],
+  statement: ((appStepAnswer 1 1 4 5 1 1 2 2 2) = 8),
+  proof: reflexivity{},
+  axioms: []
+}
+
 definition{
   name: breaks_a_rule_step_q_signs_is_never_accepted,
   parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],

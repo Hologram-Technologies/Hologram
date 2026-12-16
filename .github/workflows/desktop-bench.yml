@@ -1,14 +1,14 @@
 # Hologram's desktop app, Tauri against Electron, on each OS's hosted runner (docs/prompts/TAURI-GPUI-PROMPT.md
 # section 9, step 2a; results in docs/TAURI-GPUI.md). Both apps are built here for the runner's own architecture,
 # unsigned, and each is started 20 times, alternating: installer size, the app's size on disk, start to Hologram's page
-# loaded, and the process tree's memory 8 s later (bench/native/desktop.mjs says how, per OS). The raw runs are the
+# loaded, and the process tree's memory 8 s later (tools/bench/native/desktop.mjs says how, per OS). The raw runs are the
 # artifact.
 name: desktop-bench
 
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["bench/native/desktop.mjs", ".github/workflows/desktop-bench.yml"]
+    paths: ["tools/bench/native/desktop.mjs", ".github/workflows/desktop-bench.yml"]
 
 permissions:
   contents: read
@@ -126,7 +126,7 @@ jobs:
         # 40 starts take about 10 minutes; a hang fails here with its log instead of at the job's limit.
         timeout-minutes: 25
         run: |
-          cmd="node bench/native/desktop.mjs desktop-bench.json 20 tauri=desktop-tauri/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
+          cmd="node tools/bench/native/desktop.mjs desktop-bench.json 20 tauri=desktop-tauri/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
           if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a $cmd; else $cmd; fi
       - name: Summary
         if: always()

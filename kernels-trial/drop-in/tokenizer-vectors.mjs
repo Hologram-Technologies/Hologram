@@ -5,21 +5,31 @@
 // Usage: node tokenizer-vectors.mjs <dir with r4-engine.wasm and r4-tokenizer.wasm>
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { toTree } from "../../shell/kappa-tree.mjs";
+import { encode, cidOfBlock, Link } from "../../shell/kappa-blocks.mjs";
 
 const v = JSON.parse(readFileSync(new URL("../vectors/tokenizer.json", import.meta.url), "utf8"));
 const t = await import("./transformers.mjs");
+// The two programs as the drop-in takes them: blocks held by address, named by a manifest whose CID it is given.
+t.env.blocksUrl = "held:";
+const held = new Map(), programs = {};
+for (const name of ["r4-engine", "r4-tokenizer"]) {
+  const { root, blocks } = toTree(new Uint8Array(readFileSync(join(process.argv[2], `${name}.wasm`))));
+  for (const [cid, bytes] of blocks) held.set("held:" + cid, bytes);
+  programs[name] = new Link(root);
+}
+const manifest = encode({ kind: "hologram.engine-programs/1", model: "none: R4's programs", programs });
+t.env.programs = cidOfBlock(manifest);
+held.set("held:" + t.env.programs, manifest);
 const net = globalThis.fetch;
 let commit = null;
 t.env.fetch = async (url, ...rest) => {
-  if (String(url).startsWith("file:")) return new Response(readFileSync(new URL(url)));
+  if (held.has(url)) return new Response(held.get(url));
   const head = await net(url, { redirect: "manual" });
   commit ??= head.headers.get("x-repo-commit");
   return net(url, ...rest);
 };
 t.env.remoteHost = process.env.HOLOHUB || "https://holohub.io/";
-t.env.engineUrl = pathToFileURL(join(process.argv[2], "r4-engine.wasm")).href;
-t.env.tokenizerUrl = pathToFileURL(join(process.argv[2], "r4-tokenizer.wasm")).href;
 const report = { model: v.model, vectorsRevision: v.revision, hubCommit: null };
 const show = (x) => JSON.stringify(x).slice(0, 160);
 try {
