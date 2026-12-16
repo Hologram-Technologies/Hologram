@@ -20,8 +20,8 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KIT-01` | `build` | The plugin's manifest is the model's own answer to manifest, and no tool it offers reaches the network | `App.no_tool_reaches_the_network` |
-| `KIT-02` | `build` | A request for a tool the plugin does not offer, or without an id and a text, is answered invalid | `App.an_unknown_tool_is_refused`, refuses with `invalid` |
+| `KIT-01` | `build` | The plugin's manifest is the model's own answer to manifest, and no tool it offers reaches the network | `SurfaceKit.Plugin.no_tool_reaches_the_network` |
+| `KIT-02` | `build` | A request for a tool the plugin does not offer, or without an id and a text, is answered invalid | `SurfaceKit.Plugin.an_unknown_tool_is_refused`, refuses with `invalid` |
 
 ## Cited authorities
 

@@ -24,3 +24,8 @@ shell/test/.models/*
 
 # Cloudflare's local tool state: caches, databases and details of the machine that ran it.
 .wrangler/
+
+# Local secrets and test wallets, wherever they sit.
+.env
+.env.*
+.live/

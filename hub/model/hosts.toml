@@ -275,11 +275,11 @@ removed_by = "A LexLean view and plan for the pay page."
 
 [[host]]
 file = "payments/pay/server.mjs"
-branches = 58
-lines = 144
+branches = 52
+lines = 136
 class = "node runner"
 needs = ["io-http-server", "io-files"]
-why = "Routes HTTP paths and serves files."
+why = "Routes HTTP paths."
 removed_by = "A LexLean route table the runner only executes."
 
 [[host]]
@@ -312,15 +312,15 @@ removed_by = "Allowed class: outside service."
 [[host]]
 file = "payments/privy/privy.test.mjs"
 branches = 0
-lines = 70
+lines = 105
 class = "test"
 why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "payments/privy/relay.mjs"
-branches = 25
-lines = 68
+branches = 26
+lines = 78
 class = "outside service"
 needs = ["io-http-client"]
 why = "Relays signed transfers to Privy."
@@ -328,8 +328,8 @@ removed_by = "Allowed class: outside service."
 
 [[host]]
 file = "payments/privy/serve.mjs"
-branches = 8
-lines = 23
+branches = 9
+lines = 24
 class = "outside service"
 needs = ["io-http-server"]
 why = "Serves the Privy bridge."
@@ -424,8 +424,8 @@ removed_by = "A LexLean view."
 
 [[host]]
 file = "payments/site/server.mjs"
-branches = 15
-lines = 83
+branches = 17
+lines = 86
 class = "node runner"
 needs = ["io-http-server", "io-files"]
 why = "Serves the local hub copy."
@@ -442,11 +442,11 @@ removed_by = "Stays a tool."
 
 [[host]]
 file = "payments/stress/server.mjs"
-branches = 23
-lines = 66
+branches = 17
+lines = 56
 class = "tool"
 needs = ["io-http-server", "io-files"]
-why = "Serves the stress page."
+why = "Runs the stress test's seller."
 removed_by = "Stays a tool."
 
 [[host]]
@@ -539,7 +539,7 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 [[host]]
 file = "tools/hub/hosts.py"
 branches = 124
-lines = 334
+lines = 337
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
