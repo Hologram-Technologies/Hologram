@@ -24,7 +24,8 @@
 // source is one the edge may redirect a client to, and no client can be
 // redirected to a magnet link. `HK-04` therefore keeps the swarm off the edge
 // for every input, and `HK-19` keeps it off any file whose bytes we could not
-// check afterwards - both proved, neither enforced by this file.
+// check afterwards - both the kernel's rules, neither enforced by this file.
+// HK-04, HK-05, HK-07 and HK-19 are not proved in this repository yet.
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, open, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
