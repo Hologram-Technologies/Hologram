@@ -471,7 +471,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-79 @build
-  Scenario: An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit
+  Scenario: An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit; that the bytes of a message are read into those facts is tested by examples, not proved
     Given the model in app/src/Net/
     When prism-code check has Lean's kernel prove Net.Http.HCI_79_a_body_has_exactly_one_length
     Then prism-code build replays the hub vectors
@@ -489,7 +489,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-82 @build
-  Scenario: The image registry only reads: a request that writes, deletes or names no known operation is refused
+  Scenario: The image registry only reads: a request that writes, deletes or names no known operation is refused; that a request line is read into its operation is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Registry.HCI_82_a_request_that_writes_is_never_served
     Then prism-code build replays the hub vectors
@@ -513,25 +513,25 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-86 @build
-  Scenario: A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules, and for a secret it leaves out the address of the value
+  Scenario: A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules; that the review is read into those facts, and that for a secret the record leaves out the address of the value, are tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record
     Then prism-code build replays the hub vectors
 
   @HCI-87 @build
-  Scenario: A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported
+  Scenario: A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported; that such a rule is recognised by its resource and its name is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Observation.HCI_87_an_own_rule_changed_without_a_step_is_always_reported
     Then prism-code build replays the hub vectors
 
   @HCI-88 @build
-  Scenario: Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden
+  Scenario: Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden; that an object's conditions are read into those counts is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Status.HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said
     Then prism-code build replays the hub vectors
 
   @HCI-89 @build
-  Scenario: The status of many is their counts and the worst of them, and the status of none is unknown
+  Scenario: The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Status.HCI_89_no_parts_is_unknown
     Then prism-code build replays the hub vectors

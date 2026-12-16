@@ -55,6 +55,12 @@ theorem{name: HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact, parame
 
 theorem{name: HCI_76_every_node_counts_towards_what_is_missing, parameters: [node : Node, rest : (List Node)], statement: ((missingOf (cons node rest)) = ((project node missing) + (missingOf rest))), proof: reflexivity{}, axioms: []}
 
+definition{name: breaks_no_upgrade_starts_while_one_node_lacks_its_earlier_image, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, keepsEarlier : Nat, elsewhere : Nat, blocking : Nat], result: Bool, body: (((startRefusal step underWay version nodes missing ((noWayBack keepsEarlier) + elsewhere) blocking) =? 0) && (not (keepsEarlier =? 1)))}
+
+theorem{name: HCI_76_no_upgrade_starts_while_one_node_lacks_its_earlier_image, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, keepsEarlier : Nat, elsewhere : Nat, blocking : Nat], statement: ((breaks_no_upgrade_starts_while_one_node_lacks_its_earlier_image step underWay version nodes missing keepsEarlier elsewhere blocking) = false), proof: linear_arithmetic{definitions: [breaks_no_upgrade_starts_while_one_node_lacks_its_earlier_image, noWayBack, startRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_76_every_node_counts_towards_what_has_no_way_back, parameters: [node : Node, rest : (List Node)], statement: ((noWayBackOf (cons node rest)) = ((noWayBack (project node keepsEarlier)) + (noWayBackOf rest))), proof: reflexivity{}, axioms: []}
+
 definition{name: breaks_no_upgrade_starts_past_a_machine_that_cannot_move, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, running : Nat, migrates : Nat, shutdownStep : Nat, others : Nat], result: Bool, body: (((startRefusal step underWay version nodes missing stranded ((blocks running migrates shutdownStep) + others)) =? 0) && ((not (running =? 0)) && ((not (migrates =? 1)) && (not (shutdownStep =? 1)))))}
 
 theorem{name: HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move, parameters: [step : Nat, underWay : Nat, version : Nat, nodes : Nat, missing : Nat, stranded : Nat, running : Nat, migrates : Nat, shutdownStep : Nat, others : Nat], statement: ((breaks_no_upgrade_starts_past_a_machine_that_cannot_move step underWay version nodes missing stranded running migrates shutdownStep others) = false), proof: linear_arithmetic{definitions: [blocks, breaks_no_upgrade_starts_past_a_machine_that_cannot_move, startRefusal]}, axioms: [Quot.sound, propext]}

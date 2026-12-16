@@ -1766,7 +1766,7 @@ id = "HCI-76"
 level = "build"
 suite = "hci"
 statement = "An upgrade starts only by the person's accepted step, to the next minor version or a later patch, when every node holds every artifact and its earlier image, and every running machine can move or has a signed shutdown step"
-theorems = ["Hci.Upgrade.HCI_76_an_upgrade_starts_only_by_an_accepted_step", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_is_missing", "Hci.Upgrade.HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move", "Hci.Upgrade.HCI_76_every_machine_counts_towards_what_blocks", "Hci.Upgrade.HCI_76_a_version_never_goes_back_or_skips_a_minor", "Hci.Upgrade.HCI_76_a_ready_cluster_starts_and_one_withheld_artifact_stops_it", "Hci.Upgrade.HCI_76_a_signed_shutdown_step_lets_the_upgrade_start"]
+theorems = ["Hci.Upgrade.HCI_76_an_upgrade_starts_only_by_an_accepted_step", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_is_missing", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_its_earlier_image", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_has_no_way_back", "Hci.Upgrade.HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move", "Hci.Upgrade.HCI_76_every_machine_counts_towards_what_blocks", "Hci.Upgrade.HCI_76_a_version_never_goes_back_or_skips_a_minor", "Hci.Upgrade.HCI_76_a_ready_cluster_starts_and_one_withheld_artifact_stops_it", "Hci.Upgrade.HCI_76_a_signed_shutdown_step_lets_the_upgrade_start"]
 
 [[id]]
 id = "HCI-77"
@@ -1786,7 +1786,7 @@ theorems = ["Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image", "Hci.U
 id = "HCI-79"
 level = "build"
 suite = "hci"
-statement = "An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit"
+statement = "An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit; that the bytes of a message are read into those facts is tested by examples, not proved"
 theorems = ["Net.Http.HCI_79_a_body_has_exactly_one_length", "Net.Http.HCI_79_a_body_is_complete_only_at_its_announced_size", "Net.Http.HCI_79_a_body_over_the_limit_is_refused", "Net.Http.HCI_79_a_closed_connection_never_waits", "Net.Http.HCI_79_a_head_without_an_end_is_refused_at_the_limit", "Net.Http.HCI_79_a_head_holds_sixteen_kibibytes_and_its_end", "Net.Http.HCI_79_one_bad_line_refuses_the_message", "Net.Http.HCI_79_a_refusal_is_never_lost", "Net.Http.HCI_79_a_request_names_one_host"]
 
 [[id]]
@@ -1807,7 +1807,7 @@ theorems = ["Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address", "Net.
 id = "HCI-82"
 level = "build"
 suite = "hci"
-statement = "The image registry only reads: a request that writes, deletes or names no known operation is refused"
+statement = "The image registry only reads: a request that writes, deletes or names no known operation is refused; that a request line is read into its operation is tested by examples, not proved"
 theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
 
 [[id]]
@@ -1835,29 +1835,29 @@ theorems = ["Hci.Signing.HCI_85_a_request_older_or_newer_than_fifteen_minutes_is
 id = "HCI-86"
 level = "build"
 suite = "hci"
-statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules, and for a secret it leaves out the address of the value"
+statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules; that the review is read into those facts, and that for a secret the record leaves out the address of the value, are tested by examples, not proved"
 theorems = ["Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record", "Hci.Observation.HCI_86_a_record_names_the_one_before_it_unless_it_is_the_first", "Hci.Observation.HCI_86_a_record_never_moves_the_rules"]
 
 [[id]]
 id = "HCI-87"
 level = "build"
 suite = "hci"
-statement = "A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported"
+statement = "A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported; that such a rule is recognised by its resource and its name is tested by examples, not proved"
 theorems = ["Hci.Observation.HCI_87_an_own_rule_changed_without_a_step_is_always_reported"]
 
 [[id]]
 id = "HCI-88"
 level = "build"
 suite = "hci"
-statement = "Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden"
+statement = "Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden; that an object's conditions are read into those counts is tested by examples, not proved"
 theorems = ["Hci.Status.HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said", "Hci.Status.HCI_88_a_part_that_is_not_ready_is_never_hidden", "Hci.Status.HCI_88_a_pressure_that_is_true_is_bad_and_a_ready_that_is_true_is_good"]
 
 [[id]]
 id = "HCI-89"
 level = "build"
 suite = "hci"
-statement = "The status of many is their counts and the worst of them, and the status of none is unknown"
-theorems = ["Hci.Status.HCI_89_no_parts_is_unknown", "Hci.Status.HCI_89_each_part_is_counted_once"]
+statement = "The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved"
+theorems = ["Hci.Status.HCI_89_no_parts_is_unknown", "Hci.Status.HCI_89_a_part_that_is_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_not_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_unknown_is_counted_once"]
 
 [[id]]
 id = "EVO-01"
