@@ -7,7 +7,7 @@
 // agent's effect class, the daily budget, MCP servers and their tools' classes, and the names of the vault's grants.
 // Every element is made with createElement and textContent: no markup is written, so Trusted Types have nothing to
 // check here. Nothing here decides: the agent kernel decides each call made with these settings.
-import { SETTINGS_SCHEMA, readSettings, writeSettings } from "./agent-grants.mjs";
+import { SETTINGS_SCHEMA, readSettings, withLocalModel, writeSettings } from "./agent-grants.mjs";
 import { SEARCH } from "./agent-search.mjs";
 import { remoteMcp } from "./agent-mcp-client.mjs";
 import { ipfsApi } from "./prism-ipfs.mjs";
@@ -164,8 +164,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     "agent-model-form": async () => {
       const model = value("agent-model-id").trim();
       if (PROVIDERS[value("agent-model-provider")]?.local) {
-        const others = settings.models.filter((m) => m.model !== LOCAL_CHAT.model);
-        await save({ ...settings, models: [{ model: LOCAL_CHAT.model, provider: "local", secret: null, providerClass: "local" }, ...others] }, `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
+        await save(withLocalModel(settings, LOCAL_CHAT.model), `${LOCAL_CHAT.name} runs in this tab: its ${Math.round(LOCAL_CHAT.size / 1e6)} MB are fetched once, at the first message, each piece held to its label. Nothing it is given leaves this device.`);
         $("agent-model-id").value = "";
         return;
       }

@@ -15,7 +15,7 @@ import { dailyBudget, grantFor } from "./agent-grants.mjs";
 import { storedBudget } from "./agent-budget.mjs";
 import { SKIPPED_FOLDERS } from "./toolchain-job.mjs";
 import { labelOf } from "./store.mjs";
-import { openLocalChat, setLocalOpener } from "./agent-local-chat.mjs";
+import { LOCAL_CHAT, openLocalChat, setLocalOpener } from "./agent-local-chat.mjs";
 
 const FILE_MOST = 4 << 20;
 const sameBytes = (a, b) => { if (a === b) return true; if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false; return true; };
@@ -77,9 +77,10 @@ export function sessionOn({ kernels, vault, store, live, branch, settings, sessi
  * effective settings or null. `ai.branch.promote` also writes each accepted change to `workspace`. `execFor` as sessionOn takes it.
  */
 export async function pageAgent({ kernels, store, workspace, vault, settings, session = "ide", root = "/workspace", execFor = null, check = null, wrap, plugins = null, onHelpers = () => {}, catalogue = null, skills = async () => [], budget = null, transcript = session, machines = null }) {
-  // The model in the tab, should the person have granted it (agent-local-chat.mjs): opened from this page's store, the
-  // grant being their yes to fetch it once, at the first call that names it.
-  setLocalOpener(() => openLocalChat({ kernels, store, approval: true }));
+  // The model in the tab, should the person have granted it (agent-local-chat.mjs): opened from this page's store. The
+  // grant kept in their settings is their yes to fetch it once, its size shown first: the approval is read from that
+  // record, for this very model, at the first call that names the model, never taken as given.
+  setLocalOpener(async () => openLocalChat({ kernels, store, approval: ((await settings())?.models ?? []).some((m) => m.model === LOCAL_CHAT.model) }));
   const live = await mirrorOf(workspace, { root });
   const branch = await openBranch({ kernels, store, live, session, root });
   // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a

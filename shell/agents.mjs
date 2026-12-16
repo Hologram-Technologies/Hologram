@@ -15,7 +15,7 @@ import { openHolospace, labelOf } from "./holospace.mjs";
 import { pageAgent } from "./agent-host.mjs";
 import { prismExec } from "./agent-prism.mjs";
 import { answer } from "./ide-bridge.mjs";
-import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
+import { readSettings, trustSetter, withLocalModel, writeSettings } from "./agent-grants.mjs";
 import { effectiveSettings } from "./agent-policy.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 import { scriptURL } from "./trusted-types.mjs";
@@ -59,7 +59,9 @@ import { openLibrary } from "./agent-library.mjs";
 import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
-import { DESK } from "./ui-surfaces.mjs";
+import { DESK, SURFACES } from "./ui-surfaces.mjs";
+import { LOCAL_CHAT } from "./agent-local-chat.mjs";
+import { EMPTY } from "./agent-panel.mjs";
 import { frameMachines } from "./linux-machines.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -584,12 +586,32 @@ function place(m) {
 // calls it with its own key, or refuses a name it has no grant for.
 // A named agent with a model of its own (B11) uses it when the picker says Auto; a model picked for one request wins.
 const picked = (m) => (typeof m.model === "string" && m.model !== "Auto" ? { model: m.model } : state.open?.agent?.model ? { model: state.open.agent.model } : {});
+const grantsNow = async (h) => (state.open?.ai?.models ? await state.open.ai.models().catch(() => []) : ((await settingsFor(h, HOME).catch(() => null))?.models ?? []));
 async function offerModels() {
   // In a project, the models its own session may call (what the menu offers is what a request reaches); before one is
   // open, the person's own grants.
-  const models = state.open?.ai?.models ? await state.open.ai.models().catch(() => [])
-    : ((await settingsFor(await library(), HOME).catch(() => null))?.models ?? []);
-  post({ type: "models", models: models.map((x) => x.model) });
+  post({ type: "models", models: (await grantsNow(await library())).map((x) => x.model) });
+}
+
+// The kept word (HK-119) decides what becomes of a message no model may answer yet, and gives the state that follows;
+// this carries its answer out and decides nothing. It holds the kept messages, first first, and draws the card in the
+// model's words (ui/app/src/AgentsModelCardSurface.lex.tex). Kept messages live in memory only: a reload begins empty.
+// Build.Task's answerBy gives the request's first field once it is on main; until then this one fixed reading stands,
+// held by test/agents-kept.test.mjs: with no model granted a message asks (and waits while the card is up), and with
+// one granted the granted model answers.
+const CARD = Object.fromEntries(SURFACES.AgentsModelCardSurface.map((e) => [e.id, e]));
+const cardOf = (phase) => ({ lines: [CARD[`model-card-${phase}`]?.text, `${CARD["model-card-says"].text} ${LOCAL_CHAT.name}, ${Math.round(LOCAL_CHAT.size / 1e6)} MB.`, CARD["model-card-stays"].text].filter(Boolean), actions: [CARD["model-card-fetch"], CARD["model-card-key"]].map((b) => ({ label: b.text, type: b.action })) });
+async function kept(event, m = null) {
+  const h = await library(), k = (state.kept ??= { card: "none", phase: "idle", count: 0, list: [] });
+  const [act, card, phase, count] = String(await h.kernels.kept.decide(`${event} ${(await grantsNow(h)).length ? "granted" : k.card === "up" ? "wait" : "ask"} ${k.card} ${k.phase} ${k.count}`)).split(" ");
+  if (act === "full" || count === undefined) throw Object.assign(new Error(CARD["model-card-full"].text), { code: "agent.kept", answer: act });
+  if (count > k.count) k.list.push(m);
+  if (count < k.count) k.list.shift();
+  Object.assign(k, { card, phase, count: Number(count) });
+  const first = k.list[0];
+  if (first) post({ type: "card", id: first.id, card: phase === "sending" ? null : cardOf(phase) });
+  if (act === "send") fromPanel({ ...first, kept: true });
+  return act;
 }
 
 async function fromPanel(m) {
@@ -628,11 +650,9 @@ async function fromPanel(m) {
       // (A project begun by the first message is where this visit now is, for back and forward.)
       // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.
       if (!state.open && state.choosing) await state.choosing.catch(() => {});
+      // What becomes of a message when no model may answer it yet is the kept word's (HK-119): kept behind one card.
+      if (!m.kept && (await kept("message", m)) !== "pass") return;
       if (!state.open) {
-        // With no model chosen at all, nothing could be sent, so no project is begun for it: a first question that
-        // cannot be answered leaves nothing behind. Which model may answer is still the model word's, at the request.
-        const granted = (await settingsFor(await library(), HOME).catch(() => null))?.models ?? [];
-        if (granted.length === 0) throw Object.assign(new Error("No model is chosen yet, so nothing was sent. Choose one (the model that runs in this tab needs no key), then send this again."), { code: "agent.model", need: "model" });
         state.open = await projectFor($("start").value, m.text); state.visited[state.at] = state.open.id; shown(); offerModels().catch(() => {});
       }
       const project = state.open;
@@ -653,6 +673,7 @@ async function fromPanel(m) {
       post({ type: "answer", id: m.id, result, checkpoint: point?.n ?? null });
       await review();
       shown();
+      if (m.kept) await kept("sent");
     } else if (m.type === "call") {
       // One tool the person named (a slash command): called directly, judged by the tool word, with no model.
       // Like a first message, a first command begins the project (needing no model, as the call needs none).
@@ -724,13 +745,16 @@ async function fromPanel(m) {
     else if (m.type === "learn") { if (state.open) post({ type: "skill", proposal: await door("ai.learn", { model: m.model }) }); }
     else if (m.type === "adopt") { if (state.open) post({ type: "skill", adopted: await door("ai.adopt", { consent: m.consent === true }) }); }
     else if (m.type === "restore") { await door("ai.restore", { n: m.n }); await review(); }
-    else if (m.type === "chooseModel") $("customize").click(); // the models and keys, where the frame's Keys and models also opens
+    // The card's two acts, named by the model (AgentsModelCardSurface). The press is the person's yes to the fetch, its
+    // size and source shown first: it writes the one grant Customize writes, and the kept messages go as the word says.
+    else if (m.type === "model fetch") { const h = await library(); await writeSettings(h.store, HOME, withLocalModel((await readSettings(h.store, HOME)) ?? structuredClone(EMPTY), LOCAL_CHAT.model)); offerModels().catch(() => {}); await kept("grant"); }
+    else if (m.type === "model key") $("customize").click();
     else if (m.type === "open" && state.open) window.open(`./space.html#new=${state.open.id}`, "_blank", "noopener");
   } catch (error) {
-    // No model chosen: the thread says so with one button to choose one, and the status line does not say it again.
-    const needsModel = error?.code === "agent.model" && error?.need === "model";
-    post({ type: "error", id: m.id, message: String(error?.message ?? error), ...(needsModel ? { action: { label: "Choose a model", type: "chooseModel" } } : {}) });
-    if (!needsModel) say(String(error?.message ?? error));
+    say(String(error?.message ?? error));
+    // A kept message whose send failed stays kept: the word says what follows, and the card says so in its place.
+    if (m.kept) { await kept("failed"); return; }
+    post({ type: "error", id: m.id, message: String(error?.message ?? error) });
   }
 }
 
@@ -937,7 +961,7 @@ $("customize").addEventListener("click", async () => {
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});
 });
-$("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
+$("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); kept("grant").catch(() => {}); });
 // A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
 // ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
 const linked = parseLink(location.hash);

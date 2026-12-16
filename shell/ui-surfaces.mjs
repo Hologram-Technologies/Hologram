@@ -9,6 +9,16 @@ export const SURFACES = Object.freeze({
     Object.freeze({"id":"changes-keep","parent":"changes-bar","slot":"button","text":"Keep all","variant":"default","action":"changes keep"}),
     Object.freeze({"id":"changes-list","parent":"changes","slot":"region","text":"","variant":"","action":""}),
   ]),
+  AgentsModelCardSurface: Object.freeze([
+    Object.freeze({"id":"model-card","parent":"","slot":"card","text":"","variant":"default","action":""}),
+    Object.freeze({"id":"model-card-says","parent":"model-card","slot":"card-description","text":"To answer on this device, Hologram fetches this open model once, from Hugging Face:","variant":"","action":""}),
+    Object.freeze({"id":"model-card-stays","parent":"model-card","slot":"card-description","text":"What you type then stays on this device.","variant":"","action":""}),
+    Object.freeze({"id":"model-card-acts","parent":"model-card","slot":"card-footer","text":"","variant":"","action":""}),
+    Object.freeze({"id":"model-card-fetch","parent":"model-card-acts","slot":"button","text":"Fetch and answer","variant":"default","action":"model fetch"}),
+    Object.freeze({"id":"model-card-key","parent":"model-card-acts","slot":"button","text":"Use my own key","variant":"ghost","action":"model key"}),
+    Object.freeze({"id":"model-card-failed","parent":"model-card","slot":"card-description","text":"The model did not answer. Your message is kept.","variant":"","action":""}),
+    Object.freeze({"id":"model-card-full","parent":"model-card","slot":"card-description","text":"Eight messages are already kept behind this card, so this one was not kept.","variant":"","action":""}),
+  ]),
   AgentsPanelMenuSurface: Object.freeze([
     Object.freeze({"id":"menu","parent":"","slot":"list","text":"","variant":"","action":""}),
     Object.freeze({"id":"menu-session","parent":"menu","slot":"list-item","text":"","variant":"","action":""}),

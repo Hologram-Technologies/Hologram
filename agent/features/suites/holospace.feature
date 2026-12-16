@@ -369,6 +369,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with drive are answered by the agent kernel, by HolospaceDrive
 
+  @HK-119 @build
+  Scenario: A person's message that needs Hologram's own model when none is granted is kept behind one card; kept messages are sent one at a time in the order they came once a model is granted, none twice and none dropped when a send fails; a request that needs no model, one a kept skill answers and one a caller's own model thinks for change nothing and are never shown the card
+    Given the model in app/src/HolospaceKeptProofs.lex.tex
+    When prism-code check proves its 16 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with kept are answered by the agent kernel, by HolospaceKept
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

@@ -1,0 +1,251 @@
+{
+ "schema": "holospace/kernel-machine/1",
+ "name": "holospace-kept",
+ "word": "kept",
+ "title": "What becomes of a message kept behind the model card (HK-119)",
+ "module": "HolospaceKept",
+ "written": "by hand: agent/app/src/HolospaceKept.lex.tex is the source, and this file lists its fields, its proofs and its examples",
+ "purpose": "decide, for each message, grant, sent and failed send, what the host does with the messages kept for a thread while no model may answer them, and the state that follows",
+ "statement": "A person's message that needs Hologram's own model when none is granted is kept behind one card; kept messages are sent one at a time in the order they came once a model is granted, none twice and none dropped when a send fails; a request that needs no model, one a kept skill answers and one a caller's own model thinks for change nothing and are never shown the card",
+ "fields": [
+  {
+   "kind": "choice",
+   "name": "event",
+   "values": [
+    "message",
+    "grant",
+    "sent",
+    "failed"
+   ],
+   "means": "a message arrives, a grant was written (the press on the card, or a key kept), the first kept message was sent, or its send failed"
+  },
+  {
+   "kind": "choice",
+   "name": "answer",
+   "values": [
+    "nomodel",
+    "skill",
+    "caller",
+    "granted",
+    "ask",
+    "wait"
+   ],
+   "means": "Build.Task's answer for the request: it needs no model, a kept skill answers it, the caller's own model thinks, the person's granted model answers, the person is asked once, or it waits behind the card"
+  },
+  {
+   "kind": "choice",
+   "name": "card",
+   "values": [
+    "none",
+    "up"
+   ],
+   "means": "whether the card is up for this thread"
+  },
+  {
+   "kind": "choice",
+   "name": "phase",
+   "values": [
+    "idle",
+    "sending",
+    "failed"
+   ],
+   "means": "whether a kept message is being sent now, or the last send failed"
+  },
+  {
+   "kind": "choice",
+   "name": "count",
+   "values": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "means": "how many messages are kept, at most 8"
+  }
+ ],
+ "state": {
+  "card": "whether the card is up",
+  "phase": "idle, sending or failed",
+  "count": "how many messages are kept"
+ },
+ "initial": {
+  "card": "none",
+  "phase": "idle",
+  "count": 0
+ },
+ "answers": {
+  "pass": "not the card's: the host goes on as before, nothing changes",
+  "show": "the card is shown and the message is kept as the first",
+  "keep": "the message is kept, or nothing is to be done",
+  "send": "the first kept message is sent now",
+  "report": "said to the person: the send failed, or the event does not fit the state; nothing kept is lost",
+  "clear": "the last kept message was sent: the card comes down",
+  "full": "8 messages are kept already: this one is not kept, and the person is told"
+ },
+ "answerForm": "<act> <card> <phase> <count>: the act, then the state that follows",
+ "theorems": [
+  "keptInitialHolds",
+  "keptFailedDropsNothingHolds",
+  "keptSentLeavesOneAtATimeHolds",
+  "keptMessageAddsAtMostOneHolds",
+  "keptGrantMovesNothingHolds",
+  "keptBoundedHolds",
+  "keptSendsOneAtATimeHolds",
+  "keptSendsWhatIsKeptHolds",
+  "keptSendsOnlyGrantedHolds",
+  "keptClearsOnlyAtZeroHolds",
+  "keptOneCardHolds",
+  "keptKeepsBehindACardHolds",
+  "keptNeverAsksACallerHolds",
+  "keptPassChangesNothingHolds",
+  "keptFullKeepsNothingMoreHolds",
+  "keptFailedHasAWayOutHolds"
+ ],
+ "guarantees": {
+  "keptFailedDropsNothingHolds": "a send that failed drops no kept message",
+  "keptSentLeavesOneAtATimeHolds": "a sent message leaves the kept ones, one at a time, only while a send is under way",
+  "keptMessageAddsAtMostOneHolds": "a message is kept once or not at all, never twice",
+  "keptGrantMovesNothingHolds": "a grant neither keeps nor drops a message",
+  "keptBoundedHolds": "the kept messages never pass the bound",
+  "keptSendsOneAtATimeHolds": "a kept message is sent only when none is being sent, so they go in the order they came",
+  "keptSendsWhatIsKeptHolds": "a send always has a kept message to send",
+  "keptSendsOnlyGrantedHolds": "nothing is sent while no model is granted",
+  "keptClearsOnlyAtZeroHolds": "the card comes down only when nothing is kept",
+  "keptOneCardHolds": "the card is shown only for a person's message that asks, and never a second",
+  "keptKeepsBehindACardHolds": "a message is kept only while a card is up",
+  "keptNeverAsksACallerHolds": "a tool call, a kept skill's request and a caller's own model are never shown the card",
+  "keptPassChangesNothingHolds": "a request the card is not for changes nothing",
+  "keptFullKeepsNothingMoreHolds": "at the bound a message is refused by name and nothing kept is lost",
+  "keptFailedHasAWayOutHolds": "after a failed send, the person's press sends the first kept message again"
+ },
+ "failures": [],
+ "defect": {
+  "guarantee": "HK-119",
+  "defect": "The card comes down while a message is still kept, so that message is never sent",
+  "find": "(if (count =? 1) then (keptActClear) else (keptActSend))",
+  "replace": "(if (count =? 2) then (keptActClear) else (keptActSend))"
+ },
+ "vectors": [
+  {
+   "request": "message ask none idle 0",
+   "response": "show up idle 1"
+  },
+  {
+   "request": "message ask up idle 1",
+   "response": "keep up idle 2"
+  },
+  {
+   "request": "message wait up idle 1",
+   "response": "keep up idle 2"
+  },
+  {
+   "request": "message granted none idle 0",
+   "response": "pass none idle 0"
+  },
+  {
+   "request": "message caller none idle 0",
+   "response": "pass none idle 0"
+  },
+  {
+   "request": "message skill up failed 3",
+   "response": "pass up failed 3"
+  },
+  {
+   "request": "message nomodel none idle 0",
+   "response": "pass none idle 0"
+  },
+  {
+   "request": "message wait none idle 0",
+   "response": "report none idle 0"
+  },
+  {
+   "request": "grant granted up idle 2",
+   "response": "send up sending 2"
+  },
+  {
+   "request": "grant ask up idle 2",
+   "response": "keep up idle 2"
+  },
+  {
+   "request": "grant granted none idle 0",
+   "response": "pass none idle 0"
+  },
+  {
+   "request": "grant granted up sending 2",
+   "response": "keep up sending 2"
+  },
+  {
+   "request": "sent granted up sending 2",
+   "response": "send up sending 1"
+  },
+  {
+   "request": "sent granted up sending 1",
+   "response": "clear none idle 0"
+  },
+  {
+   "request": "sent granted up idle 1",
+   "response": "report up idle 1"
+  },
+  {
+   "request": "failed granted up sending 2",
+   "response": "report up failed 2"
+  },
+  {
+   "request": "failed granted up idle 2",
+   "response": "report up idle 2"
+  },
+  {
+   "request": "message granted up failed 2",
+   "response": "report up failed 3"
+  },
+  {
+   "request": "grant granted up failed 2",
+   "response": "send up sending 2"
+  },
+  {
+   "request": "message granted up sending 1",
+   "response": "keep up sending 2"
+  },
+  {
+   "request": "message granted up idle 0",
+   "response": "send up sending 1"
+  },
+  {
+   "request": "message ask up idle 7",
+   "response": "keep up idle 8"
+  },
+  {
+   "request": "message ask up idle 8",
+   "response": "full up idle 8"
+  },
+  {
+   "request": "message granted up sending 8",
+   "response": "full up sending 8"
+  },
+  {
+   "request": "message ask none idle",
+   "response": "invalid"
+  },
+  {
+   "request": "message ask none idle 9",
+   "response": "invalid"
+  },
+  {
+   "request": "message ask none idle 0 0",
+   "response": "invalid"
+  },
+  {
+   "request": "press ask none idle 0",
+   "response": "invalid"
+  },
+  {
+   "request": "",
+   "response": "invalid"
+  }
+ ]
+}

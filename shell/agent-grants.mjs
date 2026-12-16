@@ -21,6 +21,9 @@ const PROVIDERS = Object.freeze({ anthropic: () => anthropic, openai: () => open
 const grantOk = (m) => typeof m.model === "string" && m.model && PROVIDERS[m.provider] && (m.provider === "local" ? m.secret === null && m.providerClass === "local" : /^[a-z0-9][a-z0-9-]{0,62}$/.test(m.secret ?? "") && ["standard", "noretention"].includes(m.providerClass));
 const CLASSES = ["read", "write", "network"];
 
+/** Settings with the model in the tab granted, first: the one grant Customize and the model card both write. */
+export const withLocalModel = (settings, model) => ({ ...settings, models: [{ model, provider: "local", secret: null, providerClass: "local" }, ...settings.models.filter((m) => m.model !== model)] });
+
 /** Settings as the shell's UI gives them, checked; anything else refused before it is kept. */
 export function checkSettings(s) {
   if (s?.schema !== SETTINGS_SCHEMA) refuse("agent.settings", "not agent settings");

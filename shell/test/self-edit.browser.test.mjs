@@ -26,6 +26,7 @@ import { TOOLCHAIN, labelOf, memoryBacking, openHolospace } from "../holospace.m
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
 import { noting } from "./page-errors.mjs";
+import { LOCAL_CHAT } from "../agent-local-chat.mjs";
 
 /** The most each step's median may take, by engine (ms). Reported against TARGET_MS, which is the goal. */
 export const SELF_EDIT_BUDGET_MS = {
@@ -601,16 +602,23 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const chat = page.frameLocator("#chat");
       await chat.locator("textarea").fill("Rename the Agents heading.");
       await chat.locator("textarea").press("Enter");
-      await chat.locator(".thread .error").getByText(/No model is chosen yet/).waitFor({ timeout: 120_000 });
+      await chat.locator(".thread .model-card").waitFor({ timeout: 120_000 });
       const said = await chat.locator(".thread").innerText();
-      assert.match(said, /No model is chosen yet, so nothing was sent/, `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
-      assert.match(said, /runs in this tab needs no key/, "and the model in the tab is named");
+      assert.ok(said.includes(`fetches this open model once, from Hugging Face: ${LOCAL_CHAT.name}, ${Math.round(LOCAL_CHAT.size / 1e6)} MB.`), `the thread says: ${said.replace(/\s+/g, " ").slice(0, 200)}`);
+      assert.match(said, /stays on this device/, "and the card says where what is typed stays");
+      assert.equal(await chat.locator(".thread .error").count(), 0, "the message is kept, not refused");
+      // A second message is kept behind the same card: never a second card.
+      await chat.locator("textarea").fill("And the footer.");
+      await chat.locator("textarea").press("Enter");
+      await chat.locator(".thread .user").nth(1).waitFor();
+      assert.equal(await chat.locator(".thread .model-card").count(), 1, "one card for a thread");
+      assert.deepEqual(await page.evaluate(() => { const k = globalThis.holospaceHome.kept; return [k.card, k.phase, k.count, k.list.length]; }), ["up", "idle", 2, 2]);
       assert.doesNotMatch(said, /model word|answered invalid/, "and the kernel's own words are not shown to the person");
       // Nothing could be sent, so nothing was begun: no project, and the status line does not say it a second time.
       assert.equal(await page.evaluate(() => globalThis.holospaceHome.open ?? null), null);
       assert.doesNotMatch(await page.locator("#status").innerText(), /No model is chosen/);
-      // The error's one button opens where models are chosen (in the frame, Keys and models opens the same place).
-      await chat.locator(".thread .error button").getByText("Choose a model").click();
+      // The card's second act opens where models are chosen (in the frame, Keys and models opens the same place).
+      await chat.locator(".thread .model-card button").getByText("Use my own key").click();
       await page.waitForSelector("#settings-root #agent-model-provider");
       await page.selectOption("#settings-root #agent-model-provider", "local");
       await page.click("#settings-root #agent-model-form button[type=submit]");

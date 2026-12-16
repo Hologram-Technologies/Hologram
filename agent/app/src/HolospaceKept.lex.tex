@@ -1,0 +1,272 @@
+\begin{lexlean}{HolospaceKept}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: keptEventMessage, parameters: [], result: Nat, body: 0}
+
+definition{name: keptEventGrant, parameters: [], result: Nat, body: 1}
+
+definition{name: keptEventSent, parameters: [], result: Nat, body: 2}
+
+definition{name: keptEventFailed, parameters: [], result: Nat, body: 3}
+
+definition{name: keptAnswerNomodel, parameters: [], result: Nat, body: 0}
+
+definition{name: keptAnswerSkill, parameters: [], result: Nat, body: 1}
+
+definition{name: keptAnswerCaller, parameters: [], result: Nat, body: 2}
+
+definition{name: keptAnswerGranted, parameters: [], result: Nat, body: 3}
+
+definition{name: keptAnswerAsk, parameters: [], result: Nat, body: 4}
+
+definition{name: keptAnswerWait, parameters: [], result: Nat, body: 5}
+
+definition{name: keptCardNone, parameters: [], result: Nat, body: 0}
+
+definition{name: keptCardUp, parameters: [], result: Nat, body: 1}
+
+definition{name: keptPhaseIdle, parameters: [], result: Nat, body: 0}
+
+definition{name: keptPhaseSending, parameters: [], result: Nat, body: 1}
+
+definition{name: keptPhaseFailed, parameters: [], result: Nat, body: 2}
+
+definition{name: keptActPass, parameters: [], result: Nat, body: 0}
+
+definition{name: keptActShow, parameters: [], result: Nat, body: 1}
+
+definition{name: keptActKeep, parameters: [], result: Nat, body: 2}
+
+definition{name: keptActSend, parameters: [], result: Nat, body: 3}
+
+definition{name: keptActReport, parameters: [], result: Nat, body: 4}
+
+definition{name: keptActClear, parameters: [], result: Nat, body: 5}
+
+definition{name: keptActFull, parameters: [], result: Nat, body: 6}
+
+definition{name: keptMost, parameters: [], result: Nat, body: 8}
+
+structure{
+  name: KeptRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: event, type: Nat},
+    {name: answer, type: Nat},
+    {name: card, type: Nat},
+    {name: phase, type: Nat},
+    {name: count, type: Nat}
+  ]
+}
+
+definition{
+  name: keptByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptParseEvent,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6d657373616765 : Bool) then (ctor Option.some [Nat] 0) else (if (prim equal value 0x6772616e74 : Bool) then (ctor Option.some [Nat] 1) else (if (prim equal value 0x73656e74 : Bool) then (ctor Option.some [Nat] 2) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] 3) else (ctor Option.none [Nat])))))
+}
+
+definition{
+  name: keptParseAnswer,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6d6f64656c : Bool) then (ctor Option.some [Nat] 0) else (if (prim equal value 0x736b696c6c : Bool) then (ctor Option.some [Nat] 1) else (if (prim equal value 0x63616c6c6572 : Bool) then (ctor Option.some [Nat] 2) else (if (prim equal value 0x6772616e746564 : Bool) then (ctor Option.some [Nat] 3) else (if (prim equal value 0x61736b : Bool) then (ctor Option.some [Nat] 4) else (if (prim equal value 0x77616974 : Bool) then (ctor Option.some [Nat] 5) else (ctor Option.none [Nat])))))))
+}
+
+definition{
+  name: keptParseCard,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f6e65 : Bool) then (ctor Option.some [Nat] 0) else (if (prim equal value 0x7570 : Bool) then (ctor Option.some [Nat] 1) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: keptParsePhase,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x69646c65 : Bool) then (ctor Option.some [Nat] 0) else (if (prim equal value 0x73656e64696e67 : Bool) then (ctor Option.some [Nat] 1) else (if (prim equal value 0x6661696c6564 : Bool) then (ctor Option.some [Nat] 2) else (ctor Option.none [Nat]))))
+}
+
+definition{
+  name: keptParseCount,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x30 : Bool) then (ctor Option.some [Nat] 0) else (if (prim equal value 0x31 : Bool) then (ctor Option.some [Nat] 1) else (if (prim equal value 0x32 : Bool) then (ctor Option.some [Nat] 2) else (if (prim equal value 0x33 : Bool) then (ctor Option.some [Nat] 3) else (if (prim equal value 0x34 : Bool) then (ctor Option.some [Nat] 4) else (if (prim equal value 0x35 : Bool) then (ctor Option.some [Nat] 5) else (if (prim equal value 0x36 : Bool) then (ctor Option.some [Nat] 6) else (if (prim equal value 0x37 : Bool) then (ctor Option.some [Nat] 7) else (if (prim equal value 0x38 : Bool) then (ctor Option.some [Nat] 8) else (ctor Option.none [Nat]))))))))))
+}
+
+definition{
+  name: keptSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: keptFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (keptByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (keptFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: keptDecodeField5,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat, v4 : Nat],
+  result: (Option KeptRequest),
+  body: (let e : Nat := (keptFieldEnd s start (Foundation.Bytes::byteLength s)); (match (keptParseCount (keptSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KeptRequest])
+    | Option.some v5 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [KeptRequest] (record KeptRequest {event := v1, answer := v2, card := v3, phase := v4, count := v5})) else (ctor Option.none [KeptRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptDecodeField4,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat, v3 : Nat],
+  result: (Option KeptRequest),
+  body: (let e : Nat := (keptFieldEnd s start (Foundation.Bytes::byteLength s)); (match (keptParsePhase (keptSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KeptRequest])
+    | Option.some v4 => (if (e <? (Foundation.Bytes::byteLength s)) then (keptDecodeField5 s (e + 1) v1 v2 v3 v4) else (ctor Option.none [KeptRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option KeptRequest),
+  body: (let e : Nat := (keptFieldEnd s start (Foundation.Bytes::byteLength s)); (match (keptParseCard (keptSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KeptRequest])
+    | Option.some v3 => (if (e <? (Foundation.Bytes::byteLength s)) then (keptDecodeField4 s (e + 1) v1 v2 v3) else (ctor Option.none [KeptRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option KeptRequest),
+  body: (let e : Nat := (keptFieldEnd s start (Foundation.Bytes::byteLength s)); (match (keptParseAnswer (keptSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KeptRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (keptDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [KeptRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option KeptRequest),
+  body: (let e : Nat := (keptFieldEnd s start (Foundation.Bytes::byteLength s)); (match (keptParseEvent (keptSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [KeptRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (keptDecodeField2 s (e + 1) v1) else (ctor Option.none [KeptRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptThinks,
+  parameters: [answer : Nat],
+  result: Bool,
+  body: (answer <? 3)
+}
+
+definition{
+  name: keptAct,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Nat,
+  body: (if ((event =? (keptEventMessage)) && (keptThinks answer)) then (keptActPass) else (if ((card =? (keptCardNone)) && ((0 <? count) || (not (phase =? (keptPhaseIdle))))) then (keptActReport) else (if (event =? (keptEventMessage)) then (if (keptThinks answer) then (keptActPass) else (if (card =? (keptCardNone)) then (if (answer =? (keptAnswerGranted)) then (keptActPass) else (if (answer =? (keptAnswerAsk)) then (keptActShow) else (keptActReport))) else (if (count =? (keptMost)) then (keptActFull) else (if (phase =? (keptPhaseFailed)) then (keptActReport) else (if ((answer =? (keptAnswerGranted)) && (phase =? (keptPhaseIdle))) then (keptActSend) else (keptActKeep)))))) else (if (event =? (keptEventGrant)) then (if (card =? (keptCardNone)) then (keptActPass) else (if (((answer =? (keptAnswerGranted)) && (not (phase =? (keptPhaseSending)))) && (0 <? count)) then (keptActSend) else (keptActKeep))) else (if (event =? (keptEventSent)) then (if ((phase =? (keptPhaseSending)) && (0 <? count)) then (if (count =? 1) then (keptActClear) else (keptActSend)) else (keptActReport)) else (keptActReport))))))
+}
+
+definition{
+  name: keptNextCard,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Nat,
+  body: (let act : Nat := (keptAct event answer card phase count); (if (act =? (keptActShow)) then (keptCardUp) else (if (act =? (keptActClear)) then (keptCardNone) else card)))
+}
+
+definition{
+  name: keptNextPhase,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Nat,
+  body: (let act : Nat := (keptAct event answer card phase count); (if ((act =? (keptActShow)) || (act =? (keptActClear))) then (keptPhaseIdle) else (if (act =? (keptActSend)) then (keptPhaseSending) else (if ((event =? (keptEventFailed)) && (phase =? (keptPhaseSending))) then (keptPhaseFailed) else phase))))
+}
+
+definition{
+  name: keptOneLess,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (if (count =? 1) then 0 else (if (count =? 2) then 1 else (if (count =? 3) then 2 else (if (count =? 4) then 3 else (if (count =? 5) then 4 else (if (count =? 6) then 5 else (if (count =? 7) then 6 else (if (count =? 8) then 7 else count))))))))
+}
+
+definition{
+  name: keptNextCount,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Nat,
+  body: (let act : Nat := (keptAct event answer card phase count); (if (act =? (keptActShow)) then 1 else (if (((event =? (keptEventMessage)) && (card =? (keptCardUp))) && (((act =? (keptActKeep)) || (act =? (keptActSend))) || (act =? (keptActReport)))) then (count + 1) else (if ((event =? (keptEventSent)) && ((act =? (keptActSend)) || (act =? (keptActClear)))) then (keptOneLess count) else count))))
+}
+
+definition{
+  name: keptSayAct,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? 0) then 0x70617373 else (if (code =? 1) then 0x73686f77 else (if (code =? 2) then 0x6b656570 else (if (code =? 3) then 0x73656e64 else (if (code =? 4) then 0x7265706f7274 else (if (code =? 5) then 0x636c656172 else (if (code =? 6) then 0x66756c6c else 0x696e76616c6964)))))))
+}
+
+definition{
+  name: keptSayCard,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? 0) then 0x6e6f6e65 else (if (code =? 1) then 0x7570 else 0x696e76616c6964))
+}
+
+definition{
+  name: keptSayPhase,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? 0) then 0x69646c65 else (if (code =? 1) then 0x73656e64696e67 else (if (code =? 2) then 0x6661696c6564 else 0x696e76616c6964)))
+}
+
+definition{
+  name: keptSayCount,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? 0) then 0x30 else (if (code =? 1) then 0x31 else (if (code =? 2) then 0x32 else (if (code =? 3) then 0x33 else (if (code =? 4) then 0x34 else (if (code =? 5) then 0x35 else (if (code =? 6) then 0x36 else (if (code =? 7) then 0x37 else (if (code =? 8) then 0x38 else 0x696e76616c6964)))))))))
+}
+
+definition{
+  name: keptEncodeAnswer,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bytes,
+  body: (prim append (keptSayAct (keptAct event answer card phase count)) (prim append 0x20 (prim append (keptSayCard (keptNextCard event answer card phase count)) (prim append 0x20 (prim append (keptSayPhase (keptNextPhase event answer card phase count)) (prim append 0x20 (keptSayCount (keptNextCount event answer card phase count)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: keptDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (keptDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some r => (keptEncodeAnswer (project r event) (project r answer) (project r card) (project r phase) (project r count)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

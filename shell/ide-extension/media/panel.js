@@ -368,8 +368,9 @@
         if (!m.streamed && !m.says?.length) live.append(el("div", { class: "thinking" }, el("span", { class: "shimmer", text: m.text })));
         thread.append(live);
       }
-      // An error the host can mend in one step (no model chosen yet) carries that step as one button.
-      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert" }, m.text, m.action ? [" ", el("button", { class: "btn action", text: m.action.label, on: { click: () => vscode.postMessage({ type: m.action.type }) } })] : []));
+      else if (m.role === "error") thread.append(el("div", { class: "error", role: "alert" }, m.text));
+      // The model card (ui/app/src/AgentsModelCardSurface.lex.tex): its lines and its acts, as the host gave them.
+      else if (m.role === "card") thread.append(el("div", { class: "model-card", role: "group" }, m.lines.map((line) => el("p", { text: line })), m.actions.map((a) => el("button", { class: "btn action", text: a.label, on: { click: () => vscode.postMessage({ type: a.type }) } }))));
       else if (m.role === "note") thread.append(el("div", { class: "notice restored", text: m.text }));
     }
     const helping = helpersCard();
@@ -585,7 +586,7 @@
       const at = tabOf(m.id) ?? state.tabs[state.tab]; // the chat that asked, in front or not
       const user = [...at.thread].reverse().find((x) => x.role === "user" && x.id === m.id);
       if (user && m.checkpoint != null) user.checkpoint = m.checkpoint;
-      const said = m.type === "error" ? { role: "error", text: m.message, ...(m.action && typeof m.action.label === "string" && typeof m.action.type === "string" ? { action: { label: m.action.label, type: m.action.type } } : {}) }
+      const said = m.type === "error" ? { role: "error", text: m.message }
         : { role: "assistant", text: m.result?.answer ?? (m.result?.stopped ? "Stopped after the most steps one request may take." : ""), calls: m.result?.calls ?? [], grounding: m.result?.grounding ?? null };
       // The answer goes where its progress was: under its own question, above anything queued after it.
       const was = at.thread.findIndex((x) => x.role === "thinking" && x.id === m.id);
@@ -595,6 +596,14 @@
       at.thread.splice(Math.min(under, at.thread.length), 0, said);
       for (const first of next) { if (begin(first)) break; state.queue = state.queue.filter((x) => x !== first); }
       paint(); drawThread();
+    } else if (m.type === "card") {
+      // The one card of a thread (the kept word, HK-119), under the message it is for: never a second, and when it is
+      // cleared the message's progress is shown in its place.
+      const at = tabOf(m.id) ?? state.tabs[state.tab];
+      const user = at.thread.find((x) => x.role === "user" && x.id === m.id);
+      at.thread = at.thread.filter((x) => x.role !== "card" && !(x.role === "thinking" && x.id === m.id));
+      at.thread.splice(at.thread.indexOf(user) + 1, 0, m.card ? { role: "card", id: m.id, lines: m.card.lines, actions: m.card.actions } : working(m.id, user?.mode));
+      drawThread();
     } else if (m.type === "steered") {
       // Sent now, and the agent has taken it at a tool call: it is part of the run under way.
       const user = tabOf(m.id)?.thread.find((x) => x.role === "user" && x.id === m.id);

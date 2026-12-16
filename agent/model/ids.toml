@@ -419,6 +419,13 @@ statement = "An agent drives only the app's View and this holospace's previews, 
 theorems = ["HolospaceDriveProofs.driveInv001Holds", "HolospaceDriveProofs.driveInv002Holds", "HolospaceDriveProofs.driveInv003Holds", "HolospaceDriveProofs.driveInv004Holds", "HolospaceDriveProofs.driveInv005Holds", "HolospaceDriveProofs.driveInv006Holds", "HolospaceDriveProofs.driveInv007Holds", "HolospaceDriveProofs.driveInv008Holds"]
 
 [[id]]
+id = "HK-119"
+level = "build"
+suite = "holospace"
+statement = "A person's message that needs Hologram's own model when none is granted is kept behind one card; kept messages are sent one at a time in the order they came once a model is granted, none twice and none dropped when a send fails; a request that needs no model, one a kept skill answers and one a caller's own model thinks for change nothing and are never shown the card"
+theorems = ["HolospaceKeptProofs.keptInitialHolds", "HolospaceKeptProofs.keptFailedDropsNothingHolds", "HolospaceKeptProofs.keptSentLeavesOneAtATimeHolds", "HolospaceKeptProofs.keptMessageAddsAtMostOneHolds", "HolospaceKeptProofs.keptGrantMovesNothingHolds", "HolospaceKeptProofs.keptBoundedHolds", "HolospaceKeptProofs.keptSendsOneAtATimeHolds", "HolospaceKeptProofs.keptSendsWhatIsKeptHolds", "HolospaceKeptProofs.keptSendsOnlyGrantedHolds", "HolospaceKeptProofs.keptClearsOnlyAtZeroHolds", "HolospaceKeptProofs.keptOneCardHolds", "HolospaceKeptProofs.keptKeepsBehindACardHolds", "HolospaceKeptProofs.keptNeverAsksACallerHolds", "HolospaceKeptProofs.keptPassChangesNothingHolds", "HolospaceKeptProofs.keptFullKeepsNothingMoreHolds", "HolospaceKeptProofs.keptFailedHasAWayOutHolds"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"
