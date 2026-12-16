@@ -2418,3 +2418,71 @@ declared_for = "holohub-io (holohub-nostrface.md)"
 id = "build-stamp-semantic-id"
 what = "The build stamps a model's LexLean semantic id into what it renders, so a reader can check the model against the file; a model cannot hold its own id."
 declared_for = "holohub-io (holohub-io-agent-test.md)"
+
+# The window frame for gethologram.ai (PR 449): one allowance that lands alone before its 20 files.
+[[allowance]]
+name = "window-frame"
+source = "named"
+rev = "831b862e5f1ecc395eaa6ee2395677ee6e1d4132"
+prefix = ""
+approved = "owner, 2026-12-16, UX session: Yes, accept the rise (the frame's 20 files by name, 1,874 branches; with 19 fewer in shell/home.mjs the rise is 1,855)"
+[[allowance.file]]
+file = "shell/agents-framed.mjs"
+kappa = "blake3:1b3ce322b841354ad138a674b80d6eb4a6ed84744b49c71c237b095c4b622dea"
+[[allowance.file]]
+file = "shell/boot-proof.mjs"
+kappa = "blake3:8800607f0c8dda8becd57ae841f78beca1b8e0dbe1b40dbd9362ae08b95f313a"
+[[allowance.file]]
+file = "shell/desk-kernel.mjs"
+kappa = "blake3:db15e41e8a2b2414eed2bf6daf54a4eb7e6e779191f2aff5d63f28b43854d061"
+[[allowance.file]]
+file = "shell/desk-worker.mjs"
+kappa = "blake3:0b19f43a15bac24bc1e7900fd5ca3a6cd765970c7bacdc0a321b85721a7c58a3"
+[[allowance.file]]
+file = "shell/window-frame-bar.mjs"
+kappa = "blake3:d48c65939c01c4dad5b2c7a7f96fb47abdfb49b14ea6a0e8abe6a057f4ca8cad"
+[[allowance.file]]
+file = "shell/window-frame-dock.mjs"
+kappa = "blake3:159a612f46a2064f6b876dee3057920a6342a51441eaa200b82d51f70154b88a"
+[[allowance.file]]
+file = "shell/window-frame-home.mjs"
+kappa = "blake3:0833874ff56287ae0eac3f5412dc4b3c7889e020cbf7d1af8bf1ad959dd80c17"
+[[allowance.file]]
+file = "shell/window-frame-keys.mjs"
+kappa = "blake3:bb4576c81d1f14c9a17d103d1f159947edfe4eaa09a49f0e61045a5657222bbb"
+[[allowance.file]]
+file = "shell/window-frame-linux.mjs"
+kappa = "blake3:1eecd602cb3bf5c6eddb3ae9d2e9312d15db35d8d6617624694d777cc32e9edd"
+[[allowance.file]]
+file = "shell/window-frame-page.mjs"
+kappa = "blake3:6fb2d7fffc8bb4e957594cbd2ffd7499c17b3d54d2bacc76b2f17c1a9f15819f"
+[[allowance.file]]
+file = "shell/window-frame-phone.mjs"
+kappa = "blake3:2ba0b8d1f11935463c0341fa298eea12aa587092494acf3af3a8648613c5b1cd"
+[[allowance.file]]
+file = "shell/window-frame-q.mjs"
+kappa = "blake3:85354efaf63fd4d0e1bffa529f657680b537edb89d39af3de06d49259135e339"
+[[allowance.file]]
+file = "shell/window-frame-read.mjs"
+kappa = "blake3:a1e9935a3052bc360520993a50fcacd1a94992146621ed13459f08640ceb41a9"
+[[allowance.file]]
+file = "shell/window-frame-set.mjs"
+kappa = "blake3:99f12e92e23aecabac2af5538afe57b821da8247695b6c4bc2498e6bc9d5ba15"
+[[allowance.file]]
+file = "shell/window-frame-start.mjs"
+kappa = "blake3:ccf45872e81ee9ee15284a9eb4e01cfa8c589268d797c01ee8effdaebf4a65a6"
+[[allowance.file]]
+file = "shell/window-frame-theme.mjs"
+kappa = "blake3:e025034a084ef96f22e2aed984b33e52c1bb5965f4127a56c25d9765234b9903"
+[[allowance.file]]
+file = "shell/window-frame-way.mjs"
+kappa = "blake3:26f05f0c9929b98018c67bf642dba871c0270edf4d6a791e4dfd670486503f9c"
+[[allowance.file]]
+file = "shell/window-frame-welcome.mjs"
+kappa = "blake3:4846bea05e9fe90cad04491f652c557faf867a317a68391cd0201d4a5198765a"
+[[allowance.file]]
+file = "shell/window-frame.html"
+kappa = "blake3:2d1f1daed74848f29ad67ab570e955085e616ba8776aac7eef7351be81967bb5"
+[[allowance.file]]
+file = "shell/window-frame.mjs"
+kappa = "blake3:044cb3ffa41ddbf479d173b1d012d5534250b2461a60d86c29512f385b3d05a7"
