@@ -113,7 +113,8 @@ This is where the kernel's existing vocabulary turns out to fit exactly.
 `ref_eligible` in `gen_kernel.py:57` is
 `holds == 1 and failed == 0 and (runner == 1 or vetted == 1)`. An unvetted
 source is already, by construction, usable by the local runner and never by the
-edge — and `HK-04` proves the edge half for every input. A BitTorrent source is
+edge — and `HK-04` states the edge half for every input, though it is not proved
+in this repository yet. A BitTorrent source is
 precisely a source the edge must not touch and the local runner may. The kernel
 already has the bit. Nobody has to invent it.
 
