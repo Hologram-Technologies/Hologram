@@ -98,8 +98,8 @@
     "drive",
     "kept"
    ],
-   "blake3": "blake3:b7b6b7dff01a48036a546713cecdd57f59657cd8a37c53f441c67172a46ddda9",
-   "sha256": "sha256:2be5dd9bca6856afebb396bd4bd309e47e891f4da1f8c392729ac6b88b10454c",
+   "blake3": "blake3:a72b33660cd90c612775f3e47aaa567780f583bccfef9c807ee0689557ff2f12",
+   "sha256": "sha256:72a9d8484bb9e6aca740d73cdd9ff26e3cde503457302711aaad70d2801f6a8d",
    "vectors": 940,
    "source": "https://gethologram.ai/agent/app.holo"
   },
