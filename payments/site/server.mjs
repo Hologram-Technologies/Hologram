@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { createRelay } from '../privy/relay.mjs';
+import { createRelay, fromHere, toHere } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '../privy/authorize.mjs';
 
@@ -61,6 +61,8 @@ for (const [k, p] of Object.entries(providers)) console.log(k, p.payTo, p.prism.
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'PAYMENT-SIGNATURE, content-type, HOLOGRAM-VOUCHER, HOLOGRAM-CLOSE',
   'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, HOLOGRAM-RECEIPT, HOLOGRAM-VOUCHER-RESPONSE, HOLOGRAM-CLOSE-RESPONSE' };
 createServer(async (req, res) => {
+  // Any page may ask a provider, on purpose: what it takes is a payment the payer signed.
+  if (!toHere(req, 8806)) { res.writeHead(403).end(); return; }
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = new Uint8Array(Buffer.concat(chunks));
   if (req.method === 'OPTIONS') { res.writeHead(204, cors).end(); return; }
@@ -75,6 +77,7 @@ createServer(async (req, res) => {
 }).listen(8806, '127.0.0.1', () => console.log('providers on http://localhost:8806'));
 
 createServer(async (req, res) => {
+  if (!fromHere(req, 8805)) { res.writeHead(403).end(); return; }
   const path = new URL(req.url, 'http://x').pathname;
   const file = { '/': 'index.html', '/hub.mjs': 'hub.mjs', '/dashboard': 'dashboard.html' }[path];
   if (!file) { res.writeHead(404).end(); return; }

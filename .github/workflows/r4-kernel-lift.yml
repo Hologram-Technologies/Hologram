@@ -516,7 +516,7 @@ jobs:
             echo "llama.cpp, $n tokens: $(tr '\n' ' ' < float$n.out | cut -c1-400)"
             grep -E "eval time|decoded|speed|t/s|n_threads" "float$n.err" | head -6
           done
-          pip install --quiet tokenizers
+          pip install --quiet tokenizers==0.21.1
           python3 - <<'PY'
           from tokenizers import Tokenizer
           t = Tokenizer.from_file("tokenizer.json")
@@ -680,6 +680,12 @@ jobs:
           ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           echo "-- pipeline('text-generation') in the tab, through the drop-in"
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
+          # The same file one byte short, through the same pipeline: the reader must refuse it and say why.
+          head -c -1 "$RUNNER_TEMP/q8/qwen.gguf" > "$RUNNER_TEMP/cut.gguf"
+          ln -sf "$RUNNER_TEMP/cut.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          echo "-- pipeline('text-generation') in the tab, the file one byte short"
+          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24" 10 2>&1 | grep -E "^(wasm|pipeline):" | cut -c1-400 | tee "$RUNNER_TEMP/cut.out" | head -6)
+          rm -f "$RUNNER_TEMP/cut.gguf"
           kill $srv || true
           echo "--- V8 with a large stack"
           (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14)
@@ -694,6 +700,7 @@ jobs:
           # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
           if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
           grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
+          if grep -qF "wasm: refused: a tensor ends past the end of the file: the file is cut (code 8)" "$RUNNER_TEMP/cut.out" && ! grep -q "pipeline: tokens" "$RUNNER_TEMP/cut.out"; then echo "gate: a file one byte short is refused, with the reason"; else echo "gate FAILED: a file one byte short was not refused with its reason"; fail=1; fi
           exit $fail
       - name: The 8-bit program opens the file itself (no layout file) and generates, native
         env:
