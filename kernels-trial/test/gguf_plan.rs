@@ -18,14 +18,21 @@ mod gguf_plan_test {
         std::thread::Builder::new().stack_size(8 << 30).spawn(|| {
             let Ok(wp) = std::env::var("QWEN_WEIGHTS") else { println!("gguf plan: skipped, QWEN_WEIGHTS is not set"); return; };
             let mut head = Vec::new();
-            std::fs::File::open(wp).unwrap().take(32 << 20).read_to_end(&mut head).unwrap();
+            let file = std::fs::File::open(wp).unwrap();
+            let total = file.metadata().unwrap().len();
+            file.take(32 << 20).read_to_end(&mut head).unwrap();
             let t = Instant::now();
-            let got: Vec<u64> = match run(Bytes(std::rc::Rc::from(&head[..]))) {
+            let got: Vec<u64> = match run(Bytes(std::rc::Rc::from(&head[..])), total) {
                 Ok(l) => (0..length_list(l.clone())).map(|i| index_list(l.clone(), i).unwrap()).collect(),
                 Err(_) => panic!("gguf plan: the generated code returned an error after {:.0} s", t.elapsed().as_secs_f64()),
             };
-            assert!(got.len() > 12 && (got.len() - 12) % 11 == 0, "gguf plan: the file was refused or misread ({} numbers)", got.len());
+            assert!(got[0] > 23 && (got.len() - 12) % 11 == 0, "gguf plan: the file was refused or misread ({} numbers)", got.len());
             println!("gguf plan: {} numbers read by the model from the header in {:.1} s; data starts at {}", got.len(), t.elapsed().as_secs_f64(), got[0]);
+            // The same header with the file one byte short: refused, with the reader's own code and reason.
+            let cut = run(Bytes(std::rc::Rc::from(&head[..])), total - 1).ok().unwrap();
+            let why: Vec<u64> = (0..length_list(cut.clone())).map(|i| index_list(cut.clone(), i).unwrap()).collect();
+            println!("gguf plan: one byte short: code {}: {}", why[0], why[1..].iter().map(|&b| b as u8 as char).collect::<String>());
+            assert_eq!(why[0], 8, "gguf plan: a file one byte short was not refused");
             let prompt = std::env::var("QWEN_PROMPT").unwrap_or_default().replace(',', " ");
             let mut text = vec![line(&got[..1]), line(&got[1..3]), line(&got[3..9]), line(&got[9..12]), prompt];
             text.extend(got[12..].chunks(11).map(line));
