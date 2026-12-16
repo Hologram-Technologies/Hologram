@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { createPublisher, Refused } from "../../deploy/publish/publish.mjs";
 
-const KUBO = "ipfs/kubo@sha256:b293923d66e490e70ced64df42ea7a6cf7eac2740e3fb29101df18070fa7be48";
+const KUBO = "mirror.gcr.io/ipfs/kubo@sha256:b293923d66e490e70ced64df42ea7a6cf7eac2740e3fb29101df18070fa7be48";
 const NAME = `publish-test-${process.pid}`;
 const listTool = fileURLToPath(new URL("../../tools/site-manifest.mjs", import.meta.url));
 const ok = (what) => console.log(`  ok  ${what}`);

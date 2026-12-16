@@ -19,7 +19,7 @@ import { originsOf } from "../../frame/panels.mjs";
 import { blake3Hex, blake3Stream } from "../../tools/blake3.mjs";
 import { claimMessage, releaseMessage, releaseName } from "../../web/release.mjs";
 
-const KUBO = "ipfs/kubo@sha256:b293923d66e490e70ced64df42ea7a6cf7eac2740e3fb29101df18070fa7be48";
+const KUBO = "mirror.gcr.io/ipfs/kubo@sha256:b293923d66e490e70ced64df42ea7a6cf7eac2740e3fb29101df18070fa7be48";
 const NAME = `ledger-test-${process.pid}`;
 const ok = (what) => console.log(`  ok  ${what}`);
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" }).trim();
