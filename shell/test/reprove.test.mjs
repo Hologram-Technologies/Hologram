@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { kernelPins, labelOf, memoryBacking, openHolospace, pinnedReprover } from "../holospace.mjs";
-import { openKernelFrom } from "../vendor/prism-code/src/journey/prove-core.mjs";
+import { LOWERING_LABEL, openKernelFrom } from "../vendor/prism-code/src/journey/prove-core.mjs";
 
 const root = new URL("../", import.meta.url);
 const fromDisk = async (url) => new Uint8Array(await readFile(fileURLToPath(url)));
@@ -102,3 +102,18 @@ test("a kernel that traps is not a refusal: the holo is put to a kernel opened a
   assert.equal(always.opened(), 3);
   assert.notEqual(await prove(template), trapped, "a trapped answer is not kept");
 });
+
+test("the lowering's label is of the three files it names", async () => {
+  const parts = await Promise.all(["emit", "lower", "plan"].map((name) => fromDisk(new URL(`vendor/prism-code/src/vendor/kernel-path/${name}.mjs`, root))));
+  assert.equal(labelOf(new Uint8Array(Buffer.concat(parts))), LOWERING_LABEL);
+});
+
+// An app whose model reads a byte as a number, and, where a build of the boot app is given (HOLOGRAM_BOOT_APP, set by
+// pages.yml), that app: the page shows "Not verified" when this does not prove it.
+for (const app of [fileURLToPath(new URL("fixtures/holo-linux.holo", root)), process.env.HOLOGRAM_BOOT_APP].filter(Boolean)) {
+  test(`every theorem of ${app.split(/[\\/]/).pop()} is proved again here`, { timeout: 240_000 }, async () => {
+    const result = await pinnedReprover({ base: new URL("lean-kernel/", root), fetch, load })(new Uint8Array(await readFile(app)));
+    assert.equal(result.passed, true, result.reason);
+    assert.ok(result.theorems.length > 0 && result.theorems.every((theorem) => theorem.status === "proved"));
+  });
+}
