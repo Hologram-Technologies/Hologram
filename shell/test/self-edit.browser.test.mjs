@@ -422,7 +422,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // 3. A theorem that fails, then holds: Lean's kernel refuses the first on the branch and proves the second.
       const model = await s.read(UI_MODEL);
-      const provedDone = "Proved: a request that is none of its words is refused.";
+      const provedDone = "Proved: the request of one zero byte is refused.";
       const proof = await s.ask("Prove what the interface model answers a request of one zero byte.", (turn) => (
         turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("a_zero_byte_is_refused", "0x00") + BEFORE) }]])
         : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]])

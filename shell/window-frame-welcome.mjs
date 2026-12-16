@@ -145,6 +145,10 @@ async function welcome() {
   });
   addEventListener("click", (event) => { if (!event.target.closest?.("#themepop, #welcome-theme")) html.classList.remove("wl-theme"); });
   document.body.append(root);
+  // What is typed before anything is clicked goes to the box the person sees: the chat behind the welcome takes the
+  // keyboard when it loads, so the welcome's box takes it back while it is on the page.
+  field?.focus();
+  addEventListener("blur", () => setTimeout(() => field?.focus()));
   // The welcome and the desktop are one look (FrameShell: entering changes nothing on screen), so the card shows what
   // the desktop's own card shows: the moving backdrop, the chosen photo, or the Dark or Light surface, kept in step.
   let drawn = "";

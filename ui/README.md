@@ -36,7 +36,8 @@ before it runs, offline, with `prism-code verify`.
 `app/` began as the template's smallest app, which answered every request with
 the request itself. It now answers Hologram's window frame: what to draw next,
 from what was drawn and what the person did. A request that is none of the
-frame's words is refused, and Lean proves it is.
+frame's words is refused. Lean proves that for one named request, `hello`;
+that every such request is refused is tested by that example, not proved.
 
 That claim is registered as `APP-01` in `model/ids.toml`, specified in
 `features/suites/app.feature`, and replayed by `build` on the request `hello`.
