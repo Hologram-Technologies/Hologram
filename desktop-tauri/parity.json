@@ -180,6 +180,9 @@
   },
   "machine-native.mjs": {
    "fallback": "nativeMachine() gives null outside the app or when the plugin does not answer native, and the tab's emulator runs (Hologram-Technologies/holospace#143)"
+  },
+  "window-frame-way.mjs": {
+   "fallback": "inApp() only reads whether the app's bridge is there and calls nothing of Tauri's; it gives false in a browser tab, where the site opens on the same welcome"
   }
  }
 }
