@@ -20,7 +20,7 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `APP-01` | `build` | A request that is none of the frame's words is refused with the words to ask the window | `App.a_request_without_a_word_of_the_frame_is_refused`, refuses with `refused: ask window with its numbers` |
+| `APP-01` | `build` | The request hello, which is none of the frame's words, is refused with the words to ask the window | `App.a_request_without_a_word_of_the_frame_is_refused`, refuses with `refused: ask window with its numbers` |
 | `UI-01` | `build` | Every role Q may start a helper in reads or writes the workspace, and none reaches the network | `HelperRoles.no_helper_reaches_the_network` |
 | `UI-02` | `build` | The words of Q's desk hold recovery text for each of the eleven refusals the roster, hold and budget words give | `AgentDesk.every_refusal_has_its_words` |
 | `UI-03` | `build` | Hologram's own window shows only Hologram's pages, sends only web links to the person's browser, and gives a device only to Hologram's page, only the microphone or reading the clipboard | `HologramWindow.a_new_window_is_never_shown_here`, `HologramWindow.a_page_from_elsewhere_gets_no_device`, `HologramWindow.no_page_without_an_origin_gets_a_device`, `HologramWindow.hologram_s_page_gets_no_other_device`, `HologramWindow.a_page_from_elsewhere_is_never_shown_here`, `HologramWindow.only_a_web_link_leaves_for_the_person_s_browser` |

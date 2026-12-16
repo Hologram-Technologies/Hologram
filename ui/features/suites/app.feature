@@ -5,7 +5,7 @@ Feature: app
   entry answers, each by its own word.
 
   @APP-01 @build @rejects
-  Scenario: A request that is none of the frame's words is refused with the words to ask the window
+  Scenario: The request hello, which is none of the frame's words, is refused with the words to ask the window
     Given the model in app/src/App.lex.tex
     When prism-code check has Lean's kernel prove App.a_request_without_a_word_of_the_frame_is_refused
     Then the answer to hello is exactly: refused: ask window with its numbers
