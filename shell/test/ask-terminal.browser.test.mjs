@@ -43,22 +43,80 @@ const open = async (browser, os) => {
   return page;
 };
 
+// Ask, and say how the machine ran meanwhile: after 4 s, its slices counted twice, 3 s apart. None between the two: the
+// guest is resting, not stuck and not working. After an empty answer, whether a key (Ctrl-U) brings output in 2 s.
+const watch = (page) => page.evaluate(() => {
+  window.raw = "";
+  const terminal = window.holospace.terminal((text) => { window.raw += text; });
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  window.askWatched = async (line) => {
+    const at = window.raw.length, began = performance.now();
+    let ended = false, note = "";
+    const watching = (async () => {
+      await pause(4000);
+      if (ended) return;
+      const first = (await window.holospace.machineStatus()).run, shown = window.raw.length;
+      await pause(3000);
+      const second = (await window.holospace.machineStatus()).run;
+      note = `4 s to 7 s: ${second.slices - first.slices} slices, ${second.idle - first.idle} idle, ${window.raw.length - shown} characters printed, answer ${ended ? "in" : "not in"}`;
+    })();
+    const got = await window.holospace.ask(line).catch((error) => `refused: ${error.code}`);
+    const ms = Math.round(performance.now() - began);
+    ended = true;
+    if (ms > 4000) await watching;
+    const raw = window.raw.slice(at);
+    if (got === "") {
+      const before = window.raw.length;
+      await terminal.write("\u0015");
+      await pause(2000);
+      note += `; after a key, ${window.raw.length - before} characters printed in 2 s`;
+    }
+    return { got, ms, raw, note };
+  };
+});
+
+// "sleep 1" waits on the guest's own timer. Timed and printed, not held to pass: is the guest's clock ahead of the page's,
+// more so with every round, and is the guest then left to rest with the command unfinished (machine-worker.mjs, ahead)?
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: how long "sleep 1" takes in Debian, and how far the guest's clock runs ahead`, { timeout: 8 * 60_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await open(browser, "debian");
+      await watch(page);
+      const clocks = async () => {
+        const { got } = await page.evaluate(() => window.askWatched("cat /proc/uptime"));
+        return { guest: Number(got.split(" ")[0]), page: Date.now() / 1000 };
+      };
+      const start = await clocks(), began = Date.now(), took = [];
+      for (let n = 1; n <= 100 && Date.now() - began < 4 * 60_000; n++) {
+        const { got, ms, raw, note } = await page.evaluate((n) => window.askWatched(`sleep 1; echo slept-${n}`), n);
+        took.push(ms);
+        if (ms > 4000 || got !== `slept-${n}`) console.log(`# ${name}, sleep, round ${n}: ${JSON.stringify(got.slice(0, 80))}, ${ms} ms; ${note}; printed ${JSON.stringify(raw.slice(0, 600))}`);
+        if (n % 10 === 0) { const now = await clocks(); console.log(`# ${name}, sleep, after ${n} rounds: the guest's clock is ${Math.round(now.guest - start.guest - (now.page - start.page))} s ahead`); }
+      }
+      const sorted = [...took].sort((a, b) => a - b);
+      console.log(`# ${name}, sleep times: ${took.length} rounds, median ${sorted[took.length >> 1]} ms, slowest ${sorted.slice(-3).join(", ")} ms`);
+    } finally { await browser.close(); }
+  });
+}
+
 // The window made wider or narrower while a command runs: the size is told the console as a hidden command, and it hid
-// the answer, which fits WebKit's "" in shell test run 49900229983.
+// the answer. The commands are kept busy by counting, not asleep: what a sleeping guest does is the test above.
+const BUSY = "i=0; while [ $i -lt 3000 ]; do i=$((i+1)); done";
 for (const name of (process.env.BROWSERS ?? "firefox,webkit").split(",").filter((one) => one === "firefox" || one === "webkit")) {
   test(`${name}: every answer is its own while Debian's Terminal changes size`, { timeout: 13 * 60_000 }, async () => {
     const browser = await playwright[name].launch();
     try {
       const page = await open(browser, "debian");
       console.log(`# served: ${JSON.stringify([...served])}; ${name} ${browser.version()}`);
-      await page.evaluate(() => { window.raw = ""; window.holospace.terminal((text) => { window.raw += text; }); });
+      await watch(page);
       await page.click("#terminal-open");
       await page.waitForFunction(() => document.querySelector("#terminal-screen .xterm-rows")?.textContent.includes("#"), null, { timeout: 60_000 });
       const began = Date.now();
       const tally = {};
       let width = 0;
       const resize = () => page.setViewportSize({ width: 900 + 20 * (++width % 7), height: 600 + 20 * (width % 5) });
-      for (let n = 1; n <= 5 * ROUNDS && Date.now() - began < BUDGET_MS; n++) {
+      for (let n = 1; n <= 5 * ROUNDS && Date.now() - began < 7 * 60_000; n++) {
         const when = ["before", "during", "after", "asked", "ctrl-c"][n % 5];
         const at = await page.evaluate(() => window.raw.length);
         if (when === "before") await resize();
@@ -66,24 +124,20 @@ for (const name of (process.env.BROWSERS ?? "firefox,webkit").split(",").filter(
         if (when === "ctrl-c") { await page.click("#terminal-screen"); await page.keyboard.press("Control+c"); await page.waitForTimeout(500); await resize(); }
         if (when !== "asked" && when !== "ctrl-c") {
           await page.click("#terminal-screen");
-          await page.keyboard.type(`sleep 1; echo typed-$((${n}+1000))`);
+          await page.keyboard.type(`${BUSY}; echo typed-$((${n}+1000))`);
           await page.keyboard.press("Enter");
           if (when === "during") { await page.waitForTimeout(300); await resize(); }
           await page.waitForFunction(([at, want]) => window.raw.slice(at).includes(want), [at, `typed-${n + 1000}`], { timeout: 60_000 }).catch(() => console.log(`# ${name}, round ${n}: the typed command's output was not shown in 60 s`));
           if (when === "after") await resize();
         }
-        const asked = page.evaluate(async ([n, at]) => {
-          const began = performance.now();
-          const got = await window.holospace.ask(`sleep 1; echo kept-$((${n}+5000)) > /workspace/kept.txt; cat /workspace/kept.txt`).catch((error) => `refused: ${error.code}`);
-          return { got, ms: Math.round(performance.now() - began), raw: window.raw.slice(at) };
-        }, [n, at]);
+        const asked = page.evaluate((line) => window.askWatched(line), `${BUSY}; echo kept-$((${n}+5000)) > /workspace/kept.txt; cat /workspace/kept.txt`);
         if (when === "asked") { await page.waitForTimeout(n % 2 ? 400 : 0); await resize(); }
-        const { got, ms, raw } = await asked;
+        const { got, ms, raw, note } = await asked;
         const what = got === `kept-${n + 5000}` ? "right" : got === "" ? "empty" : got.startsWith("refused") ? "refused" : "other";
         tally[when] ??= { rounds: 0, right: 0, empty: 0, refused: 0, other: 0 };
         tally[when].rounds++;
         tally[when][what]++;
-        console.log(`# ${name}, size changed ${when}, round ${n}: ${what}, ${ms} ms, ${JSON.stringify(got.slice(0, 80))}${what === "right" ? "" : `, printed ${JSON.stringify(raw.slice(0, 1200))}`}`);
+        console.log(`# ${name}, size changed ${when}, round ${n}: ${what}, ${ms} ms, ${JSON.stringify(got.slice(0, 80))}${note ? `; ${note}` : ""}${what === "right" ? "" : `, printed ${JSON.stringify(raw.slice(0, 1200))}`}`);
       }
       const size = await page.evaluate(() => window.holospace.ask("stty size"));
       const rows = await page.evaluate(() => document.querySelectorAll("#terminal-screen .xterm-rows > div").length);

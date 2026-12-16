@@ -1,7 +1,7 @@
 // What a command line answers, read from what Alpine's shell printed for it (machine-app.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { answerBetween, echoEnd, fetchAcross, plain, promptAt } from "../machine-app.mjs";
+import { atPrompt, answerBetween, echoEnd, fetchAcross, plain, promptAt } from "../machine-app.mjs";
 import { labelOf } from "../store.mjs";
 
 // What the shell answered after a command: past its echo, up to the prompt, as run() reads it.
@@ -294,6 +294,16 @@ test("a command whose echo is not what was typed answers, an earlier command's p
   const piece = plain(`\r\n${alpine}${whole.slice(0, whole.indexOf("defghi abcdefghi abcdefghi abcdefghi; echo end"))}`);
   assert.ok(promptAt(piece, alpine) < echoEnd(piece, `echo ${nine}; echo end`), "no prompt after it yet, so no answer");
   for (const before of ["", `\r\n${alpine}`]) assert.equal(answerOf(`${before}printf 'a\u0007b\\n'\r\nab\r\n${alpine}`, "printf 'a\tb\\n'", alpine), "ab");
+});
+
+// After Ctrl-C, Debian's bash can go back to the start of its prompt's line and print no prompt again (5 of 83 times in
+// Firefox and WebKit, 2026-12-16): the prompt is still on the screen, and the next command was refused.
+test("a carriage return erases nothing until something is printed after it: the prompt is still there", () => {
+  const prompt = "root@holo-debian:~# ";
+  const back = "out\r\n\u001b[?2004hroot@holo-debian:/workspace# ";
+  assert.equal(atPrompt(plain(`${back}\u001b[?2004l\r\u001b[?2004h`), prompt), true);
+  assert.equal(atPrompt(plain(`${back}\rrunning`), prompt), false);
+  assert.equal(atPrompt(plain(`${back}echo a\r\n\u001b[?2004l\r`), prompt), false);
 });
 
 // A terminal and an asked command on one console: the shell runs a line at a time, "slow" for 200 ms, and prints its
