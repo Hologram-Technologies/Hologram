@@ -1,6 +1,6 @@
 // The LexLean module identities of every pinned kernel (lexlean-labels.mjs): each holo kernel.json pins is read, held to
-// its pin, and its snapshot's modules labelled. `node kernel-modules.mjs` writes kernel-modules.json;
-// test/lexlean-labels.test.mjs holds that file to what the holos give, so it cannot drift from the pins. Nothing here is
+// its pin, and its snapshot's modules labelled. `node kernel-modules.mjs` writes kernel-modules.json,
+// derived and never committed (.gitignore); test/lexlean-labels.test.mjs derives it twice and refuses a committed copy. Nothing here is
 // loaded by a page, and it stays out of kernels/, which the service worker keeps whole: the labels are a record of
 // the pinned kernels, not a step in opening one.
 import { readFile, writeFile } from "node:fs/promises";
