@@ -203,7 +203,7 @@ theorem{
   parameters: [groups : (List (Nat * (List (List Nat)))), b : Nat],
   statement: ((Text.File::groupsOf b (Text.File::indexed groups)) = ((Text.File::endsOf b groups), (Text.File::byThird (Text.File::endsOf b groups)))),
   proof: induction{branches: [{proof: simplify{definitions: [Text.File::byThird, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_of_two_parts, by_third_of_a_choice, hypothesis, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [b], scrutinee: groups},
-  axioms: [Quot.sound, propext]
+  axioms: [propext]
 }
 
 definition{
@@ -244,7 +244,7 @@ theorem{
   parameters: [groups : (List (Nat * (List (List Nat)))), x : Nat, e : (List Nat)],
   statement: ((someGroup (Text.File::putEnd x e groups)) = true),
   proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_group_is_some, some_group_of_a_choice, the_same_either_way, Text.File::putEnd]}, binders: [g, more], constructor: cons}], scrutinee: groups},
-  axioms: [Quot.sound, propext]
+  axioms: [propext]
 }
 
 theorem{
