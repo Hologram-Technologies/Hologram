@@ -23,7 +23,7 @@ Feature: build-task
     Then prism-code build replays the hub vectors
 
   @BLD-04 @build
-  Scenario: A shown build and a kept build can each be undone
+  Scenario: A shown build and a kept build can each be undone. Under the four verbs, keep and undo are updates: the app's name moved forward or back one step (a placement, not a theorem here)
     Given the model in app/src/Build/
     When prism-code check has Lean's kernel prove Build.Task.BLD_04_a_shown_build_can_be_undone, Build.Task.BLD_04_a_kept_build_can_be_undone
     Then prism-code build replays the hub vectors
@@ -53,7 +53,7 @@ Feature: build-task
     Then prism-code build replays the hub vectors
 
   @BLD-09 @build
-  Scenario: Sharing and shipping are never classed as acts that can be undone
+  Scenario: Sharing and shipping are never classed as acts that can be undone. Under the four verbs, each is the create of a name outside the space (a placement, not a theorem here)
     Given the model in app/src/Build/
     When prism-code check has Lean's kernel prove Build.Task.BLD_09_sharing_or_shipping_is_never_classed_as_undone, Build.Task.BLD_09_keeping_that_would_also_run_the_app_asks, Build.Task.BLD_09_keeping_with_all_six_facts_is_classed_as_undone
     Then prism-code build replays the hub vectors
@@ -110,4 +110,10 @@ Feature: build-task
   Scenario: The person is asked for a model only when they are there, nothing is granted and no card is up for the thread; a later message waits behind the card; every request gets one named answer. Until a record of the asking exists the host derives cardUp from whether a card is up, and a page test plants a second card, which must fail; when the record exists it is a lookup
     Given the model in app/src/Build/
     When prism-code check has Lean's kernel prove Build.Task.BLD_18_the_person_is_asked_only_when_there_and_only_once, Build.Task.BLD_18_every_request_gets_one_named_answer, Build.Task.BLD_18_a_person_with_no_model_is_asked, Build.Task.BLD_18_a_person_already_asked_waits_behind_the_card, Build.Task.BLD_18_no_skill_no_model_and_no_person_is_refused, Build.Task.BLD_18_a_request_of_no_known_kind_is_refused
+    Then prism-code build replays the hub vectors
+
+  @BLD-19 @build
+  Scenario: Each refusal says why and what to do next, in one line; a code has a name and a line exactly when it is a refusal of this model
+    Given the model in app/src/Build/
+    When prism-code check has Lean's kernel prove Build.Task.BLD_19_a_code_has_a_row_exactly_when_it_is_a_refusal, Build.Task.BLD_19_a_code_with_no_row_has_no_name, Build.Task.BLD_19_a_code_with_no_row_has_no_line, Build.Task.BLD_19_refusal_141_not_a_model_says_why_and_what_next, Build.Task.BLD_19_refusal_142_frozen_says_why_and_what_next, Build.Task.BLD_19_refusal_143_no_branch_says_why_and_what_next, Build.Task.BLD_19_refusal_144_not_shown_says_why_and_what_next, Build.Task.BLD_19_refusal_145_unproved_says_why_and_what_next, Build.Task.BLD_19_refusal_146_source_says_why_and_what_next, Build.Task.BLD_19_refusal_148_no_model_says_why_and_what_next, Build.Task.BLD_19_refusal_149_request_says_why_and_what_next
     Then prism-code build replays the hub vectors
