@@ -3,9 +3,9 @@
 // block through shared memory from the page's block loader (blocks.js), and a read waits for the blocks it needs.
 //
 // Threads (wasi-threads, a build for wasm32-wasip1-threads): the module imports a shared memory, which this host makes
-// from the limits the module declares, and wasi.thread-spawn. Before the program starts, the host starts one worker per
+// from the limits the module declares, and wasi.thread-spawn. The host instantiates the program, then starts one worker per
 // thread (this same script, given { thread }), each instantiating the module over the same memory and waiting; a spawn
-// hands one of them its thread id and start argument. Workers are started first because a worker running the program
+// hands one of them its thread id and start argument. All this is before the program starts, because a worker running the program
 // cannot return to its event loop to start new ones. The program is told the thread count as RAYON_NUM_THREADS.
 //
 // Only what the engine's test program calls is done; anything else answers ENOSYS (52) and is reported once.
@@ -120,17 +120,7 @@ onmessage = async ({ data }) => {
     }
     const limits = importedMemory(program);
     if (limits) memory = new WebAssembly.Memory({ initial: limits.min, maximum: limits.max, shared: limits.shared });
-    // The thread workers, started and waiting before the program runs.
     const idle = [];
-    if (threaded) {
-      await Promise.all(Array.from({ length: count }, () => new Promise((ready, failed) => {
-        const w = new Worker("worker.js");
-        w.onmessage = (e) => { if (e.data === "wasm: thread ready") { idle.push(w); ready(); } else say(e.data); };
-        w.onerror = (e) => failed(new Error("a thread worker: " + e.message));
-        w.postMessage({ thread: true, module, memory, env: env.map((e) => text(e).slice(0, -1)) });
-      })));
-      say(`wasm: ${count} thread workers ready over one shared memory`);
-    }
     let tid = 0;
     wasi["thread-spawn"] = (arg) => { const w = idle.pop(); if (!w) return -EAGAIN; tid += 1; w.postMessage({ tid, arg }); return tid; };
     const imports = {};
@@ -142,6 +132,16 @@ onmessage = async ({ data }) => {
     const instance = await WebAssembly.instantiate(module, imports);
     memory = instance.exports.memory ?? memory;
     say(`wasm: instantiated in the tab; memory ${memory.buffer.byteLength} bytes${threaded ? ", shared" : ""}`);
+    // Thread workers, after the program's own instance: wasm-ld gives the main thread's storage to the first instance.
+    if (threaded) {
+      await Promise.all(Array.from({ length: count }, () => new Promise((ready, failed) => {
+        const w = new Worker("worker.js");
+        w.onmessage = (e) => { if (e.data === "wasm: thread ready") { idle.push(w); ready(); } else say(e.data); };
+        w.onerror = (e) => failed(new Error("a thread worker: " + e.message));
+        w.postMessage({ thread: true, module, memory, env: env.map((e) => text(e).slice(0, -1)) });
+      })));
+      say(`wasm: ${count} thread workers ready over one shared memory`);
+    }
     try { instance.exports._start(); } catch (e) { if (!(e instanceof Exit)) throw e; }
     for (const k of [1, 2]) if (pending[k]) say(pending[k]);
     say("wasm: done in the tab");
