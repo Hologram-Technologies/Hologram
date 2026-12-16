@@ -1,0 +1,53 @@
+name: webkit check timing
+# A temporary trial: how long the interface model's check takes in WebKit, and why. It runs on its own branch only.
+on:
+  push:
+    branches: ["try/webkit-check"]
+permissions:
+  contents: read
+env:
+  PRISM_TELEMETRY: "0"
+jobs:
+  timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Main's model, to compare with
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 2ff9260dfc3d2794967d820836b992a0c0c26e89
+          path: main-tree
+          persist-credentials: false
+      - name: The check tool's files
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: e76dc836bd483890637d43d3f1f118e49b1a5d80
+          path: tool-tree
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Build the page's bundles
+        working-directory: shell
+        run: node frame/build.mjs && node bundle.mjs && node self.mjs
+      - name: Install WebKit
+        run: |
+          npm install -g playwright@1.56.1
+          npx playwright install --with-deps webkit
+          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: The check in the page, five rounds for each model
+        timeout-minutes: 40
+        run: node trials/webkit-check/check-retry.mjs "$PWD/shell" "$PWD/tool-tree/shell/toolchain/kappa" webkit 5 "main=$PWD/main-tree/ui=600" "pr449=$PWD/ui=1500"
+      - name: LexLean alone, in Node
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          npm pack prism-code@0.11.14 && mkdir pc && tar -xzf prism-code-0.11.14.tgz -C pc
+          timeout 300 node trials/webkit-check/lexlean-webkit-compare-2.mjs node pc/package main=main-tree/ui/app pr449=ui/app
+      - name: LexLean alone, in WebKit
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: timeout 900 node trials/webkit-check/lexlean-webkit-compare-2.mjs webkit pc/package main=main-tree/ui/app pr449=ui/app
