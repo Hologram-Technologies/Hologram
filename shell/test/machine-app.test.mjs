@@ -299,7 +299,7 @@ test("a command whose echo is not what was typed answers, an earlier command's p
 // After Ctrl-C, Debian's bash can go back to the start of its prompt's line and print no prompt again (5 of 83 times in
 // Firefox and WebKit, 2026-12-16). It is not ready then: a command typed there ran without its first letter ("=0" for
 // "i=0", WebKit). So the next command is refused, and not typed, until a key typed in the terminal brings a prompt.
-test("after a Ctrl-C that brought no new prompt, a command is refused and not typed, until a key brings one", async () => {
+test("after a Ctrl-C that brought no new prompt, every command is refused and not typed, until a key brings one", async () => {
   const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
   globalThis.Worker = ConsoleWorker;
   Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
@@ -311,7 +311,7 @@ test("after a Ctrl-C that brought no new prompt, a command is refused and not ty
     ConsoleWorker.inputs = [];
     terminal.write("\u0003");
     ConsoleWorker.latest.print("\u001b[?2004l\r\u001b[?2004h");
-    await assert.rejects(machine.run("held"), { code: "machine.busy" });
+    for (const ask of ["held", "held too"]) await assert.rejects(machine.run(ask), { code: "machine.busy", message: /^the command was not typed: .* then ask again$/ });
     assert.deepEqual(ConsoleWorker.inputs, ["\u0003"], "nothing typed");
     terminal.write("\r");
     assert.equal(await machine.run("after"), "after-out");

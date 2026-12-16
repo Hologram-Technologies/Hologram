@@ -285,7 +285,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
     // longer, and no answer is given that is not its own.
     const until = performance.now() + 4 * timeoutMs;
     while (!promptBack()) {
-      if (performance.now() > until) refuse("machine.busy", "the machine's console is not at its prompt: a command is still running there, or a line is half typed");
+      if (performance.now() > until) refuse("machine.busy", "the command was not typed: the Terminal is not at a fresh prompt (a command is still running there, or a line is half typed). Click into the Terminal, bring it back to a fresh prompt, then ask again");
       await new Promise((done) => setTimeout(done, 15));
     }
     const from = printed.length;
