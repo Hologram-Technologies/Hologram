@@ -1006,6 +1006,34 @@ statement = "A failed activation keeps the serving generation, and each request 
 theorems = ["Kappa.Session.a_failed_activation_keeps_the_serving_generation", "Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it"]
 
 [[id]]
+id = "KSN-48"
+level = "build"
+suite = "kappa-session"
+statement = "Keeping an app is its own kind of step and never passes as a skill or a rule"
+theorems = ["Kappa.Session.a_keep_of_an_app_never_goes_through_the_skill_door"]
+
+[[id]]
+id = "KSN-49"
+level = "build"
+suite = "kappa-session"
+statement = "An act that asks is accepted only from a key at Own; one that can be fully undone needs Write"
+theorems = ["Kappa.Session.an_act_that_asks_is_never_accepted_from_a_key_below_own", "Kappa.Session.q_at_write_keeps_an_act_that_can_be_undone", "Kappa.Session.q_at_write_is_refused_an_act_that_asks"]
+
+[[id]]
+id = "KSN-50"
+level = "build"
+suite = "kappa-session"
+statement = "An act of no known class is never accepted"
+theorems = ["Kappa.Session.an_act_of_no_known_class_is_never_accepted", "Kappa.Session.an_app_step_of_no_known_class_answers_17"]
+
+[[id]]
+id = "KSN-51"
+level = "build"
+suite = "kappa-session"
+statement = "An app step keeps every step rule and is signed by the person or by Q"
+theorems = ["Kappa.Session.app_steps_keep_every_step_rule", "Kappa.Session.an_accepted_app_step_is_signed_by_the_person_or_by_q", "Kappa.Session.the_verifier_keeps_no_app"]
+
+[[id]]
 id = "HCI-01"
 level = "build"
 suite = "hci"

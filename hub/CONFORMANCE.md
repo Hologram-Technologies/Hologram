@@ -193,6 +193,10 @@ The three honesty levels (R2):
 | `KSN-45` | `build` | A generation is served only when the agreed model revision lists it among its artifacts | `Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound`, refuses with `activation: keep serving; not bound to the model revision` |
 | `KSN-46` | `build` | A generation is served only from an agreed model revision | `Kappa.Session.a_generation_is_served_only_verified_agreed_and_bound`, refuses with `activation: keep serving; revision not agreed` |
 | `KSN-47` | `build` | A failed activation keeps the serving generation, and each request finishes on the generation that admitted it | `Kappa.Session.a_failed_activation_keeps_the_serving_generation`, `Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it` |
+| `KSN-48` | `build` | Keeping an app is its own kind of step and never passes as a skill or a rule | `Kappa.Session.a_keep_of_an_app_never_goes_through_the_skill_door` |
+| `KSN-49` | `build` | An act that asks is accepted only from a key at Own; one that can be fully undone needs Write | `Kappa.Session.an_act_that_asks_is_never_accepted_from_a_key_below_own`, `Kappa.Session.q_at_write_keeps_an_act_that_can_be_undone`, `Kappa.Session.q_at_write_is_refused_an_act_that_asks` |
+| `KSN-50` | `build` | An act of no known class is never accepted | `Kappa.Session.an_act_of_no_known_class_is_never_accepted`, `Kappa.Session.an_app_step_of_no_known_class_answers_17` |
+| `KSN-51` | `build` | An app step keeps every step rule and is signed by the person or by Q | `Kappa.Session.app_steps_keep_every_step_rule`, `Kappa.Session.an_accepted_app_step_is_signed_by_the_person_or_by_q`, `Kappa.Session.the_verifier_keeps_no_app` |
 
 ## hci
 
