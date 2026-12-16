@@ -691,7 +691,8 @@ function fitRules(open) {
 }
 addEventListener("resize", () => { if (isOpen) fitRules(true); });
 
-const WIDE = "q.width" + (() => { try { return `.${JSON.parse(localStorage.getItem("holo.account")).prism}`; } catch { return ""; } })(); // each person their own
+// Kept for the person here, by their account's public id as the account record spells it; a guest's is the plain name.
+const wideKey = () => "q.width" + String(localStorage.getItem("holo.account")).match(/"prism":"[^"]*"|$/)[0];
 function grip() {
   const g = h("div", { class: "q-grip", "aria-hidden": "true" });
   g.addEventListener("pointerdown", (e) => {
@@ -699,13 +700,13 @@ function grip() {
     g.setPointerCapture(e.pointerId);
     document.documentElement.classList.add("q-resizing");
     const move = (m) => { const w = Math.round(Math.min(Math.max(endSide() === "left" ? m.clientX : innerWidth - m.clientX, 340), Math.min(720, innerWidth * 0.6))); document.documentElement.style.setProperty("--q-w", `${w}px`); fitRules(true); };
-    const up = () => { g.removeEventListener("pointermove", move); document.documentElement.classList.remove("q-resizing"); try { localStorage.setItem(WIDE, getComputedStyle(document.documentElement).getPropertyValue("--q-w").trim()); } catch {} };
+    const up = () => { g.removeEventListener("pointermove", move); document.documentElement.classList.remove("q-resizing"); try { localStorage.setItem(wideKey(), getComputedStyle(document.documentElement).getPropertyValue("--q-w").trim()); } catch {} };
     g.addEventListener("pointermove", move);
     g.addEventListener("pointerup", up, { once: true });
   });
   return g;
 }
-try { const w = localStorage.getItem(WIDE) ?? localStorage.getItem("q.width"); if (/^\d+px$/.test(w ?? "")) document.documentElement.style.setProperty("--q-w", w); } catch {}
+try { const w = localStorage.getItem(wideKey()); if (/^\d+px$/.test(w ?? "")) document.documentElement.style.setProperty("--q-w", w); } catch {}
 function toggle(open = !isOpen) {
   isOpen = open;
   if (!open) voice?.stop();

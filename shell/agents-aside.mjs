@@ -28,6 +28,7 @@ import { SEARCH, addressOf, formAddress, surfaceOfPage, webFetch } from "./web-p
 const NAMES = "names:";
 import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
+import { mine } from "./account.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
 
 const el = (tag, props = {}, ...children) => {
@@ -156,29 +157,26 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (event.key === "Escape" && marksOpen && !mode) { event.preventDefault(); marks(false); marksButton.focus({ preventScroll: true }); }
   });
   // An edge a person drags, or moves by the arrow keys: the panel's, and the file list's inside it. It is held where it was
-  // taken; its width is kept on this device for the person here (a guest's is the one with no account after its name).
-  const whose = (() => { try { return `.${JSON.parse(localStorage.getItem("holo.account")).prism}`; } catch { return ""; } })();
-  const splitter = (label, name, key, side, least, most, at) => {
+  // taken, a double press gives it its usual width, and its width is kept on this device for the person here.
+  const splitter = (label, name, key, side, least, most, at, usual) => {
     const to = (px) => {
       const w = Math.round(Math.max(least, Math.min(most(), px)));
       document.body.style.setProperty(name, `${w}px`);
       bar.setAttribute("aria-valuenow", String(w));
-      try { localStorage.setItem(key + whose, String(w)); } catch {}
+      try { localStorage.setItem(mine(key), String(w)); } catch {}
     };
     let held = 0;
+    const move = (event) => to(held + side * event.clientX);
     const bar = el("div", { class: "aside-grip", role: "separator", "aria-orientation": "vertical", "aria-label": label, tabindex: "0" });
-    try { const kept = Number(localStorage.getItem(key + whose) ?? localStorage.getItem(key)); if (kept > 0) document.body.style.setProperty(name, `${kept}px`); } catch {}
-    bar.addEventListener("pointerdown", (event) => { event.preventDefault(); held = at() - side * event.clientX; bar.setPointerCapture(event.pointerId); document.body.classList.add("aside-dragging"); });
-    bar.addEventListener("pointermove", (event) => { if (bar.hasPointerCapture(event.pointerId)) to(held + side * event.clientX); });
-    bar.addEventListener("lostpointercapture", () => document.body.classList.remove("aside-dragging"));
-    bar.addEventListener("dblclick", () => { document.body.style.removeProperty(name); try { localStorage.removeItem(key + whose); } catch {} });
-    bar.addEventListener("keydown", (event) => {
-      const by = { ArrowLeft: -32, ArrowRight: 32 }[event.key];
-      if (by) { event.preventDefault(); to(at() + side * by); }
-    });
+    try { const kept = Number(localStorage.getItem(mine(key))); if (kept > 0) document.body.style.setProperty(name, `${kept}px`); } catch {}
+    bar.addEventListener("pointerdown", (event) => { event.preventDefault(); held = at() - side * event.clientX; bar.setPointerCapture(event.pointerId); bar.addEventListener("pointermove", move); document.body.classList.add("aside-dragging"); });
+    bar.addEventListener("lostpointercapture", () => { bar.removeEventListener("pointermove", move); document.body.classList.remove("aside-dragging"); });
+    bar.addEventListener("dblclick", () => to(usual()));
+    const keys = { ArrowLeft: -32, ArrowRight: 32 };
+    bar.addEventListener("keydown", (event) => { if (keys[event.key]) { event.preventDefault(); to(at() + side * keys[event.key]); } });
     return bar;
   };
-  const grip = splitter("Resize the panel", "--aside-w", "holospace.aside.width", -1, 320, () => Math.max(320, globalThis.innerWidth - 360), () => root.getBoundingClientRect().width);
+  const grip = splitter("Resize the panel", "--aside-w", "holospace.aside.width", -1, 320, () => Math.max(320, globalThis.innerWidth - 360), () => root.getBoundingClientRect().width, () => globalThis.innerWidth / 2);
   root.replaceChildren(grip, chrome);
   queueMicrotask(() => root.append(menu, more));
   const widen = (on) => { document.body.classList.toggle("aside-wide", on); expand.setAttribute("aria-pressed", String(on)); onChange(); };
@@ -984,7 +982,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const first = tab.path && known.has(tab.path) ? tab.path : entries[0];
     if (first) show(first);
     const pick = el("div", { class: "aside-pick" }, filter, shelf, list);
-    pick.append(splitter("Resize the file list", "--pick-w", "holospace.files.width", 1, 120, () => root.getBoundingClientRect().width / 2, () => pick.getBoundingClientRect().width));
+    pick.append(splitter("Resize the file list", "--pick-w", "holospace.files.width", 1, 120, () => root.getBoundingClientRect().width / 2, () => pick.getBoundingClientRect().width, () => 192));
     return el("div", { class: "aside-file-tab" }, pick, view);
   }
 

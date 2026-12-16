@@ -17,6 +17,7 @@ import { qSet } from "./window-frame-set.mjs";
 import { qMatch, qRules, qHear, qMeans, keptTable } from "./window-frame-q.mjs";
 import { kappa } from "./hash.mjs";
 import { phoneFeel } from "./window-frame-phone.mjs";
+import { mine } from "./account.mjs";
 import { linuxStream } from "./window-frame-linux.mjs";
 
 const { on: ON, over: OVER, mode: MODE, do: DO, host: HOST, px: PX, kind: KIND, theme: THEME, tone: TONE, size: SIZE, app: APP } = FRAME_CODES;
@@ -36,7 +37,7 @@ export const personNow = (storage = (() => { try { return globalThis.localStorag
 // owner does, a guard shown here would promise what nothing keeps, so it is not shown.
 const REDUCE_MOTION = { label: "Reduce motion", hint: "The start shows the still mark, with no fade." };
 const THEME_NAME = Object.fromEntries(Object.entries(THEME).map(([name, n]) => [n, name]));
-const WIDTHS_KEPT = "holo.widths"; // with whose they are after it
+const WIDTHS_KEPT = "holo.widths";
 const KEPT = "holo.theme"; // the home page's own key (wallpaper.mjs): one look for both
 const say = (n) => (n ? FRAME_SAYS[n - 1] : "");
 const sayNumber = (text) => FRAME_SAYS.indexOf(text) + 1;
@@ -1118,35 +1119,33 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; kee
     let want = 0, asked = 0, held = 0;
     const tell = () => { const now = want; asked = requestAnimationFrame(() => send(event, now).finally(() => { asked = 0; if (want !== now) tell(); })); };
     const to = (wide) => { want = Math.max(1, Math.round(wide)); if (!asked) tell(); };
-    bar.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); bar.setPointerCapture(e.pointerId); held = at() - side * e.clientX; root.classList.add("dragging"); bar.classList.add("drawn"); });
-    bar.addEventListener("pointermove", (e) => { if (bar.hasPointerCapture(e.pointerId)) to(held + side * e.clientX); });
-    bar.addEventListener("lostpointercapture", () => { root.classList.remove("dragging"); bar.classList.remove("drawn"); });
+    const move = (e) => to(held + side * e.clientX);
+    bar.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); bar.setPointerCapture(e.pointerId); held = at() - side * e.clientX; bar.addEventListener("pointermove", move); root.classList.add("dragging"); bar.classList.add("drawn"); });
+    bar.addEventListener("lostpointercapture", () => { bar.removeEventListener("pointermove", move); root.classList.remove("dragging"); bar.classList.remove("drawn"); });
     bar.addEventListener("dblclick", () => send(event, 0));
-    bar.addEventListener("keydown", (e) => { const by = { ArrowLeft: -24, ArrowRight: 24 }[e.key]; if (e.key === "Enter") send(event, 0); else if (by) { e.preventDefault(); to(at() + side * by); } });
+    const keys = { ArrowLeft: () => to(at() - side * 24), ArrowRight: () => to(at() + side * 24), Enter: () => send(event, 0) };
+    bar.addEventListener("keydown", (e) => { if (keys[e.key]) { e.preventDefault(); keys[e.key](); } });
     return bar;
   };
   const grip = edge("grip", "Width of the panel", ON.panelWide, () => (view.panelMode === MODE.beside ? view.talkWide : view.panelWide), -1);
   const colGrip = edge("colgrip", "Width of the column", ON.columnWide, () => view.columnWide, 1);
-  // Folded by its edge, the bar keeps the width it had when the edge was taken, for when it opens again.
+  // Let go, the model is told the bar's width when its edge was taken: folded, it keeps that one for when it opens again.
   const part = (at) => Number(state.split(" ")[at]);
   let wideWas = 0;
   colGrip.addEventListener("pointerdown", () => { wideWas = part(FRAME_CODES.wideAt); });
-  colGrip.addEventListener("lostpointercapture", () => { chain.then(() => { if (view.columnMode === MODE.rail) send(ON.kept, wideWas, part(FRAME_CODES.shareAt)); }); });
-  // The widths a person chose, and whether the bar is open or folded, kept on this device under their own account (or as
-  // a guest) and sent back when they are the one here. A person with none yet keeps what is on the screen. The model
-  // bounds whatever is read back.
-  let widthsOf = null, widthsWere = "", barWas = 2;
+  colGrip.addEventListener("lostpointercapture", () => setTimeout(() => send(ON.dropped, wideWas), 100)); // after the last place drawn
+  // The bar (open or folded) and both widths, kept on this device for the person here (account.mjs `mine`) and sent back
+  // when they are the one here; a person with none yet keeps what is on the screen. The model bounds what is read back.
+  let widthsOf = "";
   const keepWidths = () => {
-    if (view.columnMode === MODE.docked || view.columnMode === MODE.rail) barWas = part(FRAME_CODES.columnAt);
-    const now = `${part(FRAME_CODES.wideAt)} ${part(FRAME_CODES.shareAt)} ${barWas}`;
+    const now = [FRAME_CODES.columnAt, FRAME_CODES.wideAt, FRAME_CODES.shareAt].map(part).join(" ");
     try {
-      const who = `${WIDTHS_KEPT}.${JSON.parse(localStorage.getItem("holo.account") ?? "null")?.prism ?? "guest"}`;
-      const other = who !== widthsOf, first = widthsOf === null, back = other && /^(\d{1,6}) (\d{1,6}) ([12])$/.exec(localStorage.getItem(who) ?? "");
-      widthsOf = who;
-      if (back) { send(ON.kept, Number(back[1]), Number(back[2])); if (view.columnMode === MODE.rail || view.columnMode === MODE.docked) send(ON.column, Number(back[3])); }
-      else if (!first && (other || now !== widthsWere)) localStorage.setItem(who, now);
+      const own = mine(WIDTHS_KEPT);
+      if (own === widthsOf) { localStorage.setItem(own, now); return; }
+      widthsOf = own;
+      const [bar, wide, share] = (localStorage.getItem(own) ?? now).split(" ").map((x) => x >>> 0);
+      send(ON.kept, wide, share); send(ON.bar, bar);
     } catch { /* this visit only */ }
-    widthsWere = now;
   };
   // A phone's tab bar: five of the column's own entries, each sending the event its row sends. Which is current is
   // read from the view; the bar is drawn only where the model says compact.
@@ -1382,8 +1381,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; kee
     if (document.documentElement.dataset.theme !== themeName) { document.documentElement.dataset.theme = themeName; tellTheme(); if (!v.tab) try { localStorage.setItem(KEPT, themeName); } catch { /* not kept */ } }
     picker.show(themeName, picking);
     root.classList.toggle("overlaid", Boolean(v.overlay) && !v.modal);
-    grip.hidden = v.panelMode !== MODE.docked && v.panelMode !== MODE.beside; for (const g of [grip, colGrip]) g.inert = v.modal;
-    colGrip.hidden = v.columnMode !== MODE.docked && v.columnMode !== MODE.rail; colGrip.style.left = px(v.columnWide - 4); grip.style.right = px((v.panelMode === MODE.beside ? v.talkWide : v.panelWide) - 4);
+    grip.hidden = v.panelMode !== MODE.docked && v.panelMode !== MODE.beside; grip.inert = colGrip.inert = v.modal;
+    colGrip.hidden = !v.columnWide; colGrip.style.left = px(v.columnWide - 4); grip.style.right = px((v.panelMode === MODE.beside ? v.talkWide : v.panelWide) - 4);
     if (menuAt && !picking) {
       barMenu.replaceChildren(...menuItems(menuAt, v).map((it) => { if (!it) return el("hr", {}); const r = row(words(it[0]), ICON_OF[it[0]], it[1], keysSaid(it[0])); r.setAttribute("role", it.length > 2 ? "menuitemradio" : "menuitem"); if (it.length > 2) r.setAttribute("aria-checked", String(it[2])); return r; }));
       barMenu.style.left = px(Math.max(6, Math.min(menuBtns[menuAt - 1].getBoundingClientRect().left, root.clientWidth - 256)));

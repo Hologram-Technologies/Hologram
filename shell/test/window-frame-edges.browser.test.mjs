@@ -60,6 +60,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal((await view()).bar, 240);
       await drag("#colgrip", -200);
       assert.equal((await view()).folded, true, "drawn narrow, it folds");
+      assert.match(await page.evaluate(() => localStorage.getItem("holo.widths")), /^2 240 /, "and keeps the width it had");
       await page.locator("#colgrip").focus(); await page.keyboard.press("Enter"); await settle();
       assert.equal((await view()).folded, false, "Enter opens it");
       await page.locator("#colgrip").dblclick(); await settle();
@@ -87,7 +88,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await be(null); await open(); assert.equal((await view()).bar, 240, "the guest's own");
       assert.notEqual(one, two); assert.notEqual(one, 240); assert.notEqual(two, 240);
       // A damaged width is brought back within bounds, or not read at all.
-      for (const [kept, bar] of [["999999 999999 1", 400], ["not a width", 48]]) { await page.evaluate((k) => localStorage.setItem("holo.widths.guest", k), kept); await open(); assert.equal((await view()).bar, bar, kept); }
+      for (const [kept, bar] of [["1 999999 999999", 400], ["not a width", 48]]) { await page.evaluate((k) => localStorage.setItem("holo.widths", k), kept); await open(); assert.equal((await view()).bar, bar, kept); }
     } finally { await browser.close(); }
   });
 }

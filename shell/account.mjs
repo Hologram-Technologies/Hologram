@@ -105,6 +105,9 @@ async function putKit(kit) {
   const sealed = await sealKit(kit, sealKey);
   return store("readwrite", (s) => { s.put(sealed, SEALED); return s.delete("kit"); });
 }
+/** The name a page keeps something under for the person here: their own, or for a guest the plain one. */
+export const mine = (key) => [key, saved()?.prism].join(".").replace(/\.$/, "");
+
 /** A kit still kept open, for the account `prism`, sealed now that this page holds the secret. */
 async function sealWaiting(prism) {
   if (!sealKey) return;

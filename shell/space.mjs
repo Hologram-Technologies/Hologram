@@ -39,6 +39,7 @@ import { attachDisplay } from "./machine-display.mjs";
 import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { storedAuthority } from "./machine-ca.mjs";
+import { mine } from "./account.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
 import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
@@ -1512,14 +1513,14 @@ function split() {
   // A page a cache served from an earlier release has no divider: the IDE then takes the window, as before.
   if (!bar) return;
   const root = document.documentElement;
-  const GUEST = "holospace-preview-width", KEPT = GUEST + (() => { try { return `.${JSON.parse(localStorage.getItem("holo.account")).prism}`; } catch { return ""; } })(); // each person their own
+  const KEPT = "holospace-preview-width";
   const set = (px) => {
     const width = Math.round(Math.min(Math.max(px, 280), innerWidth * 0.7));
     root.style.setProperty("--preview", `${width}px`);
     bar.setAttribute("aria-valuenow", String(width));
-    try { localStorage.setItem(KEPT, String(width)); } catch { /* not kept */ }
+    try { localStorage.setItem(mine(KEPT), String(width)); } catch { /* not kept */ }
   };
-  try { const kept = Number(localStorage.getItem(KEPT) ?? localStorage.getItem(GUEST)); if (kept > 0) root.style.setProperty("--preview", `${kept}px`); } catch { /* the default */ }
+  try { const kept = Number(localStorage.getItem(mine(KEPT))); if (kept > 0) root.style.setProperty("--preview", `${kept}px`); } catch { /* the default */ }
   bar.addEventListener("pointerdown", (event) => {
     bar.setPointerCapture(event.pointerId);
     bar.classList.add("moving");

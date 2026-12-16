@@ -186,5 +186,5 @@ Feature: app
   @UI-38 @build
   Scenario: The edge of the left bar and the edge of the panel are drawn to the width the person puts them at, within bounds: drawn narrow the bar folds to its icons, it never takes more than half the window, and a width kept for a person comes back as it was, or within bounds if it was damaged
     Given the model in app/src/FrameShell.lex.tex
-    When prism-code check has Lean's kernel prove its 7 theorems
+    When prism-code check has Lean's kernel prove its 8 theorems
     Then each statement holds at the window, bar and panel widths it names
