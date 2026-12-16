@@ -735,7 +735,7 @@ jobs:
 
   deploy:
     name: publish the page
-    if: needs.release.outputs.deploy == 'true'
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.release.outputs.deploy == 'true' }}
     needs: [release, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
