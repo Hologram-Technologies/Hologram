@@ -50,6 +50,16 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
+definition{name: breaks_every_state_shows_a_badge, parameters: [state : Nat], result: Bool, body: ((shownOf state) =? 0)}
+
+theorem{
+  name: every_state_shows_a_badge,
+  parameters: [state : Nat],
+  statement: ((breaks_every_state_shows_a_badge state) = false),
+  proof: linear_arithmetic{definitions: [breaks_every_state_shows_a_badge, checking, proved, refuted, shownOf, showsChecking, showsNotChecked, showsNotVerified, showsVerified, uncertain]},
+  axioms: [Quot.sound, propext]
+}
+
 theorem{
   name: of_the_five_states_only_proved_shows_verified,
   parameters: [],

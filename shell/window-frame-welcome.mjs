@@ -116,13 +116,13 @@ async function welcome() {
   renderSurface(card, SURFACES.WelcomeSurface, { onAction: (line) => (line.startsWith("way ") ? way(line.slice(4)) : ACTIONS[line]?.()) });
   // The badge (WelcomeSurface's welcome-proof elements). The check is the front page's own (boot-proof.mjs), run once
   // the welcome is drawn. This host gives the model one number, from the check's state alone and never its words, and
-  // shows the one badge the model names with its sentence (WelcomeProof shownOf). With no answer, no badge is shown.
+  // shows the one badge the model names with its sentence (WelcomeProof shownOf). With no answer, it shows "Not checked".
   const proofAt = (n) => [$(`[data-surface-id="welcome-proof-${n}"]`, card), $(`[data-surface-id="welcome-proof-says-${n}"]`, card)];
   const showProof = (shown) => { for (const n of [1, 2, 3, 4]) for (const node of proofAt(n)) { if (node) node.hidden = n !== shown; } };
   showProof(0);
   for (const n of [1, 2, 3, 4]) { const [badge, says] = proofAt(n); if (badge && says) { const detail = says.parentElement; detail.id = "welcome-release-detail"; detail.setAttribute("role", "tooltip"); badge.tabIndex = 0; badge.setAttribute("aria-describedby", detail.id); } }
   let proofTold = Promise.resolve();
-  const tellProof = (number) => { proofTold = proofTold.then(async () => { const shown = Number(await (await frameNow()).askProof(String(number))); showProof(Number.isInteger(shown) ? shown : 0); }).catch(() => showProof(0)); };
+  const tellProof = (number) => { proofTold = proofTold.then(async () => { const shown = Number(await (await frameNow()).askProof(String(number))); showProof(Number.isInteger(shown) ? shown : 4); }).catch(() => showProof(4)); };
   const proofSeen = { dataset: { set state(state) { tellProof(state === "ok" ? 1 : state === "busy" ? 4 : 3); } }, setAttribute() {} };
   const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
   later(() => import("./boot-proof.mjs").then(({ verifyBoot }) => verifyBoot([], () => {}, proofSeen)).catch(() => tellProof(0)));
