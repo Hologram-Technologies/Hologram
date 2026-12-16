@@ -101,7 +101,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const until = async (what, f, ms = 120_000) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`waited ${ms} ms for ${what}`); await page.waitForTimeout(100); } };
 
       // The desktop first, as a visit begins; then the home as its own page.
-      await page.goto(url);
+      await page.goto(`${url}?desktop`); // the old front page, by its own address: the root opens the frame
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       // A guest is taken on into Hologram's window frame.
       await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000, waitUntil: "commit" }), page.click("#cta-guest")]);
