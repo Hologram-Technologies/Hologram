@@ -171,7 +171,8 @@ class TextGenerationPipeline {
     // The program generates exactly the count it is given; the reply is cut at the end-of-text token here.
     const lines = await env.run(env.programUrl, this.weights, [String(max_new_tokens), ...ids.map(String)]);
     const made = lines.find((l) => l.startsWith("wasm: tokens "));
-    if (!made) throw new Error(`the engine gave no tokens: ${lines.at(-1)}`);
+    // The reader's own reason when it refused the file, else the last line.
+    if (!made) throw new Error(`the engine gave no tokens: ${lines.join("\n").match(/wasm: refused.*|[^\n]*$/)[0]}`);
     const all = made.slice("wasm: tokens ".length).split(" ").map(Number);
     const end = all.indexOf(this.eos);
     const out = end < 0 ? all : all.slice(0, end);

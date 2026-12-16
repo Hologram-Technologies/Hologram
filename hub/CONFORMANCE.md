@@ -342,6 +342,18 @@ The three honesty levels (R2):
 | `KK-01` | `build` | A format that is not a row of Kappa.Kind is neither read nor written | `Kappa.Kind.KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written` |
 | `KK-02` | `build` | An earlier version of a kind is read and never written | `Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written`, `Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written` |
 | `KK-03` | `build` | The table of kinds ends where its count says | `Kappa.Kind.KK_03_the_row_past_the_last_has_no_name` |
+| `KC-01` | `build` | A block that is not held is missing, which is not the same as wrong | `Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong` |
+| `KC-02` | `build` | A block that is not its kappa is refused wherever it stands in a chain | `Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands` |
+| `KC-03` | `build` | A chain's block that is not canonical is refused | `Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused` |
+| `KC-04` | `build` | A chain's block that holds more than data and next is refused | `Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused` |
+| `KC-05` | `build` | A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused | `Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused`, `Kappa.Chain.KC_05_an_empty_block_before_another_is_refused`, `Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere` |
+| `KC-06` | `build` | A later full block and the first block the cut makes are read | `Kappa.Chain.KC_06_a_later_full_block_is_read`, `Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read` |
+| `KF-01` | `build` | A kind whose fields are not stated is never said to hold what it should | `Kappa.Shape.KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold`, `Kappa.Shape.KF_01_the_kinds_not_stated_are_these` |
+| `KF-02` | `build` | An object without a field its kind needs is refused | `Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused`, `Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is`, `Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused` |
+| `KF-03` | `build` | A promotion names the one before it and the first, and the first names neither | `Kappa.Shape.KF_03_the_first_of_a_channel_names_no_promotion_before_it`, `Kappa.Shape.KF_03_a_later_promotion_names_the_one_before_it`, `Kappa.Shape.KF_03_a_later_promotion_names_the_first` |
+| `KF-04` | `build` | A chunk index lists chunks or other indexes, and never both or neither | `Kappa.Shape.KF_04_a_chunk_index_lists_chunks_or_indexes_and_not_both` |
+| `KF-05` | `build` | A refusal of one field comes before one of the whole | `Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole` |
+| `KF-06` | `build` | Fields that disagree are refused, and fields that pass every rule hold | `Kappa.Shape.KF_06_fields_that_disagree_are_refused`, `Kappa.Shape.KF_06_fields_that_pass_every_rule_hold` |
 
 ## kappa-admission
 

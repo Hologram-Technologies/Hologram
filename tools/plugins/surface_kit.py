@@ -1,6 +1,8 @@
-# Writes plugins/surface-kit/app/src/App.lex.tex: the surface-kit plugin's model, its manifest and tool answers as
-# LexLean byte literals, and its acceptance vectors from the same table. A dev aid trusted only for reproducing the module
-# Lean's kernel then proves. Usage: surface_kit.py <path to App.lex.tex>
+# Writes the surface-kit plugin's model: hub/app/src/SurfaceKit/Plugin.lex.tex, part of the one model, holds its manifest
+# and tool answers as LexLean byte literals and its acceptance vectors from the same table; plugins/surface-kit/app/src/
+# App.lex.tex holds only the application record, which names them (prism-code builds one application per project:
+# UOR-Foundation/PrismPM issue 974). A dev aid trusted only for reproducing the modules Lean's kernel then proves.
+# Usage: surface_kit.py <path to Plugin.lex.tex> <path to App.lex.tex>
 import sys
 def u(s): return '0x' + s.encode('utf-8').hex()
 def cat(*parts):
@@ -16,7 +18,7 @@ tools=[("kit.card",1,"Add a titled card to a surface: give path (the surface mod
 guide="A card goes in a page, group, card-content or list-item; a stat goes in a page, group or card-content. Give each piece a new id: its parts take that id with -header, -title, -content, -label and -value after it."
 def tool(n,e,a): return f'(record PluginTool {{name := {u(n)}, effect := {e}, about := {u(a)}}})'
 toolsList="".join(f"(cons {tool(*t)} " for t in tools)+"(nil PluginTool)"+")"*len(tools)
-M=f'''\\begin{{lexlean}}{{App}}
+M=f'''\\begin{{lexlean}}{{SurfaceKit.Plugin}}
 \\useglossary{{lexlean.std.bool@1.2.0}}
 \\useglossary{{lexlean.std.nat@1.2.0}}
 \\useglossary{{prism.arch@1.0.0}}
@@ -199,9 +201,9 @@ theorem{{
 }}
 
 definition{{
-  name: application,
+  name: vectors,
   parameters: [],
-  result: Foundation.View.Text.V1.Model::TextApplication,
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
   body: VECTORS
 }}
 \\end{{semanticmodule}}
@@ -221,5 +223,23 @@ def answer(q):
     if w=="kit.stat": return f'[{{"add":{{"id":"{i}","parent":"$parent","slot":"stat"}}}},{{"add":{{"id":"{i}-label","parent":"{i}","slot":"stat-label","text":"{t}"}}}},{{"add":{{"id":"{i}-value","parent":"{i}","slot":"stat-value","text":"0"}}}}]'
     return "invalid"
 vs="".join(f'(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := {u(q)}, response := {u(answer(q))}}}) ' for q,_ in vec)+"(nil Foundation.View.Text.V1.Model::AcceptanceVector)"+")"*len(vec)
-app=('(record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "surface-kit", cargoName := "prism-surface-kit", cargoVersion := "0.1.0", cargoDescription := "A Q plugin: ready-made pieces of Prism surfaces.", cargoRepository := "https://github.com/Hologram-Technologies/holospace", cargoHomepage := "", libraryRoots := (cons "PrismSurfaceKit.App.dispatch" (nil String)), acceptanceVectors := '+vs+', entryRoot := "PrismSurfaceKit.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (160 : UInt32), responseMaximum := (2048 : UInt32), guestAllocationMaximum := (512 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "surface-kit", heading := "surface-kit", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})')
-open(sys.argv[1],"w",encoding="utf-8",newline="\n").write(M.replace("VECTORS",app))
+app=('(record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "surface-kit", cargoName := "prism-surface-kit", cargoVersion := "0.1.0", cargoDescription := "A Q plugin: ready-made pieces of Prism surfaces.", cargoRepository := "https://github.com/Hologram-Technologies/holospace", cargoHomepage := "", libraryRoots := (cons "PrismSurfaceKit.SurfaceKit.Plugin.dispatch" (nil String)), acceptanceVectors := (SurfaceKit.Plugin::vectors), entryRoot := "PrismSurfaceKit.SurfaceKit.Plugin.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (160 : UInt32), responseMaximum := (2048 : UInt32), guestAllocationMaximum := (512 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "surface-kit", heading := "surface-kit", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})')
+A=f'''\\begin{{lexlean}}{{App}}
+\\useglossary{{lexlean.std.bool@1.2.0}}
+\\useglossary{{lexlean.std.nat@1.2.0}}
+\\useglossary{{prism.arch@1.0.0}}
+\\importmodule{{SurfaceKit.Plugin}}
+\\importmodule{{Foundation.View.Text.V1.Model}}
+\\title{{Text application model}}
+\\begin{{semanticmodule}}
+definition{{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: {app}
+}}
+\\end{{semanticmodule}}
+\\end{{lexlean}}
+'''
+open(sys.argv[1],"w",encoding="utf-8",newline="\n").write(M.replace("VECTORS",vs))
+open(sys.argv[2],"w",encoding="utf-8",newline="\n").write(A)

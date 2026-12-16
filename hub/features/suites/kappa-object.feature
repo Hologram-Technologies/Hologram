@@ -89,3 +89,84 @@ Feature: kappa-object
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Kind.KK_03_the_row_past_the_last_has_no_name
     Then prism-code build replays the hub vectors
+
+  @KC-01 @build
+  Scenario: A block that is not held is missing, which is not the same as wrong
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong
+    Then prism-code build replays the hub vectors
+
+  @KC-02 @build
+  Scenario: A block that is not its kappa is refused wherever it stands in a chain
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands
+    Then prism-code build replays the hub vectors
+
+  @KC-03 @build
+  Scenario: A chain's block that is not canonical is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KC-04 @build
+  Scenario: A chain's block that holds more than data and next is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KC-05 @build
+  Scenario: A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Chain.KC_05_an_empty_block_before_another_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere
+    Then prism-code build replays the hub vectors
+
+  @KC-06 @build
+  Scenario: A later full block and the first block the cut makes are read
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Chain.KC_06_a_later_full_block_is_read
+    And prism-code check has Lean's kernel prove Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read
+    Then prism-code build replays the hub vectors
+
+  @KF-01 @build
+  Scenario: A kind whose fields are not stated is never said to hold what it should
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Shape.KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_01_the_kinds_not_stated_are_these
+    Then prism-code build replays the hub vectors
+
+  @KF-02 @build
+  Scenario: An object without a field its kind needs is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KF-03 @build
+  Scenario: A promotion names the one before it and the first, and the first names neither
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Shape.KF_03_the_first_of_a_channel_names_no_promotion_before_it
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_03_a_later_promotion_names_the_one_before_it
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_03_a_later_promotion_names_the_first
+    Then prism-code build replays the hub vectors
+
+  @KF-04 @build
+  Scenario: A chunk index lists chunks or other indexes, and never both or neither
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Shape.KF_04_a_chunk_index_lists_chunks_or_indexes_and_not_both
+    Then prism-code build replays the hub vectors
+
+  @KF-05 @build
+  Scenario: A refusal of one field comes before one of the whole
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole
+    Then prism-code build replays the hub vectors
+
+  @KF-06 @build
+  Scenario: Fields that disagree are refused, and fields that pass every rule hold
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_that_disagree_are_refused
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_that_pass_every_rule_hold
+    Then prism-code build replays the hub vectors

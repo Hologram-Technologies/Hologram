@@ -1874,6 +1874,90 @@ statement = "The table of kinds ends where its count says"
 theorems = ["Kappa.Kind.KK_03_the_row_past_the_last_has_no_name"]
 
 [[id]]
+id = "KC-01"
+level = "build"
+suite = "kappa-object"
+statement = "A block that is not held is missing, which is not the same as wrong"
+theorems = ["Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong"]
+
+[[id]]
+id = "KC-02"
+level = "build"
+suite = "kappa-object"
+statement = "A block that is not its kappa is refused wherever it stands in a chain"
+theorems = ["Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands"]
+
+[[id]]
+id = "KC-03"
+level = "build"
+suite = "kappa-object"
+statement = "A chain's block that is not canonical is refused"
+theorems = ["Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused"]
+
+[[id]]
+id = "KC-04"
+level = "build"
+suite = "kappa-object"
+statement = "A chain's block that holds more than data and next is refused"
+theorems = ["Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused"]
+
+[[id]]
+id = "KC-05"
+level = "build"
+suite = "kappa-object"
+statement = "A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused"
+theorems = ["Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused", "Kappa.Chain.KC_05_an_empty_block_before_another_is_refused", "Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere"]
+
+[[id]]
+id = "KC-06"
+level = "build"
+suite = "kappa-object"
+statement = "A later full block and the first block the cut makes are read"
+theorems = ["Kappa.Chain.KC_06_a_later_full_block_is_read", "Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read"]
+
+[[id]]
+id = "KF-01"
+level = "build"
+suite = "kappa-object"
+statement = "A kind whose fields are not stated is never said to hold what it should"
+theorems = ["Kappa.Shape.KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold", "Kappa.Shape.KF_01_the_kinds_not_stated_are_these"]
+
+[[id]]
+id = "KF-02"
+level = "build"
+suite = "kappa-object"
+statement = "An object without a field its kind needs is refused"
+theorems = ["Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused", "Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is", "Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused"]
+
+[[id]]
+id = "KF-03"
+level = "build"
+suite = "kappa-object"
+statement = "A promotion names the one before it and the first, and the first names neither"
+theorems = ["Kappa.Shape.KF_03_the_first_of_a_channel_names_no_promotion_before_it", "Kappa.Shape.KF_03_a_later_promotion_names_the_one_before_it", "Kappa.Shape.KF_03_a_later_promotion_names_the_first"]
+
+[[id]]
+id = "KF-04"
+level = "build"
+suite = "kappa-object"
+statement = "A chunk index lists chunks or other indexes, and never both or neither"
+theorems = ["Kappa.Shape.KF_04_a_chunk_index_lists_chunks_or_indexes_and_not_both"]
+
+[[id]]
+id = "KF-05"
+level = "build"
+suite = "kappa-object"
+statement = "A refusal of one field comes before one of the whole"
+theorems = ["Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole"]
+
+[[id]]
+id = "KF-06"
+level = "build"
+suite = "kappa-object"
+statement = "Fields that disagree are refused, and fields that pass every rule hold"
+theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold"]
+
+[[id]]
 id = "KA-01"
 level = "build"
 suite = "kappa-admission"

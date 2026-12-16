@@ -450,7 +450,7 @@ fn containers_hk_85() {
         )],
     );
     holds(
-        ".github/workflows/containers.yml",
+        "../.github/workflows/hub-containers.yml",
         &[
             (
                 "predicate-type: https://hologram.foundation/hub/containers/v1",
@@ -559,7 +559,7 @@ fn containers_hk_89() {
         )],
     );
     holds(
-        ".github/workflows/buckets.yml",
+        "../.github/workflows/hub-buckets.yml",
         &[(
             "node tools/buckets-round.mjs \"$RUNNER_TEMP/version.car\"",
             "check the version before signing it",
