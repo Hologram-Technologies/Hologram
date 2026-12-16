@@ -423,7 +423,34 @@ id = "HK-119"
 level = "build"
 suite = "holospace"
 statement = "A person's message that needs Hologram's own model when none is granted is kept behind one card; kept messages are sent one at a time in the order they came once a model is granted, none twice and none dropped when a send fails; a request that needs no model, one a kept skill answers and one a caller's own model thinks for change nothing and are never shown the card"
-theorems = ["HolospaceKeptProofs.keptInitialHolds", "HolospaceKeptProofs.keptFailedDropsNothingHolds", "HolospaceKeptProofs.keptSentLeavesOneAtATimeHolds", "HolospaceKeptProofs.keptMessageAddsAtMostOneHolds", "HolospaceKeptProofs.keptGrantMovesNothingHolds", "HolospaceKeptProofs.keptBoundedHolds", "HolospaceKeptProofs.keptSendsOneAtATimeHolds", "HolospaceKeptProofs.keptSendsWhatIsKeptHolds", "HolospaceKeptProofs.keptSendsOnlyGrantedHolds", "HolospaceKeptProofs.keptClearsOnlyAtZeroHolds", "HolospaceKeptProofs.keptOneCardHolds", "HolospaceKeptProofs.keptKeepsBehindACardHolds", "HolospaceKeptProofs.keptNeverAsksACallerHolds", "HolospaceKeptProofs.keptPassChangesNothingHolds", "HolospaceKeptProofs.keptFullKeepsNothingMoreHolds", "HolospaceKeptProofs.keptFailedHasAWayOutHolds"]
+theorems = ["HolospaceKeptProofs.keptInitialHolds", "HolospaceKeptProofs.keptFailedDropsNothingHolds", "HolospaceKeptProofs.keptSentLeavesOneAtATimeHolds", "HolospaceKeptProofs.keptMessageAddsAtMostOneHolds", "HolospaceKeptProofs.keptGrantMovesNothingHolds", "HolospaceKeptProofs.keptBoundedHolds", "HolospaceKeptProofs.keptSendsOneAtATimeHolds", "HolospaceKeptProofs.keptSendsWhatIsKeptHolds", "HolospaceKeptProofs.keptSendsOnlyGrantedHolds", "HolospaceKeptProofs.keptClearsOnlyAtZeroHolds", "HolospaceKeptProofs.keptOneCardHolds", "HolospaceKeptProofs.keptKeepsBehindACardHolds", "HolospaceKeptProofs.keptNeverAsksACallerHolds", "HolospaceKeptProofs.keptFullKeepsNothingMoreHolds", "HolospaceKeptProofs.keptFailedHasAWayOutHolds", "HolospaceKeptProofs.keptPassKeepsTheCardHolds", "HolospaceKeptProofs.keptPassKeepsThePhaseHolds", "HolospaceKeptProofs.keptPassKeepsTheCountHolds", "HolospaceKeptProofs.keptNoSuchStateIsReportedHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCardHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsThePhaseHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCountHolds"]
+
+[[id]]
+id = "HK-1191"
+level = "build"
+suite = "holospace"
+statement = "Full: a message that arrives when eight are already kept behind the card is not kept, the person is told so, and nothing kept is lost"
+theorems = ["HolospaceKeptProofs.keptInitialHolds", "HolospaceKeptProofs.keptFailedDropsNothingHolds", "HolospaceKeptProofs.keptSentLeavesOneAtATimeHolds", "HolospaceKeptProofs.keptMessageAddsAtMostOneHolds", "HolospaceKeptProofs.keptGrantMovesNothingHolds", "HolospaceKeptProofs.keptBoundedHolds", "HolospaceKeptProofs.keptSendsOneAtATimeHolds", "HolospaceKeptProofs.keptSendsWhatIsKeptHolds", "HolospaceKeptProofs.keptSendsOnlyGrantedHolds", "HolospaceKeptProofs.keptClearsOnlyAtZeroHolds", "HolospaceKeptProofs.keptOneCardHolds", "HolospaceKeptProofs.keptKeepsBehindACardHolds", "HolospaceKeptProofs.keptNeverAsksACallerHolds", "HolospaceKeptProofs.keptFullKeepsNothingMoreHolds", "HolospaceKeptProofs.keptFailedHasAWayOutHolds", "HolospaceKeptProofs.keptPassKeepsTheCardHolds", "HolospaceKeptProofs.keptPassKeepsThePhaseHolds", "HolospaceKeptProofs.keptPassKeepsTheCountHolds", "HolospaceKeptProofs.keptNoSuchStateIsReportedHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCardHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsThePhaseHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCountHolds"]
+failure = "full up idle 8"
+negative = "HK-119"
+
+[[id]]
+id = "HK-1192"
+level = "build"
+suite = "holospace"
+statement = "Failed send: when the model does not answer a kept message, the person is told, every kept message stays, and the press on the card sends the first again"
+theorems = ["HolospaceKeptProofs.keptInitialHolds", "HolospaceKeptProofs.keptFailedDropsNothingHolds", "HolospaceKeptProofs.keptSentLeavesOneAtATimeHolds", "HolospaceKeptProofs.keptMessageAddsAtMostOneHolds", "HolospaceKeptProofs.keptGrantMovesNothingHolds", "HolospaceKeptProofs.keptBoundedHolds", "HolospaceKeptProofs.keptSendsOneAtATimeHolds", "HolospaceKeptProofs.keptSendsWhatIsKeptHolds", "HolospaceKeptProofs.keptSendsOnlyGrantedHolds", "HolospaceKeptProofs.keptClearsOnlyAtZeroHolds", "HolospaceKeptProofs.keptOneCardHolds", "HolospaceKeptProofs.keptKeepsBehindACardHolds", "HolospaceKeptProofs.keptNeverAsksACallerHolds", "HolospaceKeptProofs.keptFullKeepsNothingMoreHolds", "HolospaceKeptProofs.keptFailedHasAWayOutHolds", "HolospaceKeptProofs.keptPassKeepsTheCardHolds", "HolospaceKeptProofs.keptPassKeepsThePhaseHolds", "HolospaceKeptProofs.keptPassKeepsTheCountHolds", "HolospaceKeptProofs.keptNoSuchStateIsReportedHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCardHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsThePhaseHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCountHolds"]
+failure = "report up failed 2"
+negative = "HK-119"
+
+[[id]]
+id = "HK-1193"
+level = "build"
+suite = "holospace"
+statement = "No such step: an event that does not fit the state (a message reported sent when none was being sent) is said and changes nothing"
+theorems = ["HolospaceKeptProofs.keptInitialHolds", "HolospaceKeptProofs.keptFailedDropsNothingHolds", "HolospaceKeptProofs.keptSentLeavesOneAtATimeHolds", "HolospaceKeptProofs.keptMessageAddsAtMostOneHolds", "HolospaceKeptProofs.keptGrantMovesNothingHolds", "HolospaceKeptProofs.keptBoundedHolds", "HolospaceKeptProofs.keptSendsOneAtATimeHolds", "HolospaceKeptProofs.keptSendsWhatIsKeptHolds", "HolospaceKeptProofs.keptSendsOnlyGrantedHolds", "HolospaceKeptProofs.keptClearsOnlyAtZeroHolds", "HolospaceKeptProofs.keptOneCardHolds", "HolospaceKeptProofs.keptKeepsBehindACardHolds", "HolospaceKeptProofs.keptNeverAsksACallerHolds", "HolospaceKeptProofs.keptFullKeepsNothingMoreHolds", "HolospaceKeptProofs.keptFailedHasAWayOutHolds", "HolospaceKeptProofs.keptPassKeepsTheCardHolds", "HolospaceKeptProofs.keptPassKeepsThePhaseHolds", "HolospaceKeptProofs.keptPassKeepsTheCountHolds", "HolospaceKeptProofs.keptNoSuchStateIsReportedHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCardHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsThePhaseHolds", "HolospaceKeptProofs.keptNoSuchStateKeepsTheCountHolds"]
+failure = "report up idle 1"
+negative = "HK-119"
 
 [[id]]
 id = "CP-C1"

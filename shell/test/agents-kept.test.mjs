@@ -14,9 +14,7 @@ const CARD = ["none", "up"], PHASE = ["idle", "sending", "failed"], MOST = 8;
 function reference(event, answer, card, phase, count) {
   const same = (act) => [act, card, phase, count];
   if (event === "message" && ["nomodel", "skill", "caller"].includes(answer)) return same("pass");
-  // A state the page can never be in (no card, yet something kept or under way) is reported. The model as built still
-  // marks a send under way as failed there; the guarantees do not reach this state. Put to Hologram Model, 2026-12-16.
-  if (card === "none" && (count > 0 || phase !== "idle")) return ["report", card, event === "failed" && phase === "sending" ? "failed" : phase, count];
+  if (card === "none" && (count > 0 || phase !== "idle")) return same("report"); // a state no run of events gives: said, nothing changes
   if (event === "message") {
     if (card === "none") return answer === "granted" ? same("pass") : answer === "ask" ? ["show", "up", "idle", 1] : same("report");
     if (count === MOST) return same("full");
@@ -114,5 +112,15 @@ test("kept: an event the state cannot take is reported and changes nothing", asy
   for (const [event, s] of [["sent", START], ["failed", START], ["sent", { card: "up", phase: "idle", count: 2 }], ["failed", { card: "up", phase: "idle", count: 2 }], ["sent", { card: "up", phase: "failed", count: 1 }]]) {
     const a = await ask(event, "granted", s);
     assert.deepEqual([a.act, a.card, a.phase, a.count], ["report", s.card, s.phase, s.count], `${event} ${JSON.stringify(s)}`);
+  }
+});
+
+test("kept: each way the card says no has a name, a sentence and an example answered with exactly its text", async () => {
+  assert.deepEqual(spec.failures.map((f) => f.id), ["HK-1191", "HK-1192", "HK-1193"]);
+  for (const f of spec.failures) {
+    assert.ok(f.statement.length > 40, `${f.id} has no sentence`);
+    const example = spec.vectors.find((v) => v.response === f.answer);
+    assert.ok(example, `${f.id} answers no example`);
+    assert.equal(await kernels.kept.decide(example.request), f.answer, f.id);
   }
 });

@@ -102,9 +102,15 @@
   "keptOneCardHolds",
   "keptKeepsBehindACardHolds",
   "keptNeverAsksACallerHolds",
-  "keptPassChangesNothingHolds",
   "keptFullKeepsNothingMoreHolds",
-  "keptFailedHasAWayOutHolds"
+  "keptFailedHasAWayOutHolds",
+  "keptPassKeepsTheCardHolds",
+  "keptPassKeepsThePhaseHolds",
+  "keptPassKeepsTheCountHolds",
+  "keptNoSuchStateIsReportedHolds",
+  "keptNoSuchStateKeepsTheCardHolds",
+  "keptNoSuchStateKeepsThePhaseHolds",
+  "keptNoSuchStateKeepsTheCountHolds"
  ],
  "guarantees": {
   "keptFailedDropsNothingHolds": "a send that failed drops no kept message",
@@ -119,11 +125,36 @@
   "keptOneCardHolds": "the card is shown only for a person's message that asks, and never a second",
   "keptKeepsBehindACardHolds": "a message is kept only while a card is up",
   "keptNeverAsksACallerHolds": "a tool call, a kept skill's request and a caller's own model are never shown the card",
-  "keptPassChangesNothingHolds": "a request the card is not for changes nothing",
   "keptFullKeepsNothingMoreHolds": "at the bound a message is refused by name and nothing kept is lost",
-  "keptFailedHasAWayOutHolds": "after a failed send, the person's press sends the first kept message again"
+  "keptFailedHasAWayOutHolds": "after a failed send, the person's press sends the first kept message again",
+  "keptPassKeepsTheCardHolds": "a request the card is not for leaves the card as it was (one of three theorems, one for each part of the state; that the three hold together is not stated as a theorem)",
+  "keptPassKeepsThePhaseHolds": "a request the card is not for leaves the phase as it was (one of three theorems, one for each part of the state; that the three hold together is not stated as a theorem)",
+  "keptPassKeepsTheCountHolds": "a request the card is not for leaves the count as it was (one of three theorems, one for each part of the state; that the three hold together is not stated as a theorem)",
+  "keptNoSuchStateIsReportedHolds": "an event in a state no run of events gives is reported",
+  "keptNoSuchStateKeepsTheCardHolds": "an event in a state no run of events gives leaves the card as it was (one of three theorems, one for each part of the state)",
+  "keptNoSuchStateKeepsThePhaseHolds": "an event in a state no run of events gives leaves the phase as it was (one of three theorems, one for each part of the state)",
+  "keptNoSuchStateKeepsTheCountHolds": "an event in a state no run of events gives leaves the count as it was (one of three theorems, one for each part of the state)"
  },
- "failures": [],
+ "failures": [
+  {
+   "id": "HK-1191",
+   "answer": "full up idle 8",
+   "statement": "Full: a message that arrives when eight are already kept behind the card is not kept, the person is told so, and nothing kept is lost",
+   "when": "a message arrives with 8 kept behind the card"
+  },
+  {
+   "id": "HK-1192",
+   "answer": "report up failed 2",
+   "statement": "Failed send: when the model does not answer a kept message, the person is told, every kept message stays, and the press on the card sends the first again",
+   "when": "the send of a kept message fails with two kept"
+  },
+  {
+   "id": "HK-1193",
+   "answer": "report up idle 1",
+   "statement": "No such step: an event that does not fit the state (a message reported sent when none was being sent) is said and changes nothing",
+   "when": "a message is reported sent while none is being sent"
+  }
+ ],
  "defect": {
   "guarantee": "HK-119",
   "defect": "The card comes down while a message is still kept, so that message is never sent",

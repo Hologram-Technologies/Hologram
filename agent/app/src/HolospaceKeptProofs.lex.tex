@@ -630,54 +630,6 @@ theorem{
 }
 
 definition{
-  name: keptBreaksPassChangesNothing,
-  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
-  result: Bool,
-  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((HolospaceKept::keptAct event answer card phase count) =? (HolospaceKept::keptActPass)) && (not ((((HolospaceKept::keptNextCard event answer card phase count) =? card) && ((HolospaceKept::keptNextPhase event answer card phase count) =? phase)) && ((HolospaceKept::keptNextCount event answer card phase count) =? count)))))
-}
-
-theorem{
-  name: keptPassChangesNothingHolds,
-  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
-  statement: ((keptBreaksPassChangesNothing event answer card phase count) = false),
-  proof: linear_arithmetic{
-    definitions: [
-      HolospaceKept::keptAct,
-      HolospaceKept::keptActClear,
-      HolospaceKept::keptActFull,
-      HolospaceKept::keptActKeep,
-      HolospaceKept::keptActPass,
-      HolospaceKept::keptActReport,
-      HolospaceKept::keptActSend,
-      HolospaceKept::keptActShow,
-      HolospaceKept::keptAnswerAsk,
-      HolospaceKept::keptAnswerCaller,
-      HolospaceKept::keptAnswerGranted,
-      HolospaceKept::keptAnswerNomodel,
-      HolospaceKept::keptAnswerSkill,
-      HolospaceKept::keptAnswerWait,
-      HolospaceKept::keptCardNone,
-      HolospaceKept::keptCardUp,
-      HolospaceKept::keptEventFailed,
-      HolospaceKept::keptEventGrant,
-      HolospaceKept::keptEventMessage,
-      HolospaceKept::keptEventSent,
-      HolospaceKept::keptMost,
-      HolospaceKept::keptNextCard,
-      HolospaceKept::keptNextCount,
-      HolospaceKept::keptNextPhase,
-      HolospaceKept::keptOneLess,
-      HolospaceKept::keptPhaseFailed,
-      HolospaceKept::keptPhaseIdle,
-      HolospaceKept::keptPhaseSending,
-      HolospaceKept::keptThinks,
-      keptBreaksPassChangesNothing
-    ]
-  },
-  axioms: [Quot.sound, propext]
-}
-
-definition{
   name: keptBreaksFullKeepsNothingMore,
   parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
   result: Bool,
@@ -768,6 +720,342 @@ theorem{
       HolospaceKept::keptPhaseSending,
       HolospaceKept::keptThinks,
       keptBreaksFailedHasAWayOut
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksPassKeepsTheCard,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((HolospaceKept::keptAct event answer card phase count) =? (HolospaceKept::keptActPass)) && (not ((HolospaceKept::keptNextCard event answer card phase count) =? card))))
+}
+
+theorem{
+  name: keptPassKeepsTheCardHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksPassKeepsTheCard event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksPassKeepsTheCard
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksPassKeepsThePhase,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((HolospaceKept::keptAct event answer card phase count) =? (HolospaceKept::keptActPass)) && (not ((HolospaceKept::keptNextPhase event answer card phase count) =? phase))))
+}
+
+theorem{
+  name: keptPassKeepsThePhaseHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksPassKeepsThePhase event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksPassKeepsThePhase
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksPassKeepsTheCount,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((HolospaceKept::keptAct event answer card phase count) =? (HolospaceKept::keptActPass)) && (not ((HolospaceKept::keptNextCount event answer card phase count) =? count))))
+}
+
+theorem{
+  name: keptPassKeepsTheCountHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksPassKeepsTheCount event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksPassKeepsTheCount
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksNoSuchStateIsReported,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && ((((card =? (HolospaceKept::keptCardNone)) && ((0 <? count) || (not (phase =? (HolospaceKept::keptPhaseIdle))))) && (not ((event =? (HolospaceKept::keptEventMessage)) && (answer <? 3)))) && (not ((HolospaceKept::keptAct event answer card phase count) =? (HolospaceKept::keptActReport)))))
+}
+
+theorem{
+  name: keptNoSuchStateIsReportedHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksNoSuchStateIsReported event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksNoSuchStateIsReported
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksNoSuchStateKeepsTheCard,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((card =? (HolospaceKept::keptCardNone)) && ((0 <? count) || (not (phase =? (HolospaceKept::keptPhaseIdle))))) && (not ((HolospaceKept::keptNextCard event answer card phase count) =? card))))
+}
+
+theorem{
+  name: keptNoSuchStateKeepsTheCardHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksNoSuchStateKeepsTheCard event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksNoSuchStateKeepsTheCard
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksNoSuchStateKeepsThePhase,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((card =? (HolospaceKept::keptCardNone)) && ((0 <? count) || (not (phase =? (HolospaceKept::keptPhaseIdle))))) && (not ((HolospaceKept::keptNextPhase event answer card phase count) =? phase))))
+}
+
+theorem{
+  name: keptNoSuchStateKeepsThePhaseHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksNoSuchStateKeepsThePhase event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksNoSuchStateKeepsThePhase
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keptBreaksNoSuchStateKeepsTheCount,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  result: Bool,
+  body: ((((((event <? 4) && (answer <? 6)) && (card <? 2)) && (phase <? 3)) && (count <=? (HolospaceKept::keptMost))) && (((card =? (HolospaceKept::keptCardNone)) && ((0 <? count) || (not (phase =? (HolospaceKept::keptPhaseIdle))))) && (not ((HolospaceKept::keptNextCount event answer card phase count) =? count))))
+}
+
+theorem{
+  name: keptNoSuchStateKeepsTheCountHolds,
+  parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
+  statement: ((keptBreaksNoSuchStateKeepsTheCount event answer card phase count) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKept::keptAct,
+      HolospaceKept::keptActClear,
+      HolospaceKept::keptActFull,
+      HolospaceKept::keptActKeep,
+      HolospaceKept::keptActPass,
+      HolospaceKept::keptActReport,
+      HolospaceKept::keptActSend,
+      HolospaceKept::keptActShow,
+      HolospaceKept::keptAnswerAsk,
+      HolospaceKept::keptAnswerCaller,
+      HolospaceKept::keptAnswerGranted,
+      HolospaceKept::keptAnswerNomodel,
+      HolospaceKept::keptAnswerSkill,
+      HolospaceKept::keptAnswerWait,
+      HolospaceKept::keptCardNone,
+      HolospaceKept::keptCardUp,
+      HolospaceKept::keptEventFailed,
+      HolospaceKept::keptEventGrant,
+      HolospaceKept::keptEventMessage,
+      HolospaceKept::keptEventSent,
+      HolospaceKept::keptMost,
+      HolospaceKept::keptNextCard,
+      HolospaceKept::keptNextCount,
+      HolospaceKept::keptNextPhase,
+      HolospaceKept::keptOneLess,
+      HolospaceKept::keptPhaseFailed,
+      HolospaceKept::keptPhaseIdle,
+      HolospaceKept::keptPhaseSending,
+      HolospaceKept::keptThinks,
+      keptBreaksNoSuchStateKeepsTheCount
     ]
   },
   axioms: [Quot.sound, propext]

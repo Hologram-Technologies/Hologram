@@ -372,9 +372,30 @@ Feature: holospace
   @HK-119 @build
   Scenario: A person's message that needs Hologram's own model when none is granted is kept behind one card; kept messages are sent one at a time in the order they came once a model is granted, none twice and none dropped when a send fails; a request that needs no model, one a kept skill answers and one a caller's own model thinks for change nothing and are never shown the card
     Given the model in app/src/HolospaceKeptProofs.lex.tex
-    When prism-code check proves its 16 theorems with Lean's kernel
+    When prism-code check proves its 22 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with kept are answered by the agent kernel, by HolospaceKept
+
+  @HK-1191 @build @rejects
+  Scenario: Full: a message that arrives when eight are already kept behind the card is not kept, the person is told so, and nothing kept is lost
+    Given the model in app/src/HolospaceKept.lex.tex
+    When a message arrives with 8 kept behind the card
+    Then the answer is exactly: full up idle 8
+    And prism-code build replays an acceptance vector answered with that text
+
+  @HK-1192 @build @rejects
+  Scenario: Failed send: when the model does not answer a kept message, the person is told, every kept message stays, and the press on the card sends the first again
+    Given the model in app/src/HolospaceKept.lex.tex
+    When the send of a kept message fails with two kept
+    Then the answer is exactly: report up failed 2
+    And prism-code build replays an acceptance vector answered with that text
+
+  @HK-1193 @build @rejects
+  Scenario: No such step: an event that does not fit the state (a message reported sent when none was being sent) is said and changes nothing
+    Given the model in app/src/HolospaceKept.lex.tex
+    When a message is reported sent while none is being sent
+    Then the answer is exactly: report up idle 1
+    And prism-code build replays an acceptance vector answered with that text
 
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11

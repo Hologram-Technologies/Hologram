@@ -207,7 +207,7 @@ definition{
   name: keptNextPhase,
   parameters: [event : Nat, answer : Nat, card : Nat, phase : Nat, count : Nat],
   result: Nat,
-  body: (let act : Nat := (keptAct event answer card phase count); (if ((act =? (keptActShow)) || (act =? (keptActClear))) then (keptPhaseIdle) else (if (act =? (keptActSend)) then (keptPhaseSending) else (if ((event =? (keptEventFailed)) && (phase =? (keptPhaseSending))) then (keptPhaseFailed) else phase))))
+  body: (let act : Nat := (keptAct event answer card phase count); (if ((act =? (keptActShow)) || (act =? (keptActClear))) then (keptPhaseIdle) else (if (act =? (keptActSend)) then (keptPhaseSending) else (if (((event =? (keptEventFailed)) && (phase =? (keptPhaseSending))) && (card =? (keptCardUp))) then (keptPhaseFailed) else phase))))
 }
 
 definition{
