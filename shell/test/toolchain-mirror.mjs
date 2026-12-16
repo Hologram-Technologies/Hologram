@@ -20,11 +20,18 @@ async function keep(file, bytes) {
   await rename(part, file).catch(() => rm(part, { force: true }));
 }
 
-// The source, asked again after 1 s and then 3 s when it cannot answer (a 5xx, or no answer). Any other answer stands.
-async function asked(source) {
+// The source's bytes, asked for again after 1 s and then 3 s when it cannot answer (a 5xx, no answer, or an empty one where
+// the empty file was not asked for). Any other answer stands.
+async function asked(source, hex) {
   for (const wait of [1000, 3000, null]) {
-    const response = await fetch(source).catch((error) => { if (wait === null) throw error; return null; });
-    if (response !== null && (response.status < 500 || wait === null)) return response;
+    let why;
+    try {
+      const response = await fetch(source), bytes = new Uint8Array(await response.arrayBuffer());
+      if (response.ok && (bytes.length > 0 || labelOf(bytes) === `blake3:${hex}`)) return bytes;
+      why = Object.assign(new Error(`${source} answered ${response.status}${response.ok ? " with no bytes" : ""}`), { code: "toolchain.fetch" });
+      if (!response.ok && response.status < 500) throw Object.assign(why, { stands: true });
+    } catch (error) { why = error; }
+    if (wait === null || why.stands) throw why;
     await new Promise((done) => setTimeout(done, wait));
   }
 }
@@ -37,9 +44,7 @@ export async function mirrored(url) {
   const file = new URL(`kappa/${hex}`, MIRROR);
   try { return new Uint8Array(await readFile(file)); } catch { /* not kept yet */ }
   const source = `${TOOLCHAIN.source}${TOOLCHAIN.store}${hex}`;
-  const response = await asked(source);
-  if (!response.ok) throw Object.assign(new Error(`${source} answered ${response.status}`), { code: "toolchain.fetch" });
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = await asked(source, hex);
   if (labelOf(bytes) === `blake3:${hex}`) await keep(file, bytes);
   return bytes;
 }
