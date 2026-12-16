@@ -1874,6 +1874,48 @@ statement = "The table of kinds ends where its count says"
 theorems = ["Kappa.Kind.KK_03_the_row_past_the_last_has_no_name"]
 
 [[id]]
+id = "KC-01"
+level = "build"
+suite = "kappa-object"
+statement = "A block that is not held is missing, which is not the same as wrong"
+theorems = ["Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong"]
+
+[[id]]
+id = "KC-02"
+level = "build"
+suite = "kappa-object"
+statement = "A block that is not its kappa is refused wherever it stands in a chain"
+theorems = ["Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands"]
+
+[[id]]
+id = "KC-03"
+level = "build"
+suite = "kappa-object"
+statement = "A chain's block that is not canonical is refused"
+theorems = ["Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused"]
+
+[[id]]
+id = "KC-04"
+level = "build"
+suite = "kappa-object"
+statement = "A chain's block that holds more than data and next is refused"
+theorems = ["Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused"]
+
+[[id]]
+id = "KC-05"
+level = "build"
+suite = "kappa-object"
+statement = "A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused"
+theorems = ["Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused", "Kappa.Chain.KC_05_an_empty_block_before_another_is_refused", "Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere"]
+
+[[id]]
+id = "KC-06"
+level = "build"
+suite = "kappa-object"
+statement = "A later full block and the first block the cut makes are read"
+theorems = ["Kappa.Chain.KC_06_a_later_full_block_is_read", "Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read"]
+
+[[id]]
 id = "KA-01"
 level = "build"
 suite = "kappa-admission"
