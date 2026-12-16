@@ -13,11 +13,11 @@ jobs:
   # One kind of page on each machine, so nothing else shares it: main's model first, then 449's.
   page:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        kind: [clean, slow-code, small-code, wasm-idle, whole, chat, chat-used, chat-fewer-workers]
+        kind: [held-0, held-1, held-4, held-8, held-16, chat-used]
     name: ${{ matrix.kind }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,8 +36,17 @@ jobs:
           npm install -g playwright@1.56.1
           npx playwright install --with-deps webkit
           echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright/index.mjs" >> "$GITHUB_ENV"
-      - name: Three rounds for each model
-        run: node trials/webkit-check/check-retry.mjs "${{ matrix.kind }}" "$PWD/shell" "$PWD/tool-tree/shell/toolchain/kappa" 3 "main=$PWD/main-tree/ui=420" "pr449=$PWD/ui=1200"
+      - name: Build the interface kernel the chat page loads
+        if: matrix.kind == 'chat-used'
+        run: |
+          PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")
+          cp -r ui "$RUNNER_TEMP/ui" && cd "$RUNNER_TEMP/ui"
+          npx -y "prism-code@${PRISM_CODE}" build --json > ../build.json || { cat ../build.json; exit 1; }
+          npx -y "prism-code@${PRISM_CODE}" verify --json > ../verify.json || { cat ../verify.json; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/shell/ui-kernel" && cp app/.prism/build/hologram-ui.holo "$GITHUB_WORKSPACE/shell/ui-kernel/"
+          jq -e '{address: (.summary.address | select(type == "string"))}' ../verify.json > "$GITHUB_WORKSPACE/shell/ui-kernel/listing.json"
+      - name: Six rounds for each model
+        run: node trials/webkit-check/check-retry.mjs "${{ matrix.kind }}" "$PWD/shell" "$PWD/tool-tree/shell/toolchain/kappa" 6 "main=$PWD/main-tree/ui=420" "pr449=$PWD/ui=1500"
   # The test that timed out, as it stands: alone on a machine, and beside the test file that shared its machine then.
   self-edit:
     runs-on: ubuntu-24.04
@@ -46,8 +55,8 @@ jobs:
       fail-fast: false
       matrix:
         tree: [main, pr449]
-        beside: [alone, two at once]
-    name: self-edit ${{ matrix.beside }}, ${{ matrix.tree }}
+        way: [pinned, mixed, more places]
+    name: self-edit, ${{ matrix.way }}, ${{ matrix.tree }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -68,7 +77,7 @@ jobs:
       - name: Bundles, the check tool's files, WebKit
         run: |
           mkdir -p tree/shell/test/.toolchain/kappa && cp tool-tree/shell/toolchain/kappa/* tree/shell/test/.toolchain/kappa/
-          node trials/webkit-check/check-retry.mjs record "$PWD/tree/shell"
+          node trials/webkit-check/check-retry.mjs record "$PWD/tree/shell" "${{ matrix.way }}"
           (cd tree/shell && node frame/build.mjs && node bundle.mjs && node self.mjs && node precache.mjs)
           npm install -g playwright@1.56.1
           npx playwright install --with-deps webkit
@@ -77,19 +86,21 @@ jobs:
         working-directory: tree/shell
         env:
           BROWSERS: webkit
-          BESIDE: ${{ matrix.beside }}
+          WAY: ${{ matrix.way }}
         run: |
           node "$GITHUB_WORKSPACE/trials/webkit-check/check-retry.mjs" watch & watch=$!
-          other=
-          if [ "$BESIDE" = "two at once" ]; then node --test test/latency.browser.test.mjs > "$RUNNER_TEMP/latency.txt" 2>&1 & other=$!; fi
+          if [ "$WAY" = "more places" ]; then export JSC_maxNumWasmFastMemories=64 JSC_maxNumWebAssemblyFastMemories=64; fi
           code=0; node --test --test-name-pattern="Q changes Hologram's own interface model" test/self-edit.browser.test.mjs || code=$?
-          if [ -n "$other" ]; then wait "$other" || true; echo "== the file beside it"; grep -E '^(ok|not ok|# webkit)' "$RUNNER_TEMP/latency.txt" || true; fi
           kill "$watch"; exit $code
-  # LexLean alone, again and again, looking for a run that gives no answer.
-  no-answer:
+  # LexLean alone with WebKit's fast memories off: a new instance, a larger start, and one entered again.
+  growth:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    name: LexLean alone, repeated
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        fast: ["1", "0"]
+    name: LexLean alone, fast memories ${{ matrix.fast }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -101,22 +112,9 @@ jobs:
           npm pack prism-code@0.11.14 > /dev/null && mkdir pc && tar -xzf prism-code-0.11.14.tgz -C pc
           npm install -g playwright@1.56.1
           npx playwright install --with-deps webkit
-      - name: A fault planted at run 4 must be caught, or the next steps prove nothing
+      - name: Compare
+        env:
+          JSC_useWasmFastMemory: ${{ matrix.fast }}
+          JSC_useWebAssemblyFastMemory: ${{ matrix.fast }}
         run: |
-          code=0; node trials/webkit-check/lexlean-webkit-repeat.mjs webkit pc/package ui/app --minutes 1 --plant 4 > planted.txt 2>&1 || code=$?
-          cat planted.txt; echo "ended with $code"; [ "$code" = 1 ] && grep -q WRONG planted.txt
-      - name: One kind of run, for ten minutes
-        run: |
-          node trials/webkit-check/check-retry.mjs watch & watch=$!
-          code=0; node trials/webkit-check/lexlean-webkit-repeat.mjs webkit pc/package ui/app --minutes 10 || code=$?
-          kill "$watch"; exit $code
-      - name: The comparison in which a run gave no answer, again and again for ten minutes
-        if: ${{ !cancelled() }}
-        run: |
-          end=$((SECONDS + 600)); n=0; bad=0
-          while [ $SECONDS -lt $end ]; do
-            n=$((n + 1)); timeout 300 node trials/webkit-check/lexlean-webkit-compare-2.mjs webkit pc/package main=main-tree/ui/app pr449=ui/app > out.txt 2>&1 || { echo "pass $n ended with an error"; cat out.txt; bad=1; break; }
-            grep -E '^(main|pr449) ' out.txt >> all.txt
-            if grep -E '^(main|pr449) ' out.txt | grep -qv '| exit 0 |'; then echo "pass $n holds a run that gave no answer"; cat out.txt; bad=1; break; fi
-          done
-          echo "passes: $n; runs: $(wc -l < all.txt); exit 0: $(grep -c '| exit 0 |' all.txt)"; grep '| exit 0 |' all.txt | sed -E 's/^([a-z0-9]+) .*pages \| ([0-9a-f]{16}).*/\1 \2/' | sort | uniq -c; exit $bad
+          for model in main=main-tree/ui/app pr449=ui/app; do timeout 1200 node trials/webkit-check/lexlean-webkit-compare-2.mjs webkit pc/package "$model" --rounds 1 || echo "ended with $?"; done
