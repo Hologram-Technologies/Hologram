@@ -331,9 +331,9 @@ definition{
 
 definition{
   name: keepStep,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat],
   result: Nat,
-  body: (if ((keepAnswer stage proved refuted uncertain admission class) =? 1) then (Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) else (keepAnswer stage proved refuted uncertain admission class))
+  body: (if ((keepAnswer stage proved refuted uncertain admission class) =? 1) then (Kappa.Session::appStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) else (keepAnswer stage proved refuted uncertain admission class))
 }
 
 definition{
@@ -391,17 +391,40 @@ theorem{
 
 definition{
   name: breaks_what_build_keeps_session_accepts,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat],
   result: Bool,
-  body: (((keepStep stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1) && (not ((Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1)))
+  body: (((keepStep stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer) =? 1) && (not ((Kappa.Session::appStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level class signer) =? 1)))
 }
 
 theorem{
   name: BLD_12_what_build_keeps_session_accepts,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
-  statement: ((breaks_what_build_keeps_session_accepts stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) = false),
-  proof: linear_arithmetic{definitions: [Kappa.Session::kindAnswer, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy, Kappa.Verdict::claimsHold, breaks_what_build_keeps_session_accepts, keepAnswer, keepStep]},
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat],
+  statement: ((breaks_what_build_keeps_session_accepts stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::appStepAnswer, Kappa.Session::levelOwn, Kappa.Session::levelWrite, Kappa.Session::needOf, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepWhy, Kappa.Verdict::claimsHold, breaks_what_build_keeps_session_accepts, keepAnswer, keepStep]},
   axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_act_that_asks_is_kept_only_by_a_key_at_own,
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat],
+  result: Bool,
+  body: (((keepStep stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer) =? 1) && ((class =? 2) && (level <? 3)))
+}
+
+theorem{
+  name: BLD_12_an_act_that_asks_is_kept_only_by_a_key_at_own,
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, signer : Nat],
+  statement: ((breaks_an_act_that_asks_is_kept_only_by_a_key_at_own stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level signer) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::appStepAnswer, Kappa.Session::levelOwn, Kappa.Session::levelWrite, Kappa.Session::needOf, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepWhy, Kappa.Verdict::claimsHold, breaks_an_act_that_asks_is_kept_only_by_a_key_at_own, keepAnswer, keepStep]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: BLD_12_q_at_write_is_refused_a_keep_that_asks,
+  parameters: [],
+  statement: ((keepStep 7 3 0 0 0 2 1 1 4 5 1 1 2 2) = 8),
+  proof: reflexivity{},
+  axioms: []
 }
 
 theorem{
