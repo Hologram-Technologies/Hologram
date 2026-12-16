@@ -541,7 +541,7 @@ jobs:
             echo "llama.cpp, $n tokens: $(tr '\n' ' ' < float$n.out | cut -c1-400)"
             grep -E "eval time|decoded|speed|t/s|n_threads" "float$n.err" | head -6
           done
-          pip install --quiet tokenizers
+          pip install --quiet tokenizers==0.21.1
           python3 - <<'PY'
           from tokenizers import Tokenizer
           t = Tokenizer.from_file("tokenizer.json")
