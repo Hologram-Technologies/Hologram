@@ -543,13 +543,13 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-91 @build
-  Scenario: The webhook configuration for Hologram's own objects fails closed and answers within the time Kubernetes allows; that its text asks only about names that begin with hologram-hci- and is not written without a certificate is tested by examples, not proved
+  Scenario: The webhook configuration for Hologram's own objects fails closed and answers within the time Kubernetes allows; that its text asks only about objects whose own name begins with hologram-hci-, that a request which names no object is judged by the object's own name and left alone when that has none, and that no text is written without a certificate are tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Hook.HCI_91_the_hook_answers_within_the_time_kubernetes_allows
     Then prism-code build replays the hub vectors
 
   @HCI-92 @build
-  Scenario: More bytes than the limit are never accepted from a gzip or lz4 file; that such a file is read into its bytes is tested by examples made with the reference tools, not proved, and the checksums inside it are not checked, because a block is checked against its own name
+  Scenario: For any bytes and any limit, the gzip and lz4 readers never accept more bytes than the limit; that such a file is read into its bytes is tested by examples made with the reference tools, not proved, and the checksums inside it are not checked, because a block is checked against its own name
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Unpack.HCI_92_more_than_the_limit_is_never_accepted
+    When prism-code check has Lean's kernel prove Hci.Unpack.HCI_92_gzip_never_gives_more_than_the_limit
     Then prism-code build replays the hub vectors
