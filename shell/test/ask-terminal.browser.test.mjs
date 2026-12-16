@@ -1,0 +1,100 @@
+// A trial, in Firefox on Debian: is every answer of ask() its own while a Terminal shares the console, and is a command
+// line longer than the console is wide answered in time? Each round's answer is printed, so the counts can be read from
+// the log. Rounds alternate: a command typed in the Terminal first, only its output waited for; then nothing typed.
+import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { labelOf } from "../store.mjs";
+import test from "./browser-test.mjs";
+
+const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
+const playwright = await import(pathToFileURL(moduleAt).href);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".css": "text/css" };
+const served = new Map();
+const server = createServer(async (request, response) => {
+  try {
+    const path = resolve(root, "." + new URL(request.url, "http://localhost").pathname);
+    assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
+    const bytes = await readFile(path);
+    if (path.endsWith("space.bundle.mjs") || path.endsWith("machine-app.mjs")) served.set(path.slice(root.length), createHash("sha256").update(bytes).digest("hex"));
+    response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
+    response.end(bytes);
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const url = `http://127.0.0.1:${server.address().port}/`;
+test.after(() => server.close());
+const ROUNDS = 30;
+const BUDGET_MS = 9 * 60_000;
+
+const open = async (browser, os) => {
+  const page = await browser.newPage();
+  const address = labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
+  await page.goto(`${url}space.html#app=${address}&holo=./fixtures/holo-linux.holo&os=${os}&kappa=${url}machine/dist/kappa/`);
+  await page.waitForFunction(() => window.holospace?.ready === true || window.holospace?.error, null, { timeout: 300_000 });
+  assert.equal(await page.evaluate(() => window.holospace.error), null);
+  assert.equal(await page.evaluate(() => window.holospace.ask("echo ready")), "ready");
+  return page;
+};
+
+for (const name of (process.env.BROWSERS ?? "firefox").split(",").filter((one) => one === "firefox")) {
+  // Lines a console may not echo as they were typed: what it printed is logged as it came, so a fault can be read.
+  for (const os of ["debian", "alpine"]) test(`${name}: ${os} answers long and unusual command lines in time`, { timeout: 8 * 60_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await open(browser, os);
+      await page.evaluate(() => { window.raw = ""; window.holospace.terminal((text) => { window.raw += text; }); });
+      const x = (n) => "abcdefghi ".repeat(n).trim();
+      const lines = [["over 80 columns", `echo ${x(9)}; echo end`, `${x(9)}\nend`], ["over 300", `echo ${x(30)}; echo end`, `${x(30)}\nend`], ["over 1500", `echo ${x(150)}; echo end`, `${x(150)}\nend`],
+        ["accent", "echo café", "café"], ["wide letters", "echo 日本語", "日本語"], ["wide letters over 80", `echo ${"日本語".repeat(30)}`, "日本語".repeat(30)], ["two spaces", "echo 'a  b' ", "a  b"], ["a prompt's mark", "echo 'a# '", "a# "], ["a tab", "printf 'a\tb\\n'", null], ["a control character", "echo 'x\u0001y'", null]];
+      const wrong = [];
+      for (const [what, line, right] of lines) {
+        const { got, ms, raw } = await page.evaluate(async (line) => {
+          const at = window.raw.length, began = performance.now();
+          const got = await window.holospace.ask(line).catch((error) => `refused: ${error.code}`);
+          const ms = Math.round(performance.now() - began);
+          await new Promise((done) => setTimeout(done, 1000));
+          return { got, ms, raw: window.raw.slice(at) };
+        }, line);
+        const well = ms < 25_000 && (right === null || got === right);
+        if (!well) wrong.push(what);
+        console.log(`# ${os}, ${what}: ${well ? "well" : "WRONG"}, ${ms} ms, answered ${JSON.stringify(got.slice(0, 120))}, printed ${JSON.stringify(raw.slice(0, 1200))}`);
+      }
+      assert.deepEqual(wrong, []);
+    } finally { await browser.close(); }
+  });
+
+  test(`${name}: every answer is its own while a command typed in Debian's Terminal is finishing`, { timeout: 15 * 60_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await open(browser, "debian");
+      console.log(`# served: ${JSON.stringify([...served])}; ${name} ${browser.version()}`);
+      await page.click("#terminal-open");
+      await page.waitForFunction(() => document.querySelector("#terminal-screen .xterm-rows")?.textContent.includes("#"), null, { timeout: 60_000 });
+      const tally = { typed: { rounds: 0, right: 0, empty: 0, anothers: 0, other: 0 }, plain: { rounds: 0, right: 0, empty: 0, anothers: 0, other: 0 } };
+      const began = Date.now();
+      for (let n = 1; n <= 2 * ROUNDS && Date.now() - began < BUDGET_MS; n++) {
+        const kind = n % 2 ? "typed" : "plain";
+        if (kind === "typed") {
+          await page.click("#terminal-screen");
+          await page.keyboard.type(`echo size-$((${n}+1000))-$(stty size | tr ' ' x)`);
+          await page.keyboard.press("Enter");
+          await page.waitForFunction((want) => new RegExp(`size-${want}-\\d+x\\d+`).test(document.querySelector("#terminal-screen .xterm-rows")?.textContent ?? ""), n + 1000, { timeout: 120_000 });
+        }
+        const got = await page.evaluate((n) => window.holospace.ask(`echo kept-$((${n}+5000)) > /workspace/kept.txt; cat /workspace/kept.txt`).catch((error) => `refused: ${error.code}`), n);
+        const what = got === `kept-${n + 5000}` ? "right" : got === "" ? "empty" : /(kept|size)-\d/.test(got) ? "anothers" : "other";
+        tally[kind].rounds++;
+        tally[kind][what]++;
+        console.log(`# round ${n}, ${kind}: ${what} ${JSON.stringify(got.slice(0, 80))}`);
+        await page.waitForTimeout(1000);
+      }
+      console.log(`# counts: ${JSON.stringify(tally)}`);
+      for (const kind of ["typed", "plain"]) assert.equal(tally[kind].right, tally[kind].rounds, JSON.stringify(tally));
+    } finally { await browser.close(); }
+  });
+}
