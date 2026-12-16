@@ -54,10 +54,59 @@ definition{
 }
 
 definition{
+  name: afterAsked,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 1) then 2 else (if (event =? 2) then 3 else 0))
+}
+
+definition{
+  name: afterOpen,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 3) then 4 else 0)
+}
+
+definition{
+  name: afterWriting,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 3) then 4 else (if (event =? 4) then 5 else (if (event =? 5) then 4 else 0)))
+}
+
+definition{
+  name: afterChecked,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 3) then 4 else (if (event =? 6) then 6 else 0))
+}
+
+definition{
+  name: afterBuilt,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 3) then 4 else (if (event =? 7) then 7 else 0))
+}
+
+definition{
+  name: afterShown,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 3) then 4 else (if (event =? 8) then 8 else (if (event =? 9) then 9 else 0)))
+}
+
+definition{
+  name: afterKept,
+  parameters: [event : Nat],
+  result: Nat,
+  body: (if (event =? 9) then 9 else 0)
+}
+
+definition{
   name: stageAfter,
   parameters: [stage : Nat, event : Nat],
   result: Nat,
-  body: (if (event =? 10) then (if (working stage) then 10 else 0) else (if (stage =? 1) then (if (event =? 1) then 2 else (if (event =? 2) then 3 else 0)) else (if (stage =? 3) then (if (event =? 3) then 4 else 0) else (if (stage =? 4) then (if (event =? 3) then 4 else (if (event =? 4) then 5 else (if (event =? 5) then 4 else 0))) else (if (stage =? 5) then (if (event =? 3) then 4 else (if (event =? 6) then 6 else 0)) else (if (stage =? 6) then (if (event =? 3) then 4 else (if (event =? 7) then 7 else 0)) else (if (stage =? 7) then (if (event =? 3) then 4 else (if (event =? 8) then 8 else (if (event =? 9) then 9 else 0))) else (if (stage =? 8) then (if (event =? 9) then 9 else 0) else 0))))))))
+  body: (if (event =? 10) then (if (working stage) then 10 else 0) else (if (stage =? 1) then (afterAsked event) else (if (stage =? 3) then (afterOpen event) else (if (stage =? 4) then (afterWriting event) else (if (stage =? 5) then (afterChecked event) else (if (stage =? 6) then (afterBuilt event) else (if (stage =? 7) then (afterShown event) else (if (stage =? 8) then (afterKept event) else 0))))))))
 }
 
 definition{
@@ -71,7 +120,7 @@ theorem{
   name: BLD_01_only_a_shown_build_is_kept,
   parameters: [stage : Nat, event : Nat],
   statement: ((breaks_only_a_shown_build_is_kept stage event) = false),
-  proof: linear_arithmetic{definitions: [breaks_only_a_shown_build_is_kept, stageAfter, working]},
+  proof: linear_arithmetic{definitions: [afterAsked, afterBuilt, afterChecked, afterKept, afterOpen, afterShown, afterWriting, breaks_only_a_shown_build_is_kept, stageAfter, working]},
   axioms: [Quot.sound, propext]
 }
 
@@ -86,7 +135,7 @@ theorem{
   name: BLD_02_only_a_built_model_is_shown,
   parameters: [stage : Nat, event : Nat],
   statement: ((breaks_only_a_built_model_is_shown stage event) = false),
-  proof: linear_arithmetic{definitions: [breaks_only_a_built_model_is_shown, stageAfter, working]},
+  proof: linear_arithmetic{definitions: [afterAsked, afterBuilt, afterChecked, afterKept, afterOpen, afterShown, afterWriting, breaks_only_a_built_model_is_shown, stageAfter, working]},
   axioms: [Quot.sound, propext]
 }
 
@@ -101,7 +150,7 @@ theorem{
   name: BLD_03_only_a_checked_model_is_built,
   parameters: [stage : Nat, event : Nat],
   statement: ((breaks_only_a_checked_model_is_built stage event) = false),
-  proof: linear_arithmetic{definitions: [breaks_only_a_checked_model_is_built, stageAfter, working]},
+  proof: linear_arithmetic{definitions: [afterAsked, afterBuilt, afterChecked, afterKept, afterOpen, afterShown, afterWriting, breaks_only_a_checked_model_is_built, stageAfter, working]},
   axioms: [Quot.sound, propext]
 }
 
@@ -132,7 +181,7 @@ theorem{
   name: BLD_05_a_finished_task_takes_no_further_event,
   parameters: [stage : Nat, event : Nat],
   statement: ((breaks_a_finished_task_takes_no_further_event stage event) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_finished_task_takes_no_further_event, stageAfter, working]},
+  proof: linear_arithmetic{definitions: [afterAsked, afterBuilt, afterChecked, afterKept, afterOpen, afterShown, afterWriting, breaks_a_finished_task_takes_no_further_event, stageAfter, working]},
   axioms: [Quot.sound, propext]
 }
 
@@ -198,59 +247,59 @@ definition{name: actShip, parameters: [], result: Nat, body: 3}
 
 definition{
   name: keepClass,
-  parameters: [admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  parameters: [admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
   result: Nat,
-  body: (if (not ((admitted =? 1) && (sourceKnown =? 1))) then 0 else (if ((oneStep =? 1) && ((priorKept =? 1) && ((staysInSpace =? 1) && ((free =? 1) && (runs =? 0))))) then 1 else 2))
+  body: (if (not ((admission =? 0) && (sourceKnown =? 1))) then 0 else (if ((oneStep =? 1) && ((priorKept =? 1) && ((staysInSpace =? 1) && ((free =? 1) && (runs =? 0))))) then 1 else 2))
 }
 
 definition{
   name: actClass,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
   result: Nat,
-  body: (if (act =? 1) then (keepClass admitted sourceKnown oneStep priorKept staysInSpace free runs) else (if ((act =? 2) || (act =? 3)) then (if ((admitted =? 1) && (sourceKnown =? 1)) then 2 else 0) else 0))
+  body: (if (act =? 1) then (keepClass admission sourceKnown oneStep priorKept staysInSpace free runs) else (if ((act =? 2) || (act =? 3)) then (if ((admission =? 0) && (sourceKnown =? 1)) then 2 else 0) else 0))
 }
 
 definition{
   name: breaks_an_act_is_classed_as_undone_only_when_all_six_facts_hold,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
   result: Bool,
-  body: (((actClass act admitted sourceKnown oneStep priorKept staysInSpace free runs) =? 1) && (not ((admitted =? 1) && ((sourceKnown =? 1) && ((oneStep =? 1) && ((priorKept =? 1) && ((staysInSpace =? 1) && ((free =? 1) && (runs =? 0)))))))))
+  body: (((actClass act admission sourceKnown oneStep priorKept staysInSpace free runs) =? 1) && (not ((admission =? 0) && ((sourceKnown =? 1) && ((oneStep =? 1) && ((priorKept =? 1) && ((staysInSpace =? 1) && ((free =? 1) && (runs =? 0)))))))))
 }
 
 theorem{
   name: BLD_07_an_act_is_classed_as_undone_only_when_all_six_facts_hold,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
-  statement: ((breaks_an_act_is_classed_as_undone_only_when_all_six_facts_hold act admitted sourceKnown oneStep priorKept staysInSpace free runs) = false),
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  statement: ((breaks_an_act_is_classed_as_undone_only_when_all_six_facts_hold act admission sourceKnown oneStep priorKept staysInSpace free runs) = false),
   proof: linear_arithmetic{definitions: [actClass, breaks_an_act_is_classed_as_undone_only_when_all_six_facts_hold, keepClass]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaks_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
   result: Bool,
-  body: ((not ((actClass act admitted sourceKnown oneStep priorKept staysInSpace free runs) =? 0)) && ((not (admitted =? 1)) || (not (sourceKnown =? 1))))
+  body: ((not ((actClass act admission sourceKnown oneStep priorKept staysInSpace free runs) =? 0)) && ((not (admission =? 0)) || (not (sourceKnown =? 1))))
 }
 
 theorem{
   name: BLD_08_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
-  statement: ((breaks_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused act admitted sourceKnown oneStep priorKept staysInSpace free runs) = false),
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  statement: ((breaks_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused act admission sourceKnown oneStep priorKept staysInSpace free runs) = false),
   proof: linear_arithmetic{definitions: [actClass, breaks_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused, keepClass]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaks_sharing_or_shipping_is_never_classed_as_undone,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
   result: Bool,
-  body: (((actClass act admitted sourceKnown oneStep priorKept staysInSpace free runs) =? 1) && (not (act =? 1)))
+  body: (((actClass act admission sourceKnown oneStep priorKept staysInSpace free runs) =? 1) && (not (act =? 1)))
 }
 
 theorem{
   name: BLD_09_sharing_or_shipping_is_never_classed_as_undone,
-  parameters: [act : Nat, admitted : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
-  statement: ((breaks_sharing_or_shipping_is_never_classed_as_undone act admitted sourceKnown oneStep priorKept staysInSpace free runs) = false),
+  parameters: [act : Nat, admission : Nat, sourceKnown : Nat, oneStep : Nat, priorKept : Nat, staysInSpace : Nat, free : Nat, runs : Nat],
+  statement: ((breaks_sharing_or_shipping_is_never_classed_as_undone act admission sourceKnown oneStep priorKept staysInSpace free runs) = false),
   proof: linear_arithmetic{definitions: [actClass, breaks_sharing_or_shipping_is_never_classed_as_undone, keepClass]},
   axioms: [Quot.sound, propext]
 }
@@ -258,7 +307,7 @@ theorem{
 theorem{
   name: BLD_09_keeping_that_would_also_run_the_app_asks,
   parameters: [],
-  statement: ((actClass 1 1 1 1 1 1 1 1) = 2),
+  statement: ((actClass 1 0 1 1 1 1 1 1) = 2),
   proof: reflexivity{},
   axioms: []
 }
@@ -266,7 +315,7 @@ theorem{
 theorem{
   name: BLD_09_keeping_with_all_six_facts_is_classed_as_undone,
   parameters: [],
-  statement: ((actClass 1 1 1 1 1 1 1 0) = 1),
+  statement: ((actClass 1 0 1 1 1 1 1 0) = 1),
   proof: reflexivity{},
   axioms: []
 }
@@ -275,67 +324,90 @@ definition{name: keepAccept, parameters: [], result: Nat, body: 1}
 
 definition{
   name: keepAnswer,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
   result: Nat,
-  body: (if (not (stage =? 7)) then 144 else (if (not (Kappa.Verdict::claimsHold proved refuted uncertain)) then 145 else (if (not ((class =? 1) || (class =? 2))) then 146 else 1)))
+  body: (if (not (stage =? 7)) then 144 else (if (not (Kappa.Verdict::claimsHold proved refuted uncertain)) then 145 else (if (not (admission =? 0)) then (if ((100 <? admission) && (admission <? 121)) then admission else 146) else (if (not ((class =? 1) || (class =? 2))) then 146 else 1))))
 }
 
 definition{
   name: keepStep,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
   result: Nat,
-  body: (if ((keepAnswer stage proved refuted uncertain class) =? 1) then (Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) else (keepAnswer stage proved refuted uncertain class))
+  body: (if ((keepAnswer stage proved refuted uncertain admission class) =? 1) then (Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) else (keepAnswer stage proved refuted uncertain admission class))
 }
 
 definition{
   name: breaks_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
   result: Bool,
-  body: (((keepAnswer stage proved refuted uncertain class) =? 1) && ((proved =? 0) || ((0 <? refuted) || (0 <? uncertain))))
+  body: (((keepAnswer stage proved refuted uncertain admission class) =? 1) && ((proved =? 0) || ((0 <? refuted) || (0 <? uncertain))))
 }
 
 theorem{
   name: BLD_10_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
-  statement: ((breaks_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept stage proved refuted uncertain class) = false),
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
+  statement: ((breaks_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept stage proved refuted uncertain admission class) = false),
   proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept, keepAnswer]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaks_a_refused_act_is_never_kept,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
   result: Bool,
-  body: (((keepAnswer stage proved refuted uncertain class) =? 1) && (class =? 0))
+  body: (((keepAnswer stage proved refuted uncertain admission class) =? 1) && (class =? 0))
 }
 
 theorem{
   name: BLD_11_a_refused_act_is_never_kept,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
-  statement: ((breaks_a_refused_act_is_never_kept stage proved refuted uncertain class) = false),
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
+  statement: ((breaks_a_refused_act_is_never_kept stage proved refuted uncertain admission class) = false),
   proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_a_refused_act_is_never_kept, keepAnswer]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: breaks_what_build_keeps_session_accepts,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
+  name: breaks_an_app_not_admitted_is_never_kept,
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
   result: Bool,
-  body: (((keepStep stage proved refuted uncertain class runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1) && (not ((Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1)))
+  body: (((keepAnswer stage proved refuted uncertain admission class) =? 1) && (not (admission =? 0)))
+}
+
+theorem{
+  name: BLD_11_an_app_not_admitted_is_never_kept,
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
+  statement: ((breaks_an_app_not_admitted_is_never_kept stage proved refuted uncertain admission class) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_an_app_not_admitted_is_never_kept, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: BLD_11_an_app_the_contract_refuses_keeps_the_contracts_own_answer,
+  parameters: [],
+  statement: ((keepAnswer 7 3 0 0 105 2) = 105),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_what_build_keeps_session_accepts,
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
+  result: Bool,
+  body: (((keepStep stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1) && (not ((Kappa.Session::stepKindAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) =? 1)))
 }
 
 theorem{
   name: BLD_12_what_build_keeps_session_accepts,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
-  statement: ((breaks_what_build_keeps_session_accepts stage proved refuted uncertain class runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) = false),
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat, runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, need : Nat, kind : Nat, signer : Nat, tightens : Nat],
+  statement: ((breaks_what_build_keeps_session_accepts stage proved refuted uncertain admission class runtimeOk extendsHead headSeq stepSeq signed keyGranted level need kind signer tightens) = false),
   proof: linear_arithmetic{definitions: [Kappa.Session::kindAnswer, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepKindAnswer, Kappa.Session::stepWhy, Kappa.Verdict::claimsHold, breaks_what_build_keeps_session_accepts, keepAnswer, keepStep]},
   axioms: [Quot.sound, propext]
 }
 
 theorem{
   name: BLD_12_a_build_not_yet_shown_is_not_kept,
-  parameters: [proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
-  statement: ((keepAnswer 6 proved refuted uncertain class) = 144),
+  parameters: [proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
+  statement: ((keepAnswer 6 proved refuted uncertain admission class) = 144),
   proof: reflexivity{},
   axioms: []
 }
@@ -343,7 +415,7 @@ theorem{
 theorem{
   name: BLD_12_a_shown_build_with_three_proved_guarantees_is_kept,
   parameters: [],
-  statement: ((keepAnswer 7 3 0 0 2) = 1),
+  statement: ((keepAnswer 7 3 0 0 0 2) = 1),
   proof: reflexivity{},
   axioms: []
 }
@@ -351,7 +423,7 @@ theorem{
 theorem{
   name: BLD_12_a_shown_build_with_one_uncertain_guarantee_is_refused,
   parameters: [],
-  statement: ((keepAnswer 7 3 0 1 2) = 145),
+  statement: ((keepAnswer 7 3 0 1 0 2) = 145),
   proof: reflexivity{},
   axioms: []
 }
@@ -414,15 +486,15 @@ definition{
 
 definition{
   name: breaks_the_card_offers_keep_only_for_a_build_that_may_be_kept,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
   result: Bool,
-  body: ((cardOffersKeep stage proved refuted uncertain) && (((keepAnswer stage proved refuted uncertain class) =? 144) || ((keepAnswer stage proved refuted uncertain class) =? 145)))
+  body: ((cardOffersKeep stage proved refuted uncertain) && (((keepAnswer stage proved refuted uncertain admission class) =? 144) || ((keepAnswer stage proved refuted uncertain admission class) =? 145)))
 }
 
 theorem{
   name: BLD_14_the_card_offers_keep_only_for_a_build_that_may_be_kept,
-  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, class : Nat],
-  statement: ((breaks_the_card_offers_keep_only_for_a_build_that_may_be_kept stage proved refuted uncertain class) = false),
+  parameters: [stage : Nat, proved : Nat, refuted : Nat, uncertain : Nat, admission : Nat, class : Nat],
+  statement: ((breaks_the_card_offers_keep_only_for_a_build_that_may_be_kept stage proved refuted uncertain admission class) = false),
   proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_the_card_offers_keep_only_for_a_build_that_may_be_kept, cardOffersKeep, keepAnswer]},
   axioms: [Quot.sound, propext]
 }
@@ -438,7 +510,7 @@ theorem{
   name: BLD_14_the_card_offers_undo_exactly_when_undo_fits,
   parameters: [stage : Nat],
   statement: ((breaks_the_card_offers_undo_exactly_when_undo_fits stage) = false),
-  proof: linear_arithmetic{definitions: [breaks_the_card_offers_undo_exactly_when_undo_fits, cardOffersUndo, stageAfter, working]},
+  proof: linear_arithmetic{definitions: [afterAsked, afterBuilt, afterChecked, afterKept, afterOpen, afterShown, afterWriting, breaks_the_card_offers_undo_exactly_when_undo_fits, cardOffersUndo, stageAfter, working]},
   axioms: [Quot.sound, propext]
 }
 
