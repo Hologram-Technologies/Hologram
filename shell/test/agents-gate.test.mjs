@@ -13,6 +13,8 @@ import { wireName } from "../agent-surface.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const temp = (n) => mkdtemp(join(tmpdir(), `gate-${n}-`));
+// Cleanup retries: the runtime may still be writing its store when a call returns, and removing a folder that gains a
+// file fails with ENOTEMPTY (seen on main in runs 49709065249, 49771194856 and 49782915969).
 const ok = (r) => { assert.notEqual(r.isError, true, r.text); return r.json; };
 const refused = (word) => (r) => { assert.equal(r.isError, true); assert.match(r.text, new RegExp(word)); };
 const report = (r) => { assert.equal(r.isError, false, r.text); assert.equal(r.json.status, 0, r.text.slice(0, 400)); return r.json; };
@@ -90,7 +92,7 @@ test("every tool offered to an agent has a case here, and every case is a tool o
     assert.deepEqual([...listed].sort(), Object.keys(CASES).map(wireName).sort(), "every tool is offered under its wire name");
     assert.ok(listed.every((n) => /^[A-Za-z0-9_-]{1,64}$/.test(n) && `mcp__hologram__${n}`.length <= 64), "a name every agent's API takes, prefix included");
     assert.ok(listed.length <= 48, `the surface is at most 48 tools (docs/AGENTS-MCP.md section 5); it is ${listed.length}`);
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test("an outside agent calls every tool, in the order it would, and each answers as it must", { skip, timeout: 1_800_000 }, async () => {
@@ -105,7 +107,7 @@ test("an outside agent calls every tool, in the order it would, and each answers
       if (name === "read_file") source = r.json;
       check(r);
     }
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test("the node runtime is Q's door as the tab is: q first, and every call held to its tool's schema (docs/AGENTS-MCP.md 8h)", async () => {
@@ -122,7 +124,7 @@ test("the node runtime is Q's door as the tab is: q first, and every call held t
     assert.match(rows.text, /does not take failure \(a public failure \(R5\) is the person's to register, not an agent's\), use only \{dir, id, statement, theorems, then\}/);
     assert.match((await call("space", { action: "list", extra: 1 })).text, /space takes .*: it does not take extra, use only \{action, name\}\./);
     assert.match((await call("q", { ask: "start" })).json.q, /prism_init/);
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test("a model folder is checked with its project's contract: a renamed theorem fails at probe/app as at probe (spec 10.8)", { skip, timeout: 900_000 }, async () => {
@@ -143,7 +145,7 @@ test("a model folder is checked with its project's contract: a renamed theorem f
     const built = await call("prism.build", { dir: "probe/app" });
     assert.equal(built.isError, true, "nothing is built past the contract");
     assert.equal(built.json.status, 1);
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test("a holospace of the agent's own: made, opened, worked in, and the first left as it was", async () => {
@@ -162,7 +164,7 @@ test("a holospace of the agent's own: made, opened, worked in, and the first lef
     assert.equal(made.kind, "agent");
     assert.equal((await call("account", { action: "create" })).json.error, "account.exists");
     assert.equal((await call("account", { action: "status" })).json.prism, made.prism);
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 // Q on recorded replies, in Anthropic's stream format, as test/agent-tictactoe.test.mjs records them: no network.
@@ -195,5 +197,5 @@ test("Q, asked by an outside agent, writes the LexLean model on its branch, on t
     assert.equal(await readFile(join(dir, "app", "src", "App.lex.tex"), "utf8"), "model\n", "the folder is untouched");
     // The key went to its provider's host and nowhere else (HK-23, HK-24).
     assert.ok(seen.length === 2 && seen.every((s) => s.host === "api.anthropic.com" && s.key === "sk-agent-own"));
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
