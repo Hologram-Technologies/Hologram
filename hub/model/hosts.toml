@@ -2423,7 +2423,7 @@ declared_for = "holohub-io (holohub-io-agent-test.md)"
 [[allowance]]
 name = "window-frame"
 source = "named"
-rev = "d9e27078e43d6d25a6759183505ce459a8fb1195"
+rev = "a89a07dbddb3c6bf3594eed481e41dd848b2c990"
 prefix = ""
 approved = "owner, 2026-12-16, UX session: Yes, accept the rise (the frame's 20 files by name, 1,874 branches; with 19 fewer in shell/home.mjs the rise is 1,855)"
 [[allowance.file]]
@@ -2479,10 +2479,10 @@ file = "shell/window-frame-way.mjs"
 kappa = "blake3:26f05f0c9929b98018c67bf642dba871c0270edf4d6a791e4dfd670486503f9c"
 [[allowance.file]]
 file = "shell/window-frame-welcome.mjs"
-kappa = "blake3:fc8e1b5643e6a58d61263e076c61023af8e7ad8fcc26e558ddc0767ee4424d5e"
+kappa = "blake3:d69f43507ad3a9ecc65613a47b5403857dff072d33521123eec2315a1d9d8708"
 [[allowance.file]]
 file = "shell/window-frame.html"
 kappa = "blake3:2d1f1daed74848f29ad67ab570e955085e616ba8776aac7eef7351be81967bb5"
 [[allowance.file]]
 file = "shell/window-frame.mjs"
-kappa = "blake3:044cb3ffa41ddbf479d173b1d012d5534250b2461a60d86c29512f385b3d05a7"
+kappa = "blake3:5f21a6db80ed0ca81e749b551d4222d619182b63fe70a969a06a80c8b930ddef"
