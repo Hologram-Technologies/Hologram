@@ -45,7 +45,7 @@ html.wl-on #frame { visibility: hidden; }
 [data-surface-id="welcome-ways"] button:hover { background: rgb(255 255 255 / .16); }
 
 /* Foot: three quiet links. */
-[data-surface-id="welcome-foot"] { display: flex; justify-content: center; gap: 21px; padding: 0 0 21px; }
+[data-surface-id="welcome-foot"] { position: relative; display: flex; justify-content: center; gap: 21px; padding: 0 0 21px; }
 [data-surface-id="welcome-foot"] button { border: 0; background: none; padding: 0; font: 12px/1 inherit; font-family: inherit; letter-spacing: .01em; color: rgb(255 255 255 / .55); cursor: pointer; transition: color .2s; }
 [data-surface-id="welcome-foot"] button:hover { color: #fff; }
 
@@ -131,8 +131,16 @@ html.bd-on #wall { visibility: hidden; }
 [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="success"] { color: rgb(134 239 172); border-color: rgb(134 239 172 / .4); }
 [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="destructive"] { color: rgb(252 165 165); border-color: rgb(252 165 165 / .45); }
 [data-surface-id="welcome-proof"] [data-slot="badge"]:focus-visible { outline: 2px solid rgb(255 255 255 / .6); outline-offset: 2px; }
-[data-surface-id="welcome-proof"] p { position: absolute; top: calc(100% + 8px); right: 0; width: min(320px, 80vw); margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgb(255 255 255 / .12); background: rgb(20 20 22 / .92); color: rgb(255 255 255 / .82); font: 400 12px/1.45 inherit; font-family: inherit; text-align: left; opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 2; }
-[data-surface-id="welcome-proof"]:hover p:not([hidden]), [data-surface-id="welcome-proof"]:focus-within p:not([hidden]) { opacity: 1; visibility: visible; }
+[data-surface-id="welcome-release-detail"] { position: absolute; bottom: calc(100% + 10px); left: 0; display: grid; gap: 6px; width: min(320px, 80vw); margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgb(255 255 255 / .12); background: rgb(20 20 22 / .92); color: rgb(255 255 255 / .82); font: 400 12px/1.45 inherit; font-family: inherit; text-align: left; opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 2; }
+[data-surface-id="welcome-release"]:hover [data-surface-id="welcome-release-detail"], [data-surface-id="welcome-release"]:focus-within [data-surface-id="welcome-release-detail"] { opacity: 1; visibility: visible; }
 .wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"] { color: rgb(0 0 0 / .62); border-color: rgb(0 0 0 / .16); }
 .wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="success"] { color: rgb(21 128 61); border-color: rgb(21 128 61 / .4); }
 .wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="destructive"] { color: rgb(185 28 28); border-color: rgb(185 28 28 / .4); }
+/* Which copy this is and whether it checked itself (WelcomeSurface welcome-release): bottom left, the badge then the files' address. */
+[data-surface-id="welcome-release"] { position: absolute; left: 21px; bottom: 16px; display: flex; align-items: center; gap: 10px; }
+[data-surface-id="welcome-release-files"] { margin: 0; font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; color: rgb(255 255 255 / .5); }
+[data-surface-id="welcome-release"] [hidden] { display: none; }
+[data-surface-id="welcome-release-files"]::before { content: "\00b7"; margin-right: 10px; }
+[data-surface-id="welcome-release-detail"] p { margin: 0; overflow-wrap: anywhere; }
+.wl.wl-light [data-surface-id="welcome-release-files"] { color: rgb(0 0 0 / .55); }
+@media (max-width: 720px) { [data-surface-id="welcome-foot"] { flex-wrap: wrap; row-gap: 12px; } [data-surface-id="welcome-release"] { position: relative; flex-basis: 100%; justify-content: center; } }

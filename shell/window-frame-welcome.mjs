@@ -126,6 +126,11 @@ async function welcome() {
   const proofSeen = { dataset: { set state(state) { tellProof(state === "ok" ? 1 : state === "busy" ? 4 : 3); } }, setAttribute() {} };
   const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
   later(() => import("./boot-proof.mjs").then(({ verifyBoot }) => verifyBoot([], () => {}, proofSeen)).catch(() => tellProof(0)));
+  // Which copy this is (WelcomeSurface's welcome-release elements): the address over the published files (precache.json) and the
+  // commit they were built from (library.json). Unsigned, so it names a copy and claims nothing; the model's words stay in front.
+  const parts = ["files", "build", "source"].map((id) => $(`[data-surface-id="welcome-release-${id}"]`, card));
+  const told = (path, key) => fetch(path, { cache: "no-store" }).then((got) => got.json()).then((json) => String(json[key]));
+  if (parts.every(Boolean)) { for (const part of parts) part.hidden = true; Promise.all([told("./precache.json", "version"), told("./library.json", "commit")]).then(([version, commit]) => { [version.slice(0, 8), version, commit.slice(0, 12)].forEach((said, at) => { parts[at].textContent = `${parts[at].textContent} ${said}`; parts[at].hidden = false; }); }).catch(() => {}); }
   $('[data-surface-id="welcome-lockup"]', card)?.append(...[mark(), el("span", { className: "wl-word", textContent: "Hologram" })].filter(Boolean));
   $('[data-surface-id="welcome-mark"]', card)?.append(...[mark()].filter(Boolean));
   const field = $("#welcome-field", card), send = $("#welcome-send", card);
