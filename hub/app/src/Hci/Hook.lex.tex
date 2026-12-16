@@ -1,0 +1,31 @@
+\begin{lexlean}{Hci.Hook}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Sockets}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: line, parameters: [text : String], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode text : Bytes) 0x0a)}
+
+definition{name: seconds, parameters: [], result: Nat, body: 10}
+
+definition{name: failure, parameters: [own : Bool], result: String, body: (if (Hci.Sockets::hookFailsClosed own) then "  failurePolicy: Fail" else "  failurePolicy: Ignore")}
+
+definition{name: letter, parameters: [c : Nat], result: Bool, body: ((Foundation.Text::isDigit c) || (((64 <? c) && (c <? 91)) || (((96 <? c) && (c <? 123)) || ((c =? 43) || (c =? 47)))))}
+
+definition{name: lettersTo, parameters: [s : Bytes, i : Nat, stop : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (stop <=? i) then true else (if (letter (Foundation.Text::at s i)) then (lettersTo s (i + 1) stop more) else false))), recursive_argument: fuel}
+
+definition{name: padding, parameters: [s : Bytes], result: Nat, body: (if ((Foundation.Text::at s (prim subtract (Foundation.Text::len s) 1 : Nat)) =? 61) then (if ((Foundation.Text::at s (prim subtract (Foundation.Text::len s) 2 : Nat)) =? 61) then 2 else 1) else 0)}
+
+definition{name: isBundle, parameters: [s : Bytes], result: Bool, body: ((0 <? (Foundation.Text::len s)) && (((prim remainder (Foundation.Text::len s) 4 0 : Nat) =? 0) && (lettersTo s 0 (prim subtract (Foundation.Text::len s) (padding s) : Nat) (Foundation.Text::len s))))}
+
+definition{name: rule, parameters: [group : String, resources : String], result: Bytes, body: (Foundation.Text::cat (line "    - operations: [CREATE, UPDATE, DELETE]") (Foundation.Text::cat (prim utf8_encode "      apiGroups: [" : Bytes) (Foundation.Text::cat (prim utf8_encode group : Bytes) (Foundation.Text::cat (line "]") (Foundation.Text::cat (line "      apiVersions: ['*']") (Foundation.Text::cat (prim utf8_encode "      resources: [" : Bytes) (Foundation.Text::cat (prim utf8_encode resources : Bytes) (Foundation.Text::cat (line "]") (line "      scope: '*'")))))))))}
+
+definition{name: configuration, parameters: [bundle : Bytes], result: Bytes, body: (if (isBundle bundle) then (Foundation.Text::cat (line "apiVersion: admissionregistration.k8s.io/v1") (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "kind: " : Bytes) (line (Hci.Sockets::admissionPathName (Hci.Sockets::admissionPath true)))) (Foundation.Text::cat (line "metadata:") (Foundation.Text::cat (line "  name: hologram-hci-own-objects") (Foundation.Text::cat (line "webhooks:") (Foundation.Text::cat (line "- name: own-objects.hologram-hci.internal") (Foundation.Text::cat (line "  admissionReviewVersions: [v1]") (Foundation.Text::cat (line "  sideEffects: None") (Foundation.Text::cat (line "  matchPolicy: Equivalent") (Foundation.Text::cat (line (failure true)) (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "  timeoutSeconds: " : Bytes) (Foundation.Text::cat (Foundation.Text::number (seconds)) 0x0a)) (Foundation.Text::cat (line "  clientConfig:") (Foundation.Text::cat (Foundation.Text::cat (prim utf8_encode "    caBundle: " : Bytes) (Foundation.Text::cat bundle 0x0a)) (Foundation.Text::cat (line "    service:") (Foundation.Text::cat (line "      name: hologram-hci-hook") (Foundation.Text::cat (line "      namespace: hologram-hci") (Foundation.Text::cat (line "      path: /review") (Foundation.Text::cat (line "      port: 443") (Foundation.Text::cat (line "  rules:") (Foundation.Text::cat (rule "''" "configmaps, secrets, serviceaccounts, services") (Foundation.Text::cat (rule "rbac.authorization.k8s.io" "roles, rolebindings, clusterroles, clusterrolebindings") (Foundation.Text::cat (rule "apiextensions.k8s.io" "customresourcedefinitions") (Foundation.Text::cat (line "  matchConditions:") (Foundation.Text::cat (line "  - name: own-object") (line "    expression: request.name.startsWith('hologram-hci-')"))))))))))))))))))))))))) else (Foundation.Text::empty))}
+
+theorem{name: HCI_91_the_hook_answers_within_the_time_kubernetes_allows, parameters: [], statement: ((Hci.Sockets::hookTimeoutRefusal (seconds)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_91_the_hook_on_our_own_objects_fails_closed, parameters: [], statement: ((failure true) = "  failurePolicy: Fail"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

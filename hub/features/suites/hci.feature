@@ -381,7 +381,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-64 @build
-  Scenario: Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own
+  Scenario: Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind; it accepts any object fields, and names the fields our admission rules read; that those fields are the ones the rules read is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Crd.HCI_64_a_setting_is_cluster_scoped
     Then prism-code build replays the hub vectors
@@ -534,4 +534,22 @@ Feature: hci
   Scenario: The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Status.HCI_89_no_parts_is_unknown
+    Then prism-code build replays the hub vectors
+
+  @HCI-90 @build
+  Scenario: Every refusal number an HCI rule gives of its own has exactly one name and one sentence, in one table; that the table lists every number the rules give, and that no sentence is empty, are tested by examples, not proved
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Refusal.HCI_90_every_refusal_number_has_exactly_one_name_and_sentence
+    Then prism-code build replays the hub vectors
+
+  @HCI-91 @build
+  Scenario: The webhook configuration for Hologram's own objects fails closed and answers within the time Kubernetes allows; that its text asks only about names that begin with hologram-hci- and is not written without a certificate is tested by examples, not proved
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hook.HCI_91_the_hook_answers_within_the_time_kubernetes_allows
+    Then prism-code build replays the hub vectors
+
+  @HCI-92 @build
+  Scenario: More bytes than the limit are never accepted from a gzip or lz4 file; that such a file is read into its bytes is tested by examples made with the reference tools, not proved, and the checksums inside it are not checked, because a block is checked against its own name
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Unpack.HCI_92_more_than_the_limit_is_never_accepted
     Then prism-code build replays the hub vectors
