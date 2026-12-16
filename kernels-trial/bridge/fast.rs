@@ -250,7 +250,7 @@ mod fast {
     fn step(r: i64, inner: i64, k: i64) -> Option<i64> { minus(65536, div(div(mul(r, inner)?, 65536)?, k)?) }
     fn series(r: i64) -> Option<i64> { let mut v = 65536; for k in [6, 5, 4, 3, 2, 1] { v = step(r, v, k)?; } Some(v) }
     fn halved(mut v: i64, mut n: i64) -> Option<i64> {
-        for _ in 0..18 { if n < 1 { return Some(v); } v = div(v, 2)?; n = minus(n, 1)?; }
+        for _ in 0..24 { if n < 1 { return Some(v); } v = div(v, 2)?; n = minus(n, 1)?; }
         Some(0)
     }
     pub fn exp_neg(t: i64) -> Option<i64> {
