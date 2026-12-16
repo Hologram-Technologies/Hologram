@@ -362,7 +362,7 @@ fn publish_hk_71() {
     );
     assert!(
         read("deploy/publish/Dockerfile").contains(
-            "COPY web/release.mjs web/pieces.mjs web/piece-hash.mjs web/piece-hash.wasm web/"
+            "COPY holohub/web/release.mjs holohub/web/pieces.mjs holohub/web/piece-hash.mjs holohub/web/piece-hash.wasm web/"
         ),
         "the service's image must hold the checks the ledger runs"
     );

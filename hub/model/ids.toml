@@ -1006,6 +1006,34 @@ statement = "A failed activation keeps the serving generation, and each request 
 theorems = ["Kappa.Session.a_failed_activation_keeps_the_serving_generation", "Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it"]
 
 [[id]]
+id = "KSN-48"
+level = "build"
+suite = "kappa-session"
+statement = "Keeping an app is its own kind of step and never passes as a skill or a rule"
+theorems = ["Kappa.Session.a_keep_of_an_app_never_goes_through_the_skill_door"]
+
+[[id]]
+id = "KSN-49"
+level = "build"
+suite = "kappa-session"
+statement = "An act that asks is accepted only from a key at Own; one that can be fully undone needs Write"
+theorems = ["Kappa.Session.an_act_that_asks_is_never_accepted_from_a_key_below_own", "Kappa.Session.q_at_write_keeps_an_act_that_can_be_undone", "Kappa.Session.q_at_write_is_refused_an_act_that_asks"]
+
+[[id]]
+id = "KSN-50"
+level = "build"
+suite = "kappa-session"
+statement = "An act of no known class is never accepted"
+theorems = ["Kappa.Session.an_act_of_no_known_class_is_never_accepted", "Kappa.Session.an_app_step_of_no_known_class_answers_17"]
+
+[[id]]
+id = "KSN-51"
+level = "build"
+suite = "kappa-session"
+statement = "An app step keeps every step rule and is signed by the person or by Q"
+theorems = ["Kappa.Session.app_steps_keep_every_step_rule", "Kappa.Session.an_accepted_app_step_is_signed_by_the_person_or_by_q", "Kappa.Session.the_verifier_keeps_no_app"]
+
+[[id]]
 id = "HCI-01"
 level = "build"
 suite = "hci"
@@ -1464,8 +1492,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_thirteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nineteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_concern_15_is_registry", "Hci.Route.HCI_52_concern_16_is_signing", "Hci.Route.HCI_52_concern_17_is_observation", "Hci.Route.HCI_52_concern_18_is_status", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1734,6 +1762,104 @@ statement = "That a definition is written for a kind outside the table, or that 
 theorems = ["Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table", "Hci.Crd.HCI_75_no_kind_but_a_load_balancer_is_served_at_an_older_version"]
 
 [[id]]
+id = "HCI-76"
+level = "build"
+suite = "hci"
+statement = "An upgrade starts only by the person's accepted step, to the next minor version or a later patch, when every node holds every artifact and its earlier image, and every running machine can move or has a signed shutdown step"
+theorems = ["Hci.Upgrade.HCI_76_an_upgrade_starts_only_by_an_accepted_step", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_is_missing", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_its_earlier_image", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_has_no_way_back", "Hci.Upgrade.HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move", "Hci.Upgrade.HCI_76_every_machine_counts_towards_what_blocks", "Hci.Upgrade.HCI_76_a_version_never_goes_back_or_skips_a_minor", "Hci.Upgrade.HCI_76_a_ready_cluster_starts_and_one_withheld_artifact_stops_it", "Hci.Upgrade.HCI_76_a_signed_shutdown_step_lets_the_upgrade_start"]
+
+[[id]]
+id = "HCI-77"
+level = "build"
+suite = "hci"
+statement = "During an upgrade one node changes at a time, none after a failure, and only a node that holds every artifact and its earlier image and has no machine left that cannot move"
+theorems = ["Hci.Upgrade.HCI_77_one_node_changes_at_a_time_and_none_after_a_failure", "Hci.Upgrade.HCI_77_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost", "Hci.Upgrade.HCI_77_a_ready_node_may_change"]
+
+[[id]]
+id = "HCI-78"
+level = "build"
+suite = "hci"
+statement = "A node takes the new image only when it is healthy on it; otherwise it returns to its earlier image"
+theorems = ["Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image", "Hci.Upgrade.HCI_78_a_failed_node_returns_to_its_earlier_image", "Hci.Upgrade.HCI_78_a_healthy_node_keeps_the_new_image"]
+
+[[id]]
+id = "HCI-79"
+level = "build"
+suite = "hci"
+statement = "An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit; that the bytes of a message are read into those facts is tested by examples, not proved"
+theorems = ["Net.Http.HCI_79_a_body_has_exactly_one_length", "Net.Http.HCI_79_a_body_is_complete_only_at_its_announced_size", "Net.Http.HCI_79_a_body_over_the_limit_is_refused", "Net.Http.HCI_79_a_closed_connection_never_waits", "Net.Http.HCI_79_a_head_without_an_end_is_refused_at_the_limit", "Net.Http.HCI_79_a_head_holds_sixteen_kibibytes_and_its_end", "Net.Http.HCI_79_one_bad_line_refuses_the_message", "Net.Http.HCI_79_a_refusal_is_never_lost", "Net.Http.HCI_79_a_request_names_one_host"]
+
+[[id]]
+id = "HCI-80"
+level = "build"
+suite = "hci"
+statement = "A block is asked for only on this computer, and only of a source known to ask nobody unless the block is known to be public; the caller states both facts (the device's disclosure record whether the block is public, its settings whether the source asks nobody), and anything but a plain yes counts as no"
+theorems = ["Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer", "Net.Fetch.HCI_80_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody", "Net.Fetch.HCI_80_a_refused_ask_writes_no_request", "Net.Fetch.HCI_80_what_is_not_written_is_left_out"]
+
+[[id]]
+id = "HCI-81"
+level = "build"
+suite = "hci"
+statement = "A fetched block is kept only when its answer is complete and served and its address is the one asked for; a source that never answers is given up"
+theorems = ["Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address", "Net.Fetch.HCI_81_a_source_that_never_answers_is_given_up", "Net.Fetch.HCI_81_being_late_never_turns_a_refusal_into_an_answer", "Net.Fetch.HCI_81_only_a_served_answer_is_read"]
+
+[[id]]
+id = "HCI-82"
+level = "build"
+suite = "hci"
+statement = "The image registry only reads: a request that writes, deletes or names no known operation is refused; that a request line is read into its operation is tested by examples, not proved"
+theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
+
+[[id]]
+id = "HCI-83"
+level = "build"
+suite = "hci"
+statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned"
+theorems = ["Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served", "Hci.Registry.HCI_83_bytes_that_do_not_match_their_digest_are_never_served"]
+
+[[id]]
+id = "HCI-84"
+level = "build"
+suite = "hci"
+statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved"
+theorems = ["Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature"]
+
+[[id]]
+id = "HCI-85"
+level = "build"
+suite = "hci"
+statement = "A signed request more than fifteen minutes older or newer than the clock is refused"
+theorems = ["Hci.Signing.HCI_85_a_request_older_or_newer_than_fifteen_minutes_is_refused", "Hci.Signing.HCI_85_the_days_are_the_calendars"]
+
+[[id]]
+id = "HCI-86"
+level = "build"
+suite = "hci"
+statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules; that the review is read into those facts, and that for a secret the record leaves out the address of the value, are tested by examples, not proved"
+theorems = ["Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record", "Hci.Observation.HCI_86_a_record_names_the_one_before_it_unless_it_is_the_first", "Hci.Observation.HCI_86_a_record_never_moves_the_rules"]
+
+[[id]]
+id = "HCI-87"
+level = "build"
+suite = "hci"
+statement = "A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported; that such a rule is recognised by its resource and its name is tested by examples, not proved"
+theorems = ["Hci.Observation.HCI_87_an_own_rule_changed_without_a_step_is_always_reported"]
+
+[[id]]
+id = "HCI-88"
+level = "build"
+suite = "hci"
+statement = "Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden; that an object's conditions are read into those counts is tested by examples, not proved"
+theorems = ["Hci.Status.HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said", "Hci.Status.HCI_88_a_part_that_is_not_ready_is_never_hidden", "Hci.Status.HCI_88_a_pressure_that_is_true_is_bad_and_a_ready_that_is_true_is_good"]
+
+[[id]]
+id = "HCI-89"
+level = "build"
+suite = "hci"
+statement = "The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved"
+theorems = ["Hci.Status.HCI_89_no_parts_is_unknown", "Hci.Status.HCI_89_a_part_that_is_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_not_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_unknown_is_counted_once"]
+
+[[id]]
 id = "EVO-01"
 level = "build"
 suite = "skill-evolve"
@@ -1914,6 +2040,48 @@ level = "build"
 suite = "kappa-object"
 statement = "A later full block and the first block the cut makes are read"
 theorems = ["Kappa.Chain.KC_06_a_later_full_block_is_read", "Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read"]
+
+[[id]]
+id = "KF-01"
+level = "build"
+suite = "kappa-object"
+statement = "A kind whose fields are not stated is never said to hold what it should"
+theorems = ["Kappa.Shape.KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold", "Kappa.Shape.KF_01_the_kinds_not_stated_are_these"]
+
+[[id]]
+id = "KF-02"
+level = "build"
+suite = "kappa-object"
+statement = "An object without a field its kind needs is refused"
+theorems = ["Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused", "Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is", "Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused"]
+
+[[id]]
+id = "KF-03"
+level = "build"
+suite = "kappa-object"
+statement = "A promotion names the one before it and the first, and the first names neither"
+theorems = ["Kappa.Shape.KF_03_the_first_of_a_channel_names_no_promotion_before_it", "Kappa.Shape.KF_03_a_later_promotion_names_the_one_before_it", "Kappa.Shape.KF_03_a_later_promotion_names_the_first"]
+
+[[id]]
+id = "KF-04"
+level = "build"
+suite = "kappa-object"
+statement = "A chunk index lists chunks or other indexes, and never both or neither"
+theorems = ["Kappa.Shape.KF_04_a_chunk_index_lists_chunks_or_indexes_and_not_both"]
+
+[[id]]
+id = "KF-05"
+level = "build"
+suite = "kappa-object"
+statement = "A refusal of one field comes before one of the whole"
+theorems = ["Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole"]
+
+[[id]]
+id = "KF-06"
+level = "build"
+suite = "kappa-object"
+statement = "Fields that disagree are refused, and fields that pass every rule hold"
+theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold"]
 
 [[id]]
 id = "KA-01"
@@ -2145,3 +2313,136 @@ level = "build"
 suite = "kappa-verdict"
 statement = "An attestation counts as a proof only when its status is verified"
 theorems = ["Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof", "Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not", "Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not"]
+
+[[id]]
+id = "BLD-01"
+level = "build"
+suite = "build-task"
+statement = "Only a build that was shown is kept"
+theorems = ["Build.Task.BLD_01_only_a_shown_build_is_kept"]
+
+[[id]]
+id = "BLD-02"
+level = "build"
+suite = "build-task"
+statement = "Only a model that was built is shown"
+theorems = ["Build.Task.BLD_02_only_a_built_model_is_shown"]
+
+[[id]]
+id = "BLD-03"
+level = "build"
+suite = "build-task"
+statement = "Only a model that checked is built"
+theorems = ["Build.Task.BLD_03_only_a_checked_model_is_built"]
+
+[[id]]
+id = "BLD-04"
+level = "build"
+suite = "build-task"
+statement = "A shown build and a kept build can each be undone. Under the four verbs, keep and undo are updates: the app's name moved forward or back one step (a placement, not a theorem here)"
+theorems = ["Build.Task.BLD_04_a_shown_build_can_be_undone", "Build.Task.BLD_04_a_kept_build_can_be_undone"]
+
+[[id]]
+id = "BLD-05"
+level = "build"
+suite = "build-task"
+statement = "A finished task takes no further event, and a request reaches kept in six events"
+theorems = ["Build.Task.BLD_05_a_finished_task_takes_no_further_event", "Build.Task.BLD_05_a_request_walks_to_kept_in_six_events"]
+
+[[id]]
+id = "BLD-06"
+level = "build"
+suite = "build-task"
+statement = "Only a model is written, only on a branch, and never to the frozen core"
+theorems = ["Build.Task.BLD_06_only_a_model_is_written_on_a_branch_and_never_the_frozen_core", "Build.Task.BLD_06_a_hand_written_file_is_refused", "Build.Task.BLD_06_a_write_to_the_frozen_core_is_refused"]
+
+[[id]]
+id = "BLD-07"
+level = "build"
+suite = "build-task"
+statement = "Keeping is classed as an act that can be undone only when all six facts hold"
+theorems = ["Build.Task.BLD_07_an_act_is_classed_as_undone_only_when_all_six_facts_hold"]
+
+[[id]]
+id = "BLD-08"
+level = "build"
+suite = "build-task"
+statement = "An act from an unknown source, or of an app that is not admitted, is refused"
+theorems = ["Build.Task.BLD_08_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused"]
+
+[[id]]
+id = "BLD-09"
+level = "build"
+suite = "build-task"
+statement = "Sharing and shipping are never classed as acts that can be undone. Under the four verbs, each is the create of a name outside the space (a placement, not a theorem here)"
+theorems = ["Build.Task.BLD_09_sharing_or_shipping_is_never_classed_as_undone", "Build.Task.BLD_09_keeping_that_would_also_run_the_app_asks", "Build.Task.BLD_09_keeping_with_all_six_facts_is_classed_as_undone"]
+
+[[id]]
+id = "BLD-10"
+level = "build"
+suite = "build-task"
+statement = "A build with a guarantee refuted, uncertain or absent is never kept"
+theorems = ["Build.Task.BLD_10_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept"]
+
+[[id]]
+id = "BLD-11"
+level = "build"
+suite = "build-task"
+statement = "A refused act and an app that is not admitted are never kept"
+theorems = ["Build.Task.BLD_11_a_refused_act_is_never_kept", "Build.Task.BLD_11_an_app_not_admitted_is_never_kept", "Build.Task.BLD_11_an_app_the_contract_refuses_keeps_the_contracts_own_answer"]
+
+[[id]]
+id = "BLD-12"
+level = "build"
+suite = "build-task"
+statement = "What Build keeps, the session's app step accepts, and an act that must ask is kept only by a key at Own"
+theorems = ["Build.Task.BLD_12_what_build_keeps_session_accepts", "Build.Task.BLD_12_an_act_that_asks_is_kept_only_by_a_key_at_own", "Build.Task.BLD_12_q_at_write_is_refused_a_keep_that_asks", "Build.Task.BLD_12_a_build_not_yet_shown_is_not_kept", "Build.Task.BLD_12_a_shown_build_with_three_proved_guarantees_is_kept", "Build.Task.BLD_12_a_shown_build_with_one_uncertain_guarantee_is_refused"]
+
+[[id]]
+id = "BLD-13"
+level = "build"
+suite = "build-task"
+statement = "A message steers or queues only while Q works"
+theorems = ["Build.Task.BLD_13_a_message_steers_or_queues_only_while_q_works"]
+
+[[id]]
+id = "BLD-14"
+level = "build"
+suite = "build-task"
+statement = "The card offers Keep and Undo only when each would be accepted"
+theorems = ["Build.Task.BLD_14_the_card_offers_keep_only_for_a_build_that_may_be_kept", "Build.Task.BLD_14_the_card_offers_undo_exactly_when_undo_fits"]
+
+[[id]]
+id = "BLD-15"
+level = "build"
+suite = "build-task"
+statement = "Each refusal has one name"
+theorems = ["Build.Task.BLD_15_refusal_141_is_named_not_a_model", "Build.Task.BLD_15_refusal_142_is_named_frozen", "Build.Task.BLD_15_refusal_143_is_named_no_branch", "Build.Task.BLD_15_refusal_144_is_named_not_shown", "Build.Task.BLD_15_refusal_145_is_named_unproved", "Build.Task.BLD_15_refusal_146_is_named_source", "Build.Task.BLD_15_refusal_148_is_named_no_model", "Build.Task.BLD_15_refusal_149_is_named_request"]
+
+[[id]]
+id = "BLD-16"
+level = "build"
+suite = "build-task"
+statement = "A tool call never waits for a model, and a kept skill answers before any model"
+theorems = ["Build.Task.BLD_16_a_tool_call_never_waits_for_a_model", "Build.Task.BLD_16_a_kept_skill_answers_before_any_model", "Build.Task.BLD_16_a_tool_call_from_an_agent_with_nothing_granted_runs", "Build.Task.BLD_16_a_kept_skill_answers_though_a_model_is_granted"]
+
+[[id]]
+id = "BLD-17"
+level = "build"
+suite = "build-task"
+statement = "The person's granted model answers only when no kept skill fits and the caller does not think for itself; a caller that thinks is never asked for a model"
+theorems = ["Build.Task.BLD_17_own_model_only_when_no_skill_fits_and_the_caller_does_not_think", "Build.Task.BLD_17_a_caller_that_thinks_is_never_asked_for_a_model", "Build.Task.BLD_17_an_agent_that_thinks_uses_its_own_model", "Build.Task.BLD_17_a_person_with_a_granted_model_gets_it"]
+
+[[id]]
+id = "BLD-18"
+level = "build"
+suite = "build-task"
+statement = "The person is asked for a model only when they are there, nothing is granted and no card is up for the thread; a later message waits behind the card; every request gets one named answer. Until a record of the asking exists the host derives cardUp from whether a card is up, and a page test plants a second card, which must fail; when the record exists it is a lookup"
+theorems = ["Build.Task.BLD_18_the_person_is_asked_only_when_there_and_only_once", "Build.Task.BLD_18_every_request_gets_one_named_answer", "Build.Task.BLD_18_a_person_with_no_model_is_asked", "Build.Task.BLD_18_a_person_already_asked_waits_behind_the_card", "Build.Task.BLD_18_no_skill_no_model_and_no_person_is_refused", "Build.Task.BLD_18_a_request_of_no_known_kind_is_refused"]
+
+[[id]]
+id = "BLD-19"
+level = "build"
+suite = "build-task"
+statement = "Each refusal says why and what to do next, in one line; a code has a name and a line exactly when it is a refusal of this model"
+theorems = ["Build.Task.BLD_19_a_code_has_a_row_exactly_when_it_is_a_refusal", "Build.Task.BLD_19_a_code_with_no_row_has_no_name", "Build.Task.BLD_19_a_code_with_no_row_has_no_line", "Build.Task.BLD_19_refusal_141_not_a_model_says_why_and_what_next", "Build.Task.BLD_19_refusal_142_frozen_says_why_and_what_next", "Build.Task.BLD_19_refusal_143_no_branch_says_why_and_what_next", "Build.Task.BLD_19_refusal_144_not_shown_says_why_and_what_next", "Build.Task.BLD_19_refusal_145_unproved_says_why_and_what_next", "Build.Task.BLD_19_refusal_146_source_says_why_and_what_next", "Build.Task.BLD_19_refusal_148_no_model_says_why_and_what_next", "Build.Task.BLD_19_refusal_149_request_says_why_and_what_next"]

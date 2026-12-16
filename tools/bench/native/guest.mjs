@@ -3,15 +3,15 @@
 // compiled, instantiated and asked one request (`appwindow self yes`), 20 times each, in Chromium, Firefox and WebKit
 // through Playwright, and once in Node. Medians and p95s, in milliseconds, as JSON on stdout.
 //
-//   node bench/native/guest.mjs [--runs 20] > bench/native/guest.json
+//   node tools/bench/native/guest.mjs [--runs 20] > tools/bench/native/guest.json
 import { readFile } from "node:fs/promises";
 import { execSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseArchiveAsync } from "../../shell/vendor/prism-code/src/index.mjs";
+import { parseArchiveAsync } from "../../../shell/vendor/prism-code/src/index.mjs";
 
 const runs = Number(process.argv[process.argv.indexOf("--runs") + 1]) || 20;
-const shell = new URL("../../shell/", import.meta.url);
+const shell = new URL("../../../shell/", import.meta.url);
 const pinned = JSON.parse(await readFile(new URL("kernels/kernel.json", shell), "utf8")).onDemand.find((k) => k.name === "runtime");
 const parsed = await parseArchiveAsync(new Uint8Array(await readFile(new URL(pinned.holo, shell))));
 const guest = parsed.sections.find((s) => s.kind === "guest").body;

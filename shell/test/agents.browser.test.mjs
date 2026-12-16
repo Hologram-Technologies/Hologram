@@ -147,7 +147,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.keyboard.press("Escape");
       await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
       await chat.locator("textarea").press("Enter");
-      await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 });
+      await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 }).catch(async (e) => {
+        // What the chat said last tells where the agent stopped; without it a timeout names no cause.
+        e.message += `\nModel calls answered: ${prompts.length}. Page errors: ${errors.join("; ") || "none"}.\nThe chat when it stopped:\n${await chat.locator(".thread").innerText({ timeout: 5_000 }).catch((why) => `(not readable: ${why.message})`)}`;
+        throw e;
+      });
 
       assert.ok((await placed()).gap <= 14, "with a thread, the composer is docked to the bottom");
 

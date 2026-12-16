@@ -1,6 +1,6 @@
 // Runs a bench page in Chromium, Firefox and WebKit (Playwright, headless), `runs` times each, each run a fresh
-// browser so no cache carries over, and writes every run and the median of each step to bench/results/.
-//   node bench/run.mjs [page=webcontainers] [runs=3] [engines=chromium,firefox,webkit]
+// browser so no cache carries over, and writes every run and the median of each step to tools/bench/results/.
+//   node tools/bench/run.mjs [page=webcontainers] [runs=3] [engines=chromium,firefox,webkit]
 import { execSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
