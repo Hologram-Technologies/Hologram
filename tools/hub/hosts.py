@@ -38,7 +38,8 @@ import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "hub" / "model" / "hosts.toml"
-SCOPE = ("dashboard/", "hub/", "payments/", "tools/hub/")
+# A folder that moves keeps its old path here beside its new one, so both sides of a comparison sort it alike.
+SCOPE = ("dashboard/", "hosts/dashboard/", "hosts/payments/", "hub/", "payments/", "tools/hub/")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
 TARGET = 0
@@ -314,7 +315,9 @@ def main():
                 print(f"HELD     {f}: newly cited or generated here; left out on both sides, so it moves no count")
             # An edited import was cited at the base and is hand-written now: left out of the base, it shows whole.
             now_repo = repo_counts(edited=edited, held=held, allowed=allowed)
-            then = repo_counts(ref, held=held | set(edited))
+            # What the base's own ledger held is left out there too, under the path it had: a generated file that moves
+            # changes no count, and one that turns hand-written shows whole.
+            then = repo_counts(ref, held=held | set(edited) | held_at(ref, imported_at(ref)[0]))
             for f in edited: print(f"EDITED   {f}: its bytes are not the recorded upstream's, so it counts as hand-written")
             was_in, is_in = imported_at(ref)[0], imported_at(None)[0]
             for f, (rev, h) in is_in.items():
