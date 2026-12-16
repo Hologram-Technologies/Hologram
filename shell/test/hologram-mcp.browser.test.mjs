@@ -9,6 +9,8 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openHologramCore } from "../mcp-bridge/hologram-agent.mjs";
+import { mcpHandler } from "../mcp-bridge/hologram-mcp.mjs";
 import test from "./browser-test.mjs";
 
 const PLAYWRIGHT_MODULE = process.env.PLAYWRIGHT_MODULE ?? `${execSync("npm root -g", { encoding: "utf8" }).trim()}/playwright/index.mjs`;
@@ -159,4 +161,42 @@ test(`${ENGINE}: behind the Worker, an account made with the Worker's token outl
     await server.stop();
     for (const d of [first, second]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
   }
+});
+
+// A tab keeps the page it loaded until it closes, so the server can meet a page older than itself. Here a stand-in page
+// lists and refuses as an older one does, with no browser.
+test("a page older than the server: its tools and its refusals reach the caller as it gave them", async () => {
+  const account = { name: "account", description: "an older page's own words", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] } }, required: ["action"], additionalProperties: false } };
+  const refusal = { content: [{ type: "text", text: JSON.stringify({ error: "account.action", message: "action is status, create or model" }) }], isError: true };
+  const status = { content: [{ type: "text", text: JSON.stringify({ prism: "p", kept: "this browser" }) }], isError: false };
+  const asked = [];
+  const page = { mcp: async (message) => {
+    asked.push(message);
+    return { jsonrpc: "2.0", id: message.id, result: message.method === "tools/list" ? { tools: [account] } : message.params.arguments.action === "status" ? status : refusal };
+  } };
+  const pool = { of: async () => page, lobby: async () => page, exists: async () => true };
+  const server = createServer(mcpHandler({ pool, base: "http://127.0.0.1/mcp", core: await openHologramCore(), hosts: ["127.0.0.1"] }));
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  try {
+    const mcp = `http://127.0.0.1:${server.address().port}/mcp`;
+    const bearer = { authorization: `Bearer ${"A".repeat(43)}` };
+    const call = (action, extra = {}) => rpc("tools/call", { name: "account", arguments: { action }, ...extra });
+    // Defect: the server listing tools of its own, which the page does not have.
+    assert.deepEqual((await post(mcp, rpc("tools/list"), bearer)).body.result, { tools: [account] });
+    assert.deepEqual((await post(mcp, call("status"), bearer)).body.result, status);
+    // Defect: a delete answered by the server, or the page's refusal turned into a success.
+    assert.deepEqual((await post(mcp, call("delete"), bearer)).body.result, refusal);
+    assert.deepEqual(asked.at(-1), call("delete"), "the page is asked what the caller asked");
+    // An HTTP DELETE is the server's alone to answer: the page is not asked.
+    const before = asked.length;
+    assert.equal((await fetch(mcp, { method: "DELETE", headers: bearer })).status, 405);
+    assert.equal(asked.length, before);
+    // MCP 2026-07-28: refused by the core or by the page, never a success.
+    const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "x", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+    const h2026 = { ...bearer, "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "account" };
+    const kept = await post(mcp, call("status", { _meta: meta }), h2026);
+    assert.equal(kept.body.result.content[0].text, status.content[0].text, JSON.stringify(kept.body));
+    const { result, error } = (await post(mcp, call("delete", { _meta: meta }), h2026)).body;
+    assert.ok(error || result.isError === true, JSON.stringify(result));
+  } finally { server.closeAllConnections(); await new Promise((done) => server.close(done)); }
 });
