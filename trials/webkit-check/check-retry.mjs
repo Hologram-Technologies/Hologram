@@ -10,7 +10,7 @@ const [kind, shell, kept, count, ...named] = process.argv.slice(2);
 
 const RECORDER = `
 // With MIXED, each compile of LexLean is, at random, the pinned module or a copy whose memory starts at 256 MiB.
-const MIXED = false, startOf = new WeakMap(), compiledBefore = WebAssembly.compile;
+const MIXED = false, LARGER = false, startOf = new WeakMap(), compiledBefore = WebAssembly.compile;
 const largerStart = (bytes, pages) => {
   const read = (p) => { let r = 0, s = 0, b; do { b = bytes[p++]; r += (b & 127) * 2 ** s; s += 7; } while (b & 128); return [r, p]; };
   const leb = (n, size = 0) => { const o = []; do { o.push(n % 128); n = Math.floor(n / 128); } while (n || o.length < size); return o.map((b, i) => (i < o.length - 1 ? b | 128 : b)); };
@@ -25,9 +25,11 @@ const largerStart = (bytes, pages) => {
   return changed === 5 ? copy : null;
 };
 WebAssembly.compile = async (given, ...rest) => {
-  const bytes = new Uint8Array(given.buffer ?? given, given.byteOffset ?? 0, given.byteLength), copy = MIXED && Math.random() < 0.5 ? largerStart(bytes, 4096) : null;
+  const bytes = new Uint8Array(given.buffer ?? given, given.byteOffset ?? 0, given.byteLength), copy = LARGER || (MIXED && Math.random() < 0.5) ? largerStart(bytes, 4096) : null;
   const module = await compiledBefore.call(WebAssembly, copy ?? given, ...rest); startOf.set(module, copy ? "larger start" : "as pinned"); return module;
 };
+// The page compiles LexLean from a Response, so that way in goes through the same choice.
+WebAssembly.compileStreaming = async (given, ...rest) => WebAssembly.compile(new Uint8Array(await (await given).arrayBuffer()), ...rest);
 // What one more page costs a bare memory of LexLean's first size (no maximum, like its own) in this worker now: 30 steps, ms.
 const growNow = () => { try { const m = new WebAssembly.Memory({ initial: 1377 }), took = []; for (let i = 0; i < 30; i += 1) { const t = performance.now(); m.grow(1); new Uint8Array(m.buffer)[0] = 1; took.push(performance.now() - t); } return { growMeanMs: Math.round(took.reduce((a, b) => a + b, 0) / 30 * 100) / 100, growMostMs: Math.round(Math.max(...took) * 100) / 100 }; } catch (e) { return { grow: String(e).slice(0, 80) }; } };
 const madeBefore = WebAssembly.instantiate, memories = new Set();
@@ -78,11 +80,11 @@ const COUNTER = `(() => {
       globalThis.__memories = () => { const open = [...held].map((w) => w.deref()).filter(Boolean); return { pageMemories: open.length, pageMemoriesMb: Math.round(open.reduce((n, m) => n + m.buffer.byteLength, 0) / 1048576) }; };
 })();`;
 const once = (text, part, whole) => { if (text.split(part).length !== 2) throw new Error("a file is not the one this was written for"); return text.replace(part, () => whole); };
-const recorded = (text, mixed = false) => once(text, SIGNATURE, `${SIGNATURE}  await nameJob(job);\n`) + (mixed ? once(RECORDER, "const MIXED = false", "const MIXED = true") : RECORDER);
+const recorded = (text, mixed = false, larger = false) => once(text, SIGNATURE, `${SIGNATURE}  await nameJob(job);\n`) + (mixed ? once(RECORDER, "const MIXED = false", "const MIXED = true") : larger ? once(RECORDER, "LARGER = false", "LARGER = true") : RECORDER);
 
 if (kind === "record") {
   const job = join(shell, "toolchain-job.mjs"), test = join(shell, "test/self-edit.browser.test.mjs");
-  await writeFile(job, recorded(await readFile(job, "utf8"), kept === "mixed"));
+  await writeFile(job, recorded(await readFile(job, "utf8"), kept === "mixed", kept === "larger"));
   const line = "  const page = await context.newPage();\n  const errors = [];\n  page.on(\"pageerror\", noting(errors));\n";
   await writeFile(test, once(await readFile(test, "utf8"), line, `${line}  await page.addInitScript(${JSON.stringify(COUNTER)});\n  page.on("console", async (m) => { if (!/^(JOB|RUN) /.test(m.text())) return; const at = new Date().toISOString().slice(11, 19), held = await Promise.all(page.frames().map((f) => f.evaluate(() => globalThis.__memories?.() ?? null).catch(() => null))); console.log("# " + at + " " + m.text() + " | PAGE " + JSON.stringify(held.filter((h) => h?.pageMemories))); });\n`));
   console.log("recorder added"); process.exit(0);

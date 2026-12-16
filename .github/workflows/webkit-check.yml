@@ -10,43 +10,6 @@ env:
   MAIN: 2ff9260dfc3d2794967d820836b992a0c0c26e89
   TOOL: e76dc836bd483890637d43d3f1f118e49b1a5d80
 jobs:
-  # One kind of page on each machine, so nothing else shares it: main's model first, then 449's.
-  page:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [held-0, held-1, held-4, held-8, held-16, chat-used]
-    name: ${{ matrix.kind }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { persist-credentials: false }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: "${{ env.MAIN }}", path: main-tree, persist-credentials: false }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: "${{ env.TOOL }}", path: tool-tree, persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with: { node-version: 22 }
-      - name: Build the page's bundles
-        working-directory: shell
-        run: node frame/build.mjs && node bundle.mjs && node self.mjs
-      - name: Install WebKit
-        run: |
-          npm install -g playwright@1.56.1
-          npx playwright install --with-deps webkit
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright/index.mjs" >> "$GITHUB_ENV"
-      - name: Build the interface kernel the chat page loads
-        if: matrix.kind == 'chat-used'
-        run: |
-          PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")
-          cp -r ui "$RUNNER_TEMP/ui" && cd "$RUNNER_TEMP/ui"
-          npx -y "prism-code@${PRISM_CODE}" build --json > ../build.json || { cat ../build.json; exit 1; }
-          npx -y "prism-code@${PRISM_CODE}" verify --json > ../verify.json || { cat ../verify.json; exit 1; }
-          mkdir -p "$GITHUB_WORKSPACE/shell/ui-kernel" && cp app/.prism/build/hologram-ui.holo "$GITHUB_WORKSPACE/shell/ui-kernel/"
-          jq -e '{address: (.summary.address | select(type == "string"))}' ../verify.json > "$GITHUB_WORKSPACE/shell/ui-kernel/listing.json"
-      - name: Six rounds for each model
-        run: node trials/webkit-check/check-retry.mjs "${{ matrix.kind }}" "$PWD/shell" "$PWD/tool-tree/shell/toolchain/kappa" 6 "main=$PWD/main-tree/ui=420" "pr449=$PWD/ui=1500"
   # The test that timed out, as it stands: alone on a machine, and beside the test file that shared its machine then.
   self-edit:
     runs-on: ubuntu-24.04
@@ -55,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         tree: [main, pr449]
-        way: [pinned, mixed, more places]
+        way: [pinned, larger]
     name: self-edit, ${{ matrix.way }}, ${{ matrix.tree }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -92,29 +55,3 @@ jobs:
           if [ "$WAY" = "more places" ]; then export JSC_maxNumWasmFastMemories=64 JSC_maxNumWebAssemblyFastMemories=64; fi
           code=0; node --test --test-name-pattern="Q changes Hologram's own interface model" test/self-edit.browser.test.mjs || code=$?
           kill "$watch"; exit $code
-  # LexLean alone with WebKit's fast memories off: a new instance, a larger start, and one entered again.
-  growth:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        fast: ["1", "0"]
-    name: LexLean alone, fast memories ${{ matrix.fast }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { persist-credentials: false }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: "${{ env.MAIN }}", path: main-tree, persist-credentials: false }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with: { node-version: 22 }
-      - run: |
-          npm pack prism-code@0.11.14 > /dev/null && mkdir pc && tar -xzf prism-code-0.11.14.tgz -C pc
-          npm install -g playwright@1.56.1
-          npx playwright install --with-deps webkit
-      - name: Compare
-        env:
-          JSC_useWasmFastMemory: ${{ matrix.fast }}
-          JSC_useWebAssemblyFastMemory: ${{ matrix.fast }}
-        run: |
-          for model in main=main-tree/ui/app pr449=ui/app; do timeout 1200 node trials/webkit-check/lexlean-webkit-compare-2.mjs webkit pc/package "$model" --rounds 1 || echo "ended with $?"; done
