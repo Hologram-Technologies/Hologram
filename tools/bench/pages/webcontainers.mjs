@@ -1,5 +1,5 @@
 // The WebContainers side of the baseline. Each step is timed with performance.now() in the page; results and the
-// facts read along the way go to window.__bench, which bench/run.mjs collects.
+// facts read along the way go to window.__bench, which tools/bench/run.mjs collects.
 import { WebContainer } from "/webcontainer-api/index.js";
 import { PROJECT, FILES_FOR_FS } from "./project.mjs";
 

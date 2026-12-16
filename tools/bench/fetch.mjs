@@ -1,5 +1,5 @@
 // Fetches the @webcontainer/api release the bench drives, held to the integrity npm states for its tarball, and
-// unpacks its dist/ into bench/.cache/webcontainer-api/. Nothing here is shipped: the bench is a measurement, and
+// unpacks its dist/ into tools/bench/.cache/webcontainer-api/. Nothing here is shipped: the bench is a measurement, and
 // WebContainers' own terms allow prototypes and measurements without a commercial licence.
 import { createHash } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";

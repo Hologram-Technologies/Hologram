@@ -14,7 +14,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carBlocks, cidOfBlock } from "../web/containers.mjs";
-import { openBucket, readObject } from "../web/kappa/kappa-bucket.mjs";
+import { openBucket, readObject } from "../web/kappa/storage/kappa-bucket.mjs";
 
 export const ROUND_FORMAT = "hologram.hub.containers-round/1";
 export const BUCKET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;

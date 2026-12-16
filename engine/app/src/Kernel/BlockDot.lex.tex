@@ -15,10 +15,41 @@ definition{
 }
 
 definition{
+  name: byteSigned,
+  parameters: [p : UInt8],
+  result: Int,
+  body: (signedByte (prim to_nat p : Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: byteRead,
+  parameters: [p : UInt8],
+  result: Int,
+  body: (if ((prim to_nat p : Nat) <? 128) then (prim to_int p : Int) else (prim subtract (prim to_int p : Int) (256 : Int) : Int)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: weightOf,
+  parameters: [w : Bytes, at : Nat],
+  result: Int,
+  body: (byteSigned (match (prim index w at : (Option UInt8))
+    | Option.none => (0 : UInt8)
+    | Option.some p => p)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: weightAt,
   parameters: [w : Bytes, at : Nat],
   result: Int,
-  body: (signedByte (Number.Scaled::byteAt w at)),
+  body: (byteRead (match (prim index w at : (Option UInt8))
+    | Option.none => (0 : UInt8)
+    | Option.some p => p)),
   axioms: [Quot.sound, propext],
   executable: true
 }

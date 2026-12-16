@@ -11,7 +11,7 @@
 //                appeared after the spawn is counted as the app's (one app runs at a time here).
 // Both apps show the same page, https://gethologram.ai/agents.html, over the network.
 //
-//   node bench/native/desktop.mjs <out.json> <runs> tauri=<path to binary> electron=<path to binary>
+//   node tools/bench/native/desktop.mjs <out.json> <runs> tauri=<path to binary> electron=<path to binary>
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir, platform, cpus, totalmem, release } from "node:os";

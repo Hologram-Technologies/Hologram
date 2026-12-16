@@ -152,7 +152,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -503,6 +503,31 @@ jobs:
           # A gate: the model read the header. The layout it wrote is the only one the steps below use, and
           # the 8-bit run below must still give llama.cpp's tokens.
           grep -q "gguf plan: .* numbers read by the model from the header" "$RUNNER_TEMP/plan.out"
+      - name: The tokenizer read from the file's own header by the LexLean model, against the original JavaScript's answers
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+        run: |
+          # Cases from kernels-trial/vectors/tokenizer.json. A text is given as the drop-in gives it: NFC, then UTF-8; the
+          # reader answers 0 (its tokenizer is served) and then the ids. Left out: the original's refusals of an empty
+          # list, which the drop-in makes itself, and skipping token 151659 (<|fim_prefix|>), which this file marks as a
+          # control token and tokenizer.json does not mark as special.
+          node -e '
+            const v = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), b = (t) => [...new TextEncoder().encode(t)].join(" ");
+            const write = (f, rows) => require("fs").writeFileSync(process.argv[2] + "/" + f, rows.map((r) => r.join(";")).join("\n") + "\n");
+            write("asked.txt", v.encode.map((r, i) => ["encode " + i, 0, b(r.text.normalize("NFC")), [0, ...r.ids].join(" ")]));
+            write("answered.txt", v.decode.map((r, i) => [r, i]).filter(([r]) => !("error" in r) && !(r.skipSpecial && r.ids.includes(151659))).map(([r, i]) => ["decode " + i, +r.skipSpecial, r.ids.join(" "), b(r.text)]));
+          ' "$GITHUB_WORKSPACE/kernels-trial/vectors/tokenizer.json" "$RUNNER_TEMP/q8"
+          wc -l "$RUNNER_TEMP/q8/asked.txt" "$RUNNER_TEMP/q8/answered.txt"
+          for c in asked answered; do
+            cd "$RUNNER_TEMP/forward/uor_text_$c"
+            grep -n "pub fn run" -A2 src/lib.rs | head -4
+            cat "$GITHUB_WORKSPACE/kernels-trial/test/text_file.rs" >> src/lib.rs
+            if [ "$c" = asked ]; then call="run(w, l)"; else call="run(w, l, _skip)"; fi
+            echo "#[cfg(test)] fn answer(w: Bytes, l: List<u64>, _skip: u64) -> R<List<u64>> { $call }" >> src/lib.rs
+            TEXT_CASES="$RUNNER_TEMP/q8/$c.txt" timeout 1200 cargo test --release equal_to_the_original -- --nocapture 2>&1 | grep -E "^error|^ +--> |text: |panicked|overflow|test result" | cut -c1-300 | tee "$RUNNER_TEMP/$c.out" | head -24
+            # A gate: every case equal.
+            grep -qE "^test result: ok. 1 passed" "$RUNNER_TEMP/$c.out"
+          done
       - name: llama.cpp's float engine on the same file
         run: |
           set +e
@@ -516,7 +541,7 @@ jobs:
             echo "llama.cpp, $n tokens: $(tr '\n' ' ' < float$n.out | cut -c1-400)"
             grep -E "eval time|decoded|speed|t/s|n_threads" "float$n.err" | head -6
           done
-          pip install --quiet tokenizers
+          pip install --quiet tokenizers==0.21.1
           python3 - <<'PY'
           from tokenizers import Tokenizer
           t = Tokenizer.from_file("tokenizer.json")
@@ -553,6 +578,22 @@ jobs:
           fresh = open(os.path.join(os.environ["RUNNER_TEMP"], "q8", "expect.txt")).read().split(); fixed = open(os.environ["QWEN_EXPECT"]).read().split()
           print(f"for reading: this run's llama.cpp agrees with the reference on {next((i for i, (a, b) in enumerate(zip(fresh, fixed)) if a != b), min(len(fresh), len(fixed)))} leading tokens of {len(fixed)}")
           PY
+          # A prompt near 4,000 tokens, where an error in a position would be largest: llama.cpp, the engine, and the engine
+          # with its old limit of 18 halvings, under which the slowest six of 64 turns never moved. A gate, at
+          # this step's end: the engine's tokens must be the ones llama.cpp gives in this same run.
+          long="$RUNNER_TEMP/q8/long"; tok="$RUNNER_TEMP/q8/tokenizer.json"; py="$GITHUB_WORKSPACE/kernels-trial/test/long_prompt.py"
+          python3 "$py" make "$tok" "$QWEN_LAYOUT" "$long"
+          timeout 900 "$RUNNER_TEMP/llama/build/bin/llama-simple" -m "$QWEN_WEIGHTS" -n 16 -ngl 0 "$(cat "$long/prompt.txt")" > "$long/llama.out" 2> "$long/llama.err"
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8_fast" "$RUNNER_TEMP/forward/uor_generate_q8_before"
+          sed -i 's/for _ in 0\.\.24 { if n < 1/for _ in 0..18 { if n < 1/' "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
+          grep -c "for _ in 0\.\.18 { if n < 1" "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
+          for v in fast before; do
+            cd "$RUNNER_TEMP/forward/uor_generate_q8_$v"
+            QWEN_LAYOUT="$long/layout.txt" QWEN_COUNT=16 timeout 1200 cargo test --release forward -- --nocapture > "$long/$v.out" 2>&1
+            grep -E "^error|prompt tokens then|panicked|overflow|returned an error" "$long/$v.out" | cut -c1-300
+          done
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" "before=$long/before.out" 2>&1 | tee "$RUNNER_TEMP/long.out"
           # Where the native 8-bit run spends its time, by generated function (perf), with each function's
           # signature so it can be matched to its LexLean definition.
           sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" 2>&1 | tail -2
@@ -636,6 +677,8 @@ jobs:
           ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"
           # The weights also as κ-addressed blocks (UOR Containers chain and a block list), one file per block.
           ln -sf "$GITHUB_WORKSPACE/shell" "$RUNNER_TEMP/tab/shell"
+          # The drop-in holds the one check of a program by κ; the test page uses it too.
+          mkdir -p "$RUNNER_TEMP/tab/drop-in"; cp "$GITHUB_WORKSPACE/kernels-trial/drop-in/transformers.mjs" "$RUNNER_TEMP/tab/drop-in/"
           ln -sf "$RUNNER_TEMP/bench-threads.wasm" "$RUNNER_TEMP/tab/bench-threads.wasm"
           # The loader's choices: LexLean's Load.Plan.choice, generated as Rust and built for the tab with one C export.
           rustup target add wasm32-unknown-unknown > /dev/null 2>&1
@@ -648,7 +691,7 @@ jobs:
           root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           # The programs as κ objects too, under the model they were generated from: the tab is given one manifest CID.
           model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
-          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm"); echo "programs manifest $programs"
+          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm" r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm"); echo "programs manifest $programs"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
           python3 "$GITHUB_WORKSPACE/kernels-trial/tools/browser/serve.py" 8765 "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
@@ -673,13 +716,17 @@ jobs:
           # hub's routes on this server.
           k="$GITHUB_WORKSPACE/kernels-trial"; hub="$RUNNER_TEMP/tab/hub/Qwen"
           mkdir -p "$RUNNER_TEMP/tab/drop-in" "$RUNNER_TEMP/tab/tools/browser" "$RUNNER_TEMP/tab/test" "$hub/Qwen3-0.6B/resolve/main" "$hub/Qwen3-0.6B-GGUF/resolve/main"
-          cp "$k/drop-in/transformers.mjs" "$RUNNER_TEMP/wasm/r4-engine.wasm" "$RUNNER_TEMP/wasm/r4-tokenizer.wasm" "$RUNNER_TEMP/tab/drop-in/"
-          cp "$RUNNER_TEMP/bench-256mb.wasm" "$RUNNER_TEMP/tab/drop-in/bench.wasm"
           cp "$k/tools/browser/worker.js" "$RUNNER_TEMP/tab/tools/browser/"; cp "$k/test/pipeline.html" "$RUNNER_TEMP/tab/test/"
           cp "$RUNNER_TEMP/q8/config.json" "$RUNNER_TEMP/q8/tokenizer.json" "$hub/Qwen3-0.6B/resolve/main/"
           ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           echo "-- pipeline('text-generation') in the tab, through the drop-in"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
+          # The same file one byte short, through the same pipeline: the reader must refuse it and say why.
+          head -c -1 "$RUNNER_TEMP/q8/qwen.gguf" > "$RUNNER_TEMP/cut.gguf"
+          ln -sf "$RUNNER_TEMP/cut.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          echo "-- pipeline('text-generation') in the tab, the file one byte short"
+          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 10 2>&1 | grep -E "^(wasm|pipeline):" | cut -c1-400 | tee "$RUNNER_TEMP/cut.out" | head -6)
+          rm -f "$RUNNER_TEMP/cut.gguf"
           kill $srv || true
           echo "--- V8 with a large stack"
           (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14)
@@ -690,10 +737,12 @@ jobs:
           # block altered it stops and gives none.
           want="wasm: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | cut -d' ' -f1-24)"
           fail=0
+          grep -q "^long prompt: gate passed: " "$RUNNER_TEMP/long.out" || { echo "gate FAILED: the engine's tokens after the long prompt are not shown to be llama.cpp's: $(tail -n 1 "$RUNNER_TEMP/long.out")"; fail=1; }
           grep -qF "$want" "$RUNNER_TEMP/streamed.out" && echo "gate: streamed tab gives the reference tokens" || { echo "gate FAILED: the streamed tab did not give: $want"; fail=1; }
           # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
           if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
           grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
+          if grep -qF "wasm: refused: a tensor ends past the end of the file: the file is cut (code 8)" "$RUNNER_TEMP/cut.out" && ! grep -q "pipeline: tokens" "$RUNNER_TEMP/cut.out"; then echo "gate: a file one byte short is refused, with the reason"; else echo "gate FAILED: a file one byte short was not refused with its reason"; fail=1; fi
           exit $fail
       - name: The 8-bit program opens the file itself (no layout file) and generates, native
         env:
@@ -711,9 +760,13 @@ jobs:
           cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm || true
           cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
           # The drop-in and its test page, laid out as served: test/pipeline.html imports ../drop-in/transformers.mjs.
-          mkdir -p drop-in tools/browser test
-          cp "$GITHUB_WORKSPACE/kernels-trial/drop-in/transformers.mjs" "$RUNNER_TEMP/wasm/r4-engine.wasm" "$RUNNER_TEMP/wasm/r4-tokenizer.wasm" drop-in/
-          cp bench.wasm drop-in/bench.wasm; cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/kernels-trial/test/pipeline.html" test/
+          mkdir -p drop-in tools/browser test shell
+          cp "$GITHUB_WORKSPACE/kernels-trial/drop-in/transformers.mjs" drop-in/
+          # Its programs by κ: open test/pipeline.html?programs=<the CID in programs.txt>.
+          (cd "$GITHUB_WORKSPACE/shell" && cp --parents kappa-tree.mjs kappa-blocks.mjs kappa-cid.mjs hash.mjs hash/wasm.mjs vendor/prism-code/src/*.mjs "$RUNNER_TEMP/tab-kit/shell/")
+          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" blocks "$model" engine=bench.wasm r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm" > programs.txt
+          cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/kernels-trial/test/pipeline.html" test/
           ls -l
       - uses: actions/upload-artifact@v4
         with:
