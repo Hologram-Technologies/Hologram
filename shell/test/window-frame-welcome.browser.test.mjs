@@ -46,7 +46,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Return sends them from the welcome: the welcome goes, and the chat that takes its place holds the keyboard.
       await page.keyboard.press("Enter");
       await page.locator("#welcome").waitFor({ state: "detached", timeout: 30_000 });
-      await page.frameLocator("#q").frameLocator("#chat").getByText("hello", { exact: true }).first().waitFor({ timeout: 60_000 });
+      await page.frameLocator("#q").frameLocator("#chat").locator(".msg.user").filter({ hasText: "hello" }).waitFor({ timeout: 60_000 });
       await page.keyboard.type("next");
       assert.equal(await behind.inputValue(), "next", "once in, typing goes to the chat's box");
     } finally { await browser.close(); }
@@ -67,8 +67,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const frame = globalThis.hologramFrame, find = document.getElementById("find");
         const rest = () => new Promise((done) => setTimeout(done, 300));
         frame.send(open ? FRAME_CODES.on.palette : FRAME_CODES.on.close); await frame.settled(); await rest();
-        find.value = "a"; find.dispatchEvent(new Event("input", { bubbles: true }));
-        const before = frame.state(), rows = document.querySelectorAll("#found .row").length, shown = !document.getElementById("palveil").hidden;
+        find.value = "settings"; find.dispatchEvent(new Event("input", { bubbles: true }));
+        // The word is a command's own, so the first result is that command and running it changes the frame's state. The
+        // results are listed when the matching model has answered, not at once: wait for the row that holds the word.
+        const listed = () => [...document.querySelectorAll("#found .row .said")].some((said) => said.textContent === "settings");
+        for (const until = performance.now() + 30_000; !listed() && performance.now() < until;) await rest();
+        const before = frame.state(), rows = listed() ? document.querySelectorAll("#found .row").length : 0, shown = !document.getElementById("palveil").hidden;
         find.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
         await frame.settled(); await rest();
         return { shown, rows, changed: frame.state() !== before };
