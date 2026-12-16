@@ -104,6 +104,11 @@ test(`${ENGINE}: a cloud agent: discovers with no token, makes its account, work
     assert.equal((await post(mcp, rpc("tools/list"), { authorization: "Bearer nope" })).status, 401);
     assert.equal((await post(mcp, rpc("tools/list"), { authorization: `Bearer ${"A".repeat(43)}` })).status, 401);
     assert.equal((await post(mcp, rpc("tools/list"), { origin: "https://evil.example" })).status, 403);
+    // A DELETE is answered 405, as MCP allows, and the agent goes on working.
+    const deleted = await fetch(`${mcp}/${connect.token}`, { method: "DELETE" });
+    assert.equal(deleted.status, 405);
+    assert.equal(deleted.headers.get("allow"), "POST");
+    assert.equal((await post(`${mcp}/${connect.token}`, rpc("tools/list"))).status, 200);
     // Defect: an agent's profile readable from outside. Without HOLOGRAM_INTERNAL there is no such path.
     assert.equal((await fetch(`http://127.0.0.1:${port}/_hologram/profile/${folders[0]}`)).status, 404);
     // A restart: the agent's tab opens again on its profile, and its account and work are there.
