@@ -268,6 +268,30 @@ test("an earlier command's prompt is not taken for a command's own", () => {
   assert.equal(answerBetween(seen, echoEnd(seen, line), promptAt(seen, prompt)), "kept-42");
 });
 
+// Debian's bash does not echo every line as it was typed (as it printed these in Firefox, 2026-12-16): at the terminal's
+// edge it prints the next character, a carriage return and that character again, and "é" is printed as its bytes.
+test("a command whose echo is not what was typed answers, an earlier command's prompt before it or not", () => {
+  const back = "\r\n\u001b[?2004hroot@holo-debian:/workspace# ";
+  const nine = "abcdefghi ".repeat(9).trim();
+  for (const [line, echo, right] of [
+    [`echo ${nine}; echo end`, "echo abcdefghi abcdefghi abcdefghi abcdefghi abcdefg\rghi abcdefghi abcdefghi abcdefghi abcdefghi; echo end", `${nine}\nend`],
+    [". /etc/os-release; echo $VERSION_CODENAME; uname -r | cut -d. -f1,2; uname -m", ". /etc/os-release; echo $VERSION_CODENAME; uname -r \r | cut -d. -f1,2; uname -m", "trixie\n6.12\nx86_64"],
+    ["echo café", "echo caf\\303\\251", "café"],
+    ["printf 'a\tb\\n'", "printf 'a\u0007b\\n'", "ab"],
+  ]) {
+    const printed = `${echo}\r\n\u001b[?2004l\r${right.replace(/\n/g, "\r\n")}${back}`;
+    for (const before of ["", back]) assert.equal(answerOf(before + printed, line, "root@holo-debian:/workspace# "), right, JSON.stringify(before + echo));
+    assert.equal(echoEnd(plain(back + echo), line), -1, "not all echoed yet");
+  }
+  // Alpine's shell, whose echo breaks with a line feed of its own: its first piece, arrived alone, ends no answer.
+  const alpine = "localhost:/workspace# ";
+  const whole = `echo abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abc\r\r\ndefghi abcdefghi abcdefghi abcdefghi; echo end\r\n${nine}\r\nend\r\n${alpine}`;
+  for (const before of ["", `\r\n${alpine}`]) assert.equal(answerOf(before + whole, `echo ${nine}; echo end`, alpine), `${nine}\nend`);
+  const piece = plain(`\r\n${alpine}${whole.slice(0, whole.indexOf("defghi abcdefghi abcdefghi abcdefghi; echo end"))}`);
+  assert.ok(promptAt(piece, alpine) < echoEnd(piece, `echo ${nine}; echo end`), "no prompt after it yet, so no answer");
+  for (const before of ["", `\r\n${alpine}`]) assert.equal(answerOf(`${before}printf 'a\u0007b\\n'\r\nab\r\n${alpine}`, "printf 'a\tb\\n'", alpine), "ab");
+});
+
 // A terminal and an asked command on one console: the shell runs a line at a time, "slow" for 200 ms, and prints its
 // prompt apart from a line's output, as Firefox has seen it.
 const CONSOLE_PROMPT = "root@holo-debian:~# ";

@@ -167,13 +167,17 @@ export function promptAt(seen, prompt) {
 
 /**
  * Where the echo of `line` ends in `seen` (the line feed after it), or -1 before it has all been echoed.
- * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own
- * characters with line feeds among them. What stands before it is an earlier command's: its last line end
- * and its prompt, printed after this command was asked (Firefox, 2026-12-16), are not this one's echo.
+ * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own characters with
+ * line feeds among them, wherever it starts: what stands before it is an earlier command's. A shell may echo a line
+ * otherwise than it was typed (bash rewrites the character at the terminal's edge, and prints "\303\251" for "é"): then
+ * the echo is the first line that is not empty. An earlier command's line end and prompt, with nothing after them, are
+ * neither (Firefox, 2026-12-16).
+ * That last holds only because startMachine types no command before the console is back at its prompt: an earlier
+ * command's last lines would be taken for the echo. Neither goes without the other.
  */
 export function echoEnd(seen, line) {
-  const found = new RegExp(`${Array.from(line, literal).join("\\n*")}[^\\n]*\\n`).exec(seen);
-  return found === null ? -1 : found.index + found[0].length - 1;
+  const found = new RegExp(`^(?:[^]*?${Array.from(line, literal).join("\\n*")}[^\\n]*\\n|\\n*[^\\n]+\\n)`).exec(seen);
+  return found === null ? -1 : found[0].length - 1;
 }
 
 /** Whether the screen ends at the shell's prompt, with nothing typed after it: the shell waits for a command. */
