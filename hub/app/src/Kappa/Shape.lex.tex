@@ -54,7 +54,7 @@ definition{name: shapeRefusalName, parameters: [code : Nat], result: String, bod
 
 theorem{name: KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold, parameters: [rules : Nat, extra : Nat, together : Bool], statement: ((fieldsRefusal false rules extra together) = 14), proof: reflexivity{}, axioms: []}
 
-theorem{name: KF_01_the_kinds_not_stated_are_these, parameters: [], statement: ((((((((((isStated 0) || (isStated 1)) || (isStated 11)) || (isStated 12)) || (isStated 13)) || (isStated 14)) || (isStated 15)) || (isStated 16)) || (isStated 17)) = false), proof: decide{}, axioms: []}
+theorem{name: KF_01_the_kinds_not_stated_are_these, parameters: [], statement: (((((((((((isStated 0) || (isStated 1)) || (isStated 11)) || (isStated 12)) || (isStated 13)) || (isStated 14)) || (isStated 15)) || (isStated 16)) || (isStated 17)) || (isStated 20)) = false), proof: decide{}, axioms: []}
 
 theorem{name: KF_02_a_needed_field_that_is_not_there_is_refused, parameters: [right : Bool], statement: ((fieldRefusal true true right) = 10), proof: reflexivity{}, axioms: []}
 
