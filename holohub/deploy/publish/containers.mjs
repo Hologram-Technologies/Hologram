@@ -181,9 +181,10 @@ export function createContainers({ api, verify, statePath, freeMB, minFreeMB = 1
 }
 
 // The routes, for deploy/publish/publish.mjs's server. Answers true when the request was one of them.
-// A block proves itself by its CID, and the pins (which revision of each public repository is held) and the endpoint's
-// description are public, so a page on any origin may read them (HK-97): a page elsewhere then goes from a repository's
-// name to its block lists. Nothing else here is opened: the other routes change or report the node's state.
+// A block proves itself by its CID, and the pins (which revision is held of each repository that was public when it was
+// pinned) and the endpoint's description are already answered to anyone, so a page on any origin may read them (HK-97): a
+// page elsewhere then goes from a repository's name to its block lists.
+// Nothing else here is opened: the other routes change or report the node's state.
 const ANY_ORIGIN = { "access-control-allow-origin": "*" };
 
 export async function containersRoute(containers, req, send, sendBytes, { irohAbout = process.env.IROH_ABOUT ?? "/iroh/iroh.json" } = {}) {
