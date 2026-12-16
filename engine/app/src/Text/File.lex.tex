@@ -286,15 +286,21 @@ definition{
 }
 
 definition{
-  name: foundIn,
-  parameters: [w : Bytes, at : Nat, k : Nat, b : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
-  result: Bool,
+  name: groupsOf,
+  parameters: [b : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
+  result: ((List (List Nat)) * (List (Nat * (List (List Nat))))),
   body: (match index
-    | List.nil => false
-    | List.cons g more => (if (Load.Gguf::same b (first g))
-      then (if (2 <? k) then (among w at k (endsOf (Number.Scaled::byteAt w (at + 2)) (second (second g)))) else (among w at k (first (second g))))
-      else (foundIn w at k b more))),
+    | List.nil => ((nil (List Nat)), (nil (Nat * (List (List Nat)))))
+    | List.cons g more => (if (Load.Gguf::same b (first g)) then (second g) else (groupsOf b more))),
   recursive_argument: index,
+  executable: true
+}
+
+definition{
+  name: foundIn,
+  parameters: [w : Bytes, at : Nat, k : Nat, groups : ((List (List Nat)) * (List (Nat * (List (List Nat)))))],
+  result: Bool,
+  body: (if (2 <? k) then (among w at k (endsOf (Number.Scaled::byteAt w (at + 2)) (second groups))) else (among w at k (first groups))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -303,7 +309,7 @@ definition{
   name: found,
   parameters: [w : Bytes, at : Nat, k : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
   result: Bool,
-  body: (if (0 <? k) then (foundIn w at k (Number.Scaled::byteAt w at) index) else (match index
+  body: (if (0 <? k) then (foundIn w at k (groupsOf (Number.Scaled::byteAt w at) index)) else (match index
     | List.nil => false
     | List.cons g more => true)),
   axioms: [Quot.sound, propext],

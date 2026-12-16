@@ -151,14 +151,6 @@ theorem{
 }
 
 theorem{
-  name: the_order_of_two_choices,
-  parameters: [c : Bool, d : Bool, p : Bool, q : Bool, r : Bool, s : Bool],
-  statement: ((if c then (if d then p else q) else (if d then r else s)) = (if d then (if c then p else r) else (if c then q else s))),
-  proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: d}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: d}, binders: [], constructor: "true"}], scrutinee: c},
-  axioms: []
-}
-
-theorem{
   name: a_miss_twice,
   parameters: [c : Bool, m : Bool],
   statement: ((if c then (if c then m else false) else false) = (if c then m else false)),
@@ -199,10 +191,18 @@ theorem{
 }
 
 theorem{
-  name: the_index_reads_the_groups,
-  parameters: [groups : (List (Nat * (List (List Nat)))), w : Bytes, at : Nat, k : Nat, b : Nat],
-  statement: ((Text.File::foundIn w at k b (Text.File::indexed groups)) = (if (2 <? k) then (Text.File::among w at k (Text.File::endsOf (Number.Scaled::byteAt w (at + 2)) (Text.File::byThird (Text.File::endsOf b groups)))) else (Text.File::among w at k (Text.File::endsOf b groups)))),
-  proof: induction{branches: [{proof: simplify{definitions: [no_either_way, Text.File::among, Text.File::byThird, Text.File::endsOf, Text.File::foundIn, Text.File::indexed]}, binders: [], constructor: nil}, {proof: simplify{definitions: [among_a_choice, by_third_of_a_choice, ends_of_a_choice, hypothesis, the_order_of_two_choices, Text.File::endsOf, Text.File::foundIn, Text.File::indexed]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [at, b, k, w], scrutinee: groups},
+  name: a_choice_of_two_parts,
+  parameters: [c : Bool, p : (List (List Nat)), q : (List (List Nat)), r : (List (Nat * (List (List Nat)))), s : (List (Nat * (List (List Nat))))],
+  statement: ((if c then (p, r) else (q, s)) = ((if c then p else q), (if c then r else s))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: the_index_holds_both_groupings,
+  parameters: [groups : (List (Nat * (List (List Nat)))), b : Nat],
+  statement: ((Text.File::groupsOf b (Text.File::indexed groups)) = ((Text.File::endsOf b groups), (Text.File::byThird (Text.File::endsOf b groups)))),
+  proof: induction{branches: [{proof: simplify{definitions: [Text.File::byThird, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_of_two_parts, by_third_of_a_choice, hypothesis, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [b], scrutinee: groups},
   axioms: [Quot.sound, propext]
 }
 
@@ -307,7 +307,7 @@ theorem{
   name: found_is_occurs,
   parameters: [k : Nat, w : Bytes, at : Nat, s : (List Nat)],
   statement: ((Text.File::found w at k (Text.File::indexed (Text.File::byFirst s))) = (occursIn w at k s)),
-  proof: cases{branches: [{proof: simplify{definitions: [an_empty_word_is_in_any_text, an_empty_word_needs_some_text]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, one_letter, the_first_group_misses_nothing, the_index_reads_the_groups, Text.File::found]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_reads_the_groups, two_letters, Text.File::found]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_reads_the_groups, the_third_group_misses_nothing, three_or_more, Text.File::found]}, binders: [h], constructor: succ}], scrutinee: i}, binders: [i], constructor: succ}], scrutinee: j}, binders: [j], constructor: succ}], scrutinee: k},
+  proof: cases{branches: [{proof: simplify{definitions: [an_empty_word_is_in_any_text, an_empty_word_needs_some_text]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, one_letter, the_first_group_misses_nothing, the_index_holds_both_groupings, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_holds_both_groupings, two_letters, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_holds_both_groupings, the_third_group_misses_nothing, three_or_more, Text.File::found, Text.File::foundIn]}, binders: [h], constructor: succ}], scrutinee: i}, binders: [i], constructor: succ}], scrutinee: j}, binders: [j], constructor: succ}], scrutinee: k},
   axioms: [Quot.sound, propext]
 }
 
