@@ -3,10 +3,14 @@
 # holohub.io serves a κ bucket to Hugging Face clients (HK-90) only at a version this workflow signed: the hub's own
 # key is this workflow's identity, the same keyless Sigstore signing the index and the containers rounds use. A run
 # reads a CAR of the version's blocks from the URL given, checks that it holds exactly what the version reaches and
-# that every object is the SHA-256 its entry names (tools/buckets-round.mjs), adds the blocks to an IPFS node of this
-# job's own, signs one statement and asks holohub.io, whose publish service fetches, checks and pins each block.
+# that every object is the SHA-256 its entry names (holohub/tools/buckets-round.mjs), adds the blocks to an IPFS node of
+# this job's own, signs one statement and asks holohub.io, whose publish service fetches, checks and pins each block.
 # Only people who can run this repository's workflows can start one.
-name: buckets
+#
+# Started by hand only, and only from main: the signing identity holohub.io checks is this file's path at
+# refs/heads/main. Until the server's policy names this file (Hub.Site's trust policy, deploy/publish/policy.json) it
+# refuses what this signs, so starting it before then changes nothing on holohub.io.
+name: hub-buckets
 
 on:
   workflow_dispatch:
@@ -25,14 +29,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: containers
+  group: hub-containers
   cancel-in-progress: false
 
 jobs:
   version:
     name: check, sign and pin one bucket version
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: holohub
     permissions:
       contents: read
       id-token: write
@@ -49,6 +57,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # holohub's tools import shell's files at their old paths; nothing placed is committed.
+      - uses: ./.github/actions/hub-shell-files
       - name: Read the CAR and check it holds exactly the version
         shell: bash
         run: |
@@ -72,7 +82,7 @@ jobs:
           docker exec ipfs ipfs swarm peering add "$PEER" >/dev/null
           for _ in $(seq 1 10); do docker exec ipfs ipfs swarm connect "$PEER" >/dev/null 2>&1 && break; sleep 5; done
           echo "round: /ipfs/$round"
-      - name: Sign the statement as this repository's buckets workflow
+      - name: Sign the statement as this repository's hub-buckets workflow
         id: sig
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
