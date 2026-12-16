@@ -42,7 +42,10 @@ export const BUDGET_HELD_OUT = Object.freeze({
 });
 /** Cursor-like goals: a tool that writes answers within a frame or two, a check within 300 ms, a kept change shown within 1 s. */
 export const TARGET_MS = { open: 1000, patch: 50, check: 300, keep: 1000 };
-const ROUNDS = Number(process.env.SELF_EDIT_ROUNDS ?? 10);
+// WebKit repeats three times, and ten in the daily run: there a check mostly costs about 50 s (BUDGET_HELD_OUT), so ten
+// rounds took over eight minutes of every pull request. The daily run keeps all ten because the cost can change on the way
+// (2026-12-15, run 49502834199: 59 s for four rounds, then 5 s). Ten everywhere again once BUDGET_HELD_OUT is gone.
+const roundsOf = (name) => Number(process.env.SELF_EDIT_ROUNDS ?? (name === "webkit" && process.env.GITHUB_EVENT_NAME !== "schedule" ? 3 : 10));
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -212,7 +215,7 @@ async function opened(name, t) {
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: Q changes Hologram's own interface model on its branch, the frozen core is refused, and the person keeps or undoes it`, { timeout: 1_200_000 }, async (t) => {
-    const s = await opened(name, t);
+    const s = await opened(name, t), ROUNDS = roundsOf(name);
     try {
       const { page, chat } = s;
       github.files = 0;
