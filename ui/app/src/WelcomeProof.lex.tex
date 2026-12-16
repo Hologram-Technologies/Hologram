@@ -6,15 +6,15 @@
 \importmodule{Numbers}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: noVerdict, parameters: [], result: Nat, body: 0, executable: true}
+definition{name: notRun, parameters: [], result: Nat, body: 0, executable: true}
 
-definition{name: proved, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: passed, parameters: [], result: Nat, body: 1, executable: true}
 
-definition{name: refuted, parameters: [], result: Nat, body: 2, executable: true}
+definition{name: failedProof, parameters: [], result: Nat, body: 2, executable: true}
 
-definition{name: uncertain, parameters: [], result: Nat, body: 3, executable: true}
+definition{name: failed, parameters: [], result: Nat, body: 3, executable: true}
 
-definition{name: checking, parameters: [], result: Nat, body: 4, executable: true}
+definition{name: running, parameters: [], result: Nat, body: 4, executable: true}
 
 definition{name: showsChecking, parameters: [], result: Nat, body: 1, executable: true}
 
@@ -24,7 +24,7 @@ definition{name: showsNotVerified, parameters: [], result: Nat, body: 3, executa
 
 definition{name: showsNotChecked, parameters: [], result: Nat, body: 4, executable: true}
 
-definition{name: shownOf, parameters: [state : Nat], result: Nat, body: (if (state =? (proved)) then (showsVerified) else (if ((state =? (refuted)) || (state =? (uncertain))) then (showsNotVerified) else (if (state =? (checking)) then (showsChecking) else (showsNotChecked)))), executable: true}
+definition{name: shownOf, parameters: [state : Nat], result: Nat, body: (if (state =? (passed)) then (showsVerified) else (if ((state =? (failedProof)) || (state =? (failed))) then (showsNotVerified) else (if (state =? (running)) then (showsChecking) else (showsNotChecked)))), executable: true}
 
 definition{name: proofNums, parameters: [list : (List Nat)], result: (List Nat), body: (cons (shownOf (Numbers::nthOr list 0)) (nil Nat)), executable: true}
 
@@ -40,13 +40,13 @@ definition{
   axioms: [Quot.sound, propext]
 }
 
-definition{name: breaks_only_proved_shows_verified, parameters: [state : Nat], result: Bool, body: (((shownOf state) =? 2) && (not (state =? 1)))}
+definition{name: breaks_only_passed_shows_verified, parameters: [state : Nat], result: Bool, body: (((shownOf state) =? 2) && (not (state =? 1)))}
 
 theorem{
-  name: only_proved_shows_verified,
+  name: only_passed_shows_verified,
   parameters: [state : Nat],
-  statement: ((breaks_only_proved_shows_verified state) = false),
-  proof: linear_arithmetic{definitions: [breaks_only_proved_shows_verified, checking, proved, refuted, shownOf, showsChecking, showsNotChecked, showsNotVerified, showsVerified, uncertain]},
+  statement: ((breaks_only_passed_shows_verified state) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_passed_shows_verified, failed, failedProof, passed, running, shownOf, showsChecking, showsNotChecked, showsNotVerified, showsVerified]},
   axioms: [Quot.sound, propext]
 }
 
@@ -56,12 +56,12 @@ theorem{
   name: every_state_shows_a_badge,
   parameters: [state : Nat],
   statement: ((breaks_every_state_shows_a_badge state) = false),
-  proof: linear_arithmetic{definitions: [breaks_every_state_shows_a_badge, checking, proved, refuted, shownOf, showsChecking, showsNotChecked, showsNotVerified, showsVerified, uncertain]},
+  proof: linear_arithmetic{definitions: [breaks_every_state_shows_a_badge, failed, failedProof, passed, running, shownOf, showsChecking, showsNotChecked, showsNotVerified, showsVerified]},
   axioms: [Quot.sound, propext]
 }
 
 theorem{
-  name: of_the_five_states_only_proved_shows_verified,
+  name: of_the_five_states_only_passed_shows_verified,
   parameters: [],
   statement: ((((shownOf 1) =? 2) && ((not ((shownOf 0) =? 2)) && ((not ((shownOf 2) =? 2)) && ((not ((shownOf 3) =? 2)) && (not ((shownOf 4) =? 2)))))) = true),
   proof: reflexivity{},
@@ -85,7 +85,7 @@ theorem{
 }
 
 theorem{
-  name: refuted_and_uncertain_are_shown_as_not_verified,
+  name: a_failed_check_is_shown_as_not_verified,
   parameters: [],
   statement: ((((shownOf 2) =? 3) && ((shownOf 3) =? 3)) = true),
   proof: reflexivity{},

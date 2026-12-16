@@ -170,7 +170,7 @@ Feature: app
     And prism-code build replays an acceptance vector answered with that text
 
   @UI-34 @build
-  Scenario: Which of the welcome's four badges is shown is decided by a model from one number: only a proved check shows Verified, a check that did not run shows Not checked, one still running shows Checking, and a refuted or an uncertain one shows Not verified
+  Scenario: Which of the welcome's four badges is shown is decided by a model from one number: only a check that passed shows Verified, a check that did not run shows Not checked, one still running shows Checking, a failed one shows Not verified, and every state shows a badge
     Given the model in app/src/WelcomeProof.lex.tex
     When prism-code check has Lean's kernel prove its 6 theorems
     Then the proof word's answer is the model's number
