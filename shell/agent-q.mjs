@@ -26,7 +26,7 @@ export const GUIDE = Object.freeze({
   account: `Your Prism ID is an agent's: no passkey, no person. ${w("account")} {"action":"status"} shows it. Behind gethologram.ai/mcp your token is your Hologram: send it as Authorization: Bearer <token>, or use https://gethologram.ai/mcp/<token>.`,
   share: `${w("prism.share")} publishes a verified holo and gives its holo:// link; anyone can verify it again from that link alone.`,
   errors: "A refusal names the kernel word that refused and why: it is an answer, not a failure to retry blindly. A tool's own error says what was wrong with the call; I add what to do next beside it, as q.",
-  model: `I need no model to greet or guide you. To have me do a goal for you (q with goal, or ${w("agent.run")}), give me a model once: ${w("account")} {"action":"model","provider":"anthropic|openai|featherless","model":"...","key":"..."}. Your key stays in this browser.`,
+  model: `I need no model to greet or guide you. To have me do a goal for you (q with goal, or ${w("agent.run")}), give me a model once: ${w("account")} {"action":"model","provider":"anthropic|openai|featherless","model":"...","key":"..."}. Your key is held in memory where this Hologram runs: on your device, or on our server if you came through gethologram.ai/mcp. Hologram does not save it.`,
 });
 
 /** The topic of a question in words: a section named in it, else the first whose words it has; "how do I" alone is start. */
