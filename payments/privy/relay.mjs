@@ -10,6 +10,16 @@ const USDC = new Map([[84532, '0x036CbD53842c5426634e7929541eC2318f3dCF7e'], [84
 const json = (status, value) => ({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
 const refuse = (status, why) => json(status, { refused: why });
 
+const names = (port) => [`localhost:${port}`, `127.0.0.1:${port}`];
+
+/** Whether a request names this machine as its host. Another site's name, pointed at this port, does not. */
+export const toHere = (req, port) => names(port).includes(req.headers.host);
+
+/** Whether it also comes from here: from this port's own address, from a page at one of others, or from no page at all.
+ * A browser names the page's origin on every POST, so a page of another site is refused. */
+export const fromHere = (req, port, others = []) =>
+  toHere(req, port) && [undefined, ...names(port).map(n => `http://${n}`), ...others].includes(req.headers.origin);
+
 /** True when `signature` (base64 DER) is the owner key's signature over this request, checked as Privy checks it. */
 export function ownerSigned(publicKeyB64, request, signature) {
   try {

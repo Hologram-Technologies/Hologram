@@ -285,3 +285,27 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.a_failed_activation_keeps_the_serving_generation
     Then prism-code build replays the session vectors
+
+  @KSN-48 @build
+  Scenario: Keeping an app is its own kind of step and never passes as a skill or a rule
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.a_keep_of_an_app_never_goes_through_the_skill_door
+    Then prism-code build replays the session vectors
+
+  @KSN-49 @build
+  Scenario: An act that asks is accepted only from a key at Own; one that can be fully undone needs Write
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.an_act_that_asks_is_never_accepted_from_a_key_below_own, Kappa.Session.q_at_write_keeps_an_act_that_can_be_undone, Kappa.Session.q_at_write_is_refused_an_act_that_asks
+    Then prism-code build replays the session vectors
+
+  @KSN-50 @build
+  Scenario: An act of no known class is never accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.an_act_of_no_known_class_is_never_accepted, Kappa.Session.an_app_step_of_no_known_class_answers_17
+    Then prism-code build replays the session vectors
+
+  @KSN-51 @build
+  Scenario: An app step keeps every step rule and is signed by the person or by Q
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.app_steps_keep_every_step_rule, Kappa.Session.an_accepted_app_step_is_signed_by_the_person_or_by_q, Kappa.Session.the_verifier_keeps_no_app
+    Then prism-code build replays the session vectors

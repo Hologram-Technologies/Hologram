@@ -1,17 +1,17 @@
-// The payer page's local host: node payments/pay/server.mjs [port] [prism-code package dir]
+// The payer's local services, no pages: node payments/pay/server.mjs [port] [prism-code package dir]
 // Everything real except the place: the relay talks to the real Privy app in payments/.env.local, the seller settles
 // on Base Sepolia through privy/settle.mjs with Privy paying gas, and balances come from a public Base node.
 // /dev/fund is test-only: it moves 1 test USDC from the live script's test payer to a new browser wallet, so a new
 // wallet needs no faucet.
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
-import { join, extname, normalize } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
-import { createRelay } from '../privy/relay.mjs';
+import { createRelay, fromHere } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
 import { authorize, PRIVY_API } from '../privy/authorize.mjs';
 import { createOnramp } from '../stripe/onramp.mjs';
@@ -76,16 +76,10 @@ async function fund(address) {
   return { status: r.status, value: await r.json() };
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.holo': 'application/octet-stream' };
-async function serveFile(res, base, rel) {
-  const path = normalize(join(base, rel));
-  if (!path.startsWith(normalize(base))) { res.writeHead(403).end(); return; }
-  try { if (!(await stat(path)).isFile()) throw 0; res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(await readFile(path)); }
-  catch { res.writeHead(404).end(); }
-}
 const json = (res, status, v) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(v));
 
 createServer(async (req, res) => {
+  if (!fromHere(req, PORT)) { res.writeHead(403).end(); return; }
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = new Uint8Array(Buffer.concat(chunks));
@@ -137,8 +131,6 @@ createServer(async (req, res) => {
     if (url.pathname === '/stripe/session' && req.method === 'POST') { const { walletId, amount } = JSON.parse(new TextDecoder().decode(body)); const r = await onramp.handle({ walletId, amount, ip: req.socket.remoteAddress === '127.0.0.1' ? undefined : req.socket.remoteAddress }); return json(res, r.status, r.value); }
     if (url.pathname.startsWith('/chain/usdc/')) return json(res, 200, { balance: await usdc(url.pathname.slice('/chain/usdc/'.length)) });
     if (url.pathname === '/dev/fund' && req.method === 'POST') { const r = await fund(JSON.parse(new TextDecoder().decode(body)).address); return json(res, r.status === 200 ? 200 : 502, r.value); }
-    if (url.pathname.startsWith('/vendor/prism-code/')) return serveFile(res, VENDOR, url.pathname.slice('/vendor/prism-code/'.length));
-    if (url.pathname.startsWith('/vendor/')) return serveFile(res, join(VENDOR, '..'), url.pathname.slice('/vendor/'.length));
-    return serveFile(res, ROOT, url.pathname === '/' ? 'payments/pay/index.html' : url.pathname.slice(1));
+    res.writeHead(404).end();
   } catch (e) { json(res, 500, { error: String(e?.message ?? e) }); }
-}).listen(PORT, '127.0.0.1', () => console.log(`payer page on http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`payer services on http://localhost:${PORT}`));
