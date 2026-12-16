@@ -51,4 +51,34 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await behind.inputValue(), "next", "once in, typing goes to the chat's box");
     } finally { await browser.close(); }
   });
+
+  // The search box is in the page whether or not its palette is shown, and for one frame after a screen settles the
+  // keyboard can still rest on it (measured 2026-12-16: 1 frame in 39 of 40 cases). Return there must run nothing.
+  test(`${name}: Return in the search box runs a result only while the search palette is shown`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      await page.addInitScript(() => sessionStorage.setItem("hologram.entered", "1"));
+      await page.goto(`${url}window-frame.html`, { timeout: 90_000 });
+      await page.waitForFunction(() => globalThis.hologramFrame?.state, null, { timeout: 60_000 });
+      await page.waitForTimeout(3_000);
+      const returnIn = (open) => page.evaluate(async (open) => {
+        const { FRAME_CODES } = await import("./ui-surfaces.mjs");
+        const frame = globalThis.hologramFrame, find = document.getElementById("find");
+        const rest = () => new Promise((done) => setTimeout(done, 300));
+        frame.send(open ? FRAME_CODES.on.palette : FRAME_CODES.on.close); await frame.settled(); await rest();
+        find.value = "a"; find.dispatchEvent(new Event("input", { bubbles: true }));
+        const before = frame.state(), rows = document.querySelectorAll("#found .row").length, shown = !document.getElementById("palveil").hidden;
+        find.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+        await frame.settled(); await rest();
+        return { shown, rows, changed: frame.state() !== before };
+      }, open);
+      const closed = await returnIn(false);
+      assert.equal(closed.shown, false);
+      assert.ok(closed.rows > 0, "the closed palette still lists rows for what is in its box");
+      assert.equal(closed.changed, false, "Return in the box of a closed palette changes nothing");
+      const open = await returnIn(true);
+      assert.deepEqual([open.shown, open.changed], [true, true], "Return in the shown palette runs its first result");
+    } finally { await browser.close(); }
+  });
 }

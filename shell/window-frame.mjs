@@ -1102,7 +1102,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     found.replaceChildren(...rows);
   })());
   find.addEventListener("input", list);
-  find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); found.querySelector(".row")?.click(); } });
+  find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); found.closest("#palveil:not([hidden])")?.querySelector("#found .row")?.click(); } });
   const pal = el("div", { id: "pal", role: "dialog", "aria-modal": "true", "aria-label": words("Search") }, find, found);
   const palVeil = el("div", { id: "palveil", class: "veil", hidden: "" }, pal);
   palVeil.addEventListener("click", (e) => { if (e.target === palVeil) send(ON.close); });
