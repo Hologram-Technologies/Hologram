@@ -168,15 +168,15 @@ export function promptAt(seen, prompt) {
 /**
  * Where the echo of `line` ends in `seen` (the line feed after it), or -1 before it has all been echoed.
  * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own characters with
- * line feeds among them, wherever it starts: what stands before it is an earlier command's. A shell may echo a line
- * otherwise than it was typed (bash rewrites the character at the terminal's edge, and prints "\303\251" for "é"): then
- * the echo is the first line that is not empty. An earlier command's line end and prompt, with nothing after them, are
- * neither (Firefox, 2026-12-16).
+ * line feeds among them, and begins on the first line that is not empty: what stands before it there is an earlier
+ * command's prompt, and the same words further down are the command's own output. A shell may echo a line otherwise than
+ * it was typed (bash rewrites the character at the terminal's edge, and prints "\303\251" for "é"): then the echo is
+ * that first line. An earlier command's line end and prompt, with nothing after them, are neither (Firefox, 2026-12-16).
  * That last holds only because startMachine types no command before the console is back at its prompt: an earlier
  * command's last lines would be taken for the echo. Neither goes without the other.
  */
 export function echoEnd(seen, line) {
-  const found = new RegExp(`^(?:[^]*?${Array.from(line, literal).join("\\n*")}[^\\n]*\\n|\\n*[^\\n]+\\n)`).exec(seen);
+  const found = new RegExp(`^\\n*(?:[^\\n]*?${Array.from(line, literal).join("\\n*")}[^\\n]*\\n|[^\\n]+\\n)`).exec(seen);
   return found === null ? -1 : found[0].length - 1;
 }
 
@@ -202,6 +202,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
   // Terminals open on the console (terminal()): while there is one, it answers the shell's questions.
   let terminals = 0;
+  // Tells the guest the size a terminal wants, when one waits to be told and it may be (terminal().resize).
+  let tellSize = () => {};
   // Settled once the guest's shell answers (the worker says so when its clock's prompt is back); a machine whose
   // shell is not set a clock (a PC whose screen is its console) is ready once it runs.
   let settle;
@@ -214,6 +216,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       if (terminals === 0 && data.text.includes("\u001b[6n")) call("input", { text: "\u001b[1;1R" }).catch(() => {});
       printed += data.text;
       for (const listener of listeners) listener(data.text);
+      tellSize();
       return;
     }
     if (data.kind === "halted") { printed += "\n[the machine powered off]\n"; return; }
@@ -266,7 +269,9 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   // A key that prints nothing (Ctrl-A on an empty line) is given a command's time to show, no more.
   let typedAt = null;
   let typedWhen = 0;
-  const promptBack = () => typedAt === null || ((printed.length > typedAt || performance.now() - typedWhen > timeoutMs) && atPrompt(plain(printed.slice(-65536)), prompt));
+  // The last character typed: a line is open until its end is typed, Ctrl-C or not, as the worker counts it.
+  let lastTyped = "\n";
+  const promptBack = () => typedAt === null || ((printed.length > typedAt || performance.now() - typedWhen > timeoutMs) && atPrompt(plain(printed.slice(-4096)), prompt));
   // The guest's shell answering, or four times a command's time, whichever is first, decided once: a worker that never
   // says so (Firefox CI, 2026-12-13: none in 25 minutes) holds the first command back at most that long, never forever.
   const shellAnswers = Promise.race([ready, new Promise((done) => setTimeout(done, 4 * timeoutMs))]);
@@ -283,16 +288,20 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       if (performance.now() > until) refuse("machine.busy", "the machine's console is not at its prompt: a command is still running there, or a line is half typed");
       await new Promise((done) => setTimeout(done, 15));
     }
-    const from = typedAt = printed.length;
-    typedWhen = performance.now();
+    const from = printed.length;
+    const when = performance.now();
+    // Not at its prompt, whatever the screen shows, until this answer ends.
+    typedAt = typedWhen = Infinity;
+    lastTyped = "\n";
     await call("input", { text: line + "\n" });
     const deadline = performance.now() + timeoutMs;
     for (;;) {
       const { seen, echoed, back, done } = backAfter(from, line);
-      if (done) { typedAt = null; return clip(answerBetween(seen, echoed, back)); }
+      if (done) { typedAt = null; typedWhen = 0; return clip(answerBetween(seen, echoed, back)); }
       // Out of time: what it has printed so far, its line endings dropped as an answer's are (the prompt may be a
       // moment away: a slow guest in a slow browser), and the next command waits for that prompt.
-      if (performance.now() > deadline) return clip((echoed >= 0 ? seen.slice(echoed + 1) : seen).replace(/\n+$/, ""));
+      // Nothing echoed (-1): all of it.
+      if (performance.now() > deadline) { typedAt = from; typedWhen = when; return clip(seen.slice(echoed + 1).replace(/\n+$/, "")); }
       await new Promise((done) => setTimeout(done, 15));
     }
   }
@@ -313,7 +322,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
       remove: (path) => call("wsDelete", { path }),
     }),
-    run: (command) => (queue = queue.then(() => answer(command), () => answer(command))),
+    run: (command) => { const turn = () => answer(command).finally(() => tellSize()); return (queue = queue.then(turn, turn)); },
     output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     /**
      * A terminal on the machine's console, for an editor's terminal panel: `write(text)` sends keys as they
@@ -327,8 +336,22 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       listeners.add(listener);
       listener(printed.slice(-65536));
       return {
-        write: (text) => { typedAt = printed.length; typedWhen = performance.now(); return call("input", { text: String(text) }); },
-        resize: (cols, rows) => call("size", { cols, rows }).catch(() => false),
+        write: (text) => {
+          typedAt = Math.max(typedAt, printed.length);
+          typedWhen = Math.max(typedWhen, performance.now());
+          lastTyped = (lastTyped + text).slice(-1);
+          return call("input", { text: String(text) });
+        },
+        // The worker types the size as a hidden command and shows nothing until it is done: told while another command
+        // ran, it hid that command's answer and its prompt. So the latest size waits until the console is at its
+        // prompt, no answer is under way and no line is open; it holds no command back.
+        resize: (cols, rows) => {
+          tellSize = () => {
+            if (/[\r\n]/.test(lastTyped) && promptBack()) { tellSize = () => {}; call("size", { cols, rows }).catch(() => {}); }
+          };
+          tellSize();
+          return Promise.resolve(true);
+        },
         close: () => { if (listeners.delete(listener)) terminals--; },
       };
     },

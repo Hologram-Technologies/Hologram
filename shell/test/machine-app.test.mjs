@@ -283,6 +283,10 @@ test("a command whose echo is not what was typed answers, an earlier command's p
     for (const before of ["", back]) assert.equal(answerOf(before + printed, line, "root@holo-debian:/workspace# "), right, JSON.stringify(before + echo));
     assert.equal(echoEnd(plain(back + echo), line), -1, "not all echoed yet");
   }
+  // An output that holds the whole command line is all answered; a background job's line before the echo loses nothing.
+  const [long, edge] = [`echo ${nine}; echo end`, "echo abcdefghi abcdefghi abcdefghi abcdefghi abcdefg\rghi abcdefghi abcdefghi abcdefghi abcdefghi; echo end"];
+  assert.equal(answerOf(`${edge}\r\n\u001b[?2004l\rfirst\r\n  501  ${long}\r\nafter${back}`, long, "root@holo-debian:/workspace# "), `first\n  501  ${long}\nafter`);
+  assert.equal(answerOf(`[1]+  Done   sleep 1\r\necho kept\r\nkept${back}`, "echo kept", "root@holo-debian:/workspace# "), "echo kept\nkept");
   // Alpine's shell, whose echo breaks with a line feed of its own: its first piece, arrived alone, ends no answer.
   const alpine = "localhost:/workspace# ";
   const whole = `echo abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abc\r\r\ndefghi abcdefghi abcdefghi abcdefghi; echo end\r\n${nine}\r\nend\r\n${alpine}`;
@@ -306,8 +310,8 @@ class ConsoleWorker {
     const said = line === "count" ? `count-${++this.counted}` : `${line}-out`;
     setTimeout(() => {
       this.print(said);
-      setTimeout(() => { this.print(`\r\n\u001b[?2004h${CONSOLE_PROMPT}`); this.busy = false; this.next(); }, 40);
-    }, late ? 200 : 5);
+      setTimeout(() => { this.busy = false; this.print(`\r\n\u001b[?2004h${CONSOLE_PROMPT}`); this.next(); }, 40);
+    }, line === "long" ? 600 : late ? 200 : 5);
   }
   postMessage(message) {
     const reply = (value) => setTimeout(() => this.onmessage?.({ data: { id: message.id, ok: true, value } }), 0);
@@ -326,7 +330,8 @@ class ConsoleWorker {
       }, 5);
       return reply(true);
     }
-    reply(null);
+    if (message.kind === "size") ConsoleWorker.inputs.push(`size ${message.cols}${this.busy || this.line ? ", while a command runs" : ""}`);
+    reply(true);
   }
   terminate() {}
 }
@@ -404,6 +409,67 @@ test("a machine with no recorded prompt answers one command after another", asyn
     const machine = await startMachine({ record: { arch: "i686" }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 50 });
     assert.equal(await machine.run("dir"), "dir-out");
     assert.equal(await machine.run("ver"), "ver-out");
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
+});
+
+// The worker types a terminal's size into the console as a hidden command and shows nothing until it is done: told
+// while another command ran, it hid that command's answer and its prompt (WebKit's "" after 30 s, 2026-12-16, fits it).
+for (const when of ["before a typed command", "during one", "after its output, its prompt not back yet"]) test(`a terminal's size changed ${when} is told between commands, and the next command answers`, async () => {
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = ConsoleWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: CONSOLE_PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 400 });
+    let shown = "";
+    const terminal = machine.terminal((text) => { shown += text; });
+    if (when.startsWith("before")) terminal.resize(100, 30);
+    terminal.write("slow\r");
+    if (when.startsWith("during")) { await new Promise((done) => setTimeout(done, 50)); terminal.resize(100, 30); }
+    while (!shown.includes("slow-out")) await new Promise((done) => setTimeout(done, 1));
+    if (when.startsWith("after")) terminal.resize(100, 30);
+    assert.equal(await machine.run("asked"), "asked-out");
+    assert.deepEqual(ConsoleWorker.inputs, when.startsWith("before") ? ["size 100", "slow\r", "asked\n"] : ["slow\r", "size 100", "asked\n"]);
+    machine.stop?.();
+  } finally {
+    globalThis.Worker = saved[0];
+    if (saved[1]) Object.defineProperty(globalThis, "location", saved[1]); else delete globalThis.location;
+  }
+});
+
+test("a terminal's size waits for an answer, an ended line and the prompt; only the last is told, and none is dropped", async () => {
+  const saved = [globalThis.Worker, Object.getOwnPropertyDescriptor(globalThis, "location")];
+  globalThis.Worker = ConsoleWorker;
+  Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/space.html"), configurable: true });
+  try {
+    const { startMachine } = await import("../machine-app.mjs");
+    const machine = await startMachine({ record: { arch: "x86_64", prompt: CONSOLE_PROMPT }, module: new Uint8Array(0), wasm: new Uint8Array(8), snapshot: new Uint8Array(8) }, { worker: new URL("http://localhost/machine-worker.mjs"), timeoutMs: 400 });
+    const terminal = machine.terminal(() => {});
+    const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+    const told = async (what, inputs) => { await pause(20); assert.deepEqual(ConsoleWorker.inputs.splice(0), inputs, what); };
+    const asked = machine.run("slow");
+    await pause(50);
+    for (const cols of [100, 110, 120]) terminal.resize(cols, 30);
+    assert.equal(await asked, "slow-out");
+    await told("three while asked: the last, after the answer", ["slow\n", "size 120"]);
+    // Ctrl-C ends no line for the worker: it would keep the size and type it behind the next command.
+    terminal.write("\u0003");
+    terminal.resize(90, 20);
+    assert.equal(await machine.run("after"), "after-out");
+    await told("Ctrl-C, size, asked", ["\u0003", "after\n", "size 90"]);
+    // A program that runs longer than an answer is waited for (a full-screen one, say): told once its prompt is back.
+    const late = machine.run("long");
+    await pause(50);
+    terminal.resize(80, 10);
+    assert.equal(await late, "");
+    await told("asked, out of time: not yet", ["long\n"]);
+    await pause(400);
+    await told("its prompt back", ["size 80"]);
+    assert.equal(await machine.run("last"), "last-out");
     machine.stop?.();
   } finally {
     globalThis.Worker = saved[0];

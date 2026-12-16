@@ -29,6 +29,7 @@ const server = createServer(async (request, response) => {
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/`;
 test.after(() => server.close());
+server.unref();   // in a browser this file has no test for, nothing else ends it
 const ROUNDS = 30;
 const BUDGET_MS = 9 * 60_000;
 
@@ -41,6 +42,57 @@ const open = async (browser, os) => {
   assert.equal(await page.evaluate(() => window.holospace.ask("echo ready")), "ready");
   return page;
 };
+
+// The window made wider or narrower while a command runs: the size is told the console as a hidden command, and it hid
+// the answer, which fits WebKit's "" in shell test run 49900229983.
+for (const name of (process.env.BROWSERS ?? "firefox,webkit").split(",").filter((one) => one === "firefox" || one === "webkit")) {
+  test(`${name}: every answer is its own while Debian's Terminal changes size`, { timeout: 13 * 60_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await open(browser, "debian");
+      console.log(`# served: ${JSON.stringify([...served])}; ${name} ${browser.version()}`);
+      await page.evaluate(() => { window.raw = ""; window.holospace.terminal((text) => { window.raw += text; }); });
+      await page.click("#terminal-open");
+      await page.waitForFunction(() => document.querySelector("#terminal-screen .xterm-rows")?.textContent.includes("#"), null, { timeout: 60_000 });
+      const began = Date.now();
+      const tally = {};
+      let width = 0;
+      const resize = () => page.setViewportSize({ width: 900 + 20 * (++width % 7), height: 600 + 20 * (width % 5) });
+      for (let n = 1; n <= 5 * ROUNDS && Date.now() - began < BUDGET_MS; n++) {
+        const when = ["before", "during", "after", "asked", "ctrl-c"][n % 5];
+        const at = await page.evaluate(() => window.raw.length);
+        if (when === "before") await resize();
+        // "asked": no command typed, the size changed while the asked one runs.
+        if (when === "ctrl-c") { await page.click("#terminal-screen"); await page.keyboard.press("Control+c"); await page.waitForTimeout(500); await resize(); }
+        if (when !== "asked" && when !== "ctrl-c") {
+          await page.click("#terminal-screen");
+          await page.keyboard.type(`sleep 1; echo typed-$((${n}+1000))`);
+          await page.keyboard.press("Enter");
+          if (when === "during") { await page.waitForTimeout(300); await resize(); }
+          await page.waitForFunction(([at, want]) => window.raw.slice(at).includes(want), [at, `typed-${n + 1000}`], { timeout: 60_000 }).catch(() => console.log(`# ${name}, round ${n}: the typed command's output was not shown in 60 s`));
+          if (when === "after") await resize();
+        }
+        const asked = page.evaluate(async ([n, at]) => {
+          const began = performance.now();
+          const got = await window.holospace.ask(`sleep 1; echo kept-$((${n}+5000)) > /workspace/kept.txt; cat /workspace/kept.txt`).catch((error) => `refused: ${error.code}`);
+          return { got, ms: Math.round(performance.now() - began), raw: window.raw.slice(at) };
+        }, [n, at]);
+        if (when === "asked") { await page.waitForTimeout(n % 2 ? 400 : 0); await resize(); }
+        const { got, ms, raw } = await asked;
+        const what = got === `kept-${n + 5000}` ? "right" : got === "" ? "empty" : got.startsWith("refused") ? "refused" : "other";
+        tally[when] ??= { rounds: 0, right: 0, empty: 0, refused: 0, other: 0 };
+        tally[when].rounds++;
+        tally[when][what]++;
+        console.log(`# ${name}, size changed ${when}, round ${n}: ${what}, ${ms} ms, ${JSON.stringify(got.slice(0, 80))}${what === "right" ? "" : `, printed ${JSON.stringify(raw.slice(0, 1200))}`}`);
+      }
+      const size = await page.evaluate(() => window.holospace.ask("stty size"));
+      const rows = await page.evaluate(() => document.querySelectorAll("#terminal-screen .xterm-rows > div").length);
+      console.log(`# ${name}, size counts: ${JSON.stringify(tally)}; the console ends at ${size}, the terminal at ${rows} rows`);
+      for (const [when, { rounds, right }] of Object.entries(tally)) assert.equal(right, rounds, when);
+      assert.equal(Number(size.split(" ")[0]), rows, "the console was told the last size");
+    } finally { await browser.close(); }
+  });
+}
 
 for (const name of (process.env.BROWSERS ?? "firefox").split(",").filter((one) => one === "firefox")) {
   // Lines a console may not echo as they were typed: what it printed is logged as it came, so a fault can be read.
