@@ -538,10 +538,185 @@ theorem{
 }
 
 definition{
+  name: answerBy,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Nat,
+  body: (if (kind =? 1) then 1 else (if (not (kind =? 2)) then 149 else (if (skillFits =? 1) then 2 else (if (callerThinks =? 1) then 3 else (if (granted =? 1) then 4 else (if (personHere =? 1) then (if (cardUp =? 1) then 6 else 5) else 148))))))
+}
+
+definition{
+  name: needsOwnModel,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 4)
+}
+
+definition{
+  name: cardShows,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 5)
+}
+
+definition{
+  name: breaks_a_tool_call_never_waits_for_a_model,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: ((kind =? 1) && (not ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 1)))
+}
+
+theorem{
+  name: BLD_16_a_tool_call_never_waits_for_a_model,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  statement: ((breaks_a_tool_call_never_waits_for_a_model kind skillFits callerThinks granted personHere cardUp) = false),
+  proof: linear_arithmetic{definitions: [answerBy, breaks_a_tool_call_never_waits_for_a_model]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_kept_skill_answers_before_any_model,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: (((kind =? 2) && (skillFits =? 1)) && (not ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 2)))
+}
+
+theorem{
+  name: BLD_16_a_kept_skill_answers_before_any_model,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  statement: ((breaks_a_kept_skill_answers_before_any_model kind skillFits callerThinks granted personHere cardUp) = false),
+  proof: linear_arithmetic{definitions: [answerBy, breaks_a_kept_skill_answers_before_any_model]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_own_model_only_when_no_skill_fits_and_the_caller_does_not_think,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: ((needsOwnModel kind skillFits callerThinks granted personHere cardUp) && (not (((kind =? 2) && (not (skillFits =? 1))) && ((not (callerThinks =? 1)) && (granted =? 1)))))
+}
+
+theorem{
+  name: BLD_17_own_model_only_when_no_skill_fits_and_the_caller_does_not_think,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  statement: ((breaks_own_model_only_when_no_skill_fits_and_the_caller_does_not_think kind skillFits callerThinks granted personHere cardUp) = false),
+  proof: linear_arithmetic{definitions: [answerBy, breaks_own_model_only_when_no_skill_fits_and_the_caller_does_not_think, needsOwnModel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_caller_that_thinks_is_never_asked_for_a_model,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: ((callerThinks =? 1) && ((((answerBy kind skillFits callerThinks granted personHere cardUp) =? 4) || ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 5)) || (((answerBy kind skillFits callerThinks granted personHere cardUp) =? 6) || ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 148))))
+}
+
+theorem{
+  name: BLD_17_a_caller_that_thinks_is_never_asked_for_a_model,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  statement: ((breaks_a_caller_that_thinks_is_never_asked_for_a_model kind skillFits callerThinks granted personHere cardUp) = false),
+  proof: linear_arithmetic{definitions: [answerBy, breaks_a_caller_that_thinks_is_never_asked_for_a_model]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_person_is_asked_only_when_there_and_only_once,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: ((cardShows kind skillFits callerThinks granted personHere cardUp) && (not (((personHere =? 1) && (not (cardUp =? 1))) && ((not (granted =? 1)) && (not (skillFits =? 1))))))
+}
+
+theorem{
+  name: BLD_18_the_person_is_asked_only_when_there_and_only_once,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  statement: ((breaks_the_person_is_asked_only_when_there_and_only_once kind skillFits callerThinks granted personHere cardUp) = false),
+  proof: linear_arithmetic{definitions: [answerBy, breaks_the_person_is_asked_only_when_there_and_only_once, cardShows]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_every_request_gets_one_named_answer,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  result: Bool,
+  body: (not (((((answerBy kind skillFits callerThinks granted personHere cardUp) =? 1) || ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 2)) || (((answerBy kind skillFits callerThinks granted personHere cardUp) =? 3) || ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 4))) || ((((answerBy kind skillFits callerThinks granted personHere cardUp) =? 5) || ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 6)) || (((answerBy kind skillFits callerThinks granted personHere cardUp) =? 148) || ((answerBy kind skillFits callerThinks granted personHere cardUp) =? 149)))))
+}
+
+theorem{
+  name: BLD_18_every_request_gets_one_named_answer,
+  parameters: [kind : Nat, skillFits : Nat, callerThinks : Nat, granted : Nat, personHere : Nat, cardUp : Nat],
+  statement: ((breaks_every_request_gets_one_named_answer kind skillFits callerThinks granted personHere cardUp) = false),
+  proof: linear_arithmetic{definitions: [answerBy, breaks_every_request_gets_one_named_answer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: BLD_16_a_tool_call_from_an_agent_with_nothing_granted_runs,
+  parameters: [],
+  statement: ((answerBy 1 0 0 0 0 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_16_a_kept_skill_answers_though_a_model_is_granted,
+  parameters: [],
+  statement: ((answerBy 2 1 1 1 1 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_17_an_agent_that_thinks_uses_its_own_model,
+  parameters: [],
+  statement: ((answerBy 2 0 1 1 0 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_17_a_person_with_a_granted_model_gets_it,
+  parameters: [],
+  statement: ((answerBy 2 0 0 1 1 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_18_a_person_with_no_model_is_asked,
+  parameters: [],
+  statement: ((answerBy 2 0 0 0 1 0) = 5),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_18_a_person_already_asked_waits_behind_the_card,
+  parameters: [],
+  statement: ((answerBy 2 0 0 0 1 1) = 6),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_18_no_skill_no_model_and_no_person_is_refused,
+  parameters: [],
+  statement: ((answerBy 2 0 0 0 0 0) = 148),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_18_a_request_of_no_known_kind_is_refused,
+  parameters: [],
+  statement: ((answerBy 3 1 1 1 1 0) = 149),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
   name: refusalName,
   parameters: [code : Nat],
   result: String,
-  body: (if (code =? 141) then "build.not-a-model" else (if (code =? 142) then "build.frozen" else (if (code =? 143) then "build.no-branch" else (if (code =? 144) then "build.not-shown" else (if (code =? 145) then "build.unproved" else (if (code =? 146) then "build.source" else ""))))))
+  body: (if (code =? 141) then "build.not-a-model" else (if (code =? 142) then "build.frozen" else (if (code =? 143) then "build.no-branch" else (if (code =? 144) then "build.not-shown" else (if (code =? 145) then "build.unproved" else (if (code =? 146) then "build.source" else (if (code =? 148) then "build.no-model" else (if (code =? 149) then "build.request" else ""))))))))
 }
 
 theorem{
@@ -591,5 +766,21 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+theorem{
+  name: BLD_15_refusal_148_is_named_no_model,
+  parameters: [],
+  statement: ((refusalName 148) = "build.no-model"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: BLD_15_refusal_149_is_named_request,
+  parameters: [],
+  statement: ((refusalName 149) = "build.request"),
+  proof: reflexivity{},
+  axioms: []
+}
+
 \end{semanticmodule}
 \end{lexlean}
