@@ -83,10 +83,15 @@ jobs:
           cp -r try/vendor site/vendor
       - name: Make the worker that opens the holo, one file
         # The proof page opens and checks its holo in a worker, so it never freezes. shell's bundler makes the worker and
-        # the runtime it needs into one file, which names each module it is made of by its κ.
+        # the runtime it needs into one file, which names each module it is made of by its κ. It also downloads pinned
+        # packages, so a lost connection is tried again: what it has made and fetched stays, each held to its pin.
         run: |
           set -euo pipefail
-          (cd ../shell && node bundle.mjs)
+          for try in 1 2 3; do
+            (cd ../shell && node bundle.mjs) && break
+            [ "$try" -lt 3 ] || { echo "::error::the worker could not be made in three tries"; exit 1; }
+            sleep 10
+          done
           cp ../shell/frame/source/site/guest-worker.bundle.mjs site/guest-worker.mjs
       - name: Draw the social image and the icons for this app.json
         run: |
