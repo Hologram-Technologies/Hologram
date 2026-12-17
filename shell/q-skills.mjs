@@ -369,7 +369,9 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
   declareReads([...Object.entries(SKILL_TOOLS)].filter(([, t]) => t.action === "read").map(([n]) => n));
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
   // What each question about a kept skill showed, by its call: a yes holds for that skill and those values only.
-  const shown = new Map();
+  // At most the last 256 questions are held: an older one that was never answered is asked again.
+  const shown = new Map(), held = new Array(256);
+  let next = 0;
   // Seeds from the tools as they are now: a seed stands for one call of one tool, so it is as safe as calling that
   // tool (each act is still judged when it runs). Made again whenever the tools change; the same declaration gives the
   // same text, so the same label.
@@ -398,14 +400,18 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
           return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
         }
         const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input })), what = JSON.stringify([found.label, runs]);
-        const agreed = caller?.consent?.has?.(c.id) === true && shown.get(c.id) === what;
+        // What the person said yes to: what this call's question showed, and nothing where there was no yes.
+        const yesTo = new Map([[true, shown.get(c.id)]]).get(caller?.consent?.has?.(c.id));
         shown.delete(c.id);
         // An act of a skill from a model, an agent or untrusted text is the person's to allow first: asked once, before
-        // any of its calls runs, so none runs twice.
-        const act = agreed ? null : runs.find((x) => callAsks(found.record, x.name));
+        // any of its calls runs, so none runs twice. A yes to exactly these calls leaves none to ask about.
+        const open = new Map([[what, []]]).get(yesTo) ?? runs;
+        const act = open.find((x) => callAsks(found.record, x.name));
         if (act) {
+          shown.delete(held[next]);
+          held[next] = c.id;
+          next = (next + 1) % held.length;
           shown.set(c.id, what);
-          if (shown.size > 256) shown.delete(shown.keys().next().value);
           return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: act.name, runs } };
         }
         for (const [i, x] of found.calls.entries()) {

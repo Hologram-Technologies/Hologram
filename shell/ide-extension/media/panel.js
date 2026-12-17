@@ -262,18 +262,24 @@
     };
     // What the call would do, as the person must see it before saying yes: a command's line, or the call's own input.
     // All of it: what is not shown cannot be agreed to. A call that came without its input is not offered: only No.
-    const known = c.input !== null && typeof c.input === "object" && !Array.isArray(c.input);
-    const { command, ...rest } = known ? c.input : {};
-    const plain = typeof command === "string", more = JSON.stringify(plain ? rest : c.input ?? {});
-    const line = `${plain ? command : c.name}${more !== "{}" ? `\n${more}` : plain ? "" : "\n(no input)"}`;
+    const known = c.input !== undefined;
+    const { command, ...rest } = Object(c.input);
+    // A command is shown as its line with whatever else it was given; any other call by its name and its whole input.
+    const [first, more] = { string: [command, JSON.stringify(rest).replace(/^\{\}$/, "")] }[typeof command] ?? [c.name, JSON.stringify(Object(c.input))];
     // A kept skill is shown with the calls it runs, in their order, each on one line.
-    const steps = Array.isArray(c.runs) ? c.runs.map((r, i) => `${i + 1}. ${r?.name} ${JSON.stringify(r?.input ?? {})}`) : [];
+    const steps = [].concat(c.runs ?? []).map((r, i) => `Step ${i + 1}: ${r?.name} ${JSON.stringify(Object(r?.input))}`);
     // A character that does not show, or turns the writing around, is shown as its code.
-    const what = [line, ...(steps.length ? ["It runs:", ...steps] : [])].join("\n").replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
+    const what = [`${first}\n${more}`.trim(), ...steps].join("\n").replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
+    // What can be shown is offered, with Run; what cannot is told so, and has no Run.
+    const OFFER = {
+      true: () => [el("pre", { class: "approve-cmd", text: what }), "Skip", el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run")],
+      false: () => [el("div", { class: "approve-text", text: "Hologram can't show what this would run, so it can't be allowed." }), "No", null],
+    };
+    const [body, no, run] = OFFER[known]();
     return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
       el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
-      known ? el("pre", { class: "approve-cmd", text: what }) : el("div", { class: "approve-text", text: "Hologram can't show what this would run, so it can't be allowed." }),
-      el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => decide(false) } }, known ? "Skip" : "No"), known ? el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run") : null));
+      body,
+      el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => decide(false) } }, no), run));
   }
   function changesCard() {
     if (!state.review.length) return null;

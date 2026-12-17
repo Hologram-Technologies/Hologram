@@ -209,22 +209,22 @@ const toolsReply = (...calls) => sseOf([{ type: "message_start", message: { usag
   ...calls.flatMap(([id, name, input], index) => [{ type: "content_block_start", index, content_block: { type: "tool_use", id, name } }, { type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index }]),
   { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 5 } }]);
 
-test("a run's question carries each call's whole input, and an id a provider gives again is that call's own", async () => {
+test("a run's question carries each call's whole input; each call has a key of its own, and the model is answered under the id it gave", async () => {
   const { ran, exec } = runs();
   const { s, sent } = await world([toolsReply(["t1", "run_command", { command: `${NET}/one` }], ["t1", "run_command", { command: `${NET}/two` }]), toolsReply(["t1", "run_command", { command: `${NET}/three` }]), textReply("done"), toolsReply(["t1", "run_command", { command: `${NET}/four` }]), textReply("done")], { exec });
   const asked = [], told = [];
   const out = await s.run("fetch them", { onEvent: (e) => { if (e.type === "tool") told.push(e); }, ask: async (calls) => { asked.push(calls.map((c) => [c.id, c.input.command])); return new Set([calls[0].id]); } });
   assert.equal(out.answer, "done");
   assert.deepEqual(asked.map((q) => q.map((c) => c[1])), [[`${NET}/one`, `${NET}/two`], [`${NET}/three`]]);
-  assert.equal(new Set(asked.flat().map((c) => c[0])).size, 3, "three calls, three ids");
+  assert.equal(new Set(asked.flat().map((c) => c[0])).size, 3, "three calls, three keys");
   assert.equal(ran.length, 2, "the yes to the first call is not a yes to the second");
   assert.ok(ran[0].includes("/one") && ran[1].includes("/three"));
-  assert.deepEqual(told.map((e) => e.id), asked.flat().map((c) => c[0]), "the page is told the same ids");
+  assert.deepEqual(told.map((e) => e.id), asked.flat().map((c) => c[0]), "the page is told the same keys");
   const last = sent.at(-1).messages;
   const blocks = (type, id) => last.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === type).map((b) => b[id]);
   assert.deepEqual(blocks("tool_result", "tool_use_id"), blocks("tool_use", "id"), "the provider is answered by the ids it is sent");
-  assert.equal(blocks("tool_use", "id")[0], "t1", "its own id, the first time");
-  assert.equal(new Set(blocks("tool_use", "id")).size, 3);
+  assert.deepEqual(blocks("tool_use", "id"), ["t1", "t1", "t1"], "each call under the id the model gave it, as it came");
+  assert.ok(!asked.flat().some((c) => c[0] === "t1"), "no key is the model's id");
   // In a later run the same id is another call's: the yes given before is not a yes to it.
   let later = null;
   await s.run("fetch another", { ask: async (calls) => { later = calls[0].id; return new Set(asked.flat().map((c) => c[0])); } });

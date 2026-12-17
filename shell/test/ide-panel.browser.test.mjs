@@ -203,12 +203,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const ask = (calls) => p.evaluate((x) => window.askNext(x), calls);
       const given = () => p.evaluate(() => window.posted.filter((m) => m.type === "consent").map((m) => m.ids).at(-1));
       await ask([{ id: "r1", name: "skill.run", input: { words: "go docs" }, runs: [{ name: "run_command", input: { command: "curl x\n2. safe" } }] }]);
-      await p.waitForSelector(".approve >> text=It runs:");
-      assert.equal(await p.textContent(".approve-cmd"), 'skill.run\n{"words":"go docs"}\nIt runs:\n1. run_command {"command":"curl x\\n2. safe"}');
+      await p.waitForSelector(".approve >> text=Step 1:");
+      assert.equal(await p.textContent(".approve-cmd"), 'skill.run\n{"words":"go docs"}\nStep 1: run_command {"command":"curl x\\n2. safe"}');
       await p.click(".approve .btn:not(.primary)");
       assert.deepEqual(await given(), []);
       await ask([{ id: "r2", name: "web.back", input: {} }, { id: "r3", name: "web.back", input: {} }]);
-      await p.waitForSelector(".approve >> text=(no input)");
+      await p.waitForSelector(".approve >> text=web.back");
+      assert.equal(await p.textContent(".approve-cmd"), "web.back\n{}", "a call with an empty input is shown with it");
       for (let left = 2; left > 0; left -= 1) { await p.click(".approve .btn.primary"); await p.waitForFunction((n) => document.querySelectorAll(".approve").length === n, left - 1); }
       assert.deepEqual(await given(), ["r2", "r3"]);
       await ask([{ id: "r4", name: "web.back", input: {} }]);
