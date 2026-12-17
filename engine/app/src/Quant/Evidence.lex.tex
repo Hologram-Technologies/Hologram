@@ -20,12 +20,34 @@ definition{
 }
 
 definition{
+  name: bytesOnto,
+  parameters: [v : (List Nat), after : (List Nat)],
+  result: (List Nat),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (bytesOnto rest (cons x after))),
+  recursive_argument: v,
+  executable: true
+}
+
+definition{
+  name: scoresTurned,
+  parameters: [v : (List Int), after : (List Int)],
+  result: (List Int),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (scoresTurned rest (cons x after))),
+  recursive_argument: v,
+  executable: true
+}
+
+definition{
   name: scoresOnto,
   parameters: [v : (List Int), after : (List Nat)],
   result: (List Nat),
   body: (match v
     | List.nil => after
-    | List.cons x rest => (State.Saved::intOnto x (scoresOnto rest after))),
+    | List.cons x rest => (scoresOnto rest (State.Saved::intOnto x after))),
   recursive_argument: v,
   axioms: [propext],
   executable: true
@@ -37,7 +59,7 @@ definition{
   result: (List Nat),
   body: (match saved
     | List.nil => (nil Nat)
-    | List.cons b rest => (if (allFit scores) then (State.Saved::appended saved (scoresOnto scores (nil Nat))) else (nil Nat))),
+    | List.cons b rest => (if (allFit scores) then (bytesOnto (bytesOnto saved (nil Nat)) (scoresOnto (scoresTurned scores (nil Int)) (nil Nat))) else (nil Nat))),
   axioms: [propext],
   executable: true
 }
