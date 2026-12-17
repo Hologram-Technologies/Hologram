@@ -24,17 +24,17 @@ definition{name: breaksNoPartGoesPastTheEnd, parameters: [begin : Nat, size : Na
 
 theorem{name: KSP_02_no_part_goes_past_the_end, parameters: [begin : Nat, size : Nat, end : Nat], statement: ((breaksNoPartGoesPastTheEnd begin size end) = false), proof: linear_arithmetic{definitions: [breaksNoPartGoesPastTheEnd, cut]}, axioms: [Quot.sound, propext]}
 
-definition{name: breaksEachCutLeavesLessToDo, parameters: [begin : Nat, size : Nat, end : Nat], result: Bool, body: (((begin <? end) && (1 <=? size)) && (not (begin <? (cut begin size end))))}
+definition{name: breaksWhileSomethingIsLeftACutOfAtLeastOneLeavesLessToDo, parameters: [begin : Nat, size : Nat, end : Nat], result: Bool, body: (((begin <? end) && (1 <=? size)) && (not (begin <? (cut begin size end))))}
 
-theorem{name: KSP_03_each_cut_leaves_less_to_do, parameters: [begin : Nat, size : Nat, end : Nat], statement: ((breaksEachCutLeavesLessToDo begin size end) = false), proof: linear_arithmetic{definitions: [breaksEachCutLeavesLessToDo, cut]}, axioms: [Quot.sound, propext]}
+theorem{name: KSP_03_while_something_is_left_a_cut_of_at_least_one_leaves_less_to_do, parameters: [begin : Nat, size : Nat, end : Nat], statement: ((breaksWhileSomethingIsLeftACutOfAtLeastOneLeavesLessToDo begin size end) = false), proof: linear_arithmetic{definitions: [breaksWhileSomethingIsLeftACutOfAtLeastOneLeavesLessToDo, cut]}, axioms: [Quot.sound, propext]}
 
 definition{name: breaksAPartIsAddedToTheSumOfThisMoment, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: (((done =? 0) && (good =? 1)) && (not ((sumAfter done good now seen value) =? (now + value))))}
 
 theorem{name: KSP_04_a_part_is_added_to_the_sum_of_this_moment, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], statement: ((breaksAPartIsAddedToTheSumOfThisMoment done good now seen value) = false), proof: linear_arithmetic{definitions: [breaksAPartIsAddedToTheSumOfThisMoment, sumAfter, taken]}, axioms: [Quot.sound, propext]}
 
-definition{name: breaksAPartIsNeverAddedTwice, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: ((not (done =? 0)) && (not ((sumAfter done good now seen value) =? now)))}
+definition{name: breaksAPartMarkedDoneAddsNothing, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: ((not (done =? 0)) && (not ((sumAfter done good now seen value) =? now)))}
 
-theorem{name: KSP_05_a_part_is_never_added_twice, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], statement: ((breaksAPartIsNeverAddedTwice done good now seen value) = false), proof: linear_arithmetic{definitions: [breaksAPartIsNeverAddedTwice, sumAfter, taken]}, axioms: [Quot.sound, propext]}
+theorem{name: KSP_05_a_part_marked_done_adds_nothing, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], statement: ((breaksAPartMarkedDoneAddsNothing done good now seen value) = false), proof: linear_arithmetic{definitions: [breaksAPartMarkedDoneAddsNothing, sumAfter, taken]}, axioms: [Quot.sound, propext]}
 
 definition{name: breaksAFailedPartAddsNothing, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: ((not (good =? 1)) && (not ((sumAfter done good now seen value) =? now)))}
 
