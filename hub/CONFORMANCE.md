@@ -461,6 +461,22 @@ The three honesty levels (R2):
 | `KR-03` | `build` | A list holds the items it says, a map two for each field, and text only bytes | `Kappa.Read.KR_03_a_list_holds_as_many_items_as_it_says`, `Kappa.Read.KR_03_a_map_holds_two_for_each_field`, `Kappa.Read.KR_03_text_holds_bytes_and_no_items`, `Kappa.Read.KR_03_a_list_holds_no_bytes_of_its_own`, `Kappa.Read.KR_03_text_holds_as_many_bytes_as_it_says` |
 | `KR-04` | `build` | Text, true, false and null are read; a tag that is no link and a number with a fraction are refused | `Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused`, `Kappa.Read.KR_04_a_number_with_a_fraction_is_refused`, `Kappa.Read.KR_04_true_false_and_null_are_read`, `Kappa.Read.KR_04_text_is_read` |
 
+## kappa-split
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KSP-01` | `build` | A cut puts every number of a range in one of its two parts, and only one | `Kappa.Split.KSP_01_a_cut_puts_every_number_in_one_of_its_two_parts_and_only_one` |
+| `KSP-02` | `build` | A cut never goes past the end of its range | `Kappa.Split.KSP_02_no_part_goes_past_the_end` |
+| `KSP-03` | `build` | While something is left, a cut of at least one number leaves less to do | `Kappa.Split.KSP_03_while_something_is_left_a_cut_of_at_least_one_leaves_less_to_do` |
+| `KSP-04` | `build` | A part is added to the sum as it is at that moment | `Kappa.Split.KSP_04_a_part_is_added_to_the_sum_of_this_moment` |
+| `KSP-05` | `build` | A part already marked done adds nothing | `Kappa.Split.KSP_05_a_part_marked_done_adds_nothing` |
+| `KSP-06` | `build` | A failed part adds nothing | `Kappa.Split.KSP_06_a_failed_part_adds_nothing` |
+| `KSP-07` | `build` | A failed part stays missing | `Kappa.Split.KSP_07_a_failed_part_stays_missing` |
+| `KSP-08` | `build` | A good part is missing no longer | `Kappa.Split.KSP_08_a_good_part_is_missing_no_longer` |
+| `KSP-09` | `build` | No sum is given while a part is missing | `Kappa.Split.KSP_09_no_answer_while_a_part_is_missing` |
+| `KSP-10` | `build` | A failed part is handed out again | `Kappa.Split.KSP_10_a_failed_part_is_handed_out_again` |
+| `KSP-11` | `build` | The order in which two parts come back does not change the sum | `Kappa.Split.KSP_11_the_order_of_two_parts_does_not_matter` |
+
 ## kappa-verdict
 
 | ID | Level | Statement | Evidence |
@@ -501,6 +517,42 @@ The three honesty levels (R2):
 | `BLD-17` | `build` | The person's granted model answers only when no kept skill fits and the caller does not think for itself; a caller that thinks is never asked for a model | `Build.Task.BLD_17_own_model_only_when_no_skill_fits_and_the_caller_does_not_think`, `Build.Task.BLD_17_a_caller_that_thinks_is_never_asked_for_a_model`, `Build.Task.BLD_17_an_agent_that_thinks_uses_its_own_model`, `Build.Task.BLD_17_a_person_with_a_granted_model_gets_it` |
 | `BLD-18` | `build` | The person is asked for a model only when they are there, nothing is granted and no card is up for the thread; a later message waits behind the card; every request gets one named answer. Until a record of the asking exists the host derives cardUp from whether a card is up, and a page test plants a second card, which must fail; when the record exists it is a lookup | `Build.Task.BLD_18_the_person_is_asked_only_when_there_and_only_once`, `Build.Task.BLD_18_every_request_gets_one_named_answer`, `Build.Task.BLD_18_a_person_with_no_model_is_asked`, `Build.Task.BLD_18_a_person_already_asked_waits_behind_the_card`, `Build.Task.BLD_18_no_skill_no_model_and_no_person_is_refused`, `Build.Task.BLD_18_a_request_of_no_known_kind_is_refused` |
 | `BLD-19` | `build` | Each refusal says why and what to do next, in one line; a code has a name and a line exactly when it is a refusal of this model | `Build.Task.BLD_19_a_code_has_a_row_exactly_when_it_is_a_refusal`, `Build.Task.BLD_19_a_code_with_no_row_has_no_name`, `Build.Task.BLD_19_a_code_with_no_row_has_no_line`, `Build.Task.BLD_19_refusal_141_not_a_model_says_why_and_what_next`, `Build.Task.BLD_19_refusal_142_frozen_says_why_and_what_next`, `Build.Task.BLD_19_refusal_143_no_branch_says_why_and_what_next`, `Build.Task.BLD_19_refusal_144_not_shown_says_why_and_what_next`, `Build.Task.BLD_19_refusal_145_unproved_says_why_and_what_next`, `Build.Task.BLD_19_refusal_146_source_says_why_and_what_next`, `Build.Task.BLD_19_refusal_148_no_model_says_why_and_what_next`, `Build.Task.BLD_19_refusal_149_request_says_why_and_what_next` |
+
+## kappa-made
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `MDE-01` | `build` | A stored result is used only when the program, the input and the result's own address all match | `Kappa.Made.MDE_01_a_stored_output_is_used_only_when_the_maker_matches`, `Kappa.Made.MDE_01_a_stored_output_is_used_only_when_the_input_matches`, `Kappa.Made.MDE_01_a_stored_output_is_used_only_when_the_output_matches`, `Kappa.Made.MDE_01_a_matching_output_made_here_is_used` |
+| `MDE-02` | `build` | A check is never answered from a stored result | `Kappa.Made.MDE_02_a_verify_is_never_reused` |
+| `MDE-03` | `build` | A step that changes something outside is never answered from a stored result; only a making without effects, or a suggestion, is | `Kappa.Made.MDE_03_a_step_with_effects_is_never_reused`, `Kappa.Made.MDE_03_only_a_pure_making_or_a_suggestion_is_reused` |
+| `MDE-04` | `build` | One known wrong result bars the program that made it, and nothing stored by a barred program is used | `Kappa.Made.MDE_04_a_barred_maker_is_never_used`, `Kappa.Made.MDE_04_one_known_wrong_output_bars_a_maker`, `Kappa.Made.MDE_04_a_maker_with_no_known_wrong_output_is_not_barred` |
+| `MDE-05` | `build` | A suggestion is used again only on the device that made it | `Kappa.Made.MDE_05_a_suggestion_is_reused_only_where_it_was_made`, `Kappa.Made.MDE_05_a_suggestion_from_the_persons_other_device_is_refused` |
+| `MDE-06` | `build` | A stored result is used only when it was made on this device or signed by the person's own device | `Kappa.Made.MDE_06_an_entry_is_used_only_when_made_here_or_signed_by_the_persons_device`, `Kappa.Made.MDE_06_an_entry_signed_by_the_persons_device_is_used`, `Kappa.Made.MDE_06_a_peers_unsigned_entry_is_refused` |
+| `MDE-07` | `build` | When program, input, app and person match, a making whose stored address differs is refused by name | `Kappa.Made.MDE_07_a_stored_output_with_another_address_is_refused_by_name` |
+| `MDE-08` | `build` | For a making by a program that is not barred, a result of another program or for another input counts as missing, not as a refusal | `Kappa.Made.MDE_08_another_maker_is_a_miss_not_a_refusal`, `Kappa.Made.MDE_08_another_input_is_a_miss_not_a_refusal` |
+| `MDE-09` | `build` | A record made from private input leaves only sealed and only to the person's own device | `Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed`, `Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device`, `Kappa.Made.MDE_09_a_record_from_public_input_may_leave`, `Kappa.Made.MDE_09_an_unsealed_private_record_is_refused` |
+| `MDE-10` | `build` | A suggestion that was not checked has no effect | `Kappa.Made.MDE_10_an_unchecked_suggestion_has_no_effect`, `Kappa.Made.MDE_10_a_checked_suggestion_may_act` |
+| `MDE-11` | `build` | The answer is always use, make again, or a refusal with a name; in the example named, a kind that is not known is refused | `Kappa.Made.MDE_11_the_reuse_decision_answers_use_make_again_or_a_named_refusal`, `Kappa.Made.MDE_11_an_unknown_kind_is_refused` |
+| `MDE-12` | `build` | Each refusal has its own name | `Kappa.Made.MDE_12_refusal_151_is_named_maker_barred`, `Kappa.Made.MDE_12_refusal_152_is_named_verify_again`, `Kappa.Made.MDE_12_refusal_153_is_named_has_effects`, `Kappa.Made.MDE_12_refusal_154_is_named_kind`, `Kappa.Made.MDE_12_refusal_155_is_named_output`, `Kappa.Made.MDE_12_refusal_156_is_named_suggestion_elsewhere`, `Kappa.Made.MDE_12_refusal_157_is_named_unvouched`, `Kappa.Made.MDE_12_refusal_158_is_named_private`, `Kappa.Made.MDE_12_refusal_159_is_named_unchecked` |
+| `MDE-13` | `build` | A stored result is used only in the app and for the person it was made for; for anyone else it counts as missing, unless the program that made it is barred | `Kappa.Made.MDE_13_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for`, `Kappa.Made.MDE_13_anothers_stored_output_is_made_again_unless_its_maker_is_barred`, `Kappa.Made.MDE_13_anothers_stored_making_answers_as_if_it_were_not_there`, `Kappa.Made.MDE_13_anothers_stored_suggestion_answers_as_if_it_were_not_there` |
+
+## kappa-release
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `RLS-01` | `build` | Only a release or a step back is published | `Kappa.Release.RLS_01_only_a_release_or_a_step_back_is_published` |
+| `RLS-02` | `build` | Nothing is published unless every file is held under its own address | `Kappa.Release.RLS_02_nothing_is_published_unless_every_file_is_held_under_its_own_address` |
+| `RLS-03` | `build` | Nothing is published that does not follow from the signed history | `Kappa.Release.RLS_03_nothing_is_published_outside_the_signed_history` |
+| `RLS-04` | `build` | The release number always rises, also for a step back | `Kappa.Release.RLS_04_the_number_always_rises_also_for_a_step_back` |
+| `RLS-05` | `build` | Nothing is published without enough signatures, and a key set that needs none publishes nothing | `Kappa.Release.RLS_05_nothing_is_published_without_enough_signatures`, `Kappa.Release.RLS_05_a_key_set_that_needs_no_signature_publishes_nothing` |
+| `RLS-06` | `build` | A withdrawn release is never published | `Kappa.Release.RLS_06_a_withdrawn_release_is_never_published` |
+| `RLS-07` | `build` | A new release is published only when its tests passed | `Kappa.Release.RLS_07_a_new_release_is_published_only_when_its_tests_passed` |
+| `RLS-08` | `build` | A step back names only a release that was published before | `Kappa.Release.RLS_08_a_step_back_names_only_what_was_published_before` |
+| `RLS-09` | `build` | The answer is always publish, or a refusal with a name | `Kappa.Release.RLS_09_the_answer_is_publish_or_a_named_refusal` |
+| `RLS-10` | `build` | One example each: a tested and signed release and a step back are published; a step back with too few signatures, played again, never published, withdrawn or unable to read newer data is refused, and so is a release that leaves out a withdrawn one | `Kappa.Release.RLS_10_a_tested_release_signed_by_two_of_two_is_published`, `Kappa.Release.RLS_10_a_step_back_to_a_published_release_is_published`, `Kappa.Release.RLS_10_a_step_back_with_one_of_two_signatures_is_refused`, `Kappa.Release.RLS_10_the_old_signed_step_played_again_is_refused`, `Kappa.Release.RLS_10_a_step_back_to_a_release_never_published_is_refused`, `Kappa.Release.RLS_10_a_step_back_to_a_withdrawn_release_is_refused`, `Kappa.Release.RLS_10_a_step_back_that_cannot_read_newer_data_is_refused`, `Kappa.Release.RLS_10_a_release_that_leaves_out_a_withdrawn_one_is_refused` |
+| `RLS-11` | `build` | Each refusal has its own name | `Kappa.Release.RLS_11_refusal_161_is_named_kind`, `Kappa.Release.RLS_11_refusal_162_is_named_files`, `Kappa.Release.RLS_11_refusal_163_is_named_history`, `Kappa.Release.RLS_11_refusal_164_is_named_not_newer`, `Kappa.Release.RLS_11_refusal_165_is_named_unsigned`, `Kappa.Release.RLS_11_refusal_166_is_named_withdrawn`, `Kappa.Release.RLS_11_refusal_167_is_named_untested`, `Kappa.Release.RLS_11_refusal_168_is_named_never_published`, `Kappa.Release.RLS_11_refusal_169_is_named_data`, `Kappa.Release.RLS_11_refusal_170_is_named_withdrawn_dropped` |
+| `RLS-12` | `build` | A step back is published only when the older release can read what the newer one saved | `Kappa.Release.RLS_12_a_step_back_is_published_only_when_it_can_read_what_the_newer_release_saved` |
+| `RLS-13` | `build` | A release once withdrawn stays on the list of withdrawn releases | `Kappa.Release.RLS_13_a_release_once_withdrawn_stays_on_the_list` |
 
 ## oci
 
