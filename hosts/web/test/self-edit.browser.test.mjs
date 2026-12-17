@@ -505,12 +505,16 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           assert.notEqual(await s.until(SURFACE, `Approvals, ${moment}`, { most: 20_000 }), null, `saved ${moment}`);
           return page.evaluate(() => globalThis.__keep);
         };
+        // Saved while it is kept, either may be first: kept, with the person's save after it, or refused. The save stays.
         await rename("Agents one");
-        // The check passed on these files, so the first press goes as far as the save. After it the files are others.
-        await press("while it is kept");
+        const first = await press("while it is kept");
+        t.diagnostic(`${name}: saved while it is kept: ${first}`);
+        assert.ok(["kept", "agent.conflict"].includes(first), first);
         for (const moment of ["after the review", "after the snapshot"]) {
+          const word = `Agents, refused ${moment}`;
+          await rename(word); // its check passes on these files, so only the save in between stops this press
           assert.equal(await press(moment), "agent.conflict", moment);
-          assert.ok(!(await s.read(SURFACE)).includes("Agents one"), "nothing of the change was written");
+          assert.ok(!(await s.read(SURFACE)).includes(word), "nothing of the change was written");
         }
         for (const moment of ["after it is kept", "after the second look"]) {
           const word = `Agents, ${moment}`;
