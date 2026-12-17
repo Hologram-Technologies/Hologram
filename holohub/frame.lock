@@ -15,7 +15,7 @@
     },
     {
       "path": "bootstrap/page.mjs",
-      "sha256": "294f498e4a3aaa17afdcc55a30f3bff2f2008e85777a44b33222ab6697732930"
+      "sha256": "6415c3ef01892fe26833822122901ae22d18d725298d9b94489c080f43056800"
     },
     {
       "path": "bootstrap/precache.mjs",

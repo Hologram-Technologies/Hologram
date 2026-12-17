@@ -425,7 +425,7 @@ const packageHtml = `<section class="spec-sec" id="sec-package">
   <div class="fp"><span class="hash" id="fp">${escape(holo?.identities?.archiveFingerprint ?? "computing")}</span><button class="copy" id="copy" type="button">Copy</button></div>
   <div class="links">${links}</div>
   <details><summary>Build details</summary><dl class="kv">${details.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></details>
-  <p class="made">Built from <a href="https://github.com/UOR-Foundation/template">UOR-Foundation/template</a> with the <a href="https://github.com/Hologram-Technologies/hologram-brand-kit">Hologram brand kit</a>. MIT or Apache-2.0.</p>
+  <p class="made">Built from <a href="https://github.com/UOR-Foundation/template">UOR-Foundation/template</a> with the <a href="https://github.com/Hologram-Technologies/hologram-brand-kit">Hologram brand kit</a>.</p>
 </section>`;
 // The spec is its own file, loaded the first time it opens (site/spec.mjs).
 await writeFile(join(site, "spec.html"), [promiseHtml, proofHtml, packageHtml].join("\n") + "\n");
