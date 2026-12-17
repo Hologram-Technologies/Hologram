@@ -1,0 +1,301 @@
+\begin{lexlean}{Surface.StreamProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\importmodule{Surface.Call}
+\importmodule{Surface.Reply}
+\importmodule{Surface.Stream}
+\importmodule{Text.Bpe}
+\importmodule{Text.File}
+\importmodule{Text.Split}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: rounds,
+  parameters: [w : Bytes, fuel : Nat, said : ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))))],
+  result: (List Nat),
+  body: (match fuel
+    | Nat.zero => (Text.Split::tailOf (first said))
+    | Nat.succ c => (Text.Bpe::joined (Text.Split::tailOf (first said)) (match (second said)
+      | List.nil => (nil Nat)
+      | List.cons k others => (rounds w c (Surface.Stream::next w k))))),
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: together,
+  parameters: [w : Bytes, fuel : Nat, said : ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))))],
+  result: (List Nat),
+  body: (cons (Text.Split::headOr (first said) 0) (rounds w fuel said)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+theorem{
+  name: nothing_after,
+  parameters: [a : (List Nat)],
+  statement: ((Text.Bpe::joined a (nil Nat)) = a),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, Text.Bpe::joined]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: a},
+  axioms: [propext]
+}
+
+theorem{
+  name: three_parts,
+  parameters: [a : (List Nat), b : (List Nat), c : (List Nat)],
+  statement: ((Text.Bpe::joined (Text.Bpe::joined a b) c) = (Text.Bpe::joined a (Text.Bpe::joined b c))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, Text.Bpe::joined]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: a},
+  axioms: [propext]
+}
+
+theorem{
+  name: parts_in_three,
+  parameters: [a : (List Nat), b : (List Nat), c : (List Nat)],
+  statement: ((Text.Bpe::joined a (Text.Bpe::joined b c)) = (Text.Bpe::joined (Text.Bpe::joined a b) c)),
+  proof: simplify{definitions: [three_parts]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_cut_byte,
+  parameters: [whole : Bool, b : Nat, more : (List Nat), rest : ((List Nat) * (List Nat))],
+  statement: ((Text.Bpe::joined (first (Surface.Stream::cutAt whole b more rest)) (second (Surface.Stream::cutAt whole b more rest))) = (if whole then (cons b (Text.Bpe::joined (first rest) (second rest))) else (cons b more))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: whole},
+  axioms: []
+}
+
+theorem{
+  name: either_way,
+  parameters: [c : Bool, a : (List Nat)],
+  statement: ((if c then a else a) = a),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_cut_loses_nothing,
+  parameters: [bs : (List Nat)],
+  statement: ((Text.Bpe::joined (first (Surface.Stream::cut bs)) (second (Surface.Stream::cut bs))) = bs),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_cut_byte, either_way, hypothesis, Surface.Stream::cut]}, binders: [b, more, hypothesis], constructor: cons}], scrutinee: bs},
+  axioms: [propext]
+}
+
+theorem{
+  name: joined_of_a_choice,
+  parameters: [c : Bool, a : (List Nat), b : (List Nat), rest : (List Nat)],
+  statement: ((Text.Bpe::joined (if c then a else b) rest) = (if c then (Text.Bpe::joined a rest) else (Text.Bpe::joined b rest))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_kept_word,
+  parameters: [c : Bool, a : (List Nat), rest : (List Nat)],
+  statement: ((Text.Bpe::joined (if c then (Text.Bpe::joined a (nil Nat)) else (nil Nat)) rest) = (if c then (Text.Bpe::joined a rest) else rest)),
+  proof: simplify{definitions: [joined_of_a_choice, nothing_after, Text.Bpe::joined]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_cut_then_more,
+  parameters: [bs : (List Nat), rest : (List Nat)],
+  statement: ((Text.Bpe::joined (first (Surface.Stream::cut bs)) (Text.Bpe::joined (second (Surface.Stream::cut bs)) rest)) = (Text.Bpe::joined bs rest)),
+  proof: simplify{definitions: [a_cut_loses_nothing, parts_in_three]},
+  axioms: [propext]
+}
+
+theorem{
+  name: words_of_a_choice,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, c : Bool, a : (List Nat), b : (List Nat), skip : Nat],
+  statement: ((Text.File::wordsOnto w at kinds n (if c then a else b) skip) = (if c then (Text.File::wordsOnto w at kinds n a skip) else (Text.File::wordsOnto w at kinds n b skip))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: words_of_an_answer,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, c : Bool, i : Nat, rest : (List Nat), skip : Nat],
+  statement: ((Text.File::wordsOnto w at kinds n (if c then (nil Nat) else (cons i rest)) skip) = (if c then (nil Nat) else (Text.Bpe::joined (Text.File::wordsOnto w at kinds n (cons i (nil Nat)) skip) (Text.File::wordsOnto w at kinds n rest skip)))),
+  proof: simplify{definitions: [a_kept_word, words_of_a_choice, Text.File::wordsOnto]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: joined_to_a_choice,
+  parameters: [h : (List Nat), c : Bool, a : (List Nat), b : (List Nat)],
+  statement: ((Text.Bpe::joined h (if c then a else b)) = (if c then (Text.Bpe::joined h a) else (Text.Bpe::joined h b))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: the_last_turn,
+  parameters: [w : Bytes, c : Bool, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, held : (List Nat), state : (Nat * (List (List (List Int)))), word : (List Nat)],
+  statement: ((rounds w 0 (Surface.Stream::emitted c plan 0 position held word state)) = (if c then held else (Text.Bpe::joined held word))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_turn_and_the_rest,
+  parameters: [w : Bytes, c : Bool, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, held : (List Nat), state : (Nat * (List (List (List Int)))), word : (List Nat), left : Nat],
+  statement: ((rounds w (left + 1) (Surface.Stream::emitted c plan (left + 1) position held word state)) = (if c then (Text.Bpe::joined held (nil Nat)) else (Text.Bpe::joined (first (Surface.Stream::cut (Text.Bpe::joined held word))) (rounds w left (Surface.Stream::emit w plan left (Number.Scaled::plus position (1 : Int)) (second (Surface.Stream::cut (Text.Bpe::joined held word))) (Surface.Stream::stepOf w (first plan) (first state) position (second state))))))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_emit,
+  parameters: [w : Bytes, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, held : (List Nat), state : (Nat * (List (List (List Int)))), left : Nat],
+  statement: ((rounds w (left + 1) (Surface.Stream::emit w plan (left + 1) position held state)) = (if ((Surface.Call::isEnd (first state) (second (second plan))) =? 1) then (Text.Bpe::joined held (nil Nat)) else (Text.Bpe::joined (first (Surface.Stream::cut (Text.Bpe::joined held (Surface.Stream::wordIn w (second plan) (first state))))) (rounds w left (Surface.Stream::emit w plan left (Number.Scaled::plus position (1 : Int)) (second (Surface.Stream::cut (Text.Bpe::joined held (Surface.Stream::wordIn w (second plan) (first state))))) (Surface.Stream::stepOf w (first plan) (first state) position (second state))))))),
+  proof: simplify{definitions: [a_turn_and_the_rest, Surface.Stream::emit]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_last_token,
+  parameters: [w : Bytes, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, state : (Nat * (List (List (List Int))))],
+  statement: ((Surface.Reply::produceUntil w (first (first (first (first plan)))) (second (first (first (first plan)))) (first (second (first (first plan)))) (second (second (first (first plan)))) (first (first (second (first plan)))) (second (first (second (first plan)))) (second (second (first plan))) (second (second plan)) (0 + 1) state position) = (if ((Surface.Call::isEnd (first state) (second (second plan))) =? 1) then (nil Nat) else (cons (first state) (nil Nat)))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_token_and_the_rest,
+  parameters: [w : Bytes, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, state : (Nat * (List (List (List Int)))), left : Nat],
+  statement: ((Surface.Reply::produceUntil w (first (first (first (first plan)))) (second (first (first (first plan)))) (first (second (first (first plan)))) (second (second (first (first plan)))) (first (first (second (first plan)))) (second (first (second (first plan)))) (second (second (first plan))) (second (second plan)) ((left + 1) + 1) state position) = (if ((Surface.Call::isEnd (first state) (second (second plan))) =? 1) then (nil Nat) else (cons (first state) (Surface.Reply::produceUntil w (first (first (first (first plan)))) (second (first (first (first plan)))) (first (second (first (first plan)))) (second (second (first (first plan)))) (first (first (second (first plan)))) (second (first (second (first plan)))) (second (second (first plan))) (second (second plan)) (left + 1) (Surface.Stream::stepOf w (first plan) (first state) position (second state)) (Number.Scaled::plus position (1 : Int)))))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_words,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, skip : Nat],
+  statement: ((Text.File::wordsOnto w at kinds n (nil Nat) skip) = (nil Nat)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_turns_make_the_words,
+  parameters: [w : Bytes, left : Nat, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, held : (List Nat), state : (Nat * (List (List (List Int))))],
+  statement: ((rounds w left (Surface.Stream::emit w plan left position held state)) = (Text.Bpe::joined held (Text.File::wordsOnto w (first (first (second plan))) (first (second (first (second plan)))) (second (second (first (second plan)))) (Surface.Reply::produceUntil w (first (first (first (first plan)))) (second (first (first (first plan)))) (first (second (first (first plan)))) (second (second (first (first plan)))) (first (first (second (first plan)))) (second (first (second (first plan)))) (second (second (first plan))) (second (second plan)) (left + 1) state position) 1))),
+  proof: induction{branches: [{proof: simplify{definitions: [joined_to_a_choice, no_words, nothing_after, the_last_token, the_last_turn, words_of_an_answer, Surface.Stream::emit, Surface.Stream::wordIn]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_cut_then_more, a_token_and_the_rest, hypothesis, joined_to_a_choice, nothing_after, one_emit, three_parts, words_of_an_answer, Surface.Stream::wordIn]}, binders: [c, hypothesis], constructor: succ}], generalizing: [held, position, state], scrutinee: left},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_refusal_is_whole,
+  parameters: [w : Bytes, fuel : Nat, code : Nat, why : (List Nat)],
+  statement: ((together w fuel (Surface.Stream::refused code why)) = (Surface.Reply::refused code why)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: simplify{definitions: [nothing_after, rounds, together, Surface.Reply::refused, Surface.Stream::refused, Text.Split::headOr, Text.Split::tailOf]}, binders: [c], constructor: succ}], scrutinee: fuel},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_choice_is_whole,
+  parameters: [w : Bytes, fuel : Nat, c : Bool, a : ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))), b : ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))))],
+  statement: ((together w fuel (if c then a else b)) = (if c then (together w fuel a) else (together w fuel b))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_branch_starts_with_0,
+  parameters: [c : Bool, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), left : Nat, position : Int, held : (List Nat), word : (List Nat), state : (Nat * (List (List (List Int))))],
+  statement: ((Text.Split::headOr (first (Surface.Stream::emitted c plan left position held word state)) 0) = 0),
+  proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: reflexivity{}, binders: [e], constructor: succ}], scrutinee: left}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_turn_starts_with_0,
+  parameters: [w : Bytes, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), position : Int, held : (List Nat), state : (Nat * (List (List (List Int)))), left : Nat],
+  statement: ((Text.Split::headOr (first (Surface.Stream::emit w plan left position held state)) 0) = 0),
+  proof: simplify{definitions: [a_branch_starts_with_0, Surface.Stream::emit]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_before,
+  parameters: [a : (List Nat)],
+  statement: ((Text.Bpe::joined (nil Nat) a) = a),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_fewer,
+  parameters: [n : Nat],
+  statement: ((Surface.Stream::before (n + 1)) = n),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_start_is_whole,
+  parameters: [w : Bytes, t : Nat, rest : (List Nat), left : Nat],
+  statement: ((together w left (Surface.Stream::served w (cons t rest) (left + 1))) = (Surface.Reply::served w (cons t rest) (left + 1))),
+  proof: simplify{definitions: [a_turn_starts_with_0, nothing_before, one_fewer, the_turns_make_the_words, together, Surface.Reply::generateUntil, Surface.Reply::made, Surface.Reply::served, Surface.Stream::firstState, Surface.Stream::placesOf, Surface.Stream::planOf, Surface.Stream::served, Surface.Stream::started, Text.File::answered]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: what_is_served_is_whole,
+  parameters: [w : Bytes, tokens : (List Nat), left : Nat],
+  statement: ((together w left (Surface.Stream::served w tokens (left + 1))) = (Surface.Reply::served w tokens (left + 1))),
+  proof: cases{branches: [{proof: simplify{definitions: [a_refusal_is_whole, Surface.Reply::served, Surface.Stream::served]}, binders: [], constructor: nil}, {proof: simplify{definitions: [the_start_is_whole]}, binders: [t, rest], constructor: cons}], scrutinee: tokens},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: what_is_read_is_whole,
+  parameters: [w : Bytes, asked : (List Nat), left : Nat],
+  statement: ((together w left (Surface.Stream::read w asked (left + 1))) = (Surface.Reply::read w asked (left + 1))),
+  proof: cases{branches: [{proof: simplify{definitions: [a_refusal_is_whole, Surface.Reply::read, Surface.Stream::read]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_is_whole, a_refusal_is_whole, what_is_served_is_whole, Surface.Reply::read, Surface.Stream::read]}, binders: [code, tokens], constructor: cons}], scrutinee: asked},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: what_is_opened_is_whole,
+  parameters: [w : Bytes, verdict : Nat, text : (List Nat), left : Nat],
+  statement: ((together w left (Surface.Stream::opened w verdict text (left + 1))) = (Surface.Reply::opened w verdict text (left + 1))),
+  proof: simplify{definitions: [a_choice_is_whole, a_refusal_is_whole, what_is_read_is_whole, Surface.Reply::opened, Surface.Stream::opened]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_count_is_refused,
+  parameters: [options : (List Nat), values : (List Nat)],
+  statement: ((Surface.Call::callVerdict 0 0 (cons 0 options) (cons 0 values)) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_takes_the_second,
+  parameters: [a : (List Nat), b : (List Nat)],
+  statement: ((if false then a else b) = b),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: three_is_not_0,
+  parameters: [],
+  statement: ((Load.Gguf::same 3 0) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_turns_make_the_reply,
+  parameters: [w : Bytes, total : Nat, text : (List Nat), count : Nat, options : (List Nat), values : (List Nat)],
+  statement: ((together w (Surface.Stream::before count) (Surface.Stream::turn w total text count options values (nil (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))))) = (Surface.Reply::reply w total text count options values)),
+  proof: cases{branches: [{proof: simplify{definitions: [a_choice_is_whole, a_refusal_is_whole, no_count_is_refused, no_takes_the_second, three_is_not_0, Surface.Reply::reply, Surface.Stream::begun, Surface.Stream::turn]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_choice_is_whole, a_refusal_is_whole, one_fewer, what_is_opened_is_whole, Surface.Reply::reply, Surface.Stream::begun, Surface.Stream::turn]}, binders: [c], constructor: succ}], scrutinee: count},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
