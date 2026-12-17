@@ -32,6 +32,8 @@ test("every part of a line is weighed: one that reaches the network, or cannot b
   const { t } = await tools({ runMode: "auto" });
   for (const line of ["ls && npm install x", "ls; curl https://a.example", "ls | wget x", "ls\nnpm install x", "ls & pip install x", "echo $(curl https://a.example)"]) assert.equal((await t.call([cmd("a", line)], caller()))[0].answer, "ask", JSON.stringify(line));
   assert.equal((await t.call([cmd("a", "ls && cat x")], caller()))[0].answer, "ok");
+  for (const line of ['cat "/etc/passwd"', 'cat "../x"', "cat ''/etc/passwd"]) assert.equal((await t.call([cmd("a", line)], caller()))[0].answer, "exec refuse", line);
+  assert.equal((await t.call([cmd("a", 'cat "a/b c"')], caller()))[0].answer, "ok");
   const list = await tools({ runMode: "allowlist", allowlist: ["ls"] });
   assert.deepEqual((await list.t.call([cmd("a", "ls && cat x"), cmd("b", "ls; ls src")], caller())).map((o) => o.answer), ["ask", "ok"]);
 });

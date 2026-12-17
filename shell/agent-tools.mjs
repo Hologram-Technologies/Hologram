@@ -143,7 +143,7 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
 /** The commands of a line when it can be read in full; a line that cannot counts as one that uses the network. */
 const usesNetwork = (line) => readLine(line)?.every((words) => !NETWORK.test(words.join(" "))) !== true;
-const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
+const outside = (line) => (readLine(line)?.flat() ?? line.split(/\s+/)).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
 export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [], machines = null }) {
   // The machine and cluster tools (agent-machines.mjs), offered only where the host can run a machine.

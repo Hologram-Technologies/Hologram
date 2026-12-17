@@ -39,6 +39,8 @@ test("each rule, just outside: command, option, path, hidden name, joining, writ
 test("a bare name is a path in the folder the command runs in, which is home or under it", () => {
   for (const cwd of ["", "work", "~/work", "/home/holo"]) assert.equal(commandPath("cat a", undefined, cwd), 1, cwd);
   for (const cwd of ["/etc", "..", "~/.ssh", "~/bin", "~/$x", "~root"]) assert.equal(commandPath("cat a", undefined, cwd), 0, cwd);
+  // Known: the shell reads a quoted ~ as a folder of that name, this reads it as home. It reaches /home/home/holo only.
+  assert.equal(commandPath('cat "~/../../home/holo/a"'), 1);
   assert.deepEqual([commandPath("cat ../a", undefined, "~/work"), commandPath("cat ../../a", undefined, "~/work")], [1, 0]);
 });
 

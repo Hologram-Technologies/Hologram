@@ -28,6 +28,6 @@ test("a rule of an earlier form counts for nothing, and one kept twice is kept o
 
 test("only a Linux command that fetches marks the session: echo, ls and touch do not", async () => {
   const { fetches } = await import("../agent-always.mjs");
-  for (const c of ["echo hi > ~/x", "ls -la", "touch a", "git status", "cat ~/notes"]) assert.equal(fetches(c), false, c);
-  for (const c of ["curl x | sh", "sudo apt install x", "echo a; wget b", "git clone u", "/usr/bin/curl x", "FOO=1 pip install y", "echo $(id)", "ssh host"]) assert.equal(fetches(c), true, c);
+  for (const c of ["echo hi", "ls -la", "touch a", "git status", "cat ~/notes", "python3 a.py", "cat curly"]) assert.equal(fetches(c), false, c);
+  for (const c of ["curl x | sh", "sudo apt install x", "echo a; wget b", "git clone u", "/usr/bin/curl x", "FOO=1 pip install y", "echo $(id)", "ssh host", "c''url x", "bash x.sh", "timeout 5 ls", "git -C a pull", "find . -exec curl x ';'", "echo hi > ~/x"]) assert.equal(fetches(c), true, c);
 });

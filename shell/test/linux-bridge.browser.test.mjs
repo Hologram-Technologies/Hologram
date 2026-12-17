@@ -122,9 +122,11 @@ for (const [i, name] of (process.env.BROWSERS ?? "chromium,firefox,webkit").spli
       await page.click("#linux-agent-no");
       assert.equal((await answered(11)).result.isError, true);
       // A long line is shown to its last character, every line of it.
-      const long = `echo ${"a".repeat(3000)}\nrm -rf last`;
+      const long = `echo ${"a".repeat(3000)}\u202e\nrm -rf last`;
       send(tool(12, "machine_run", { command: long }));
-      await page.waitForFunction((want) => document.getElementById("linux-agent-call")?.textContent === want, long);
+      await page.waitForFunction((want) => document.getElementById("linux-agent-call")?.textContent === want, long.replace("\u202e", "\\u{202e}"));
+      const no = await page.locator("#linux-agent-no").boundingBox();
+      assert.ok(no.y >= 0 && no.y + no.height <= page.viewportSize().height, "the buttons stay on the screen");
       await page.click("#linux-agent-no");
       assert.equal((await answered(12)).result.isError, true);
       assert.deepEqual(await page.evaluate(() => globalThis.ran), ["uname -a"]);

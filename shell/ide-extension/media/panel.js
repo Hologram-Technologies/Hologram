@@ -263,7 +263,8 @@
     // What the call would do, as the person must see it before saying yes: a command's line, or the call's own input.
     // All of it: what is not shown cannot be agreed to.
     const { command = c.name, ...rest } = c.input ?? {};
-    const what = `${command}\n${JSON.stringify(rest).replace(/^\{\}$/, "")}`.trim();
+    // A character that does not show, or turns the writing around, is shown as its code.
+    const what = `${command}\n${JSON.stringify(rest).replace(/^\{\}$/, "")}`.replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
     return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
       el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
       el("pre", { class: "approve-cmd", text: what }),

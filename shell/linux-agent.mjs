@@ -74,7 +74,8 @@ export function startLinuxAgent({ card, button, open, port = PORT }) {
     if (free && call.tool === "machine.run") { ran += 1; last = String(call.args?.command ?? "").slice(0, 200); ranAt = Date.now(); paint(); return true; }
     // The whole of it, every line, with the machine and folder when the call names them: what is not shown cannot be agreed to.
     const { command = "", ...rest } = call.args ?? {};
-    const what = `${command}\n${JSON.stringify(rest).replace(/^\{\}$/, "")}`.trim();
+    // A character that does not show, or turns the writing around, is shown as its code.
+    const what = `${command}\n${JSON.stringify(rest).replace(/^\{\}$/, "")}`.replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
     return ask(
       [el("p", { textContent: call.tool === "machine.run" ? "The paired agent asks to run this in your Linux machine:" : `The paired agent asks to use ${call.tool}:` }),
         el("code", { id: "linux-agent-call", textContent: what })],

@@ -8,7 +8,6 @@
 // its line stays the same, typing and pointing can run anything, and a project's command does not say which project.
 import { plainFolder, readLine } from "./machine-command.mjs";
 
-const PRIVILEGE = new Set(["sudo", "su", "doas", "pkexec", "run0"]);
 const READS = new Set(["ls", "cat", "head", "tail", "wc", "cmp", "cut", "diff", "du", "grep", "stat"]);
 export const RULES_MOST = 64;
 
@@ -34,21 +33,10 @@ export const covered = (rules, tool, args) => {
   return asked.length === 1 && held.has(ruleId(asked[0]));
 };
 
-// Whether a command in a Linux machine may bring in text from outside: any part that fetches, downloads or connects
-// (curl, wget, git clone, apt, pip, ssh and the like), and any command this cannot read (holding $( ) or backticks).
-// Only such a command marks the session as having read untrusted content; echo, ls or touch do not.
+// Whether a command in a Linux machine may bring in text from outside: any word of it, quotes off, names a program that
+// fetches, downloads or connects (curl, wget, git clone, apt, pip, ssh and the like), or the line cannot be read in
+// full. Only such a command marks the session as having read untrusted content; echo, ls or touch do not. What a
+// script does when python3, node or make runs it is not seen here.
 const FETCHERS = new Set(["curl", "wget", "aria2c", "apt", "apt-get", "aptitude", "dnf", "yum", "apk", "pacman", "zypper", "snap", "flatpak", "pip", "pip3", "pipx", "npm", "npx", "pnpm", "yarn", "bun", "deno", "cargo", "gem", "go", "docker", "podman", "ssh", "scp", "sftp", "rsync", "ftp", "nc", "ncat", "netcat", "telnet", "lynx", "w3m", "links", "http", "https", "xh", "gh", "brew", "conda", "uv", "rclone", "torsocks", "socat"]);
-export function fetches(command) {
-  const text = String(command ?? "");
-  if (/\$\(|`/.test(text)) return true;
-  const parts = text.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
-  return parts.some((words) => {
-    // What runs: past sudo and the like, env assignments and a path's directory.
-    let i = 0;
-    while (i < words.length && (PRIVILEGE.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || words[i] === "env" || words[i] === "nohup" || words[i] === "timeout" || words[i] === "nice")) i += 1;
-    const first = (words[i] ?? "").split("/").pop();
-    if (FETCHERS.has(first)) return true;
-    if (first === "git" && /^(clone|fetch|pull|submodule|remote|ls-remote|push)$/.test(words[i + 1] ?? "")) return true;
-    return false;
-  });
-}
+const GIT_FETCHES = /^(?:clone|fetch|pull|submodule|remote|ls-remote|push)$/;
+export const fetches = (command) => readLine(command)?.some((words) => words.some((w) => FETCHERS.has(w.split("/").pop()) || (words[0] === "git" && GIT_FETCHES.test(w)))) !== false;
