@@ -102,13 +102,14 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
   /**
    * A whole file, or every changed file ("" for the path): each pending hunk put to the word, then the file kept as
    * the branch has it or undone as the live tree has it. Files are kept together, so what was checked whole is kept
-   * whole; one the word answers otherwise (a conflict) is left as it is. Gives the answers.
+   * whole; one the word answers otherwise (a conflict) is left as it is. A change that shows in no line (a picture's
+   * bytes) is one pending change of its own. Gives the answers.
    */
   async function file(path, action, principal = "person") {
     const out = [], kept = [];
-    for (const one of path === "" ? changed() : [path]) {
-      const answers = [];
-      for (const h of hunksFor(one)) answers.push(await said(one, h, action, principal));
+    for (const one of changed().filter((p) => ["", p].includes(path))) {
+      const answers = [], hunks = hunksFor(one);
+      for (const h of hunks.length ? hunks : [{ state: "pending" }]) answers.push(await said(one, h, action, principal));
       out.push(...answers);
       const all = [...new Set(answers)].join();
       if (all === "accepted") kept.push([one, branchBytes(one)]);
