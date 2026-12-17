@@ -93,7 +93,7 @@ jobs:
         uses: ./.github/actions/release-gate
   route:
     needs: [image, release]
-    if: needs.release.outputs.deploy == 'true'
+    if: ${{ !cancelled() && needs.image.result == 'success' && needs.release.outputs.deploy == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -124,6 +124,13 @@ jobs:
         if: steps.set.outputs.up == 'true'
         working-directory: deploy/worker
         run: npx wrangler deploy
+      # What no test on a runner can see: Cloudflare's route in front of the site. Red here means people meet the fault
+      # now; the way back is a signed release that takes the change out.
+      - name: The published site answers /mcp, and its own files whose path begins so
+        if: steps.set.outputs.up == 'true'
+        env:
+          LIVE: https://gethologram.ai
+        run: node --test deploy/worker/route.test.mjs
   mark:
     name: mark the whole build
     needs: [plan, image]

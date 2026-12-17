@@ -53,6 +53,7 @@ test("the page's agent works on a copy of the workspace and a promote writes the
   const out = await ai.run("Fix legal().");
   assert.equal(out.answer, "Fixed.");
   assert.equal(dec.decode(await p.workspace.readFile("app/src/Legal.lex.tex")), BUGGY, "nothing reaches the workspace before the person accepts");
+  await ai.branch.judged("", async () => ({ status: 0 })); // its check passed
   const promoted = await ai.branch.promote({ accept: true });
   assert.equal(promoted.answer, "apply");
   assert.equal(dec.decode(await p.workspace.readFile("app/src/Legal.lex.tex")), FIXED, "the accepted change is in the workspace");

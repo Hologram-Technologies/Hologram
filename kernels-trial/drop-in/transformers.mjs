@@ -1,29 +1,35 @@
-// A drop-in for @huggingface/transformers' text generation, on an integer-only engine.
+// A drop-in for @huggingface/transformers' text generation, on an integer-only engine written in LexLean.
 //
 // Same names and call shapes: `env`, `pipeline(task, model, options)`, `AutoTokenizer.from_pretrained`,
 // `TextStreamer`. A model id resolves against `env.remoteHost` (holohub by default), which answers the
-// Hugging Face routes unchanged: config.json, tokenizer.json, then the safetensors files. Each tensor is
-// streamed into the engine as it arrives, and the engine compiles it to integers, so there is no ONNX
-// export and no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes
-// on every device.
-
-import { toBlocks, fromBlocks } from "../../shell/kappa-blocks.mjs";
+// Hugging Face routes unchanged. The weights are a GGUF file from the repository <name>-GGUF (Q8_0 unless
+// `model_file_name` says otherwise); config.json and tokenizer.json come from <name>. The engine is LexLean's
+// generated code, two roots in one program: Load.File.plan opens the file and reads its layout from the header, and
+// Quant.Cached.generate generates on it, with no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes on
+// every device. For now the program runs whole per call, in a worker, and tokenizing is still R4's
+// (r4-engine.wasm); both are a stopgap until the engine has a call surface and the tokenizer is LexLean's.
 
 export const env = {
   remoteHost: "https://holohub.io/",
   remotePathTemplate: "{model}/resolve/{revision}/",
   allowRemoteModels: true,
-  engineUrl: new URL("./r4-engine.wasm", import.meta.url).href,
-  // Compiles tokenizer.json to R4's UORTK13 bytes once per model; the engine never parses JSON.
-  tokenizerUrl: new URL("./r4-tokenizer.wasm", import.meta.url).href,
   fetch: (...args) => globalThis.fetch(...args),
-  // Saved conversation states, by the κ of (model, prefix tokens): a prompt that starts the same way as an earlier
-  // one loads that state and computes only what follows. Any store with get/set/values works (a peer, the hub).
-  // An entry holds no state bytes, only the state's κ: the CID of the first block of its UOR Containers chain.
-  states: new Map(),
-  // The blocks themselves, by CID. Any store with get/set works; a block is used only after its bytes hash to its
-  // name, so the store need not be trusted.
-  blocks: new Map(),
+  // Every program by κ: `programs` is the CID of the manifest that names them (engine, r4-engine, r4-tokenizer), and only
+  // the caller can give it; `blocksUrl` is where blocks are fetched by CID. A program with a byte that is not its κ, or
+  // with no κ to check it by, is never compiled.
+  programs: undefined,
+  blocksUrl: new URL("./blocks/", import.meta.url).href,
+  // The worker that hosts the engine's WASI program (tools/browser/worker.js).
+  workerUrl: new URL("../tools/browser/worker.js", import.meta.url).href,
+  // Runs the program on the weights with these arguments and resolves with the lines it printed. Any host that
+  // runs a WASI program with the file at /data/model.gguf will do (Node: tools/wasi_run.mjs).
+  run: (program, weights, args) => new Promise((resolve, reject) => {
+    const worker = new Worker(env.workerUrl), lines = [];
+    const end = (settle, value) => { worker.terminate(); settle(value); };
+    worker.onerror = (e) => end(reject, new Error(e.message));
+    worker.onmessage = ({ data }) => { lines.push(data); if (/^wasm: (done in the tab|stopped)/.test(data)) end(resolve, lines); };
+    worker.postMessage({ program, files: { "model.gguf": weights }, args: ["/data/model.gguf", ...args] });
+  }),
 };
 
 const TASKS = new Set(["text-generation"]);
@@ -33,6 +39,19 @@ function fileUrl(model, revision, file) {
   return new URL(path + file, env.remoteHost).href;
 }
 
+// A program named by a programs manifest (tools/browser/programs.mjs), with every block checked against its κ before
+// any of it is used: { bytes, model }, the model being the semantic id the manifest gives. Throws on any difference.
+export async function checkedProgram(name, manifestCid, blocksUrl) {
+  if (!manifestCid) throw new Error("the engine's κ is missing: set env.programs to the CID of its programs manifest");
+  const { decode, cidOfBlock } = await import("../../shell/kappa-blocks.mjs"), { fromTree } = await import("../../shell/kappa-tree.mjs");
+  const get = async (cid) => { const r = await env.fetch(blocksUrl + cid); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; };
+  const block = await get(manifestCid);
+  if (!block || cidOfBlock(block) !== manifestCid) throw new Error(`the programs manifest ${manifestCid} is not held, or its bytes are not this κ`);
+  const manifest = decode(block), link = manifest.programs?.[name];
+  if (manifest.kind !== "hologram.engine-programs/1" || !link) throw new Error(`the manifest names no program ${name}`);
+  return { bytes: await fromTree(link.cid, get), model: manifest.model };
+}
+
 async function getText(model, revision, file) {
   const res = await env.fetch(fileUrl(model, revision, file));
   if (!res.ok) throw new Error(`${model}: ${file} answered ${res.status}`);
@@ -40,7 +59,7 @@ async function getText(model, revision, file) {
 }
 
 // Instantiates a module with every import it names given as a function that throws: R4 is built with
-// wasm-bindgen, whose glue the engine's paths never call, so a call to one is a fault, not a feature.
+// wasm-bindgen, whose glue the tokenizer's paths never call, so a call to one is a fault, not a feature.
 async function instantiate(bytes) {
   const module = await WebAssembly.compile(bytes);
   const imports = {};
@@ -51,13 +70,9 @@ async function instantiate(bytes) {
   return WebAssembly.instantiate(module, imports);
 }
 
-// The engine: one wasm instance, the C ABI of kernels-trial/r4-engine.
+// The tokenizer: one wasm instance of R4's engine, of whose C ABI (kernels-trial/r4-engine) only begin, encode and
+// decode are used.
 class Engine {
-  static async load(url) {
-    const bytes = await (await env.fetch(url)).arrayBuffer();
-    const instance = await instantiate(bytes);
-    return new Engine(instance.exports);
-  }
   // As the original's byte-level decoder: a byte-order mark is kept, and a cut character reads as U+FFFD.
   constructor(x) { this.x = x; this.enc = new TextEncoder(); this.dec = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }); }
   bytes(data) {
@@ -77,12 +92,6 @@ class Engine {
     const r = [this.str(id), this.str(config), this.bytes(tokenizerBytes)];
     try { return this.check(this.x.begin(...r.flat()), "the model's config or tokenizer"); } finally { this.free(...r); }
   }
-  tensor(name, dtype, shape, raw) {
-    const n = this.str(name), d = this.str(dtype), s = this.words(shape), b = this.bytes(raw);
-    try { return this.check(this.x.tensor(...n, ...d, ...s, ...b), `tensor ${name}`); }
-    finally { this.free(n, d, [s[0], s[1] * 4], b); }
-  }
-  finish() { return this.check(this.x.finish(), "the model"); }
   encode(text) {
     const t = this.str(text);
     try {
@@ -96,49 +105,6 @@ class Engine {
       const n = this.check(this.x.decode(...w), "the tokens");
       return this.dec.decode(new Uint8Array(this.x.memory.buffer, this.x.out_ptr(), n).slice());
     } finally { this.free([w[0], w[1] * 4]); }
-  }
-  reset() { this.x.reset(); }
-  out(n) { return new Uint8Array(this.x.memory.buffer, this.x.out_ptr(), n).slice(); }
-  saveState() { return this.out(this.check(this.x.save_state(), "saving the state")); }
-  loadState(bytes) { const r = this.bytes(bytes); try { return this.check(this.x.load_state(...r), "a saved state") === 0; } finally { this.free(r); } }
-  kappa(bytes) { const r = this.bytes(bytes); try { this.x.kappa(...r); return "blake3:" + [...this.out(32)].map((b) => b.toString(16).padStart(2, "0")).join(""); } finally { this.free(r); } }
-  prefill(ids) { const w = this.words(ids); try { return this.check(this.x.prefill(...w), "the prompt"); } finally { this.free([w[0], w[1] * 4]); } }
-  step(id) { return this.check(this.x.step(id), "a step"); }
-  get eos() { return this.x.eos(); }
-}
-
-// Safetensors: an 8-byte little-endian header length, a JSON header, then the tensors' bytes.
-// Tensors are read in file order, so a file streams through once; nothing is converted here.
-async function* tensorsOf(model, revision, file) {
-  const res = await env.fetch(fileUrl(model, revision, file));
-  if (!res.ok) throw new Error(`${model}: ${file} answered ${res.status}`);
-  const reader = res.body.getReader();
-  let buf = new Uint8Array(0), offset = 0;
-  const need = async (n) => {
-    while (buf.length < n) {
-      const { done, value } = await reader.read();
-      if (done) throw new Error(`${file} ended early`);
-      const next = new Uint8Array(buf.length + value.length); next.set(buf); next.set(value, buf.length); buf = next;
-    }
-  };
-  const take = async (n) => { await need(n); const out = buf.subarray(0, n); buf = buf.slice(n); offset += n; return out; };
-  const len = Number(new DataView((await take(8)).slice().buffer).getBigUint64(0, true));
-  const header = JSON.parse(new TextDecoder().decode(await take(len)));
-  const base = 8 + len;
-  const entries = Object.entries(header).filter(([k]) => k !== "__metadata__")
-    .sort((a, b) => a[1].data_offsets[0] - b[1].data_offsets[0]);
-  for (const [name, { dtype, shape, data_offsets: [start, end] }] of entries) {
-    if (base + start > offset) await take(base + start - offset);
-    yield { name, dtype, shape, bytes: await take(end - start) };
-  }
-}
-
-async function weightFiles(model, revision) {
-  try {
-    const index = JSON.parse(await getText(model, revision, "model.safetensors.index.json"));
-    return [...new Set(Object.values(index.weight_map))].sort();
-  } catch {
-    return ["model.safetensors"];
   }
 }
 
@@ -205,40 +171,22 @@ export class TextStreamer {
 }
 
 class TextGenerationPipeline {
-  constructor(engine, tokenizer, model) { this.engine = engine; this.tokenizer = tokenizer; this.model = model; }
+  constructor(program, weights, tokenizer, model, eos) { Object.assign(this, { program, weights, tokenizer, model, eos }); }
   async _call(input, { max_new_tokens = 64, streamer, return_full_text = true } = {}) {
     const chat = Array.isArray(input) && input.length && typeof input[0] === "object";
     const prompt = chat ? this.tokenizer.apply_chat_template(input) : input;
     const ids = this.tokenizer.encode(prompt);
     streamer?.put(ids);
-    // Every token but the last is the prompt's head: the longest saved head it starts with is loaded, the rest
-    // computed and the new head saved under its κ. The last token then gives the first reply token.
-    const head = ids.slice(0, -1), model = this.model;
-    const keyOf = (tokens) => this.engine.kappa(new TextEncoder().encode(`${model}\n${tokens.join(",")}`));
-    let from = null;
-    for (const s of env.states.values()) if (s.model === model && s.tokens.length <= head.length && (!from || s.tokens.length > from.tokens.length) && s.tokens.every((t, i) => t === head[i])) from = s;
-    this.engine.reset();
-    // The saved state is read back block by block, each checked against its κ; a missing or altered block means
-    // the head is computed afresh.
-    const held = from && await fromBlocks(from.kappa, async (cid) => (await env.blocks.get(cid)) ?? null).catch(() => null);
-    if (from && !(held && this.engine.loadState(held))) from = null;
-    if (!from) this.engine.reset();
-    const fresh = head.slice(from ? from.tokens.length : 0);
-    if (fresh.length) this.engine.prefill(fresh);
-    if (head.length && fresh.length) {
-      const state = this.engine.saveState(), { root, blocks } = toBlocks(state);
-      for (const [cid, block] of blocks) await env.blocks.set(cid, block);
-      env.states.set(keyOf(head), { model, tokens: head, kappa: root, bytes: state.length, blocks: blocks.size });
-    }
-    this.reused = from ? from.tokens.length : 0;
-    const out = [];
-    let next = this.engine.prefill(ids.slice(-1));
-    while (out.length < max_new_tokens && next !== this.engine.eos) {
-      out.push(next);
-      streamer?.put([next]);
-      if (out.length === max_new_tokens) break;
-      next = this.engine.step(next);
-    }
+    // The program generates exactly the count it is given; the reply is cut at the end-of-text token here.
+    const lines = await env.run(this.program, this.weights, [String(max_new_tokens), ...ids.map(String)]);
+    const made = lines.find((l) => l.startsWith("wasm: tokens "));
+    // The reader's own reason when it refused the file, else the last line.
+    if (!made) throw new Error(`the engine gave no tokens: ${lines.join("\n").match(/wasm: refused.*|[^\n]*$/)[0]}`);
+    const all = made.slice("wasm: tokens ".length).split(" ").map(Number);
+    const end = all.indexOf(this.eos);
+    const out = end < 0 ? all : all.slice(0, end);
+    this.last = out;
+    for (const id of out) streamer?.put([id]);
     streamer?.end();
     const reply = out.length ? this.tokenizer.decode(out, { skip_special_tokens: true }) : "";
     const generated_text = chat
@@ -248,10 +196,9 @@ class TextGenerationPipeline {
   }
 }
 
-// tokenizer.json -> UORTK13 bytes, by the converter module (kernels-trial/r4-tokenizer).
-async function compileTokenizer(json) {
-  const bytes = await (await env.fetch(env.tokenizerUrl)).arrayBuffer();
-  const { exports: x } = await instantiate(bytes);
+// tokenizer.json -> UORTK13 bytes, by the converter module's exports (kernels-trial/r4-tokenizer), once per model: the
+// engine never parses JSON.
+function compileTokenizer(x, json) {
   const data = new TextEncoder().encode(json);
   const p = x.alloc(data.length);
   new Uint8Array(x.memory.buffer, p, data.length).set(data);
@@ -261,26 +208,20 @@ async function compileTokenizer(json) {
   return new Uint8Array(x.memory.buffer, x.out_ptr(), n).slice();
 }
 
-async function loadModel(model, { revision = "main", progress_callback } = {}) {
-  const engine = await Engine.load(env.engineUrl);
-  const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
-  engine.begin(model, config, await compileTokenizer(tokenizer));
-  let count = 0;
-  for (const file of await weightFiles(model, revision)) {
-    for await (const t of tensorsOf(model, revision, file)) {
-      engine.tensor(t.name, t.dtype, t.shape, t.bytes);
-      progress_callback?.({ status: "progress", file, name: t.name, loaded: ++count });
-    }
-  }
-  engine.finish();
+// A model's tokenizer from <name>, its weights from <name>-GGUF: `model` may name either.
+async function loadModel(model, { revision = "main", model_file_name = `${model.replace(/-GGUF$/, "").split("/").at(-1)}-Q8_0.gguf`, progress_callback } = {}) {
+  const source = model.replace(/-GGUF$/, "");
+  const tokenizer = await AutoTokenizer.from_pretrained(source, { revision });
   progress_callback?.({ status: "ready", model });
-  return { engine, tokenizer: new PreTrainedTokenizer(engine, JSON.parse(config), JSON.parse(tokenizer)) };
+  return { tokenizer, weights: fileUrl(source + "-GGUF", revision, model_file_name) };
 }
 
 export async function pipeline(task, model, options = {}) {
   if (!TASKS.has(task)) throw new Error(`task ${task} is not supported yet; supported: ${[...TASKS].join(", ")}`);
-  const { engine, tokenizer } = await loadModel(model, options);
-  const p = new TextGenerationPipeline(engine, tokenizer, model);
+  // The engine first: nothing of the model is fetched, and nothing runs, until its every block is checked.
+  const { bytes } = await checkedProgram("engine", env.programs, env.blocksUrl);
+  const { tokenizer, weights } = await loadModel(model, options);
+  const p = new TextGenerationPipeline(bytes.buffer, weights, tokenizer, model, tokenizer.config.eos_token_id);
   const call = (input, opts) => p._call(input, opts);
   return Object.assign(call, { task, model, tokenizer, pipeline: p, dispose: async () => {} });
 }
@@ -288,9 +229,12 @@ export async function pipeline(task, model, options = {}) {
 export const AutoTokenizer = {
   // Only config.json and tokenizer.json are fetched: a tokenizer needs no weights.
   async from_pretrained(model, { revision = "main" } = {}) {
-    const engine = await Engine.load(env.engineUrl);
+    // Both programs are checked before either is compiled, and before anything of the model is fetched.
+    const checked = await Promise.all(["r4-engine", "r4-tokenizer"].map((name) => checkedProgram(name, env.programs, env.blocksUrl)));
+    const [r4, converter] = await Promise.all(checked.map(({ bytes }) => instantiate(bytes)));
+    const engine = new Engine(r4.exports);
     const [config, tokenizer] = await Promise.all([getText(model, revision, "config.json"), getText(model, revision, "tokenizer.json")]);
-    engine.begin(model, config, await compileTokenizer(tokenizer));
+    engine.begin(model, config, compileTokenizer(converter.exports, tokenizer));
     return new PreTrainedTokenizer(engine, JSON.parse(config), JSON.parse(tokenizer));
   },
 };

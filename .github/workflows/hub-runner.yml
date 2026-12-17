@@ -3,7 +3,8 @@
 # hub's workflow had beyond these (the kernel through the SDK image, uor-label and hub-iroh, the client comparison,
 # the one-command runner) follow with the publish path.
 #
-# holohub/ carries no copy of shell's files, so each job places them first (.github/actions/hub-shell-files).
+# holohub/ carries no copy of shell's files, so each job places them first (.github/actions/hub-shell-files), and the
+# first job also proves that action's guard refuses a planted copy.
 #
 # The second job is holohub's conformance suite: every registered ID has a scenario and a test that holds it, and
 # CONFORMANCE.md equals the register. It ran only on a developer's machine until now.
@@ -17,7 +18,8 @@ on:
       - "hub/**"
       - "shell/kappa-*.mjs"
       - "shell/frame/source/**"
-      - "shell/vendor/prism-code/src/view.mjs"
+      - "shell/vendor/prism-code/**"
+      - "shell/kappa-rules/kappa-storage.holo"
       - ".github/actions/hub-shell-files/**"
       - ".github/workflows/hub-runner.yml"
   push:
@@ -27,7 +29,8 @@ on:
       - "hub/**"
       - "shell/kappa-*.mjs"
       - "shell/frame/source/**"
-      - "shell/vendor/prism-code/src/view.mjs"
+      - "shell/vendor/prism-code/**"
+      - "shell/kappa-rules/kappa-storage.holo"
 
 concurrency:
   group: hub-runner-${{ github.ref }}
@@ -53,6 +56,10 @@ jobs:
         with:
           node-version: 22
       - uses: ./.github/actions/hub-shell-files
+      - name: "The guard refuses a planted copy: equal bytes renamed, drifted bytes under a placed name, an older copy put back"
+        uses: ./.github/actions/hub-shell-files
+        with:
+          plant: "true"
       - name: "The torrent is checked, not believed"
         run: node tests/runner/torrent.mjs
       - name: "A tensor address follows its bytes"

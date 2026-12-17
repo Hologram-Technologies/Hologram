@@ -1,0 +1,38 @@
+\begin{lexlean}{Kappa.Kind}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: kindCount, parameters: [], result: Nat, body: 20}
+
+definition{name: kindName, parameters: [row : Nat], result: String, body: (if (row =? 1) then "hologram.alias/1" else (if (row =? 2) then "hologram.bucket/2" else (if (row =? 3) then "hologram.bucket/3" else (if (row =? 4) then "hologram.channel/3" else (if (row =? 5) then "hologram.chunks/2" else (if (row =? 6) then "hologram.custody/2" else (if (row =? 7) then "hologram.hub.revision/1" else (if (row =? 8) then "hologram.index.listing-page/1" else (if (row =? 9) then "hologram.index.listing/1" else (if (row =? 10) then "hologram.index.source/1" else (if (row =? 11) then "hologram.q-fact/1" else (if (row =? 12) then "hologram.q-factbook/1" else (if (row =? 13) then "hologram.q-score/1" else (if (row =? 14) then "hologram.skill/1" else (if (row =? 15) then "hologram.skills-index/1" else (if (row =? 16) then "hologram.skills-index/2" else (if (row =? 17) then "hologram.skills/1" else (if (row =? 18) then "lexlean.model/1" else (if (row =? 19) then "lexlean.statement/1" else (if (row =? 20) then "hologram.observation/1" else ""))))))))))))))))))))}
+
+definition{name: readOnly, parameters: [row : Nat], result: Bool, body: ((row =? 2) || (row =? 15))}
+
+definition{name: rowFrom, parameters: [name : Bytes, row : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if ((kindCount) <? row) then 0 else (if (Foundation.Text::same (prim utf8_encode (kindName row) : Bytes) name) then row else (rowFrom name (row + 1) more)))), recursive_argument: fuel}
+
+definition{name: rowOf, parameters: [name : Bytes], result: Nat, body: (rowFrom name 1 ((kindCount) + 1))}
+
+definition{name: readRefusal, parameters: [row : Nat], result: Nat, body: (if (row =? 0) then 5 else 0)}
+
+definition{name: writeRefusal, parameters: [row : Nat], result: Nat, body: (if (row =? 0) then 5 else (if (readOnly row) then 7 else 0))}
+
+definition{name: writeRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 7) then "object.read-only-kind" else (Kappa.Object::objectRefusalName code))}
+
+definition{name: eachIsItsOwnRow, parameters: [row : Nat], result: Bool, body: (match row | Nat.zero => true | Nat.succ more => (if ((rowOf (prim utf8_encode (kindName row) : Bytes)) =? row) then (eachIsItsOwnRow more) else false)), recursive_argument: row}
+
+definition{name: eachNameHolds, parameters: [row : Nat], result: Bool, body: (match row | Nat.zero => true | Nat.succ more => (if (Kappa.Object::kindNameHolds (prim utf8_encode (kindName row) : Bytes)) then (eachNameHolds more) else false)), recursive_argument: row}
+
+theorem{name: KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written, parameters: [], statement: ((((readRefusal 0) =? 5) && ((writeRefusal 0) =? 5)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KK_02_hologram_bucket_2_is_read_and_never_written, parameters: [], statement: ((((readRefusal 2) =? 0) && ((writeRefusal 2) =? 7)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KK_02_hologram_skills_index_1_is_read_and_never_written, parameters: [], statement: ((((readRefusal 15) =? 0) && ((writeRefusal 15) =? 7)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KK_03_the_row_past_the_last_has_no_name, parameters: [], statement: ((kindName ((kindCount) + 1)) = ""), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

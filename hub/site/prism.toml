@@ -1,0 +1,9 @@
+[application]
+name = "holohub"
+version = "0.1.0"
+description = "The hub's own rules as holohub.io runs them: screens, trust policy and delivery."
+
+[model]
+source = "app/src"
+
+[capabilities]

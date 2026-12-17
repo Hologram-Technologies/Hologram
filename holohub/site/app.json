@@ -20,9 +20,9 @@
   },
   "promise": {
     "headline": "Never hands a tool bytes that do not match, and never tells a missing repository from a private one.",
-    "detail": "Every answer the hub gives a file request comes from this kernel, and Lean proves its ten rules for every possible request."
+    "detail": "Every answer the hub gives a file request comes from this kernel. Lean proves seven of its ten rules over the facts the kernel decides on, for every value of those facts. Reading a request into those facts is tested by 33 examples, not proved. HK-04, HK-05 and HK-07 are not proved in this repository yet."
   },
-  "claim": "HK-01 to HK-10: the hub kernel's ten rules, each a theorem Lean proves for every input.",
+  "claim": "HK-01 to HK-10: the hub kernel's ten rules. Seven are theorems Lean proves over the kernel's decoded facts; the reading of a request into those facts is tested by 33 examples. HK-04, HK-05 and HK-07 are not proved in this repository yet.",
   "proposition": {
     "name": "Accepts",
     "text": "Accepts check :=\n  SameDigest check.expected check.observed\n  /\\ check.expectedSize = check.observedSize",
@@ -50,19 +50,19 @@
     {
       "name": "vettedHolds",
       "statement": "HK-04: the edge runner never redirects to a source that is not vetted",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Vetted.lex.tex"
     },
     {
       "name": "sourcedHolds",
       "statement": "HK-05: a delivered file always has a source",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Sourced.lex.tex"
     },
     {
       "name": "soundHolds",
       "statement": "HK-05: the chosen source holds the file and has not failed verification for it",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Sound.lex.tex"
     },
     {
@@ -74,7 +74,7 @@
     {
       "name": "healthyHolds",
       "statement": "HK-07: without a pin, a healthy source is chosen whenever a usable one exists",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "Not proved in this repository yet",
       "where": "app/src/Proofs/Healthy.lex.tex"
     },
     {
@@ -86,7 +86,7 @@
     {
       "name": "revisionHolds",
       "statement": "HK-09: a commit prefix resolves only at 7 to 40 characters and only if it matches",
-      "how": "Proved by Lean with linear_arithmetic (simplify for acceptsDecides), checked by the Lean kernel and leanchecker in prismpm verify",
+      "how": "The rule is proved by Lean with linear_arithmetic over the length and the result of the match, checked by the Lean kernel and leanchecker in prismpm verify. The match itself compares bytes and is tested by examples, not proved",
       "where": "app/src/Proofs/Revision.lex.tex"
     },
     {
@@ -98,7 +98,7 @@
   ],
   "pinned": [
     {
-      "name": "kernel_hk_01 to kernel_hk_10",
+      "name": "kernel_hk_01 to kernel_hk_10, without 04, 05 and 07",
       "what": "Each theorem's exact condition, statement and axioms, that it is a build entrypoint, and that dispatch answers through the functions the theorems are about. A string-matching test, not a theorem: a planted defect fails it.",
       "where": "crates/conformance/tests/kernel.rs"
     }
@@ -128,13 +128,13 @@
   "attestations": {
     "proof": {
       "id": "printed by prismpm verify in every bootstrap run",
-      "url": "https://github.com/Hologram-Technologies/hub/actions/workflows/bootstrap.yml"
+      "url": "https://github.com/Hologram-Technologies/Hologram/actions/workflows/hub-model.yml"
     },
     "build": {
       "id": "printed by prismpm verify in every pages run",
-      "url": "https://github.com/Hologram-Technologies/hub/actions/workflows/pages.yml"
+      "url": "https://github.com/Hologram-Technologies/Hologram/actions/workflows/hub-pages.yml"
     }
   },
-  "repository": "https://github.com/Hologram-Technologies/hub",
-  "report": "https://github.com/Hologram-Technologies/hub/blob/main/TEMPLATE-VERIFICATION.md"
+  "repository": "https://github.com/Hologram-Technologies/Hologram",
+  "report": "https://github.com/Hologram-Technologies/Hologram/blob/main/holohub/TEMPLATE-VERIFICATION.md"
 }

@@ -204,3 +204,6 @@ textarea::placeholder { color: var(--faint); }
 
 /* The steps line of a finished answer folds its steps in the home (agents-panel.css); here the cards stay as they are. */
 .steps-toggle { display: none; }
+
+/* The live message's streamed text, a box of its own so a piece redraws only it; it changes no layout. */
+.streamed { display: contents; }

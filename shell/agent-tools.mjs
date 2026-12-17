@@ -19,6 +19,7 @@ import { applies, rewriteText, stepsWith } from "./skill.mjs";
 import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
 import { fetches } from "./agent-always.mjs";
 import { fleetKernel } from "./fleet.mjs";
+import { argumentsProblem } from "./agent-q.mjs";
 
 /** What surface.read tells a model of each component: its variants, and whether it holds text, children or an action. */
 const COMPONENTS = Object.fromEntries(Object.entries(CATALOG).map(([slot, c]) => [slot, { ...(c.variants ? { variants: c.variants } : {}), ...(c.text ? { text: true } : {}), ...(c.kids ? { children: true } : {}), ...(c.action ? { action: true } : {}) }]));
@@ -60,7 +61,12 @@ const str = (description) => ({ type: "string", description });
 const obj = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
 const dirArg = { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)") };
 
-/** name -> { effect, description, schema, argv? }. argv(args) gives a Prism shell line's words for prism verbs. */
+/**
+ * name -> { effect, description, schema, argv?, words?, whole?, refuses? }. argv(args) gives a prism verb's words: run as
+ * a Prism shell line, or with `words` handed to the shell as they are, so free text (a request, an input) is never read
+ * as a line. `whole`: a model folder inside a template workspace is run at the workspace, where its register is.
+ * `refuses`: arguments the tool will not take, each with why, said when one is given.
+ */
 export const TOOLS = Object.freeze({
   read_file: { effect: "read", description: "Read a file of the workspace (the agent's branch).", schema: obj({ path: str("path relative to the workspace") }) },
   list_files: { effect: "read", description: "List the files of the workspace, or of a folder in it.", schema: obj({ dir: str("folder relative to the workspace; \"\" for all") }, []) },
@@ -93,19 +99,20 @@ export const TOOLS = Object.freeze({
   // The catalogue (agent-catalogue.mjs): Skillz and the Hermes marketplace, one search, answered from data kept here.
   "catalogue.search": { effect: "read", description: "Find skills, MCP servers and plugins for what the person needs (Skillz and the Hermes Agent marketplace): each with what it does, where it comes from, its licence, and where it runs. A skill that runs here is added by the person in one click (AI settings, Skills); tell them its name.", schema: obj({ query: str("what is needed, in words"), kind: { type: "string", enum: ["skill", "mcp", "plugin"], description: "only this kind" } }, ["query"]) },
   "prism.init": { effect: "write", description: "prism-code init: start a Prism app (template/2, prism.toml, the Prism skill).", schema: obj({ dir: str("new project folder"), name: str("the app's name") }, ["dir"]), argv: (a) => ["init", a.dir, ...(a.name ? ["--name", a.name] : [])] },
-  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)"), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false } },
-  "prism.check": { effect: "write", description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
+  "prism.register": { effect: "write", description: "Register a capability the model proves: its ID, one line that states it, and the theorems of the model that prove it (Module.name). The toolchain writes the row in model/ids.toml and its scenario in features/suites/, in the template's form; an ID already registered is written again. An agent cannot write those files itself. Run prism.build after: it writes CONFORMANCE.md from the register and refuses the row unless Lean's kernel proves every theorem named.", schema: { type: "object", properties: { dir: str("the project folder, relative to the workspace (\".\" for the workspace itself)"), id: str("the ID, as APP-02"), statement: str("what is claimed, one line"), theorems: { type: "array", items: { type: "string" }, description: "the theorems that prove it, each Module.name" }, then: str("the scenario's outcome, one line; the statement when left out") }, required: ["id", "statement", "theorems"], additionalProperties: false },
+    refuses: { failure: "a public failure (R5) is the person's to register, not an agent's", negative: "a public failure's rejecting scenario (R5) is the person's to register, not an agent's" } },
+  "prism.check": { effect: "write", whole: true, description: "prism-code check --json: LexLean checks the model and Lean's kernel proves every theorem; R1 to R6. Given the model folder of a template workspace (<project>/app), it checks the whole workspace, where the register is.", schema: obj(dirArg, []), argv: (a) => ["check", a.dir ?? ".", "--json"] },
   "prism.generate": { effect: "write", description: "prism-code generate: the typed client of the app's verified build in a language (js with TypeScript declarations, rust, python), derived from the model and written under .prism/generate/<lang>/; never edit those files, change the model.", schema: obj({ holo: str("the app's .holo, as build wrote it"), lang: { type: "string", enum: ["js", "rust", "python"], description: "the language" } }, ["holo"]), argv: (a) => ["generate", a.holo, "--lang", a.lang ?? "js", "--json"] },
-  "prism.build": { effect: "write", description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
+  "prism.build": { effect: "write", whole: true, description: "prism-code build --json: check, then write the holo and CONFORMANCE.md, replaying every acceptance vector. Given the model folder of a template workspace (<project>/app), it builds the whole workspace, where the register is.", schema: obj(dirArg, []), argv: (a) => ["build", a.dir ?? ".", "--json"] },
   "prism.verify": { effect: "read", description: "prism-code verify --json: judge what was built and prove it again with Lean's kernel. Never remembered.", schema: obj(dirArg, []), argv: (a) => ["verify", a.dir ?? ".", "--json"] },
   "prism.vectors": { effect: "read", description: "prism-code vectors --json: replay a holo's acceptance vectors.", schema: obj({ holo: str("the .holo, relative to the workspace") }, []), argv: (a) => ["vectors", ...(a.holo ? [a.holo] : []), "--json"] },
   "prism.inspect": { effect: "read", description: "prism-code inspect --json: a holo's sections, digests, manifest and model, without running it.", schema: obj({ holo: str("the .holo") }), argv: (a) => ["inspect", a.holo, "--json"] },
-  "prism.run": { effect: "write", description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...(a.input !== undefined ? ["--input", a.input] : [])] },
-  "lexlean_check": { effect: "read", description: "LexLean's check alone, in milliseconds: the model read, typed and linked, with LexLean's diagnostics (code, file, line, column) and what each code means. It proves nothing: prism.check also has Lean's kernel prove every theorem.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "check", ...selected(a)] },
+  "prism.run": { effect: "write", words: true, description: "prism-code run: answer one request with the last build, or hand it to the holospace to run.", schema: obj({ dir: str("project folder"), input: str("one request") }, ["dir"]), argv: (a) => ["run", a.dir, ...(a.input !== undefined ? ["--input", a.input] : [])] },
+  "lexlean_check": { effect: "read", description: "LexLean's check alone: the model read, typed and linked, with LexLean's diagnostics (code, file, line, column) and what each code means. It proves nothing: prism.check also has Lean's kernel prove every theorem.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "check", ...selected(a)] },
   "lexlean_snapshot": { effect: "read", description: "LexLean's semantic snapshot of the selection, when it checks; check's diagnostics when it does not.", schema: obj(SELECTION, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "snapshot", ...selected(a)] },
   "lexlean_format": { effect: "read", description: "LexLean's fmt --check: whether each selected module is in LexLean's one canonical spelling. Here check_only must be true: this LexLean does not rewrite a file.", schema: obj({ ...SELECTION, check_only: { type: "boolean", description: "compare only; must be true here" } }, ["project"]), cd: (a) => a.project, argv: (a) => ["lexlean", "--diagnostic-format", "json", "fmt", "--check", ...selected(a)], unless: (a) => (a.check_only === true ? null : UNSUPPORTED.lexlean_format_rewrite) },
   "lexlean_explain": { effect: "read", description: "LexLean's explain: what one or more of its diagnostic codes mean (LLP2003), each its registered entry. A failed prism.check already carries these for the codes it reports.", schema: obj({ codes: { type: "array", items: { type: "string" }, description: "diagnostic codes" } }, ["codes"]), argv: (a) => ["explain", "--json", ...(Array.isArray(a.codes) ? a.codes : []).filter((code) => LEXLEAN_CODE.test(String(code)))] },
-  "prism.eval": { effect: "read", description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too.", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...(Array.isArray(a.requests) ? a.requests.map(String) : []), ...(a.vectors ? ["--vectors"] : []), "--json"] },
+  "prism.eval": { effect: "read", words: true, description: "prism-code eval --json: what the model answers each request before anything is built (proves nothing, writes nothing); with vectors, every acceptance vector it states is run too. A request is passed as it is, of any length, newlines included (a step request s<state>\\n<event>).", schema: obj({ dir: str("project folder"), requests: { type: "array", items: { type: "string" }, description: "requests to answer" }, vectors: { type: "boolean", description: "also run every stated acceptance vector" } }, ["dir"]), cd: (a) => a.dir ?? ".", argv: (a) => ["eval", ...(Array.isArray(a.requests) ? a.requests.map(String) : []), ...(a.vectors ? ["--vectors"] : []), "--json"] },
   "prism.lock": { effect: "write", description: "prism-code lock --json: write lexlean.lock again after lexlean.toml or a lexicon changed, only when LexLean accepts it; with check, only say whether it is current.", schema: obj({ dir: str("project folder"), check: { type: "boolean", description: "only say whether the lock is current" } }, ["dir"]), argv: (a) => ["lock", a.dir ?? ".", ...(a.check ? ["--check"] : []), "--json"] },
   "prism.defects": { effect: "write", description: "prism-code defects --json: plant each defect model/brief.toml names in a copy, run check and every stated example there, and require the model to refuse it; a defect it misses is a guarantee that does not bite.", schema: obj(dirArg, []), argv: (a) => ["defects", a.dir ?? ".", "--json"] },
   "prism.audit": { effect: "read", description: "audit a holo: inspect, vectors and verify read in this page, its proof record re-proved by Lean's kernel; the audit, with each finding, kept beside the holo by its label.", schema: obj(dirArg, []), argv: (a) => ["audit", a.dir ?? ".", "--json"] },
@@ -114,7 +121,8 @@ export const TOOLS = Object.freeze({
 
 /** The tools as a provider's tool list (name, description, schema), and as MCP's tools/list. */
 export const toolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, schema: t.schema }));
-export const mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: t.effect === "read", openWorldHint: t.effect === "network" } }));
+// What a tool refuses, with why, rides in MCP's own place for what a protocol does not define (_meta), so every door says it.
+export const mcpToolList = () => Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, inputSchema: t.schema, annotations: { readOnlyHint: t.effect === "read", openWorldHint: t.effect === "network" }, ...(t.refuses ? { _meta: { "hologram/refuses": t.refuses } } : {}) }));
 
 /** A shell argument: words the Prism shell reads as one word each, quoted, never an operator. */
 const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
@@ -277,8 +285,18 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
   // Remote MCP servers' tools (agent-mcp-client.mjs), each with the class the person gave it, "other" if none.
   const remote = () => new Map(remotes.flatMap((r) => r.tools().map((t) => [t.name, { ...t, server: r }])));
   // A lexlean-mcp tool not carried out here only reads: it is answered with why, and what to use instead.
-  const effectOf = (name) => TOOLS[name]?.effect ?? machineRows[name]?.effect ?? pluginTools.get(name)?.effect ?? remote().get(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
+  const rowOf = (name) => TOOLS[name] ?? machineRows[name] ?? pluginTools.get(name) ?? remote().get(name);
+  const effectOf = (name) => rowOf(name)?.effect ?? (Object.hasOwn(UNSUPPORTED, name) ? "read" : "other");
   const rel = (p) => String(p ?? "").replace(/^\/+/, "");
+  /**
+   * The Prism project a folder is in: the nearest folder at or above `dir` with a prism.toml, which is where its
+   * register (model/ids.toml) is. In a template workspace `<project>/app` holds the model and no register, so
+   * prism-code run there checks no contract (R1 to R6); run at the project, it does. A folder in none is itself.
+   */
+  const projectOf = (dir) => {
+    const parts = rel(dir).split("/").filter(Boolean);
+    return parts.map((_, i) => parts.slice(0, parts.length - i).join("/")).concat(["."]).find((d) => branch.vfs.fs.exists(`${root}/${d}/prism.toml`)) ?? dir;
+  };
   /** A surface module on the branch, patched and written again as canonical LexLean (surface.patch and plugins). */
   async function patchSurface(path, patches, module = "") {
     if (!path.endsWith(".lex.tex")) return { error: "surface.path", message: "a surface is a LexLean module: a path ending .lex.tex" };
@@ -403,9 +421,12 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       const refused = t.unless?.(input) ?? null;
       if (refused) return { error: "notsupported", message: refused };
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
-      const words = t.argv(input).map(quote).join(" ");
+      const words = t.argv(t.whole ? { ...input, dir: projectOf(input.dir) } : input);
+      // What check and build say of a whole project is held by its exact files: only those may then be kept
+      // (agent-branch.mjs keep). A build that wrote files of its own is checked once more, as it then stands.
+      const proving = (run) => (t.whole ? branch.judged(rel(projectOf(input.dir)).replace(/^\.$/, ""), run, () => exec(["check", projectOf(input.dir), "--json"].map(quote).join(" "), { verb: true })) : run());
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
-      const { status, out, err } = await exec(t.cd ? `cd ${quote(t.cd(input))} && ${words}` : words, { verb: true });
+      const { status, out, err } = await proving(() => exec(t.words ? [["cd", (t.cd ?? (() => "."))(input)], words] : `${t.cd ? `cd ${quote(t.cd(input))} && ` : ""}${words.map(quote).join(" ")}`, { verb: true }));
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
       // What the verb said on its error stream is part of its answer: a refusal that printed nothing on its output
@@ -436,7 +457,8 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
           }
         }
       }
-      return { status, ...(report ? { report } : { output: (text + said).slice(0, 65536) }), ...(report && said.trim() ? { stderr: said.slice(0, 8000) } : {}), ...(places.length ? { places } : {}), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
+      // A verb that fails (any status but 0) is the call's error, its whole report kept: MCP's isError, not a quiet result.
+      return { status, ...(status === 0 ? {} : { error: "verb.failed" }), ...(report ? { report } : { output: (text + said).slice(0, 65536) }), ...(report && said.trim() ? { stderr: said.slice(0, 8000) } : {}), ...(places.length ? { places } : {}), ...(explanations && Object.keys(explanations).length ? { explanations } : {}) };
     }
     return { error: "no such tool" };
   }
@@ -488,6 +510,10 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
     for (const [i, c] of calls.entries()) {
       const answer = answers[i];
       if (answer !== "ok") { out.push({ id: c.id, name: c.name, answer }); continue; }
+      // Every call is held to its tool's schema before it runs (docs/AGENTS-MCP.md 8h), wherever it comes from: a name
+      // the tool does not take is refused by name, never dropped, so it cannot run as a call it was not.
+      const problem = argumentsProblem({ name: c.name, inputSchema: rowOf(c.name)?.schema, _meta: { "hologram/refuses": rowOf(c.name)?.refuses } }, c.input);
+      if (problem) { out.push({ id: c.id, name: c.name, answer, result: { error: "tool.arguments", message: problem } }); continue; }
       if (c.name.startsWith("agents.") && TOOLS[c.name]) {
         let result;
         try { result = await helping(c.name, c.input ?? {}, caller); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }

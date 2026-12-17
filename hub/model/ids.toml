@@ -1006,6 +1006,34 @@ statement = "A failed activation keeps the serving generation, and each request 
 theorems = ["Kappa.Session.a_failed_activation_keeps_the_serving_generation", "Kappa.Session.a_request_finishes_on_the_generation_that_admitted_it"]
 
 [[id]]
+id = "KSN-48"
+level = "build"
+suite = "kappa-session"
+statement = "Keeping an app is its own kind of step and never passes as a skill or a rule"
+theorems = ["Kappa.Session.a_keep_of_an_app_never_goes_through_the_skill_door"]
+
+[[id]]
+id = "KSN-49"
+level = "build"
+suite = "kappa-session"
+statement = "An act that asks is accepted only from a key at Own; one that can be fully undone needs Write"
+theorems = ["Kappa.Session.an_act_that_asks_is_never_accepted_from_a_key_below_own", "Kappa.Session.q_at_write_keeps_an_act_that_can_be_undone", "Kappa.Session.q_at_write_is_refused_an_act_that_asks"]
+
+[[id]]
+id = "KSN-50"
+level = "build"
+suite = "kappa-session"
+statement = "An act of no known class is never accepted"
+theorems = ["Kappa.Session.an_act_of_no_known_class_is_never_accepted", "Kappa.Session.an_app_step_of_no_known_class_answers_17"]
+
+[[id]]
+id = "KSN-51"
+level = "build"
+suite = "kappa-session"
+statement = "An app step keeps every step rule and is signed by the person or by Q"
+theorems = ["Kappa.Session.app_steps_keep_every_step_rule", "Kappa.Session.an_accepted_app_step_is_signed_by_the_person_or_by_q", "Kappa.Session.the_verifier_keeps_no_app"]
+
+[[id]]
 id = "HCI-01"
 level = "build"
 suite = "hci"
@@ -1464,8 +1492,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nine_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status, 19 Refusal, 20 Hook, 21 Unpack; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_twenty_two_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_concern_15_is_registry", "Hci.Route.HCI_52_concern_16_is_signing", "Hci.Route.HCI_52_concern_17_is_observation", "Hci.Route.HCI_52_concern_18_is_status", "Hci.Route.HCI_52_concern_19_is_refusal", "Hci.Route.HCI_52_concern_20_is_the_hook", "Hci.Route.HCI_52_concern_21_is_unpack", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1625,8 +1653,8 @@ theorems = ["Kappa.Improve.IMP_15_refusal_121_is_named_verdict", "Kappa.Improve.
 id = "HCI-60"
 level = "build"
 suite = "hci"
-statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, twelve so far, none under a Harvester name"
-theorems = ["Hci.Policy.HCI_60_there_are_twelve_policies_and_no_thirteenth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
+statement = "Hologram HCI's admission rules that need no signature check are generated from the model as ValidatingAdmissionPolicy objects, eighteen so far, none under a Harvester name"
+theorems = ["Hci.Policy.HCI_60_there_are_eighteen_policies_and_no_nineteenth", "Hci.Policy.HCI_60_no_policy_takes_a_harvester_name"]
 
 [[id]]
 id = "HCI-61"
@@ -1639,10 +1667,1114 @@ theorems = ["Hci.Policy.HCI_61_policy_1_refuses_in_harvesters_words", "Hci.Polic
 id = "HCI-62"
 level = "build"
 suite = "hci"
-statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today that is the policy manifest"
-theorems = ["Hci.Route.HCI_62_only_the_manifest_word_answers_long_text"]
+statement = "A word whose answer is long text answers two length bytes, big-endian, then the text; only a word its row marks long does, and today those are the policy manifest, the kind definition, the machine, the machine a step creates, the admission review answer and the object listing"
+theorems = ["Hci.Route.HCI_62_only_the_manifest_and_definition_words_answer_long_text", "Hci.Route.HCI_62_a_step_review_and_listing_also_answer_long_text"]
 
-# Oci: an OCI image as a record, checked by digest before anything runs (written by the Containers session).
+[[id]]
+id = "HCI-63"
+level = "build"
+suite = "hci"
+statement = "Each of Harvester's forty-seven kinds is generated from the model as a CustomResourceDefinition under its own group, version and names, and no other kind is"
+theorems = ["Hci.Crd.HCI_63_harvesters_forty_seven_kinds_are_defined_and_no_other", "Hci.Crd.HCI_63_a_kind_with_no_definition_has_no_singular_name"]
+
+[[id]]
+id = "HCI-64"
+level = "build"
+suite = "hci"
+statement = "Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind; it accepts any object fields, and names the fields our admission rules read; that those fields are the ones the rules read is tested by examples, not proved"
+theorems = ["Hci.Crd.HCI_64_a_setting_is_cluster_scoped", "Hci.Crd.HCI_64_an_image_is_namespaced", "Hci.Crd.HCI_64_in_the_core_group_only_the_setting_is_cluster_scoped", "Hci.Crd.HCI_64_a_key_pair_is_kp", "Hci.Crd.HCI_64_a_setting_and_an_upgrade_have_no_short_name", "Hci.Crd.HCI_64_in_the_core_group_four_kinds_keep_a_status_subresource"]
+
+[[id]]
+id = "HCI-65"
+level = "build"
+suite = "hci"
+statement = "Each generated definition of the other twenty-nine kinds carries the plural, scope, short names and status subresource that the component Harvester v1.9.1 pins gives that kind"
+theorems = ["Hci.Crd.HCI_65_only_a_vlan_status_has_an_irregular_plural", "Hci.Crd.HCI_65_a_vlan_status_is_vlanstatuses", "Hci.Crd.HCI_65_network_and_device_kinds_are_cluster_scoped_and_the_dhcp_pool_is_not", "Hci.Crd.HCI_65_node_kinds_have_one_short_name_and_device_and_import_kinds_none", "Hci.Crd.HCI_65_a_load_balancer_pool_is_pool", "Hci.Crd.HCI_65_a_block_device_a_device_node_and_a_load_balancer_keep_no_status"]
+
+[[id]]
+id = "HCI-66"
+level = "build"
+suite = "hci"
+statement = "A load balancer is defined at both versions Harvester serves it, v1beta1 stored and v1alpha1 served and marked deprecated, and no other kind has an older version"
+theorems = ["Hci.Crd.HCI_66_only_a_load_balancer_is_also_served_at_a_deprecated_older_version", "Hci.Crd.HCI_66_the_older_load_balancer_version_is_v1alpha1"]
+
+[[id]]
+id = "HCI-67"
+level = "build"
+suite = "hci"
+statement = "The six settings with a plain number range each have a generated policy for that setting alone, on create and update, over both its default and its value, which refuses what is no whole number and then what is out of range"
+theorems = ["Hci.Policy.HCI_67_policy_13_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_14_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_15_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_16_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_17_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_18_refuses_out_of_range_with_the_settings_message", "Hci.Policy.HCI_67_policy_13_is_for_support_bundle_timeout", "Hci.Policy.HCI_67_policy_14_is_for_support_bundle_expiration", "Hci.Policy.HCI_67_policy_15_is_for_support_bundle_node_collection_timeout", "Hci.Policy.HCI_67_policy_16_is_for_default_vm_termination_grace_period_seconds", "Hci.Policy.HCI_67_policy_17_is_for_kubeconfig_default_token_ttl_minutes", "Hci.Policy.HCI_67_policy_18_is_for_max_hotplug_ratio", "Hci.Policy.HCI_67_the_other_policies_are_for_no_setting", "Hci.Policy.HCI_67_a_setting_is_checked_when_created_and_when_updated", "Hci.Policy.HCI_67_every_setting_with_a_policy_is_checked_by_harvester_on_both", "Hci.Policy.HCI_67_only_the_token_lifetime_has_a_limit_of_its_own"]
+
+[[id]]
+id = "HCI-68"
+level = "build"
+suite = "hci"
+statement = "Where a machine's description leaves them out, a CD-ROM is put on SATA, a hot-plugged disk on SCSI and any other disk on virtio, and the management network is masqueraded and any other bridged, as Harvester's Terraform provider does"
+theorems = ["Hci.Machine.HCI_68_a_cdrom_is_on_sata", "Hci.Machine.HCI_68_a_hot_plugged_disk_is_on_scsi", "Hci.Machine.HCI_68_any_other_disk_is_on_virtio", "Hci.Machine.HCI_68_the_management_network_is_masqueraded", "Hci.Machine.HCI_68_any_other_network_is_bridged"]
+
+[[id]]
+id = "HCI-69"
+level = "build"
+suite = "hci"
+statement = "A machine with no name, no processor, secure boot without EFI, no disk or no network is refused under its own name before anything is written"
+theorems = ["Hci.Machine.HCI_69_a_whole_machine_is_not_refused", "Hci.Machine.HCI_69_a_machine_with_no_name_is_refused", "Hci.Machine.HCI_69_a_machine_with_no_processor_is_refused", "Hci.Machine.HCI_69_secure_boot_without_efi_is_refused", "Hci.Machine.HCI_69_a_machine_with_no_disk_is_refused", "Hci.Machine.HCI_69_a_machine_with_no_network_is_refused", "Hci.Machine.HCI_69_refusal_1_has_its_name", "Hci.Machine.HCI_69_refusal_2_has_its_name", "Hci.Machine.HCI_69_refusal_3_has_its_name", "Hci.Machine.HCI_69_refusal_4_has_its_name", "Hci.Machine.HCI_69_refusal_5_has_its_name"]
+
+[[id]]
+id = "HCI-70"
+level = "build"
+suite = "hci"
+statement = "A machine is created, and a policy changed, only by a step the one session chain accepts; Q never changes a policy, and a private machine is never placed on a foreign site; otherwise no object is written"
+theorems = ["Hci.Step.HCI_70_a_machine_comes_only_from_a_step_the_session_accepts", "Hci.Step.HCI_70_a_private_machine_is_never_placed_on_a_foreign_site", "Hci.Step.HCI_70_a_policy_changes_only_by_a_step_the_session_accepts", "Hci.Step.HCI_70_q_never_changes_a_policy", "Hci.Step.HCI_70_a_signed_step_at_home_is_admitted", "Hci.Step.HCI_70_an_open_machine_may_go_to_a_foreign_site", "Hci.Step.HCI_70_a_person_may_change_a_policy"]
+
+[[id]]
+id = "HCI-71"
+level = "build"
+suite = "hci"
+statement = "An address range that shares any address with a range already taken, or that ends before it starts, is refused"
+theorems = ["Hci.Step.HCI_71_ranges_that_share_one_address_overlap", "Hci.Step.HCI_71_a_range_inside_or_around_another_overlaps", "Hci.Step.HCI_71_ranges_that_only_touch_do_not_overlap", "Hci.Step.HCI_71_a_backwards_range_is_refused"]
+
+[[id]]
+id = "HCI-72"
+level = "build"
+suite = "hci"
+statement = "Live admission allows every write to an object that is not Hologram HCI's own, and changes its own only with the person's signed step, never by Q"
+theorems = ["Hci.Review.HCI_72_a_write_by_kubectl_terraform_or_rancher_is_allowed", "Hci.Review.HCI_72_a_change_to_an_own_object_without_a_step_is_refused", "Hci.Review.HCI_72_q_may_not_change_an_own_object_even_with_a_step", "Hci.Review.HCI_72_the_person_changes_an_own_object_with_a_step"]
+
+[[id]]
+id = "HCI-73"
+level = "build"
+suite = "hci"
+statement = "The storage endpoint tells the listings, object requests and part uploads Longhorn and Harvester send apart, and refuses every other request"
+theorems = ["Hci.S3.HCI_73_a_request_the_endpoint_does_not_serve_is_refused", "Hci.S3.HCI_73_an_unknown_method_is_refused", "Hci.S3.HCI_73_both_list_forms_are_told_apart", "Hci.S3.HCI_73_the_four_object_requests_are_told_apart", "Hci.S3.HCI_73_a_bucket_is_never_deleted_or_written", "Hci.S3.HCI_73_abandoning_an_upload_never_deletes_the_object"]
+
+[[id]]
+id = "HCI-74"
+level = "build"
+suite = "hci"
+statement = "For each of the eighteen policies, the claim that its rule admits what it must refuse is stated and proved false"
+theorems = ["Hci.Policy.HCI_74_policy_1_never_admits_a_key_pair_with_no_key", "Hci.Policy.HCI_74_policy_2_never_admits_a_changed_upgrade_name", "Hci.Policy.HCI_74_policy_3_never_admits_a_changed_support_bundle_spec", "Hci.Policy.HCI_74_policy_4_never_admits_an_image_with_no_display_name", "Hci.Policy.HCI_74_policy_5_never_admits_a_download_or_restore_with_no_url", "Hci.Policy.HCI_74_policy_6_never_admits_a_changed_display_name", "Hci.Policy.HCI_74_policy_7_never_admits_a_changed_source_type", "Hci.Policy.HCI_74_policy_8_never_admits_a_changed_url", "Hci.Policy.HCI_74_policy_9_never_admits_a_changed_volume_namespace_on_an_export", "Hci.Policy.HCI_74_policy_10_never_admits_a_changed_volume_name_on_an_export", "Hci.Policy.HCI_74_policy_11_never_admits_changed_storage_class_parameters_on_a_backing_image", "Hci.Policy.HCI_74_policy_12_never_admits_changed_security_parameters_on_a_backing_image", "Hci.Policy.HCI_74_policy_13_never_admits_a_bad_support_bundle_timeout", "Hci.Policy.HCI_74_policy_14_never_admits_a_bad_support_bundle_expiration", "Hci.Policy.HCI_74_policy_15_never_admits_a_bad_node_collection_timeout", "Hci.Policy.HCI_74_policy_16_never_admits_a_bad_grace_period", "Hci.Policy.HCI_74_policy_17_never_admits_a_bad_token_lifetime", "Hci.Policy.HCI_74_policy_18_never_admits_a_bad_hotplug_ratio"]
+
+[[id]]
+id = "HCI-75"
+level = "build"
+suite = "hci"
+statement = "That a definition is written for a kind outside the table, or that a kind other than a load balancer is served at an older version, is stated and proved false"
+theorems = ["Hci.Crd.HCI_75_no_definition_is_written_for_a_kind_outside_the_table", "Hci.Crd.HCI_75_no_kind_but_a_load_balancer_is_served_at_an_older_version"]
+
+[[id]]
+id = "HCI-76"
+level = "build"
+suite = "hci"
+statement = "An upgrade starts only by the person's accepted step, to the next minor version or a later patch, when every node holds every artifact and its earlier image, and every running machine can move or has a signed shutdown step"
+theorems = ["Hci.Upgrade.HCI_76_an_upgrade_starts_only_by_an_accepted_step", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_one_artifact", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_is_missing", "Hci.Upgrade.HCI_76_no_upgrade_starts_while_one_node_lacks_its_earlier_image", "Hci.Upgrade.HCI_76_every_node_counts_towards_what_has_no_way_back", "Hci.Upgrade.HCI_76_no_upgrade_starts_past_a_machine_that_cannot_move", "Hci.Upgrade.HCI_76_every_machine_counts_towards_what_blocks", "Hci.Upgrade.HCI_76_a_version_never_goes_back_or_skips_a_minor", "Hci.Upgrade.HCI_76_a_ready_cluster_starts_and_one_withheld_artifact_stops_it", "Hci.Upgrade.HCI_76_a_signed_shutdown_step_lets_the_upgrade_start"]
+
+[[id]]
+id = "HCI-77"
+level = "build"
+suite = "hci"
+statement = "During an upgrade one node changes at a time, none after a failure, and only a node that holds every artifact and its earlier image and has no machine left that cannot move"
+theorems = ["Hci.Upgrade.HCI_77_one_node_changes_at_a_time_and_none_after_a_failure", "Hci.Upgrade.HCI_77_a_node_changes_only_when_it_can_go_back_and_nothing_is_lost", "Hci.Upgrade.HCI_77_a_ready_node_may_change"]
+
+[[id]]
+id = "HCI-78"
+level = "build"
+suite = "hci"
+statement = "A node takes the new image only when it is healthy on it; otherwise it returns to its earlier image"
+theorems = ["Hci.Upgrade.HCI_78_only_a_healthy_node_takes_the_new_image", "Hci.Upgrade.HCI_78_a_failed_node_returns_to_its_earlier_image", "Hci.Upgrade.HCI_78_a_healthy_node_keeps_the_new_image"]
+
+[[id]]
+id = "HCI-79"
+level = "build"
+suite = "hci"
+statement = "An HTTP message is read only when its head ends within 16 KiB, every line holds, it has exactly one length, no transfer encoding, and a body of that length within the limit; that the bytes of a message are read into those facts is tested by examples, not proved"
+theorems = ["Net.Http.HCI_79_a_body_has_exactly_one_length", "Net.Http.HCI_79_a_body_is_complete_only_at_its_announced_size", "Net.Http.HCI_79_a_body_over_the_limit_is_refused", "Net.Http.HCI_79_a_closed_connection_never_waits", "Net.Http.HCI_79_a_head_without_an_end_is_refused_at_the_limit", "Net.Http.HCI_79_a_head_holds_sixteen_kibibytes_and_its_end", "Net.Http.HCI_79_one_bad_line_refuses_the_message", "Net.Http.HCI_79_a_refusal_is_never_lost", "Net.Http.HCI_79_a_request_names_one_host"]
+
+[[id]]
+id = "HCI-80"
+level = "build"
+suite = "hci"
+statement = "A block is asked for only on this computer, and only of a source known to ask nobody unless the block is known to be public; the caller states both facts (the device's disclosure record whether the block is public, its settings whether the source asks nobody), and anything but a plain yes counts as no"
+theorems = ["Net.Fetch.HCI_80_nothing_is_asked_away_from_this_computer", "Net.Fetch.HCI_80_a_block_not_known_to_be_public_is_asked_only_of_a_source_that_asks_nobody", "Net.Fetch.HCI_80_a_refused_ask_writes_no_request", "Net.Fetch.HCI_80_what_is_not_written_is_left_out"]
+
+[[id]]
+id = "HCI-81"
+level = "build"
+suite = "hci"
+statement = "A fetched block is kept only when its answer is complete and served and its address is the one asked for; a source that never answers is given up"
+theorems = ["Net.Fetch.HCI_81_a_block_is_kept_only_under_its_own_address", "Net.Fetch.HCI_81_a_source_that_never_answers_is_given_up", "Net.Fetch.HCI_81_being_late_never_turns_a_refusal_into_an_answer", "Net.Fetch.HCI_81_only_a_served_answer_is_read"]
+
+[[id]]
+id = "HCI-82"
+level = "build"
+suite = "hci"
+statement = "The image registry only reads: a request that writes, deletes or names no known operation is refused; that a request line is read into its operation is tested by examples, not proved"
+theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
+
+[[id]]
+id = "HCI-83"
+level = "build"
+suite = "hci"
+statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned"
+theorems = ["Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served", "Hci.Registry.HCI_83_bytes_that_do_not_match_their_digest_are_never_served"]
+
+[[id]]
+id = "HCI-84"
+level = "build"
+suite = "hci"
+statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved"
+theorems = ["Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature"]
+
+[[id]]
+id = "HCI-85"
+level = "build"
+suite = "hci"
+statement = "A signed request more than fifteen minutes older or newer than the clock is refused"
+theorems = ["Hci.Signing.HCI_85_a_request_older_or_newer_than_fifteen_minutes_is_refused", "Hci.Signing.HCI_85_the_days_are_the_calendars"]
+
+[[id]]
+id = "HCI-86"
+level = "build"
+suite = "hci"
+statement = "A write by an outside tool is recorded only when it was allowed, says who did what, and follows the last record and names it, a first record naming none; a record never moves the rules; that the review is read into those facts, and that for a secret the record leaves out the address of the value, are tested by examples, not proved"
+theorems = ["Hci.Observation.HCI_86_a_write_is_recorded_only_when_it_was_allowed_and_follows_the_last_record", "Hci.Observation.HCI_86_a_record_names_the_one_before_it_unless_it_is_the_first", "Hci.Observation.HCI_86_a_record_never_moves_the_rules"]
+
+[[id]]
+id = "HCI-87"
+level = "build"
+suite = "hci"
+statement = "A change without a step to one of Hologram's own admission rules, which Kubernetes asks no webhook about, is always reported; that such a rule is recognised by its resource and its name is tested by examples, not proved"
+theorems = ["Hci.Observation.HCI_87_an_own_rule_changed_without_a_step_is_always_reported"]
+
+[[id]]
+id = "HCI-88"
+level = "build"
+suite = "hci"
+statement = "Ready is said only when something is ready and nothing is not ready or unknown; not ready is never hidden; that an object's conditions are read into those counts is tested by examples, not proved"
+theorems = ["Hci.Status.HCI_88_ready_is_said_only_when_something_is_ready_and_nothing_else_is_said", "Hci.Status.HCI_88_a_part_that_is_not_ready_is_never_hidden", "Hci.Status.HCI_88_a_pressure_that_is_true_is_bad_and_a_ready_that_is_true_is_good"]
+
+[[id]]
+id = "HCI-89"
+level = "build"
+suite = "hci"
+statement = "The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved"
+theorems = ["Hci.Status.HCI_89_no_parts_is_unknown", "Hci.Status.HCI_89_a_part_that_is_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_not_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_unknown_is_counted_once"]
+
+[[id]]
+id = "HCI-90"
+level = "build"
+suite = "hci"
+statement = "Every refusal number an HCI rule gives of its own has exactly one name and one sentence, in one table; that the table lists every number the rules give was checked by reading them, and that no sentence is empty is tested by examples; neither is proved"
+theorems = ["Hci.Refusal.HCI_90_every_refusal_number_has_exactly_one_name_and_sentence", "Hci.Refusal.HCI_90_no_sentence_belongs_to_a_number_no_rule_gives"]
+
+[[id]]
+id = "HCI-91"
+level = "build"
+suite = "hci"
+statement = "The webhook configuration for Hologram's own objects fails closed and answers within the time Kubernetes allows; that its text asks only about objects whose own name begins with hologram-hci-, that a request which names no object is judged by the object's own name and left alone when that has none, and that no text is written without a certificate are tested by examples, not proved"
+theorems = ["Hci.Hook.HCI_91_the_hook_answers_within_the_time_kubernetes_allows", "Hci.Hook.HCI_91_the_hook_on_our_own_objects_fails_closed"]
+
+[[id]]
+id = "HCI-92"
+level = "build"
+suite = "hci"
+statement = "For any bytes and any limit, the gzip and lz4 readers never accept more bytes than the limit; that such a file is read into its bytes is tested by examples made with the reference tools, not proved, and the checksums inside it are not checked, because a block is checked against its own name"
+theorems = ["Hci.Unpack.HCI_92_gzip_never_gives_more_than_the_limit", "Hci.Unpack.HCI_92_lz4_never_gives_more_than_the_limit", "Hci.Unpack.HCI_92_the_lengths_and_distances_of_gzip_are_the_published_ones"]
+
+[[id]]
+id = "EVO-01"
+level = "build"
+suite = "skill-evolve"
+statement = "The exam's tightening never lowers it, reaches its target or stays, and never passes the ceiling"
+theorems = ["Skill.Evolve.the_models_tightening_never_lowers_the_exam", "Skill.Evolve.the_models_tightening_reaches_its_target_or_stays", "Skill.Evolve.the_models_tightening_never_passes_the_ceiling", "Skill.Evolve.the_capped_tightening_never_lowers_the_exam"]
+
+[[id]]
+id = "EVO-02"
+level = "build"
+suite = "skill-evolve"
+statement = "A skill learned from two runs passes the exam of those runs"
+theorems = ["Skill.Evolve.a_skill_learned_from_two_runs_passes_their_exam"]
+
+[[id]]
+id = "EVO-03"
+level = "build"
+suite = "skill-evolve"
+statement = "A skill that answers a recorded run differently fails the exam"
+theorems = ["Skill.Evolve.a_skill_that_answers_a_recorded_run_differently_fails_the_exam"]
+
+[[id]]
+id = "EVO-04"
+level = "build"
+suite = "skill-evolve"
+statement = "A stricter exam refuses a skill with too few fitting runs"
+theorems = ["Skill.Evolve.a_stricter_exam_rule_refuses_a_skill_with_too_few_fitting_runs"]
+
+[[id]]
+id = "EVO-05"
+level = "build"
+suite = "skill-evolve"
+statement = "Recording a run never changes its outcome, whatever was logged before"
+theorems = ["Skill.Evolve.recording_never_changes_an_outcome", "Skill.Evolve.no_log_so_far_changes_an_outcome"]
+
+[[id]]
+id = "EVO-06"
+level = "build"
+suite = "skill-evolve"
+statement = "The record of a run is its words and its outcome"
+theorems = ["Skill.Evolve.the_record_of_a_run_is_its_words_and_its_outcome"]
+
+[[id]]
+id = "KO-01"
+level = "build"
+suite = "kappa-object"
+statement = "A block whose bytes are not its kappa is refused before anything else is read"
+theorems = ["Kappa.Object.KO_01_a_block_that_is_not_its_kappa_is_refused_first"]
+
+[[id]]
+id = "KO-02"
+level = "build"
+suite = "kappa-object"
+statement = "A stored object is one wrapped value in one block; any other shape is refused"
+theorems = ["Kappa.Object.KO_02_a_block_that_is_not_one_wrapped_value_is_refused"]
+
+[[id]]
+id = "KO-03"
+level = "build"
+suite = "kappa-object"
+statement = "Bytes that are not the canonical encoding are refused"
+theorems = ["Kappa.Object.KO_03_bytes_that_are_not_canonical_are_refused"]
+
+[[id]]
+id = "KO-04"
+level = "build"
+suite = "kappa-object"
+statement = "An object that names no kind is refused"
+theorems = ["Kappa.Object.KO_04_an_object_that_names_no_kind_is_refused"]
+
+[[id]]
+id = "KO-05"
+level = "build"
+suite = "kappa-object"
+statement = "An object of a kind with no row in Kappa.Kind is refused"
+theorems = ["Kappa.Object.KO_05_an_object_of_an_unknown_kind_is_refused"]
+
+[[id]]
+id = "KO-06"
+level = "build"
+suite = "kappa-object"
+statement = "An object whose outside identifier does not hold is refused"
+theorems = ["Kappa.Object.KO_06_an_alias_that_does_not_hold_is_refused"]
+
+[[id]]
+id = "KO-07"
+level = "build"
+suite = "kappa-object"
+statement = "An object that passes every check is read"
+theorems = ["Kappa.Object.KO_07_an_object_that_passes_every_check_is_read"]
+
+[[id]]
+id = "KO-08"
+level = "build"
+suite = "kappa-object"
+statement = "An outside identifier is an alias and never opens an object; only a kappa does"
+theorems = ["Kappa.Object.KO_08_an_alias_never_opens_an_object", "Kappa.Object.KO_08_a_kappa_opens_an_object"]
+
+[[id]]
+id = "KO-09"
+level = "build"
+suite = "kappa-object"
+statement = "A wrapped value of more than 262144 bytes is refused"
+theorems = ["Kappa.Object.KO_09_a_value_over_262144_bytes_is_refused"]
+
+[[id]]
+id = "KO-10"
+level = "build"
+suite = "kappa-object"
+statement = "Only the first block of a chain is short, and nothing is one empty block"
+theorems = ["Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short", "Kappa.Object.KO_10_nothing_is_one_empty_block"]
+
+[[id]]
+id = "KO-11"
+level = "build"
+suite = "kappa-object"
+statement = "A length is written with its shortest head"
+theorems = ["Kappa.Object.KO_11_a_length_takes_its_shortest_head"]
+
+[[id]]
+id = "KK-01"
+level = "build"
+suite = "kappa-object"
+statement = "A format that is not a row of Kappa.Kind is neither read nor written"
+theorems = ["Kappa.Kind.KK_01_a_format_that_is_not_a_row_is_neither_read_nor_written"]
+
+[[id]]
+id = "KK-02"
+level = "build"
+suite = "kappa-object"
+statement = "An earlier version of a kind is read and never written"
+theorems = ["Kappa.Kind.KK_02_hologram_bucket_2_is_read_and_never_written", "Kappa.Kind.KK_02_hologram_skills_index_1_is_read_and_never_written"]
+
+[[id]]
+id = "KK-03"
+level = "build"
+suite = "kappa-object"
+statement = "The table of kinds ends where its count says"
+theorems = ["Kappa.Kind.KK_03_the_row_past_the_last_has_no_name"]
+
+[[id]]
+id = "KC-01"
+level = "build"
+suite = "kappa-object"
+statement = "A block that is not held is missing, which is not the same as wrong"
+theorems = ["Kappa.Chain.KC_01_a_block_that_is_not_held_is_missing_and_not_wrong"]
+
+[[id]]
+id = "KC-02"
+level = "build"
+suite = "kappa-object"
+statement = "A block that is not its kappa is refused wherever it stands in a chain"
+theorems = ["Kappa.Chain.KC_02_a_block_that_is_not_its_kappa_is_refused_wherever_it_stands"]
+
+[[id]]
+id = "KC-03"
+level = "build"
+suite = "kappa-object"
+statement = "A chain's block that is not canonical is refused"
+theorems = ["Kappa.Chain.KC_03_a_block_that_is_not_canonical_is_refused"]
+
+[[id]]
+id = "KC-04"
+level = "build"
+suite = "kappa-object"
+statement = "A chain's block that holds more than data and next is refused"
+theorems = ["Kappa.Chain.KC_04_a_block_that_holds_more_than_data_and_next_is_refused"]
+
+[[id]]
+id = "KC-05"
+level = "build"
+suite = "kappa-object"
+statement = "A later block that is not full, an empty block before another and a payload of more than 262144 bytes are refused"
+theorems = ["Kappa.Chain.KC_05_a_later_block_that_is_not_full_is_refused", "Kappa.Chain.KC_05_an_empty_block_before_another_is_refused", "Kappa.Chain.KC_05_a_payload_over_262144_bytes_is_refused_anywhere"]
+
+[[id]]
+id = "KC-06"
+level = "build"
+suite = "kappa-object"
+statement = "A later full block and the first block the cut makes are read"
+theorems = ["Kappa.Chain.KC_06_a_later_full_block_is_read", "Kappa.Chain.KC_06_the_first_block_the_cut_makes_is_read"]
+
+[[id]]
+id = "KF-01"
+level = "build"
+suite = "kappa-object"
+statement = "A kind whose fields are not stated is never said to hold what it should"
+theorems = ["Kappa.Shape.KF_01_a_kind_whose_fields_are_not_stated_is_never_said_to_hold", "Kappa.Shape.KF_01_the_kinds_not_stated_are_these"]
+
+[[id]]
+id = "KF-02"
+level = "build"
+suite = "kappa-object"
+statement = "An object without a field its kind needs is refused"
+theorems = ["Kappa.Shape.KF_02_a_needed_field_that_is_not_there_is_refused", "Kappa.Shape.KF_02_a_field_that_may_be_left_out_is_not_refused_when_it_is", "Kappa.Shape.KF_02_a_field_that_is_not_what_it_must_be_is_refused"]
+
+[[id]]
+id = "KF-03"
+level = "build"
+suite = "kappa-object"
+statement = "A promotion names the one before it and the first, and the first names neither"
+theorems = ["Kappa.Shape.KF_03_the_first_of_a_channel_names_no_promotion_before_it", "Kappa.Shape.KF_03_a_later_promotion_names_the_one_before_it", "Kappa.Shape.KF_03_a_later_promotion_names_the_first"]
+
+[[id]]
+id = "KF-04"
+level = "build"
+suite = "kappa-object"
+statement = "A chunk index lists chunks or other indexes, and never both or neither"
+theorems = ["Kappa.Shape.KF_04_a_chunk_index_lists_chunks_or_indexes_and_not_both"]
+
+[[id]]
+id = "KF-05"
+level = "build"
+suite = "kappa-object"
+statement = "A refusal of one field comes before one of the whole"
+theorems = ["Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole"]
+
+[[id]]
+id = "KF-06"
+level = "build"
+suite = "kappa-object"
+statement = "Fields that disagree are refused, and fields that pass every rule hold"
+theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold"]
+
+[[id]]
+id = "KA-01"
+level = "build"
+suite = "kappa-admission"
+statement = "A refuted claim stops the app from opening"
+theorems = ["Kappa.Admission.KA_01_a_refuted_claim_stops_the_app"]
+
+[[id]]
+id = "KA-02"
+level = "build"
+suite = "kappa-admission"
+statement = "Nothing but a refuted claim stops it"
+theorems = ["Kappa.Admission.KA_02_nothing_else_stops_the_app"]
+
+[[id]]
+id = "KA-03"
+level = "build"
+suite = "kappa-admission"
+statement = "An app is shown as proved only when every claim of a record is proved"
+theorems = ["Kappa.Admission.KA_03_shown_as_proved_only_when_every_claim_of_a_record_is_proved"]
+
+[[id]]
+id = "KA-04"
+level = "build"
+suite = "kappa-admission"
+statement = "A refuted claim stays refuted when it is checked again"
+theorems = ["Kappa.Admission.KA_04_a_refuted_claim_stays_refuted"]
+
+[[id]]
+id = "KA-05"
+level = "build"
+suite = "kappa-admission"
+statement = "An unfinished run takes no proof away"
+theorems = ["Kappa.Admission.KA_05_an_unfinished_run_takes_no_proof_away"]
+
+[[id]]
+id = "KA-06"
+level = "build"
+suite = "kappa-admission"
+statement = "The order of the runs does not matter"
+theorems = ["Kappa.Admission.KA_06_the_order_of_the_runs_does_not_matter"]
+
+[[id]]
+id = "KA-07"
+level = "build"
+suite = "kappa-admission"
+statement = "The order of two claims does not matter"
+theorems = ["Kappa.Admission.KA_07_the_order_of_two_claims_does_not_matter"]
+
+[[id]]
+id = "KA-08"
+level = "build"
+suite = "kappa-admission"
+statement = "Claims join in any grouping"
+theorems = ["Kappa.Admission.KA_08_claims_join_in_any_grouping"]
+
+[[id]]
+id = "KA-09"
+level = "build"
+suite = "kappa-admission"
+statement = "Two claims open the app unless together they are refuted"
+theorems = ["Kappa.Admission.KA_09_two_claims_open_the_app_unless_together_they_are_refuted"]
+
+[[id]]
+id = "KA-10"
+level = "build"
+suite = "kappa-admission"
+statement = "Two claims show as proved exactly when together they are proved"
+theorems = ["Kappa.Admission.KA_10_two_claims_show_as_proved_exactly_when_together_they_are_proved"]
+
+[[id]]
+id = "KA-11"
+level = "build"
+suite = "kappa-admission"
+statement = "An app with every claim proved opens, and one with a refuted claim does not"
+theorems = ["Kappa.Admission.KA_11_all_claims_proved_opens", "Kappa.Admission.KA_11_one_refuted_claim_does_not_open"]
+
+[[id]]
+id = "KA-12"
+level = "build"
+suite = "kappa-admission"
+statement = "An uncertain claim opens, and is not shown as proved"
+theorems = ["Kappa.Admission.KA_12_an_uncertain_claim_opens", "Kappa.Admission.KA_12_an_uncertain_claim_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-13"
+level = "build"
+suite = "kappa-admission"
+statement = "An app with no proof record opens, and is not shown as proved"
+theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-14"
+level = "build"
+suite = "kappa-admission"
+statement = "A claim nobody checked is not shown as proved"
+theorems = ["Kappa.Admission.KA_14_a_claim_nobody_checked_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-15"
+level = "build"
+suite = "kappa-admission"
+statement = "An app that makes no claims is not shown as proved"
+theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved"]
+
+[[id]]
+id = "KA-16"
+level = "build"
+suite = "kappa-admission"
+statement = "The label says why a claim is uncertain, and says when there is no record or the reason is not known"
+theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_says_so", "Kappa.Admission.KA_16_no_record_says_so"]
+
+[[id]]
+id = "KA-17"
+level = "build"
+suite = "kappa-admission"
+statement = "With several uncertain claims the label names no single reason"
+theorems = ["Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reason"]
+
+[[id]]
+id = "KN-01"
+level = "build"
+suite = "kappa-container"
+statement = "A block that is not its own label is refused first"
+theorems = ["Kappa.Container.KN_01_a_block_that_is_not_its_kappa_is_refused_first"]
+
+[[id]]
+id = "KN-02"
+level = "build"
+suite = "kappa-container"
+statement = "A block that is not the one its list names is refused"
+theorems = ["Kappa.Container.KN_02_a_block_that_is_not_the_listed_one_is_refused"]
+
+[[id]]
+id = "KN-03"
+level = "build"
+suite = "kappa-container"
+statement = "A block of another size than its place in the file needs is refused"
+theorems = ["Kappa.Container.KN_03_a_block_of_the_wrong_size_is_refused"]
+
+[[id]]
+id = "KN-04"
+level = "build"
+suite = "kappa-container"
+statement = "A block that links to another block than the list does is refused"
+theorems = ["Kappa.Container.KN_04_a_link_to_another_block_is_refused"]
+
+[[id]]
+id = "KN-06"
+level = "build"
+suite = "kappa-container"
+statement = "A read at the first byte past the end of a file is refused"
+theorems = ["Kappa.Container.KN_06_a_byte_past_the_end_is_refused"]
+
+[[id]]
+id = "KN-07"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a whole chain that matches its list is accepted"
+theorems = ["Kappa.Container.KN_07_a_whole_chain_is_accepted"]
+
+[[id]]
+id = "KN-08"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a list of the same blocks in another order is not accepted"
+theorems = ["Kappa.Container.KN_08_a_list_in_another_order_is_not_accepted"]
+
+[[id]]
+id = "KN-09"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a list that starts at another block than the one asked for is refused"
+theorems = ["Kappa.Container.KN_09_a_list_for_another_head_is_refused"]
+
+[[id]]
+id = "KN-10"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a chain is not accepted for a file of another size"
+theorems = ["Kappa.Container.KN_10_another_size_is_not_accepted"]
+
+[[id]]
+id = "KN-11"
+level = "build"
+suite = "kappa-container"
+statement = "Blocks that match a list are called that file only after the whole list was walked"
+theorems = ["Kappa.Container.KN_11_without_the_whole_walk_it_is_never_called_that_file"]
+
+[[id]]
+id = "KN-12"
+level = "build"
+suite = "kappa-container"
+statement = "A revision has its kind, its manifest, its members and its executable"
+theorems = ["Kappa.Container.KN_12_a_revision_has_its_four_fields"]
+
+[[id]]
+id = "KN-13"
+level = "build"
+suite = "kappa-container"
+statement = "A revision with a fifth field before its four is refused"
+theorems = ["Kappa.Container.KN_13_a_fifth_field_is_refused"]
+
+[[id]]
+id = "KN-14"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a revision that lacks a declared member is refused"
+theorems = ["Kappa.Container.KN_14_a_missing_member_is_refused"]
+
+[[id]]
+id = "KN-15"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a revision with a member it did not declare is refused"
+theorems = ["Kappa.Container.KN_15_an_extra_member_is_refused"]
+
+[[id]]
+id = "KN-16"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, a member named twice is refused"
+theorems = ["Kappa.Container.KN_16_a_repeated_member_is_refused"]
+
+[[id]]
+id = "KN-17"
+level = "build"
+suite = "kappa-container"
+statement = "In the example named, exactly the declared members are accepted"
+theorems = ["Kappa.Container.KN_17_the_exact_member_set_is_accepted"]
+
+[[id]]
+id = "KU-01"
+level = "build"
+suite = "kappa-run"
+statement = "An image whose blocks, kind, executable, pin, platform or permission fails never runs"
+theorems = ["Kappa.Run.KU_01_blocks_that_do_not_hold_never_runs", "Kappa.Run.KU_01_a_kind_that_is_not_an_image_never_runs", "Kappa.Run.KU_01_a_missing_executable_never_runs", "Kappa.Run.KU_01_an_executable_that_is_not_pinned_never_runs", "Kappa.Run.KU_01_a_platform_refusal_never_runs", "Kappa.Run.KU_01_an_image_without_permission_never_runs"]
+
+[[id]]
+id = "KU-02"
+level = "build"
+suite = "kappa-run"
+statement = "An empty list permits nothing, and an image its list does not permit never runs"
+theorems = ["Kappa.Run.KU_02_with_no_grants_no_image_is_permitted", "Kappa.Run.KU_02_an_image_its_list_does_not_permit_never_runs", "Kappa.Run.KU_02_with_an_empty_list_this_image_is_refused"]
+
+[[id]]
+id = "KU-03"
+level = "build"
+suite = "kappa-run"
+statement = "The first check that fails is the one named"
+theorems = ["Kappa.Run.KU_03_blocks_are_named_first", "Kappa.Run.KU_03_then_the_kind", "Kappa.Run.KU_03_then_the_executable", "Kappa.Run.KU_03_then_the_pin", "Kappa.Run.KU_03_then_needs_that_could_not_be_read", "Kappa.Run.KU_03_then_an_unknown_need", "Kappa.Run.KU_03_then_the_platform", "Kappa.Run.KU_03_then_permission"]
+
+[[id]]
+id = "KU-04"
+level = "build"
+suite = "kappa-run"
+statement = "An image that passes every check, in the example named, runs"
+theorems = ["Kappa.Run.KU_04_an_image_that_passes_every_check_runs"]
+
+[[id]]
+id = "KU-05"
+level = "build"
+suite = "kappa-run"
+statement = "In the example named, a skill is not run as an image"
+theorems = ["Kappa.Run.KU_05_a_skill_is_not_run_as_an_image"]
+
+[[id]]
+id = "KU-06"
+level = "build"
+suite = "kappa-run"
+statement = "In the example named, a pinned runner does not permit the image it runs"
+theorems = ["Kappa.Run.KU_06_a_pinned_runner_does_not_permit_the_image"]
+
+[[id]]
+id = "KU-07"
+level = "build"
+suite = "kappa-run"
+statement = "In the example named, permission for an image from one place does not count for another place"
+theorems = ["Kappa.Run.KU_07_permission_for_the_same_image_from_elsewhere_does_not_count"]
+
+[[id]]
+id = "KU-08"
+level = "build"
+suite = "kappa-run"
+statement = "In the example named, an image for another processor is refused before it runs"
+theorems = ["Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it_runs"]
+
+[[id]]
+id = "KU-09"
+level = "build"
+suite = "kappa-run"
+statement = "In the examples named, a need the reader does not know is refused, not skipped, and so is one for privileged access"
+theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped", "Kappa.Run.KU_09_an_image_that_asks_for_privileged_access_is_refused"]
+
+[[id]]
+id = "KU-10"
+level = "build"
+suite = "kappa-run"
+statement = "An image that needs nothing special, in the example named, may run"
+theorems = ["Kappa.Run.KU_10_an_image_that_needs_nothing_special_may_run"]
+
+[[id]]
+id = "KU-11"
+level = "build"
+suite = "kappa-run"
+statement = "Only a permission for this image from this place is called allowed"
+theorems = ["Kappa.Run.KU_11_only_a_grant_for_this_place_is_called_allowed"]
+
+[[id]]
+id = "KU-12"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, an image not allowed is told apart from one allowed from another place"
+theorems = ["Kappa.Run.KU_12_an_image_not_allowed_anywhere_is_called_so", "Kappa.Run.KU_12_an_image_allowed_elsewhere_is_called_so"]
+
+[[id]]
+id = "KU-13"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, the places an image is allowed from are named"
+theorems = ["Kappa.Run.KU_13_the_places_allowed_before_are_named"]
+
+[[id]]
+id = "KU-14"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, allowing a new place adds it beside the old one"
+theorems = ["Kappa.Run.KU_14_a_yes_to_a_new_place_allows_it", "Kappa.Run.KU_14_a_yes_to_a_new_place_keeps_the_old_one"]
+
+[[id]]
+id = "KU-15"
+level = "build"
+suite = "kappa-run"
+statement = "An image refused for its permission never runs"
+theorems = ["Kappa.Run.KU_15_a_refusal_of_permission_is_never_a_yes"]
+
+[[id]]
+id = "KU-19"
+level = "build"
+suite = "kappa-run"
+statement = "A list that does not move the head changes nothing"
+theorems = ["Kappa.Run.KU_19_a_list_that_does_not_move_the_head_changes_nothing"]
+
+[[id]]
+id = "KU-21"
+level = "build"
+suite = "kappa-run"
+statement = "Of the steps named, only the step named moved moves the head"
+theorems = ["Kappa.Run.KU_21_only_moved_moves_the_head", "Kappa.Run.KU_21_already_does_not_move_the_head", "Kappa.Run.KU_21_older_does_not_move_the_head", "Kappa.Run.KU_21_conflict_does_not_move_the_head", "Kappa.Run.KU_21_untrusted_does_not_move_the_head", "Kappa.Run.KU_21_missing_does_not_move_the_head", "Kappa.Run.KU_21_signature_does_not_move_the_head"]
+
+[[id]]
+id = "KU-22"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, what is taken away is not permitted, the others stay, and a new yes allows it again"
+theorems = ["Kappa.Run.KU_22_a_place_taken_away_is_not_permitted_in_this_list", "Kappa.Run.KU_22_an_image_taken_away_is_not_permitted_from_either_place_in_this_list", "Kappa.Run.KU_22_an_older_list_does_not_bring_this_place_back", "Kappa.Run.KU_22_taking_one_place_away_keeps_the_other", "Kappa.Run.KU_22_taking_one_image_away_keeps_the_other", "Kappa.Run.KU_22_a_new_yes_after_a_removal_allows_it_again"]
+
+[[id]]
+id = "KU-23"
+level = "build"
+suite = "kappa-run"
+statement = "A list not confirmed here changes nothing on this device, and an image the list in force does not permit never runs"
+theorems = ["Kappa.Run.KU_23_a_list_not_confirmed_here_changes_nothing", "Kappa.Run.KU_23_an_image_the_list_in_force_does_not_permit_never_runs", "Kappa.Run.KU_23_by_a_list_not_confirmed_here_this_image_is_refused"]
+
+[[id]]
+id = "KU-24"
+level = "build"
+suite = "kappa-run"
+statement = "Without the person's yes no list is confirmed, and in the lists named a yes confirms only the list that was shown"
+theorems = ["Kappa.Run.KU_24_without_the_persons_yes_no_list_is_confirmed", "Kappa.Run.KU_24_a_yes_to_another_list_does_not_confirm_this_one", "Kappa.Run.KU_24_a_yes_to_the_list_shown_confirms_it"]
+
+[[id]]
+id = "KU-25"
+level = "build"
+suite = "kappa-run"
+statement = "Two answers are a yes only when both are"
+theorems = ["Kappa.Run.KU_25_two_answers_are_a_yes_only_when_both_are"]
+
+[[id]]
+id = "KU-26"
+level = "build"
+suite = "kappa-run"
+statement = "While two lists differ, an image runs only if both permit it"
+theorems = ["Kappa.Run.KU_26_while_two_lists_differ_an_image_runs_only_if_both_permit_it"]
+
+[[id]]
+id = "KU-29"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, settling keeps what both permit and drops what one took away"
+theorems = ["Kappa.Run.KU_29_settling_keeps_what_both_permit", "Kappa.Run.KU_29_settling_drops_what_one_took_away"]
+
+[[id]]
+id = "KU-30"
+level = "build"
+suite = "kappa-run"
+statement = "Of the steps named, only a conflict sets two lists apart"
+theorems = ["Kappa.Run.KU_30_only_a_conflict_sets_two_lists_apart", "Kappa.Run.KU_30_moved_does_not_set_two_lists_apart", "Kappa.Run.KU_30_already_does_not_set_two_lists_apart", "Kappa.Run.KU_30_older_does_not_set_two_lists_apart", "Kappa.Run.KU_30_untrusted_does_not_set_two_lists_apart", "Kappa.Run.KU_30_missing_does_not_set_two_lists_apart", "Kappa.Run.KU_30_signature_does_not_set_two_lists_apart"]
+
+[[id]]
+id = "KU-31"
+level = "build"
+suite = "kappa-run"
+statement = "While two lists differ, what only one permits is never called allowed, and in the lists named it is called so"
+theorems = ["Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed", "Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so", "Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so"]
+
+[[id]]
+id = "KU-32"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, the list of what differs holds what one list permits and not what both permit"
+theorems = ["Kappa.Run.KU_32_a_place_one_list_permits_is_in_this_differing_list", "Kappa.Run.KU_32_a_place_both_permit_is_not_in_this_differing_list"]
+
+[[id]]
+id = "KU-33"
+level = "build"
+suite = "kappa-run"
+statement = "In the lists named, three lists settled in two orders give the same answers"
+theorems = ["Kappa.Run.KU_33_three_lists_in_one_order_what_all_three_permit_runs", "Kappa.Run.KU_33_three_lists_in_another_order_what_all_three_permit_runs", "Kappa.Run.KU_33_three_lists_in_one_order_what_one_took_away_does_not", "Kappa.Run.KU_33_three_lists_in_another_order_what_one_took_away_does_not"]
+
+[[id]]
+id = "KU-34"
+level = "build"
+suite = "kappa-run"
+statement = "An image whose needs were not read never runs"
+theorems = ["Kappa.Run.KU_34_an_image_whose_needs_could_not_be_read_never_runs", "Kappa.Run.KU_34_needs_that_could_not_be_read_are_named"]
+
+[[id]]
+id = "KR-01"
+level = "build"
+suite = "kappa-read"
+statement = "A length is read only from its shortest head"
+theorems = ["Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes", "Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes"]
+
+[[id]]
+id = "KR-02"
+level = "build"
+suite = "kappa-read"
+statement = "An item with no stated length is refused"
+theorems = ["Kappa.Read.KR_02_an_item_with_no_stated_length_is_refused"]
+
+[[id]]
+id = "KR-03"
+level = "build"
+suite = "kappa-read"
+statement = "A list holds the items it says, a map two for each field, and text only bytes"
+theorems = ["Kappa.Read.KR_03_a_list_holds_as_many_items_as_it_says", "Kappa.Read.KR_03_a_map_holds_two_for_each_field", "Kappa.Read.KR_03_text_holds_bytes_and_no_items", "Kappa.Read.KR_03_a_list_holds_no_bytes_of_its_own", "Kappa.Read.KR_03_text_holds_as_many_bytes_as_it_says"]
+
+[[id]]
+id = "KR-04"
+level = "build"
+suite = "kappa-read"
+statement = "Text, true, false and null are read; a tag that is no link and a number with a fraction are refused"
+theorems = ["Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused", "Kappa.Read.KR_04_a_number_with_a_fraction_is_refused", "Kappa.Read.KR_04_true_false_and_null_are_read", "Kappa.Read.KR_04_text_is_read"]
+
+[[id]]
+id = "VD-01"
+level = "build"
+suite = "kappa-verdict"
+statement = "A claim Hologram did not check itself has no verdict"
+theorems = ["Kappa.Verdict.VD_01_a_claim_hologram_did_not_check_itself_has_no_verdict", "Kappa.Verdict.VD_01_a_claim_hologram_checked_may_have_one"]
+
+[[id]]
+id = "VD-02"
+level = "build"
+suite = "kappa-verdict"
+statement = "Refuted is given only when its opposite passes every check"
+theorems = ["Kappa.Verdict.VD_02_refuted_is_given_only_when_its_opposite_passes_every_check", "Kappa.Verdict.VD_02_refuted_is_given_when_it_does"]
+
+[[id]]
+id = "VD-03"
+level = "build"
+suite = "kappa-verdict"
+statement = "A missing opposite gives no verdict; one that is here and not proved, from another model or of another claim is refused"
+theorems = ["Kappa.Verdict.VD_03_a_missing_opposite_gives_no_verdict", "Kappa.Verdict.VD_03_an_opposite_that_is_here_and_not_proved_is_refused", "Kappa.Verdict.VD_03_an_opposite_from_another_model_is_refused", "Kappa.Verdict.VD_03_a_claim_that_is_not_the_opposite_is_refused", "Kappa.Verdict.VD_03_the_opposite_of_the_claim_proved_in_its_model_is_taken"]
+
+[[id]]
+id = "VD-04"
+level = "build"
+suite = "kappa-verdict"
+statement = "An uncertain block has one of LexLean's two codes, and uncertain always says its reason"
+theorems = ["Kappa.Verdict.VD_04_an_uncertain_block_has_one_of_two_codes", "Kappa.Verdict.VD_04_uncertain_reason_2_is_said", "Kappa.Verdict.VD_04_uncertain_reason_3_is_said", "Kappa.Verdict.VD_04_uncertain_reason_5_is_said", "Kappa.Verdict.VD_04_uncertain_reason_6_is_said", "Kappa.Verdict.VD_04_uncertain_reason_7_is_said", "Kappa.Verdict.VD_04_uncertain_reason_8_is_said", "Kappa.Verdict.VD_04_uncertain_reason_9_is_said"]
+
+[[id]]
+id = "VD-05"
+level = "build"
+suite = "kappa-verdict"
+statement = "A refuted claim is never worth another proof; an uncertain one is"
+theorems = ["Kappa.Verdict.VD_05_a_refuted_claim_is_never_worth_another_proof", "Kappa.Verdict.VD_05_an_uncertain_claim_is_worth_another_proof"]
+
+[[id]]
+id = "VD-06"
+level = "build"
+suite = "kappa-verdict"
+statement = "A code, a label and an opposite stand only where their state allows, and a block has one of three states"
+theorems = ["Kappa.Verdict.VD_06_a_proved_verdict_names_no_code", "Kappa.Verdict.VD_06_a_proved_verdict_names_no_opposite", "Kappa.Verdict.VD_06_a_refuted_verdict_names_its_code", "Kappa.Verdict.VD_06_a_refuted_verdict_always_names_its_opposite", "Kappa.Verdict.VD_06_a_refuted_verdict_carries_no_label", "Kappa.Verdict.VD_06_an_uncertain_verdict_carries_no_label", "Kappa.Verdict.VD_06_an_uncertain_verdict_names_no_opposite", "Kappa.Verdict.VD_06_there_is_no_fourth_state", "Kappa.Verdict.VD_06_a_proved_block_with_its_label_is_read", "Kappa.Verdict.VD_06_a_refuted_block_with_its_code_and_opposite_is_read", "Kappa.Verdict.VD_06_an_uncertain_block_with_its_code_is_read"]
+
+[[id]]
+id = "VD-07"
+level = "build"
+suite = "kappa-verdict"
+statement = "Claims hold only when one is proved and none is refuted or uncertain"
+theorems = ["Kappa.Verdict.VD_07_claims_hold_only_when_one_is_proved_and_none_is_refuted_or_uncertain", "Kappa.Verdict.VD_07_one_proved_claim_holds", "Kappa.Verdict.VD_07_no_claim_does_not_hold"]
+
+[[id]]
+id = "VD-08"
+level = "build"
+suite = "kappa-verdict"
+statement = "Each state has one wording, and anything else has none"
+theorems = ["Kappa.Verdict.VD_08_proved_is_the_word_for_the_first_state", "Kappa.Verdict.VD_08_refuted_says_what_was_proved", "Kappa.Verdict.VD_08_a_state_that_is_none_of_the_four_has_no_word"]
+
+[[id]]
+id = "VD-09"
+level = "build"
+suite = "kappa-verdict"
+statement = "No verdict always says why"
+theorems = ["Kappa.Verdict.VD_09_no_verdict_30_says_why", "Kappa.Verdict.VD_09_no_verdict_31_says_why", "Kappa.Verdict.VD_09_no_verdict_32_says_why", "Kappa.Verdict.VD_09_no_verdict_33_says_why", "Kappa.Verdict.VD_09_no_verdict_34_says_why"]
+
+[[id]]
+id = "VD-10"
+level = "build"
+suite = "kappa-verdict"
+statement = "A proved claim needs its dependencies: a missing one gives no verdict; one that is not proved, or is from another model, is refused"
+theorems = ["Kappa.Verdict.VD_10_a_missing_dependency_gives_no_verdict", "Kappa.Verdict.VD_10_a_dependency_that_is_here_and_not_proved_is_refused", "Kappa.Verdict.VD_10_a_dependency_from_another_model_is_refused", "Kappa.Verdict.VD_10_dependencies_that_are_here_proved_and_of_this_model_are_taken", "Kappa.Verdict.VD_10_proved_is_given_only_when_its_dependencies_pass"]
+
+[[id]]
+id = "VD-11"
+level = "build"
+suite = "kappa-verdict"
+statement = "A prover that finds no proof leaves the claim uncertain and never refutes it"
+theorems = ["Kappa.Verdict.VD_11_a_prover_that_finds_no_proof_never_refutes", "Kappa.Verdict.VD_11_a_proof_the_prover_does_not_accept_is_uncertain", "Kappa.Verdict.VD_11_a_proof_it_accepts_is_proved"]
+
+[[id]]
+id = "VD-12"
+level = "build"
+suite = "kappa-verdict"
+statement = "An attestation counts as a proof only when its status is verified"
+theorems = ["Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof", "Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not", "Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not"]
+
+[[id]]
+id = "BLD-01"
+level = "build"
+suite = "build-task"
+statement = "Only a build that was shown is kept"
+theorems = ["Build.Task.BLD_01_only_a_shown_build_is_kept"]
+
+[[id]]
+id = "BLD-02"
+level = "build"
+suite = "build-task"
+statement = "Only a model that was built is shown"
+theorems = ["Build.Task.BLD_02_only_a_built_model_is_shown"]
+
+[[id]]
+id = "BLD-03"
+level = "build"
+suite = "build-task"
+statement = "Only a model that checked is built"
+theorems = ["Build.Task.BLD_03_only_a_checked_model_is_built"]
+
+[[id]]
+id = "BLD-04"
+level = "build"
+suite = "build-task"
+statement = "A shown build and a kept build can each be undone. Under the four verbs, keep and undo are updates: the app's name moved forward or back one step (a placement, not a theorem here)"
+theorems = ["Build.Task.BLD_04_a_shown_build_can_be_undone", "Build.Task.BLD_04_a_kept_build_can_be_undone"]
+
+[[id]]
+id = "BLD-05"
+level = "build"
+suite = "build-task"
+statement = "A finished task takes no further event, and a request reaches kept in six events"
+theorems = ["Build.Task.BLD_05_a_finished_task_takes_no_further_event", "Build.Task.BLD_05_a_request_walks_to_kept_in_six_events"]
+
+[[id]]
+id = "BLD-06"
+level = "build"
+suite = "build-task"
+statement = "Only a model is written, only on a branch, and never to the frozen core"
+theorems = ["Build.Task.BLD_06_only_a_model_is_written_on_a_branch_and_never_the_frozen_core", "Build.Task.BLD_06_a_hand_written_file_is_refused", "Build.Task.BLD_06_a_write_to_the_frozen_core_is_refused"]
+
+[[id]]
+id = "BLD-07"
+level = "build"
+suite = "build-task"
+statement = "Keeping is classed as an act that can be undone only when all six facts hold"
+theorems = ["Build.Task.BLD_07_an_act_is_classed_as_undone_only_when_all_six_facts_hold"]
+
+[[id]]
+id = "BLD-08"
+level = "build"
+suite = "build-task"
+statement = "An act from an unknown source, or of an app that is not admitted, is refused"
+theorems = ["Build.Task.BLD_08_an_act_from_an_unknown_source_or_of_an_app_not_admitted_is_refused"]
+
+[[id]]
+id = "BLD-09"
+level = "build"
+suite = "build-task"
+statement = "Sharing and shipping are never classed as acts that can be undone. Under the four verbs, each is the create of a name outside the space (a placement, not a theorem here)"
+theorems = ["Build.Task.BLD_09_sharing_or_shipping_is_never_classed_as_undone", "Build.Task.BLD_09_keeping_that_would_also_run_the_app_asks", "Build.Task.BLD_09_keeping_with_all_six_facts_is_classed_as_undone"]
+
+[[id]]
+id = "BLD-10"
+level = "build"
+suite = "build-task"
+statement = "A build with a guarantee refuted, uncertain or absent is never kept"
+theorems = ["Build.Task.BLD_10_a_build_with_a_guarantee_refuted_uncertain_or_absent_is_never_kept"]
+
+[[id]]
+id = "BLD-11"
+level = "build"
+suite = "build-task"
+statement = "A refused act and an app that is not admitted are never kept"
+theorems = ["Build.Task.BLD_11_a_refused_act_is_never_kept", "Build.Task.BLD_11_an_app_not_admitted_is_never_kept", "Build.Task.BLD_11_an_app_the_contract_refuses_keeps_the_contracts_own_answer"]
+
+[[id]]
+id = "BLD-12"
+level = "build"
+suite = "build-task"
+statement = "What Build keeps, the session's app step accepts, and an act that must ask is kept only by a key at Own"
+theorems = ["Build.Task.BLD_12_what_build_keeps_session_accepts", "Build.Task.BLD_12_an_act_that_asks_is_kept_only_by_a_key_at_own", "Build.Task.BLD_12_q_at_write_is_refused_a_keep_that_asks", "Build.Task.BLD_12_a_build_not_yet_shown_is_not_kept", "Build.Task.BLD_12_a_shown_build_with_three_proved_guarantees_is_kept", "Build.Task.BLD_12_a_shown_build_with_one_uncertain_guarantee_is_refused"]
+
+[[id]]
+id = "BLD-13"
+level = "build"
+suite = "build-task"
+statement = "A message steers or queues only while Q works"
+theorems = ["Build.Task.BLD_13_a_message_steers_or_queues_only_while_q_works"]
+
+[[id]]
+id = "BLD-14"
+level = "build"
+suite = "build-task"
+statement = "The card offers Keep and Undo only when each would be accepted"
+theorems = ["Build.Task.BLD_14_the_card_offers_keep_only_for_a_build_that_may_be_kept", "Build.Task.BLD_14_the_card_offers_undo_exactly_when_undo_fits"]
+
+[[id]]
+id = "BLD-15"
+level = "build"
+suite = "build-task"
+statement = "Each refusal has one name"
+theorems = ["Build.Task.BLD_15_refusal_141_is_named_not_a_model", "Build.Task.BLD_15_refusal_142_is_named_frozen", "Build.Task.BLD_15_refusal_143_is_named_no_branch", "Build.Task.BLD_15_refusal_144_is_named_not_shown", "Build.Task.BLD_15_refusal_145_is_named_unproved", "Build.Task.BLD_15_refusal_146_is_named_source", "Build.Task.BLD_15_refusal_148_is_named_no_model", "Build.Task.BLD_15_refusal_149_is_named_request"]
+
+[[id]]
+id = "BLD-16"
+level = "build"
+suite = "build-task"
+statement = "A tool call never waits for a model, and a kept skill answers before any model"
+theorems = ["Build.Task.BLD_16_a_tool_call_never_waits_for_a_model", "Build.Task.BLD_16_a_kept_skill_answers_before_any_model", "Build.Task.BLD_16_a_tool_call_from_an_agent_with_nothing_granted_runs", "Build.Task.BLD_16_a_kept_skill_answers_though_a_model_is_granted"]
+
+[[id]]
+id = "BLD-17"
+level = "build"
+suite = "build-task"
+statement = "The person's granted model answers only when no kept skill fits and the caller does not think for itself; a caller that thinks is never asked for a model"
+theorems = ["Build.Task.BLD_17_own_model_only_when_no_skill_fits_and_the_caller_does_not_think", "Build.Task.BLD_17_a_caller_that_thinks_is_never_asked_for_a_model", "Build.Task.BLD_17_an_agent_that_thinks_uses_its_own_model", "Build.Task.BLD_17_a_person_with_a_granted_model_gets_it"]
+
+[[id]]
+id = "BLD-18"
+level = "build"
+suite = "build-task"
+statement = "The person is asked for a model only when they are there, nothing is granted and no card is up for the thread; a later message waits behind the card; every request gets one named answer. Until a record of the asking exists the host derives cardUp from whether a card is up, and a page test plants a second card, which must fail; when the record exists it is a lookup"
+theorems = ["Build.Task.BLD_18_the_person_is_asked_only_when_there_and_only_once", "Build.Task.BLD_18_every_request_gets_one_named_answer", "Build.Task.BLD_18_a_person_with_no_model_is_asked", "Build.Task.BLD_18_a_person_already_asked_waits_behind_the_card", "Build.Task.BLD_18_no_skill_no_model_and_no_person_is_refused", "Build.Task.BLD_18_a_request_of_no_known_kind_is_refused"]
+
+[[id]]
+id = "BLD-19"
+level = "build"
+suite = "build-task"
+statement = "Each refusal says why and what to do next, in one line; a code has a name and a line exactly when it is a refusal of this model"
+theorems = ["Build.Task.BLD_19_a_code_has_a_row_exactly_when_it_is_a_refusal", "Build.Task.BLD_19_a_code_with_no_row_has_no_name", "Build.Task.BLD_19_a_code_with_no_row_has_no_line", "Build.Task.BLD_19_refusal_141_not_a_model_says_why_and_what_next", "Build.Task.BLD_19_refusal_142_frozen_says_why_and_what_next", "Build.Task.BLD_19_refusal_143_no_branch_says_why_and_what_next", "Build.Task.BLD_19_refusal_144_not_shown_says_why_and_what_next", "Build.Task.BLD_19_refusal_145_unproved_says_why_and_what_next", "Build.Task.BLD_19_refusal_146_source_says_why_and_what_next", "Build.Task.BLD_19_refusal_148_no_model_says_why_and_what_next", "Build.Task.BLD_19_refusal_149_request_says_why_and_what_next"]
 
 [[id]]
 id = "OCI-01"
@@ -1669,8 +2801,8 @@ theorems = ["Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refus
 id = "OCI-04"
 level = "build"
 suite = "oci"
-statement = "An image with no build the machine runs is refused, and the build chosen is the fastest the machine runs"
-theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused", "Oci.Image.OCI_04_a_webassembly_build_is_chosen_before_any_emulated_one", "Oci.Image.OCI_04_amd64_is_chosen_before_riscv64", "Oci.Image.OCI_04_riscv64_is_chosen_when_amd64_is_absent"]
+statement = "An image with no build the machine runs is refused, and of the builds it has WebAssembly is chosen first, then linux/amd64, then linux/riscv64"
+theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused", "Oci.Image.OCI_04_a_webassembly_build_is_chosen_first", "Oci.Image.OCI_04_amd64_is_chosen_before_riscv64", "Oci.Image.OCI_04_riscv64_is_chosen_when_amd64_is_absent"]
 
 [[id]]
 id = "OCI-05"
@@ -1683,7 +2815,7 @@ theorems = ["Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused
 id = "OCI-06"
 level = "build"
 suite = "oci"
-statement = "A manifest whose layer list is empty or disagrees with the config is refused"
+statement = "A manifest that names no layer is refused, and in the example named one whose layer count differs from its config is refused"
 theorems = ["Oci.Image.OCI_06_a_manifest_naming_no_layer_is_refused", "Oci.Image.OCI_06_layers_and_config_must_name_the_same_count"]
 
 [[id]]
@@ -1725,84 +2857,70 @@ theorems = ["Oci.Image.OCI_11_an_unpacked_layer_that_is_not_the_configs_diff_id_
 id = "OCI-12"
 level = "build"
 suite = "oci"
-statement = "Stored blocks that are not the recorded label are refused"
+statement = "In the example named, stored blocks that are not the recorded label are refused, and a layer that passes every check is accepted"
 theorems = ["Oci.Image.OCI_12_stored_blocks_that_are_not_the_recorded_kappa_are_refused", "Oci.Image.OCI_12_a_layer_passing_every_check_is_accepted"]
 
 [[id]]
 id = "OCI-13"
 level = "build"
 suite = "oci"
-statement = "One refused or unchecked layer refuses the whole image"
+statement = "In the examples named, a refused manifest, one refused layer or a layer not yet checked refuses the whole image"
 theorems = ["Oci.Image.OCI_13_a_refused_manifest_refuses_the_image_whatever_its_layers", "Oci.Image.OCI_13_one_refused_layer_refuses_the_image_by_that_layers_name", "Oci.Image.OCI_13_an_image_with_a_layer_not_yet_checked_is_refused_as_missing", "Oci.Image.OCI_13_an_image_with_every_layer_checked_is_accepted"]
-
-[[id]]
-id = "OCI-14"
-level = "build"
-suite = "oci"
-statement = "An image that was not checked never runs"
-theorems = ["Oci.Image.OCI_14_an_image_that_was_not_checked_never_runs", "Oci.Image.OCI_14_a_checked_image_runs_only_when_nothing_refused_it"]
 
 [[id]]
 id = "OCI-15"
 level = "build"
 suite = "oci"
-statement = "An image is shown as what was checked: not checked, digest checked, digest and signature checked, or refused"
+statement = "In the examples named, an image is shown as what was checked: not checked, digest checked, digest and signature checked, or refused"
 theorems = ["Oci.Image.OCI_15_an_image_that_was_not_checked_is_shown_as_not_checked", "Oci.Image.OCI_15_a_checked_image_with_no_signature_reads_digest_checked", "Oci.Image.OCI_15_a_signature_is_named_only_when_it_was_checked", "Oci.Image.OCI_15_a_refused_image_is_shown_as_refused", "Oci.Image.OCI_15_a_refused_image_is_never_drawn"]
 
 [[id]]
 id = "OCI-16"
 level = "build"
 suite = "oci"
-statement = "Every refusal has one dotted name under oci"
-theorems = ["Oci.Image.OCI_16_refusal_7_is_named_missing", "Oci.Image.OCI_16_refusal_9_is_named_digest", "Oci.Image.OCI_16_refusal_13_is_named_unchecked"]
+statement = "The two refusals named here, a missing layer and a wrong digest, each have their own name"
+theorems = ["Oci.Image.OCI_16_refusal_7_is_named_missing", "Oci.Image.OCI_16_refusal_9_is_named_digest"]
 
 [[id]]
 id = "OCI-17"
 level = "build"
 suite = "oci"
-statement = "A conversion is believed only when redone here or signed by a signer the policy names"
+statement = "In the examples named, a conversion is accepted only when redone here or signed by a signer the policy names"
 theorems = ["Oci.Image.OCI_17_a_conversion_with_no_signature_that_was_not_redone_here_is_refused", "Oci.Image.OCI_17_a_conversion_signed_by_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_17_a_conversion_redone_here_needs_no_signature", "Oci.Image.OCI_17_a_conversion_of_a_refused_image_is_refused_by_the_images_name"]
 
 [[id]]
 id = "OCI-18"
 level = "build"
 suite = "oci"
-statement = "A converted image never reads digest checked"
+statement = "In the examples named, a converted image never reads digest checked"
 theorems = ["Oci.Image.OCI_18_a_signed_conversion_reads_converted_by_signer_and_never_digest_checked", "Oci.Image.OCI_18_a_conversion_redone_here_reads_converted_here", "Oci.Image.OCI_18_an_unsigned_conversion_is_never_drawn"]
 
 [[id]]
 id = "OCI-19"
 level = "build"
 suite = "oci"
-statement = "A partial digest check starts nothing unless a named signer vouches, and a failed block refuses the image and stops its machine"
-theorems = ["Oci.Image.OCI_19_a_failed_block_refuses_the_image_whoever_signed", "Oci.Image.OCI_19_a_failed_block_stops_the_machine", "Oci.Image.OCI_19_an_unsigned_record_with_a_block_not_yet_passed_starts_nothing", "Oci.Image.OCI_19_an_incomplete_record_from_a_signer_the_policy_does_not_name_starts_nothing", "Oci.Image.OCI_19_an_incomplete_record_from_a_named_signer_may_start"]
+statement = "A failed block refuses the image whoever signed it, and in the examples named an unfinished check is accepted only when a signer the policy names vouches for it"
+theorems = ["Oci.Image.OCI_19_a_failed_block_refuses_the_image_whoever_signed", "Oci.Image.OCI_19_an_unsigned_record_with_a_block_not_yet_passed_is_refused", "Oci.Image.OCI_19_an_incomplete_record_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_19_an_incomplete_record_from_a_named_signer_is_accepted"]
 
 [[id]]
 id = "OCI-20"
 level = "build"
 suite = "oci"
-statement = "Only the last block passing reads digest checked"
+statement = "In the examples named, only the last block passing reads digest checked"
 theorems = ["Oci.Image.OCI_20_an_incomplete_check_never_reads_digest_checked", "Oci.Image.OCI_20_an_unsigned_incomplete_check_reads_in_progress", "Oci.Image.OCI_20_only_the_last_block_passing_reads_digest_checked", "Oci.Image.OCI_20_a_failed_block_reads_refused"]
-
-[[id]]
-id = "OCI-21"
-level = "build"
-suite = "oci"
-statement = "An image that needs control of the host is refused"
-theorems = ["Oci.Image.OCI_21_an_image_that_needs_the_host_is_refused"]
 
 [[id]]
 id = "OCI-22"
 level = "build"
 suite = "oci"
-statement = "A layer is unpacked only by a named host, and a zstd layer where the engine has none is refused by name"
+statement = "A gzip or zstd layer is refused by name where the host has no unpacker for it, and a plain tar layer needs none"
 theorems = ["Oci.Image.OCI_22_a_gzip_layer_is_unpacked_only_by_the_named_host", "Oci.Image.OCI_22_a_zstd_layer_where_the_engine_has_no_zstd_is_refused_by_name", "Oci.Image.OCI_22_a_plain_tar_layer_needs_no_unpacker", "Oci.Image.OCI_22_a_layer_in_an_unknown_form_is_refused_as_media"]
 
 [[id]]
 id = "OCI-23"
 level = "build"
 suite = "oci"
-statement = "An image naming more blocks or more bytes than its caps is refused before anything is fetched"
+statement = "In the example named, an image over its cap of blocks or of bytes is refused, and one at its caps is let through"
 theorems = ["Oci.Image.OCI_23_an_image_naming_more_blocks_than_its_cap_is_refused", "Oci.Image.OCI_23_an_image_naming_more_bytes_than_its_cap_is_refused", "Oci.Image.OCI_23_an_image_at_its_caps_is_let_through"]
 
 [[id]]
@@ -1816,12 +2934,12 @@ theorems = ["Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again", "Oci
 id = "OCI-25"
 level = "build"
 suite = "oci"
-statement = "A tag becomes a digest only by the person's pin, the registry or a named signer's index; a peer alone or two sources that disagree are refused, and the record names which was trusted"
+statement = "A tag becomes a digest only by the person's pin, the registry or, in the examples named, a named signer's index; a peer alone and two sources that disagree are refused"
 theorems = ["Oci.Image.OCI_25_a_pinned_digest_is_trusted_and_nothing_else_is_asked", "Oci.Image.OCI_25_a_tag_resolved_by_a_peer_alone_is_refused", "Oci.Image.OCI_25_two_sources_that_disagree_are_refused", "Oci.Image.OCI_25_an_index_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_25_the_record_names_which_resolution_was_trusted"]
 
 [[id]]
-id = "OCI-26"
+id = "OCI-27"
 level = "build"
 suite = "oci"
-statement = "An image record is kind 0xF1 with its reference and manifest digest, and each layer entry has its digest, block list and size"
-theorems = ["Oci.Image.OCI_26_an_image_record_holds_kind_byte_0xF1", "Oci.Image.OCI_26_a_record_of_another_kind_is_refused", "Oci.Image.OCI_26_a_record_without_its_manifest_digest_is_refused", "Oci.Image.OCI_26_a_layer_entry_without_its_block_list_is_refused", "Oci.Image.OCI_26_a_whole_record_and_entry_are_accepted"]
+statement = "An image with one layer refused for its digest never runs, whatever the permissions say"
+theorems = ["Oci.Image.OCI_27_an_image_with_one_refused_layer_never_runs"]

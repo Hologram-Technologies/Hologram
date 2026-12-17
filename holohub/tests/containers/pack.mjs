@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { packRevision, tensorsOf } from "../../tools/containers-pack.mjs";
 import { blockOf, cidOfBlock, ContainersError, decode, encode, kappaOf, Link, openReader, REVISION } from "../../web/containers.mjs";
-import { fromBlocks, PAYLOAD } from "../../web/kappa/kappa-blocks.mjs";
-import { blocksOf, fromTree } from "../../web/kappa/kappa-tree.mjs";
+import { fromBlocks, PAYLOAD } from "../../web/kappa/storage/kappa-blocks.mjs";
+import { blocksOf, fromTree } from "../../web/kappa/storage/kappa-tree.mjs";
 import { COMMIT, FILES, REPO, fakeHub, ok } from "./fixture.mjs";
 
 // The κ code is SI's, unchanged: each copy is the bytes SOURCE.md names.
@@ -23,8 +23,8 @@ for (const [, file, sha] of source.matchAll(/^\| `((?:storage\/)?kappa-[a-z-]+\.
 const copies = async (dir) => (await readdir(new URL(`../../web/kappa/${dir}`, import.meta.url))).filter((f) => /^kappa-.*\.mjs$/.test(f)).map((f) => dir + f);
 const held = [...await copies(""), ...await copies("storage/")].sort();
 assert.deepEqual(named.sort(), held, "SOURCE.md names exactly the copies web/kappa/ holds");
-assert.equal(held.filter((f) => !f.startsWith("storage/")).length, 5, "the five copies the hub's blocks are read with");
-assert.equal(held.filter((f) => f.startsWith("storage/")).length, 11, "the eleven copies of the storage set");
+assert.ok(held.length > 0 && held.every((f) => f.startsWith("storage/")), "the hub reads its blocks with the placed set alone");
+assert.equal(held.filter((f) => f.startsWith("storage/")).length, 12, "the twelve copies of the storage set");
 ok("web/kappa/ holds SI's κ code unchanged, by the SHA-256 SOURCE.md names");
 
 // Blocks holohub.io holds today still read: a change to the block code that cannot read them would lose every model.

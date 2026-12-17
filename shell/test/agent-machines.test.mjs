@@ -305,7 +305,7 @@ test("a click may name a thing by the ref its look gave, with that tree's κ; wi
   const d = controlled();
   const t = await controlTools(d);
   const point = async (id, input) => (await t.call([{ id, name: "machine.point", input }], by({ controls: true }, [id])))[0];
-  const byRef = await point("p1", { ref: 12, tree: "blake3:t" });
+  const byRef = await point("p1", { ref: "12", tree: "blake3:t" });
   assert.equal(byRef.answer, "ok");
   assert.deepEqual(byRef.result, { id: "ubuntu", done: "click", ref: "12" });
   assert.deepEqual(d.state.done.at(-1), ["point", "ubuntu", { ref: "12", tree: "blake3:t", button: "left", action: "click", yes: true }]);

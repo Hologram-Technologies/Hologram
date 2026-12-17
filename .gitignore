@@ -1,4 +1,6 @@
 # Build output.
+# Each pinned kernel's module labels, derived from its holo (shell/kernel-modules.mjs); κ is regenerated, never stored.
+shell/kernel-modules.json
 **/.prism/
 **/.lexlean/
 **/.lake/
@@ -19,3 +21,11 @@ app/target/
 
 # The voice loop's pinned files, fetched by shell/voice-fetch.mjs for tests on this machine (955 MB): never committed.
 shell/test/.models/*
+
+# Cloudflare's local tool state: caches, databases and details of the machine that ran it.
+.wrangler/
+
+# Local secrets and test wallets, wherever they sit.
+.env
+.env.*
+.live/

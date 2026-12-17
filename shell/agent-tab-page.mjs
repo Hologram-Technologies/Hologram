@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, "hologram", { value: Object.freeze({ ready, mc
 try {
   const t0 = performance.now();
   const { openAgentTab } = await import("./agent-tab.mjs");
-  const { wireName } = await import("./agent-surface.mjs");
+  const { outcomeOf, wireName } = await import("./agent-surface.mjs");
   const tab = await openAgentTab();
   resolve(tab);
   said(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message).`);
@@ -22,8 +22,8 @@ try {
       try {
         context.registerTool({ name: wireName(tool.name), description: tool.description, inputSchema: tool.inputSchema, execute: async (args) => {
           const out = await tab.call(tool.name, args ?? {});
-          const text = out.answer === "ok" ? JSON.stringify(out.result) : `the holospace's kernel answered ${out.answer}${(out.reason ?? out.result?.why ?? out.result?.message) ? `: ${(out.reason ?? out.result?.why ?? out.result?.message)}` : ""}${((out.result?.error ?? out.result?.code) ? ` (${out.result.error ?? out.result.code})` : "")}`;
-          return { content: [{ type: "text", text }], isError: out.answer !== "ok" || typeof out.result?.error === "string" };
+          const { failed, text } = outcomeOf(out);
+          return { content: [{ type: "text", text }], isError: failed };
         } });
       } catch { /* a browser that refuses one tool refuses only that one */ }
     }

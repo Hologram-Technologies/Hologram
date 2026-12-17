@@ -17,7 +17,7 @@ import { bucketsRoute, createContainers, relayHf } from "../../deploy/publish/co
 import { found, skillOf, skillsIn } from "../../web/skill.mjs";
 import { bucketRound, Refused } from "../../tools/buckets-round.mjs";
 import { carHeader, carSection, kappaOf } from "../../web/containers.mjs";
-import { putObject, writeBucket } from "../../web/kappa/kappa-bucket.mjs";
+import { putObject, writeBucket } from "../../web/kappa/storage/kappa-bucket.mjs";
 import { fakeNode, ok } from "./fixture.mjs";
 
 const python = process.argv[2];

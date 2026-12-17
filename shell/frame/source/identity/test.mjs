@@ -454,19 +454,27 @@ describe("the flow in Chromium", () => {
     await ready(guardian);
     const holderId = (await account(holder)).id;
 
-    // The guardian offers a link; the holder pastes it, from the kit still waiting in the panel.
+    // Setting up a new guardian is not offered for now: with an id held, neither row is shown. The steps behind them
+    // stay, and set up here the guardian a person already has.
+    const notOffered = async (page) => {
+      await page.locator("#account-link").waitFor({ timeout: 15000 });
+      for (const row of ["guard", "guardian"]) assert.equal(await page.locator(`#account-${row}`).isHidden(), true, `${row} is not offered`);
+    };
     await guardian.locator("#account").click();
-    await guardian.locator("#account-guardian").click();
+    await notOffered(guardian);
+    await guardian.locator("#account-guardian").dispatchEvent("click");
     await guardian.locator("#account-guardian-link", { hasText: "prism-guardian:" }).waitFor({ timeout: 10000 });
     const offer = await guardian.locator("#account-guardian-link").textContent();
     await holder.locator("#account").click();
-    await holder.locator("#account-guard").click();
+    await notOffered(holder);
+    await holder.locator("#account-guard").dispatchEvent("click");
     assert.equal(await holder.locator("#account-guard-kit-label").isHidden(), true, "the unsaved kit is used, nothing to choose");
     await holder.locator("#account-guard-uri").fill(offer);
     await holder.locator("#account-guard-go").click();
     await guardian.locator("#account-help").waitFor({ timeout: 15000 });
     await holder.locator("#account-kit-save").waitFor({ timeout: 15000 });
-    assert.equal(await holder.locator("#account-guard").isHidden(), true);
+    await notOffered(guardian);
+    await notOffered(holder);
     const [download] = await Promise.all([holder.waitForEvent("download"), holder.locator("#account-kit-save").click()]);
     const guardedKit = join(await mkdtemp(join(tmpdir(), "prism-kit-")), "kit.json");
     await download.saveAs(guardedKit);

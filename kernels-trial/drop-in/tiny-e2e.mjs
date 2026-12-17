@@ -1,45 +1,18 @@
-// End to end with nothing downloaded: a tiny Qwen3-shaped model with seeded random weights, served on the
-// Hugging Face routes from 127.0.0.1, run through the drop-in's pipeline('text-generation'). It proves the
-// plumbing (routes, safetensors streaming, tokenizer compile, engine ABI, streamer), not quality: the weights
-// are noise. Checks: the model is admitted, text comes out, two runs give the same bytes, the streamer sees it.
+// The drop-in's own plumbing with nothing downloaded and no engine run: a tiny byte-level tokenizer served on the
+// Hugging Face routes from 127.0.0.1, and in place of the engine's program a stand-in that records what it is given
+// and prints fixed token ids. Checks: the routes, the tokenizer compile, the program's arguments (the count, then the
+// prompt's ids) and its weights URL (the <name>-GGUF repository), the cut at the end-of-text token, the streamer, chat
+// input, and that a program that stops is an error. Every program is named by κ: with no κ, a wrong one, or one
+// changed byte in any of the three, nothing is fetched of the model and nothing is compiled or started. The engine itself is checked in q8-e2e, in a real tab.
 // Usage: node tiny-e2e.mjs <dir with r4-engine.wasm and r4-tokenizer.wasm>
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
+import { toTree } from "../../shell/kappa-tree.mjs";
+import { encode, cidOfBlock, Link } from "../../shell/kappa-blocks.mjs";
 
 const wasmDir = process.argv[2];
-const D = 256, HEADS = 2, KV = 1, HD = 128, I = 512, LAYERS = 2, V = 288;
-
-// Weights as BF16 bit patterns built from integers: sign, exponent 2^-6..2^-5, random mantissa.
-let x = 0x9e3779b9;
-const next = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x; };
-const noise = (n) => { const b = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { const r = next(); const bits = ((r & 1) << 15) | ((0x79 + ((r >>> 1) & 1)) << 7) | ((r >>> 2) & 0x7f); b[2 * i] = bits & 0xff; b[2 * i + 1] = bits >>> 8; } return b; };
-const ones = (n) => { const b = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { b[2 * i] = 0x80; b[2 * i + 1] = 0x3f; } return b; };
-
-const tensors = [["model.embed_tokens.weight", [V, D], noise(V * D)]];
-for (let l = 0; l < LAYERS; l++) {
-  const p = `model.layers.${l}.`;
-  tensors.push(
-    [p + "input_layernorm.weight", [D], ones(D)],
-    [p + "self_attn.q_proj.weight", [HEADS * HD, D], noise(HEADS * HD * D)],
-    [p + "self_attn.k_proj.weight", [KV * HD, D], noise(KV * HD * D)],
-    [p + "self_attn.v_proj.weight", [KV * HD, D], noise(KV * HD * D)],
-    [p + "self_attn.o_proj.weight", [D, HEADS * HD], noise(D * HEADS * HD)],
-    [p + "self_attn.q_norm.weight", [HD], ones(HD)],
-    [p + "self_attn.k_norm.weight", [HD], ones(HD)],
-    [p + "post_attention_layernorm.weight", [D], ones(D)],
-    [p + "mlp.gate_proj.weight", [I, D], noise(I * D)],
-    [p + "mlp.up_proj.weight", [I, D], noise(I * D)],
-    [p + "mlp.down_proj.weight", [D, I], noise(D * I)],
-  );
-}
-tensors.push(["model.norm.weight", [D], ones(D)]);
-const header = {}; let off = 0;
-for (const [name, shape, bytes] of tensors) { header[name] = { dtype: "BF16", shape, data_offsets: [off, off + bytes.length] }; off += bytes.length; }
-let hj = Buffer.from(JSON.stringify(header)); hj = Buffer.concat([hj, Buffer.alloc((8 - (hj.length % 8)) % 8, 0x20)]);
-const len = Buffer.alloc(8); len.writeBigUInt64LE(BigInt(hj.length));
-const safetensors = Buffer.concat([len, hj, ...tensors.map((t) => Buffer.from(t[2]))]);
 
 // GPT-2 byte-level vocabulary for the 256 bytes, then Qwen's three specials; no merges.
 const printable = [...Array(256).keys()].filter((b) => (b >= 33 && b <= 126) || (b >= 161 && b <= 172) || (b >= 174 && b <= 255));
@@ -47,22 +20,29 @@ const vocab = {}; let extra = 0;
 for (let b = 0; b < 256; b++) vocab[printable.includes(b) ? String.fromCharCode(b) : String.fromCharCode(256 + extra++)] = b;
 const specials = ["<|endoftext|>", "<|im_start|>", "<|im_end|>"];
 const tokenizer = { model: { type: "BPE", vocab, merges: [] }, added_tokens: specials.map((content, i) => ({ id: 256 + i, content, special: true })) };
-const config = { architectures: ["Qwen3ForCausalLM"], model_type: "qwen3", hidden_size: D, num_attention_heads: HEADS, num_key_value_heads: KV,
-  head_dim: HD, num_hidden_layers: LAYERS, intermediate_size: I, vocab_size: V, rms_norm_eps: 1e-6, rope_theta: 1000000,
+// R4's tokenizer reads a whole Qwen3 config, though no weights follow.
+const config = { architectures: ["Qwen3ForCausalLM"], model_type: "qwen3", hidden_size: 256, num_attention_heads: 2, num_key_value_heads: 1,
+  head_dim: 128, num_hidden_layers: 2, intermediate_size: 512, vocab_size: 288, rms_norm_eps: 1e-6, rope_theta: 1000000,
   bos_token_id: 256, eos_token_id: 258, tie_word_embeddings: true, torch_dtype: "bfloat16" };
 
-const files = { "config.json": JSON.stringify(config), "tokenizer.json": JSON.stringify(tokenizer), "model.safetensors": safetensors,
-  "tokenizer_config.json": JSON.stringify({ eos_token: "<|im_end|>" }) };
+// What the server holds, by path: the model's two files, and the blocks below.
+const held = new Map([["/tiny/qwen3/resolve/main/config.json", JSON.stringify(config)], ["/tiny/qwen3/resolve/main/tokenizer.json", JSON.stringify(tokenizer)]]);
+// The three programs (the engine's is a stand-in, 600,000 bytes in three blocks) and the manifest that names them,
+// held by CID. `firstBlock` is where each program's own bytes begin.
+const program = new Uint8Array(600000).map((_, i) => i * 31 + (i >> 8)), links = {}, firstBlock = {};
+for (const [name, bytes] of [["engine", program], ...["r4-engine", "r4-tokenizer"].map((n) => [n, new Uint8Array(readFileSync(join(wasmDir, `${n}.wasm`)))])]) {
+  const { root, chain, blocks } = toTree(bytes);
+  links[name] = new Link(root); firstBlock[name] = "/blocks/" + chain;
+  for (const [cid, block] of blocks) held.set("/blocks/" + cid, block);
+}
+const manifest = encode({ kind: "hologram.engine-programs/1", model: "a stand-in", programs: links }), programs = cidOfBlock(manifest);
+held.set("/blocks/" + programs, manifest);
 const seen = [];
 const server = createServer((req, res) => {
   seen.push(req.url);
-  const wasm = req.url.match(/^\/wasm\/(r4-(engine|tokenizer)\.wasm)$/);
-  if (wasm) { res.writeHead(200, { "content-type": "application/wasm" }); return res.end(readFileSync(join(wasmDir, wasm[1]))); }
-  const m = req.url.match(/^\/tiny\/qwen3\/resolve\/main\/(.+)$/);
-  const body = m && files[m[1]];
+  const body = held.get(req.url);
   if (!body) { res.writeHead(404); return res.end(); }
-  const buf = Buffer.from(body), range = req.headers.range?.match(/bytes=(\d+)-(\d*)/);
-  if (range) { const a = +range[1], b = range[2] ? +range[2] : buf.length - 1; res.writeHead(206, { "content-range": `bytes ${a}-${b}/${buf.length}`, "content-length": b - a + 1 }); return res.end(buf.subarray(a, b + 1)); }
+  const buf = Buffer.from(body);
   res.writeHead(200, { "content-length": buf.length }); res.end(buf);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -70,34 +50,48 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const t = await import("./transformers.mjs");
 t.env.remoteHost = base;
-t.env.engineUrl = base + "wasm/r4-engine.wasm";
-t.env.tokenizerUrl = base + "wasm/r4-tokenizer.wasm";
+// "hi", then the end-of-text token, then "!" that must not reach the reply.
+const calls = [];
+t.env.run = async (program, weights, args) => { calls.push({ program, weights, args }); return ["wasm: started", "wasm: tokens 104 105 258 33", "wasm: done in the tab"]; };
+t.env.blocksUrl = base + "blocks/";
+// Every program the drop-in compiles itself goes through here.
+let compiled = 0;
+const compile = WebAssembly.compile;
+WebAssembly.compile = (bytes) => { compiled += 1; return compile(bytes); };
 try {
-  let start = Date.now();
+  // Refused before anything starts, each with its own reason.
+  const refused = async (what, why, start = () => t.pipeline("text-generation", "tiny/qwen3")) => {
+    seen.length = 0;
+    await assert.rejects(start(), why, what);
+    assert.deepEqual([calls.length + compiled, seen.filter((u) => !u.startsWith("/blocks/"))], [0, []], `${what}: nothing is started and nothing else is fetched`);
+    console.log(`refused, nothing started: ${what}`);
+  };
+  await refused("no κ given", /κ is missing/);
+  await refused("no κ given, the tokenizer alone", /κ is missing/, () => t.AutoTokenizer.from_pretrained("tiny/qwen3"));
+  t.env.programs = cidOfBlock(encode({ kind: "another object" }));
+  await refused("a κ nothing is held under", /is not held, or its bytes are not this κ/);
+  held.set("/blocks/" + t.env.programs, manifest);
+  await refused("a wrong κ, answered with the real manifest", /its bytes are not this κ/);
+  t.env.programs = programs;
+  for (const [name, at] of Object.entries(firstBlock)) {
+    const whole = held.get(at), changed = whole.slice();
+    changed[changed.length >> 1] ^= 1; held.set(at, changed);
+    await refused(`one changed byte in ${name}`, /its bytes are not this κ/);
+    held.set(at, whole);
+  }
   const generate = await t.pipeline("text-generation", "tiny/qwen3");
-  const loadMs = Date.now() - start;
   const streamed = [];
-  start = Date.now();
   const first = await generate("hello", { max_new_tokens: 12, streamer: new t.TextStreamer(generate.tokenizer, { callback_function: (s) => streamed.push(s) }) });
-  const genMs = Date.now() - start;
-  const second = await generate("hello", { max_new_tokens: 12 });
-  const reused = generate.pipeline.reused;
-  const saved = [...t.env.states.values()].map((s) => ({ tokens: s.tokens.length, bytes: s.bytes, blocks: s.blocks, kappa: s.kappa }));
-  console.log(JSON.stringify({ loadMs, genMs, first, streamedPieces: streamed.length, requests: seen.length, reused, saved }));
-  assert.equal(typeof first[0].generated_text, "string");
-  assert.deepEqual(second, first, "the same prompt gives the same bytes, the second time from the saved state");
-  assert.ok(reused > 0, "the second run loaded the first run's saved head");
-  // The saved state is a UOR Containers chain named by the CID of its first block (dag-cbor, BLAKE3).
-  assert.ok(saved.length > 0 && saved.every((s) => /^bafyr4i/.test(s.kappa)), "a saved state is named by a containers CID");
-  assert.ok(saved.every((s) => t.env.blocks.has(s.kappa)), "its first block is held under that name");
-  // One altered byte in a held block: the block no longer hashes to its name, so the state is refused, the head
-  // is computed afresh, and the reply is still the same bytes.
-  const victim = saved[saved.length - 1].kappa, original = t.env.blocks.get(victim), altered = original.slice();
-  altered[altered.length - 1] ^= 1;
-  t.env.blocks.set(victim, altered);
-  const third = await generate("hello", { max_new_tokens: 12 });
-  assert.equal(generate.pipeline.reused, 0, "an altered block is not used");
-  assert.deepEqual(third, first, "and the reply is unchanged");
-  console.log(JSON.stringify({ stateKappa: victim, alteredBlockRefused: true }));
+  const chat = await generate([{ role: "user", content: "hello" }], { max_new_tokens: 4 });
+  console.log(JSON.stringify({ first, chat, streamed, calls: calls.map((c) => ({ ...c, program: c.program.byteLength, args: c.args.join(" ") })), requests: seen }));
+  assert.equal(first[0].generated_text, "hellohi", "the reply is cut at the end-of-text token and follows the prompt");
+  assert.deepEqual(generate.pipeline.last, [104, 105]);
+  assert.deepEqual(new Uint8Array(calls[0].program), program, "the program started is the one its κ names, byte for byte");
+  assert.deepEqual(calls[0].args, ["12", ...generate.tokenizer.encode("hello").map(String)], "the program gets the count, then the prompt's ids");
+  assert.ok(calls[0].weights.endsWith("/tiny/qwen3-GGUF/resolve/main/qwen3-Q8_0.gguf"), "the weights come from the -GGUF repository");
+  assert.equal(streamed.join(""), "hellohi", "the streamer saw the prompt and the reply");
+  assert.equal(chat[0].generated_text.at(-1).content, "hi", "chat input gets an assistant message");
+  t.env.run = async () => ["wasm: started", "wasm: stopped: a block does not hash to its name"];
+  await assert.rejects(generate("hello"), /a block does not hash to its name/, "a program that stops is an error");
   console.log("tiny end to end: ok");
 } finally { server.close(); }

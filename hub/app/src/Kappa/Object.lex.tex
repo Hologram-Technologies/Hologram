@@ -1,0 +1,117 @@
+\begin{lexlean}{Kappa.Object}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: payloadMax, parameters: [], result: Nat, body: 262144}
+
+definition{name: allBytes, parameters: [], result: Bytes, body: 0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff}
+
+definition{name: byteOf, parameters: [n : Nat], result: Bytes, body: (Foundation.Text::cut (allBytes) (prim remainder n 256 0 : Nat) 1)}
+
+definition{name: bigEndian, parameters: [n : Nat, width : Nat], result: Bytes, body: (match width | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (bigEndian (prim quotient n 256 0 : Nat) more) (byteOf n))), recursive_argument: width}
+
+definition{name: headWidth, parameters: [n : Nat], result: Nat, body: (if (n <? 24) then 0 else (if (n <? 256) then 1 else (if (n <? 65536) then 2 else (if (n <? 4294967296) then 4 else 8))))}
+
+definition{name: headInfo, parameters: [n : Nat], result: Nat, body: (if (n <? 24) then n else (if (n <? 256) then 24 else (if (n <? 65536) then 25 else (if (n <? 4294967296) then 26 else 27))))}
+
+definition{name: head, parameters: [major : Nat, n : Nat], result: Bytes, body: (Foundation.Text::cat (byteOf ((prim multiply major 32 : Nat) + (headInfo n))) (bigEndian n (headWidth n)))}
+
+definition{name: numberItem, parameters: [n : Nat], result: Bytes, body: (head 0 n)}
+
+definition{name: bytesItem, parameters: [b : Bytes], result: Bytes, body: (Foundation.Text::cat (head 2 (Foundation.Text::len b)) b)}
+
+definition{name: textItem, parameters: [b : Bytes], result: Bytes, body: (Foundation.Text::cat (head 3 (Foundation.Text::len b)) b)}
+
+definition{name: cidOf, parameters: [digest : Bytes], result: Bytes, body: (Foundation.Text::cat 0x01711e20 digest)}
+
+definition{name: linkItem, parameters: [digest : Bytes], result: Bytes, body: (Foundation.Text::cat3 0xd82a582500 (cidOf digest) (Foundation.Text::empty))}
+
+structure{name: Field, type_parameters: [], parameters: [], fields: [{name: key, type: Bytes}, {name: item, type: Bytes}]}
+
+definition{name: bytesBefore, parameters: [a : Bytes, b : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if ((Foundation.Text::at a i) <? (Foundation.Text::at b i)) then true else (if ((Foundation.Text::at a i) =? (Foundation.Text::at b i)) then (bytesBefore a b (i + 1) more) else false))), recursive_argument: fuel}
+
+definition{name: keyBefore, parameters: [a : Bytes, b : Bytes], result: Bool, body: (if ((Foundation.Text::len a) <? (Foundation.Text::len b)) then true else (if ((Foundation.Text::len a) =? (Foundation.Text::len b)) then (bytesBefore a b 0 (Foundation.Text::len a)) else false))}
+
+definition{name: placed, parameters: [f : Field, fs : (List Field)], result: (List Field), body: (match fs | List.nil => (cons f (nil Field)) | List.cons g more => (if (keyBefore (project f key) (project g key)) then (cons f (cons g more)) else (cons g (placed f more)))), recursive_argument: fs}
+
+definition{name: inOrder, parameters: [fs : (List Field)], result: (List Field), body: (match fs | List.nil => (nil Field) | List.cons f more => (placed f (inOrder more))), recursive_argument: fs}
+
+definition{name: fieldCount, parameters: [fs : (List Field)], result: Nat, body: (match fs | List.nil => 0 | List.cons f more => ((fieldCount more) + 1)), recursive_argument: fs}
+
+definition{name: fieldBytes, parameters: [fs : (List Field)], result: Bytes, body: (match fs | List.nil => (Foundation.Text::empty) | List.cons f more => (Foundation.Text::cat3 (textItem (project f key)) (project f item) (fieldBytes more))), recursive_argument: fs}
+
+definition{name: hasKey, parameters: [fs : (List Field), key : Bytes], result: Bool, body: (match fs | List.nil => false | List.cons f more => (if (Foundation.Text::same (project f key) key) then true else (hasKey more key))), recursive_argument: fs}
+
+definition{name: keysDiffer, parameters: [fs : (List Field)], result: Bool, body: (match fs | List.nil => true | List.cons f more => (if (hasKey more (project f key)) then false else (keysDiffer more))), recursive_argument: fs}
+
+definition{name: mapItem, parameters: [fs : (List Field)], result: Bytes, body: (Foundation.Text::cat (head 5 (fieldCount fs)) (fieldBytes (inOrder fs)))}
+
+definition{name: lastBlock, parameters: [payload : Bytes], result: Bytes, body: (Foundation.Text::cat3 0xa1 0x6464617461 (bytesItem payload))}
+
+definition{name: linkedBlock, parameters: [payload : Bytes, digest : Bytes], result: Bytes, body: (Foundation.Text::cat3 0xa2 (Foundation.Text::cat 0x6464617461 (bytesItem payload)) (Foundation.Text::cat 0x646e657874 (linkItem digest)))}
+
+definition{name: sizeRefusal, parameters: [size : Nat], result: Nat, body: (if (size <=? 262144) then 0 else 1)}
+
+definition{name: blocksFor, parameters: [size : Nat], result: Nat, body: (if (size =? 0) then 1 else (prim quotient (size + 262143) 262144 0 : Nat))}
+
+definition{name: firstPayload, parameters: [size : Nat], result: Nat, body: (prim subtract size (prim multiply (prim subtract (blocksFor size) 1 : Nat) 262144 : Nat) : Nat)}
+
+definition{name: letters, parameters: [], result: Bytes, body: (prim utf8_encode "abcdefghijklmnopqrstuvwxyz234567" : Bytes)}
+
+definition{name: byteOrZero, parameters: [s : Bytes, i : Nat], result: Nat, body: (if (i <? (Foundation.Text::len s)) then (Foundation.Text::at s i) else 0)}
+
+definition{name: letterShift, parameters: [off : Nat], result: Nat, body: (if (off =? 0) then 2048 else (if (off =? 1) then 1024 else (if (off =? 2) then 512 else (if (off =? 3) then 256 else (if (off =? 4) then 128 else (if (off =? 5) then 64 else (if (off =? 6) then 32 else 16)))))))}
+
+definition{name: letterAt, parameters: [s : Bytes, bit : Nat], result: Bytes, body: (Foundation.Text::cut (letters) (prim remainder (prim quotient ((prim multiply (byteOrZero s (prim quotient bit 8 0 : Nat)) 256 : Nat) + (byteOrZero s ((prim quotient bit 8 0 : Nat) + 1))) (letterShift (prim remainder bit 8 0 : Nat)) 0 : Nat) 32 0 : Nat) 1)}
+
+definition{name: lettersFrom, parameters: [s : Bytes, bit : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (letterAt s bit) (lettersFrom s (bit + 5) more))), recursive_argument: fuel}
+
+definition{name: cidText, parameters: [digest : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "b" : Bytes) (lettersFrom (cidOf digest) 0 58))}
+
+definition{name: kindByte, parameters: [c : Nat], result: Bool, body: (((96 <? c) && (c <? 123)) || ((Foundation.Text::isDigit c) || ((c =? 45) || (c =? 46))))}
+
+definition{name: allKind, parameters: [s : Bytes, i : Nat, stop : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if (stop <=? i) then true else (if (kindByte (Foundation.Text::at s i)) then (allKind s (i + 1) stop more) else false))), recursive_argument: fuel}
+
+definition{name: slashAt, parameters: [s : Bytes], result: Nat, body: (Foundation.Text::indexOfByte s 47 0)}
+
+definition{name: kindNameHolds, parameters: [s : Bytes], result: Bool, body: (((0 <? (slashAt s)) && (allKind s 0 (slashAt s) ((Foundation.Text::len s) + 1))) && ((((slashAt s) + 1) <? (Foundation.Text::len s)) && ((Foundation.Text::countDigits s ((slashAt s) + 1) ((Foundation.Text::len s) + 1)) =? (prim subtract (Foundation.Text::len s) ((slashAt s) + 1) : Nat))))}
+
+definition{name: objectRefusal, parameters: [isItsKappa : Bool, oneBlock : Bool, canonical : Bool, kindNamed : Bool, kindKnown : Bool, aliasesHold : Bool], result: Nat, body: (if isItsKappa then (if oneBlock then (if canonical then (if kindNamed then (if kindKnown then (if aliasesHold then 0 else 6) else 5) else 4) else 3) else 2) else 1)}
+
+definition{name: objectRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "blocks.shape" else (if (code =? 3) then "cbor.canonical" else (if (code =? 4) then "object.kind" else (if (code =? 5) then "object.unknown-kind" else (if (code =? 6) then "object.alias" else ""))))))}
+
+inductive{name: Name, type_parameters: [], parameters: [], constructors: [{name: Kappa, fields: [Bytes]}, {name: Alias, fields: [Bytes, Bytes]}]}
+
+definition{name: opens, parameters: [n : Name], result: Bool, body: (match n | Name.Kappa digest => true | Name.Alias scheme value => false)}
+
+theorem{name: KO_01_a_block_that_is_not_its_kappa_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool, d : Bool, e : Bool], statement: ((objectRefusalName (objectRefusal false a b c d e)) = "blocks.kappa"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_02_a_block_that_is_not_one_wrapped_value_is_refused, parameters: [a : Bool, b : Bool, c : Bool, d : Bool], statement: ((objectRefusalName (objectRefusal true false a b c d)) = "blocks.shape"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_03_bytes_that_are_not_canonical_are_refused, parameters: [a : Bool, b : Bool, c : Bool], statement: ((objectRefusalName (objectRefusal true true false a b c)) = "cbor.canonical"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_04_an_object_that_names_no_kind_is_refused, parameters: [a : Bool, b : Bool], statement: ((objectRefusalName (objectRefusal true true true false a b)) = "object.kind"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_05_an_object_of_an_unknown_kind_is_refused, parameters: [a : Bool], statement: ((objectRefusalName (objectRefusal true true true true false a)) = "object.unknown-kind"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_06_an_alias_that_does_not_hold_is_refused, parameters: [], statement: ((objectRefusalName (objectRefusal true true true true true false)) = "object.alias"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_07_an_object_that_passes_every_check_is_read, parameters: [], statement: ((objectRefusal true true true true true true) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_08_an_alias_never_opens_an_object, parameters: [scheme : Bytes, value : Bytes], statement: ((opens (ctor Name.Alias scheme value)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_08_a_kappa_opens_an_object, parameters: [digest : Bytes], statement: ((opens (ctor Name.Kappa digest)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_09_a_value_over_262144_bytes_is_refused, parameters: [], statement: ((((sizeRefusal 262144) =? 0) && ((sizeRefusal 262145) =? 1)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_10_only_the_first_block_of_a_chain_is_short, parameters: [], statement: (((((blocksFor 262149) =? 2) && ((firstPayload 262149) =? 5)) && (((blocksFor 524288) =? 2) && ((firstPayload 524288) =? 262144))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_10_nothing_is_one_empty_block, parameters: [], statement: ((((blocksFor 0) =? 1) && ((firstPayload 0) =? 0)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_11_a_length_takes_its_shortest_head, parameters: [], statement: (((((headWidth 23) =? 0) && ((headWidth 24) =? 1)) && ((((headWidth 255) =? 1) && ((headWidth 256) =? 2)) && (((headWidth 65536) =? 4) && ((headWidth 4294967296) =? 8)))) = true), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

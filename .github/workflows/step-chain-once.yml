@@ -1,0 +1,35 @@
+# One step chain (hologram-spec Phase 1): the step chain's rules are defined only in Kappa.Session; any other model
+# imports them. The second step shows the check refuses a planted second definition, and keeps an import.
+name: step-chain-once
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: step-chain-once-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  one-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: The step chain's rules are defined once, in Kappa.Session
+        run: bash .github/step-chain-once.sh
+      - name: A planted second definition is refused, and a model that imports them is not
+        run: |
+          planted="$RUNNER_TEMP/planted"
+          mkdir -p "$planted/hub/app/src/Kappa" "$planted/other/app/src"
+          cp hub/app/src/Kappa/Session.lex.tex hub/app/src/Kappa/Improve.lex.tex "$planted/hub/app/src/Kappa/"
+          bash .github/step-chain-once.sh "$planted"
+          printf '%s\n' '\begin{lexlean}{Other.Chain}' '\begin{semanticmodule}' 'definition{name: stepFits, parameters: [], result: Bool, body: true}' '\end{semanticmodule}' '\end{lexlean}' > "$planted/other/app/src/Chain.lex.tex"
+          if bash .github/step-chain-once.sh "$planted"; then echo "a second definition was not refused"; exit 1; fi

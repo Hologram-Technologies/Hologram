@@ -13,6 +13,8 @@ import { wireName } from "../agent-surface.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const temp = (n) => mkdtemp(join(tmpdir(), `gate-${n}-`));
+// Cleanup retries: the runtime may still be writing its store when a call returns, and removing a folder that gains a
+// file fails with ENOTEMPTY (seen on main in runs 49709065249, 49771194856 and 49782915969).
 const ok = (r) => { assert.notEqual(r.isError, true, r.text); return r.json; };
 const refused = (word) => (r) => { assert.equal(r.isError, true); assert.match(r.text, new RegExp(word)); };
 const report = (r) => { assert.equal(r.isError, false, r.text); assert.equal(r.json.status, 0, r.text.slice(0, 400)); return r.json; };
@@ -20,6 +22,8 @@ const report = (r) => { assert.equal(r.isError, false, r.text); assert.equal(r.j
 /** name -> [arguments, check]. The order is the order an agent would use them: make an app, read, edit, prove, keep. */
 const CASES = {
   account: [{ action: "create" }, (r) => assert.match(ok(r).prism, /^sha256:[0-9a-f]{64}$/)],
+  // Q is this runtime's door as it is the tab's (docs/AGENTS-MCP.md 8h): first in the list, greeting the agent it knows.
+  q: [{}, (r) => assert.match(ok(r).q, /^Hello again, I'm Q\./)],
   space: [{ action: "list" }, (r) => assert.deepEqual(ok(r).spaces, ["here"])],
   "prism.init": [{ dir: "app1", name: "app1" }, report],
   read_file: [{ path: "app1/app/src/App.lex.tex" }, (r) => assert.match(ok(r), /\\begin\{lexlean\}\{App\}/)],
@@ -31,7 +35,7 @@ const CASES = {
   write_file: [{ path: "app1/app/src/App.lex.tex", content: null }, (r) => assert.equal(ok(r).written, "app1/app/src/App.lex.tex")],
   lexlean_check: [{ project: "app1" }, report],
   lexlean_snapshot: [{ project: "app1" }, report],
-  lexlean_format: [{ project: "app1", check_only: true }, (r) => assert.ok([0, 1].includes(ok(r).status))],
+  lexlean_format: [{ project: "app1", check_only: true }, (r) => assert.ok([0, 1].includes(r.json.status), r.text)], // 1, not canonical, is the call's error
   lexlean_explain: [{ codes: ["LLL1002"] }, (r) => assert.match(report(r).report.explanations.LLL1002, /percent/)],
   "prism.check": [{ dir: "app1" }, (r) => assert.equal(report(r).report.ok, true)],
   "prism.eval": [{ dir: "app1", requests: ["hello"] }, (r) => assert.equal(report(r).report.summary.answers[0].response, "hello")],
@@ -88,7 +92,7 @@ test("every tool offered to an agent has a case here, and every case is a tool o
     assert.deepEqual([...listed].sort(), Object.keys(CASES).map(wireName).sort(), "every tool is offered under its wire name");
     assert.ok(listed.every((n) => /^[A-Za-z0-9_-]{1,64}$/.test(n) && `mcp__hologram__${n}`.length <= 64), "a name every agent's API takes, prefix included");
     assert.ok(listed.length <= 48, `the surface is at most 48 tools (docs/AGENTS-MCP.md section 5); it is ${listed.length}`);
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test("an outside agent calls every tool, in the order it would, and each answers as it must", { skip, timeout: 1_800_000 }, async () => {
@@ -103,7 +107,45 @@ test("an outside agent calls every tool, in the order it would, and each answers
       if (name === "read_file") source = r.json;
       check(r);
     }
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+});
+
+test("the node runtime is Q's door as the tab is: q first, and every call held to its tool's schema (docs/AGENTS-MCP.md 8h)", async () => {
+  const dir = await temp("schema"), home = await temp("schema-home");
+  try {
+    const { call, listed } = await agent({ dir, home });
+    // Defect: hologram-agent --node offered no q, and checked no call against its schema.
+    assert.equal(listed[0], "q");
+    const path = await call("list_files", { path: "x" });
+    assert.equal(path.isError, true);
+    assert.match(path.text, /list_files takes \{dir\?: string\}: it does not take path, use only \{dir\}\./);
+    const rows = await call("prism.register", { dir: "x", id: "APP-02", statement: "s", theorems: ["App.t"], failure: "refused: x" });
+    assert.equal(rows.isError, true);
+    assert.match(rows.text, /does not take failure \(a public failure \(R5\) is the person's to register, not an agent's\), use only \{dir, id, statement, theorems, then\}/);
+    assert.match((await call("space", { action: "list", extra: 1 })).text, /space takes .*: it does not take extra, use only \{action, name\}\./);
+    assert.match((await call("q", { ask: "start" })).json.q, /prism_init/);
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
+});
+
+test("a model folder is checked with its project's contract: a renamed theorem fails at probe/app as at probe (spec 10.8)", { skip, timeout: 900_000 }, async () => {
+  const dir = await temp("contract"), home = await temp("contract-home");
+  try {
+    const { call } = await agent({ dir, home });
+    report(await call("prism.init", { dir: "probe", name: "probe" }));
+    const source = (await call("read_file", { path: "probe/app/src/App.lex.tex" })).json;
+    assert.equal(ok(await call("write_file", { path: "probe/app/src/App.lex.tex", content: source.replaceAll("answers_with_the_request", "echoes_the_request") })).written, "probe/app/src/App.lex.tex");
+    // Defect: prism_check {"dir":"probe/app"} answered status 0 with no violation, and prism_build built a holo the
+    // launch verdict then opened as verified, though its register names a theorem the model does not state.
+    for (const at of ["probe", "probe/app"]) {
+      const r = await call("prism.check", { dir: at });
+      assert.equal(r.isError, true, `${at}: ${r.text.slice(0, 400)}`);
+      assert.equal(r.json.status, 1, at);
+      assert.match(r.text, /"code":"contract\.theorem-unstated"/, at);
+    }
+    const built = await call("prism.build", { dir: "probe/app" });
+    assert.equal(built.isError, true, "nothing is built past the contract");
+    assert.equal(built.json.status, 1);
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 test("a holospace of the agent's own: made, opened, worked in, and the first left as it was", async () => {
@@ -122,7 +164,7 @@ test("a holospace of the agent's own: made, opened, worked in, and the first lef
     assert.equal(made.kind, "agent");
     assert.equal((await call("account", { action: "create" })).json.error, "account.exists");
     assert.equal((await call("account", { action: "status" })).json.prism, made.prism);
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });
 
 // Q on recorded replies, in Anthropic's stream format, as test/agent-tictactoe.test.mjs records them: no network.
@@ -155,5 +197,5 @@ test("Q, asked by an outside agent, writes the LexLean model on its branch, on t
     assert.equal(await readFile(join(dir, "app", "src", "App.lex.tex"), "utf8"), "model\n", "the folder is untouched");
     // The key went to its provider's host and nowhere else (HK-23, HK-24).
     assert.ok(seen.length === 2 && seen.every((s) => s.host === "api.anthropic.com" && s.key === "sk-agent-own"));
-  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true }); }
+  } finally { for (const d of [dir, home]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 });

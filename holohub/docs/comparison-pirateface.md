@@ -64,7 +64,7 @@ This hub replaces the Hugging Face Hub's read surface. A user sets
 working, except that the hub decides which source serves each file and a Lean
 proof says what that decision may be (`README.md`, `edge/edge.mjs`). It carries
 no model bytes at all: the edge only ever redirects, and only to a vetted
-source (`HK-03`, `HK-04`, proved).
+source (`HK-03`, proved; `HK-04`, not proved in this repository yet).
 
 Pirate Face keeps weights reachable after a host removes them. It indexes
 eligible open-licence models — "Models 669k+" on its browse page, measured — and

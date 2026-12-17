@@ -42,7 +42,10 @@ export const BUDGET_HELD_OUT = Object.freeze({
 });
 /** Cursor-like goals: a tool that writes answers within a frame or two, a check within 300 ms, a kept change shown within 1 s. */
 export const TARGET_MS = { open: 1000, patch: 50, check: 300, keep: 1000 };
-const ROUNDS = Number(process.env.SELF_EDIT_ROUNDS ?? 10);
+// WebKit repeats three times, and ten in the daily run: there a check mostly costs about 50 s (BUDGET_HELD_OUT), so ten
+// rounds took over eight minutes of every pull request. The daily run keeps all ten because the cost can change on the way
+// (2026-12-15, run 49502834199: 59 s for four rounds, then 5 s). Ten everywhere again once BUDGET_HELD_OUT is gone.
+const roundsOf = (name) => Number(process.env.SELF_EDIT_ROUNDS ?? (name === "webkit" && process.env.GITHUB_EVENT_NAME !== "schedule" ? 3 : 10));
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -210,7 +213,7 @@ async function opened(name, t) {
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: Q changes Hologram's own interface model on its branch, the frozen core is refused, and the person keeps or undoes it`, { timeout: 1_200_000 }, async (t) => {
-    const s = await opened(name, t);
+    const s = await opened(name, t), ROUNDS = roundsOf(name);
     try {
       const { page, chat } = s;
       github.files = 0;
@@ -450,7 +453,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // ---- What is still wrong, each held as a test that says when it starts to pass ---------------------------------
       // Keep the heading once more, so the person's project holds a word the shipped screen does not.
       const word = "Agents kept";
-      await s.ask(`Rename the Agents heading to "${word}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]) : reply([], "Renamed.")), "Renamed.");
+      await s.ask(`Rename the Agents heading to "${word}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]]) : reply([], "Renamed.")), "Renamed.");
       await chat.locator(".changes .btn.primary").click();
       // (This keep comes after an Undo of a keep: before agent-review.mjs's rebase it kept nothing and said nothing.)
       assert.notEqual(await s.until(SURFACE, `text := "${word}"`, { most: 20_000 }), null, "Keep all after an Undo keeps the change");
@@ -462,7 +465,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await page.evaluate(async ([path, text]) => { const ws = globalThis.holospaceHome.open.space.workspace; const now = new TextDecoder().decode(await ws.readFile(path)); await ws.writeFile(path, new TextEncoder().encode(now.replace("Approvals and execution", text))); }, [SURFACE, hand]);
         assert.ok((await s.read(SURFACE)).includes(hand));
         const next = "Agents after hand";
-        const ran = await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]]) : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : reply([], "Renamed again.")), "Renamed again.");
+        const ran = await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]]) : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]]) : reply([], "Renamed again.")), "Renamed again.");
         const sawHand = (resultsOf(ran.bodies[1])[0]?.text ?? "").includes(hand);
         await chat.locator(".changes .btn.primary").click();
         assert.notEqual(await s.until(SURFACE, `text := "${next}"`, { most: 20_000 }), null);
@@ -495,7 +498,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await page.click("#settings-close");
         // Q changes it again and the person keeps it: the running screen follows, with the settings closed or open.
         const next = "Agents, drawn live";
-        await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : reply([], "Drawn.")), "Drawn.");
+        await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]]) : reply([], "Drawn.")), "Drawn.");
         assert.equal(await page.textContent('#settings-root [data-surface-id="agents"]'), kept, "nothing is drawn on the running screen before the person keeps it");
         await chat.locator(".changes .btn.primary").click();
         const followed = await screenReads(next);

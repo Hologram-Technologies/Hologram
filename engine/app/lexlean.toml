@@ -3,7 +3,7 @@ name = "hologram-engine"
 language = "1.2"
 module_prefix = "HologramEngine"
 source_roots = ["src"]
-entrypoints = ["src/Block/WireProofs.lex.tex", "src/Config/DigitsProofs.lex.tex", "src/Kernel/ActivationProofs.lex.tex", "src/Kernel/AttentionProofs.lex.tex", "src/Kernel/DotBytes.lex.tex", "src/Kernel/LayerProofs.lex.tex", "src/Kernel/MatVec.lex.tex", "src/Kernel/NormProofs.lex.tex", "src/Kernel/RopeProofs.lex.tex", "src/Kernel/SoftmaxProofs.lex.tex", "src/Load/Plan.lex.tex", "src/Model/CachedProofs.lex.tex", "src/Model/ChoiceProofs.lex.tex", "src/Model/ForwardProofs.lex.tex", "src/Number/Bf16Proofs.lex.tex", "src/Number/DecoderProofs.lex.tex", "src/Number/F16.lex.tex", "src/Number/F32.lex.tex", "src/Number/F8e4m3.lex.tex", "src/Proofs/DotI4.lex.tex", "src/Proofs/DotI8.lex.tex", "src/Proofs/Pick.lex.tex", "src/Quant/CachedProofs.lex.tex", "src/State/BytesProofs.lex.tex", "src/State/SavedProofs.lex.tex", "src/Text/Bpe.lex.tex", "src/Text/Chat.lex.tex", "src/Text/Kinds.lex.tex", "src/Text/Split.lex.tex", "src/Text/Utf8.lex.tex"]
+entrypoints = ["src/Block/WireProofs.lex.tex", "src/Config/DigitsProofs.lex.tex", "src/Kernel/ActivationProofs.lex.tex", "src/Kernel/AttentionProofs.lex.tex", "src/Kernel/BlockDotProofs.lex.tex", "src/Kernel/DotBytes.lex.tex", "src/Kernel/LayerProofs.lex.tex", "src/Kernel/MatVec.lex.tex", "src/Kernel/NarrowProofs.lex.tex", "src/Kernel/NormProofs.lex.tex", "src/Kernel/RopeProofs.lex.tex", "src/Kernel/SoftmaxProofs.lex.tex", "src/Load/FileProofs.lex.tex", "src/Load/GgufProofs.lex.tex", "src/Load/Plan.lex.tex", "src/Model/CachedProofs.lex.tex", "src/Model/ChoiceProofs.lex.tex", "src/Model/ForwardProofs.lex.tex", "src/Number/Bf16Proofs.lex.tex", "src/Number/DecoderProofs.lex.tex", "src/Number/F16.lex.tex", "src/Number/F32.lex.tex", "src/Number/F8e4m3.lex.tex", "src/Proofs/DotI4.lex.tex", "src/Proofs/DotI8.lex.tex", "src/Proofs/Pick.lex.tex", "src/Quant/CachedProofs.lex.tex", "src/State/BytesProofs.lex.tex", "src/State/SavedProofs.lex.tex", "src/Surface/CallProofs.lex.tex", "src/Surface/ReplyProofs.lex.tex", "src/Text/Bpe.lex.tex", "src/Text/Chat.lex.tex", "src/Text/FileProofs.lex.tex", "src/Text/Kinds.lex.tex", "src/Text/Split.lex.tex", "src/Text/Utf8.lex.tex"]
 build_root = ".lexlean"
 lockfile = "lexlean.lock"
 lean_workspace = "."
@@ -13,7 +13,7 @@ lean_toolchain = "leanprover/lean4:v4.32.2"
 package = "lexlean.std.nat"
 kind = "builtin"
 [limits]
-max_file_bytes = 4194304
+max_file_bytes = 16777216
 max_total_source_bytes = 67108864
 max_primitive_atoms = 2000000
 max_token_lattice_edges = 4000000

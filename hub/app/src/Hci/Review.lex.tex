@@ -1,0 +1,39 @@
+\begin{lexlean}{Hci.Review}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Json}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: reviewRefusal, parameters: [ownObject : Bool, signedStep : Bool, byQ : Bool], result: Nat, body: (if (not ownObject) then 0 else (if (not signedStep) then 1 else (if byQ then 2 else 0)))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "review.own-object-without-a-step" else (if (code =? 2) then "review.own-object-by-q" else ""))}
+
+definition{name: refusalText, parameters: [code : Nat], result: String, body: (if (code =? 1) then "this object belongs to Hologram HCI and changes only with the person's signed step" else (if (code =? 2) then "Q may not change a rule" else ""))}
+
+definition{name: request, parameters: [review : Bytes], result: Bytes, body: (Hci.Json::member review (prim utf8_encode "request" : Bytes))}
+
+definition{name: field, parameters: [review : Bytes, key : Bytes], result: Bytes, body: (Hci.Json::text (Hci.Json::member (request review) key))}
+
+definition{name: ownedName, parameters: [review : Bytes, side : Bytes], result: Bytes, body: (Hci.Json::text (Hci.Json::member (Hci.Json::member (Hci.Json::member (request review) side) (prim utf8_encode "metadata" : Bytes)) (prim utf8_encode "name" : Bytes)))}
+
+definition{name: nameOf, parameters: [review : Bytes], result: Bytes, body: (if (not (Foundation.Text::isEmpty (field review (prim utf8_encode "name" : Bytes)))) then (field review (prim utf8_encode "name" : Bytes)) else (if (not (Foundation.Text::isEmpty (ownedName review (prim utf8_encode "oldObject" : Bytes)))) then (ownedName review (prim utf8_encode "oldObject" : Bytes)) else (ownedName review (prim utf8_encode "object" : Bytes))))}
+
+definition{name: ownName, parameters: [name : Bytes], result: Bool, body: (Foundation.Text::same (Foundation.Text::cut name 0 13) (prim utf8_encode "hologram-hci-" : Bytes))}
+
+definition{name: decision, parameters: [refusal : Nat], result: Bytes, body: (if (refusal =? 0) then (prim utf8_encode "true" : Bytes) else (Foundation.Text::cat (prim utf8_encode "false" : Bytes) (Foundation.Text::cat 0x2c (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "status" : Bytes) 0x223a)) (Foundation.Text::cat 0x7b (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "code" : Bytes) 0x223a)) (Foundation.Text::cat (prim utf8_encode "403" : Bytes) (Foundation.Text::cat 0x2c (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "message" : Bytes) 0x223a)) (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode (refusalText refusal) : Bytes) 0x227d)))))))))))}
+
+definition{name: answer, parameters: [uid : Bytes, refusal : Nat], result: Bytes, body: (Foundation.Text::cat 0x7b (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "apiVersion" : Bytes) 0x223a)) (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "admission.k8s.io/v1" : Bytes) (Foundation.Text::cat 0x222c (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "kind" : Bytes) 0x223a)) (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "AdmissionReview" : Bytes) (Foundation.Text::cat 0x222c (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "response" : Bytes) 0x223a)) (Foundation.Text::cat 0x7b (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "uid" : Bytes) 0x223a)) (Foundation.Text::cat 0x22 (Foundation.Text::cat uid (Foundation.Text::cat 0x222c (Foundation.Text::cat (Foundation.Text::cat 0x22 (Foundation.Text::cat (prim utf8_encode "allowed" : Bytes) 0x223a)) (Foundation.Text::cat (decision refusal) 0x7d7d)))))))))))))))))}
+
+definition{name: reviewAnswer, parameters: [review : Bytes, signedStep : Bool, byQ : Bool], result: Bytes, body: (if (Foundation.Text::isEmpty (field review (prim utf8_encode "uid" : Bytes))) then (Foundation.Text::empty) else (answer (field review (prim utf8_encode "uid" : Bytes)) (reviewRefusal (ownName (nameOf review)) signedStep byQ)))}
+
+theorem{name: HCI_72_a_write_by_kubectl_terraform_or_rancher_is_allowed, parameters: [signedStep : Bool, byQ : Bool], statement: ((reviewRefusal false signedStep byQ) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_72_a_change_to_an_own_object_without_a_step_is_refused, parameters: [byQ : Bool], statement: ((reviewRefusal true false byQ) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_72_q_may_not_change_an_own_object_even_with_a_step, parameters: [], statement: ((reviewRefusal true true true) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_72_the_person_changes_an_own_object_with_a_step, parameters: [], statement: ((reviewRefusal true true false) = 0), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

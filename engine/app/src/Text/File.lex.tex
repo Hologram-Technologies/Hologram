@@ -1,0 +1,511 @@
+\begin{lexlean}{Text.File}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.File}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\importmodule{Text.Bpe}
+\importmodule{Text.Kinds}
+\importmodule{Text.Split}
+\importmodule{Text.Utf8}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: ranges0,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0xaa0000000001b20000010002b50000000001b90000000002ba0000000001bc0000020002c00000160001d800001e0001f80000c90101c602000b0001e00200040001ec0200000001ee02000000017003000400017603000100017a03000300017f03000000018603000000018803000200018c03000000018e0300130001a30300520001f703008a00018a0400a50001310500250001590500000001600500280001d005001a0001ef05000300012006002a00016006000900026e0600010001710600620001d50600000001e50600010001ee0600010001f00600090002fa0600020001ff06000000011007000000011207001d00014d0700580001b10700000001c00700090002ca0700200001f40700010001fa07000000010008001500011a08000000012408000000012808000000014008001800016008000a0001700800170001890800050001a008002900010409003500013d09000000015009000000015809000900016609000900027109000f00018509000700018f0900010001930900150001aa0900060001b20900000001b60900030001bd0900000001ce0900000001dc0900010001df0900020001e60900090002f00900010001f40900050002fc0900000001050a000500010f0a00010001130a001500012a0a00060001,
+  executable: true
+}
+
+definition{
+  name: ranges1,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x320a00010001350a00010001380a00010001590a000300015e0a00000001660a00090002720a00020001850a000800018f0a00020001930a00150001aa0a00060001b20a00010001b50a00040001bd0a00000001d00a00000001e00a00010001e60a00090002f90a00000001050b000700010f0b00010001130b001500012a0b00060001320b00010001350b000400013d0b000000015c0b000100015f0b00020001660b00090002710b00000001720b00050002830b00000001850b000500018e0b00020001920b00030001990b000100019c0b000000019e0b00010001a30b00010001a80b00020001ae0b000b0001d00b00000001e60b000c0002050c000700010e0c00020001120c001600012a0c000f00013d0c00000001580c000200015d0c00000001600c00010001660c00090002780c00060002800c00000001850c000700018e0c00020001920c00160001aa0c00090001b50c00040001bd0c00000001dd0c00010001e00c00010001e60c00090002f10c00010001040d000800010e0d00020001120d002800013d0d000000014e0d00000001540d00020001580d000600025f0d00020001660d001200027a0d00050001850d001100019a0d00170001b30d00080001bd0d00000001c00d00060001e60d00090002010e002f0001,
+  executable: true
+}
+
+definition{
+  name: ranges2,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x320e00010001400e00060001500e00090002810e00010001840e00000001860e000400018c0e00170001a50e00000001a70e00090001b20e00010001bd0e00000001c00e00040001c60e00000001d00e00090002dc0e00030001000f00000001200f00130002400f00070001490f00230001880f000400010010002a00013f10000000014010000900025010000500015a10000300016110000000016510000100016e10000200017510000c00018e1000000001901000090002a01000250001c71000000001cd1000000001d010002a0001fc10004c01014a12000300015012000600015812000000015a12000300016012002800018a1200030001901200200001b21200030001b81200060001c01200000001c21200030001c812000e0001d812003800011213000300011813004200016913001300028013000f0001a01300550001f813000500010114006b02016f1600100001811600190001a016004a0001ee1600020002f116000700010017001100011f17001200014017001100016017000c00016e1700020001801700330001d71700000001dc1700000001e01700090002f01700090002101800090002201800580001801800040001871800210001aa1800000001b018004500010019001e00014619000900025019001d0001,
+  executable: true
+}
+
+definition{
+  name: ranges3,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x7019000400018019002b0001b01900190001d019000a0002001a00160001201a00340001801a00090002901a00090002a71a00000001051b002e0001451b00070001501b00090002831b001d0001ae1b00010001b01b00090002ba1b002b0001001c00230001401c000900024d1c00020001501c000900025a1c00230001801c000a0001901c002a0001bd1c00020001e91c00030001ee1c00050001f51c00010001fa1c00000001001d00bf0001001e00150101181f00050001201f00250001481f00050001501f00070001591f000000015b1f000000015d1f000000015f1f001e0001801f00340001b61f00060001be1f00000001c21f00020001c61f00060001d01f00030001d61f00050001e01f000c0001f21f00020001f61f000600017020000000027120000000017420000500027f20000000018020000900029020000c00010221000000010721000000010a21000900011521000000011921000400012421000000012621000000012821000000012a21000300012f21000a00013c21000300014521000400014e21000000015021003200028321000100018521000400026024003b0002ea24001500027627001d0002002c00e40001eb2c00030001f22c00010001fd2c00000002002d00250001272d000000012d2d00000001,
+  executable: true
+}
+
+definition{
+  name: ranges4,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x302d003700016f2d00000001802d00160001a02d00060001a82d00060001b02d00060001b82d00060001c02d00060001c82d00060001d02d00060001d82d000600012f2e000000010530000100010730000000022130000800023130000400013830000200023b30000100014130005500019d3000020001a13000590001fc30000300010531002a00013131005d0001923100030002a031001f0001f031000f00012032000900024832000700025132000e0002803200090002b132000e0002003400bf1901004e008c5601d0a4002d000100a5000c010110a6000f000120a6000900022aa60001000140a6002e00017fa6001e0001a0a600450001e6a60009000217a70008000122a7006600018ba700420001d0a700010001d3a700000001d5a700070001f2a7000f000103a80002000107a8000300010ca80016000130a80005000240a80033000182a800310001d0a800090002f2a800050001fba800000001fda80001000100a9000900020aa9001b000130a90016000160a9001c000184a9002e0001cfa900000001d0a900090002e0a900040001e6a900090001f0a900090002faa90004000100aa0028000140aa0002000144aa0007000150aa0009000260aa001600017aaa000000017eaa00310001b1aa00000001b5aa00010001,
+  executable: true
+}
+
+definition{
+  name: ranges5,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0xb9aa00040001c0aa00000001c2aa00000001dbaa00020001e0aa000a0001f2aa0002000101ab0005000109ab0005000111ab0005000120ab0006000128ab0006000130ab002a00015cab000d000170ab00720001f0ab0009000200ac00a32b01b0d700160001cbd70030000100f9006d010170fa0069000100fb0006000113fb000400011dfb000000011ffb000900012afb000c000138fb000400013efb0000000140fb0001000143fb0001000146fb006b0001d3fb006a010150fd003f000192fd00350001f0fd000b000170fe0004000176fe0086000110ff0009000221ff0019000141ff0019000166ff00580001c2ff00050001caff00050001d2ff00050001daff000200010000010b00010d00011900012800011200013c00010100013f00010e00015000010d00018000017a00010701012c00024001013800028a01010100028002011c0001a00201300001e102011a00020003011f00012003010300022d03011300014103010000024203010700014a03010000025003012500018003011d0001a00301230001c80301070001d103010400020004019d0001a00401090002b00401230001d804012300010005012700013005013300017005010a00017c05010e00018c05010600019405010100019705010a0001a305010e0001,
+  executable: true
+}
+
+definition{
+  name: ranges6,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0xb30501060001bb0501010001c00501330001000601360101400701150001600701070001800701050001870701290001b207010800010008010500010808010000010a08012b00013708010100013c08010000013f08011600015808010700026008011600017908010600028008011e0001a70801080002e00801120001f40801010001fb0801040002000901150001160901050002200901190001800901370001bc0901010002be0901010001c009010f0002d209012d0002000a01000001100a01030001150a01020001190a011c0001400a01080002600a011c00017d0a01010002800a011c00019d0a01020002c00a01070001c90a011b0001eb0a01040002000b01350001400b01150001580b01070002600b01120001780b01070002800b01110001a90b01060002000c01480001800c01320001c00c01320001fa0c01050002000d01230001300d01090002400d010900024a0d011b00016f0d01160001600e011e0002800e01290001b00e01010001c20e01020001000f011c00011d0f01090002270f01000001300f01150001510f01030002700f01110001b00f01140001c50f01060002e00f011600010310013400015210011d00027110010100017510010000018310012c0001d01001180001f01001090002031101230001,
+  executable: true
+}
+
+definition{
+  name: ranges7,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x3611010900024411010000014711010000015011012200017611010000018311012f0001c11101030001d01101090002da1101000001dc1101000001e111011300020012011100011312011800013f12010100018012010600018812010000018a12010300018f12010e00019f1201090001b012012e0001f012010900020513010700010f13010100011313011500012a13010600013213010100013513010400013d13010000015013010000015d13010400018013010900018b13010000018e1301000001901301250001b71301000001d11301000001d313010000010014013400014714010300015014010900025f14010200018014012f0001c41401010001c71401000001d014010900028015012e0001d815010300010016012f00014416010000015016010900028016012a0001b81601000001c01601090002d016011300020017011a00013017010b00024017010600010018012b0001a018013f0001e01801120002ff18010700010919010000010c19010700011519010100011819011700013f1901000001411901000001501901090002a01901070001aa1901260001e11901000001e31901000001001a010000010b1a012700013a1a01000001501a010000015c1a012d00019d1a01000001b01a01480001c01b01200001,
+  executable: true
+}
+
+definition{
+  name: ranges8,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0xf01b01090002001c010800010a1c01240001401c01000001501c011c0002721c011d0001001d01060001081d010100010b1d01250001461d01000001501d01090002601d01050001671d010100016a1d011f0001981d01000001a01d01090002e01e01120001021f01000001041f010c0001121f01210001501f01090002b01f01000001c01f011400020020019903010024016e0002802401c30001902f016000010030012f04014134010500016034019a0f010044014602010061011d0001306101090002006801380201406a011e0001606a01090002706a014e0001c06a01090002d06a011d0001006b012f0001406b01030001506b010900025b6b01060002636b011400017d6b01120001406d012c0001706d01090002406e013f0001806e01160002006f014a0001506f01000001936f010c0001e06f01010001e36f01000001007001f71701008801d50401ff8c01090001f0af01030001f5af01060001fdaf0101000100b00122010132b10100000150b10102000155b10100000164b10103000170b1018b010100bc016a000170bc010c000180bc0108000190bc01090001f0cc01090002c0d201130002e0d20113000260d30118000200d40154000156d4014600019ed401010001a2d401000001a5d401010001a9d401030001,
+  executable: true
+}
+
+definition{
+  name: ranges9,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0xaed4010b0001bbd401000001bdd401060001c5d40140000107d5010300010dd50107000116d5010600011ed5011b00013bd50103000140d50104000146d5010000014ad50106000152d501530101a8d601180001c2d601180001dcd6011e0001fcd60118000116d7011e000136d70118000150d7011e000170d7011800018ad7011e0001aad701180001c4d701070001ced70131000200df011e000125df0105000130e0013d000100e1012c000137e10106000140e1010900024ee10100000190e2011d0001c0e2012b0001f0e201090002d0e4011b0001f0e401090002d0e5011d0001f0e501000001f1e501090002e0e701060001e8e701030001ede701010001f0e7010e000100e801c40001c7e80108000200e9014300014be90100000150e90109000271ec013a0002adec01020002b1ec0103000201ed012c00022fed010e000200ee0103000105ee011a000121ee0101000124ee0100000127ee0100000129ee0109000134ee0103000139ee010000013bee0100000142ee0100000147ee0100000149ee010000014bee010000014dee0102000151ee0101000154ee0100000157ee0100000159ee010000015bee010000015dee010000015fee0100000161ee0101000164ee0100000167ee010300016cee0106000174ee01030001,
+  executable: true
+}
+
+definition{
+  name: ranges10,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x79ee010300017eee0100000180ee010900018bee01100001a1ee01020001a5ee01040001abee0110000100f1010c0002f0fb01090002000002dfa60100a70239100140b702dd000120b802811601b0ce02301d01f0eb026d020100f8021d02010000034a13015013035f1001,
+  executable: true
+}
+
+definition{
+  name: rangeAt,
+  parameters: [t : Bytes, at : Nat],
+  result: (List Nat),
+  body: (let lo : Nat := (Load.File::le t at 3); (cons lo (cons (lo + (Load.File::le t (at + 3) 2)) (cons (Number.Scaled::byteAt t (at + 5)) (nil Nat))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: rangesOnto,
+  parameters: [t : Bytes, at : Nat, n : Nat, rest : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match n
+    | Nat.zero => rest
+    | Nat.succ r => (cons (rangeAt t at) (rangesOnto t (at + 6) r rest))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: ranges,
+  parameters: [unused : Nat],
+  result: (List (List Nat)),
+  body: (rangesOnto (ranges0 0) 0 80 (rangesOnto (ranges1 0) 0 80 (rangesOnto (ranges2 0) 0 80 (rangesOnto (ranges3 0) 0 80 (rangesOnto (ranges4 0) 0 80 (rangesOnto (ranges5 0) 0 80 (rangesOnto (ranges6 0) 0 80 (rangesOnto (ranges7 0) 0 80 (rangesOnto (ranges8 0) 0 80 (rangesOnto (ranges9 0) 0 80 (rangesOnto (ranges10 0) 0 18 (nil (List Nat))))))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: typesKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 105 (cons 122 (cons 101 (cons 114 (cons 46 (cons 103 (cons 103 (cons 109 (cons 108 (cons 46 (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 95 (cons 116 (cons 121 (cons 112 (cons 101 (nil Nat)))))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: splitKey,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 116 (cons 111 (cons 107 (cons 101 (cons 110 (cons 105 (cons 122 (cons 101 (cons 114 (cons 46 (cons 103 (cons 103 (cons 109 (cons 108 (cons 46 (cons 112 (cons 114 (cons 101 (nil Nat))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: splitServed,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 113 (cons 119 (cons 101 (cons 110 (cons 50 (nil Nat)))))),
+  executable: true
+}
+
+definition{
+  name: letterOf,
+  parameters: [b : Nat],
+  result: Nat,
+  body: (if (Text.Kinds::within b 33 126) then b else (if (Text.Kinds::within b 174 255) then b else (if (Text.Kinds::within b 161 172) then b else (if (b <? 33) then (b + 256) else (if (b <? 161) then (b + 162) else 323))))),
+  executable: true
+}
+
+definition{
+  name: lettersOf,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (match bs
+    | List.nil => (nil Nat)
+    | List.cons b rest => (Text.Utf8::onto (letterOf b) (lettersOf rest))),
+  recursive_argument: bs,
+  executable: true
+}
+
+definition{
+  name: matchesAt,
+  parameters: [w : Bytes, at : Nat, k : Nat, s : (List Nat)],
+  result: Bool,
+  body: (match k
+    | Nat.zero => true
+    | Nat.succ r => (match s
+      | List.nil => false
+      | List.cons x rest => (if (Load.Gguf::same (Number.Scaled::byteAt w at) x) then (matchesAt w (at + 1) r rest) else false))),
+  recursive_argument: k,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+
+definition{
+  name: entryBytes,
+  parameters: [w : Bytes, at : Nat],
+  result: (List Nat),
+  body: (Text.Bpe::bytesOf (Text.Utf8::decode (Load.File::bytesFrom w (at + 8) (Load.File::strLen w at) (nil Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: entryRaw,
+  parameters: [w : Bytes, at : Nat],
+  result: (List Nat),
+  body: (Load.File::bytesFrom w (at + 8) (Load.File::strLen w at) (nil Nat)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: among,
+  parameters: [w : Bytes, at : Nat, k : Nat, ends : (List (List Nat))],
+  result: Bool,
+  body: (match ends
+    | List.nil => false
+    | List.cons e rest => (if (matchesAt w at k e) then true else (among w at k rest))),
+  recursive_argument: ends,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: putEnd,
+  parameters: [x : Nat, e : (List Nat), groups : (List (Nat * (List (List Nat))))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match groups
+    | List.nil => (cons (x, (cons e (nil (List Nat)))) (nil (Nat * (List (List Nat)))))
+    | List.cons g more => (if (Load.Gguf::same (first g) x) then (cons ((first g), (cons e (second g))) more) else (cons g (putEnd x e more)))),
+  recursive_argument: groups,
+  executable: true
+}
+
+definition{
+  name: endsOf,
+  parameters: [b : Nat, groups : (List (Nat * (List (List Nat))))],
+  result: (List (List Nat)),
+  body: (match groups
+    | List.nil => (nil (List Nat))
+    | List.cons g more => (if (Load.Gguf::same b (first g)) then (second g) else (endsOf b more))),
+  recursive_argument: groups,
+  executable: true
+}
+
+definition{
+  name: byFirst,
+  parameters: [s : (List Nat)],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match s
+    | List.nil => (nil (Nat * (List (List Nat))))
+    | List.cons x rest => (putEnd x (cons x rest) (byFirst rest))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: thirdOf,
+  parameters: [e : (List Nat)],
+  result: Nat,
+  body: (match e
+    | List.nil => 0
+    | List.cons x more => (match more
+      | List.nil => 0
+      | List.cons y rest => (match rest
+        | List.nil => 0
+        | List.cons z others => z))),
+  executable: true
+}
+
+definition{
+  name: byThird,
+  parameters: [ends : (List (List Nat))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match ends
+    | List.nil => (nil (Nat * (List (List Nat))))
+    | List.cons e rest => (putEnd (thirdOf e) e (byThird rest))),
+  recursive_argument: ends,
+  executable: true
+}
+
+definition{
+  name: indexed,
+  parameters: [groups : (List (Nat * (List (List Nat))))],
+  result: (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat))))))),
+  body: (match groups
+    | List.nil => (nil (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))
+    | List.cons g more => (cons ((first g), ((second g), (byThird (second g)))) (indexed more))),
+  recursive_argument: groups,
+  executable: true
+}
+
+definition{
+  name: groupsOf,
+  parameters: [b : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
+  result: ((List (List Nat)) * (List (Nat * (List (List Nat))))),
+  body: (match index
+    | List.nil => ((nil (List Nat)), (nil (Nat * (List (List Nat)))))
+    | List.cons g more => (if (Load.Gguf::same b (first g)) then (second g) else (groupsOf b more))),
+  recursive_argument: index,
+  executable: true
+}
+
+definition{
+  name: foundIn,
+  parameters: [w : Bytes, at : Nat, k : Nat, groups : ((List (List Nat)) * (List (Nat * (List (List Nat)))))],
+  result: Bool,
+  body: (if (2 <? k) then (among w at k (endsOf (Number.Scaled::byteAt w (at + 2)) (second groups))) else (among w at k (first groups))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: found,
+  parameters: [w : Bytes, at : Nat, k : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
+  result: Bool,
+  body: (if (0 <? k) then (foundIn w at k (groupsOf (Number.Scaled::byteAt w at) index)) else (match index
+    | List.nil => false
+    | List.cons g more => true)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: wordsFrom,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, i : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat))))))), acc : (List ((List Nat) * Nat))],
+  result: (List ((List Nat) * Nat)),
+  body: (match n
+    | Nat.zero => acc
+    | Nat.succ r => (let k : Nat := (Load.File::strLen w at); (let more : (List ((List Nat) * Nat)) := (if (Load.Gguf::same (Number.Scaled::byteAt w kinds) 1) then (if (found w (at + 8) k index) then (cons ((entryBytes w at), i) acc) else acc) else acc); (wordsFrom w ((at + 8) + k) (kinds + 4) r (i + 1) index more)))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+
+definition{
+  name: isAdded,
+  parameters: [knd : Nat],
+  result: Bool,
+  body: (if (knd =? 3) then true else (knd =? 4)),
+  executable: true
+}
+
+definition{
+  name: addedFrom,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, i : Nat, acc : (List ((List Nat) * Nat))],
+  result: (List ((List Nat) * Nat)),
+  body: (match n
+    | Nat.zero => acc
+    | Nat.succ r => (let more : (List ((List Nat) * Nat)) := (if (isAdded (Number.Scaled::byteAt w kinds)) then (cons ((entryRaw w at), i) acc) else acc); (addedFrom w (Load.File::strEnd w at) (kinds + 4) r (i + 1) more))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: addedHere,
+  parameters: [added : (List ((List Nat) * Nat)), s : (List Nat)],
+  result: (Nat * Nat),
+  body: (match added
+    | List.nil => (0, 0)
+    | List.cons a rest => (if (Text.Bpe::startsWith s (first a)) then (((second a) + 1), (Load.Gguf::count (first a))) else (addedHere rest s))),
+  recursive_argument: added,
+  executable: true
+}
+
+definition{
+  name: piecesOnto,
+  parameters: [words : (List ((List Nat) * Nat)), pieces : (List (List Nat)), rest : (List Nat)],
+  result: (List Nat),
+  body: (match pieces
+    | List.nil => rest
+    | List.cons p more => (Text.Bpe::pieceTokens words (Text.Utf8::encode p) (piecesOnto words more rest))),
+  recursive_argument: pieces,
+  executable: true
+}
+
+definition{
+  name: textOnto,
+  parameters: [words : (List ((List Nat) * Nat)), table : (List (List Nat)), text : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (piecesOnto words (Text.Split::pieces table (Text.Utf8::decode text)) rest),
+  executable: true
+}
+
+definition{
+  name: reversedOnto,
+  parameters: [held : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (match held
+    | List.nil => rest
+    | List.cons x more => (reversedOnto more (cons x rest))),
+  recursive_argument: held,
+  executable: true
+}
+
+definition{
+  name: heldOnto,
+  parameters: [words : (List ((List Nat) * Nat)), table : (List (List Nat)), held : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (textOnto words table (reversedOnto held (nil Nat)) rest),
+  executable: true
+}
+
+definition{
+  name: idsFrom,
+  parameters: [words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), s : (List Nat), skip : Nat, held : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (heldOnto words table held (nil Nat))
+    | List.cons x rest => (if (0 <? skip)
+      then (idsFrom words added table rest (prim subtract skip 1 : Nat) held)
+      else (let here : (Nat * Nat) := (addedHere added (cons x rest)); (if (Load.Gguf::same (first here) 0)
+        then (idsFrom words added table rest 0 (cons x held))
+        else (heldOnto words table held (cons (prim subtract (first here) 1 : Nat) (idsFrom words added table rest (prim subtract (second here) 1 : Nat) (nil Nat)))))))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: served,
+  parameters: [w : Bytes],
+  result: Bool,
+  body: (let v : Nat := (Load.File::valueAt w (splitKey 0)); (if (Load.Gguf::same v 0) then false else (Load.File::strIs w (v + 4) (splitServed 0)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: vocabulary,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (let v : Nat := (Load.File::valueAt w (Load.Gguf::tokensKey 0)); (if (Load.Gguf::same v 0) then 0 else (v + 16))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: kindsAt,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (let v : Nat := (Load.File::valueAt w (typesKey 0)); (if (Load.Gguf::same v 0) then 0 else (v + 16))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: entries,
+  parameters: [w : Bytes, at : Nat],
+  result: Nat,
+  body: (Load.File::le w (prim subtract at 8 : Nat) 8),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: asked,
+  parameters: [w : Bytes, text : (List Nat)],
+  result: (List Nat),
+  body: (if (served w)
+    then (let at : Nat := (vocabulary w); (let kinds : Nat := (kindsAt w); (let n : Nat := (entries w at); (cons 0 (idsFrom (wordsFrom w at kinds n 0 (indexed (byFirst (lettersOf text))) (nil ((List Nat) * Nat))) (addedFrom w at kinds n 0 (nil ((List Nat) * Nat))) (ranges 0) text 0 (nil Nat))))))
+    else (cons 12 (nil Nat))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: entryAt,
+  parameters: [w : Bytes, at : Nat, i : Nat],
+  result: Nat,
+  body: (match i
+    | Nat.zero => at
+    | Nat.succ j => (entryAt w (Load.File::strEnd w at) j)),
+  recursive_argument: i,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: wordOf,
+  parameters: [w : Bytes, at : Nat, knd : Nat, i : Nat, skip : Nat],
+  result: (List Nat),
+  body: (if (knd =? 1) then (entryBytes w (entryAt w at i))
+    else (if (knd =? 4) then (entryRaw w (entryAt w at i))
+    else (if (knd =? 3) then (if (skip =? 0) then (entryRaw w (entryAt w at i)) else (nil Nat)) else (nil Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: wordsOnto,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, ids : (List Nat), skip : Nat],
+  result: (List Nat),
+  body: (match ids
+    | List.nil => (nil Nat)
+    | List.cons i rest => (let more : (List Nat) := (wordsOnto w at kinds n rest skip); (if (Load.Gguf::below i n)
+      then (Text.Bpe::joined (wordOf w at (Number.Scaled::byteAt w (kinds + (prim multiply 4 i : Nat))) i skip) more)
+      else more))),
+  recursive_argument: ids,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: answered,
+  parameters: [w : Bytes, ids : (List Nat), skip : Nat],
+  result: (List Nat),
+  body: (let at : Nat := (vocabulary w); (wordsOnto w at (kindsAt w) (entries w at) ids skip)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

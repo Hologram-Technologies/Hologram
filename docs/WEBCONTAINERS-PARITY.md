@@ -33,7 +33,7 @@ Status: missing, partial, ahead.
 | G14 | Isolation | origin per preview | View sandboxed; IDE same origin as page; no domain for per-holospace origins | partial |
 | G15 | Browsers | Chromium full; Firefox, Safari beta; breaks under cookie blocking | no COOP/COEP needed; Firefox and WebKit lack JSPI; real Safari untested | mixed |
 | G16 | Trust | none beyond HTTPS | proved kernels, admission by hash, Sigstore, CSP, Trusted Types | ahead |
-| G17 | Licence | commercial licence for production | MIT or Apache-2.0 | ahead |
+| G17 | Licence | commercial licence for production | AGPL-3.0, commercial use allowed; a commercial licence only to keep changes closed | ahead |
 | G18 | Evidence | vendor claims, no method | the same Vite steps measured on both, three engines (2026-12-01); the full bench is Phase 3 | partial |
 
 The critical path is G1, then G2, G4, G5, G6. Everything else hangs off them.
@@ -62,7 +62,7 @@ Goal: no open decisions, a baseline against WebContainers, and the runtime kerne
 
 1. Owner decisions, answered 2026-11-30 and awaiting ratification: D1 Node in the tab, Linux guest as fallback (`NODE-DECISION.md` rewritten); D2 per-port preview origins on a wildcard domain; D3 isolation optional, opt-in labelled relay; D4 the workbench stays in Prism IDE. Still open: the domain's name and the `@webcontainer/api` alias after legal review.
 2. Bump the pin to prism-code 0.11.9 through `npm run pin:toolchain` and the pin workflow.
-3. Baseline: `bench/` runs the same scenarios on WebContainers (prototype use) and Holospace in three engines; fill every VERIFY in the prompt (Node version, shell, preview URL form).
+3. Baseline: `tools/bench/` runs the same scenarios on WebContainers (prototype use) and Holospace in three engines; fill every VERIFY in the prompt (Node version, shell, preview URL form).
 4. Runtime kernel: `init runtime`, then `resolve`, `semver`, `builtin`, `blocking` with theorems and vectors; wire into `kernel.mjs` as an on-demand pin.
 5. Live VFS: one in-memory tree shared by processes, WASI and IDE, durable in the kappa store; symlinks, hard links, modes, mtimes kept across reload, push-based recursive watch. Replace the copy-in, copy-out WASI workspace and the one-second poll.
 6. Blocking: implement all three strategies (Atomics when isolated, JSPI, sync XHR to the service worker) behind the `blocking` word; measure each.
@@ -146,13 +146,13 @@ A conformance suite for this lives in Holospace (kappa's own suite runs only in-
 
 ## WebContainers, as measured (2026-11-30)
 
-Read from the running product by `bench/` with `@webcontainer/api` 1.6.4, which settles the brief's VERIFY items:
+Read from the running product by `tools/bench/` with `@webcontainer/api` 1.6.4, which settles the brief's VERIFY items:
 - Node is v24.22.2 (`process.versions.webcontainer` 343e849c), npm 10.8.2, the shell `/bin/jsh`, `PATH` `/bin:/usr/bin:/usr/local/bin`, the workdir `/home/<random>`.
 - A dev server's preview is `https://<id>--<port>--<hash>.local-corp.webcontainer-api.io` (per port, StackBlitz's domain).
 - 1.6.x adds the `xdg-open` and `code` events and a `connect` entry beside 1.5's surface.
 - The runtime is loaded from `https://stackblitz.com/headless` in a frame: a WebContainer depends on StackBlitz's servers to boot, and on a cross-origin isolated page.
 
-Quiet rerun, the same machine and network with nothing else running, Chromium and Firefox, 3 fresh-browser runs each, medians (`bench/results/2026-11-30-*-quiet.json`). WebKit was not rerun: every WebContainers run there timed out before its dev server was ready.
+Quiet rerun, the same machine and network with nothing else running, Chromium and Firefox, 3 fresh-browser runs each, medians (`tools/bench/results/2026-11-30-*-quiet.json`). WebKit was not rerun: every WebContainers run there timed out before its dev server was ready.
 
 | Step | WC Chromium 141 | WC Firefox 142 | Holospace Chromium / Firefox |
 |---|---|---|---|
@@ -165,7 +165,7 @@ Quiet rerun, the same machine and network with nothing else running, Chromium an
 
 ### Phase 2: the same steps, with Node in the tab (2026-12-01)
 
-`bench/pages/holospace.mjs` now runs every step `webcontainers.mjs` runs, through the same calls: `node -p`, `npm install` of the same Vite project with no lockfile, `npm run dev` to `server-ready`, then `rm -rf node_modules` and `npm install` from the lockfile. Quiet machine, one Windows desktop (Ryzen AI Max 390), headless, 3 fresh-browser runs per engine, medians (`bench/results/2026-12-01-holospace.json`); every install and reinstall exited 0 in every run. WebContainers' numbers are the quiet 2026-11-30 rerun above (WebKit's from the first, noisy run).
+`tools/bench/pages/holospace.mjs` now runs every step `webcontainers.mjs` runs, through the same calls: `node -p`, `npm install` of the same Vite project with no lockfile, `npm run dev` to `server-ready`, then `rm -rf node_modules` and `npm install` from the lockfile. Quiet machine, one Windows desktop (Ryzen AI Max 390), headless, 3 fresh-browser runs per engine, medians (`tools/bench/results/2026-12-01-holospace.json`); every install and reinstall exited 0 in every run. WebContainers' numbers are the quiet 2026-11-30 rerun above (WebKit's from the first, noisy run).
 
 | Step | Chromium 141: WC / Holospace | Firefox 142: WC / Holospace | WebKit 26: WC / Holospace |
 |---|---|---|---|
@@ -199,14 +199,14 @@ What the numbers say, and do not: Holospace's file system is a tree in the page,
 
 ## Speed by content address (2026-11-30)
 
-What a spawn cost, measured first (`bench/pages/holospace-perf.mjs`, visit 2 a reload in the same profile), then the levers BLAKE3 labels make safe:
+What a spawn cost, measured first (`tools/bench/pages/holospace-perf.mjs`, visit 2 a reload in the same profile), then the levers BLAKE3 labels make safe:
 - jco's output is a pure function of the component's bytes, jco's own files and the mode, so it is kept across visits under those labels (`shell/derived.mjs`, IndexedDB): output blobs re-hashed on every read, the record sealed with the browser's non-extractable HMAC key, anything that does not hold refused and dropped. A returning visit loads no jco at all.
 - Opening the kernels and transpiling a command do not depend on each other, so both start at boot and at `commands.add`.
 - Each core module is compiled once per component label and name and handed to each worker compiled.
 - One spare worker is held ready after a program has run (each worker still runs one process).
 - The live tree gives a program its files in one pass, and the program's mirror shares their bytes, copying a file only when the program writes it, so an unchanged file is known by identity at exit instead of compared byte by byte.
 
-Before (the previous commit, `bench/results/2026-11-30-holospace-perf-before.json`) and after (`…-after.json`), one Windows desktop, headless, 3 fresh-browser runs per engine, medians:
+Before (the previous commit, `tools/bench/results/2026-11-30-holospace-perf-before.json`) and after (`…-after.json`), one Windows desktop, headless, 3 fresh-browser runs per engine, medians:
 
 | Step | Chromium 141 | Firefox 142 | WebKit 26 |
 |---|---|---|---|
@@ -226,7 +226,7 @@ Done:
 - D1 to D4 recorded as proposals awaiting ratification (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`); `NODE-DECISION.md` rewritten.
 - prism-code 0.11.9: both kernels check, build and verify; the shell's toolchain and `ide.json` re-pinned together; the shell's build reports `weight` with prism-code's own module.
 - The runtime kernel (`runtime/`, made by `npx prism-code@0.11.9 init`): HK-17 `blocking` and HK-18 `builtin` (now 32 of 32 theorems and 788 of 788 vectors with HK-19), two planted defects rejected; pinned on demand in the shell; built and published by the pages workflow. HK-17 was corrected the same day: JSPI cannot suspend a JavaScript stack, so it is answered only for a WebAssembly caller.
-- `bench/`: the baseline above, both sides.
+- `tools/bench/`: the baseline above, both sides.
 - `shell/blocking.mjs`: the three strategies HK-17 answers, in Chromium, Firefox and WebKit (9 of 9 browser tests).
 - `shell/vfs.mjs`: the live file system; `shell/api.mjs`: `@holospace/api`, WebContainers' 1.6.4 surface over it, spawning WebAssembly programs by the kernels.
 - HK-19 `semver` (hand-written LexLean): 15 theorems, the kernel held to npm's semver on 1,218 comparisons; `shell/semver.mjs` reads npm ranges over it, held to npm on 1,100 range cases. Two guarantees first written were false and Lean's kernel refused them; a planted defect showed the first set did not say which way is newer, and three guarantees now do.
@@ -255,7 +255,7 @@ Each of Phase 1's seven items, against what it asked:
 
 1. Decisions: D1 to D4 accepted by the owner, `humuhumu33`, on 2026-11-30, and the owner named in GOVERNANCE.md (`docs/qortara/governance-actions/webcontainers-parity-decisions.json`). Not verified by the Qortara runtime, which was not available; D2's domain and the alias's legal review stay open.
 2. prism-code 0.11.9 pinned. `npx prism-code@latest` is 0.11.12: its `init`, run on a copy of `runtime/`, leaves the model as it is and adds only the Prism skill, and its `check` proves the runtime kernel too (41 of 41 before HK-21). The pin stays 0.11.9 until the pin workflow moves it.
-3. Baseline: `bench/results/` in three engines, every VERIFY answered above.
+3. Baseline: `tools/bench/results/` in three engines, every VERIFY answered above.
 4. Runtime kernel: HK-17 `blocking`, HK-18 `builtin`, HK-19 `semver`, HK-20 `resolve`, and now HK-21 `tree` (13 theorems, rendered from `shell/test/specs/tree.json` by the same renderer that reproduces HK-17, HK-18 and HK-20 byte for byte): 54 of 54 theorems, 994 of 994 vectors, `verify` exits 0; a planted rule that admits a link leading out was refused by `check` (`treeInv007Holds`, `treeInv010Holds`).
 5. Live VFS: one tree for processes, WASI, the API and the IDE; kept in the store on every change and read back verified, with what it holds admitted by HK-21; WASI writes reach it while a program runs and others' changes reach a program when it waits; the workbench is told of changes as they happen over the live tree (no clock; the one-second comparison stays only for the store's and the machine's folders, which announce nothing).
 6. Blocking: all three strategies behind HK-17, measured (median round trip over 50 calls, Playwright on Windows, 2026-11-30): Atomics 0.07 ms in Chromium, 0.32 ms in Firefox, 30.6 ms in WebKit; synchronous XHR to the service worker 3.3, 11.0 and 31.0 ms; JSPI suspends a WebAssembly caller in Chromium only (Firefox and WebKit here have no JSPI). WebKit's figures are not the channel's: measured apart (2026-11-30, Playwright's WebKit on Windows), a bare Atomics round trip is 0.24 ms, while every message between threads and every `setTimeout(0)` there takes about 15 ms, the Windows timer tick (even a `MessageChannel` post does). The test's 30.6 ms is two of those: the worker's message reaching the page, and the test handler's own `setTimeout(0)`. Safari on macOS is not measured here.

@@ -1,0 +1,101 @@
+\begin{lexlean}{Hub.VerifyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\importmodule{Hub.Verify}
+\title{Text application model}
+\begin{semanticmodule}
+
+definition{
+  name: breaksObjectReadsNeedNothing,
+  parameters: [method : Nat, admitted : Nat],
+  result: Bool,
+  body: ((Hub.Verify::isRead method) && (not (Hub.Verify::objectAnswered method admitted)))
+}
+
+theorem{
+  name: objectReadsNeedNothingHolds,
+  parameters: [method : Nat, admitted : Nat],
+  statement: ((breaksObjectReadsNeedNothing method admitted) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::admittedYes, Hub.Verify::isRead, Hub.Verify::methodGet, Hub.Verify::methodHead, Hub.Verify::objectAnswered, breaksObjectReadsNeedNothing]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksChangeOnlyWhenAdmitted,
+  parameters: [method : Nat, admitted : Nat],
+  result: Bool,
+  body: ((Hub.Verify::objectAnswered method admitted) && ((not (Hub.Verify::isRead method)) && (not (admitted =? (Hub.Verify::admittedYes)))))
+}
+
+theorem{
+  name: changeOnlyWhenAdmittedHolds,
+  parameters: [method : Nat, admitted : Nat],
+  statement: ((breaksChangeOnlyWhenAdmitted method admitted) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::admittedYes, Hub.Verify::isRead, Hub.Verify::methodGet, Hub.Verify::methodHead, Hub.Verify::objectAnswered, breaksChangeOnlyWhenAdmitted]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPassthroughNeverVerified,
+  parameters: [revision : Nat, siblings : Nat, tags : Nat, pipelineTag : Nat, libraryName : Nat, config : Nat, cardData : Nat, safetensors : Nat, lastModified : Nat, gated : Nat, passthrough : Nat, shaState : Nat, blakeState : Nat, kappaState : Nat],
+  result: Bool,
+  body: (((Hub.Kernel::complete revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough) =? (Hub.Verify::recordPassthrough)) && ((Hub.Verify::recordLevel revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough shaState blakeState kappaState) =? (Hub.Verify::levelVerified)))
+}
+
+theorem{
+  name: passthroughNeverVerifiedHolds,
+  parameters: [revision : Nat, siblings : Nat, tags : Nat, pipelineTag : Nat, libraryName : Nat, config : Nat, cardData : Nat, safetensors : Nat, lastModified : Nat, gated : Nat, passthrough : Nat, shaState : Nat, blakeState : Nat, kappaState : Nat],
+  statement: ((breaksPassthroughNeverVerified revision siblings tags pipelineTag libraryName config cardData safetensors lastModified gated passthrough shaState blakeState kappaState) = false),
+  proof: linear_arithmetic{definitions: [Hub.Kernel::complete, Hub.Kernel::recordHolds, Hub.Verify::hashKnown, Hub.Verify::levelAddressed, Hub.Verify::levelPassed, Hub.Verify::levelVerified, Hub.Verify::recordHeld, Hub.Verify::recordLevel, Hub.Verify::recordPassthrough, Hub.Verify::trustLevel, breaksPassthroughNeverVerified]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksVerifiedCarriesBothAddresses,
+  parameters: [inIndex : Nat, shaState : Nat, blakeState : Nat, kappaState : Nat],
+  result: Bool,
+  body: (((Hub.Verify::trustLevel inIndex shaState blakeState kappaState) =? (Hub.Verify::levelVerified)) && ((not (Hub.Verify::sendsSha256 shaState)) || (not (Hub.Verify::sendsBlake3 blakeState))))
+}
+
+theorem{
+  name: verifiedCarriesBothAddressesHolds,
+  parameters: [inIndex : Nat, shaState : Nat, blakeState : Nat, kappaState : Nat],
+  statement: ((breaksVerifiedCarriesBothAddresses inIndex shaState blakeState kappaState) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::hashKnown, Hub.Verify::levelAddressed, Hub.Verify::levelPassed, Hub.Verify::levelVerified, Hub.Verify::recordHeld, Hub.Verify::sendsBlake3, Hub.Verify::sendsSha256, Hub.Verify::trustLevel, breaksVerifiedCarriesBothAddresses]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHeadersNameOnlyKnownHashes,
+  parameters: [shaState : Nat, blakeState : Nat],
+  result: Bool,
+  body: (((Hub.Verify::sendsSha256 shaState) && (not (shaState =? (Hub.Verify::hashKnown)))) || ((Hub.Verify::sendsBlake3 blakeState) && (not (blakeState =? (Hub.Verify::hashKnown)))))
+}
+
+theorem{
+  name: headersNameOnlyKnownHashesHolds,
+  parameters: [shaState : Nat, blakeState : Nat],
+  statement: ((breaksHeadersNameOnlyKnownHashes shaState blakeState) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::hashKnown, Hub.Verify::sendsBlake3, Hub.Verify::sendsSha256, breaksHeadersNameOnlyKnownHashes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEveryErrorIsJson,
+  parameters: [route : Nat],
+  result: Bool,
+  body: (not ((Hub.Verify::errorFormat route) =? (Hub.Verify::formatJson)))
+}
+
+theorem{
+  name: everyErrorIsJsonHolds,
+  parameters: [route : Nat],
+  statement: ((breaksEveryErrorIsJson route) = false),
+  proof: linear_arithmetic{definitions: [Hub.Verify::errorFormat, Hub.Verify::formatJson, breaksEveryErrorIsJson]},
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

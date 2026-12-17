@@ -168,10 +168,12 @@ test("the pinned toolchain's write of a derived file lands, and of a template's 
   await assert.rejects(branch.write("app/.prism/build/app.holo", "edited", { principal: "person" }), (e) => e.code === "agent.source");
   await assert.rejects(branch.write("app/app/src/App.lex.tex", "x\n", { principal: "anyone" }), (e) => e.code === "agent.source");
   assert.equal(branch.vfs.fs.exists("/workspace/app/.prism/build/app.holo"), false);
-  // The agent's tools never pass a principal: a write_file that names one in its input is still the agent's.
+  // The agent's tools never pass a principal: a write_file that names one in its input is refused before anything is
+  // written, as any argument its schema does not take is (docs/AGENTS-MCP.md 8i).
   const tools = agentTools({ kernels, branch, store: openStore(memoryBacking(new Map()), kernels) });
   const [named] = await tools.call([{ id: "a", name: "write_file", input: { path: "app/model/ids.toml", content: "x", principal: "toolchain" } }], caller);
-  assert.equal(named.result.error, "agent.source");
+  assert.equal(named.result.error, "tool.arguments");
+  assert.match(named.result.message, /does not take principal/);
   assert.equal(text(branch, "app/model/ids.toml"), "[[id]]\n");
 });
 

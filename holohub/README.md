@@ -67,8 +67,12 @@ redirect, 2 serve, 10 repository not found, 11 revision not found, 12 entry not
 found, 13 gated, 14 disabled, 15 unknown source, 16 source lacks the file, 17
 no source, 20 deliver, 21 quarantine, 0 invalid request.
 
-Lean proves ten claims for every possible request, registered as `HK-01` to
-`HK-10` in `model/ids.toml`, specified in `features/suites/kernel.feature` and
+Lean proves the claims below over the facts the kernel decides on, for every
+value of those facts; reading a request into those facts is tested by 33
+examples, not proved. The exceptions are holohub's `HK-04`,
+`HK-05`, `HK-07` and `HK-19`, which are not proved in this repository yet. These
+numbers are holohub's own: other kernels in Hologram use the same numbers for
+different rules. The proved claims are registered in `model/ids.toml`, specified in `features/suites/kernel.feature` and
 pinned by `crates/conformance/tests/kernel.rs`. Each theorem has its own module
 in `app/src/Proofs/`.
 
@@ -77,10 +81,10 @@ in `app/src/Proofs/`.
 | HK-01 | A missing and a private repository get the same answer, and nothing is delivered |
 | HK-02 | A file is delivered only for a public repository at a resolved revision whose entry exists |
 | HK-03 | The edge runner only redirects; the local runner only serves |
-| HK-04 | The edge runner never redirects to a source that is not vetted |
-| HK-05 | A delivered file has a source, and that source holds it and has not failed verification for it |
+| HK-04 | The edge runner never redirects to a source that is not vetted. **Not proved in this repository yet.** |
+| HK-05 | A delivered file has a source, and that source holds it and has not failed verification for it. **Not proved in this repository yet.** |
 | HK-06 | A pinned source is the only source the kernel may choose |
-| HK-07 | Without a pin, a healthy source is chosen whenever a usable one exists |
+| HK-07 | Without a pin, a healthy source is chosen whenever a usable one exists. **Not proved in this repository yet.** |
 | HK-08 | Small files carry the git blob ETag, large files the SHA-256 ETag |
 | HK-09 | A commit prefix resolves only at 7 to 40 characters, and only if it matches |
 | HK-10 | Received bytes are delivered exactly when their digest and size are the expected ones |
@@ -88,7 +92,7 @@ in `app/src/Proofs/`.
 | HK-12 | A tool sees a status below 400 exactly when the kernel delivers; every refusal is a 4xx or 5xx with a named error code |
 | HK-13 | The page says Verified only when at least one source delivered and none sent other bytes; any mismatch is reported as one |
 | HK-14 | A model page says Witnessed or Published only when every signature check passed, Published only for the namespace owner's publisher signature, and never shows a witness as a publisher |
-| HK-19 | A source that is not vetted is chosen only for a file whose address the record names |
+| HK-19 | A source that is not vetted is chosen only for a file whose address the record names. **Not proved in this repository yet.** |
 
 The model is LexLean and nothing else: `hub/app/src/Hub/` in Hologram (the Hub concern of the one hub project) is
 the source, edited as LexLean. Its acceptance vectors live in `Hub.Kernel`, and the build runs every one. Tests read
@@ -181,8 +185,8 @@ address of its bytes, the parameter counts, the last change and whether the
 publisher gates access. Operation 6 answers from those facts: answer from the
 index, ask the source dialect, or answer and say the answer is partial
 (`X-Hub-Partial` names the absent fields). An incomplete record is never
-served as though it were whole, and `HK-15` proves there is no input for which
-it could be. Counts of another host's traffic - downloads and likes - sit
+served as though it were whole, and `HK-15` proves there is no value of the
+record's decoded fields for which it could be. Counts of another host's traffic - downloads and likes - sit
 under `observed`, which names the host and the day they were read, because
 nobody holding a copy of the index can re-derive them.
 
@@ -310,8 +314,8 @@ The fourth slot is the BitTorrent swarm Pirate Face indexes, and it is never
 vetted. That is not a judgement about Pirate Face: a vetted source is one the
 edge may redirect a client to, and no client can be redirected to a magnet
 link. `HK-04` keeps the swarm off the edge, and `HK-19` keeps it off any file
-whose bytes could not be checked afterwards. Both are proved for every input,
-so neither is enforced by the runner's own code.
+whose bytes could not be checked afterwards. Both are the kernel's rules, not
+the runner's own code, and neither is proved in this repository yet.
 
 There is no fifth slot, and `docs/hippius-source-study.md` is why the most
 recent candidate did not become one. Hippius mirrors 62 Hugging Face
@@ -576,8 +580,8 @@ first. Every instance gets the same page; an app edits one file.
   and the bar narrow by its width (the page sets `--prism-aside` on
   `<html>`, which the frame reads) and nothing in the app moves or scales; on
   a phone the spec takes the screen. It reads in the order a newcomer asks:
-  the promise and the three facts behind it (proved for every input,
-  tested by the examples it carries, sealed to bytes in and bytes out), each
+  the promise and the three facts behind it (the rules proved over their
+  decoded fields, the reading tested by the examples it carries, sealed to bytes in and bytes out), each
   theorem as it reads with its method and the rules it names (opened in
   place, read from the LexLean source under `app/src`), then the package:
   what goes in and out, every example replayed here, the fingerprint and the
@@ -757,8 +761,7 @@ first. Every instance gets the same page; an app edits one file.
   [identity/README.md](identity/README.md).
 - **Made to be shared.** `bootstrap/og.py` draws `site/og.png`, the 1200 x
   630 card every platform shows for the link (the brand's dark ground, the
-  mark, the app's name and purpose, "Proved in Lean. Verified in your
-  browser."), from `app.json` and the page's own fonts. Run it whenever the
+  mark, the app's name and purpose, "Checked in your browser."), from `app.json` and the page's own fonts. Run it whenever the
   name, purpose or live URL changes and commit the image; `page.mjs` refuses
   to render without it and writes the Open Graph and Twitter Card tags, all
   absolute on the live URL. On a phone the share button opens the system
@@ -862,4 +865,4 @@ gates and their planted defects. Do not substitute a vendored PrismPM checkout
 or a host toolchain for the locked SDK, and do not enable publication or
 deployment before the project model and its acceptance criteria exist.
 
-Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
+Licensed under [AGPL-3.0](LICENSE).

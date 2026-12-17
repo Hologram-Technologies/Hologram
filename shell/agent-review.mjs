@@ -68,41 +68,55 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
     });
   }
 
+  /** The hunk word's answer for one hunk. */
+  const said = (path, h, action, principal) => ask(kernels, "hunk", { principal, action, state: h.state, base: kappaOrNull(liveBytes(path)) !== base.get(path) ? "stale" : "current" });
+  /** Files kept, by the branch's one step (agent-branch.mjs keep: only what its check passed on), all or none. */
+  async function keep(writes) {
+    await branch.keep(writes);
+    for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
+  }
+
+  /** A file of the branch given back: these bytes, or null, no file. */
+  const give = (path, bytes) => (bytes === null ? branch.remove(path) : branch.write(path, bytes));
+
   /** One hunk: the hunk word first, then the write the answer means. Gives the word's answer. */
   async function act(path, id, action, principal = "person") {
     const hunks = hunksFor(path);
     const h = hunks.find((x) => x.id === id) ?? refuse("review.hunk", `no hunk ${id} in ${path}`);
-    const moved = kappaOrNull(liveBytes(path)) !== base.get(path);
-    const answer = await ask(kernels, "hunk", { principal, action, state: h.state, base: moved ? "stale" : "current" });
+    const answer = await said(path, h, action, principal);
     if (answer === "accepted") {
       // Keep: the live file takes this hunk's lines; if the branch deletes the file and nothing remains, it goes.
       const a = linesOf(liveBytes(path));
       const next = [...a.slice(0, h.from[0]), ...h.added, ...a.slice(h.from[1])];
-      const deleting = branchBytes(path) === null && hunks.length === 1;
-      if (deleting) live.fs.rm(full(path));
-      else { const dir = full(path).slice(0, full(path).lastIndexOf("/")); if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true }); live.fs.writeFile(full(path), enc.encode(next.join("\n"))); }
-      base.set(path, kappaOrNull(liveBytes(path)));
+      await keep([[path, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
     } else if (answer === "rejected") {
       // Undo: the branch gives this hunk's lines back as the live file has them.
       const b = linesOf(branchBytes(path));
       const next = [...b.slice(0, h.to[0]), ...h.removed, ...b.slice(h.to[1])];
-      if (liveBytes(path) === null && hunks.length === 1) await branch.remove(path);
-      else await branch.write(path, next.join("\n"));
+      await give(path, liveBytes(path) === null && hunks.length === 1 ? null : next.join("\n"));
     }
     if (["accepted", "rejected", "pending"].includes(answer)) decided.delete(`${path}#${id}`);
     return answer;
   }
 
-  /** A whole file: every pending hunk kept or undone, each through the word. Gives the answers. */
+  /**
+   * A whole file, or every changed file ("" for the path): each pending hunk put to the word, then the file kept as
+   * the branch has it or undone as the live tree has it. Files are kept together, so what was checked whole is kept
+   * whole; one the word answers otherwise (a conflict) is left as it is. A change that shows in no line (a picture's
+   * bytes) is one pending change of its own. Gives the answers.
+   */
   async function file(path, action, principal = "person") {
-    const out = [];
-    for (;;) {
-      const next = hunksFor(path).find((h) => h.state === "pending");
-      if (!next) return out;
-      const answer = await act(path, next.id, action, principal);
-      out.push(answer);
-      if (!["accepted", "rejected"].includes(answer)) return out;
+    const out = [], kept = [];
+    for (const one of changed().filter((p) => ["", p].includes(path))) {
+      const answers = [], hunks = hunksFor(one);
+      for (const h of hunks.length ? hunks : [{ state: "pending" }]) answers.push(await said(one, h, action, principal));
+      out.push(...answers);
+      const all = [...new Set(answers)].join();
+      if (all === "accepted") kept.push([one, branchBytes(one)]);
+      if (all === "rejected") await give(one, liveBytes(one));
     }
+    await keep(kept);
+    return out;
   }
 
   /**

@@ -97,8 +97,13 @@ id = "io-log"
 what = "An effect for writing logs."
 declared_for = "uopython, anima"
 
+[[capability]]
+id = "schema-projection"
+what = "LexLean projects a record type to JSON Schema 2020-12 in OpenAI's strict form, and a catalogue of operations to MCP tools/list, OpenAI function tools and an OpenAPI 3.1 document, with the argument check each call passes as a projected decision (spec 8a.1)."
+declared_for = "q"
+
 [[host]]
-file = "dashboard/test/account-standin.mjs"
+file = "hosts/dashboard/test/account-standin.mjs"
 branches = 0
 lines = 134
 class = "test"
@@ -106,7 +111,7 @@ why = "Stands in for the passkey account in the test page."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/machines-standin.mjs"
+file = "hosts/dashboard/test/machines-standin.mjs"
 branches = 0
 lines = 15
 class = "test"
@@ -114,7 +119,7 @@ why = "Stands in for the app's machine driver in the test page."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/serve.mjs"
+file = "hosts/dashboard/test/serve.mjs"
 branches = 0
 lines = 158
 class = "test"
@@ -122,7 +127,7 @@ why = "Serves the Dashboard with made-up records for local tries."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/wallet-sign-in.test.mjs"
+file = "hosts/dashboard/test/wallet-sign-in.test.mjs"
 branches = 0
 lines = 25
 class = "test"
@@ -130,7 +135,7 @@ why = "Checks signer recovery against a published signature."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/test/wallet-standin.mjs"
+file = "hosts/dashboard/test/wallet-standin.mjs"
 branches = 0
 lines = 21
 class = "test"
@@ -138,7 +143,7 @@ why = "Stands in for a browser wallet in the test page."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
-file = "dashboard/web/account.mjs"
+file = "hosts/dashboard/web/account.mjs"
 branches = 0
 lines = 2
 class = "browser page"
@@ -147,7 +152,7 @@ removed_by = "Stays: one line, no decision."
 needs = ["js-projection"]
 
 [[host]]
-file = "dashboard/web/dashboard.mjs"
+file = "hosts/dashboard/web/dashboard.mjs"
 branches = 434
 lines = 778
 class = "browser page"
@@ -156,7 +161,7 @@ removed_by = "Effect plans (the model returns a typed list of effects and one ge
 needs = ["js-projection", "browser-dom", "browser-messaging", "io-http-client", "io-storage", "io-clock", "text-parsing"]
 
 [[host]]
-file = "dashboard/web/index.html"
+file = "hosts/dashboard/web/index.html"
 branches = 0
 lines = 14
 class = "browser page"
@@ -165,7 +170,7 @@ removed_by = "Stays: no decision."
 needs = ["browser-dom"]
 
 [[host]]
-file = "dashboard/web/qr.mjs"
+file = "hosts/dashboard/web/qr.mjs"
 branches = 0
 lines = 2
 class = "browser page"
@@ -174,7 +179,7 @@ removed_by = "Stays: one line, no decision."
 needs = ["js-projection"]
 
 [[host]]
-file = "dashboard/web/wallet-sign-in.mjs"
+file = "hosts/dashboard/web/wallet-sign-in.mjs"
 branches = 26
 lines = 113
 class = "browser page"
@@ -183,7 +188,7 @@ removed_by = "secp256k1 and keccak as LexLean primitives, the same signature-che
 needs = ["crypto-signatures", "browser-messaging", "io-storage", "js-projection"]
 
 [[host]]
-file = "dashboard/web/worker.mjs"
+file = "hosts/dashboard/web/worker.mjs"
 branches = 2
 lines = 16
 class = "browser page"
@@ -270,11 +275,11 @@ removed_by = "A LexLean view and plan for the pay page."
 
 [[host]]
 file = "payments/pay/server.mjs"
-branches = 58
-lines = 144
+branches = 52
+lines = 136
 class = "node runner"
 needs = ["io-http-server", "io-files"]
-why = "Routes HTTP paths and serves files."
+why = "Routes HTTP paths."
 removed_by = "A LexLean route table the runner only executes."
 
 [[host]]
@@ -307,15 +312,15 @@ removed_by = "Allowed class: outside service."
 [[host]]
 file = "payments/privy/privy.test.mjs"
 branches = 0
-lines = 70
+lines = 105
 class = "test"
 why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "payments/privy/relay.mjs"
-branches = 25
-lines = 68
+branches = 26
+lines = 78
 class = "outside service"
 needs = ["io-http-client"]
 why = "Relays signed transfers to Privy."
@@ -323,8 +328,8 @@ removed_by = "Allowed class: outside service."
 
 [[host]]
 file = "payments/privy/serve.mjs"
-branches = 8
-lines = 23
+branches = 9
+lines = 24
 class = "outside service"
 needs = ["io-http-server"]
 why = "Serves the Privy bridge."
@@ -419,8 +424,8 @@ removed_by = "A LexLean view."
 
 [[host]]
 file = "payments/site/server.mjs"
-branches = 15
-lines = 83
+branches = 17
+lines = 86
 class = "node runner"
 needs = ["io-http-server", "io-files"]
 why = "Serves the local hub copy."
@@ -437,11 +442,11 @@ removed_by = "Stays a tool."
 
 [[host]]
 file = "payments/stress/server.mjs"
-branches = 23
-lines = 66
+branches = 17
+lines = 56
 class = "tool"
 needs = ["io-http-server", "io-files"]
-why = "Serves the stress page."
+why = "Runs the stress test's seller."
 removed_by = "Stays a tool."
 
 [[host]]
@@ -534,7 +539,7 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 [[host]]
 file = "tools/hub/hosts.py"
 branches = 124
-lines = 334
+lines = 337
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches."
@@ -2405,22 +2410,79 @@ what = "An effect for a long-lived HTTP response read as a stream of events, as 
 declared_for = "hci"
 
 [[capability]]
-id = "decompress-gzip"
-what = "Inflating a gzip stream inside a model, or a named host for it: an OCI layer is mostly gzip, and LexLean has no gzip at any version. Every engine has it as DecompressionStream(\"gzip\"), which is native and never hand-written."
-declared_for = "containers (containers-results.md)"
+id = "io-websocket"
+what = "An effect for a WebSocket client: open, send, receive and close, as a Nostr relay speaks."
+declared_for = "holohub-io (holohub-nostrface.md)"
 
 [[capability]]
-id = "decompress-zstd"
-what = "Inflating a zstd stream inside a model, or a named host for it: some OCI layers are zstd, and LexLean has none. DecompressionStream has no zstd in every engine; where it is missing, such a layer is refused as oci.unpacker, never inflated by hand."
-declared_for = "containers (containers-results.md)"
+id = "build-stamp-semantic-id"
+what = "The build stamps a model's LexLean semantic id into what it renders, so a reader can check the model against the file; a model cannot hold its own id."
+declared_for = "holohub-io (holohub-io-agent-test.md)"
 
-
-[[capability]]
-id = "registry-token"
-what = "Fetching a registry's anonymous pull token inside the carrier, per pull: never stored, logged, sent to a peer or put in a route request, never the person's own credential. Integrity does not rest on it: every block is checked by CID and every layer by its digest."
-declared_for = "containers (containers-results.md)"
-
-[[capability]]
-id = "std-dependency"
-what = "hub/app cannot depend on compute/std (project/2, LexLean 0.4.6) under the pinned LexLean 0.4.3: prism-code 0.11.14 refuses to lock any source package (lock.unresolved, tried 2026-12-14); so Oci cannot import its Sha256, and OCI-09's layer digest stays a model word waiting on it. Never copied."
-declared_for = "containers (containers-results.md)"
+# The window frame for gethologram.ai (PR 449): one allowance that lands alone before its 20 files.
+[[allowance]]
+name = "window-frame"
+source = "named"
+rev = "a89a07dbddb3c6bf3594eed481e41dd848b2c990"
+prefix = ""
+approved = "owner, 2026-12-16, UX session: Yes, accept the rise (the frame's 20 files by name, 1,874 branches; with 19 fewer in shell/home.mjs the rise is 1,855)"
+[[allowance.file]]
+file = "shell/agents-framed.mjs"
+kappa = "blake3:1b3ce322b841354ad138a674b80d6eb4a6ed84744b49c71c237b095c4b622dea"
+[[allowance.file]]
+file = "shell/boot-proof.mjs"
+kappa = "blake3:8800607f0c8dda8becd57ae841f78beca1b8e0dbe1b40dbd9362ae08b95f313a"
+[[allowance.file]]
+file = "shell/desk-kernel.mjs"
+kappa = "blake3:db15e41e8a2b2414eed2bf6daf54a4eb7e6e779191f2aff5d63f28b43854d061"
+[[allowance.file]]
+file = "shell/desk-worker.mjs"
+kappa = "blake3:0b19f43a15bac24bc1e7900fd5ca3a6cd765970c7bacdc0a321b85721a7c58a3"
+[[allowance.file]]
+file = "shell/window-frame-bar.mjs"
+kappa = "blake3:d48c65939c01c4dad5b2c7a7f96fb47abdfb49b14ea6a0e8abe6a057f4ca8cad"
+[[allowance.file]]
+file = "shell/window-frame-dock.mjs"
+kappa = "blake3:159a612f46a2064f6b876dee3057920a6342a51441eaa200b82d51f70154b88a"
+[[allowance.file]]
+file = "shell/window-frame-home.mjs"
+kappa = "blake3:0833874ff56287ae0eac3f5412dc4b3c7889e020cbf7d1af8bf1ad959dd80c17"
+[[allowance.file]]
+file = "shell/window-frame-keys.mjs"
+kappa = "blake3:bb4576c81d1f14c9a17d103d1f159947edfe4eaa09a49f0e61045a5657222bbb"
+[[allowance.file]]
+file = "shell/window-frame-linux.mjs"
+kappa = "blake3:1eecd602cb3bf5c6eddb3ae9d2e9312d15db35d8d6617624694d777cc32e9edd"
+[[allowance.file]]
+file = "shell/window-frame-page.mjs"
+kappa = "blake3:6fb2d7fffc8bb4e957594cbd2ffd7499c17b3d54d2bacc76b2f17c1a9f15819f"
+[[allowance.file]]
+file = "shell/window-frame-phone.mjs"
+kappa = "blake3:2ba0b8d1f11935463c0341fa298eea12aa587092494acf3af3a8648613c5b1cd"
+[[allowance.file]]
+file = "shell/window-frame-q.mjs"
+kappa = "blake3:85354efaf63fd4d0e1bffa529f657680b537edb89d39af3de06d49259135e339"
+[[allowance.file]]
+file = "shell/window-frame-read.mjs"
+kappa = "blake3:a1e9935a3052bc360520993a50fcacd1a94992146621ed13459f08640ceb41a9"
+[[allowance.file]]
+file = "shell/window-frame-set.mjs"
+kappa = "blake3:99f12e92e23aecabac2af5538afe57b821da8247695b6c4bc2498e6bc9d5ba15"
+[[allowance.file]]
+file = "shell/window-frame-start.mjs"
+kappa = "blake3:ccf45872e81ee9ee15284a9eb4e01cfa8c589268d797c01ee8effdaebf4a65a6"
+[[allowance.file]]
+file = "shell/window-frame-theme.mjs"
+kappa = "blake3:e025034a084ef96f22e2aed984b33e52c1bb5965f4127a56c25d9765234b9903"
+[[allowance.file]]
+file = "shell/window-frame-way.mjs"
+kappa = "blake3:26f05f0c9929b98018c67bf642dba871c0270edf4d6a791e4dfd670486503f9c"
+[[allowance.file]]
+file = "shell/window-frame-welcome.mjs"
+kappa = "blake3:d69f43507ad3a9ecc65613a47b5403857dff072d33521123eec2315a1d9d8708"
+[[allowance.file]]
+file = "shell/window-frame.html"
+kappa = "blake3:2d1f1daed74848f29ad67ab570e955085e616ba8776aac7eef7351be81967bb5"
+[[allowance.file]]
+file = "shell/window-frame.mjs"
+kappa = "blake3:5f21a6db80ed0ca81e749b551d4222d619182b63fe70a969a06a80c8b930ddef"

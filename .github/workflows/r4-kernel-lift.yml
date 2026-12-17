@@ -1,12 +1,21 @@
 # Trial: lift R4's scalar integer kernels into LexLean with UORust, and test R4's SIMD128 kernels against them.
-# Runs only on the trial branch. Linux, because UORust's Windows source build has a known issue (UORust #85).
+# Runs on a pull request that touches the engine, and on the trial branch. Linux, because UORust's Windows source build has a known issue (UORust #85).
 name: r4 kernel lift and engine (trial)
 
 on:
   push:
     branches: [ubuntu/r4-kernel-lift]
     paths: [engine/**, kernels-trial/**, .github/workflows/r4-kernel-lift.yml]
+  # The engine's own check on a change to it: `shell test` runs the Node tests alone for such a pull request
+  # (.github/ci-plan.sh), so this workflow is what answers for it.
+  pull_request:
+    paths: [engine/**, kernels-trial/**, .github/workflows/r4-kernel-lift.yml]
   workflow_dispatch:
+
+# One run per pull request: a newer head's run takes the place of the older one's. A push or a request keeps its run.
+concurrency:
+  group: r4-kernel-lift-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -40,12 +49,20 @@ jobs:
         working-directory: engine/app
         run: |
           start=$(date +%s)
+          # Memory, every 20 s, while verify runs: twice the runner was shut down six minutes in (runs on 2df3b663). Each
+          # process is shown by its program and its last argument: for preservation, the certificate file (R<i>[.RustStd]).
+          ( while sleep 20; do echo "mem $(( $(date +%s) - start ))s: $(free -m | awk '/Mem:/{print $3" MB used of "$2}'); $(ps -eo rss,args --sort=-rss | awk 'NR>1&&NR<4{printf "%d MB %s ... %s | ", $1/1024, $2, $NF}')"; done ) &
+          mon=$!
           lexlean verify --diagnostic-format json | tee "$RUNNER_TEMP/verify.json"
+          kill $mon
           echo "verify seconds: $(( $(date +%s) - start ))"
       - name: Saved-state codec as LexLean's own Rust (production build, rust-std)
         working-directory: engine/app
         run: |
-          lexlean production build --request production/request.json --diagnostic-format json | tee "$RUNNER_TEMP/production.json"
+          # The request stores the rust-std target's digest once, on its first root; every other root's copy is derived
+          # here. LexLean refuses the request if that digest is not its own target's.
+          node -e 'const r = JSON.parse(require("fs").readFileSync("production/request.json", "utf8")), d = r.roots[0].targets[0].digest; for (const x of r.roots) x.targets = x.targets.map((t) => ({ digest: d, ...t })); console.log(JSON.stringify(r, null, 2))' > "$RUNNER_TEMP/request.json"
+          lexlean production build --request "$RUNNER_TEMP/request.json" --diagnostic-format json | tee "$RUNNER_TEMP/production.json"
           out=$(find .lexlean -type d -name uor_kv_bytes | head -1); echo "package: $out"; find "$out" -type f | head -20
           cp -r "$out" "$RUNNER_TEMP/uor_kv_bytes"
           cd "$RUNNER_TEMP/uor_kv_bytes"
@@ -135,7 +152,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -452,7 +469,7 @@ jobs:
     # A measurement, not a gate: the 8-bit model (Quant.Cached, the arithmetic of llama.cpp's Q8_0 blocks written
     # in LexLean and exact in integers) on Qwen3-0.6B's 8-bit file fetched through holohub.io, next to llama.cpp's
     # float engine on the same file and the same machine: the same tokens, and tokens a second.
-    needs: dot-i4
+    needs: [dot-i4, engine]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -464,13 +481,53 @@ jobs:
         with:
           name: uor-forward
           path: ${{ runner.temp }}/forward
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/wasm
       - name: The 8-bit file and the tokenizer through holohub.io
         run: |
           mkdir -p "$RUNNER_TEMP/q8" && cd "$RUNNER_TEMP/q8"
           curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           curl -fsSL --retry 5 -o tokenizer.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/tokenizer.json"
+          curl -fsSL --retry 5 -o config.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/config.json"
           ls -l; nproc; grep -m1 "model name" /proc/cpuinfo
-          python3 "$GITHUB_WORKSPACE/kernels-trial/tools/gguf_layout.py" qwen.gguf layout.txt 785,6722,315,9625,374
+      - name: The layout read from the file's own header by the LexLean model (no Python)
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+        run: |
+          cd "$RUNNER_TEMP/forward/uor_gguf_plan"
+          grep -n "pub fn run" -A2 src/lib.rs | head -4
+          cat "$GITHUB_WORKSPACE/kernels-trial/test/gguf_plan.rs" >> src/lib.rs
+          QWEN_LAYOUT_OUT="$RUNNER_TEMP/q8/layout.txt" QWEN_PROMPT=785,6722,315,9625,374 timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | tee "$RUNNER_TEMP/plan.out" | head -20
+          # A gate: the model read the header. The layout it wrote is the only one the steps below use, and
+          # the 8-bit run below must still give llama.cpp's tokens.
+          grep -q "gguf plan: .* numbers read by the model from the header" "$RUNNER_TEMP/plan.out"
+      - name: The tokenizer read from the file's own header by the LexLean model, against the original JavaScript's answers
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+        run: |
+          # Cases from kernels-trial/vectors/tokenizer.json. A text is given as the drop-in gives it: NFC, then UTF-8; the
+          # reader answers 0 (its tokenizer is served) and then the ids. Left out: the original's refusals of an empty
+          # list, which the drop-in makes itself, and skipping token 151659 (<|fim_prefix|>), which this file marks as a
+          # control token and tokenizer.json does not mark as special.
+          node -e '
+            const v = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), b = (t) => [...new TextEncoder().encode(t)].join(" ");
+            const write = (f, rows) => require("fs").writeFileSync(process.argv[2] + "/" + f, rows.map((r) => r.join(";")).join("\n") + "\n");
+            write("asked.txt", v.encode.map((r, i) => ["encode " + i, 0, b(r.text.normalize("NFC")), [0, ...r.ids].join(" ")]));
+            write("answered.txt", v.decode.map((r, i) => [r, i]).filter(([r]) => !("error" in r) && !(r.skipSpecial && r.ids.includes(151659))).map(([r, i]) => ["decode " + i, +r.skipSpecial, r.ids.join(" "), b(r.text)]));
+          ' "$GITHUB_WORKSPACE/kernels-trial/vectors/tokenizer.json" "$RUNNER_TEMP/q8"
+          wc -l "$RUNNER_TEMP/q8/asked.txt" "$RUNNER_TEMP/q8/answered.txt"
+          for c in asked answered; do
+            cd "$RUNNER_TEMP/forward/uor_text_$c"
+            grep -n "pub fn run" -A2 src/lib.rs | head -4
+            cat "$GITHUB_WORKSPACE/kernels-trial/test/text_file.rs" >> src/lib.rs
+            if [ "$c" = asked ]; then call="run(w, l)"; else call="run(w, l, _skip)"; fi
+            echo "#[cfg(test)] fn answer(w: Bytes, l: List<u64>, _skip: u64) -> R<List<u64>> { $call }" >> src/lib.rs
+            TEXT_CASES="$RUNNER_TEMP/q8/$c.txt" timeout 1200 cargo test --release equal_to_the_original -- --nocapture 2>&1 | grep -E "^error|^ +--> |text: |panicked|overflow|test result" | cut -c1-300 | tee "$RUNNER_TEMP/$c.out" | head -24
+            # A gate: every case equal.
+            grep -qE "^test result: ok. 1 passed" "$RUNNER_TEMP/$c.out"
+          done
       - name: llama.cpp's float engine on the same file
         run: |
           set +e
@@ -484,7 +541,7 @@ jobs:
             echo "llama.cpp, $n tokens: $(tr '\n' ' ' < float$n.out | cut -c1-400)"
             grep -E "eval time|decoded|speed|t/s|n_threads" "float$n.err" | head -6
           done
-          pip install --quiet tokenizers
+          pip install --quiet tokenizers==0.21.1
           python3 - <<'PY'
           from tokenizers import Tokenizer
           t = Tokenizer.from_file("tokenizer.json")
@@ -521,6 +578,22 @@ jobs:
           fresh = open(os.path.join(os.environ["RUNNER_TEMP"], "q8", "expect.txt")).read().split(); fixed = open(os.environ["QWEN_EXPECT"]).read().split()
           print(f"for reading: this run's llama.cpp agrees with the reference on {next((i for i, (a, b) in enumerate(zip(fresh, fixed)) if a != b), min(len(fresh), len(fixed)))} leading tokens of {len(fixed)}")
           PY
+          # A prompt near 4,000 tokens, where an error in a position would be largest: llama.cpp, the engine, and the engine
+          # with its old limit of 18 halvings, under which the slowest six of 64 turns never moved. A gate, at
+          # this step's end: the engine's tokens must be the ones llama.cpp gives in this same run.
+          long="$RUNNER_TEMP/q8/long"; tok="$RUNNER_TEMP/q8/tokenizer.json"; py="$GITHUB_WORKSPACE/kernels-trial/test/long_prompt.py"
+          python3 "$py" make "$tok" "$QWEN_LAYOUT" "$long"
+          timeout 900 "$RUNNER_TEMP/llama/build/bin/llama-simple" -m "$QWEN_WEIGHTS" -n 16 -ngl 0 "$(cat "$long/prompt.txt")" > "$long/llama.out" 2> "$long/llama.err"
+          cp -r "$RUNNER_TEMP/forward/uor_generate_q8_fast" "$RUNNER_TEMP/forward/uor_generate_q8_before"
+          sed -i 's/for _ in 0\.\.24 { if n < 1/for _ in 0..18 { if n < 1/' "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
+          grep -c "for _ in 0\.\.18 { if n < 1" "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
+          for v in fast before; do
+            cd "$RUNNER_TEMP/forward/uor_generate_q8_$v"
+            QWEN_LAYOUT="$long/layout.txt" QWEN_COUNT=16 timeout 1200 cargo test --release forward -- --nocapture > "$long/$v.out" 2>&1
+            grep -E "^error|prompt tokens then|panicked|overflow|returned an error" "$long/$v.out" | cut -c1-300
+          done
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
+          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" "before=$long/before.out" 2>&1 | tee "$RUNNER_TEMP/long.out"
           # Where the native 8-bit run spends its time, by generated function (perf), with each function's
           # signature so it can be matched to its LexLean definition.
           sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" 2>&1 | tail -2
@@ -547,69 +620,81 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
           # Appending: the same tokens fed to an empty state in two pieces must give the bytes saved above in one.
           cd "$RUNNER_TEMP/forward/uor_extend_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |extend:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
-          # The same patched engine built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
+          # The file-opening program: the reader's plan (uor_gguf_plan) and the 8-bit generator (uor_generate_q8), patched, built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
           # time to the first token and per token after it, as a browser tab would see them on this processor.
           rustup target add wasm32-wasip1 > /dev/null 2>&1
+          # The reader is its own production root (two roots, each proved by LexLean's preservation on its own); the program
+          # calls the reader, then the generator on the reader's numbers. Its Bytes is opened to the program, nothing else.
+          cp -r "$RUNNER_TEMP/forward/uor_gguf_plan" "$RUNNER_TEMP/forward/plan_dep" && rm -rf "$RUNNER_TEMP/forward/plan_dep/target"
+          sed -i 's/pub struct Bytes(Rc<\[u8\]>);/pub struct Bytes(pub Rc<[u8]>);/' "$RUNNER_TEMP/forward/plan_dep/src/lib.rs"
+          grep -c "pub struct Bytes(pub Rc" "$RUNNER_TEMP/forward/plan_dep/src/lib.rs"
           cp -r "$RUNNER_TEMP/forward/uor_generate_q8" "$RUNNER_TEMP/forward/uor_generate_q8_wasm"
           cd "$RUNNER_TEMP/forward/uor_generate_q8_wasm" && rm -rf target
           python3 "$b/patch_q8.py" . 2>&1 | tail -1
           cat "$t/wasm_bench.rs" >> src/lib.rs
+          cargo add --path "$RUNNER_TEMP/forward/plan_dep" 2>&1 | tail -1
           mkdir -p src/bin && echo 'fn main() { uor_generate_q8::bench_main() }' > src/bin/bench.rs
           RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
-          cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-256mb.wasm"
+          cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-256mb.wasm" || { echo "gate FAILED: the WebAssembly program did not build"; exit 1; }
           RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> " | head -4
           cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-1mb.wasm"
           # The same engine with threads (wasm32-wasip1-threads): rayon on, as in the native build, over one shared memory.
+          # --cfg threads turns it on (bridge/patch_q8.py says why); a program that cannot start a thread is refused.
           rustup target add wasm32-wasip1-threads > /dev/null 2>&1
-          RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456 -C link-arg=--max-memory=4294967296" cargo build --release --target wasm32-wasip1-threads --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
-          cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || true
+          RUSTFLAGS="--cfg threads -C target-feature=+simd128 -C link-arg=-zstack-size=268435456 -C link-arg=--max-memory=4294967296" cargo build --release --target wasm32-wasip1-threads --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
+          cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || { echo "gate FAILED: the threaded program did not build"; exit 1; }
+          node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); process.exit(WebAssembly.Module.imports(m).some((i) => i.name === "thread-spawn") ? 0 : 1)' "$RUNNER_TEMP/bench-threads.wasm" \
+            && echo "gate: the threaded program can start threads" || { echo "gate FAILED: the threaded program cannot start a thread"; exit 1; }
           for v in 1mb 256mb; do
             echo "--- V8, program stack $v, V8's default stack"
-            timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" "$RUNNER_TEMP/bench-$v.wasm" "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+            timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" "$RUNNER_TEMP/bench-$v.wasm" "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
             echo "exit ${PIPESTATUS[0]}"
           done
           cp "$RUNNER_TEMP/bench-256mb.wasm" target/wasm32-wasip1/release/bench.wasm
           ls -l target/wasm32-wasip1/release/bench.wasm
           node --version
           echo "--- V8 with its default stack, as a browser tab has"
-          timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+          timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
           echo "exit $?"
           echo "--- the same program in wasmtime (not a browser engine), to tell the engine from the host"
           curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v27.0.0/wasmtime-v27.0.0-x86_64-linux.tar.xz | tar -xJ -C "$RUNNER_TEMP"
-          timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run --dir "$RUNNER_TEMP/q8::/data" target/wasm32-wasip1/release/bench.wasm /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14
+          timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run --dir "$RUNNER_TEMP/q8::/data" target/wasm32-wasip1/release/bench.wasm /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
           echo "--- wasmtime, the threaded build, $(nproc) threads"
-          timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run -W threads=y -S threads=y --env RAYON_NUM_THREADS=$(nproc) --dir "$RUNNER_TEMP/q8::/data" "$RUNNER_TEMP/bench-threads.wasm" /data/qwen.gguf /data/layout.txt 24 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -8
+          timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run -W threads=y -S threads=y --env RAYON_NUM_THREADS=$(nproc) --dir "$RUNNER_TEMP/q8::/data" "$RUNNER_TEMP/bench-threads.wasm" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -8
           echo "--- V8 diagnosis: which stage crashes, and under which compiler tier and Node version"
           for flags in "--liftoff-only" "--no-liftoff" "--no-wasm-tier-up" "--no-experimental-wasm-revectorize --no-wasm-opt"; do
             echo "-- node $flags"
-            timeout 900 node $flags "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 4 2>&1 | grep -v Warning | cut -c1-400 | head -8; echo "exit ${PIPESTATUS[0]}"
+            timeout 900 node $flags "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 4 785 6722 315 9625 374 2>&1 | grep -v Warning | cut -c1-400 | head -8; echo "exit ${PIPESTATUS[0]}"
           done
           sudo apt-get install -y -qq gdb > /dev/null 2>&1 || true
           if command -v gdb > /dev/null; then
             echo "-- where it stops, under gdb"
-            timeout 900 gdb -q -batch -ex "handle SIGSEGV stop" -ex run -ex bt -ex "info registers rip rsp" -ex "x/6i \$pc" --args "$(command -v node)" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 4 2>&1 | grep -vE "^\[New Thread|^\[Thread|Warning|warning:" | tail -40 | cut -c1-300
+            timeout 900 gdb -q -batch -ex "handle SIGSEGV stop" -ex run -ex bt -ex "info registers rip rsp" -ex "x/6i \$pc" --args "$(command -v node)" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 4 785 6722 315 9625 374 2>&1 | grep -vE "^\[New Thread|^\[Thread|Warning|warning:" | tail -40 | cut -c1-300
           fi
           curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt -o "$RUNNER_TEMP/n24.txt" && f=$(grep -o 'node-v24[^ ]*-linux-x64.tar.xz' "$RUNNER_TEMP/n24.txt" | head -1) && curl -fsSL "https://nodejs.org/dist/latest-v24.x/$f" -o "$RUNNER_TEMP/$f" && (cd "$RUNNER_TEMP" && grep " $f\$" n24.txt | sha256sum -c - > /dev/null) && tar -xJf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" && n24=$(ls -d "$RUNNER_TEMP"/node-v24*/bin/node) && {
             echo "-- $($n24 --version)"
-            timeout 900 "$n24" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | grep -v Warning | cut -c1-400 | head -10; echo "exit ${PIPESTATUS[0]}"
+            timeout 900 "$n24" "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | grep -v Warning | cut -c1-400 | head -10; echo "exit ${PIPESTATUS[0]}"
           }
           echo "--- a real browser tab: headless Chromium (Playwright) at 1280x800, the program in a worker, its files fetched by the page"
           mkdir -p "$RUNNER_TEMP/tab" "$RUNNER_TEMP/pw" && for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" "$RUNNER_TEMP/tab/"; done
-          ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"; ln -sf "$RUNNER_TEMP/q8/layout.txt" "$RUNNER_TEMP/tab/layout.txt"
+          ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"
           # The weights also as κ-addressed blocks (UOR Containers chain and a block list), one file per block.
           ln -sf "$GITHUB_WORKSPACE/shell" "$RUNNER_TEMP/tab/shell"
+          # The drop-in holds the one check of a program by κ; the test page uses it too.
+          mkdir -p "$RUNNER_TEMP/tab/drop-in"; cp "$GITHUB_WORKSPACE/kernels-trial/drop-in/transformers.mjs" "$RUNNER_TEMP/tab/drop-in/"
           ln -sf "$RUNNER_TEMP/bench-threads.wasm" "$RUNNER_TEMP/tab/bench-threads.wasm"
           # The loader's choices: LexLean's Load.Plan.choice, generated as Rust and built for the tab with one C export.
           rustup target add wasm32-unknown-unknown > /dev/null 2>&1
           ( cd "$RUNNER_TEMP/forward/uor_load_plan" && { grep -n "pub fn run" src/lib.rs | head -2; true; } && cat "$GITHUB_WORKSPACE/kernels-trial/tools/browser/loader_shim.rs" >> src/lib.rs \
             && sed -i 's/unsafe_code = "forbid"/unsafe_code = "allow"/; s/warnings = "deny"/warnings = "allow"/' Cargo.toml \
+            && sed -i '1s/forbid(unsafe_code)/allow(unsafe_code)/' src/lib.rs \
             && python3 -c 'import re,sys; p="Cargo.toml"; t=open(p).read(); t=re.sub(r"\[lib\]\n", "[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n", t) if "[lib]" in t else t + "\n[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n"; open(p, "w").write(t)' \
             && cargo build --release --target wasm32-unknown-unknown 2>&1 | grep -E "^error|^ +--> |Finished" | head -6 \
             && cp target/wasm32-unknown-unknown/release/*.wasm "$RUNNER_TEMP/tab/loader.wasm" && ls -l "$RUNNER_TEMP/tab/loader.wasm" )
           root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           # The programs as κ objects too, under the model they were generated from: the tab is given one manifest CID.
           model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
-          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm"); echo "programs manifest $programs"
+          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm" r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm"); echo "programs manifest $programs"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
           python3 "$GITHUB_WORKSPACE/kernels-trial/tools/browser/serve.py" 8765 "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
@@ -617,26 +702,80 @@ jobs:
           echo "-- the weights fetched whole"
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24" 30 2>&1 | cut -c1-600 | head -20)
           echo "-- the weights streamed as κ-addressed blocks, each checked, at most 128 held"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 30 2>&1 | cut -c1-600 | head -24)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 30 2>&1 | cut -c1-600 | tee "$RUNNER_TEMP/streamed.out" | head -24)
           # The same list, the bytes as ranges through holohub.io (a redirect to the file's host), each block rebuilt and
           # checked against the list. holohub.io pins lists made the same way (Qwen/Qwen3-0.6B is pinned; the GGUF repo is not yet).
           echo "-- the weights as byte ranges through holohub.io, each block checked against the list"
           src=$(python3 -c 'import urllib.parse; print(urllib.parse.quote("https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf", safe=""))')
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&bytes=$src&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
           echo "-- the threaded build in the tab: one worker per processor over one shared memory, weights streamed as blocks"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | tee "$RUNNER_TEMP/threads.out" | head -16)
           # A block whose bytes are not its κ must stop the program before it reads them.
           bad=$(ls "$RUNNER_TEMP/tab/blocks" | sed -n 100p); cp "$RUNNER_TEMP/tab/blocks/$bad" "$RUNNER_TEMP/bad-block"; printf 'X' | dd of="$RUNNER_TEMP/tab/blocks/$bad" bs=1 seek=5000 conv=notrunc 2>/dev/null
           echo "-- one block altered"
-          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 5 2>&1 | grep -E "stopped|tokens|done" | cut -c1-300 | head -4)
+          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&programs=$programs" 5 2>&1 | grep -E "stopped|tokens|done" | cut -c1-300 | tee "$RUNNER_TEMP/altered.out" | head -4)
           cp "$RUNNER_TEMP/bad-block" "$RUNNER_TEMP/tab/blocks/$bad"
+          # pipeline('text-generation') in the tab: the drop-in, the engine's program behind it, the model from the
+          # hub's routes on this server.
+          k="$GITHUB_WORKSPACE/kernels-trial"; hub="$RUNNER_TEMP/tab/hub/Qwen"
+          mkdir -p "$RUNNER_TEMP/tab/drop-in" "$RUNNER_TEMP/tab/tools/browser" "$RUNNER_TEMP/tab/test" "$hub/Qwen3-0.6B/resolve/main" "$hub/Qwen3-0.6B-GGUF/resolve/main"
+          cp "$k/tools/browser/worker.js" "$RUNNER_TEMP/tab/tools/browser/"; cp "$k/test/pipeline.html" "$RUNNER_TEMP/tab/test/"
+          cp "$RUNNER_TEMP/q8/config.json" "$RUNNER_TEMP/q8/tokenizer.json" "$hub/Qwen3-0.6B/resolve/main/"
+          ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          echo "-- pipeline('text-generation') in the tab, through the drop-in"
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
+          # The same file one byte short, through the same pipeline: the reader must refuse it and say why.
+          head -c -1 "$RUNNER_TEMP/q8/qwen.gguf" > "$RUNNER_TEMP/cut.gguf"
+          ln -sf "$RUNNER_TEMP/cut.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          echo "-- pipeline('text-generation') in the tab, the file one byte short"
+          (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 10 2>&1 | grep -E "^(wasm|pipeline):" | cut -c1-400 | tee "$RUNNER_TEMP/cut.out" | head -6)
+          rm -f "$RUNNER_TEMP/cut.gguf"
           kill $srv || true
           echo "--- V8 with a large stack"
-          (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf /data/layout.txt 24 2>&1 | cut -c1-700 | head -14)
+          (ulimit -s unlimited; timeout 1800 node --stack-size=2000000 "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14)
           # The generated code alone, two tokens, to see the same two tokens without the fast product (slow).
           cd "$RUNNER_TEMP/forward/uor_generate_q8"
           QWEN_COUNT=2 timeout 2400 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|panicked|overflow" | sed 's/^forward/generated 8-bit forward, 2 tokens/' | cut -c1-400 | head -6
-          exit 0
+          # Gates: the tab, its weights streamed as checked blocks, gives llama.cpp's first 24 reference tokens; with one
+          # block altered it stops and gives none.
+          want="wasm: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | cut -d' ' -f1-24)"
+          fail=0
+          grep -q "^long prompt: gate passed: " "$RUNNER_TEMP/long.out" || { echo "gate FAILED: the engine's tokens after the long prompt are not shown to be llama.cpp's: $(tail -n 1 "$RUNNER_TEMP/long.out")"; fail=1; }
+          grep -qF "$want" "$RUNNER_TEMP/streamed.out" && echo "gate: streamed tab gives the reference tokens" || { echo "gate FAILED: the streamed tab did not give: $want"; fail=1; }
+          if grep -qE "[0-9]+ thread workers ready" "$RUNNER_TEMP/threads.out" && grep -qF "$want" "$RUNNER_TEMP/threads.out"; then echo "gate: the threaded tab runs on threads and gives the reference tokens"; else echo "gate FAILED: the threaded tab did not run on threads or did not give the reference tokens"; fail=1; fi
+          # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
+          if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
+          grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
+          if grep -qF "wasm: refused: a tensor ends past the end of the file: the file is cut (code 8)" "$RUNNER_TEMP/cut.out" && ! grep -q "pipeline: tokens" "$RUNNER_TEMP/cut.out"; then echo "gate: a file one byte short is refused, with the reason"; else echo "gate FAILED: a file one byte short was not refused with its reason"; fail=1; fi
+          exit $fail
+      - name: The 8-bit program opens the file itself (no layout file) and generates, native
+        env:
+          QWEN_EXPECT: ${{ github.workspace }}/kernels-trial/tools/q8_expect.txt
+        run: |
+          # The program the tab runs, built natively: the reader's plan, then the generator, on the file alone.
+          cd "$RUNNER_TEMP/forward/uor_generate_q8_wasm"
+          (ulimit -s unlimited; timeout 1800 cargo run --release --bin bench -- "$RUNNER_TEMP/q8/qwen.gguf" 64 785 6722 315 9625 374 2>&1) | grep -E "^error|^ +--> |^wasm:|panicked" | sed 's/^wasm:/native:/' | cut -c1-700 | tee "$RUNNER_TEMP/open.out" | head -12
+          # A gate: 64 tokens from the file alone must be llama.cpp's reference tokens.
+          grep -qF "native: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | sed 's/ $//')" "$RUNNER_TEMP/open.out"
+      - name: The tab's programs and page, kept for a run in another browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"
+          for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" .; done
+          cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm
+          cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
+          # The drop-in and its test page, laid out as served: test/pipeline.html imports ../drop-in/transformers.mjs.
+          mkdir -p drop-in tools/browser test shell
+          cp "$GITHUB_WORKSPACE/kernels-trial/drop-in/transformers.mjs" drop-in/
+          # Its programs by κ: open test/pipeline.html?programs=<the CID in programs.txt>.
+          (cd "$GITHUB_WORKSPACE/shell" && cp --parents kappa-tree.mjs kappa-blocks.mjs kappa-cid.mjs hash.mjs hash/wasm.mjs vendor/prism-code/src/*.mjs "$RUNNER_TEMP/tab-kit/shell/")
+          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" blocks "$model" engine=bench.wasm r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm" > programs.txt
+          cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/kernels-trial/test/pipeline.html" test/
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-tab-kit
+          path: ${{ runner.temp }}/tab-kit
 
   generated-source:
     # For reading only: the generated Rust of the save and resume crates, printed whole so the device's entry points
@@ -704,37 +843,6 @@ jobs:
             cmp -s "$RUNNER_TEMP/cpu.out" "$RUNNER_TEMP/vt.out" && echo "vtensor: same text as the CPU backend, byte for byte" || echo "vtensor: text differs from the CPU backend"
           done
           exit 0
-
-  real-e2e:
-    # A measurement, not a gate: a real model (Qwen3-0.6B, a 1.5 GB BF16 file) through holohub.io's Hugging Face-style
-    # endpoints into the integer engine, then the same prompt through the float model in PyTorch. Each step records
-    # what happened and exits 0; read the two result lines.
-    needs: engine
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: r4-engine
-          path: ${{ runner.temp }}/wasm
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Qwen3-0.6B through holohub.io in the integer engine
-        working-directory: kernels-trial/drop-in
-        run: |
-          free -m | head -2
-          node --max-old-space-size=12000 real-e2e.mjs "$RUNNER_TEMP/wasm" "$RUNNER_TEMP/real.json" Qwen/Qwen3-0.6B 4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: The same prompt through the float model
-        run: |
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet transformers
-          python kernels-trial/tools/float_reference.py "$RUNNER_TEMP/real.json" 2>&1 | grep -E "float reference|Error|error" | head -20
 
   iroh:
     # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified

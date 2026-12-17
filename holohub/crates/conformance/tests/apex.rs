@@ -307,7 +307,7 @@ fn apex_hk_34() {
         "the landing and its copy must lay out in one column the window bounds"
     );
     assert!(
-        rules.contains(".land-copy > *, .land-second { max-width: 100%; }"),
+        rules.contains(".land-copy > *, .land-copy .agent-box { max-width: 100%; }"),
         "no child of the hero, and not the command line, may be wider than its column"
     );
     let smoke = read("tools/smoke.mjs");
@@ -359,8 +359,8 @@ fn apex_hk_57() {
     // The build adds the listed site to IPFS, signs its root, and asks the
     // server; Pages is a mirror the domain reads nothing from.
     let added = pages
-        .find("ipfs add -r -Q --cid-version=1 --raw-leaves=true /site")
-        .expect("pages.yml must add the site to IPFS");
+        .find("ipfs add -r -Q --hidden --cid-version=1 --raw-leaves=true /site")
+        .expect("pages.yml must add the whole site to IPFS, its dot folders too");
     assert!(
         listed < added,
         "the site must be listed before it is added to IPFS"

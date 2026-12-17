@@ -182,6 +182,37 @@ export function verdictKey({ derive, kappa }, modelFiles, { toolchain, lexlean, 
   return derive(VERDICT_DOMAIN, [toolchain, lexlean, kernel.loader, kernel.kernel, kernel.library, record ? "record" : "plain", String(files.length), ...files]);
 }
 
+const SNAPSHOT = Object.freeze(["snapshot", "--all"]);
+const SNAPSHOTS_KEPT = 2;
+/**
+ * LexLean, with the last snapshots this worker made of it held in its own memory. The Preview asks for a snapshot of
+ * an edit just before the edit is checked, and a check begins by asking the same question of the same files: it is
+ * given that answer, and LexLean does not read the model a second time.
+ *
+ * The key is made here, from the bytes this worker was handed (every model file as its path and label), LexLean's
+ * label and the arguments, so a byte that differs is another key and LexLean reads the model. Only a run this worker
+ * finished goes in: a job names no key and brings no snapshot, nothing is stored, and what is held ends with the
+ * worker. It is held for `check` alone; a build and a verify ask LexLean again, as does every other command.
+ */
+export function withSnapshots(lexlean, { held, command, label, derive, kappa }) {
+  const keyOf = (files) => derive("hologram/lexlean-snapshot/1", [label, ...SNAPSHOT, String(files.size), ...[...files].map(([path, bytes]) => `${path}\u0000${kappa(bytes)}`)]);
+  return {
+    ...lexlean,
+    async lexleanRun(module, files, args) {
+      const ran = await lexlean.lexleanRun(module, files, args);
+      if (ran.exit === 0 && args.join(" ") === SNAPSHOT.join(" ")) {
+        held.set(`check ${keyOf(files)}`, ran.stdout);
+        held.delete([...held.keys()][held.size - SNAPSHOTS_KEPT - 1]);
+      }
+      return ran;
+    },
+    async lexleanSnapshot(module, files) {
+      const bytes = held.get(`${command} ${keyOf(files)}`);
+      return bytes ? { ok: true, bytes, snapshot: JSON.parse(dec.decode(bytes)), ms: 0, retried: 0 } : lexlean.lexleanSnapshot(module, files);
+    },
+  };
+}
+
 /** The domain of a kept build's key: the record verdict's key, the evaluator guest's label, and sources or not. */
 export const BUILD_DOMAIN = "holospace/toolchain-build/1";
 export const buildKey = ({ derive }, recordKey, evaluator, sources) => derive(BUILD_DOMAIN, [recordKey, evaluator, sources ? "sources" : "no-sources"]);
@@ -354,9 +385,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   Object.assign(setup, pace());
   // `warm` is what a worker kept open from its earlier jobs (keptOpen()): prism-code's modules mounted, by the
   // toolchain's label; LexLean compiled, by its label; Lean's kernel opened, by its three pins. Each is used only on
-  // its own label, and the kernel is laid back to its library before each job (prism-code's reset()).
+  // its own label, and the kernel is laid back to its library before each job (prism-code's reset()). And the last
+  // snapshots LexLean gave this worker, each by the key of what it read (withSnapshots).
   const mountKey = job.toolchain ?? null;
-  let urlOf = warm && mountKey ? warm.mounted.get(mountKey) : null;
+  let urlOf = warm?.mounted.get(mountKey);
   if (!urlOf && !job.modules) throw Object.assign(new Error(`this worker does not hold prism-code's modules ${mountKey}`), { code: "toolchain.unheld" });
   if (!urlOf) { urlOf = await mount(withNodeStandIns(new Map(job.modules))); if (warm && mountKey) warm.mounted.set(mountKey, urlOf); }
   const imp = (path) => import(/* @vite-ignore */ urlOf(path));
@@ -375,11 +407,12 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   }
   if (job.command === "generate") return generateJob(job, imp);
   if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief", "explain", "lexlean"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
-  const [build, toolchain, prove, lexlean, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
+  const [build, toolchain, prove, lexleanCore, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
     ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
+  const lexlean = withSnapshots(lexleanCore, { held: warm?.snapshots ?? new Map(), command: job.command, label: job.lexlean.kappa, derive: cache.derive, kappa: blake3.kappa });
   const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
   reached("imported");
-  let admitted = warm ? warm.lexlean.get(job.lexlean.kappa) : null;
+  let admitted = warm?.lexlean.get(job.lexlean.kappa);
   if (!admitted && !job.lexlean.bytes) throw Object.assign(new Error(`this worker does not hold LexLean ${job.lexlean.kappa}`), { code: "toolchain.unheld" });
   if (!admitted) {
     admitted = await toolchain.compileAdmitted(new Response(job.lexlean.bytes), { label: job.lexlean.kappa, encoding: job.lexlean.encoding, what: "the LexLean executable" });
@@ -392,7 +425,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   if (job.command === "lexlean") return lexleanJob(job, lexlean);
   // Lean's kernel's files, labelled once per worker and kept by their pins: a kept worker does not label 23 MB again.
   const kernelKey = ["loader", "kernel", "library"].map((name) => job.kernel.pins[name].kappa).join(" ");
-  let kernelStore = warm ? warm.kernelStores.get(kernelKey) : null;
+  let kernelStore = warm?.kernelStores.get(kernelKey);
   if (!kernelStore) {
     if (!job.kernel.files) throw Object.assign(new Error(`this worker does not hold Lean's kernel ${kernelKey}`), { code: "toolchain.unheld" });
     kernelStore = toolchain.memoryStore();
@@ -743,7 +776,7 @@ async function generateJob(job, imp) {
 }
 
 /** What a worker keeps open between its jobs: see runJob's `warm`. */
-export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel: null, kernelStores: new Map(), evaluators: new Map() });
+export const keptOpen = () => ({ mounted: new Map(), lexlean: new Map(), kernel: null, kernelStores: new Map(), evaluators: new Map(), snapshots: new Map() });
 
 // In a worker: one job at a time, the worker kept for the next (workerHost), its modules, LexLean and kernel open.
 // The page ends it when a job is killed, runs out of time or fails, and a new worker starts from nothing.

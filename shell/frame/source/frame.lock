@@ -11,11 +11,11 @@
     },
     {
       "path": "bootstrap/og.py",
-      "sha256": "3794633d2e60896ae86c599f82b17400f04ad6cc32197c35276cde99850e0c7a"
+      "sha256": "9c0611149262c0ae19e9d1ed5d0d233db558d2c3cab5b37696b1bb307cd65ad5"
     },
     {
       "path": "bootstrap/page.mjs",
-      "sha256": "3a3fddf2225f9c52e5cb168a061f2e9d96adabe03597aaa17606224309c0c8b7"
+      "sha256": "c9e097d9b0ca5c5a13465c5d6dfc57ce713b666f2a9d3d29c166a5874063b63a"
     },
     {
       "path": "bootstrap/precache.mjs",
@@ -115,7 +115,7 @@
     },
     {
       "path": "frame/frame.mjs",
-      "sha256": "7e107ff184f37145791ebb1018e097d9d1784f986d89644ca668376a38f0e409"
+      "sha256": "fca106e115eeaa61d3a7e513d1aed042d5a99bafa20d74ecb5151d43dc5c097d"
     },
     {
       "path": "frame/panels.css",
@@ -123,7 +123,7 @@
     },
     {
       "path": "frame/panels.mjs",
-      "sha256": "6ee7e400a6f946b2efa84247cbc3e68cc1cd43361681742e7846dcb827e50ec4"
+      "sha256": "4aa7e6f1eb35f6f45528d24e88eb9c4e6fcc331e7c5a4d192784251320747d11"
     },
     {
       "path": "frame/publish.mjs",
@@ -151,7 +151,7 @@
     },
     {
       "path": "identity/README.md",
-      "sha256": "8a22ec0478abadd3e3522a288c80da1dabea462b8485c6169941ebc3003c2a28"
+      "sha256": "5d1a02967c70c0ef210bbe67813d4127469a23989afba1261f96eb02fa1b5292"
     },
     {
       "path": "identity/dev.mjs",
@@ -171,7 +171,7 @@
     },
     {
       "path": "identity/test.mjs",
-      "sha256": "b4a3cab30ef37e777d2bd994ace5ffa4282b8cc03288b1afe1bc546ab194bb69"
+      "sha256": "579dbf4fb7d44c853642c959b7f34ce77e850425d22ad1e9bf9510b164ec5a33"
     },
     {
       "path": "lighthouserc.json",
