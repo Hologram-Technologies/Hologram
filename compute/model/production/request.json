@@ -13,7 +13,6 @@
       "root": "HologramCompute.Block.Wire.block",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -39,7 +38,6 @@
       "root": "HologramCompute.Block.Wire.chainAccepted",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
