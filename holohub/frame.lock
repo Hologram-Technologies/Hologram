@@ -31,7 +31,7 @@
     },
     {
       "path": "lighthouserc.json",
-      "sha256": "58f55ef0b4dcf53ab62b19356efd8b1ea160215ae40bb5de10850ce53f9e085c"
+      "sha256": "e78b7c6f32e8c4f51913b0321c077ccbc1ef280456a9cfe4a4697b9a30424f17"
     },
     {
       "path": "site/app.mjs",
