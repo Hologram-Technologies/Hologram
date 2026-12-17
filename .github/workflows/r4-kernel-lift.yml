@@ -152,7 +152,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered uor_reply uor_prompt; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -753,6 +753,54 @@ jobs:
           (ulimit -s unlimited; timeout 1800 cargo run --release --bin bench -- "$RUNNER_TEMP/q8/qwen.gguf" 64 785 6722 315 9625 374 2>&1) | grep -E "^error|^ +--> |^wasm:|panicked" | sed 's/^wasm:/native:/' | cut -c1-700 | tee "$RUNNER_TEMP/open.out" | head -12
           # A gate: 64 tokens from the file alone must be llama.cpp's reference tokens.
           grep -qF "native: tokens $(tr -s ' \n' ' ' < "$QWEN_EXPECT" | sed 's/ $//')" "$RUNNER_TEMP/open.out"
+      - name: One call in LexLean, text in and text out, on the same file
+        run: |
+          # Surface.Reply.reply reads the file, the text and the end token itself. What it must answer comes from the
+          # program above: its tokens for the same prompt, cut at the end token and turned into text by the original
+          # tokenizer's Python build.
+          f="$RUNNER_TEMP/forward"
+          cp -r "$f/uor_prompt" "$f/prompt_dep"
+          sed -i 's/pub struct Bytes(Rc<\[u8\]>);/pub struct Bytes(pub Rc<[u8]>);/' "$f/prompt_dep/src/lib.rs"
+          cd "$f/uor_reply"
+          python3 "$GITHUB_WORKSPACE/kernels-trial/bridge/patch_q8.py" . 2>&1 | tail -2
+          cat "$GITHUB_WORKSPACE/kernels-trial/test/reply_file.rs" >> src/lib.rs
+          cargo add --path "$f/prompt_dep" 2>&1 | tail -1
+          mkdir -p src/bin && echo 'fn main() { uor_reply::reply_main() }' > src/bin/reply.rs
+          cat > "$RUNNER_TEMP/reply_cases.py" <<'PY'
+          import subprocess, sys
+          from tokenizers import Tokenizer
+          bench, gguf, tokenizer, out = sys.argv[1:]
+          tok, END = Tokenizer.from_file(tokenizer), 151645
+          say = lambda role, text: f"<|im_start|>{role}\n{text}<|im_end|>\n"
+          answer = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+          nums = lambda s: " ".join(map(str, s.encode()))
+          rows, early = [], 0
+          def ask(name, prompt, count, how, roles, texts):
+              global early
+              ids = tok.encode(prompt, add_special_tokens=False).ids
+              lines = subprocess.run([bench, gguf, str(count), *map(str, ids)], capture_output=True, text=True, check=True).stdout.splitlines()
+              made = [int(x) for x in next(l for l in lines if l.startswith("wasm: tokens ")).split()[2:]]
+              kept = made[:made.index(END)] if END in made else made
+              early += len(kept) < count
+              print(f"reply: expected for {name}: {len(kept)} of {count} tokens; {next(l for l in lines if 'prompt tokens in' in l)}")
+              rows.append(";".join([name, how, roles, "|".join(map(nums, texts)), str(count), "", "", "0", ("0 " + nums(tok.decode(kept, skip_special_tokens=True))).strip()]))
+          ask("a plain text", "The capital of France is", 24, "", "", ["The capital of France is"])
+          ask("one message", say("user", "Say hi.") + answer, 64, "2", "1", ["Say hi."])
+          talk = [("system", "Answer in one word."), ("user", "What is the capital of France?"), ("assistant", "Paris."), ("user", "And of Italy?")]
+          ask("four messages", "".join(say(*m) for m in talk) + answer, 64, "2", "0 1 2 1", [t for _, t in talk])
+          hi = nums("Hi")
+          rows.append(f"no tokens asked for;;;{hi};0;;;0;23")
+          rows.append(f"sampling;;;{hi};8;2;1;0;24")
+          rows.append(f"a tool message;2;5;{hi};8;;;0;14")
+          rows.append(f"a file one byte short;;;{hi};8;;;1;8 {nums('a tensor ends past the end of the file: the file is cut')}")
+          assert early, "no answer ended early, so the early stop is not tested"
+          open(out, "w").write("\n".join(rows) + "\n")
+          PY
+          ulimit -s unlimited
+          python3 "$RUNNER_TEMP/reply_cases.py" "$f/uor_generate_q8_wasm/target/release/bench" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/q8/tokenizer.json" "$RUNNER_TEMP/reply.txt"
+          timeout 1800 cargo run --release --bin reply -- "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/reply.txt" 2>&1 | grep -E "^error|^ +--> |^reply:|q8 bridge time|panicked" | cut -c1-400 | tee "$RUNNER_TEMP/reply.out" | head -24
+          # A gate: every answer and every refusal equal.
+          grep -qE "^reply: 7 of 7 answers equal" "$RUNNER_TEMP/reply.out"
       - name: The tab's programs and page, kept for a run in another browser
         run: |
           mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"
