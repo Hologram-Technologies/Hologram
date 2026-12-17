@@ -15,9 +15,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-03 @build
-  Scenario: A backup is signed only when enough storage backends hold every block
+  Scenario: A backup is signed only when every block it lists is held and at least as many storage backends as asked for hold it; what each backend holds is told to the rule, not proved
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed
+    When prism-code check has Lean's kernel prove Hci.BackupTarget.HCI_03_a_signed_backup_holds_every_listed_block
     Then prism-code build replays the hub vectors
 
   @HCI-04 @build
@@ -291,9 +291,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-49 @build
-  Scenario: No block reachable from a kept snapshot or a head is released
+  Scenario: No block counted as reached by a kept snapshot or a head is released; the counts are told to the rule, and backups, copies and a read under way are not in it
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_49_a_block_that_is_reached_is_never_released
     Then prism-code build replays the hub vectors
 
   @HCI-50 @build

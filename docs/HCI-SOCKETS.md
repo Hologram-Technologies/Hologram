@@ -4,7 +4,7 @@ Status: a specification, not a measurement. Nothing here is built or tested agai
 
 Targets: Harvester v1.9.1, which ships Longhorn 1.12.2, CDI 1.65.0, KubeVirt 1.8.4 and RKE2 v1.36.6. Harvester, Rancher, KubeVirt, CDI and Longhorn are other projects' names. Hologram HCI is described as compatible with them and is none of them.
 
-What each socket serves and refuses is stated as LexLean in `hub/app/src/Hci/`, proved by Lean's kernel and listed in `hub/CONFORMANCE.md`: the backup target in `Hci.BackupTarget` (HCI-01 to HCI-09), the other six in `Hci.Sockets` (HCI-53 to HCI-59). Those modules are decisions over facts a host supplies. No host is written; under GOVERNANCE.md rule G1 the capabilities a host would need are named in `hub/model/hosts.toml`.
+What each socket serves and refuses is stated as LexLean in `hub/app/src/Hci/`, and its theorems are proved by Lean's kernel. `hub/CONFORMANCE.md` lists each claim with its theorems; some claims rest on examples, not on every case. The modules: the backup target in `Hci.BackupTarget` (HCI-01 to HCI-09), the other six in `Hci.Sockets` (HCI-53 to HCI-59). Those modules are decisions over facts a host supplies. No host is written; under GOVERNANCE.md rule G1 the capabilities a host would need are named in `hub/model/hosts.toml`.
 
 A socket is a place where the unchanged stack already asks an outside party for bytes or a decision. Each one below binds an existing protocol's name to a κ, the BLAKE3 address of the bytes.
 
@@ -39,7 +39,7 @@ What Longhorn stores:
 How it becomes κ:
 - Every put is cut into κ blocks (at most 262,144 bytes), so one 2 MiB Longhorn block is eight or more. The key is a second name bound to the κ of the chain.
 - Longhorn's block name is already a content name. On put, the endpoint decompresses and checks it; a block whose bytes do not match its own name is refused. That is a check Longhorn itself makes only at restore.
-- A backup record is the natural head: when one is put, the endpoint checks that every block it lists is held, then signs a head. A backup is signed only when enough storage backends hold every block (HCI-03).
+- A backup record is the natural head: when one is put, the endpoint checks that every block it lists is held, then signs a head. A backup is signed only when every block it lists is held and at least as many storage backends as asked for hold it (HCI-03).
 - Blocks from a sealed volume arrive already encrypted (stated in Longhorn's documents; mechanism unverified), so they do not deduplicate.
 
 Three properties Longhorn's lock protocol depends on, and what they force:

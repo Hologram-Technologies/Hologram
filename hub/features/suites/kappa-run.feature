@@ -67,9 +67,10 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-09 @build
-  Scenario: In the example named, a need the reader does not know is refused, not skipped
+  Scenario: In the examples named, a need the reader does not know is refused, not skipped, and so is one for privileged access
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_09_an_image_that_asks_for_privileged_access_is_refused
     Then prism-code build replays the hub vectors
 
   @KU-10 @build
