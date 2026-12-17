@@ -107,13 +107,19 @@ function activate(context) {
     const shown = JSON.stringify(review);
     await refreshReview();
     if (JSON.stringify(review) !== shown) throw new Error("Nothing was kept or undone: the files changed after this was shown. Look at the change again.");
+    return shown;
+  }
+  // What was shown goes with the press and is compared again where it is saved; whatever came of it, the review is drawn anew.
+  async function decide(path, action, open) {
+    const shown = await asShown();
+    try { await call("ai.file", { path, action, shown }); } finally { await refreshReview({ open }); }
   }
   async function decideHunk(action, path, id) {
     const f = path ? review.find((x) => x.path === path) : current();
     if (!f) return;
     const h = id ? f.hunks.find((x) => x.id === id) : hunkAtCursor(f);
     if (!h) return;
-    const answer = await call("ai.hunk", { path: f.path, id: h.id, action });
+    const answer = await call("ai.hunk", { path: f.path, id: h.id, action }).catch(async (error) => { await refreshReview({ open: true }); throw error; });
     if (answer === "conflict") vscode.window.showWarningMessage(`${f.path} changed since ${AGENT} wrote it, so this hunk was not kept. Undo it, or ask ${AGENT} again.`);
     else if (!["accepted", "rejected", "pending"].includes(answer)) vscode.window.showErrorMessage(`The holospace answered ${answer}.`);
     await refreshReview({ open: true });
@@ -121,9 +127,7 @@ function activate(context) {
   async function decideFile(action) {
     const f = current();
     if (!f) return;
-    await asShown();
-    await call("ai.file", { path: f.path, action });
-    await refreshReview({ open: true });
+    await decide(f.path, action, true);
   }
 
   // ---- Tab: ghost text, shown only when the ghost word says so --------------------------------------------------
@@ -331,7 +335,7 @@ function activate(context) {
           }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
-          else if (m.type === "keepAll" || m.type === "undoAll") { await asShown(); await call("ai.file", { path: "", action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "keepAll" || m.type === "undoAll") await decide("", m.type === "keepAll" ? "accept" : "reject", false);
           else if (m.type === "trust") { await call("ai.trustProject", { trust: m.answer === true }).catch(() => null); webview.postMessage({ type: "trusted" }); }
           else if (m.type === "stop") await call("ai.stop", {}).catch(() => null);
           else if (m.type === "fork") await call("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null);

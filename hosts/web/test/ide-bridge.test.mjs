@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PROTOCOL, RESOURCE, RUNNING, SETTINGS, answer, builds, serveIde, terminals } from "../ide-bridge.mjs";
 import { pageAgent } from "../agent-host.mjs";
+import { mirroredWorkspace } from "../dev.mjs";
 import { filesOf, standingOf } from "../agent-branch.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { workspaceProvider } from "../workspace.mjs";
@@ -251,12 +252,12 @@ test("a question reaches the IDE with each call's input and a kept skill's calls
 const A = "src/A.lex.tex", B = "src/B.lex.tex", OLD = "src/Old.lex.tex", NEW = "src/New.lex.tex";
 const WAS = "one\ntwo\nthree\nfour\nfive\n", NOW = "ONE\ntwo\nthree\nfour\nFIVE\n";
 /** A Prism project in the store with the agent's change on its branch: A in two places, B whole, New added, Old removed. `tab` is a second tab of the person's. */
-async function kept({ labelled = true, prism = true } = {}) {
+async function kept({ labelled = true, prism = true, over = (workspace) => workspace } = {}) {
   const map = new Map(), store = openStore(memoryBacking(map), kernels);
   const folder = storeFolder(store, "p"), files = workspaceProvider(folder);
   const workspace = labelled ? { ...files, label: folder.label } : files;
   await workspace.writeFiles({ ...(prism ? { "prism.toml": enc.encode('[app]\nname = "k"\n') } : {}), [A]: enc.encode(WAS), [B]: enc.encode("b\n"), [OLD]: enc.encode("old\n"), "README.md": enc.encode("read me\n") });
-  const { ai, live } = await pageAgent({ kernels, store, workspace, vault: null, settings: async () => null });
+  const { ai, live } = await pageAgent({ kernels, store, workspace: over(workspace), vault: null, settings: async () => null });
   const put = (path, text) => { ai.branch.vfs.fs.writeFile(`/workspace/${path}`, enc.encode(text)); };
   put(A, NOW); put(B, "B\n"); put(NEW, "new\n"); ai.branch.vfs.fs.rm(`/workspace/${OLD}`);
   const call = (name, args = {}) => answer({ kernels, walled: true, space: { workspace }, build: null, ai }, name, [args]);
@@ -353,6 +354,23 @@ test("the page's Undo after Keep all: a removed file comes back, and one written
     await assert.rejects(undoing(), { code: "agent.conflict" });
     assert.equal(new TextDecoder().decode(await k.workspace.readFile(since)), text);
     assert.equal((await k.stored())[1], "B\n", "nothing else was undone either");
+  }
+});
+
+test("with the disk beside it (dev mode): what is kept is saved and written there, a removal stays in the project, and a file the disk refuses is named as saved", async () => {
+  for (const refused of [[], [A]]) {
+    const posted = [];
+    const fetch = async (_url, init) => { const { path } = JSON.parse(init.body); if (refused.includes(path)) return new Response("{}", { status: 403 }); posted.push(path); return new Response("{}"); };
+    const k = await kept({ prism: false, over: (workspace) => mirroredWorkspace(workspace, { fetch }) });
+    await k.call("ai.review");
+    const press = k.call("ai.file", { path: "", action: "accept" });
+    if (refused.length) await assert.rejects(press, (error) => error.code === "dev.refused" && error.message.startsWith("Saved in the project, but not on the disk: ") && error.message.includes(A));
+    else await press;
+    assert.deepEqual(posted.sort(), [A, B, NEW].filter((path) => !refused.includes(path)).sort());
+    assert.deepEqual([await k.stored(), ...(await k.copies())], [AFTER, AFTER, AFTER]);
+    assert.deepEqual(await k.call("ai.review"), []);
+    k.put(B, "B again\n");
+    assert.deepEqual(await k.call("ai.file", { path: B, action: "accept" }), ["accepted"], "the next Keep is over the version just saved");
   }
 });
 

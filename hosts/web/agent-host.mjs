@@ -85,6 +85,9 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   const labelNow = async () => (typeof workspace.label === "function" ? workspace.label() : undefined);
   let version = await labelNow();
   const live = await mirrorOf(workspace, { root });
+  // Saved in the project, and only the disk beside it refused (dev.mjs): the step goes on to its end, then says so.
+  let notOnDisk = null;
+  const landed = (error) => { if (!error || !("landed" in Object(error))) throw error; notOnDisk = error; return error.landed; };
   /**
    * The one way a Keep, a promote or their Undo reaches the person's stored project (agent-branch.mjs save), before the
    * live copy follows: everything in one change, over the version the person was shown, or nothing at all.
@@ -92,7 +95,7 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   const save = async (writes, done) => {
     if (writes.length === 0) return;
     const meanwhile = () => { throw Object.assign(new Error(`Nothing was ${done}: you saved something meanwhile. Look at the change again.`), { code: "agent.conflict" }); };
-    if (version !== undefined) { version = await workspace.writeFiles(writes, { expect: version }).catch((error) => (error?.code === "fs.conflict" ? meanwhile() : Promise.reject(error))); return; }
+    if (version !== undefined) { version = await workspace.writeFiles(writes, { expect: version }).catch((error) => (error?.code === "fs.conflict" ? meanwhile() : landed(error))); return; }
     // A machine's folder, or one on the disk: no label for the whole, so each file is compared with the copy before the
     // first is written. What is saved between that and the write is still written over, and a write that fails leaves
     // those before it.
@@ -101,7 +104,7 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
       const have = bytesAt(live, `${root}/${path}`);
       if (there === null || have === null ? there !== have : !sameBytes(there, have)) meanwhile();
     }
-    await workspace.writeFiles(writes);
+    await workspace.writeFiles(writes).catch(landed);
   };
   const branch = await openBranch({ kernels, store, live, session, root, save });
   // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a
@@ -159,7 +162,7 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   let turn = Promise.resolve();
   const inTurn = (work) => { const next = turn.then(work); turn = next.catch(() => {}); return next; };
   // Where the person saved meanwhile, the copy is brought up to it before they are told, so they look at the newer files.
-  const saving = (work) => inTurn(work).catch(async (error) => { if (error?.code === "agent.conflict") await refresh().catch(() => 0); throw error; });
+  const saving = (work) => inTurn(async () => { notOnDisk = null; const out = await work(); if (notOnDisk) throw notOnDisk; return out; }).catch(async (error) => { if (error?.code === "agent.conflict") await refresh().catch(() => 0); throw error; });
   // The editor keeps a hunk with no look at the files first, so this does: a hunk is named by its own lines, and one that is no longer there is refused.
   const review = Object.freeze({ ...s.review, act: async (...given) => { await refresh(); return saving(() => s.review.act(...given)); }, file: (...given) => saving(() => s.review.file(...given)) });
   const fresh = (work) => (typeof work === "function" ? async (...given) => { await refresh().catch(() => 0); return work(...given); } : work);
