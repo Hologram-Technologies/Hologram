@@ -92,7 +92,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The account: no person, no passkey; the account word decides (HK-94).
       const made = (await tool(page, "account", { action: "create" })).json;
       assert.equal(made.kind, "agent");
-      assert.equal(made.kept, "this browser");
+      const status = (await tool(page, "account", { action: "status" })).json;
+      assert.equal(status.kept, "the browser this Hologram runs in");
+      // Defect: an agent told its account is gone while it is kept. Deleting is refused by name, and nothing changes.
+      const deleted = (await tool(page, "account", { action: "delete" })).json;
+      assert.equal(deleted.error, "account.delete-unavailable", JSON.stringify(deleted));
+      assert.equal(deleted.message, "Nothing was deleted. Hologram cannot delete an agent's files or ID yet.");
+      assert.deepEqual((await tool(page, "account", { action: "status" })).json, status, "the account is as it was");
       // A holospace of its own, a LexLean module written on its branch and kept.
       assert.equal((await tool(page, "space", { action: "new", name: "notes" })).json.open, "notes");
       assert.equal((await tool(page, "write_file", { path: "prism.toml", content: "x" })).json.error, "agent.source", "Q's rule: an agent writes LexLean only, in a Prism project");

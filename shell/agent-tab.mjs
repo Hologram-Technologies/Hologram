@@ -115,8 +115,9 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   }
 
   async function accountTool({ action, provider, model: modelName, key }) {
-    const shown = () => ({ prism: account.prism, device: account.device.id, kind: "agent", kept: keep ? "this browser" : "this page" });
+    const shown = () => ({ prism: account.prism, device: account.device.id, kind: "agent", kept: keep ? "the browser this Hologram runs in" : "the page this Hologram runs in, until it closes" });
     if (action === "status") return { answer: "ok", result: account ? shown() : { prism: null } };
+    if (action === "delete") return fail("account.delete-unavailable", "Nothing was deleted. Hologram cannot delete an agent's files or ID yet.");
     const said = await decided("write"); if (said !== "ok") return { answer: said };
     if (action === "model") {
       if (!PROVIDERS[provider] || typeof modelName !== "string" || !modelName || typeof key !== "string" || !key) return fail("account.model", `a model names a provider (${Object.keys(PROVIDERS).join(", ")}), a model and your key for it`);

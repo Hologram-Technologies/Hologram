@@ -1,7 +1,7 @@
 // ---- Appended by CI to a patched copy of uor_generate_q8 for the WebAssembly build, with uor_gguf_plan (Load.File.plan)
 // ---- beside it as a dependency. A program, not a test: arguments are the GGUF file, how many tokens to generate, then
 // ---- the prompt's token ids. The LexLean reader opens the file's header and gives the layout (no layout file); the
-// ---- generator runs on it. It reports the time to the first new token and the time per token after it.
+// ---- generator runs on it. It reads the prompt once and reports the whole time.
 pub fn bench_main() {
     use std::time::Instant;
     use std::io::Write;
@@ -41,11 +41,8 @@ pub fn bench_main() {
         let got = run(w.clone(), p[1], p[2], layers.clone(), nats(&p[3..9]), p[9] as i64, p[10] as i64, p[11] as i64, prompt.clone(), n);
         (got.map(|l| l.items().to_vec()).unwrap_or_default(), t.elapsed().as_secs_f64())
     };
-    let (first, ttft) = go(1);
-    println!("wasm: first token {:?} after {} prompt tokens in {ttft:.2} s", first, tokens.len());
     let (all, secs) = go(count);
-    let each = (secs - ttft) / (count.max(2) - 1) as f64;
-    println!("wasm: {} tokens in {secs:.2} s; after the first, {:.3} s a token ({:.2} tokens a second)", all.len(), each, 1.0 / each.max(1e-9));
+    println!("wasm: {} tokens after {} prompt tokens in {secs:.2} s", all.len(), tokens.len());
     println!("wasm: tokens {}", all.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(" "));
     q8::summary();
     fast::summary();

@@ -40,6 +40,9 @@ Stitch lets only the recovery device replace itself, so a member cannot make
 a new kit. A kit is made when the id is created, again on each recovery, and
 when a guardian is added.
 
+Setting up a new guardian is not offered for now. Guardians already set up
+still work.
+
 **Add a guardian** (optional, nothing asks for it) gives someone you trust,
 in any Prism app (**Be someone's guardian**), one share of the kit: the new
 kit then needs them too. If you lose every device, they open **Help someone
