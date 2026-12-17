@@ -1,0 +1,28 @@
+\begin{lexlean}{SignInSurface}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: SurfaceElement,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: id, type: String},
+    {name: parent, type: String},
+    {name: slot, type: String},
+    {name: text, type: String},
+    {name: variant, type: String},
+    {name: action, type: String}
+  ]
+}
+
+definition{
+  name: surface,
+  parameters: [],
+  result: (List SurfaceElement),
+  body: (cons (record SurfaceElement {id := "sign-in", parent := "", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "sign-in-name", parent := "sign-in", slot := "form", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "sign-in-who", parent := "sign-in-name", slot := "input", text := "Your name", variant := "text", action := ""}) (cons (record SurfaceElement {id := "sign-in-close", parent := "sign-in-name", slot := "button", text := "esc", variant := "ghost", action := "close"}) (cons (record SurfaceElement {id := "sign-in-feet", parent := "sign-in", slot := "group", text := "", variant := "", action := ""}) (cons (record SurfaceElement {id := "sign-in-hint", parent := "sign-in-feet", slot := "text", text := "Confirm with your fingerprint, face or PIN. No email, no password.", variant := "", action := ""}) (cons (record SurfaceElement {id := "sign-in-create", parent := "sign-in-feet", slot := "button", text := "Create account", variant := "ghost", action := "create"}) (nil SurfaceElement))))))))
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -93,13 +93,16 @@ async function safari() {
   };
 }
 
-test("Safari: the root boots the homepage, the home (Q's window) and its chat load clean, and the message box takes typing", { skip, timeout: 600_000 }, async () => {
+test("Safari: the root opens the window frame, the old front page boots at its own address, the home (Q's window) and its chat load clean, and the message box takes typing", { skip, timeout: 600_000 }, async () => {
   const server = await serve();
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await safari();
   try {
-    // The root is the homepage: it boots, and the greeter's way in is there.
+    // The root opens the window frame, whose welcome is the one welcome.
     await browser.go(url);
+    await browser.until("return location.pathname.endsWith('/window-frame.html') && Boolean(document.getElementById('welcome'))", "the root to open the frame's welcome");
+    // The old front page, by its own address: it boots, and the greeter's way in is there.
+    await browser.go(`${url}?desktop`);
     await browser.until("return document.body.classList.contains('up') && Boolean(document.getElementById('cta-login'))", "the homepage to boot");
     assert.equal(await browser.title(), "Hologram");
     // The home is Q's window's page.

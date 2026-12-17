@@ -72,7 +72,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
         const text = answered ? reply([], "Read it.") : reply([["t" + prompts.length, "web__part", { part: Number(goal) }]], "");
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
       });
-      await page.goto(url);
+      await page.goto(`${url}?desktop`); // the old front page, by its own address: the root opens the frame
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
       await page.click("#cta-guest");
       // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.

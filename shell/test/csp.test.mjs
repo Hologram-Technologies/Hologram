@@ -16,7 +16,7 @@ import { CATALOGUE_HOSTS, PLAYER_ORIGINS } from "../player.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const text = (path) => readFile(join(root, path), "utf8");
-const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html", "agents.html", "run.html"];
+const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html", "agents.html", "run.html", "window-frame.html"];
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
@@ -55,7 +55,7 @@ function policyOf(html) {
 
 test("every page the site publishes opens its head with its policy", async () => {
   const pages = await publishedPages();
-  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "boot-splash.html", "catalog.html", "console.html", "index.html", "linux-view.html", "machines.html", "names.html", "project.html", "run.html", "space.html", "view.html"]);
+  assert.deepEqual(pages.filter((page) => !page.includes("/")), ["agent.html", "agents-panel.html", "agents.html", "boot-splash.html", "catalog.html", "console.html", "index.html", "linux-view.html", "machines.html", "names.html", "project.html", "run.html", "space.html", "view.html", "window-frame.html"]);
   for (const page of pages) {
     const html = await text(page);
     policyOf(html);
@@ -113,6 +113,25 @@ test("project.html: the page @holospace/sdk runs a project in reaches HTTPS and 
   for (const name of ["worker-src", "img-src"]) assert.deepEqual(d[name], ["'self'"], name);
   assert.deepEqual(d["trusted-types"], ["holospace"]);
   assert.doesNotMatch(await text("project.mjs"), /\.innerHTML\s*=|insertAdjacentHTML|document\.write/, "its DOM is built by DOM calls, never from markup");
+});
+
+test("window-frame.html: Hologram's window frame holds only the site's own pages and reaches three outside hosts: two for the wallpaper's pictures and clips, and the relay that finds the person's own devices", async () => {
+  const { directives: d } = policyOf(await text("window-frame.html"));
+  // The frame is the site's own module, its kernel worker (blob: is the Trusted Types policy's script address for a
+  // worker made from held bytes) and the kernels it compiles ('wasm-unsafe-eval'). Every page it holds is a page of
+  // the site. A web page is shown by the page it holds (agents.html), under that page's own policy, never here.
+  assert.deepEqual(d["script-src"], ["'self'", "blob:", "'wasm-unsafe-eval'"]);
+  assert.deepEqual(d["frame-src"], ["'self'"]);
+  assert.deepEqual(d["worker-src"], ["'self'", "blob:"]);
+  // The one outside host is the wallpaper's (wallpaper.mjs), for the immersive look: its list and its pictures.
+  // The other is the moving backdrop's clip host (window-frame-welcome.mjs, window-frame-theme.mjs; owner 2026-12-13):
+  // its clips and their still pictures, and nothing else. It is never fetched from, framed or run.
+  assert.deepEqual(d["img-src"], ["'self'", "data:", "https://assets.mixkit.co", "https://prism-unsplash.trinity-03d.workers.dev"]);
+  assert.deepEqual(d["media-src"], ["'self'", "https://assets.mixkit.co"]);
+  // The relay (owner 2026-12-13): the Linux tab in a browser finds the person's own computer through it (window-frame-linux.mjs).
+  assert.deepEqual(d["connect-src"], ["'self'", "blob:", "https://prism-unsplash.trinity-03d.workers.dev", "https://relay.gethologram.ai"]);
+  assert.deepEqual(d["form-action"], ["'none'"]);
+  assert.deepEqual(d["trusted-types"], ["holospace"]);
 });
 
 test("agents.html: the agent-first home reaches the person's model provider and the toolchain over HTTPS, an outside agent on the loopback, and frames only its own pages", async () => {

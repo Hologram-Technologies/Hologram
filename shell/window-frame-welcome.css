@@ -1,0 +1,146 @@
+/* The welcome and Sign in (window-frame-welcome.mjs draws them from WelcomeSurface and SignInSurface). Owner 2026-12-13:
+   venice.ai's welcome, holohub.io's H, "Do anything…", four ways in, Sign in for everyone, a new person's name in an
+   overlay as holohub.io draws its own. Measured values are noted where they come from. */
+@font-face { font-family: "Archivo"; src: url(./media/archivo-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+html.wl-on #frame { visibility: hidden; }
+.wl { position: fixed; inset: 0; z-index: 2147483000; color: rgb(238 237 228); background: #1f1f1f; font-family: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; transition: background-color .45s ease; }
+.wl-card { position: absolute; inset: 8px; border-radius: 13px; overflow: hidden; border: 1px solid rgb(255 255 255 / .12); isolation: isolate;
+  background: #000;
+  transition: inset .55s cubic-bezier(.16, 1, .3, 1), opacity .3s ease .4s; }
+[data-surface-id="welcome"] { height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+[data-surface-id="welcome"] > * { transition: opacity .25s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.wl.wl-out { background-color: transparent; pointer-events: none; }
+.wl.wl-out .wl-card { inset: var(--to-t, 8px) var(--to-r, 8px) var(--to-b, 8px) var(--to-l, 8px); opacity: 0; }
+.wl.wl-out [data-surface-id="welcome"] > * { opacity: 0; transform: scale(.98); }
+
+/* Top: the lockup left; Theme and Sign in right. */
+[data-surface-id="welcome-top"] { display: flex; align-items: center; justify-content: space-between; padding: 21px 21px 0; }
+[data-surface-id="welcome-lockup"] { display: flex; align-items: center; gap: 10px; height: 21px; }
+[data-surface-id="welcome-lockup"] svg { width: 20px; height: 20px; }
+.wl svg.mark { fill: currentColor; overflow: visible; }
+[data-surface-id="welcome-acts"] { display: flex; align-items: center; gap: 8px; }
+#welcome-theme { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: rgb(255 255 255 / .62); font: 500 14px/1 inherit; font-family: inherit; cursor: pointer; transition: color .2s, background .2s; }
+#welcome-theme:hover, #welcome-theme:focus-visible { color: rgb(255 255 255 / .95); background: rgb(255 255 255 / .07); }
+#welcome-sign-in { height: 40px; padding: 0 21px; border-radius: 13px; border: .5px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .08); color: inherit; font: 500 15px/1 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; backdrop-filter: blur(21px) saturate(1.4); }
+#welcome-sign-in:hover { background: rgb(255 255 255 / .16); }
+.wl[aria-busy="true"] #welcome-sign-in { opacity: .5; pointer-events: none; }
+
+/* Middle: the H, the title, what Sign in has to say, the ask box, four ways in. */
+[data-surface-id="welcome-mid"] { align-self: center; justify-self: center; width: min(640px, calc(100vw - 42px)); display: grid; justify-items: center; margin-top: -8vh; }
+[data-surface-id="welcome-mark"] svg { width: 68px; height: 68px; }
+[data-surface-id="welcome-title"] { margin: 28px -.36em 38px 0; max-width: 16em; font: 400 min(30px, 3.2vw)/1.9 "Archivo", system-ui, sans-serif; letter-spacing: .36em; text-transform: uppercase; text-align: center; color: rgb(246 245 244); }
+[data-surface-id="welcome-said"] { margin: -18px 0 14px; min-height: 0; color: rgb(238 237 228 / .62); font-size: 14px; line-height: 1.45; text-align: center; max-width: 420px; }
+[data-surface-id="welcome-said"]:empty { display: none; }
+/* venice.ai's box, measured: 58 px, 8/12 padding, radius 32, white .04 over a 15 px blur, a white .06 hairline. */
+#welcome-ask { width: 100%; height: 58px; display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 20px; box-sizing: border-box; border-radius: 32px; border: 1px solid rgb(255 255 255 / .06); background: rgb(255 255 255 / .04); backdrop-filter: blur(15px); box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); }
+#welcome-field { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: rgb(238 237 228); font: 16px/20px inherit; font-family: inherit; }
+#welcome-field::placeholder { color: rgb(238 237 228 / .6); }
+#welcome-send { width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0; overflow: hidden; font-size: 0; cursor: pointer; transition: opacity .2s ease;
+  background: rgb(238 237 228) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d0c08' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E") center / 16px no-repeat; }
+#welcome-send:disabled { opacity: .4; cursor: default; }
+/* venice.ai's chips, measured: 32 px pills, 0 12 padding, white .1 over a 10 px blur, 500 14 px, 8 px apart, 12 px under. */
+[data-surface-id="welcome-ways"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+[data-surface-id="welcome-ways"] button { height: 32px; padding: 0 12px; border-radius: 9999px; border: 1px solid rgb(255 255 255 / .06); background: rgb(255 255 255 / .1); backdrop-filter: blur(10px); color: rgb(238 237 228); font: 500 14px/14px inherit; font-family: inherit; cursor: pointer; }
+[data-surface-id="welcome-ways"] button:hover { background: rgb(255 255 255 / .16); }
+
+/* Foot: three quiet links. */
+[data-surface-id="welcome-foot"] { position: relative; display: flex; justify-content: center; gap: 21px; padding: 0 0 21px; }
+[data-surface-id="welcome-foot"] button { border: 0; background: none; padding: 0; font: 12px/1 inherit; font-family: inherit; letter-spacing: .01em; color: rgb(255 255 255 / .55); cursor: pointer; transition: color .2s; }
+[data-surface-id="welcome-foot"] button:hover { color: #fff; }
+
+/* Theme from the welcome: the frame's own Theme panel, lifted over the welcome with only it showing. */
+/* The Theme panel opened from the welcome is always over it: the frame is lifted above the welcome with only the panel
+   showing, under the button that opened it. */
+html.wl-theme #frame { visibility: visible !important; z-index: 2147483001 !important; background: transparent !important; }
+html.wl-theme #frame > :not(#themepop) { visibility: hidden; }
+html.wl-theme #themepop { top: var(--wl-pop-t, 76px) !important; right: var(--wl-pop-r, 29px) !important; left: auto !important; bottom: auto !important; }
+
+/* Sign in's name step: holohub.io's overlay, measured on its search panel: a .55 dim layer; one sheet 56 px down,
+   #1e1c1b, a white .15 hairline, radius 10, a 24/48 shadow; a 40 px field; a 38 px foot of 12 px grey hints. */
+.si { position: fixed; inset: 0; z-index: 2147483002; background: rgb(21 19 18 / .55); display: flex; justify-content: center; align-items: flex-start; padding: 56px 24px 0; font-family: -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.si-sheet { width: min(640px, 100%); background: rgb(30 28 27); border: 1px solid rgb(255 255 255 / .15); border-radius: 10px; box-shadow: 0 24px 48px rgb(0 0 0 / .35); overflow: hidden; color: rgb(246 245 244); animation: si-in .16s cubic-bezier(.2, .8, .2, 1); }
+@keyframes si-in { from { opacity: 0; transform: translateY(-6px) scale(.99); } }
+#sign-in-name { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 16px; }
+#sign-in-who { flex: 1; min-width: 0; height: 39px; border: 0; outline: 0; background: transparent; color: inherit; font: 16px/1 inherit; font-family: inherit; }
+#sign-in-who::placeholder { color: rgb(166 164 162); }
+#sign-in-close { font: 12px/19px inherit; font-family: inherit; color: rgb(166 164 162); background: transparent; border: 1px solid rgb(255 255 255 / .1); border-radius: 6px; padding: 0 8px; cursor: pointer; }
+[data-surface-id="sign-in-feet"] { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 38px; box-sizing: border-box; padding: 8px 16px; border-top: 1px solid rgb(255 255 255 / .1); font-size: 12px; color: rgb(166 164 162); }
+[data-surface-id="sign-in-hint"] { margin: 0; }
+[data-surface-id="sign-in-hint"].si-bad { color: rgb(255 170 160); }
+#sign-in-create { border: 0; background: none; padding: 0; color: rgb(246 245 244); font: 12px/1 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; }
+#sign-in-create::before { content: "\21b5"; display: inline-block; margin-right: 8px; padding: 0 5px; border: 1px solid rgb(255 255 255 / .1); border-radius: 6px; color: rgb(166 164 162); line-height: 19px; }
+#sign-in-create:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 520px) {
+  .wl-word { display: none; }
+  [data-surface-id="welcome-mid"] { width: 100%; padding: 0 21px; box-sizing: border-box; }
+  [data-surface-id="welcome-title"] { font-size: min(24px, 5.6vw); letter-spacing: .24em; margin-right: -.24em; }
+  .si { padding-top: 16px; }
+  [data-surface-id="sign-in-feet"] { flex-wrap: wrap; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .wl-card, [data-surface-id="welcome"] > *, .si-sheet { transition: none; animation: none; } }
+
+/* The backdrop video: behind everything, clipped to the welcome's card and then to the desktop's own card (#main). */
+#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: none; pointer-events: none; }
+html.bd-on #backdrop { display: block; }
+html.bd-on .wl { background-color: transparent; }
+html.bd-on .wl-card { background: radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / .1), rgb(0 0 0 / .5) 75%); }
+html.bd-on body { background: #1f1f1f; }
+html.bd-on #frame { position: relative; z-index: 1; }
+html.bd-on :is(#frame, #app, #main) { background: transparent !important; }
+html.bd-on #wall { visibility: hidden; }
+
+/* As the owner's reference shows: the HOLOGRAM wordmark beside the H, a glyph on Theme and on each way in, the title
+   wide. The drawings are masks in currentColor, so they take the words' colour. */
+.wl-word { display: block; width: 191px; height: 15px; font-size: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 611 48'%3E%3Cpath d='M3.8,3.8V36.2M52.2,3.8V36.2M3.8,20.5H52.2 M87.8,3.8H122.2A11,11 0 0 1 133.2,14.8V25.2A11,11 0 0 1 122.2,36.2H87.8A11,11 0 0 1 76.8,25.2V14.8A11,11 0 0 1 87.8,3.8Z M157.8,3.8V36.2H200.2 M235.8,3.8H270.2A11,11 0 0 1 281.2,14.8V25.2A11,11 0 0 1 270.2,36.2H235.8A11,11 0 0 1 224.8,25.2V14.8A11,11 0 0 1 235.8,3.8Z M362.2,3.8H316.8A11,11 0 0 0 305.8,14.8V25.2A11,11 0 0 0 316.8,36.2H351.2A11,11 0 0 0 362.2,25.2V20.5H337.2 M386.8,36.2V3.8H427.7A9.5,9.5 0 0 1 437.2,13.3V11.0A9.5,9.5 0 0 1 427.7,20.5H386.8M413.16,20.5L437.2,36.2 M461.8,36.2L489.0,3.8L516.2,36.2 M540.8,36.2V3.8L570.0,27.8L599.2,3.8V36.2' fill='none' stroke='%23000' stroke-width='7.6' stroke-miterlimit='10'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 611 48'%3E%3Cpath d='M3.8,3.8V36.2M52.2,3.8V36.2M3.8,20.5H52.2 M87.8,3.8H122.2A11,11 0 0 1 133.2,14.8V25.2A11,11 0 0 1 122.2,36.2H87.8A11,11 0 0 1 76.8,25.2V14.8A11,11 0 0 1 87.8,3.8Z M157.8,3.8V36.2H200.2 M235.8,3.8H270.2A11,11 0 0 1 281.2,14.8V25.2A11,11 0 0 1 270.2,36.2H235.8A11,11 0 0 1 224.8,25.2V14.8A11,11 0 0 1 235.8,3.8Z M362.2,3.8H316.8A11,11 0 0 0 305.8,14.8V25.2A11,11 0 0 0 316.8,36.2H351.2A11,11 0 0 0 362.2,25.2V20.5H337.2 M386.8,36.2V3.8H427.7A9.5,9.5 0 0 1 437.2,13.3V11.0A9.5,9.5 0 0 1 427.7,20.5H386.8M413.16,20.5L437.2,36.2 M461.8,36.2L489.0,3.8L516.2,36.2 M540.8,36.2V3.8L570.0,27.8L599.2,3.8V36.2' fill='none' stroke='%23000' stroke-width='7.6' stroke-miterlimit='10'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-surface-id="welcome-lockup"] { gap: 14px; height: 24px; }
+[data-surface-id="welcome-lockup"] svg { width: 24px; height: 24px; }
+#welcome-theme { display: inline-flex; align-items: center; gap: 7px; }
+#welcome-theme::before { content: ""; width: 15px; height: 15px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-surface-id="welcome-ways"] button { display: inline-flex; align-items: center; gap: 6px; }
+[data-surface-id="welcome-ways"] button::before { content: ""; width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: var(--way) center / contain no-repeat; mask: var(--way) center / contain no-repeat; }
+#welcome-models { --way: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5'/%3E%3C/svg%3E"); }
+#welcome-compute { --way: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 8h8v8H8zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3'/%3E%3C/svg%3E"); }
+#welcome-storage { --way: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/%3E%3C/svg%3E"); }
+#welcome-apps { --way: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z'/%3E%3C/svg%3E"); }
+[data-surface-id="welcome-title"] { transform: scaleX(1.25); }
+@media (max-width: 520px) { #welcome-theme { font-size: 0; gap: 0; } .wl-word { display: none; } }
+
+/* Light, as the desktop shows it: the welcome is the same look, so its words and controls turn dark on the light card. */
+.wl.wl-light { color: rgb(24 24 27); background: #EFEDE7; }
+.wl.wl-light .wl-card { border-color: rgb(0 0 0 / .1); }
+.wl.wl-light [data-surface-id="welcome-title"], .wl.wl-light .wl-word { color: rgb(24 24 27); }
+.wl.wl-light #welcome-theme { color: rgb(0 0 0 / .72); }
+.wl.wl-light #welcome-theme:hover, .wl.wl-light #welcome-theme:focus-visible { color: rgb(0 0 0 / .9); background: rgb(0 0 0 / .05); }
+.wl.wl-light #welcome-sign-in { border-color: rgb(0 0 0 / .12); background: rgb(0 0 0 / .05); }
+.wl.wl-light #welcome-sign-in:hover { background: rgb(0 0 0 / .1); }
+.wl.wl-light [data-surface-id="welcome-said"] { color: rgb(24 24 27 / .62); }
+.wl.wl-light #welcome-ask { border-color: rgb(0 0 0 / .1); background: rgb(0 0 0 / .04); }
+.wl.wl-light #welcome-field { color: rgb(24 24 27); }
+.wl.wl-light #welcome-field::placeholder { color: rgb(24 24 27 / .5); }
+.wl.wl-light #welcome-send { background-color: rgb(24 24 27); filter: invert(1); }
+.wl.wl-light [data-surface-id="welcome-ways"] button { border-color: rgb(0 0 0 / .08); background: rgb(0 0 0 / .05); color: rgb(24 24 27); }
+.wl.wl-light [data-surface-id="welcome-ways"] button:hover { background: rgb(0 0 0 / .1); }
+.wl.wl-light [data-surface-id="welcome-foot"] button { color: rgb(0 0 0 / .62); }
+.wl.wl-light [data-surface-id="welcome-foot"] button:hover { color: rgb(0 0 0 / .9); }
+/* The badge of this release's own check (WelcomeSurface welcome-proof): one badge, its sentence under it on hover or focus. */
+[data-surface-id="welcome-proof"] { position: relative; display: flex; align-items: center; }
+[data-surface-id="welcome-proof"] [hidden] { display: none; }
+[data-surface-id="welcome-proof"] [data-slot="badge"] { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .16); color: rgb(255 255 255 / .62); font: 500 12px/1 inherit; font-family: inherit; white-space: nowrap; cursor: default; }
+[data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="success"] { color: rgb(134 239 172); border-color: rgb(134 239 172 / .4); }
+[data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="destructive"] { color: rgb(252 165 165); border-color: rgb(252 165 165 / .45); }
+[data-surface-id="welcome-proof"] [data-slot="badge"]:focus-visible { outline: 2px solid rgb(255 255 255 / .6); outline-offset: 2px; }
+[data-surface-id="welcome-release-detail"] { position: absolute; bottom: calc(100% + 10px); left: 0; display: grid; gap: 6px; width: min(320px, 80vw); margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgb(255 255 255 / .12); background: rgb(20 20 22 / .92); color: rgb(255 255 255 / .82); font: 400 12px/1.45 inherit; font-family: inherit; text-align: left; opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 2; }
+[data-surface-id="welcome-release"]:hover [data-surface-id="welcome-release-detail"], [data-surface-id="welcome-release"]:focus-within [data-surface-id="welcome-release-detail"] { opacity: 1; visibility: visible; }
+.wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"] { color: rgb(0 0 0 / .62); border-color: rgb(0 0 0 / .16); }
+.wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="success"] { color: rgb(21 128 61); border-color: rgb(21 128 61 / .4); }
+.wl.wl-light [data-surface-id="welcome-proof"] [data-slot="badge"][data-variant="destructive"] { color: rgb(185 28 28); border-color: rgb(185 28 28 / .4); }
+/* Which copy this is and whether it checked itself (WelcomeSurface welcome-release): bottom left, the badge then the files' address. */
+[data-surface-id="welcome-release"] { position: absolute; left: 21px; bottom: 16px; display: flex; align-items: center; gap: 10px; }
+[data-surface-id="welcome-release-files"] { margin: 0; font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; color: rgb(255 255 255 / .5); }
+[data-surface-id="welcome-release"] [hidden] { display: none; }
+[data-surface-id="welcome-release-files"]::before { content: "\00b7"; margin-right: 10px; }
+[data-surface-id="welcome-release-detail"] p { margin: 0; overflow-wrap: anywhere; }
+.wl.wl-light [data-surface-id="welcome-release-files"] { color: rgb(0 0 0 / .55); }
+@media (max-width: 720px) { [data-surface-id="welcome-foot"] { flex-wrap: wrap; row-gap: 12px; } [data-surface-id="welcome-release"] { position: relative; left: 0; bottom: 0; flex-basis: 100%; justify-content: center; } }

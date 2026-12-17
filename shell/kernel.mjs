@@ -146,7 +146,7 @@ async function openHolo({ holoBytes, pin, sha256: second = null, memo = null }) 
  * Holospace kernel, its vectors settled by its pin's count or a replay. Every ask waits on that one opening; one that
  * failed is tried again at the next ask, and until it succeeds nothing is answered.
  */
-function onDemandKernel(kernel, memo = null) {
+export function onDemandKernel(kernel, memo = null) {
   let opening = null;
   const open = () => {
     opening ??= (async () => {

@@ -31,20 +31,16 @@ before it runs, offline, with `prism-code verify`.
 | **Typed refusals** | A registered failure names the exact refusal it answers, and `build` refuses it unless an acceptance vector answered with that refusal is replayed. |
 | **A bound policy** | `template.lock` binds the universal policy files by BLAKE3 label, and `check` refuses one that changed. |
 
-## The template is a Prism application
+## What this application answers
 
-`app/` is the smallest Prism app that is still a whole one: one claim, one
-scenario, one theorem and one acceptance vector. It answers every request with
-the request itself, and Lean proves it does:
+`app/` began as the template's smallest app, which answered every request with
+the request itself. It now answers Hologram's window frame: what to draw next,
+from what was drawn and what the person did. A request that is none of the
+frame's words is refused. Lean proves that for one named request, `hello`;
+that every such request is refused is tested by that example, not proved.
 
-```
-theorem answers_with_the_request : dispatch request = request
-```
-
-The claim is registered as `APP-01` in `model/ids.toml`, specified in
+That claim is registered as `APP-01` in `model/ids.toml`, specified in
 `features/suites/app.feature`, and replayed by `build` on the request `hello`.
-Grow it into your app in the order `AGENTS.md` sets: a row, a scenario, then
-the model, its theorem and its vectors.
 
 The app is named `template` here. `prism-code init <name>` writes it with your
 app's name instead, in the places [TEMPLATE-CONTRACT.md](TEMPLATE-CONTRACT.md)

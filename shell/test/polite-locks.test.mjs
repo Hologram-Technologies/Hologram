@@ -44,3 +44,13 @@ test("the desktop never waits in line: an app that holds the lock keeps it", asy
   assert.equal(waited, false);
   assert.equal(await locks.hold(), false);
 });
+
+test("a page that only reads is told at once that the lock is not free: it takes nothing and waits for nothing", async () => {
+  const { readerLocks } = await import("../polite-locks.mjs");
+  let told = "nothing yet";
+  await readerLocks.request("holospace-store", { mode: "exclusive", ifAvailable: true }, (held) => { told = held; });
+  assert.equal(told, null);
+  assert.equal(readerLocks.held, false);
+  assert.equal(await readerLocks.hold(), false);
+  readerLocks.release();
+});

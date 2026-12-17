@@ -3,6 +3,8 @@
 // events. Here the host is the page that frames it, of this same origin, and nothing else: a message from any other
 // window or origin is stopped before the panel hears it, and the panel speaks to its parent's origin alone.
 (() => {
+  // In Hologram's window frame (agents-framed.mjs) the style sheet draws the composer as that frame has it.
+  document.documentElement?.classList.toggle("framed", new URLSearchParams(location.search).has("framed"));
   let kept = null;
   const host = window.parent;
   window.addEventListener("message", (event) => {

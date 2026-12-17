@@ -170,6 +170,9 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   const emit = (type, detail) => { for (const fn of listeners.get(type) ?? []) { try { fn(detail); } catch { /* the listener's own */ } } };
   const trail = [];
   const note = (entry) => { trail.push(entry); if (trail.length > 500) trail.shift(); };
+  // What could not be taken in is refused by name to whoever listens, never only written down: a page that may not
+  // write (another holds the store) cannot keep an object it is sent.
+  const failed = (error) => { const code = error?.code ?? error?.name ?? String(error); note({ failed: code }); emit("refused", { code }); };
   const seen = new Set();
   const peers = new Map(); // device -> { device, path: "connecting" | "direct" | "relay", session, pc, dc, settled }
   const pending = new Map(); // label -> { parts, got: Map }
@@ -269,7 +272,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
     peer.lc.onmessage = (event) => { if (event.data instanceof ArrayBuffer) peer.link?.heard(new Uint8Array(event.data)); };
     peer.dc.onopen = () => { if (peers.get(device) === peer) { clearTimeout(peer.timer); clearTimeout(peer.wider); setPath(peer, "direct"); } };
     peer.dc.onclose = () => { if (peers.get(device) === peer && peer.path === "direct") fallBack(peer); };
-    peer.dc.onmessage = (event) => { if (typeof event.data === "string") ch.open(event.data).then((value) => take(value, "direct"), () => emit("refused", { code: "sync.sealed", via: "direct" })).catch((error) => note({ failed: error?.code ?? String(error) })); };
+    peer.dc.onmessage = (event) => { if (typeof event.data === "string") ch.open(event.data).then((value) => take(value, "direct"), () => emit("refused", { code: "sync.sealed", via: "direct" })).catch(failed); };
     peer.pc.onconnectionstatechange = () => { if (["failed", "closed"].includes(peer.pc.connectionState) && peers.get(device) === peer && peer.path !== "relay" && peer.path !== "off") fallBack(peer); };
     peer.timer = setTimeout(() => expire(peer), Math.max(0, direct - (Date.now() - peer.since)));
     // The device that offers tries again with the STUN servers once the same network had its time.
@@ -442,7 +445,7 @@ export function deviceSync({ identity, channel, store, admit, RTC = globalThis.R
   const heard = (value) => {
     if (stopped) return undefined;
     const work = value?.kind === SIGNAL ? signal(value) : wantShape(value) ? wanted(value) : value?.kind === SYNC ? take(value, "relay") : (overheard?.(value), null);
-    return work?.catch((error) => note({ failed: error?.code ?? error?.name ?? String(error) }));
+    return work?.catch(failed);
   };
 
   return {

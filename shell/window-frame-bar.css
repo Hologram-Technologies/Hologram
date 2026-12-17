@@ -1,0 +1,165 @@
+/* The frame as a browser (owner 2026-12-13), as the one-site prototype set it: no top bar, one toolbar
+   (FrameBarSurface) above the desktop's card, a quiet column, the card enclosed with an even margin. */
+#bar { display: none !important; }
+#orbbox { display: none !important; }
+#home .greet { font-weight: 400; letter-spacing: -0.02em; text-shadow: 0 2px 24px #0008; }
+
+/* One background for everything outside the card: column, strip, margins. */
+html, body { background: #1F1F1F !important; }
+#col, #strip, #acct { background: #1F1F1F !important; }
+#frame, #app { background: transparent !important; }
+#col { border-right: 0 !important; overflow-x: hidden; }
+#col nav { overflow-x: hidden !important; padding: 8px !important; }
+#strip { border-bottom: 0 !important; backdrop-filter: none !important; }
+#strip::before { display: none !important; content: none !important; }
+
+/* The card: an even 8 px margin, 13 px corners, its own hairline; a chosen photo lives inside it. */
+#main { margin: 0 8px 8px 8px !important; border-radius: 13px !important; overflow: hidden; isolation: isolate; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 0 1px #0006, 0 10px 40px #0007; }
+#main > #wall { position: absolute !important; inset: 0 !important; z-index: -1 !important; border-radius: inherit; overflow: hidden; }
+
+/* The toolbar: every control a 32 px box on the strip's centre line. */
+#strip { height: 46px; gap: 4px; padding: 0 8px 0 0 !important; align-items: center !important; }
+#strip > #title, #strip > button[aria-label="More for this chat"], #strip > button[aria-label="Show or hide the panel"],
+#strip > button.ib[aria-label="Back"], #strip > button.ib[aria-label="Forward"] { display: none !important; }
+#strip > .sp, #strip > span:empty { flex: 0 0 0 !important; width: 0 !important; }
+#bar-host, #bar-host [data-surface-id="bar"] { display: contents; }
+#bar-host button { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--t2, #bbb); font-size: 0; cursor: pointer; }
+#bar-host button:hover { background: rgba(255,255,255,.07); color: var(--t, #eee); }
+#bar-host svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#bar-host hr { flex-shrink: 0; width: 1px; height: 22px; margin: 0 6px; border: 0; background: rgba(255,255,255,.08); }
+
+/* The top-left control is the Hologram mark; pressing it folds and opens the column (FrameShell, a = 4). */
+#strip > #colbtn { display: flex !important; align-items: center !important; justify-content: center !important; width: 32px !important; min-width: 32px !important; height: 32px !important; border-radius: 8px; flex-shrink: 0; margin-left: 11px; }
+#strip > #colbtn svg { display: none; }
+#strip > #colbtn::before { content: ""; width: 20px; height: 20px; background: #ececec; -webkit-mask: url(./favicon.svg) center / contain no-repeat; mask: url(./favicon.svg) center / contain no-repeat; }
+#app[data-column="4"] #colbtn { margin-left: 8px !important; }
+
+/* The column's head when open: the wordmark at the left, Fold at the column's right edge. Folded, only the mark. */
+#bar-host [data-surface-id="bar-head"] { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding-right: 16px; box-sizing: border-box; overflow: hidden; }
+#bar-host [data-surface-id="bar-word"] { flex: 1; display: flex; align-items: center; cursor: pointer; color: #ececec; }
+#bar-host .bar-wm { display: block; height: 8px; width: auto; overflow: visible; }
+#bar-host [data-surface-id="bar-fold"] { width: 30px; min-width: 30px; height: 30px; color: #a6a6a6; }
+#app[data-column="4"] #bar-host [data-surface-id="bar-head"] > * { display: none !important; }
+#app[data-column="4"] #bar-host [data-surface-id="bar-head"] { padding: 0 !important; }
+#app:not([data-column="1"]):not([data-column="4"]) #bar-host [data-surface-id="bar-head"] { display: none !important; }
+
+/* The address bar takes all the room between history and the tools at the right. */
+#bar-host [data-surface-id="bar-ask"] { flex: 1 1 auto; min-width: 140px; width: auto; display: flex; justify-content: flex-start; gap: 10px; height: 32px; margin: 0 10px 0 6px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.045); color: var(--t3, #8a8a8a); font-size: 15px; text-align: left; cursor: text; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#bar-host [data-surface-id="bar-ask"]:hover { background: rgba(255,255,255,.07); color: var(--t3, #8a8a8a); }
+#bar-host .bar-mark { width: 18px; height: 18px; flex: none; background: #d9d9d9; -webkit-mask: url(./favicon.svg) center / contain no-repeat; mask: url(./favicon.svg) center / contain no-repeat; }
+#bar-host [data-surface-id="bar-assist"] { width: auto; display: inline-flex; gap: 8px; padding: 0 12px; font-size: 14px; color: var(--t2, #ccc); }
+#bar-host [data-surface-id="bar-assist"][aria-pressed="true"] { background: rgba(255,255,255,.07); color: var(--t, #eee); }
+#bar-host [data-surface-id="bar-assist"] svg { width: 17px; height: 17px; }
+#bar-host [data-surface-id="bar-me"] { width: 24px; min-width: 24px; height: 24px; aspect-ratio: 1; margin-left: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9fd3ff, #2f5f8a 60%, #0d2236); }
+@media (max-width: 1000px) { #bar-host [data-surface-id="bar-assist"] { width: 32px; padding: 0; font-size: 0; } }
+/* Phones (the model's compact size): the column button, Back, the address bar and the account. */
+html[data-size="1"] #bar-host :is([data-surface-id="bar-forward"], [data-surface-id="bar-reload"], [data-surface-id="bar-voice"], [data-surface-id="bar-tabs"], [data-surface-id="bar-assist"], [data-surface-id="bar-more"], hr) { display: none !important; }
+html[data-size="1"] #bar-host [data-surface-id="bar-ask"] { min-width: 0; }
+html[data-size="1"] #bar-host [data-surface-id="bar-me"] { margin-right: 8px; }
+#palveil { align-items: start !important; padding-top: 52px !important; }
+/* The list drops from the address bar, as a browser's does: the page behind is quietened, not blacked out. */
+#palveil { background: rgb(0 0 0 / .32) !important; }
+html[data-theme="light"] #palveil { background: rgb(0 0 0 / .12) !important; }
+
+/* The column: rows of 34 px, soft hovers; folded, a rail of icons on one vertical line. */
+#col .row { font-size: 14px; height: 34px !important; padding: 0 10px; border-radius: 8px; gap: 10px; }
+#col .row:hover { background: rgb(255 255 255 / 0.06); }
+#col .row[aria-current] { background: rgba(255,255,255,.09); color: #f2f2f2; }
+#app[data-column="4"] #col .tt, #app[data-column="4"] #col [role="tree"] > :not(.row), #app[data-column="4"] #col .tree, #app[data-column="4"] #col .kids, #app[data-column="4"] #col #drawersearch, #app[data-column="4"] #acct > :not(#acctbtn), #app[data-column="4"] #acctbtn > :not(:first-child) { display: none !important; }
+#app[data-column="4"] #col nav { padding: 8px 0 !important; }
+#app[data-column="4"] #col .row { width: 34px !important; height: 34px !important; margin: 0 auto 2px !important; padding: 0 !important; justify-content: center !important; }
+#app[data-column="4"] #acct { padding: 0 !important; justify-content: center !important; }
+#app[data-column="4"] #acctbtn { width: 36px !important; padding: 0 !important; margin: 0 auto !important; justify-content: center !important; }
+#acct { display: flex; align-items: center; border-top: 1px solid rgb(255 255 255 / 0.1) !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+.bar-acct-tools { display: flex; gap: 2px; margin-left: auto; flex: none; }
+#app:not([data-column="4"]) #acctbtn { flex: 1 1 auto; min-width: 0; width: auto !important; }
+
+/* Home, by φ (window-frame-bar.mjs golden()): the greeting where it is put, φ steps for its type. */
+#conv.athome #home:not([hidden]) { display: block !important; }
+#home > .top { position: absolute !important; left: 0; right: 0; top: var(--os-greet, 30%); padding: 0 !important; }
+#home .greet { font-size: 34px !important; line-height: 55px !important; text-align: center; margin: 0 auto !important; }
+
+/* Home is the desktop (FrameShell desk; owner 2026-12-13: "feel just like local machine desktop"): the icons of
+   HomeDeskSurface down the left of the backdrop, the clock in the corner, and no chat box until a chat begins. */
+/* The address bar says where the tab in view is, in the text's own colour; its own words are quieter. */
+#bar-host [data-surface-id="bar-ask"].at { color: var(--t); }
+#bar-host [data-surface-id="bar-ask"] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Assistant in the toolbar is the one way to Q: the strip's own Ask Q is not drawn. */
+#askpage { display: none !important; }
+#deskicons { display: none; }
+#conv.desk:not([data-view="1"]) #deskicons { display: block; position: absolute; inset: 21px 21px 55px; pointer-events: none; }
+#conv.desk [data-surface-id="desk"] { height: 100%; }
+#home[data-view="2"] [data-surface-id="desk-view-3"], #home[data-view="3"] [data-surface-id="desk-view-2"] { display: none !important; }
+#conv.desk [data-surface-id^="desk-view-"] { display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 89px); grid-auto-columns: 89px; gap: 8px; height: 100%; align-content: start; justify-content: start; }
+#conv.desk [data-surface-id^="desk-view-"] > button { all: unset; box-sizing: border-box; pointer-events: auto; position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 8px 4px 5px; border-radius: 8px; font-size: 12px; line-height: 16px; color: var(--t); text-align: center; cursor: default; }
+html[data-theme="immersive"] #conv.desk [data-surface-id^="desk-view-"] > button { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+#conv.desk [data-surface-id^="desk-view-"] > button::before { content: ""; width: 48px; height: 48px; border-radius: 13px; background: color-mix(in srgb, currentColor 13%, transparent); border: 1px solid color-mix(in srgb, currentColor 16%, transparent); backdrop-filter: blur(13px); box-sizing: border-box; }
+#conv.desk [data-surface-id^="desk-view-"] > button::after { content: ""; position: absolute; top: 8px; left: 50%; width: 48px; height: 48px; transform: translateX(-50%); background: currentColor; -webkit-mask: var(--glyph) center / 24px no-repeat; mask: var(--glyph) center / 24px no-repeat; }
+#conv.desk [data-surface-id^="desk-view-"] > button:hover, #conv.desk [data-surface-id^="desk-view-"] > button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
+#conv.desk [data-surface-id^="desk-view-"] > button:active::before { background: color-mix(in srgb, currentColor 22%, transparent); }
+#conv.desk:not([data-view="1"]) #q { opacity: 0; pointer-events: none; }
+/* The desktop's foot (its three views, the shortcuts hint) is the desktop's: a chat's own page has its composer there. */
+#conv:not(.desk) #home .views, #conv:not(.desk) .keyshint { display: none !important; }
+#conv.desk:not([data-view="1"]) #home > .top { left: auto !important; right: 21px; top: 21px !important; width: auto; }
+#conv.desk:not([data-view="1"]) #home .greet { display: none; }
+#conv.desk:not([data-view="1"]) #home .dial { transform: scale(.618); transform-origin: top right; }
+#desk-network, #col .row[data-asks="soon"] { opacity: .55; }
+#desk-browser { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18'/%3E%3C/svg%3E"); }
+#desk-files { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
+#desk-projects { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E"); }
+#desk-apps { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.5'/%3E%3C/svg%3E"); }
+#desk-terminal { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4zM7 9l3 3-3 3M12 15h5'/%3E%3C/svg%3E"); }
+#desk-linux { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v11H3zM8 20h8M12 16v4'/%3E%3C/svg%3E"); }
+#desk-editor { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/%3E%3C/svg%3E"); }
+#desk-models { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'/%3E%3C/svg%3E"); }
+#desk-storage { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3'/%3E%3C/svg%3E"); }
+#desk-compute { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'/%3E%3C/svg%3E"); }
+#desk-network { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 8l-5 8M13 8l5 8M7 18h10'/%3E%3C/svg%3E"); }
+
+/* What is shown but not yet checked by its κ carries a small open ring after its name; the words are its title. */
+.tab[aria-selected="true"][data-check="outline"]::after { content: ""; flex: none; inline-size: 5px; block-size: 5px; margin-inline-start: 5px; border: 1px solid currentColor; border-radius: 50%; opacity: .55; }
+
+/* One toolbar, one order, whatever is open: history and the address bar, then the open tabs, then the tools and the
+   account at the far right. The tabs are never laid over the bar. */
+#strip > #tabs { order: 1; position: static !important; flex: 0 0 auto !important; max-width: 55%; margin: 0 4px 0 0 !important; }
+/* On a phone the open tab is its icon, like the others, so its name is never cut. */
+html[data-size="1"] #seg .tab span { display: none; }
+html[data-size="1"] #seg .tab[aria-selected="true"] { width: 30px; padding: 0; justify-content: center; }
+html[data-size="1"] #seg .tab::after { display: none; }
+#bar-host [data-surface-id="bar-ask"] ~ * { order: 2; }
+
+/* A menu in the folded column is still a menu: its rows keep their names and full width, and it opens beside the
+   rail, not inside it. */
+#app[data-column="4"] #col .menu .tt { display: block !important; }
+#app[data-column="4"] #col .menu .row { width: auto !important; height: 34px !important; margin: 0 !important; padding: 0 10px !important; justify-content: flex-start !important; }
+html:not([data-size="1"]) #app[data-column="4"] #col .menu { position: fixed; left: 54px; right: auto; bottom: 8px; width: 256px; }
+#app[data-column="4"] #col .menu .row, #acctmenu .row, #moremenu .row { gap: 10px; }
+/* The account row's name is whole: the chevron gives it its room, the press on the row still opens the menu. */
+#acct #acctbtn > svg:last-child { display: none; }
+#acct #acctbtn { gap: 8px; padding-right: 4px !important; }
+
+/* Light is light everywhere: the column, the toolbar and the margins take a warm paper ground, their marks dark ink,
+   so the look chosen on the welcome is the look of the whole frame. */
+html[data-theme="light"], html[data-theme="light"] body { background: #EFEDE7 !important; }
+html[data-theme="light"] :is(#col, #strip, #acct) { background: #EFEDE7 !important; color: #1b1b19; }
+html[data-theme="light"] #main { border-color: rgb(0 0 0 / .1); box-shadow: 0 0 0 1px rgb(0 0 0 / .03), 0 10px 40px rgb(0 0 0 / .08); }
+html[data-theme="light"] #strip > #colbtn::before, html[data-theme="light"] #bar-host .bar-mark { background: #1b1b19; }
+html[data-theme="light"] #bar-host button { color: #55534d; }
+html[data-theme="light"] #bar-host button:hover { background: rgb(0 0 0 / .06); color: #1b1b19; }
+html[data-theme="light"] #bar-host hr { background: rgb(0 0 0 / .1); }
+html[data-theme="light"] #bar-host [data-surface-id="bar-ask"] { border-color: rgb(0 0 0 / .08); background: rgb(0 0 0 / .04); color: #77756e; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-ask"]:hover { background: rgb(0 0 0 / .07); color: #77756e; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-assist"][aria-pressed="true"] { background: rgb(0 0 0 / .07); color: #1b1b19; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-word"] { color: #1b1b19; }
+html[data-theme="light"] #bar-host [data-surface-id="bar-fold"] { color: #77756e; }
+html[data-theme="light"] #col .row { color: #3a3935; }
+html[data-theme="light"] #col .row:hover { background: rgb(0 0 0 / .05); }
+html[data-theme="light"] #col .row[aria-current] { background: rgb(0 0 0 / .08); color: #1b1b19; }
+html[data-theme="light"] #acct { border-top-color: rgb(0 0 0 / .1) !important; }
+
+/* Settings has room to read: a wider sheet, a list of sections with space between its groups. */
+#set { width: min(920px, calc(100vw - 48px)) !important; height: min(680px, calc(100vh - 64px)) !important; grid-template-columns: 220px minmax(0, 1fr) !important; }
+#set aside hr { margin: 8px 10px !important; }
+#set .setrows { max-width: 620px; }

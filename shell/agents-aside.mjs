@@ -61,7 +61,7 @@ const derivedPath = (path) => path.split("/").includes(".prism");
  */
 export function aside({ root, project, toolchain, check, ideLink, walk, projection = async () => null, surface = async () => null, snapshot = async () => undefined, session = () => null, changes = async () => [], onKeep = () => {}, onChange = () => {}, onPick = () => {},
   extension = () => null, keepPage = async () => {}, onPersonDid = () => {},
-  desk = {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
+  desk = {}, onAddress = () => {}, hold = null, library = async () => [], agentFile = async () => null, appView = null }) {
   const word = (key, what = "") => String(desk[key] ?? key).replace("{what}", what);
   const tabs = [];
   let active = -1, seq = 0;
@@ -1140,7 +1140,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     // A tab already in front is drawn again only for a file (its text may have changed): the terminal keeps its
     // screen, and the app keeps its frame, which the agent may be reading at this moment.
     quietNext = true;
-    if (root.hidden) show(true); else if (moved || kind === "file") draw(); else { quietNext = false; paintStrip(); }
+    if (root.hidden) show(true); else if (moved || kind === "file") { draw(); onChange(); } else { quietNext = false; paintStrip(); }
   }
   /**
    * One step of the agent's (agent-hold.mjs withHold): the File tab opens the file it writes, the Terminal shows the
@@ -1190,6 +1190,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
         on: { keydown: (event) => { if (event.key === "Enter") { event.preventDefault(); const typed = event.currentTarget.value.trim(); const to = addressOf(typed); if (to) { navigate(tab, to); onPersonDid({ verb: "open", url: to }); } } else if (event.key === "Escape") event.currentTarget.value = tab.url ?? tab.words ?? ""; }, focus: (event) => event.currentTarget.select() } });
       address.replaceChildren(field);
       address.title = tab.url ?? "";
+      onAddress(tab.url, tab.words);
       part("panel-back").disabled = native && tab.nav ? !tab.nav.back : !(tab.at > 0);
       part("panel-forward").disabled = native && tab.nav ? !tab.nav.forward : tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
       part("panel-open").disabled = !tab.url;
@@ -1199,6 +1200,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     const where = tab?.path ?? (tab?.kind === "terminal" ? "shell" : tab?.kind === "new" || !tab ? "" : tab.kind);
     address.replaceChildren(...[el("span", { class: "host", text: name }), where ? el("span", { class: "path", text: ` / ${where}` }) : null].filter(Boolean));
     address.title = where ? `${name} / ${where}` : name;
+    onAddress(address.title);
     part("panel-back").disabled = !tab || !(tab.at > 0);
     part("panel-forward").disabled = !tab || tab.at == null || tab.at >= (tab.history?.length ?? 0) - 1;
     part("panel-open").disabled = !project();
@@ -1276,6 +1278,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     if (["file", "session", "changes"].includes(tabs[active]?.kind)) draw();
     else if (tabs[active]?.kind === "preview" && tabs[active].paint) tabs[active].paint();
   };
-  return { toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden, web, hands,
+  return { openKind, widen, act, navigate, showWords, inView: () => tabs[active], // the window frame's (agents-framed.mjs)
+    toggle: () => show(root.hidden), open, openFile, refresh, surfaceChanged, isOpen: () => !root.hidden, web, hands,
     follow, appFrame: () => appFrame, screen: () => SCREEN.join(""), tabs: () => tabs.map((t, i) => ({ kind: t.kind, path: t.path ?? null, active: i === active })) };
 }

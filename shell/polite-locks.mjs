@@ -33,5 +33,8 @@ export function politeLocks(locks = globalThis.navigator?.locks ?? null) {
   };
 }
 
+/** For a page that only reads: told at once that the lock is not free, so it never takes it and never waits for it. */
+export const readerLocks = politeLocks({ request: (name, options, then) => Promise.resolve(then(null)) });
+
 /** The desktop page's one set. */
 export const desktopLocks = politeLocks();

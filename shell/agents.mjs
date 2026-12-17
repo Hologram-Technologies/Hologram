@@ -60,6 +60,7 @@ import { storedBudget } from "./agent-budget.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { conversationsOf } from "./agent-session.mjs";
 import { DESK } from "./ui-surfaces.mjs";
+import { framedChat } from "./agents-framed.mjs";
 import { frameMachines } from "./linux-machines.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -106,6 +107,10 @@ const state = { unread: new Set(), changed: new Map(), HOME, h: null, opening: n
 // put the vault and the store one property away from any script that ever ran there. A test on a loopback address
 // is given it, to read what the page did.
 if (/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) globalThis.holospaceHome = state;
+
+// Inside Hologram's window frame (agents-framed.mjs): what this page tells it and does for it. Outside it, each of
+// these does nothing.
+const inFrame = framedChat({ $, state, remembered, choose, place, post: (m) => post(m), panel: () => panel, find: () => find });
 
 async function library() {
   // One opening, however many ask at once: two would each open the store, and the second would be left read only.
@@ -498,6 +503,7 @@ function shown() {
   side.draw({ list: list.filter((p) => !p.agent), current: project?.id ?? null, working: state.working, unread: state.unread, changes: state.changed });
   commands();
   panel.refresh();
+  inFrame.chats();
   $("side-back").disabled = state.at <= 0;
   $("side-forward").disabled = state.at >= state.visited.length - 1;
   if (state.ready) post({ type: "history", chats: (list.find((p) => p.id === project?.id)?.chats ?? []).map((c) => ({ note: c.title, at: c.at })) });
@@ -519,6 +525,7 @@ async function choose(id, { visit = true } = {}) {
       door("ai.review", {}).then((files) => { if (state.open === opened) { state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed })); panel.refresh(); } }, () => {});
     } catch (error) { say(`Not opened: ${error?.message ?? error}`); } finally { state.choosing = null; }
   } else say("");
+  inFrame.chosen();
   // A reopened agent's conversation may already be on screen (state.early): it is not cleared for a new chat.
   if (state.early !== id) post({ type: "new" });
   shown();
@@ -569,6 +576,7 @@ async function commands() {
 // Where the panel says an empty chat's composer is: the pickers are put just above it, and back in their row once
 // something has been said.
 function place(m) {
+  inFrame.placed(m);
   const where = $("where");
   const floating = m.fresh === true && Number.isFinite(m.top) && Number.isFinite(m.left);
   where.classList.toggle("floating", floating);
@@ -624,6 +632,7 @@ async function fromPanel(m) {
       if (state.restoring) { state.timings.restore = performance.now() - state.restoring.t0; if (state.reopened) { state.timings.restoredSinceLoad ??= performance.now(); } state.restoring = null; }
     } else if (m.type === "send") {
       state.sent += 1;
+      inFrame.begun();
       // The person's first message begins the project: from scratch, a new Prism app by init; else the one chosen.
       // (A project begun by the first message is where this visit now is, for back and forward.)
       // A project being opened (a reopened agent) is waited for: what is typed into its conversation is its own.
@@ -740,12 +749,13 @@ window.addEventListener("message", (event) => {
   fromPanel(event.data.message ?? {});
 });
 // The panel is loaded only now, with the listener above in place: its first word, "ready", is heard.
-$("chat").src = "./agents-panel.html";
+$("chat").src = inFrame.chat;
 // Ctrl/Cmd+Shift+Space talks, as in the editor (the extension's holospace.talk), when the page itself has the keys.
 window.addEventListener("keydown", (event) => { if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "Space") { event.preventDefault(); post({ type: "talk" }); } });
 $("new-chat").addEventListener("click", () => choose(""));
 // The right panel: the open project's files (with LexLean's word on a model), its shell, and the way to its app.
 const panel = aside({
+  onAddress: inFrame.address,
   root: $("aside"),
   // The person's own open in the Browser: noted after command words that matched no phrase; the second time, the words
   // are paired with that page, and the status line says so with an Undo.
@@ -791,7 +801,7 @@ const panel = aside({
   library: () => libraryNow(),
   agentFile: (path) => branchFile(path),
   appView: { mount: (frame) => mountApp(frame) },
-  onChange: () => { $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
+  onChange: () => { inFrame.viewed(); $("aside-toggle").setAttribute("aria-pressed", String(panel.isOpen())); $("aside-toggle").setAttribute("aria-label", panel.isOpen() ? "Hide the panel" : "Show the panel"); },
 });
 $("aside-toggle").addEventListener("click", () => panel.toggle());
 // The agents (agents-roster.mjs): Q first, then the person's named agents. Each act is the roster word's to decide.
@@ -928,7 +938,7 @@ function directText(r) {
 // Customize: this page's own AI settings (keys, models, what an agent may do), which a new project begins with.
 let settingsOpened = null;
 $("customize").addEventListener("click", async () => {
-  $("settings").hidden = false;
+  $("settings").hidden = false; inFrame.settings(true);
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
@@ -937,7 +947,7 @@ $("customize").addEventListener("click", async () => {
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});
 });
-$("settings-close").addEventListener("click", () => { $("settings").hidden = true; offerModels().catch(() => {}); });
+$("settings-close").addEventListener("click", () => { $("settings").hidden = true; inFrame.settings(false); offerModels().catch(() => {}); });
 // A deeplink in this page's own address (agent-link.mjs): read once, taken out of the address so a reload does not
 // ask again, and followed only after the person says yes on the card. A prompt fills the message box; nothing is sent.
 const linked = parseLink(location.hash);

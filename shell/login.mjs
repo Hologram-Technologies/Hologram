@@ -4,6 +4,7 @@
 // coming back asks for the fingerprint, face or PIN again. No company's name appears: it is the person's own device.
 import * as account from "./account.mjs";
 import { qr, drawQr } from "./qr.mjs";
+import { enter as enterFrame, goOn, keepName } from "./window-frame-way.mjs";
 
 const $ = (id) => document.getElementById(id);
 const GUEST = "holo.guest";
@@ -39,7 +40,8 @@ export function reasonOf(error) {
   return "Something went wrong. Try again, or continue as a guest.";
 }
 
-export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html") } = {}) {
+// Once in, signed in or as a guest, the person is taken on into Hologram: its window frame (window-frame-way.mjs).
+export function startLogin({ onChange = () => {}, openApp = () => location.assign("./agents.html"), enter = enterFrame } = {}) {
   const screen = $("login");
   let busy = false;
   let state = { account: account.saved(), signedIn: account.unlockedHere() };
@@ -101,9 +103,9 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   const done = (result) => {
     state = { account: result.account, signedIn: true, keys: result.keys };
     try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
-    menu();
-    if (onward) { hide(); openApp(onward); return; }
-    hide();
+    const shown = () => { menu(); hide(); };
+    if (onward) { shown(); openApp(onward); return; }
+    enter(shown);
   };
   const run = async (ceremony) => {
     if (busy) return;
@@ -155,17 +157,18 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   const asGuest = () => { try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ } };
   $("login-guest").addEventListener("click", () => {
     asGuest();
+    // A name typed before going on as a guest is what Hologram calls them (the frame's greeting), kept on this device only.
+    keepName($("login-name")?.value);
     state = { account: account.saved(), signedIn: false };
-    menu();
-    if (onward) { hide(); openApp(onward); return; }
-    hide();
+    const shown = () => { menu(); hide(); };
+    if (onward) { shown(); openApp(onward); return; }
+    enter(shown);
   });
 
   // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
   // make an account (with joining another device's account or restoring one a tap away). Either way in lands on the
   // desktop itself, as a computer does: a first visit and a guest see it clear, and someone who has been here before
   // gets back the windows they left. Q is a click or a key away.
-  const HOME = "assistant";
   // The sign-in screen, as a computer shows it: someone this device knows sees their own name and signs in with one
   // press (their fingerprint, face or PIN); anyone else sees HOLOGRAM and makes an account, or goes on as a guest.
   const cta = () => {
@@ -183,13 +186,13 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     }
   };
   $("cta-login").addEventListener("click", () => {
-    if (state.signedIn) { openApp(HOME); return; }
+    if (state.signedIn) { goOn(openApp); return; }
     if (account.saved()) { show("unlock"); $("login-unlock").click(); return; }
     show("new");
   });
   // Pricing's Community tier starts the same way as Log in.
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
-  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); });
+  $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); enter(menu); });
   // Lock ends a guest's session too: the welcome screen comes back after the clock.
   $("lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(GUEST); } catch { /* fine */ } menu(); });
 

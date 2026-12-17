@@ -91,10 +91,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // The site's root boots into the desktop; Continue as guest lands on it, clear. The home (Q's window) is then
       // met as its own page, as its window shows it.
-      await page.goto(url);
+      await page.goto(`${url}?desktop`); // the old front page, by its own address: the root opens the frame
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
-      await page.click("#cta-guest");
-      await page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 });
+      // A guest is taken on into Hologram's window frame.
+      await Promise.all([page.waitForURL(/window-frame\.html/, { timeout: 30_000, waitUntil: "commit" }), page.click("#cta-guest")]);
       // From here on, what the agent's own page reaches is counted: the desktop before it asks only for its wallpaper.
       hosts.clear();
       await page.goto(`${url}agents.html`);

@@ -31,6 +31,7 @@ on:
       - "way/**"
       - "browser/**"
       - "voice/**"
+      - "ui/**"
       - "model/**"
       - "features/**"
       - "tools/**"
@@ -129,11 +130,48 @@ jobs:
           REPO_ID: ${{ github.repository_id }}
         run: bash .github/ci-plan.sh
 
+  # Hologram's interface kernel (ui/), built on a runner of its own with no cache: `build` publishes its own only when
+  # the two have one label, and the Node tests open this one.
+  ui-again:
+    needs: [plan, release]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    name: the interface kernel, built a second time with nothing kept
+    permissions:
+      contents: read
+    outputs:
+      address: ${{ steps.label.outputs.address }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Build and verify the interface kernel, and list its label beside it
+        run: |
+          PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")
+          cd ui
+          npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+          npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+          mkdir -p ../shell/ui-kernel
+          cp app/.prism/build/hologram-ui.holo ../shell/ui-kernel/
+          jq -e '{address: (.summary.address | select(type == "string"))}' verify.json | tee ../shell/ui-kernel/listing.json
+      - id: label
+        run: echo "address=$(jq -r .address shell/ui-kernel/listing.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
+          if-no-files-found: error
+
   # The shell's Node tests, on four runners as shell test runs them, before anything is built to be signed or published.
   # Not on a pull request: shell test runs them on every one, its `qualification` is the check main requires, and a pull
-  # request signs and publishes nothing. npm test reads no kernel `build` makes: the committed ones.
+  # request signs and publishes nothing. npm test reads no kernel `build` makes: the committed ones, and
+  # the interface kernel `ui-again` made.
   tests:
-    needs: [release]
+    needs: [release, ui-again]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.release.outputs.tests != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -151,6 +189,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: The interface kernel this run built
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ui-kernel
+          path: shell/ui-kernel
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
         working-directory: shell
@@ -164,7 +207,7 @@ jobs:
   # Off a pull request it signs, so it runs only when the Node tests passed here, or `release` said they already had. A
   # `tests` job skipped for any other reason is not a pass.
   build:
-    needs: [plan, release, tests]
+    needs: [plan, release, ui-again, tests]
     name: both kernels and the shell; sign the kernels' provenance
     if: ${{ !cancelled() && ((github.event_name != 'pull_request' && (needs.tests.result == 'success' || needs.release.outputs.tests == 'false')) || (github.event_name == 'pull_request' && github.event.pull_request.draft != true && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true')) }}
     runs-on: ubuntu-24.04
@@ -430,6 +473,17 @@ jobs:
       - name: Verify the interface model
         working-directory: ui
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The window frame asks this kernel (shell/desk-kernel.mjs), so the site carries it, with its label beside it.
+      - name: The interface kernel for the site, the same when built twice
+        env:
+          THEIRS: ${{ needs.ui-again.outputs.address }}
+        run: |
+          mine=$(jq -r .summary.address ui/verify.json)
+          echo "here $mine, there $THEIRS"
+          test -n "$THEIRS" && test "$mine" = "$THEIRS"
+          mkdir -p shell/ui-kernel
+          cp ui/app/.prism/build/hologram-ui.holo shell/ui-kernel/
+          jq '{address: .summary.address}' ui/verify.json > shell/ui-kernel/listing.json
       # Q's first plugin, in plugins/surface-kit/ (made by npx prism-code init): its manifest and tools are its model's
       # answers (docs/Q-HARNESS.md). The shell ships its holo in shell/plugins/; installing it verifies it again.
       # Its tools are hub/app/src/SurfaceKit, part of the one model, placed here before the build.
@@ -683,6 +737,7 @@ jobs:
             echo 'site/fleet/app.holo'
             echo 'site/names/app.holo'
             echo 'site/home/app.holo'
+            echo 'site/ui-kernel/hologram-ui.holo'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
       - name: Sign the holo's build provenance

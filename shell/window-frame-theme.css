@@ -1,0 +1,26 @@
+/* The theme panel (ThemeSurface): the three looks spread across one row, then for Immersive its videos and photos. */
+#themepop { width: min(380px, calc(100vw - 2 * var(--px-spacec))); gap: 0; padding: 14px; overflow: auto; overscroll-behavior: contain; }
+#themepop [data-surface-id="theme"] { display: grid; gap: 12px; }
+#themepop h3 { margin: 0 2px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--t); }
+#themepop [data-surface-id="theme-looks"], #themepop [data-surface-id="theme-kinds"] {
+  display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 2px; padding: 3px;
+  border-radius: 10px; background: color-mix(in srgb, var(--t) 6%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 8%, transparent);
+}
+#themepop [data-surface-id="theme-kinds"] { --n: 2; }
+#themepop [data-surface-id="theme-looks"] button, #themepop [data-surface-id="theme-kinds"] button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 8px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--t2); font: inherit; font-size: 12.5px; cursor: pointer; transition: background 0.12s, color 0.12s;
+}
+#themepop [data-surface-id="theme-looks"] button svg { width: 14px; height: 14px; }
+#themepop [data-surface-id="theme-looks"] button:hover, #themepop [data-surface-id="theme-kinds"] button:hover { color: var(--t); }
+#themepop button[aria-pressed="true"]:is([data-surface-id^="theme-"]) { background: color-mix(in srgb, var(--t) 14%, transparent); color: var(--t); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+#themepop [data-surface-id="theme-backdrop"] { display: grid; gap: 10px; }
+#themepop [data-surface-id="theme-backdrop"][hidden], #themepop [data-surface-id="theme-videos"][hidden], #themepop [data-surface-id="theme-photos"][hidden] { display: none; }
+#themepop [data-surface-id="theme-videos"] { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; grid-auto-rows: 62px; max-height: 214px; overflow: auto; padding: 3px; scrollbar-width: thin; }
+#themepop [data-surface-id^="clip-"] {
+  height: 62px; min-height: 0; max-height: none; padding: 0; border: 0; border-radius: 8px; background: #111 center / cover no-repeat;
+  font-size: 0; color: transparent; cursor: pointer; outline: 2px solid transparent; outline-offset: 1px; transition: transform 0.15s, outline-color 0.15s;
+}
+#themepop [data-surface-id^="clip-"]:hover, #themepop [data-surface-id^="clip-"]:focus-visible { transform: scale(1.04); }
+#themepop [data-surface-id^="clip-"][aria-pressed="true"] { outline-color: color-mix(in srgb, var(--t) 80%, transparent); }
+#themepop [data-surface-id="theme-photos"] .photos-part { display: grid; gap: 10px; }
