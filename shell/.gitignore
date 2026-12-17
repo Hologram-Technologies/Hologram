@@ -37,3 +37,4 @@ agent-page.bundle.mjs
 agent-panel.bundle.mjs
 agent-tab.bundle.mjs
 secret-worker.bundle.mjs
+frame/source/site/guest-worker.bundle.mjs

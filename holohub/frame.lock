@@ -35,15 +35,15 @@
     },
     {
       "path": "site/app.mjs",
-      "sha256": "7a54aecef87c300cbff8d6d578e146d7f508dbe5ea73e5775edcd4cd36a3363a"
+      "sha256": "f3ede2982b85be162918bd4e40c67af9bd0a3fa9c4bfc8b50df3b8008d114765"
     },
     {
       "path": "site/guest-worker.mjs",
-      "sha256": "0aae31bd459646dfa3a9b8f5f1e9139a34f2fc86154342c14ad5601ec9876d7e"
+      "sha256": "fb7c63cca4f503ca6a3e11e4393a989f94a3c993e0e1dbde2e13f458690b1821"
     },
     {
       "path": "site/page.template.html",
-      "sha256": "d7df0bc4d5190ca38ee768bdbd54cbc665ede811608de846068c8a92bd02c14d"
+      "sha256": "971f542b6d3a06d6b342a70b6656cdedf9592f7a5b995c16485e81ac6286a882"
     },
     {
       "path": "site/prism-page.css",

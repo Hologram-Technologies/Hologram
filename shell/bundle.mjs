@@ -32,7 +32,9 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // library another page imports in one request; the workers the library starts; and the WASI host's worker (wasi.mjs starts
 // one per job) with the transpiler it imports on first use: jco's files, fetched and held to their pins (wasi/jco-pin.mjs),
 // its core modules served beside it from wasi/jco/.
-const BUNDLES = [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"], ["wasi-worker.mjs", "wasi-worker.bundle.mjs", { WASI_JCO_ENTRY: JSON.stringify("./wasi-jco.bundle.mjs") }], ["wasi-jco.mjs", "wasi-jco.bundle.mjs"]];
+// The last is the worker a Prism app's own page opens its holo in (frame/source/site/guest-worker.mjs), which holohub.io
+// serves in that file's place. It is written beside its source, so gethologram.ai does not publish it.
+const BUNDLES = [["worker.mjs", "worker.bundle.mjs"], ["space.mjs", "space.bundle.mjs"], ["agents.mjs", "agents.bundle.mjs"], ["agent-tab-page.mjs", "agent-tab.bundle.mjs"], ["holospace.mjs", "holospace.bundle.mjs"], ["store-worker.mjs", "store-worker.bundle.mjs"], ["node-worker.mjs", "node-worker.bundle.mjs"], ["session-worker.mjs", "session-worker.bundle.mjs"], ["kernel-worker.mjs", "kernel-worker.bundle.mjs"], ["agent-panel.mjs", "agent-panel.bundle.mjs"], ["agent-page.mjs", "agent-page.bundle.mjs"], ["secret-worker.mjs", "secret-worker.bundle.mjs"], ["wasi-worker.mjs", "wasi-worker.bundle.mjs", { WASI_JCO_ENTRY: JSON.stringify("./wasi-jco.bundle.mjs") }], ["wasi-jco.mjs", "wasi-jco.bundle.mjs"], ["frame/source/site/guest-worker.mjs", "frame/source/site/guest-worker.bundle.mjs"]];
 
 // Each bundle opens with its inputs and their κ (bundle-inputs.mjs): a bundle whose listed inputs give the same κ now is
 // left as it is, byte for byte, and only a bundle whose inputs changed is built again.
@@ -82,6 +84,8 @@ else {
         if (!VENDORED.has(target) || args.importer === HASH) return undefined;
         return { path: HASH };
       });
+      // The frame's worker names prism-code by the folder a page serves it from; here it is the vendored one.
+      b.onResolve({ filter: /^\.\/worker-runtime\// }, (args) => (args.importer === join(root, "frame", "source", "site", "guest-worker.mjs") ? { path: join(root, "vendor", "prism-code", "src", args.path.slice("./worker-runtime/".length)) } : undefined));
     },
   };
   const options = (entry, out, define = {}) => ({ entryPoints: [join(root, entry)], outfile: join(root, out), bundle: true, format: "esm", target: "es2022", logLevel: "warning", external: NODE_ONLY, plugins: [hashing], define, write: false, metafile: true });
