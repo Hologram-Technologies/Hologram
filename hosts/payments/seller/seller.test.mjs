@@ -4,14 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
-import { unwrap } from '../../shell/kappa-blocks.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
+import { unwrap } from '../../../shell/kappa-blocks.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 import { createSeller } from './seller.mjs';
 import { request as makeRequest, block, sign, nonceOf, envelopeObject, KIND } from '../host/objects.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(s, 'base64').toString('utf8'));
 

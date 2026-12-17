@@ -4,13 +4,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 import { createTermsGate, TERMS_KAPPA } from './terms.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
-const path = process.env.TERMS_HOLO ?? env.TERMS_HOLO ?? fileURLToPath(new URL('../../terms/app/.prism/build/holohub-terms.holo', import.meta.url));
+const path = process.env.TERMS_HOLO ?? env.TERMS_HOLO ?? fileURLToPath(new URL('../../../terms/app/.prism/build/holohub-terms.holo', import.meta.url));
 assert.equal(kappaOf(readFileSync(path)), TERMS_KAPPA, 'the terms app here is the build the wallet pins');
 const app = await load(path);
 const askTerms = async line => new TextDecoder().decode(await app.dispatch(new TextEncoder().encode(line)));

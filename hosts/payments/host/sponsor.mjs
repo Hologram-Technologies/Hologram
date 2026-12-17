@@ -3,7 +3,7 @@
 // nothing. The sponsor key itself never leaves the issuing server; a child key's secret never enters a receipt or any
 // block, only its id's κ.
 import { block } from './objects.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 
 const u64 = n => { const v = BigInt(n); if (v < 0n || v >= 1n << 64n) throw new RangeError(`out of range: ${n}`); const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, v); return b; };
 const join = parts => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; };
