@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <!-- A test page: pipeline('text-generation') through the drop-in, in a tab, with the LexLean engine behind it. The
      model comes from the hub's routes under ../hub/ (Qwen/Qwen3-0.6B for config.json and tokenizer.json,
-     Qwen/Qwen3-0.6B-GGUF for the 8-bit file). It prints the reply's token ids and text; CI compares the ids with
-     llama.cpp's reference tokens. ?programs=<CID> is the engine's programs manifest, its blocks under ../blocks/. Serve the directory cross-origin isolated (tools/browser/serve.py). -->
+     Qwen/Qwen3-0.6B-GGUF for the 8-bit file). It asks several questions of one loaded model and prints: the reply's
+     text, which CI compares with the reference tokens' text; in how many pieces it came; whether the same question gives
+     the same text again; and whether a chat message gives what the same prompt gives when the hand-ported template writes
+     it. ?long=N asks one question of N characters instead. ?programs=<CID> is the engine's programs manifest, its blocks
+     under ../blocks/. -->
 <html><head><meta charset="utf-8"><title>pipeline in a tab</title></head>
 <body><pre id="out"></pre>
 <script type="module">
@@ -15,12 +18,37 @@ try {
   t.env.remoteHost = new URL("../hub/", location.href).href;
   t.env.programs = last("programs");
   t.env.blocksUrl = new URL("../blocks/", location.href).href;
+  let loads = 0;
+  const open = t.env.open;
+  t.env.open = (...given) => { loads += 1; return open(...given); };
+  const seconds = (from) => ((performance.now() - from) / 1000).toFixed(1) + " s";
   const started = performance.now();
   const generate = await t.pipeline("text-generation", "Qwen/Qwen3-0.6B-GGUF");
-  const reply = await generate(last("prompt"), { max_new_tokens: Number(last("count")), return_full_text: false });
-  say(`pipeline: ${generate.pipeline.last.length} tokens in ${((performance.now() - started) / 1000).toFixed(1)} s, the weights fetched and opened by the engine`);
-  say("pipeline: tokens " + generate.pipeline.last.join(" "));
-  say("pipeline: text " + JSON.stringify(reply[0].generated_text));
+  say(`pipeline: the model fetched and loaded in ${seconds(started)}`);
+  const count = Number(last("count")), prompt = last("prompt"), long = Number(q.get("long") ?? 0);
+  const ask = async (input, max_new_tokens) => {
+    const from = performance.now(), pieces = [];
+    let first;
+    const callback_function = (s) => { first ??= seconds(from); pieces.push(s); };
+    const [{ generated_text }] = await generate(input, { max_new_tokens, return_full_text: false, streamer: new t.TextStreamer(generate.tokenizer, { skip_prompt: true, callback_function }) });
+    const text = typeof generated_text === "string" ? generated_text : generated_text.at(-1).content;
+    if (pieces.join("") !== text) throw new Error("the pieces are not the reply");
+    return { text, pieces: pieces.length, first, all: seconds(from) };
+  };
+  if (long) {
+    const reply = await ask((prompt + " ").repeat(Math.ceil(long / (prompt.length + 1))).slice(0, long), 4);
+    say(`pipeline: ${long} characters answered, the first piece after ${reply.first}: ${JSON.stringify(reply.text)}`);
+  } else {
+    const reply = await ask(prompt, count);
+    say(`pipeline: text ${JSON.stringify(reply.text)}`);
+    say(`pipeline: ${reply.pieces} pieces, the first after ${reply.first}, all after ${reply.all}`);
+    const again = await ask(prompt, count);
+    say(`pipeline: asked again, ${again.text === reply.text ? "the same text" : "ANOTHER text " + JSON.stringify(again.text)}`);
+    const messages = [{ role: "user", content: "Say hi." }];
+    const chat = await ask(messages, 16), written = await ask(generate.tokenizer.apply_chat_template(messages), 16);
+    say(`pipeline: a chat message, ${chat.text && chat.text === written.text ? "the same text" : "ANOTHER text"} as its written prompt: ${JSON.stringify(chat.text)}`);
+    say(`pipeline: 4 questions, ${loads} load`);
+  }
   say("wasm: done in the tab");
 } catch (e) {
   say("wasm: stopped: " + (e && e.message));

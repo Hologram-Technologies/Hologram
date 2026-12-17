@@ -177,7 +177,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered uor_reply uor_prompt uor_evidence_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered uor_reply uor_turn uor_prompt uor_evidence_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -670,11 +670,22 @@ jobs:
           cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || { echo "gate FAILED: the threaded program did not build"; exit 1; }
           node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); process.exit(WebAssembly.Module.imports(m).some((i) => i.name === "thread-spawn") ? 0 : 1)' "$RUNNER_TEMP/bench-threads.wasm" \
             && echo "gate: the threaded program can start threads" || { echo "gate FAILED: the threaded program cannot start a thread"; exit 1; }
+          # The program behind the drop-in: Surface.Stream.turn, with Text.Template.prompt beside it. It stays loaded and is
+          # called through two exports, ask and more (tools/call_program.rs).
+          cp -r "$RUNNER_TEMP/forward/uor_prompt" "$RUNNER_TEMP/forward/prompt_call"
+          sed -i 's/pub struct Bytes(Rc<\[u8\]>);/pub struct Bytes(pub Rc<[u8]>);/' "$RUNNER_TEMP/forward/prompt_call/src/lib.rs"
+          ( cd "$RUNNER_TEMP/forward/uor_turn" && python3 "$b/patch_q8.py" . 2>&1 | tail -2 && cat "$t/call_program.rs" >> src/lib.rs \
+            && cargo add --path "$RUNNER_TEMP/forward/prompt_call" 2>&1 | tail -1 \
+            && mkdir -p src/bin && echo 'fn main() { uor_turn::call_main() }' > src/bin/call.rs \
+            && { RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456" cargo build --release --target wasm32-wasip1 --bin call 2>&1 | grep -E "^error|^ +--> |Finished" | head -12; true; } \
+            && cp target/wasm32-wasip1/release/call.wasm "$RUNNER_TEMP/call.wasm" ) || { echo "gate FAILED: the drop-in's program did not build"; exit 1; }
+          node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])), names = WebAssembly.Module.exports(m).map((e) => e.name); process.exit(["_start", "ask", "more"].every((n) => names.includes(n)) ? 0 : 1)' "$RUNNER_TEMP/call.wasm" \
+            && echo "gate: the drop-in's program can be started and called" || { echo "gate FAILED: the drop-in's program has no ask or more"; exit 1; }
           # No floating point and no relaxed vector instruction in the programs a page gets, every instruction looked at. The
           # counter first shows that it can fail.
           node "$GITHUB_WORKSPACE/kernels-trial/tools/float-free.mjs" --self-test && echo "gate: the float counter finds what it must" || { echo "gate FAILED: the float counter"; exit 1; }
-          node "$GITHUB_WORKSPACE/kernels-trial/tools/float-free.mjs" "$RUNNER_TEMP/bench-256mb.wasm" "$RUNNER_TEMP/bench-threads.wasm" \
-            && echo "gate: no floating point in the one-thread and the threaded program" || { echo "gate FAILED: floating point or a relaxed instruction in a shipped program"; exit 1; }
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/float-free.mjs" "$RUNNER_TEMP/bench-256mb.wasm" "$RUNNER_TEMP/bench-threads.wasm" "$RUNNER_TEMP/call.wasm" \
+            && echo "gate: no floating point in the one-thread program, the threaded one and the drop-in's" || { echo "gate FAILED: floating point or a relaxed instruction in a shipped program"; exit 1; }
           for v in 1mb 256mb; do
             echo "--- V8, program stack $v, V8's default stack"
             timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" "$RUNNER_TEMP/bench-$v.wasm" "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
@@ -726,7 +737,7 @@ jobs:
           root=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           # The programs as κ objects too, under the model they were generated from: the tab is given one manifest CID.
           model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
-          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm" r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm"); echo "programs manifest $programs"
+          programs=$(node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" call="$RUNNER_TEMP/call.wasm" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm" r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm"); echo "programs manifest $programs"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
           python3 "$GITHUB_WORKSPACE/kernels-trial/tools/browser/serve.py" 8765 "$RUNNER_TEMP/tab" > /dev/null 2>&1 & srv=$!
@@ -755,7 +766,11 @@ jobs:
           cp "$RUNNER_TEMP/q8/config.json" "$RUNNER_TEMP/q8/tokenizer.json" "$hub/Qwen3-0.6B/resolve/main/"
           ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           echo "-- pipeline('text-generation') in the tab, through the drop-in"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -16)
+          # A measurement, not a gate: a question of 3,000 characters. A tab gives a program less room than a native run, so
+          # this says whether a longer text still fits.
+          echo "-- pipeline('text-generation') in the tab, a question of 3,000 characters"
+          (cd "$RUNNER_TEMP/pw" && timeout 900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?long=3000&programs=$programs" 14 2>&1 | grep -E "^(wasm: (stopped|done)|pipeline:)" | cut -c1-400 | head -6)
           # The same file one byte short, through the same pipeline: the reader must refuse it and say why.
           head -c -1 "$RUNNER_TEMP/q8/qwen.gguf" > "$RUNNER_TEMP/cut.gguf"
           ln -sf "$RUNNER_TEMP/cut.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
@@ -777,8 +792,11 @@ jobs:
           if grep -qE "[0-9]+ thread workers ready" "$RUNNER_TEMP/threads.out" && grep -qF "$want" "$RUNNER_TEMP/threads.out"; then echo "gate: the threaded tab runs on threads and gives the reference tokens"; else echo "gate FAILED: the threaded tab did not run on threads or did not give the reference tokens"; fail=1; fi
           # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
           if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
-          grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
-          if grep -qF "wasm: refused: a tensor ends past the end of the file: the file is cut (code 8)" "$RUNNER_TEMP/cut.out" && ! grep -q "pipeline: tokens" "$RUNNER_TEMP/cut.out"; then echo "gate: a file one byte short is refused, with the reason"; else echo "gate FAILED: a file one byte short was not refused with its reason"; fail=1; fi
+          # The drop-in gives text, so the reference tokens are turned into text by the original tokenizer's Python build.
+          said=$(python3 -c 'import json, sys; from tokenizers import Tokenizer; print(json.dumps(Tokenizer.from_file(sys.argv[1]).decode([int(x) for x in open(sys.argv[2]).read().split()[:24]], skip_special_tokens=True), ensure_ascii=False))' "$RUNNER_TEMP/q8/tokenizer.json" "$QWEN_EXPECT")
+          [ ${#said} -gt 20 ] && grep -qxF "pipeline: text $said" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens' text" || { echo "gate FAILED: the pipeline in the tab did not give: $said"; fail=1; }
+          if grep -qE "^pipeline: ([2-9]|[1-9][0-9]+) pieces," "$RUNNER_TEMP/pipeline.out" && grep -qx "pipeline: asked again, the same text" "$RUNNER_TEMP/pipeline.out" && grep -q "^pipeline: a chat message, the same text as its written prompt" "$RUNNER_TEMP/pipeline.out" && grep -qx "pipeline: 4 questions, 1 load" "$RUNNER_TEMP/pipeline.out"; then echo "gate: the text comes in pieces, and one loaded model answers four questions"; else echo "gate FAILED: the pieces, the second question, the chat message or the one load"; fail=1; fi
+          if grep -qF "the engine refused (code 8): a tensor ends past the end of the file: the file is cut" "$RUNNER_TEMP/cut.out" && ! grep -q "pipeline: text" "$RUNNER_TEMP/cut.out"; then echo "gate: a file one byte short is refused, with the reason"; else echo "gate FAILED: a file one byte short was not refused with its reason"; fail=1; fi
           exit $fail
       - name: The 8-bit program opens the file itself (no layout file) and generates, native
         env:
@@ -841,7 +859,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"
           for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" .; done
-          cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm
+          cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm; cp "$RUNNER_TEMP/call.wasm" call.wasm
           cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
           # The drop-in and its test page, laid out as served: test/pipeline.html imports ../drop-in/transformers.mjs.
           mkdir -p drop-in tools/browser test shell
@@ -849,7 +867,7 @@ jobs:
           # Its programs by κ: open test/pipeline.html?programs=<the CID in programs.txt>.
           (cd "$GITHUB_WORKSPACE/shell" && cp --parents kappa-tree.mjs kappa-blocks.mjs kappa-cid.mjs hash.mjs hash/wasm.mjs vendor/prism-code/src/*.mjs "$RUNNER_TEMP/tab-kit/shell/")
           model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
-          node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" blocks "$model" engine=bench.wasm r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm" > programs.txt
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/browser/programs.mjs" blocks "$model" call=call.wasm engine=bench.wasm r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm" > programs.txt
           cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/kernels-trial/test/pipeline.html" test/
           ls -l
       - uses: actions/upload-artifact@v4
