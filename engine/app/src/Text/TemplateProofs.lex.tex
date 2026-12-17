@@ -47,19 +47,254 @@ theorem{
   axioms: [propext]
 }
 
+definition{
+  name: either,
+  parameters: [c : Bool, b : Bool],
+  result: Bool,
+  body: (match c
+    | Bool.false => b
+    | Bool.true => true),
+  executable: true
+}
+
+definition{
+  name: both,
+  parameters: [c : Bool, b : Bool],
+  result: Bool,
+  body: (match c
+    | Bool.false => false
+    | Bool.true => b),
+  executable: true
+}
+
+definition{
+  name: barred,
+  parameters: [c : Bool, b : Bool],
+  result: Bool,
+  body: (match c
+    | Bool.false => b
+    | Bool.true => false),
+  executable: true
+}
+
+definition{
+  name: pick,
+  parameters: [c : Bool, v : (List Nat), w : (List Nat)],
+  result: (List Nat),
+  body: (match c
+    | Bool.false => w
+    | Bool.true => v),
+  executable: true
+}
+
 theorem{
-  name: one_way_or_the_other,
+  name: either_yes,
+  parameters: [b : Bool],
+  statement: ((either true b) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: either_same,
   parameters: [c : Bool],
-  statement: ((if c then true else true) = true),
+  statement: ((either c true) = true),
   proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
   axioms: []
+}
+
+theorem{
+  name: either_in_turn,
+  parameters: [a : Bool, b : Bool, c : Bool],
+  statement: ((either (either a b) c) = (either a (either b c))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: a},
+  axioms: []
+}
+
+theorem{
+  name: both_yes,
+  parameters: [b : Bool],
+  statement: ((both true b) = b),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: barred_no,
+  parameters: [b : Bool],
+  statement: ((barred false b) = b),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: pick_yes,
+  parameters: [v : (List Nat), w : (List Nat)],
+  statement: ((pick true v w) = v),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: pick_no,
+  parameters: [v : (List Nat), w : (List Nat)],
+  statement: ((pick false v w) = w),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: pick_same,
+  parameters: [c : Bool, v : (List Nat)],
+  statement: ((pick c v v) = v),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: one_choice,
+  parameters: [c : Bool],
+  statement: ((pick c (cons 14 (nil Nat)) (cons 15 (nil Nat))) = (cons (if c then 14 else 15) (nil Nat))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: as_either,
+  parameters: [c : Bool, b : Bool],
+  statement: ((if c then true else b) = (either c b)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: as_both,
+  parameters: [c : Bool, b : Bool],
+  statement: ((if c then b else false) = (both c b)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: as_pick,
+  parameters: [c : Bool, v : (List Nat), w : (List Nat)],
+  statement: ((if c then v else w) = (pick c v w)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: as_barred,
+  parameters: [c : Bool, h : Bool, b : Bool],
+  statement: ((if (if c then false else h) then true else b) = (either (barred c h) b)),
+  proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: the_next_number_is_not_zero,
+  parameters: [n : Nat],
+  statement: (((n + 1) =? 0) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_start_step,
+  parameters: [x : Nat, y : Nat, s : (List Nat), t : (List Nat)],
+  statement: ((Text.Bpe::startsWith (cons x s) (cons y t)) = (both (x =? y) (Text.Bpe::startsWith s t))),
+  proof: simplify{definitions: [as_both, Text.Bpe::startsWith]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_text_step,
+  parameters: [mark : (List Nat), x : Nat, s : (List Nat)],
+  statement: ((Text.Template::holds mark (cons x s)) = (either (Text.Bpe::startsWith (cons x s) mark) (Text.Template::holds mark s))),
+  proof: simplify{definitions: [as_either, Text.Template::holds]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_mark_step,
+  parameters: [m : (List Nat), marks : (List (List Nat)), s : (List Nat)],
+  statement: ((Text.Template::holdsOne (cons m marks) s) = (either (Text.Template::holds m s) (Text.Template::holdsOne marks s))),
+  proof: simplify{definitions: [as_either, Text.Template::holdsOne]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_message_step,
+  parameters: [marks : (List (List Nat)), s : (List Nat), texts : (List (List Nat))],
+  statement: ((Text.Template::holdsAny marks (cons s texts)) = (either (Text.Template::holdsOne marks s) (Text.Template::holdsAny marks texts))),
+  proof: simplify{definitions: [as_either, Text.Template::holdsAny]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_stranger_step,
+  parameters: [marks : (List (List Nat)), roles : (List Nat), s : (List Nat), texts : (List (List Nat))],
+  statement: ((Text.Template::strangerHolds marks roles (cons s texts)) = (either (barred (Text.Template::isAssistant (Text.Split::headOr roles 4)) (Text.Template::holdsOne marks s)) (Text.Template::strangerHolds marks (Text.Split::tailOf roles) texts))),
+  proof: simplify{definitions: [as_barred, Text.Template::strangerHolds]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_join_step,
+  parameters: [x : Nat, a : (List Nat), b : (List Nat)],
+  statement: ((Load.Gguf::joined (cons x a) b) = (cons x (Load.Gguf::joined a b))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_answer_by_steps,
+  parameters: [rule : Nat, how : Nat, marks : (List (List Nat)), others : (List (List Nat)), roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  statement: ((Text.Template::written rule how marks others roles contents reasons) = (pick (rule =? 0) (cons 13 (nil Nat)) (pick (Text.Template::usesTools roles) (cons 14 (nil Nat)) (pick (Text.Template::holdsAny marks contents) (cons 15 (nil Nat)) (pick (Text.Template::holdsAny marks reasons) (cons 15 (nil Nat)) (pick (Text.Template::strangerHolds others roles contents) (cons 15 (nil Nat)) (cons 0 (Text.Template::turns rule how false roles contents reasons)))))))),
+  proof: simplify{definitions: [as_pick, Text.Template::written]},
+  axioms: [propext]
 }
 
 theorem{
   name: a_text_starts_with_its_start,
   parameters: [mark : (List Nat), after : (List Nat)],
   statement: ((Text.Bpe::startsWith (Load.Gguf::joined mark after) mark) = true),
-  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_number_is_itself, hypothesis, Load.Gguf::joined, Text.Bpe::startsWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: mark},
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_join_step, a_number_is_itself, a_start_step, both_yes, hypothesis]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: mark},
+  axioms: [propext]
+}
+
+definition{
+  name: startsEarly,
+  parameters: [mark : (List Nat), before : (List Nat), s : (List Nat)],
+  result: Bool,
+  body: (match before
+    | List.nil => false
+    | List.cons x rest => (either (Text.Bpe::startsWith (cons x (Load.Gguf::joined rest s)) mark) (startsEarly mark rest s))),
+  recursive_argument: before,
+  executable: true
+}
+
+theorem{
+  name: an_early_step,
+  parameters: [mark : (List Nat), x : Nat, rest : (List Nat), s : (List Nat)],
+  statement: ((startsEarly mark (cons x rest) s) = (either (Text.Bpe::startsWith (cons x (Load.Gguf::joined rest s)) mark) (startsEarly mark rest s))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: early_or_later,
+  parameters: [mark : (List Nat), before : (List Nat), s : (List Nat)],
+  statement: ((Text.Template::holds mark (Load.Gguf::joined before s)) = (either (startsEarly mark before s) (Text.Template::holds mark s))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_join_step, a_text_step, an_early_step, either_in_turn, hypothesis]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: before},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_mark_at_the_start_is_found,
+  parameters: [m : Nat, mark : (List Nat), after : (List Nat)],
+  statement: ((Text.Template::holds (cons m mark) (cons m (Load.Gguf::joined mark after))) = true),
+  proof: simplify{definitions: [a_number_is_itself, a_start_step, a_text_starts_with_its_start, a_text_step, both_yes, either_yes]},
   axioms: [propext]
 }
 
@@ -67,7 +302,7 @@ theorem{
   name: a_mark_anywhere_is_found,
   parameters: [m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat)],
   statement: ((Text.Template::holds (cons m mark) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after))) = true),
-  proof: induction{branches: [{proof: simplify{definitions: [a_number_is_itself, a_text_starts_with_its_start, Load.Gguf::joined, Text.Bpe::startsWith, Text.Template::holds]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Load.Gguf::joined, Text.Template::holds]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: before},
+  proof: simplify{definitions: [a_join_step, a_mark_at_the_start_is_found, early_or_later, either_same]},
   axioms: [propext]
 }
 
@@ -75,7 +310,7 @@ theorem{
   name: whichever_mark_it_is,
   parameters: [m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat))],
   statement: ((Text.Template::holdsOne (Text.Template::marksWith others (cons m mark) more) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after))) = true),
-  proof: induction{branches: [{proof: simplify{definitions: [a_mark_anywhere_is_found, Text.Template::holdsOne, Text.Template::marksWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Text.Template::holdsOne, Text.Template::marksWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: others},
+  proof: induction{branches: [{proof: simplify{definitions: [a_mark_anywhere_is_found, a_mark_step, either_yes, Text.Template::marksWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_mark_step, either_same, hypothesis, Text.Template::marksWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: others},
   axioms: [propext]
 }
 
@@ -83,16 +318,8 @@ theorem{
   name: whichever_message_holds_it,
   parameters: [m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (List Nat)), later : (List (List Nat))],
   statement: ((Text.Template::holdsAny (Text.Template::marksWith others (cons m mark) more) (Text.Template::marksWith earlier (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) = true),
-  proof: induction{branches: [{proof: simplify{definitions: [whichever_mark_it_is, Text.Template::holdsAny, Text.Template::marksWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Text.Template::holdsAny, Text.Template::marksWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: earlier},
+  proof: induction{branches: [{proof: simplify{definitions: [a_message_step, either_yes, whichever_mark_it_is, Text.Template::marksWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_message_step, either_same, hypothesis, Text.Template::marksWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: earlier},
   axioms: [propext]
-}
-
-theorem{
-  name: the_same_either_way,
-  parameters: [c : Bool, v : (List Nat)],
-  statement: ((if c then v else v) = v),
-  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
-  axioms: []
 }
 
 theorem{
@@ -107,23 +334,15 @@ theorem{
   name: whichever_stranger_holds_it,
   parameters: [user : Bool, m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (Nat * (List Nat))), later : (List (Nat * (List Nat)))],
   statement: ((Text.Template::strangerHolds (Text.Template::marksWith others (cons m mark) more) (Text.Template::rolesIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) (Text.Template::textsIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later))) = true),
-  proof: induction{branches: [{proof: simplify{definitions: [no_stranger_is_the_assistant, whichever_mark_it_is, Text.Split::headOr, Text.Split::tailOf, Text.Template::rolesIn, Text.Template::strangerHolds, Text.Template::textsIn, Text.Template::turnsWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Text.Split::headOr, Text.Split::tailOf, Text.Template::rolesIn, Text.Template::strangerHolds, Text.Template::textsIn, Text.Template::turnsWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: earlier},
+  proof: induction{branches: [{proof: simplify{definitions: [a_stranger_step, barred_no, either_yes, no_stranger_is_the_assistant, whichever_mark_it_is, Text.Split::headOr, Text.Split::tailOf, Text.Template::rolesIn, Text.Template::textsIn, Text.Template::turnsWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_stranger_step, either_same, hypothesis, Text.Split::headOr, Text.Split::tailOf, Text.Template::rolesIn, Text.Template::textsIn, Text.Template::turnsWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: earlier},
   axioms: [propext]
-}
-
-theorem{
-  name: one_choice,
-  parameters: [c : Bool],
-  statement: ((if c then (cons 14 (nil Nat)) else (cons 15 (nil Nat))) = (cons (if c then 14 else 15) (nil Nat))),
-  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
-  axioms: []
 }
 
 theorem{
   name: a_turn_mark_in_a_message_is_refused,
   parameters: [rule : Nat, how : Nat, added : (List (List Nat)), roles : (List Nat), reasons : (List (List Nat)), m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (List Nat)), later : (List (List Nat))],
   statement: ((Text.Template::written (rule + 1) how (Text.Template::marksWith others (cons m mark) more) added roles (Text.Template::marksWith earlier (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later) reasons) = (cons (if (Text.Template::usesTools roles) then 14 else 15) (nil Nat))),
-  proof: simplify{definitions: [one_choice, whichever_message_holds_it, Text.Template::written]},
+  proof: simplify{definitions: [one_choice, pick_no, pick_yes, the_answer_by_steps, the_next_number_is_not_zero, whichever_message_holds_it]},
   axioms: [propext]
 }
 
@@ -131,7 +350,7 @@ theorem{
   name: a_turn_mark_in_a_thought_is_refused,
   parameters: [rule : Nat, how : Nat, added : (List (List Nat)), roles : (List Nat), contents : (List (List Nat)), m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (List Nat)), later : (List (List Nat))],
   statement: ((Text.Template::written (rule + 1) how (Text.Template::marksWith others (cons m mark) more) added roles contents (Text.Template::marksWith earlier (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) = (cons (if (Text.Template::usesTools roles) then 14 else 15) (nil Nat))),
-  proof: simplify{definitions: [one_choice, the_same_either_way, whichever_message_holds_it, Text.Template::written]},
+  proof: simplify{definitions: [one_choice, pick_no, pick_same, pick_yes, the_answer_by_steps, the_next_number_is_not_zero, whichever_message_holds_it]},
   axioms: [propext]
 }
 
@@ -139,7 +358,7 @@ theorem{
   name: any_mark_in_a_strangers_message_is_refused,
   parameters: [rule : Nat, how : Nat, turnMarks : (List (List Nat)), reasons : (List (List Nat)), user : Bool, m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (Nat * (List Nat))), later : (List (Nat * (List Nat)))],
   statement: ((Text.Template::written (rule + 1) how turnMarks (Text.Template::marksWith others (cons m mark) more) (Text.Template::rolesIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) (Text.Template::textsIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) reasons) = (cons (if (Text.Template::usesTools (Text.Template::rolesIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later))) then 14 else 15) (nil Nat))),
-  proof: simplify{definitions: [one_choice, the_same_either_way, whichever_stranger_holds_it, Text.Template::written]},
+  proof: simplify{definitions: [one_choice, pick_no, pick_same, pick_yes, the_answer_by_steps, the_next_number_is_not_zero, whichever_stranger_holds_it]},
   axioms: [propext]
 }
 
