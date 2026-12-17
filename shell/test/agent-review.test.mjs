@@ -10,6 +10,9 @@ import { kernels } from "./helpers.mjs";
 
 const dec = new TextDecoder();
 const read = (vfs, p) => dec.decode(vfs.fs.readFile(`/workspace/${p}`));
+/** The project's check passed, on the branch's files as they are now. */
+const checked = (branch) => branch.judged("", async () => ({ status: 0 }));
+const unchecked = (e) => e.code === "build.not-checked";
 
 async function setup() {
   const live = createVfs();
@@ -37,10 +40,16 @@ test("keep one hunk and undo the other: the live file takes the kept lines, the 
   assert.deepEqual(files.map((f) => [f.path, f.added, f.removed, f.created]), [["app/src/A.lex.tex", 2, 2, false], ["app/src/C.lex.tex", 2, 0, true]]);
   const [first, second] = files[0].hunks;
   assert.deepEqual([first.removed, first.added], [["two"], ["TWO"]]);
-  assert.equal(await review.act("app/src/A.lex.tex", first.id, "accept"), "accepted");
-  assert.equal(read(live, "app/src/A.lex.tex"), "one\nTWO\nthree\nfour\nfive\nsix\n");
+  // The whole change was checked; one hunk of it alone was not.
+  await checked(branch);
+  await assert.rejects(review.act("app/src/A.lex.tex", first.id, "accept"), unchecked);
   assert.equal(await review.act("app/src/A.lex.tex", second.id, "reject"), "rejected");
   assert.equal(read(branch.vfs, "app/src/A.lex.tex"), "one\nTWO\nthree\nfour\nfive\nsix\n");
+  await review.file("app/src/C.lex.tex", "reject");
+  await checked(branch);
+  assert.equal(await review.act("app/src/A.lex.tex", first.id, "accept"), "accepted");
+  assert.equal(read(live, "app/src/A.lex.tex"), "one\nTWO\nthree\nfour\nfive\nsix\n");
+  await branch.write("app/src/C.lex.tex", "new file\n");
   assert.deepEqual(review.files().map((f) => f.path), ["app/src/C.lex.tex"], "A.lex.tex has nothing left to review");
 });
 
@@ -57,9 +66,15 @@ test("an agent or an extension cannot keep its own change; a file that moved und
 });
 
 test("keep a whole file, and a new file the agent made", async () => {
-  const { live, review } = await setup();
+  const { live, branch, review } = await setup();
+  await checked(branch);
+  await assert.rejects(review.file("app/src/A.lex.tex", "accept"), unchecked, "the two files were checked together, not this one alone");
+  await review.file("app/src/C.lex.tex", "reject");
+  await checked(branch);
   assert.deepEqual(await review.file("app/src/A.lex.tex", "accept"), ["accepted", "accepted"]);
   assert.equal(read(live, "app/src/A.lex.tex"), "one\nTWO\nthree\nfour\nfive and a half\nsix\n");
+  await branch.write("app/src/C.lex.tex", "new file\n");
+  await checked(branch);
   await review.file("app/src/C.lex.tex", "accept");
   assert.equal(read(live, "app/src/C.lex.tex"), "new file\n");
   assert.deepEqual(review.files(), []);
