@@ -37,43 +37,43 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-04 @build
-  Scenario: An image that passes every check runs
+  Scenario: An image that passes every check, in the example named, runs
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_04_an_image_that_passes_every_check_runs
     Then prism-code build replays the hub vectors
 
   @KU-05 @build
-  Scenario: A skill is not run as an image
+  Scenario: In the example named, a skill is not run as an image
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_05_a_skill_is_not_run_as_an_image
     Then prism-code build replays the hub vectors
 
   @KU-06 @build
-  Scenario: A pinned runner does not permit the image it runs
+  Scenario: In the example named, a pinned runner does not permit the image it runs
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_06_a_pinned_runner_does_not_permit_the_image
     Then prism-code build replays the hub vectors
 
   @KU-07 @build
-  Scenario: Permission for an image from one place does not count for another place
+  Scenario: In the example named, permission for an image from one place does not count for another place
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_07_permission_for_the_same_image_from_elsewhere_does_not_count
     Then prism-code build replays the hub vectors
 
   @KU-08 @build
-  Scenario: An image for another processor is refused before it runs
+  Scenario: In the example named, an image for another processor is refused before it runs
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it_runs
     Then prism-code build replays the hub vectors
 
   @KU-09 @build
-  Scenario: A need the reader does not know is refused, not skipped
+  Scenario: In the example named, a need the reader does not know is refused, not skipped
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped
     Then prism-code build replays the hub vectors
 
   @KU-10 @build
-  Scenario: An image that needs nothing special may run
+  Scenario: An image that needs nothing special, in the example named, may run
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_10_an_image_that_needs_nothing_special_may_run
     Then prism-code build replays the hub vectors
@@ -85,20 +85,20 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-12 @build
-  Scenario: An image not allowed is told apart from one allowed from another place
+  Scenario: In the lists named, an image not allowed is told apart from one allowed from another place
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_12_an_image_not_allowed_anywhere_is_called_so
     And prism-code check has Lean's kernel prove Kappa.Run.KU_12_an_image_allowed_elsewhere_is_called_so
     Then prism-code build replays the hub vectors
 
   @KU-13 @build
-  Scenario: The places an image is allowed from are named
+  Scenario: In the lists named, the places an image is allowed from are named
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_13_the_places_allowed_before_are_named
     Then prism-code build replays the hub vectors
 
   @KU-14 @build
-  Scenario: Allowing a new place adds it beside the old one
+  Scenario: In the lists named, allowing a new place adds it beside the old one
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_14_a_yes_to_a_new_place_allows_it
     And prism-code check has Lean's kernel prove Kappa.Run.KU_14_a_yes_to_a_new_place_keeps_the_old_one
@@ -117,7 +117,7 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-21 @build
-  Scenario: Only the step named moved moves the head
+  Scenario: Of the steps named, only the step named moved moves the head
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_21_only_moved_moves_the_head
     And prism-code check has Lean's kernel prove Kappa.Run.KU_21_already_does_not_move_the_head
@@ -148,7 +148,7 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-24 @build
-  Scenario: A yes confirms only the list that was shown
+  Scenario: Without the person's yes no list is confirmed, and in the lists named a yes confirms only the list that was shown
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_24_without_the_persons_yes_no_list_is_confirmed
     And prism-code check has Lean's kernel prove Kappa.Run.KU_24_a_yes_to_another_list_does_not_confirm_this_one
@@ -175,7 +175,7 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-30 @build
-  Scenario: Only a conflict sets two lists apart
+  Scenario: Of the steps named, only a conflict sets two lists apart
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_30_only_a_conflict_sets_two_lists_apart
     And prism-code check has Lean's kernel prove Kappa.Run.KU_30_moved_does_not_set_two_lists_apart
@@ -187,7 +187,7 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-31 @build
-  Scenario: While two lists differ, what only one permits is called so and never called allowed
+  Scenario: While two lists differ, what only one permits is never called allowed, and in the lists named it is called so
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed
     And prism-code check has Lean's kernel prove Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so
@@ -202,7 +202,7 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-33 @build
-  Scenario: Three lists settled in two orders give the same answers
+  Scenario: In the lists named, three lists settled in two orders give the same answers
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_33_three_lists_in_one_order_what_all_three_permit_runs
     And prism-code check has Lean's kernel prove Kappa.Run.KU_33_three_lists_in_another_order_what_all_three_permit_runs

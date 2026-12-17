@@ -2255,35 +2255,35 @@ theorems = ["Kappa.Container.KN_04_a_link_to_another_block_is_refused"]
 id = "KN-06"
 level = "build"
 suite = "kappa-container"
-statement = "A read past the end of a file is refused"
+statement = "A read at the first byte past the end of a file is refused"
 theorems = ["Kappa.Container.KN_06_a_byte_past_the_end_is_refused"]
 
 [[id]]
 id = "KN-07"
 level = "build"
 suite = "kappa-container"
-statement = "A whole chain that matches its list is accepted"
+statement = "In the example named, a whole chain that matches its list is accepted"
 theorems = ["Kappa.Container.KN_07_a_whole_chain_is_accepted"]
 
 [[id]]
 id = "KN-08"
 level = "build"
 suite = "kappa-container"
-statement = "A list of the same blocks in another order is not accepted"
+statement = "In the example named, a list of the same blocks in another order is not accepted"
 theorems = ["Kappa.Container.KN_08_a_list_in_another_order_is_not_accepted"]
 
 [[id]]
 id = "KN-09"
 level = "build"
 suite = "kappa-container"
-statement = "A list that starts at another block than the one asked for is refused"
+statement = "In the example named, a list that starts at another block than the one asked for is refused"
 theorems = ["Kappa.Container.KN_09_a_list_for_another_head_is_refused"]
 
 [[id]]
 id = "KN-10"
 level = "build"
 suite = "kappa-container"
-statement = "A chain is not accepted for a file of another size"
+statement = "In the example named, a chain is not accepted for a file of another size"
 theorems = ["Kappa.Container.KN_10_another_size_is_not_accepted"]
 
 [[id]]
@@ -2304,35 +2304,35 @@ theorems = ["Kappa.Container.KN_12_a_revision_has_its_four_fields"]
 id = "KN-13"
 level = "build"
 suite = "kappa-container"
-statement = "A revision with a fifth field is refused"
+statement = "A revision with a fifth field before its four is refused"
 theorems = ["Kappa.Container.KN_13_a_fifth_field_is_refused"]
 
 [[id]]
 id = "KN-14"
 level = "build"
 suite = "kappa-container"
-statement = "A revision that lacks a declared member is refused"
+statement = "In the example named, a revision that lacks a declared member is refused"
 theorems = ["Kappa.Container.KN_14_a_missing_member_is_refused"]
 
 [[id]]
 id = "KN-15"
 level = "build"
 suite = "kappa-container"
-statement = "A revision with a member it did not declare is refused"
+statement = "In the example named, a revision with a member it did not declare is refused"
 theorems = ["Kappa.Container.KN_15_an_extra_member_is_refused"]
 
 [[id]]
 id = "KN-16"
 level = "build"
 suite = "kappa-container"
-statement = "A member named twice is refused"
+statement = "In the example named, a member named twice is refused"
 theorems = ["Kappa.Container.KN_16_a_repeated_member_is_refused"]
 
 [[id]]
 id = "KN-17"
 level = "build"
 suite = "kappa-container"
-statement = "Exactly the declared members are accepted"
+statement = "In the example named, exactly the declared members are accepted"
 theorems = ["Kappa.Container.KN_17_the_exact_member_set_is_accepted"]
 
 [[id]]
@@ -2360,49 +2360,49 @@ theorems = ["Kappa.Run.KU_03_blocks_are_named_first", "Kappa.Run.KU_03_then_the_
 id = "KU-04"
 level = "build"
 suite = "kappa-run"
-statement = "An image that passes every check runs"
+statement = "An image that passes every check, in the example named, runs"
 theorems = ["Kappa.Run.KU_04_an_image_that_passes_every_check_runs"]
 
 [[id]]
 id = "KU-05"
 level = "build"
 suite = "kappa-run"
-statement = "A skill is not run as an image"
+statement = "In the example named, a skill is not run as an image"
 theorems = ["Kappa.Run.KU_05_a_skill_is_not_run_as_an_image"]
 
 [[id]]
 id = "KU-06"
 level = "build"
 suite = "kappa-run"
-statement = "A pinned runner does not permit the image it runs"
+statement = "In the example named, a pinned runner does not permit the image it runs"
 theorems = ["Kappa.Run.KU_06_a_pinned_runner_does_not_permit_the_image"]
 
 [[id]]
 id = "KU-07"
 level = "build"
 suite = "kappa-run"
-statement = "Permission for an image from one place does not count for another place"
+statement = "In the example named, permission for an image from one place does not count for another place"
 theorems = ["Kappa.Run.KU_07_permission_for_the_same_image_from_elsewhere_does_not_count"]
 
 [[id]]
 id = "KU-08"
 level = "build"
 suite = "kappa-run"
-statement = "An image for another processor is refused before it runs"
+statement = "In the example named, an image for another processor is refused before it runs"
 theorems = ["Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it_runs"]
 
 [[id]]
 id = "KU-09"
 level = "build"
 suite = "kappa-run"
-statement = "A need the reader does not know is refused, not skipped"
+statement = "In the example named, a need the reader does not know is refused, not skipped"
 theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped"]
 
 [[id]]
 id = "KU-10"
 level = "build"
 suite = "kappa-run"
-statement = "An image that needs nothing special may run"
+statement = "An image that needs nothing special, in the example named, may run"
 theorems = ["Kappa.Run.KU_10_an_image_that_needs_nothing_special_may_run"]
 
 [[id]]
@@ -2416,21 +2416,21 @@ theorems = ["Kappa.Run.KU_11_only_a_grant_for_this_place_is_called_allowed"]
 id = "KU-12"
 level = "build"
 suite = "kappa-run"
-statement = "An image not allowed is told apart from one allowed from another place"
+statement = "In the lists named, an image not allowed is told apart from one allowed from another place"
 theorems = ["Kappa.Run.KU_12_an_image_not_allowed_anywhere_is_called_so", "Kappa.Run.KU_12_an_image_allowed_elsewhere_is_called_so"]
 
 [[id]]
 id = "KU-13"
 level = "build"
 suite = "kappa-run"
-statement = "The places an image is allowed from are named"
+statement = "In the lists named, the places an image is allowed from are named"
 theorems = ["Kappa.Run.KU_13_the_places_allowed_before_are_named"]
 
 [[id]]
 id = "KU-14"
 level = "build"
 suite = "kappa-run"
-statement = "Allowing a new place adds it beside the old one"
+statement = "In the lists named, allowing a new place adds it beside the old one"
 theorems = ["Kappa.Run.KU_14_a_yes_to_a_new_place_allows_it", "Kappa.Run.KU_14_a_yes_to_a_new_place_keeps_the_old_one"]
 
 [[id]]
@@ -2451,7 +2451,7 @@ theorems = ["Kappa.Run.KU_19_a_list_that_does_not_move_the_head_changes_nothing"
 id = "KU-21"
 level = "build"
 suite = "kappa-run"
-statement = "Only the step named moved moves the head"
+statement = "Of the steps named, only the step named moved moves the head"
 theorems = ["Kappa.Run.KU_21_only_moved_moves_the_head", "Kappa.Run.KU_21_already_does_not_move_the_head", "Kappa.Run.KU_21_older_does_not_move_the_head", "Kappa.Run.KU_21_conflict_does_not_move_the_head", "Kappa.Run.KU_21_untrusted_does_not_move_the_head", "Kappa.Run.KU_21_missing_does_not_move_the_head", "Kappa.Run.KU_21_signature_does_not_move_the_head"]
 
 [[id]]
@@ -2472,7 +2472,7 @@ theorems = ["Kappa.Run.KU_23_a_list_not_confirmed_here_changes_nothing", "Kappa.
 id = "KU-24"
 level = "build"
 suite = "kappa-run"
-statement = "A yes confirms only the list that was shown"
+statement = "Without the person's yes no list is confirmed, and in the lists named a yes confirms only the list that was shown"
 theorems = ["Kappa.Run.KU_24_without_the_persons_yes_no_list_is_confirmed", "Kappa.Run.KU_24_a_yes_to_another_list_does_not_confirm_this_one", "Kappa.Run.KU_24_a_yes_to_the_list_shown_confirms_it"]
 
 [[id]]
@@ -2500,14 +2500,14 @@ theorems = ["Kappa.Run.KU_29_settling_keeps_what_both_permit", "Kappa.Run.KU_29_
 id = "KU-30"
 level = "build"
 suite = "kappa-run"
-statement = "Only a conflict sets two lists apart"
+statement = "Of the steps named, only a conflict sets two lists apart"
 theorems = ["Kappa.Run.KU_30_only_a_conflict_sets_two_lists_apart", "Kappa.Run.KU_30_moved_does_not_set_two_lists_apart", "Kappa.Run.KU_30_already_does_not_set_two_lists_apart", "Kappa.Run.KU_30_older_does_not_set_two_lists_apart", "Kappa.Run.KU_30_untrusted_does_not_set_two_lists_apart", "Kappa.Run.KU_30_missing_does_not_set_two_lists_apart", "Kappa.Run.KU_30_signature_does_not_set_two_lists_apart"]
 
 [[id]]
 id = "KU-31"
 level = "build"
 suite = "kappa-run"
-statement = "While two lists differ, what only one permits is called so and never called allowed"
+statement = "While two lists differ, what only one permits is never called allowed, and in the lists named it is called so"
 theorems = ["Kappa.Run.KU_31_while_two_lists_differ_only_what_both_permit_is_called_allowed", "Kappa.Run.KU_31_a_place_only_one_list_permits_is_called_so", "Kappa.Run.KU_31_an_image_neither_list_permits_is_called_so"]
 
 [[id]]
@@ -2521,7 +2521,7 @@ theorems = ["Kappa.Run.KU_32_a_place_one_list_permits_is_in_this_differing_list"
 id = "KU-33"
 level = "build"
 suite = "kappa-run"
-statement = "Three lists settled in two orders give the same answers"
+statement = "In the lists named, three lists settled in two orders give the same answers"
 theorems = ["Kappa.Run.KU_33_three_lists_in_one_order_what_all_three_permit_runs", "Kappa.Run.KU_33_three_lists_in_another_order_what_all_three_permit_runs", "Kappa.Run.KU_33_three_lists_in_one_order_what_one_took_away_does_not", "Kappa.Run.KU_33_three_lists_in_another_order_what_one_took_away_does_not"]
 
 [[id]]
