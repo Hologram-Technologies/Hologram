@@ -407,8 +407,8 @@ theorems = ["Accounts.Sign.a_standing_grant_signs_only_qs_own_changes"]
 id = "STO-01"
 level = "build"
 suite = "storage"
-statement = "A receipt never keeps more bytes than it paid for"
-theorems = ["Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
+statement = "A receipt never keeps new bytes beyond what it paid for; a block it already counted is kept without paying again"
+theorems = ["Storage.Holder.STO_01_a_new_block_is_kept_exactly_when_its_receipt_pays_for_it", "Storage.Holder.STO_01_a_receipt_pays_for_no_byte_past_its_sum", "Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
 failure = "store: past what was paid"
 negative = "STO-01"
 
@@ -423,8 +423,8 @@ theorems = ["Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again"]
 id = "STO-03"
 level = "build"
 suite = "storage"
-statement = "Nothing is kept without payment"
-theorems = ["Storage.Holder.STO_03_nothing_is_kept_without_payment"]
+statement = "No new byte is kept without payment"
+theorems = ["Storage.Holder.STO_01_a_new_block_is_kept_exactly_when_its_receipt_pays_for_it", "Storage.Holder.STO_03_a_receipt_of_nothing_pays_for_nothing", "Storage.Holder.STO_03_nothing_is_kept_without_payment"]
 
 [[id]]
 id = "STO-04"
@@ -1051,8 +1051,8 @@ theorems = ["Hci.BackupTarget.HCI_02_an_unreadable_record_is_never_signed", "Hci
 id = "HCI-03"
 level = "build"
 suite = "hci"
-statement = "A backup is signed only when enough storage backends hold every block"
-theorems = ["Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed", "Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed"]
+statement = "A backup is signed only when every block it lists is held and at least as many storage backends as asked for hold it; what each backend holds is told to the rule, not proved"
+theorems = ["Hci.BackupTarget.HCI_03_a_signed_backup_holds_every_listed_block", "Hci.BackupTarget.HCI_03_a_signed_backup_lists_a_block", "Hci.BackupTarget.HCI_03_a_signed_backup_is_on_enough_backends", "Hci.BackupTarget.HCI_03_a_signed_backup_asks_for_a_backend", "Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed", "Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed"]
 
 [[id]]
 id = "HCI-04"
@@ -1471,8 +1471,8 @@ theorems = ["Hci.Disk.HCI_48_a_clone_shares_the_snapshot_and_never_the_head", "H
 id = "HCI-49"
 level = "build"
 suite = "hci"
-statement = "No block reachable from a kept snapshot or a head is released"
-theorems = ["Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released"]
+statement = "No block counted as reached by a kept snapshot or a head is released; the counts are told to the rule, and backups, copies and a read under way are not in it"
+theorems = ["Hci.Disk.HCI_49_a_block_that_is_reached_is_never_released", "Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released"]
 
 [[id]]
 id = "HCI-50"
