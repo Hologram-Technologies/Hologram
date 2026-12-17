@@ -44,7 +44,7 @@ export function coreEffects({ call, skill, list = null }) {
   return {
     1: async (payload) => {
       let asked; try { asked = JSON.parse(dec.decode(payload)); } catch { return outcome(true, "the call could not be read"); }
-      let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
+      let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: `${e?.code ?? "failed"}: ${e?.message ?? e}` }; }
       const { failed, text } = outcomeOf(out);
       return outcome(failed, text);
     },

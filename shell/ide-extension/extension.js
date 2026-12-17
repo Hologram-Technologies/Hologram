@@ -324,7 +324,7 @@ function activate(context) {
           }
           else if (m.type === "open") await vscode.window.showTextDocument(liveUri(m.path));
           else if (m.type === "review") await refreshReview({ open: true });
-          else if (m.type === "keepAll" || m.type === "undoAll") { for (const f of review) await call("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
+          else if (m.type === "keepAll" || m.type === "undoAll") { await call("ai.file", { path: "", action: m.type === "keepAll" ? "accept" : "reject" }); await refreshReview(); }
           else if (m.type === "trust") { await call("ai.trustProject", { trust: m.answer === true }).catch(() => null); webview.postMessage({ type: "trusted" }); }
           else if (m.type === "stop") await call("ai.stop", {}).catch(() => null);
           else if (m.type === "fork") await call("ai.fork", { from: m.from, to: m.to, turns: m.turns }).catch(() => null);
