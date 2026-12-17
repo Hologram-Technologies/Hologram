@@ -30,7 +30,7 @@ on:
       - "way/**"
       - "browser/**"
       - "voice/**"
-      - "model/holospace/**"
+      - "model/**"
       - "tools/**"
       - "shell/kernels/**"
       - "shell/toolchain-pin.mjs"
