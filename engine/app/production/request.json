@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:1fc63999b7d4811afddd4ac78a8857b97060be72829f457ff7ff113dd2e8ecb4",
-    "semantic_id": "blake3:bead7d6b2e6add22aa7c9a5891170a23793e56fe3d8a743213eefa4e319331fd",
-    "source_id": "blake3:627701934e7f9be6f8a6ae9a9673e3881c2958bbefef70ff0d83dce2ee44568e"
+    "lock_kappa": "blake3:32768d540f793eb91b55602fb4d0d3273dd7bc6fe404b3196178527eb57b53ba",
+    "semantic_id": "blake3:004306f452f4876a4fd8aa7345e55f967e620a939d122a2fd87e586d6d27daed",
+    "source_id": "blake3:d60d54990c2dcde8da92bdf9538c56f6411bde005780a50bb11e14939bc1b1fb"
   },
   "roots": [
     {
@@ -348,6 +348,18 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.State.Bytes.littleEndian",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_memory_key",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.State.Small.asked",
       "targets": [
         {
           "id": "rust-std"

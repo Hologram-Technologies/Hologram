@@ -1,0 +1,114 @@
+\begin{lexlean}{State.SmallProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Quant.Half}
+\importmodule{Quant.Resume}
+\importmodule{State.Saved}
+\importmodule{State.Small}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: small_numbers_are_kept_exactly,
+  parameters: [],
+  statement: ((Quant.Half::roundedGroup (cons (32767 : Int) (cons (prim negate (32767 : Int) : Int) (cons (5 : Int) (cons (0 : Int) (nil Int))))) (nil Int)) = (cons (32767 : Int) (cons (prim negate (32767 : Int) : Int) (cons (5 : Int) (cons (0 : Int) (nil Int)))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: larger_numbers_go_to_the_nearest_step,
+  parameters: [],
+  statement: ((Quant.Half::roundedGroup (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (13 : Int) (cons (prim negate (11 : Int) : Int) (cons (3 : Int) (nil Int)))))) (nil Int)) = (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int))))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: rounding_twice_changes_nothing_here,
+  parameters: [],
+  statement: ((Quant.Half::roundedGroup (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int)))))) (nil Int)) = (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int))))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_group_is_its_shift_then_two_bytes_a_number,
+  parameters: [],
+  statement: ((State.Small::groupOnto (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int)))))) (nil Nat)) = (cons 2 (cons 168 (cons 97 (cons 88 (cons 158 (cons 3 (cons 0 (cons 253 (cons 255 (cons 1 (cons 0 (nil Nat))))))))))))),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_width_of_128_takes_260_bytes,
+  parameters: [],
+  statement: ((State.Small::vectorBytes 128) = 260),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_position_of_the_test_model_takes_116480_bytes,
+  parameters: [],
+  statement: ((State.Small::rowBytes 28 8 128) = 116480),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: values_then_more,
+  parameters: [v : (List Int), step : Int, a : (List Nat), b : (List Nat)],
+  statement: ((State.Saved::appended (State.Small::valuesOnto v step a) b) = (State.Small::valuesOnto v step (State.Saved::appended a b))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, State.Saved::appended, State.Small::twoOnto, State.Small::valuesOnto]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: v},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_group_then_more,
+  parameters: [v : (List Int), a : (List Nat), b : (List Nat)],
+  statement: ((State.Saved::appended (State.Small::groupOnto v a) b) = (State.Small::groupOnto v (State.Saved::appended a b))),
+  proof: simplify{definitions: [values_then_more, State.Saved::appended, State.Small::groupOnto]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_vector_then_more,
+  parameters: [v : (List Int), groups : Nat, a : (List Nat), b : (List Nat)],
+  statement: ((State.Saved::appended (State.Small::vectorOnto v groups a) b) = (State.Small::vectorOnto v groups (State.Saved::appended a b))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_group_then_more, hypothesis, State.Small::vectorOnto]}, binders: [k, hypothesis], constructor: succ}], generalizing: [v], scrutinee: groups},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_row_then_more,
+  parameters: [row : (List (List Int)), groups : Nat, a : (List Nat), b : (List Nat)],
+  statement: ((State.Saved::appended (State.Small::rowOnto row groups a) b) = (State.Small::rowOnto row groups (State.Saved::appended a b))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_vector_then_more, hypothesis, State.Small::rowOnto]}, binders: [v, rest, hypothesis], constructor: cons}], scrutinee: row},
+  axioms: [propext]
+}
+
+theorem{
+  name: rows_then_more,
+  parameters: [rows : (List (List (List Int))), groups : Nat, a : (List Nat), b : (List Nat)],
+  statement: ((State.Saved::appended (State.Small::rowsOnto rows groups a) b) = (State.Small::rowsOnto rows groups (State.Saved::appended a b))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_row_then_more, hypothesis, State.Small::rowsOnto]}, binders: [row, rest, hypothesis], constructor: cons}], scrutinee: rows},
+  axioms: [propext]
+}
+
+theorem{
+  name: newer_rows_go_in_front,
+  parameters: [newer : (List (List (List Int))), older : (List (List (List Int))), groups : Nat, after : (List Nat)],
+  statement: ((State.Small::rowsOnto (State.Small::joinedRows newer older) groups after) = (State.Small::rowsOnto newer groups (State.Small::rowsOnto older groups after))),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, State.Small::joinedRows, State.Small::rowsOnto]}, binders: [row, rest, hypothesis], constructor: cons}], scrutinee: newer},
+  axioms: [propext]
+}
+
+theorem{
+  name: adding_text_leaves_every_earlier_byte,
+  parameters: [newer : (List (List (List Int))), older : (List (List (List Int))), groups : Nat],
+  statement: ((State.Small::rowsOnto (State.Small::joinedRows newer older) groups (nil Nat)) = (State.Saved::appended (State.Small::rowsOnto newer groups (nil Nat)) (State.Small::rowsOnto older groups (nil Nat)))),
+  proof: simplify{definitions: [newer_rows_go_in_front, rows_then_more, State.Saved::appended]},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

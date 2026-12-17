@@ -6,8 +6,9 @@
 \importmodule{Kernel.Layer}
 \importmodule{Kernel.Rope}
 \importmodule{Number.Scaled}
-\importmodule{Quant.Forward}
 \importmodule{Quant.Cached}
+\importmodule{Quant.Forward}
+\importmodule{Quant.Half}
 \title{addition}
 \begin{semanticmodule}
 definition{
@@ -91,8 +92,8 @@ definition{
   result: ((List (List Int)) * ((List (List (List Int))) * (List (List (List Int))))),
   body: (layerKept w layer dims scale eps xs
     (Quant.Forward::mapPrep (Quant.Forward::mapLinear w (Quant.Forward::nth layer 1) (prim multiply (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) : Nat) (Quant.Forward::nth dims 0) hs) (Quant.Forward::nth dims 1) (Quant.Forward::nth dims 3) (Quant.Forward::vectorAt w (Quant.Forward::nth layer 5) (Quant.Forward::nth dims 3)) eps position (Number.Scaled::toInt (Quant.Forward::nth dims 3) 64) spread)
-    (Quant.Forward::mapPrep (Quant.Forward::mapLinear w (Quant.Forward::nth layer 2) (prim multiply (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) : Nat) (Quant.Forward::nth dims 0) hs) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) (Quant.Forward::vectorAt w (Quant.Forward::nth layer 6) (Quant.Forward::nth dims 3)) eps position (Number.Scaled::toInt (Quant.Forward::nth dims 3) 64) spread)
-    (Quant.Forward::mapLinear w (Quant.Forward::nth layer 3) (prim multiply (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) : Nat) (Quant.Forward::nth dims 0) hs)
+    (Quant.Half::roundedAll (Quant.Forward::mapPrep (Quant.Forward::mapLinear w (Quant.Forward::nth layer 2) (prim multiply (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) : Nat) (Quant.Forward::nth dims 0) hs) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) (Quant.Forward::vectorAt w (Quant.Forward::nth layer 6) (Quant.Forward::nth dims 3)) eps position (Number.Scaled::toInt (Quant.Forward::nth dims 3) 64) spread) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))
+    (Quant.Half::roundedAll (Quant.Forward::mapLinear w (Quant.Forward::nth layer 3) (prim multiply (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) : Nat) (Quant.Forward::nth dims 0) hs) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))
     keys values),
   axioms: [Quot.sound, propext],
   executable: true

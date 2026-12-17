@@ -1,0 +1,144 @@
+\begin{lexlean}{Quant.Half}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Forward}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: magnitude,
+  parameters: [x : Int],
+  result: Int,
+  body: (if (prim less_than x (0 : Int) : Bool) then (prim negate x : Int) else x),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: largest,
+  parameters: [v : (List Int), top : Int],
+  result: Int,
+  body: (match v
+    | List.nil => top
+    | List.cons x rest => (largest rest (if (prim less_than top (magnitude x) : Bool) then (magnitude x) else top))),
+  recursive_argument: v,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: shiftFor,
+  parameters: [top : Int, step : Int, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ k => (if (prim less_than (prim multiply step (32767 : Int) : Int) top : Bool) then ((shiftFor top (prim multiply step (2 : Int) : Int) k) + 1) else 0)),
+  recursive_argument: fuel,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: stepOf,
+  parameters: [shift : Nat],
+  result: Int,
+  body: (match shift
+    | Nat.zero => (1 : Int)
+    | Nat.succ k => (prim multiply (stepOf k) (2 : Int) : Int)),
+  recursive_argument: shift,
+  executable: true
+}
+
+definition{
+  name: shiftOf,
+  parameters: [v : (List Int)],
+  result: Nat,
+  body: (shiftFor (largest v (0 : Int)) (1 : Int) 32),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: nearestUp,
+  parameters: [x : Int, step : Int],
+  result: Int,
+  body: (Kernel.Norm::divide (Number.Scaled::plus (prim multiply x (2 : Int) : Int) step) (prim multiply step (2 : Int) : Int)),
+  executable: true
+}
+
+definition{
+  name: nearest,
+  parameters: [x : Int, step : Int],
+  result: Int,
+  body: (if (prim less_than x (0 : Int) : Bool) then (prim negate (nearestUp (prim negate x : Int) step) : Int) else (nearestUp x step)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: roundedBy,
+  parameters: [v : (List Int), step : Int, after : (List Int)],
+  result: (List Int),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (cons (prim multiply (nearest x step) step : Int) (roundedBy rest step after))),
+  recursive_argument: v,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: roundedGroup,
+  parameters: [v : (List Int), after : (List Int)],
+  result: (List Int),
+  body: (roundedBy v (stepOf (shiftOf v)) after),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: roundedGroups,
+  parameters: [v : (List Int), groups : Nat, after : (List Int)],
+  result: (List Int),
+  body: (match groups
+    | Nat.zero => after
+    | Nat.succ k => (roundedGroup (Quant.Forward::take 32 v) (roundedGroups (Quant.Forward::drop 32 v) k after))),
+  recursive_argument: groups,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: groupsIn,
+  parameters: [width : Nat],
+  result: Nat,
+  body: (prim quotient (width + 31) 32 0 : Nat),
+  executable: true
+}
+
+definition{
+  name: roundedHeads,
+  parameters: [v : (List Int), heads : Nat, width : Nat],
+  result: (List Int),
+  body: (match heads
+    | Nat.zero => (nil Int)
+    | Nat.succ k => (roundedGroups (Quant.Forward::take width v) (groupsIn width) (roundedHeads (Quant.Forward::drop width v) k width))),
+  recursive_argument: heads,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: roundedAll,
+  parameters: [vs : (List (List Int)), heads : Nat, width : Nat],
+  result: (List (List Int)),
+  body: (match vs
+    | List.nil => (nil (List Int))
+    | List.cons v rest => (cons (roundedHeads v heads width) (roundedAll rest heads width))),
+  recursive_argument: vs,
+  axioms: [propext],
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
