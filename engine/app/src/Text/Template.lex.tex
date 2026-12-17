@@ -1,0 +1,395 @@
+\begin{lexlean}{Text.Template}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.File}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\importmodule{Text.Bpe}
+\importmodule{Text.Split}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: thinkOpen,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat)))))))),
+  executable: true
+}
+
+definition{
+  name: thinkClose,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat))))))))),
+  executable: true
+}
+
+definition{
+  name: toolOpen,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 60 (cons 116 (cons 111 (cons 111 (cons 108 (cons 95 (cons 114 (cons 101 (cons 115 (cons 112 (cons 111 (cons 110 (cons 115 (cons 101 (cons 62 (nil Nat)))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: toolClose,
+  parameters: [unused : Nat],
+  result: (List Nat),
+  body: (cons 60 (cons 47 (cons 116 (cons 111 (cons 111 (cons 108 (cons 95 (cons 114 (cons 101 (cons 115 (cons 112 (cons 111 (cons 110 (cons 115 (cons 101 (cons 62 (nil Nat))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: turn,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 rest)))))))))))),
+  executable: true
+}
+
+definition{
+  name: turnEnd,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 rest))))))))))),
+  executable: true
+}
+
+definition{
+  name: systemOnto,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 115 (cons 121 (cons 115 (cons 116 (cons 101 (cons 109 (cons 10 rest))))))),
+  executable: true
+}
+
+definition{
+  name: userOnto,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 117 (cons 115 (cons 101 (cons 114 (cons 10 rest))))),
+  executable: true
+}
+
+definition{
+  name: assistantOnto,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 (cons 10 rest)))))))))),
+  executable: true
+}
+
+definition{
+  name: thoughtOnto,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 rest)))))))),
+  executable: true
+}
+
+definition{
+  name: thoughtEnd,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 10 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 10 rest))))))))))),
+  executable: true
+}
+
+definition{
+  name: noThought,
+  parameters: [rest : (List Nat)],
+  result: (List Nat),
+  body: (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 10 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 10 rest))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: isNone,
+  parameters: [s : (List Nat)],
+  result: Bool,
+  body: (match s
+    | List.nil => true
+    | List.cons x rest => false),
+  executable: true
+}
+
+definition{
+  name: trimStart,
+  parameters: [s : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (nil Nat)
+    | List.cons x rest => (if (x =? 10) then (trimStart rest) else (cons x rest))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: keptBefore,
+  parameters: [x : Nat, after : (List Nat)],
+  result: (List Nat),
+  body: (if (x =? 10) then (if (isNone after) then (nil Nat) else (cons x after)) else (cons x after)),
+  executable: true
+}
+
+definition{
+  name: trimEnd,
+  parameters: [s : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (nil Nat)
+    | List.cons x rest => (keptBefore x (trimEnd rest))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: holds,
+  parameters: [mark : (List Nat), s : (List Nat)],
+  result: Bool,
+  body: (match s
+    | List.nil => false
+    | List.cons x rest => (if (Text.Bpe::startsWith (cons x rest) mark) then true else (holds mark rest))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: beforeFirst,
+  parameters: [mark : (List Nat), s : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (nil Nat)
+    | List.cons x rest => (if (Text.Bpe::startsWith (cons x rest) mark) then (nil Nat) else (cons x (beforeFirst mark rest)))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: afterLastFrom,
+  parameters: [mark : (List Nat), size : Nat, s : (List Nat), kept : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => kept
+    | List.cons x rest => (afterLastFrom mark size rest (if (Text.Bpe::startsWith (cons x rest) mark) then (Text.Split::dropN (cons x rest) size) else kept))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: afterLast,
+  parameters: [mark : (List Nat), s : (List Nat)],
+  result: (List Nat),
+  body: (afterLastFrom mark (Load.Gguf::count mark) s s),
+  executable: true
+}
+
+definition{
+  name: wrapped,
+  parameters: [s : (List Nat)],
+  result: Bool,
+  body: (if (Text.Bpe::startsWith s (toolOpen 0)) then (if (holds (toolClose 0) s) then (isNone (afterLast (toolClose 0) s)) else false) else false),
+  executable: true
+}
+
+definition{
+  name: mentioned,
+  parameters: [s : (List Nat)],
+  result: Bool,
+  body: (if (holds (toolOpen 0) s) then (holds (toolClose 0) s) else false),
+  executable: true
+}
+
+definition{
+  name: isToolAnswer,
+  parameters: [rule : Nat, s : (List Nat)],
+  result: Bool,
+  body: (if (rule =? 1) then (wrapped s) else (mentioned s)),
+  executable: true
+}
+
+definition{
+  name: isQuestion,
+  parameters: [rule : Nat, role : Nat, s : (List Nat)],
+  result: Bool,
+  body: (if (role =? 1) then (if (isToolAnswer rule s) then false else true) else false),
+  executable: true
+}
+
+definition{
+  name: firstText,
+  parameters: [texts : (List (List Nat))],
+  result: (List Nat),
+  body: (match texts
+    | List.nil => (nil Nat)
+    | List.cons t rest => t),
+  executable: true
+}
+
+definition{
+  name: otherTexts,
+  parameters: [texts : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match texts
+    | List.nil => (nil (List Nat))
+    | List.cons t rest => rest),
+  executable: true
+}
+
+definition{
+  name: asksLater,
+  parameters: [rule : Nat, roles : (List Nat), contents : (List (List Nat))],
+  result: Bool,
+  body: (match contents
+    | List.nil => false
+    | List.cons c rest => (if (isQuestion rule (Text.Split::headOr roles 4) c) then true else (asksLater rule (Text.Split::tailOf roles) rest))),
+  recursive_argument: contents,
+  executable: true
+}
+
+definition{
+  name: noMore,
+  parameters: [texts : (List (List Nat))],
+  result: Bool,
+  body: (match texts
+    | List.nil => true
+    | List.cons t rest => false),
+  executable: true
+}
+
+definition{
+  name: thoughtOf,
+  parameters: [role : Nat, content : (List Nat), reason : (List Nat)],
+  result: (List Nat),
+  body: (if (role =? 3) then (trimStart (trimEnd reason)) else (if (holds (thinkClose 0) content) then (trimStart (trimEnd (trimStart (afterLast (thinkOpen 0) (trimEnd (beforeFirst (thinkClose 0) content)))))) else (nil Nat))),
+  executable: true
+}
+
+definition{
+  name: answerOf,
+  parameters: [role : Nat, content : (List Nat)],
+  result: (List Nat),
+  body: (if (role =? 3) then content else (if (holds (thinkClose 0) content) then (trimStart (afterLast (thinkClose 0) content)) else content)),
+  executable: true
+}
+
+definition{
+  name: shownThought,
+  parameters: [shown : Bool, thought : (List Nat), answer : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (if shown then (thoughtOnto (Load.Gguf::joined thought (thoughtEnd (Load.Gguf::joined (trimStart answer) rest)))) else (Load.Gguf::joined answer rest)),
+  executable: true
+}
+
+definition{
+  name: givenThought,
+  parameters: [role : Nat, content : (List Nat), reason : (List Nat)],
+  result: (List Nat),
+  body: (if (role =? 3) then reason else (thoughtOf role content reason)),
+  executable: true
+}
+
+definition{
+  name: assistantTurn,
+  parameters: [recent : Bool, lastOne : Bool, role : Nat, content : (List Nat), reason : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (let thought : (List Nat) := (thoughtOf role content reason); (turn (assistantOnto (shownThought (if recent then (if lastOne then true else (if (isNone (givenThought role content reason)) then false else true)) else false) thought (answerOf role content) (turnEnd rest))))),
+  executable: true
+}
+
+definition{
+  name: turnOnto,
+  parameters: [role : Nat, recent : Bool, lastOne : Bool, content : (List Nat), reason : (List Nat), rest : (List Nat)],
+  result: (List Nat),
+  body: (if (role =? 0) then (turn (systemOnto (Load.Gguf::joined content (turnEnd rest)))) else (if (role =? 1) then (turn (userOnto (Load.Gguf::joined content (turnEnd rest)))) else (if (role <? 4) then (assistantTurn recent lastOne role content reason rest) else rest))),
+  executable: true
+}
+
+definition{
+  name: opening,
+  parameters: [how : Nat],
+  result: (List Nat),
+  body: (if (how =? 0) then (nil Nat) else (turn (assistantOnto (if (how =? 1) then (nil Nat) else (noThought (nil Nat)))))),
+  executable: true
+}
+
+definition{
+  name: turns,
+  parameters: [rule : Nat, how : Nat, asked : Bool, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  result: (List Nat),
+  body: (match contents
+    | List.nil => (opening how)
+    | List.cons c rest => (let role : Nat := (Text.Split::headOr roles 4); (let more : (List Nat) := (Text.Split::tailOf roles); (let question : Bool := (isQuestion rule role c); (turnOnto role (if asked then (if (asksLater rule more rest) then false else true) else false) (noMore rest) c (firstText reasons) (turns rule how (if asked then true else question) more rest (otherTexts reasons))))))),
+  recursive_argument: contents,
+  executable: true
+}
+
+definition{
+  name: usesTools,
+  parameters: [roles : (List Nat)],
+  result: Bool,
+  body: (match roles
+    | List.nil => false
+    | List.cons r rest => (if (r =? 5) then true else (usesTools rest))),
+  recursive_argument: roles,
+  executable: true
+}
+
+definition{
+  name: written,
+  parameters: [rule : Nat, how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  result: (List Nat),
+  body: (if (rule =? 0) then (cons 13 (nil Nat)) else (if (usesTools roles) then (cons 14 (nil Nat)) else (cons 0 (turns rule how false roles contents reasons)))),
+  executable: true
+}
+
+definition{
+  name: servedTemplate,
+  parameters: [unused : Nat],
+  result: Bytes,
+  body: 0x7b252d20696620746f6f6c7320257d0a202020207b7b2d20273c7c696d5f73746172747c3e73797374656d5c6e27207d7d0a202020207b252d206966206d657373616765735b305d2e726f6c65203d3d202773797374656d2720257d0a20202020202020207b7b2d206d657373616765735b305d2e636f6e74656e74202b20275c6e5c6e27207d7d0a202020207b252d20656e64696620257d0a202020207b7b2d20222320546f6f6c735c6e5c6e596f75206d61792063616c6c206f6e65206f72206d6f72652066756e6374696f6e7320746f2061737369737420776974682074686520757365722071756572792e5c6e5c6e596f75206172652070726f766964656420776974682066756e6374696f6e207369676e6174757265732077697468696e203c746f6f6c733e3c2f746f6f6c733e20584d4c20746167733a5c6e3c746f6f6c733e22207d7d0a202020207b252d20666f7220746f6f6c20696e20746f6f6c7320257d0a20202020202020207b7b2d20225c6e22207d7d0a20202020202020207b7b2d20746f6f6c207c20746f6a736f6e207d7d0a202020207b252d20656e64666f7220257d0a202020207b7b2d20225c6e3c2f746f6f6c733e5c6e5c6e466f7220656163682066756e6374696f6e2063616c6c2c2072657475726e2061206a736f6e206f626a65637420776974682066756e6374696f6e206e616d6520616e6420617267756d656e74732077697468696e203c746f6f6c5f63616c6c3e3c2f746f6f6c5f63616c6c3e20584d4c20746167733a5c6e3c746f6f6c5f63616c6c3e5c6e7b5c226e616d655c223a203c66756e6374696f6e2d6e616d653e2c205c22617267756d656e74735c223a203c617267732d6a736f6e2d6f626a6563743e7d5c6e3c2f746f6f6c5f63616c6c3e3c7c696d5f656e647c3e5c6e22207d7d0a7b252d20656c736520257d0a202020207b252d206966206d657373616765735b305d2e726f6c65203d3d202773797374656d2720257d0a20202020202020207b7b2d20273c7c696d5f73746172747c3e73797374656d5c6e27202b206d657373616765735b305d2e636f6e74656e74202b20273c7c696d5f656e647c3e5c6e27207d7d0a202020207b252d20656e64696620257d0a7b252d20656e64696620257d0a7b252d20736574206e73203d206e616d657370616365286d756c74695f737465705f746f6f6c3d747275652c206c6173745f71756572795f696e6465783d6d657373616765737c6c656e677468202d20312920257d0a7b252d20666f7220696e64657820696e2072616e6765286e732e6c6173745f71756572795f696e6465782c202d312c202d312920257d0a202020207b252d20736574206d657373616765203d206d657373616765735b696e6465785d20257d0a202020207b252d206966206e732e6d756c74695f737465705f746f6f6c20616e64206d6573736167652e726f6c65203d3d2022757365722220616e64206e6f7428273c746f6f6c5f726573706f6e73653e2720696e206d6573736167652e636f6e74656e7420616e6420273c2f746f6f6c5f726573706f6e73653e2720696e206d6573736167652e636f6e74656e742920257d0a20202020202020207b252d20736574206e732e6d756c74695f737465705f746f6f6c203d2066616c736520257d0a20202020202020207b252d20736574206e732e6c6173745f71756572795f696e646578203d20696e64657820257d0a202020207b252d20656e64696620257d0a7b252d20656e64666f7220257d0a7b252d20666f72206d65737361676520696e206d6573736167657320257d0a202020207b252d20696620286d6573736167652e726f6c65203d3d2022757365722229206f7220286d6573736167652e726f6c65203d3d202273797374656d2220616e64206e6f74206c6f6f702e66697273742920257d0a20202020202020207b7b2d20273c7c696d5f73746172747c3e27202b206d6573736167652e726f6c65202b20275c6e27202b206d6573736167652e636f6e74656e74202b20273c7c696d5f656e647c3e27202b20275c6e27207d7d0a202020207b252d20656c6966206d6573736167652e726f6c65203d3d2022617373697374616e742220257d0a20202020202020207b252d2073657420636f6e74656e74203d206d6573736167652e636f6e74656e7420257d0a20202020202020207b252d2073657420726561736f6e696e675f636f6e74656e74203d20272720257d0a20202020202020207b252d206966206d6573736167652e726561736f6e696e675f636f6e74656e7420697320646566696e656420616e64206d6573736167652e726561736f6e696e675f636f6e74656e74206973206e6f74206e6f6e6520257d0a2020202020202020202020207b252d2073657420726561736f6e696e675f636f6e74656e74203d206d6573736167652e726561736f6e696e675f636f6e74656e7420257d0a20202020202020207b252d20656c736520257d0a2020202020202020202020207b252d20696620273c2f7468696e6b3e2720696e206d6573736167652e636f6e74656e7420257d0a202020202020202020202020202020207b252d2073657420636f6e74656e74203d206d6573736167652e636f6e74656e742e73706c697428273c2f7468696e6b3e27295b2d315d2e6c737472697028275c6e272920257d0a202020202020202020202020202020207b252d2073657420726561736f6e696e675f636f6e74656e74203d206d6573736167652e636f6e74656e742e73706c697428273c2f7468696e6b3e27295b305d2e72737472697028275c6e27292e73706c697428273c7468696e6b3e27295b2d315d2e6c737472697028275c6e272920257d0a2020202020202020202020207b252d20656e64696620257d0a20202020202020207b252d20656e64696620257d0a20202020202020207b252d206966206c6f6f702e696e64657830203e206e732e6c6173745f71756572795f696e64657820257d0a2020202020202020202020207b252d206966206c6f6f702e6c617374206f7220286e6f74206c6f6f702e6c61737420616e6420726561736f6e696e675f636f6e74656e742920257d0a202020202020202020202020202020207b7b2d20273c7c696d5f73746172747c3e27202b206d6573736167652e726f6c65202b20275c6e3c7468696e6b3e5c6e27202b20726561736f6e696e675f636f6e74656e742e737472697028275c6e2729202b20275c6e3c2f7468696e6b3e5c6e5c6e27202b20636f6e74656e742e6c737472697028275c6e2729207d7d0a2020202020202020202020207b252d20656c736520257d0a202020202020202020202020202020207b7b2d20273c7c696d5f73746172747c3e27202b206d6573736167652e726f6c65202b20275c6e27202b20636f6e74656e74207d7d0a2020202020202020202020207b252d20656e64696620257d0a20202020202020207b252d20656c736520257d0a2020202020202020202020207b7b2d20273c7c696d5f73746172747c3e27202b206d6573736167652e726f6c65202b20275c6e27202b20636f6e74656e74207d7d0a20202020202020207b252d20656e64696620257d0a20202020202020207b252d206966206d6573736167652e746f6f6c5f63616c6c7320257d0a2020202020202020202020207b252d20666f7220746f6f6c5f63616c6c20696e206d6573736167652e746f6f6c5f63616c6c7320257d0a202020202020202020202020202020207b252d20696620286c6f6f702e666972737420616e6420636f6e74656e7429206f7220286e6f74206c6f6f702e66697273742920257d0a20202020202020202020202020202020202020207b7b2d20275c6e27207d7d0a202020202020202020202020202020207b252d20656e64696620257d0a202020202020202020202020202020207b252d20696620746f6f6c5f63616c6c2e66756e6374696f6e20257d0a20202020202020202020202020202020202020207b252d2073657420746f6f6c5f63616c6c203d20746f6f6c5f63616c6c2e66756e6374696f6e20257d0a202020202020202020202020202020207b252d20656e64696620257d0a202020202020202020202020202020207b7b2d20273c746f6f6c5f63616c6c3e5c6e7b226e616d65223a202227207d7d0a202020202020202020202020202020207b7b2d20746f6f6c5f63616c6c2e6e616d65207d7d0a202020202020202020202020202020207b7b2d2027222c2022617267756d656e7473223a2027207d7d0a202020202020202020202020202020207b252d20696620746f6f6c5f63616c6c2e617267756d656e747320697320737472696e6720257d0a20202020202020202020202020202020202020207b7b2d20746f6f6c5f63616c6c2e617267756d656e7473207d7d0a202020202020202020202020202020207b252d20656c736520257d0a20202020202020202020202020202020202020207b7b2d20746f6f6c5f63616c6c2e617267756d656e7473207c20746f6a736f6e207d7d0a202020202020202020202020202020207b252d20656e64696620257d0a202020202020202020202020202020207b7b2d20277d5c6e3c2f746f6f6c5f63616c6c3e27207d7d0a2020202020202020202020207b252d20656e64666f7220257d0a20202020202020207b252d20656e64696620257d0a20202020202020207b7b2d20273c7c696d5f656e647c3e5c6e27207d7d0a202020207b252d20656c6966206d6573736167652e726f6c65203d3d2022746f6f6c2220257d0a20202020202020207b252d206966206c6f6f702e6669727374206f7220286d657373616765735b6c6f6f702e696e64657830202d20315d2e726f6c6520213d2022746f6f6c222920257d0a2020202020202020202020207b7b2d20273c7c696d5f73746172747c3e7573657227207d7d0a20202020202020207b252d20656e64696620257d0a20202020202020207b7b2d20275c6e3c746f6f6c5f726573706f6e73653e5c6e27207d7d0a20202020202020207b7b2d206d6573736167652e636f6e74656e74207d7d0a20202020202020207b7b2d20275c6e3c2f746f6f6c5f726573706f6e73653e27207d7d0a20202020202020207b252d206966206c6f6f702e6c617374206f7220286d657373616765735b6c6f6f702e696e64657830202b20315d2e726f6c6520213d2022746f6f6c222920257d0a2020202020202020202020207b7b2d20273c7c696d5f656e647c3e5c6e27207d7d0a20202020202020207b252d20656e64696620257d0a202020207b252d20656e64696620257d0a7b252d20656e64666f7220257d0a7b252d206966206164645f67656e65726174696f6e5f70726f6d707420257d0a202020207b7b2d20273c7c696d5f73746172747c3e617373697374616e745c6e27207d7d0a202020207b252d20696620656e61626c655f7468696e6b696e6720697320646566696e656420616e6420656e61626c655f7468696e6b696e672069732066616c736520257d0a20202020202020207b7b2d20273c7468696e6b3e5c6e5c6e3c2f7468696e6b3e5c6e5c6e27207d7d0a202020207b252d20656e64696620257d0a7b252d20656e64696620257d,
+  executable: true
+}
+
+definition{
+  name: sameFrom,
+  parameters: [w : Bytes, at : Nat, t : Bytes, i : Nat, n : Nat],
+  result: Bool,
+  body: (match n
+    | Nat.zero => true
+    | Nat.succ r => (if (Load.Gguf::same (Number.Scaled::byteAt w (at + i)) (Number.Scaled::byteAt t i)) then (sameFrom w at t (i + 1) r) else false)),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: ruleAt,
+  parameters: [w : Bytes, v : Nat],
+  result: Nat,
+  body: (if (Load.Gguf::same v 0) then 0 else (if (Load.Gguf::same (Load.File::strLen w (v + 4)) 4100) then (if (sameFrom w (v + 12) (servedTemplate 0) 0 4100) then 2 else 0) else 0)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: ruleOf,
+  parameters: [w : Bytes],
+  result: Nat,
+  body: (ruleAt w (Load.File::valueAt w (Load.Gguf::templateKey 0))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: prompt,
+  parameters: [w : Bytes, how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  result: (List Nat),
+  body: (written (ruleOf w) how roles contents reasons),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

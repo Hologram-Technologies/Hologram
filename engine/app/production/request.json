@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:da489fc343eed054ef260aaa5e4d496ed99caedfadac97c153902672a75d852a",
-    "semantic_id": "blake3:def41e834fe065ed990a4e009bd5bb59093dec414b4922ee93e4fc8772ba0051",
-    "source_id": "blake3:644eaf16db60277d607141794138fbe500410e9aad438e48156531fcaf7f4e6f"
+    "lock_kappa": "blake3:8c519a0e312822c5d603e633ab03639dc0c124757913c6ca5f11d8e228b35724",
+    "semantic_id": "blake3:744abcd1c3affe15d2a387cadc6606fb5b23d2d93ea785d905456cee20a248d7",
+    "source_id": "blake3:6ec6d216abcd7d62d6199db4264b9327c9b506f6af7efa9e4b7b316ba83040ea"
   },
   "roots": [
     {
@@ -420,6 +420,18 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Text.File.asked",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_prompt",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Text.Template.prompt",
       "targets": [
         {
           "id": "rust-std"

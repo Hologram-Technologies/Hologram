@@ -1,0 +1,40 @@
+\begin{lexlean}{Text.TemplateProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Gguf}
+\importmodule{Text.Template}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_message_is_kept_whole,
+  parameters: [rule : Nat, how : Nat, c : (List Nat)],
+  statement: ((Text.Template::turns rule how false (cons 1 (nil Nat)) (cons c (nil (List Nat))) (nil (List Nat))) = (Text.Template::turn (Text.Template::userOnto (Load.Gguf::joined c (Text.Template::turnEnd (Text.Template::opening how)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: another_template_is_refused,
+  parameters: [how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  statement: ((Text.Template::written 0 how roles contents reasons) = (cons 13 (nil Nat))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: tools_are_refused,
+  parameters: [rule : Nat, how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  statement: ((Text.Template::written (rule + 1) how (cons 5 roles) contents reasons) = (cons 14 (nil Nat))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: other_roles_write_nothing,
+  parameters: [recent : Bool, lastOne : Bool, c : (List Nat), r : (List Nat), rest : (List Nat)],
+  statement: ((Text.Template::turnOnto 4 recent lastOne c r rest) = rest),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
