@@ -315,6 +315,6 @@ GitHub Pages sends no response header of ours, so each published page carries it
 
 ## Licence
 
-Licensed under either of the Apache License, Version 2.0 (`LICENSE-APACHE`) or the MIT licence (`LICENSE-MIT`), at your option.
+Licensed under AGPL-3.0 (`LICENSE`).
 `vendor/prism-code` is MIT, from the UOR Foundation; its licence is beside it.
 The apps the compatibility suite fetches belong to their publishers and are not part of this repository.

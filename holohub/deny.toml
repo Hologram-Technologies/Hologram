@@ -40,6 +40,8 @@ version = 2
 # beyond keeping notices, and hub-iroh is `publish = false`. Added deliberately, for the owner to accept in review.
 allow = ["Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CDLA-Permissive-2.0", "ISC", "MIT", "Unicode-3.0", "Unlicense", "Zlib"]
 confidence-threshold = 0.93
+# This workspace's own crates are Hologram's, under AGPL-3.0, and none is published. The list is for what others wrote.
+private = { ignore = true }
 
 [bans]
 multiple-versions = "warn"
