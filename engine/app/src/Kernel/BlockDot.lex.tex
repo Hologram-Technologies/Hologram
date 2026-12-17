@@ -111,13 +111,22 @@ definition{
 }
 
 definition{
+  name: rowsDown,
+  parameters: [w : Bytes, cols : Nat, x : (List Int), start : Nat, left : Nat, unit : Int, after : (List Int)],
+  result: (List Int),
+  body: (match left
+    | Nat.zero => after
+    | Nat.succ k => (rowsDown w cols x start k unit (cons (prim quotient (rowDot w (start + (prim multiply k (rowBytes cols) : Nat)) x (prim quotient cols 32 0 : Nat)) unit (0 : Int) : Int) after))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: rows,
   parameters: [w : Bytes, cols : Nat, x : (List Int), start : Nat, left : Nat],
   result: (List Int),
-  body: (match left
-    | Nat.zero => (nil Int)
-    | Nat.succ k => (cons (prim quotient (rowDot w start x (prim quotient cols 32 0 : Nat)) (16777216 : Int) (0 : Int) : Int) (rows w cols x (start + (rowBytes cols)) k))),
-  recursive_argument: left,
+  body: (rowsDown w cols x start left (16777216 : Int) (nil Int)),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -147,13 +156,22 @@ definition{
 }
 
 definition{
+  name: floatsDown,
+  parameters: [w : Bytes, at : Nat, n : Nat, after : (List Int)],
+  result: (List Int),
+  body: (match n
+    | Nat.zero => after
+    | Nat.succ k => (floatsDown w at k (cons (Number.F32::fixedAt w (at + k) 16) after))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: floatsAt,
   parameters: [w : Bytes, at : Nat, n : Nat],
   result: (List Int),
-  body: (match n
-    | Nat.zero => (nil Int)
-    | Nat.succ k => (cons (Number.F32::fixedAt w at 16) (floatsAt w (at + 1) k))),
-  recursive_argument: n,
+  body: (floatsDown w at n (nil Int)),
   axioms: [Quot.sound, propext],
   executable: true
 }
