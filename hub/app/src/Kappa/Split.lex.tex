@@ -16,9 +16,9 @@ definition{name: missingAfter, parameters: [done : Nat, good : Nat, missing : Na
 
 definition{name: next, parameters: [missing : Nat, failed : Nat], result: Nat, body: (if (missing =? 0) then 0 else (if (failed =? 1) then 2 else 1))}
 
-definition{name: breaksEveryNumberIsInOnePartAndOnlyOne, parameters: [x : Nat, begin : Nat, size : Nat, end : Nat], result: Bool, body: ((begin <=? end) && (not (((inside x begin (cut begin size end)) + (inside x (cut begin size end) end)) =? (inside x begin end))))}
+definition{name: breaksACutPutsEveryNumberInOneOfItsTwoPartsAndOnlyOne, parameters: [x : Nat, begin : Nat, size : Nat, end : Nat], result: Bool, body: ((begin <=? end) && (not (((inside x begin (cut begin size end)) + (inside x (cut begin size end) end)) =? (inside x begin end))))}
 
-theorem{name: KSP_01_every_number_is_in_one_part_and_only_one, parameters: [x : Nat, begin : Nat, size : Nat, end : Nat], statement: ((breaksEveryNumberIsInOnePartAndOnlyOne x begin size end) = false), proof: linear_arithmetic{definitions: [breaksEveryNumberIsInOnePartAndOnlyOne, cut, inside]}, axioms: [Quot.sound, propext]}
+theorem{name: KSP_01_a_cut_puts_every_number_in_one_of_its_two_parts_and_only_one, parameters: [x : Nat, begin : Nat, size : Nat, end : Nat], statement: ((breaksACutPutsEveryNumberInOneOfItsTwoPartsAndOnlyOne x begin size end) = false), proof: linear_arithmetic{definitions: [breaksACutPutsEveryNumberInOneOfItsTwoPartsAndOnlyOne, cut, inside]}, axioms: [Quot.sound, propext]}
 
 definition{name: breaksNoPartGoesPastTheEnd, parameters: [begin : Nat, size : Nat, end : Nat], result: Bool, body: (end <? (cut begin size end))}
 

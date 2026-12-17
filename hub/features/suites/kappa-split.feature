@@ -1,16 +1,17 @@
 Feature: kappa-split
 
   One job over a range, cut into parts that run side by side: which numbers are in which part, and how the answers
-  of the parts become one sum. What a part computes, and that its answer is right, is the caller's.
+  of the parts become one sum. Proved for one cut and for one part coming back at a time, not for a whole list of
+  parts. What a part computes, and that its answer is right, is the caller's.
 
   @KSP-01 @build
-  Scenario: Every number of a range is in one part, and only one
+  Scenario: A cut puts every number of a range in one of its two parts, and only one
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Split.KSP_01_every_number_is_in_one_part_and_only_one
+    When prism-code check has Lean's kernel prove Kappa.Split.KSP_01_a_cut_puts_every_number_in_one_of_its_two_parts_and_only_one
     Then prism-code build replays the hub vectors
 
   @KSP-02 @build
-  Scenario: No part goes past the end of its range
+  Scenario: A cut never goes past the end of its range
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Split.KSP_02_no_part_goes_past_the_end
     Then prism-code build replays the hub vectors

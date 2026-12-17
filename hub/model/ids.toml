@@ -2563,14 +2563,14 @@ theorems = ["Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused", "Kappa.Read.KR_
 id = "KSP-01"
 level = "build"
 suite = "kappa-split"
-statement = "Every number of a range is in one part, and only one"
-theorems = ["Kappa.Split.KSP_01_every_number_is_in_one_part_and_only_one"]
+statement = "A cut puts every number of a range in one of its two parts, and only one"
+theorems = ["Kappa.Split.KSP_01_a_cut_puts_every_number_in_one_of_its_two_parts_and_only_one"]
 
 [[id]]
 id = "KSP-02"
 level = "build"
 suite = "kappa-split"
-statement = "No part goes past the end of its range"
+statement = "A cut never goes past the end of its range"
 theorems = ["Kappa.Split.KSP_02_no_part_goes_past_the_end"]
 
 [[id]]
