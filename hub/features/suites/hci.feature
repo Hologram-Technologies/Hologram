@@ -309,7 +309,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-52 @build
-  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status; zero and any other have no row and are refused as malformed
+  Scenario: The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status, 19 Refusal, 20 Hook, 21 Unpack; zero and any other have no row and are refused as malformed
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Route.HCI_52_concern_zero_has_no_row
     Then prism-code build replays the hub vectors
@@ -381,7 +381,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-64 @build
-  Scenario: Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own
+  Scenario: Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind; it accepts any object fields, and names the fields our admission rules read; that those fields are the ones the rules read is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Crd.HCI_64_a_setting_is_cluster_scoped
     Then prism-code build replays the hub vectors
@@ -534,4 +534,22 @@ Feature: hci
   Scenario: The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Status.HCI_89_no_parts_is_unknown
+    Then prism-code build replays the hub vectors
+
+  @HCI-90 @build
+  Scenario: Every refusal number an HCI rule gives of its own has exactly one name and one sentence, in one table; that the table lists every number the rules give was checked by reading them, and that no sentence is empty is tested by examples; neither is proved
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Refusal.HCI_90_every_refusal_number_has_exactly_one_name_and_sentence
+    Then prism-code build replays the hub vectors
+
+  @HCI-91 @build
+  Scenario: The webhook configuration for Hologram's own objects fails closed and answers within the time Kubernetes allows; that its text asks only about objects whose own name begins with hologram-hci-, that a request which names no object is judged by the object's own name and left alone when that has none, and that no text is written without a certificate are tested by examples, not proved
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hook.HCI_91_the_hook_answers_within_the_time_kubernetes_allows
+    Then prism-code build replays the hub vectors
+
+  @HCI-92 @build
+  Scenario: For any bytes and any limit, the gzip and lz4 readers never accept more bytes than the limit; that such a file is read into its bytes is tested by examples made with the reference tools, not proved, and the checksums inside it are not checked, because a block is checked against its own name
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Unpack.HCI_92_gzip_never_gives_more_than_the_limit
     Then prism-code build replays the hub vectors
