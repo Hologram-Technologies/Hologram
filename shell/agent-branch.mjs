@@ -27,8 +27,18 @@ const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(me
 /** Why a change is not kept: its check did not pass, or there is none of it as it would be kept. */
 const FAILED = ["build.check-failed", "Not kept: this change did not pass its check. Repair it and check it again. Nothing of it is lost."];
 const UNCHECKED = ["build.not-checked", "Not kept: this change has not been checked as it would be kept. Check it, then keep it. Nothing of it is lost."];
-/** The first thing a check's own report says (prism-code's --json), or nothing where it is no report. */
-const reasonOf = (out) => { try { return String(JSON.parse(out.out).diagnostics[0].message).slice(0, 400); } catch { return ""; } };
+/**
+ * What a check said, [verdict, its reason]: passed when it ended well, failed only when its own report (prism-code's
+ * --json) says so. A run that broke off or gave no report says nothing of the change: no verdict, and why.
+ */
+const verdictOf = ({ status, out, err }) => {
+  let report = {};
+  try { report = { ...JSON.parse(out) }; } catch { /* no report */ }
+  const { ok = null, diagnostics: [first = { message: "" }] = [] } = report;
+  const verdict = status === 0 ? "passed" : ok === false ? "failed" : "none";
+  const broke = [err, out, `it ended with ${status}`].find(Boolean);
+  return [verdict, { passed: "", failed: String(first.message).slice(0, 400), none: `The last check did not finish: ${String(broke).trim().slice(-400)}` }[verdict]];
+};
 
 /** Every file under `root` of a vfs, path relative to root -> bytes as held (not copied). */
 export function filesOf(vfs, root = "/") {
@@ -187,18 +197,19 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return out.sort((a, b) => (a.path < b.path ? -1 : 1));
   }
 
-  // What a check said, [passed or failed, its reason], by the project's folder and the label of the files it was run on.
-  const verdicts = new Map();
+  // What a check said (verdictOf), and of one that broke off why, by the project's folder and the label of the files it was run on.
+  const verdicts = new Map(), broken = new Map();
   const treeOf = (files, dir, projects = prismProjects(files)) => `${dir} ${treeLabelOf(heldBy(files, dir, projects), known).label}`;
   /**
-   * Runs a check of the branch's project `dir` (`run` gives { status }) and holds what it said of the files it was run
+   * Runs a check of the branch's project `dir` (`run` gives { status, out, err }) and holds what it said of the files it was run
    * on. Files that moved while it ran (a build writes its CONFORMANCE.md) have no verdict from it: `settle`, when
-   * given, checks them once as they then are.
+   * given, checks them once as they then are. A run with no verdict takes none away that these files had.
    */
   async function judged(dir, run, settle = null) {
     const tree = treeOf(filesOf(vfs, root), dir);
     const out = await run();
-    if (treeOf(filesOf(vfs, root), dir) === tree) verdicts.set(tree, [out.status === 0 ? "passed" : "failed", reasonOf(out)]);
+    const said = verdictOf(out);
+    if (treeOf(filesOf(vfs, root), dir) === tree) (said[0] === "none" ? broken : verdicts).set(tree, said);
     else if (settle) await judged(dir, settle);
     return out;
   }
@@ -219,7 +230,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       const mine = heldBy(after, project, projects);
       // Not touched, or removed whole: there is nothing left of it to check.
       if (mine.size === 0 || !writes.some(([path]) => holderOf(path, projects) === project)) continue;
-      const [verdict, reason] = verdicts.get(treeOf(after, project, projects)) ?? ["none", ""];
+      const [verdict, reason] = verdicts.get(treeOf(after, project, projects)) ?? broken.get(treeOf(after, project, projects)) ?? ["none", ""];
       claims.push({ project, reason, claim: await ask(kernels, "claim", { verdict, tree: "same", toolchain: "pinned", scope: "whole" }) });
     }
     // One project that is not verified, and nothing at all is written. One that failed is said first.

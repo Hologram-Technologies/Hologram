@@ -305,7 +305,7 @@ test("two projects in one change: one not verified keeps nothing of either, with
   const before = filesOf(live, "/workspace");
   await branch.judged("", async () => ({ status: 0 }));
   await assert.rejects(review.file("", "accept"), (e) => e.code === "build.not-checked" && e.projects.join() === "other");
-  await branch.judged("other", async () => ({ status: 1, out: JSON.stringify({ diagnostics: [{ message: "O: not proved" }] }) }));
+  await branch.judged("other", async () => ({ status: 1, out: JSON.stringify({ ok: false, diagnostics: [{ message: "O: not proved" }] }) }));
   await assert.rejects(review.file("", "accept"), (e) => e.code === "build.check-failed" && e.message.endsWith("O: not proved") && e.projects.join() === "other");
   assert.deepEqual(filesOf(live, "/workspace"), before, "nothing of either was written");
   // Removed whole, there is nothing left of it to check: the person's yes is enough.
@@ -313,6 +313,41 @@ test("two projects in one change: one not verified keeps nothing of either, with
   await branch.judged("", async () => ({ status: 0 }));
   await review.file("", "accept");
   assert.deepEqual([live.fs.exists("/workspace/other/prism.toml"), dec.decode(live.fs.readFile(`/workspace/${MAIN}`))], [false, "answer: 43\n"]);
+});
+
+test("a check that broke off is no verdict: the change stays not checked, with the reason, and an earlier pass stands", async () => {
+  const live = project();
+  const branch = await openBranch({ kernels, store: store(), live, session: "keep-5" });
+  const review = openReview({ kernels, branch, live });
+  await branch.write(MAIN, "answer: 43\n");
+  for (const [run, reason] of [[{ status: 1, out: "", err: "RuntimeError: out of memory" }, /did not finish: RuntimeError: out of memory$/], [{ status: 137 }, /did not finish: it ended with 137$/], [{ status: 2, out: "not a report" }, /did not finish: not a report$/]]) {
+    await branch.judged("", async () => run);
+    await assert.rejects(review.file("", "accept"), (e) => e.code === "build.not-checked" && reason.test(e.message), reason.source);
+  }
+  await branch.judged("", async () => ({ status: 1, out: JSON.stringify({ ok: false, diagnostics: [] }) }));
+  await assert.rejects(review.file("", "accept"), (e) => e.code === "build.check-failed");
+  await branch.judged("", async () => ({ status: 0 }));
+  await branch.judged("", async () => ({ status: 137 }));
+  assert.deepEqual(await review.file("", "accept"), ["accepted"], "these exact files passed before");
+});
+
+test("Keep all with a file that moved under the review: that one is left, and the review still names it", async () => {
+  const live = project();
+  const branch = await openBranch({ kernels, store: store(), live, session: "keep-6" });
+  const review = openReview({ kernels, branch, live });
+  live.fs.mkdir("/workspace/other/app/src", { recursive: true });
+  live.fs.writeFile("/workspace/other/prism.toml", "[app]\nname = \"other\"\n");
+  live.fs.writeFile("/workspace/other/app/src/O.lex.tex", "o\n");
+  for (const path of ["other/prism.toml", "other/app/src/O.lex.tex"]) { branch.vfs.fs.mkdir("/workspace/other/app/src", { recursive: true }); branch.vfs.fs.writeFile(`/workspace/${path}`, live.fs.readFile(`/workspace/${path}`)); }
+  await branch.write(MAIN, "answer: 43\n");
+  await branch.write("other/app/src/O.lex.tex", "O\n");
+  assert.deepEqual(review.files().map((f) => f.path), [MAIN, "other/app/src/O.lex.tex"]);
+  live.fs.writeFile("/workspace/other/app/src/O.lex.tex", "the person's\n");
+  await branch.judged("", async () => ({ status: 0 }));
+  assert.deepEqual(await review.file("", "accept"), ["accepted", "conflict"]);
+  // What Keep all then copies, lists and shows as kept is what the review no longer names (agents.mjs).
+  assert.deepEqual(review.files().map((f) => f.path), ["other/app/src/O.lex.tex"]);
+  assert.equal(dec.decode(live.fs.readFile("/workspace/other/app/src/O.lex.tex")), "the person's\n");
 });
 
 test("a build that writes its own files is checked once more, and Undo needs no check", async () => {
@@ -331,7 +366,7 @@ test("one step writes what is kept: every other writer of a person's files is na
   const COPY = { // of the session's copy, beside agent-branch.mjs (keep and Undo, both by `put`)
     "agent-host.mjs": 1, // the person's own files, copied when a project opens
     "agent-move.mjs": 1, // a session moved to another of the person's devices
-    "agent-session.mjs": 2, // a skill the person said yes to: the improve word's
+    "agent-session.mjs": 2, // a skill: the improve word's, on the person's yes or on its own measured trial; never a verdict on a project
   };
   const STORED = { // of a stored project
     "agents.mjs": 4, // a project begun; what keep wrote, copied; a file removed by it
