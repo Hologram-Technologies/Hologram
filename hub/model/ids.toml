@@ -2560,6 +2560,83 @@ statement = "Text, true, false and null are read; a tag that is no link and a nu
 theorems = ["Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused", "Kappa.Read.KR_04_a_number_with_a_fraction_is_refused", "Kappa.Read.KR_04_true_false_and_null_are_read", "Kappa.Read.KR_04_text_is_read"]
 
 [[id]]
+id = "KSP-01"
+level = "build"
+suite = "kappa-split"
+statement = "A cut puts every number of a range in one of its two parts, and only one"
+theorems = ["Kappa.Split.KSP_01_a_cut_puts_every_number_in_one_of_its_two_parts_and_only_one"]
+
+[[id]]
+id = "KSP-02"
+level = "build"
+suite = "kappa-split"
+statement = "A cut never goes past the end of its range"
+theorems = ["Kappa.Split.KSP_02_no_part_goes_past_the_end"]
+
+[[id]]
+id = "KSP-03"
+level = "build"
+suite = "kappa-split"
+statement = "Each cut leaves less to do"
+theorems = ["Kappa.Split.KSP_03_each_cut_leaves_less_to_do"]
+
+[[id]]
+id = "KSP-04"
+level = "build"
+suite = "kappa-split"
+statement = "A part is added to the sum as it is at that moment"
+theorems = ["Kappa.Split.KSP_04_a_part_is_added_to_the_sum_of_this_moment"]
+
+[[id]]
+id = "KSP-05"
+level = "build"
+suite = "kappa-split"
+statement = "A part that came twice is added once"
+theorems = ["Kappa.Split.KSP_05_a_part_is_never_added_twice"]
+
+[[id]]
+id = "KSP-06"
+level = "build"
+suite = "kappa-split"
+statement = "A failed part adds nothing"
+theorems = ["Kappa.Split.KSP_06_a_failed_part_adds_nothing"]
+
+[[id]]
+id = "KSP-07"
+level = "build"
+suite = "kappa-split"
+statement = "A failed part stays missing"
+theorems = ["Kappa.Split.KSP_07_a_failed_part_stays_missing"]
+
+[[id]]
+id = "KSP-08"
+level = "build"
+suite = "kappa-split"
+statement = "A good part is missing no longer"
+theorems = ["Kappa.Split.KSP_08_a_good_part_is_missing_no_longer"]
+
+[[id]]
+id = "KSP-09"
+level = "build"
+suite = "kappa-split"
+statement = "No sum is given while a part is missing"
+theorems = ["Kappa.Split.KSP_09_no_answer_while_a_part_is_missing"]
+
+[[id]]
+id = "KSP-10"
+level = "build"
+suite = "kappa-split"
+statement = "A failed part is handed out again"
+theorems = ["Kappa.Split.KSP_10_a_failed_part_is_handed_out_again"]
+
+[[id]]
+id = "KSP-11"
+level = "build"
+suite = "kappa-split"
+statement = "The order in which two parts come back does not change the sum"
+theorems = ["Kappa.Split.KSP_11_the_order_of_two_parts_does_not_matter"]
+
+[[id]]
 id = "VD-01"
 level = "build"
 suite = "kappa-verdict"
