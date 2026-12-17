@@ -805,7 +805,7 @@ first. Every instance gets the same page; an app edits one file.
   deploy shows one "Update available" chip and reloads only when asked.
 - **The gate.** `lighthouserc.json` asserts 100 in performance, accessibility,
   best practices and SEO on the mobile profile, LCP under 1.5 s, TBT under
-  100 ms, CLS 0, under 120 KiB and at most two third-party requests (the
+  100 ms, CLS 0, under 320 KiB and at most two third-party requests (the
   frame's pointer and module); `pages.yml` runs
   Lighthouse CI on the assembled site before anything is deployed.
 
