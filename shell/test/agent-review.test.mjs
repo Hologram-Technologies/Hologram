@@ -81,27 +81,27 @@ test("keep a whole file, and a new file the agent made", async () => {
 });
 
 test("a file that differs only in bytes that are no text is kept or undone whole, on the same word", async () => {
-  const at = "/workspace/app/view/p.png", was = Uint8Array.of(0x89, 0xff), now = Uint8Array.of(0x89, 0xfe);
+  const at = "/workspace/app/src/P.lex.tex", was = Uint8Array.of(0x89, 0xff), now = Uint8Array.of(0x89, 0xfe);
   const picture = async () => {
     const s = await setup();
-    for (const [vfs, bytes] of [[s.live, was], [s.branch.vfs, now]]) { vfs.fs.mkdir("/workspace/app/view", { recursive: true }); vfs.fs.writeFile(at, bytes); }
+    for (const [vfs, bytes] of [[s.live, was], [s.branch.vfs, now]]) vfs.fs.writeFile(at, bytes);
     return { ...s, review: openReview({ kernels, branch: s.branch, live: s.live }) };
   };
   const kept = await picture();
-  assert.deepEqual(kept.review.files().find((f) => f.path.endsWith(".png")).hunks, [], "the two read as the same text");
-  assert.deepEqual(await kept.review.file("app/view/p.png", "accept", "agent"), ["refuse"]);
+  assert.deepEqual(kept.review.files().find((f) => f.path.endsWith("P.lex.tex")).hunks, [], "the two read as the same text");
+  assert.deepEqual(await kept.review.file("app/src/P.lex.tex", "accept", "agent"), ["refuse"]);
   await assert.rejects(kept.review.file("", "accept"), { code: "build.not-checked" });
   await checked(kept.branch);
   await kept.review.file("", "accept");
   assert.deepEqual([...kept.live.fs.readFile(at)], [...now]);
   assert.deepEqual(kept.review.files(), [], "Keep all kept everything");
   const undone = await picture();
-  assert.deepEqual(await undone.review.file("app/view/p.png", "reject"), ["rejected"]);
+  assert.deepEqual(await undone.review.file("app/src/P.lex.tex", "reject"), ["rejected"]);
   assert.deepEqual([[...undone.branch.vfs.fs.readFile(at)], [...undone.live.fs.readFile(at)]], [[...was], [...was]]);
   // One that moved under the review is a conflict; one with no change is no file of the review.
   const moved = await picture();
   moved.review.files();
   moved.live.fs.writeFile(at, Uint8Array.of(0x89, 0xfd));
-  assert.deepEqual(await moved.review.file("app/view/p.png", "accept"), ["conflict"]);
+  assert.deepEqual(await moved.review.file("app/src/P.lex.tex", "accept"), ["conflict"]);
   assert.deepEqual(await moved.review.file("app/src/B.lex.tex", "accept"), []);
 });
