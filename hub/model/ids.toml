@@ -2395,8 +2395,8 @@ theorems = ["Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it
 id = "KU-09"
 level = "build"
 suite = "kappa-run"
-statement = "In the example named, a need the reader does not know is refused, not skipped"
-theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped"]
+statement = "In the examples named, a need the reader does not know is refused, not skipped, and so is one for privileged access"
+theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped", "Kappa.Run.KU_09_an_image_that_asks_for_privileged_access_is_refused"]
 
 [[id]]
 id = "KU-10"
@@ -3034,3 +3034,170 @@ level = "build"
 suite = "kappa-release"
 statement = "A release once withdrawn stays on the list of withdrawn releases"
 theorems = ["Kappa.Release.RLS_13_a_release_once_withdrawn_stays_on_the_list"]
+
+id = "OCI-01"
+level = "build"
+suite = "oci"
+statement = "An image named by a tag with no pinned digest is refused first"
+theorems = ["Oci.Image.OCI_01_a_tag_with_no_digest_is_refused_first"]
+
+[[id]]
+id = "OCI-02"
+level = "build"
+suite = "oci"
+statement = "A manifest that is not well formed is refused"
+theorems = ["Oci.Image.OCI_02_a_manifest_that_is_not_well_formed_is_refused"]
+
+[[id]]
+id = "OCI-03"
+level = "build"
+suite = "oci"
+statement = "A manifest whose bytes are not its digest is refused"
+theorems = ["Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused"]
+
+[[id]]
+id = "OCI-04"
+level = "build"
+suite = "oci"
+statement = "An image with no build the machine runs is refused, and of the builds it has WebAssembly is chosen first, then linux/amd64, then linux/riscv64"
+theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused", "Oci.Image.OCI_04_a_webassembly_build_is_chosen_first", "Oci.Image.OCI_04_amd64_is_chosen_before_riscv64", "Oci.Image.OCI_04_riscv64_is_chosen_when_amd64_is_absent"]
+
+[[id]]
+id = "OCI-05"
+level = "build"
+suite = "oci"
+statement = "A config whose bytes are not its digest is refused"
+theorems = ["Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused"]
+
+[[id]]
+id = "OCI-06"
+level = "build"
+suite = "oci"
+statement = "A manifest that names no layer is refused, and in the example named one whose layer count differs from its config is refused"
+theorems = ["Oci.Image.OCI_06_a_manifest_naming_no_layer_is_refused", "Oci.Image.OCI_06_layers_and_config_must_name_the_same_count"]
+
+[[id]]
+id = "OCI-07"
+level = "build"
+suite = "oci"
+statement = "A missing layer is refused first"
+theorems = ["Oci.Image.OCI_07_a_missing_layer_is_refused_first"]
+
+[[id]]
+id = "OCI-08"
+level = "build"
+suite = "oci"
+statement = "A layer of the wrong size is refused"
+theorems = ["Oci.Image.OCI_08_a_layer_of_the_wrong_size_is_refused"]
+
+[[id]]
+id = "OCI-09"
+level = "build"
+suite = "oci"
+statement = "A layer whose bytes are not its digest is refused"
+theorems = ["Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused"]
+
+[[id]]
+id = "OCI-10"
+level = "build"
+suite = "oci"
+statement = "A layer in a form that cannot be unpacked is refused"
+theorems = ["Oci.Image.OCI_10_a_layer_in_a_form_that_cannot_be_unpacked_is_refused"]
+
+[[id]]
+id = "OCI-11"
+level = "build"
+suite = "oci"
+statement = "An unpacked layer that is not the config's diff_id is refused"
+theorems = ["Oci.Image.OCI_11_an_unpacked_layer_that_is_not_the_configs_diff_id_is_refused"]
+
+[[id]]
+id = "OCI-12"
+level = "build"
+suite = "oci"
+statement = "In the example named, stored blocks that are not the recorded label are refused, and a layer that passes every check is accepted"
+theorems = ["Oci.Image.OCI_12_stored_blocks_that_are_not_the_recorded_kappa_are_refused", "Oci.Image.OCI_12_a_layer_passing_every_check_is_accepted"]
+
+[[id]]
+id = "OCI-13"
+level = "build"
+suite = "oci"
+statement = "In the examples named, a refused manifest, one refused layer or a layer not yet checked refuses the whole image"
+theorems = ["Oci.Image.OCI_13_a_refused_manifest_refuses_the_image_whatever_its_layers", "Oci.Image.OCI_13_one_refused_layer_refuses_the_image_by_that_layers_name", "Oci.Image.OCI_13_an_image_with_a_layer_not_yet_checked_is_refused_as_missing", "Oci.Image.OCI_13_an_image_with_every_layer_checked_is_accepted"]
+
+[[id]]
+id = "OCI-15"
+level = "build"
+suite = "oci"
+statement = "In the examples named, an image is shown as what was checked: not checked, digest checked, digest and signature checked, or refused"
+theorems = ["Oci.Image.OCI_15_an_image_that_was_not_checked_is_shown_as_not_checked", "Oci.Image.OCI_15_a_checked_image_with_no_signature_reads_digest_checked", "Oci.Image.OCI_15_a_signature_is_named_only_when_it_was_checked", "Oci.Image.OCI_15_a_refused_image_is_shown_as_refused", "Oci.Image.OCI_15_a_refused_image_is_never_drawn"]
+
+[[id]]
+id = "OCI-16"
+level = "build"
+suite = "oci"
+statement = "The two refusals named here, a missing layer and a wrong digest, each have their own name"
+theorems = ["Oci.Image.OCI_16_refusal_7_is_named_missing", "Oci.Image.OCI_16_refusal_9_is_named_digest"]
+
+[[id]]
+id = "OCI-17"
+level = "build"
+suite = "oci"
+statement = "In the examples named, a conversion is accepted only when redone here or signed by a signer the policy names"
+theorems = ["Oci.Image.OCI_17_a_conversion_with_no_signature_that_was_not_redone_here_is_refused", "Oci.Image.OCI_17_a_conversion_signed_by_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_17_a_conversion_redone_here_needs_no_signature", "Oci.Image.OCI_17_a_conversion_of_a_refused_image_is_refused_by_the_images_name"]
+
+[[id]]
+id = "OCI-18"
+level = "build"
+suite = "oci"
+statement = "In the examples named, a converted image never reads digest checked"
+theorems = ["Oci.Image.OCI_18_a_signed_conversion_reads_converted_by_signer_and_never_digest_checked", "Oci.Image.OCI_18_a_conversion_redone_here_reads_converted_here", "Oci.Image.OCI_18_an_unsigned_conversion_is_never_drawn"]
+
+[[id]]
+id = "OCI-19"
+level = "build"
+suite = "oci"
+statement = "A failed block refuses the image whoever signed it, and in the examples named an unfinished check is accepted only when a signer the policy names vouches for it"
+theorems = ["Oci.Image.OCI_19_a_failed_block_refuses_the_image_whoever_signed", "Oci.Image.OCI_19_an_unsigned_record_with_a_block_not_yet_passed_is_refused", "Oci.Image.OCI_19_an_incomplete_record_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_19_an_incomplete_record_from_a_named_signer_is_accepted"]
+
+[[id]]
+id = "OCI-20"
+level = "build"
+suite = "oci"
+statement = "In the examples named, only the last block passing reads digest checked"
+theorems = ["Oci.Image.OCI_20_an_incomplete_check_never_reads_digest_checked", "Oci.Image.OCI_20_an_unsigned_incomplete_check_reads_in_progress", "Oci.Image.OCI_20_only_the_last_block_passing_reads_digest_checked", "Oci.Image.OCI_20_a_failed_block_reads_refused"]
+
+[[id]]
+id = "OCI-22"
+level = "build"
+suite = "oci"
+statement = "A gzip or zstd layer is refused by name where the host has no unpacker for it, and a plain tar layer needs none"
+theorems = ["Oci.Image.OCI_22_a_gzip_layer_is_unpacked_only_by_the_named_host", "Oci.Image.OCI_22_a_zstd_layer_where_the_engine_has_no_zstd_is_refused_by_name", "Oci.Image.OCI_22_a_plain_tar_layer_needs_no_unpacker", "Oci.Image.OCI_22_a_layer_in_an_unknown_form_is_refused_as_media"]
+
+[[id]]
+id = "OCI-23"
+level = "build"
+suite = "oci"
+statement = "In the example named, an image over its cap of blocks or of bytes is refused, and one at its caps is let through"
+theorems = ["Oci.Image.OCI_23_an_image_naming_more_blocks_than_its_cap_is_refused", "Oci.Image.OCI_23_an_image_naming_more_bytes_than_its_cap_is_refused", "Oci.Image.OCI_23_an_image_at_its_caps_is_let_through"]
+
+[[id]]
+id = "OCI-24"
+level = "build"
+suite = "oci"
+statement = "A block already kept is never fetched again, and a peer is asked before the registry"
+theorems = ["Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again", "Oci.Image.OCI_24_a_peer_is_asked_before_the_registry", "Oci.Image.OCI_24_the_registry_is_asked_only_when_no_copy_and_no_peer_has_it"]
+
+[[id]]
+id = "OCI-25"
+level = "build"
+suite = "oci"
+statement = "A tag becomes a digest only by the person's pin, the registry or, in the examples named, a named signer's index; a peer alone and two sources that disagree are refused"
+theorems = ["Oci.Image.OCI_25_a_pinned_digest_is_trusted_and_nothing_else_is_asked", "Oci.Image.OCI_25_a_tag_resolved_by_a_peer_alone_is_refused", "Oci.Image.OCI_25_two_sources_that_disagree_are_refused", "Oci.Image.OCI_25_an_index_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_25_the_record_names_which_resolution_was_trusted"]
+
+[[id]]
+id = "OCI-27"
+level = "build"
+suite = "oci"
+statement = "An image with one layer refused for its digest never runs, whatever the permissions say"
+theorems = ["Oci.Image.OCI_27_an_image_with_one_refused_layer_never_runs"]
