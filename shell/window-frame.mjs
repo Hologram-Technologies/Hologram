@@ -1215,9 +1215,12 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     }
     keysOpen = event.data.open === true; if (view) draw();
   });
-  // Asked for before the chat page listens, the keys open when it does.
+  // Asked for before the chat page listens, the keys open when it does: once, and only if the person is still where they asked.
   const qListens = new Promise((done) => { listens = done; });
-  const openKeys = () => { send(ON.close); void qListens.then(() => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin)); q?.focus(); };
+  let keysFrom = null;
+  const standing = () => [view.welcome, view.overlay, view.tab, view.panelMode].join();
+  const tellKeys = () => { if (keysFrom === standing()) q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin); keysFrom = null; };
+  const openKeys = () => { void send(ON.close).then(() => { keysFrom = standing(); return qListens; }).then(() => chain).then(tellKeys); q?.focus(); };
   // The address bar's entry goes to the Browser tab, opened if it is not; the chat page, which holds that tab, goes there.
   const goWeb = (text) => { send(ON.close); openKind(KIND.browser); chain.then(() => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "go", text }, location.origin)); };
   // What the tab in view shows is said in the address bar; with no tab in view the bar says its own words.

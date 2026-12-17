@@ -62,6 +62,53 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 
+  // Asked while the chat page is still on its way: the keys open once, and not at all if the person has gone elsewhere.
+  for (const [what, presses, leaves, times] of [["pressed once, they open once", 1, false, 1], ["pressed twice, they open once", 2, false, 1], ["the person has left for a tab, they stay closed", 1, true, 0], ["left for a tab and asked again there, they open once", 1, true, 1]]) {
+    test(`${name}: keys asked for before the chat page listens: ${what}`, async () => {
+      const browser = await playwright[name].launch();
+      try {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        await context.addInitScript(entered);
+        let letGo; const held = new Promise((go) => { letGo = go; });
+        await context.route("**/agents-start.mjs", async (route) => { await held; await route.continue(); });
+        const page = await context.newPage();
+        await page.addInitScript(() => { globalThis.keysOpened = 0; addEventListener("message", (e) => { if (e.data?.hologramFrame === 1 && e.data.type === "keys" && e.data.open === true) globalThis.keysOpened += 1; }); });
+        await page.goto(url, { timeout: 90_000, waitUntil: "commit" });
+        await page.waitForFunction(() => globalThis.hologramFrame?.state, null, { timeout: 60_000 });
+        const askKeys = async () => { await page.locator("#acctbtn").click(); await page.getByRole("menuitem", { name: "Keys and models" }).click(); };
+        for (let n = 0; n < presses; n += 1) await askKeys();
+        if (leaves) await add(page, "files");
+        if (leaves && times) await askKeys();
+        letGo();
+        const listens = page.frameLocator("#q").locator("#chat");
+        await listens.waitFor({ state: "attached", timeout: 30_000 });
+        if (times) await page.waitForFunction(() => globalThis.keysOpened > 0, null, { timeout: 30_000 });
+        await page.waitForTimeout(6_000);
+        assert.equal(await page.evaluate(() => globalThis.keysOpened), times);
+      } finally { await browser.close(); }
+    });
+  }
+
+  // The chat's page is taken away while it is still loading: its first script finds no document, and says nothing.
+  test(`${name}: the chat page emptied while it loads gives no page error from its first script`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const errors = []; page.on("pageerror", (error) => errors.push(String(error)));
+      let letGo, asked; const held = new Promise((go) => { letGo = go; }), reached = new Promise((go) => { asked = go; });
+      await page.route("**/agents-panel-shim.js", async (route) => { asked(); await held; await route.continue(); });
+      await page.route("**/host-of-chat.html", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>host</title>" }));
+      await page.goto(new URL("./host-of-chat.html", url).href);
+      await page.evaluate(() => { const f = globalThis.chat = document.createElement("iframe"); f.src = "./agents-panel.html?framed"; document.body.append(f); });
+      await reached;
+      await page.evaluate(() => document.querySelector("iframe").contentDocument.documentElement.remove());
+      letGo();
+      // The script's last line gives the page its host, so it ran to its end.
+      await page.waitForFunction(() => typeof globalThis.chat.contentWindow.acquireVsCodeApi === "function", null, { timeout: 30_000 });
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   // The page's own check of itself once took the store's lock, and the chat page then kept no key.
   for (const [wait, second] of [[0, false], [1, false], [2, false], [4, false], [8, false], [0, true]]) {
     test(`${name}: a key given ${wait} s after the page opens is ${second ? "refused in words while another tab writes" : "kept"}`, async () => {
