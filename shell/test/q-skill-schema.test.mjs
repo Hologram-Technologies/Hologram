@@ -8,7 +8,7 @@ import { decode } from "../kappa-blocks.mjs";
 import { labelOfCid } from "../kappa-cid.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { SKILL_SCHEMA, lexleanOf, recordOfLexlean, putSkill, getSkill } from "../q-skills.mjs";
+import { SKILL_SCHEMA, lexleanOf, openSkills, recordOfLexlean, putSkill, getSkill } from "../q-skills.mjs";
 
 const TOOLS = new Set(["web.open", "web.part"]);
 const RECORD = Object.freeze({
@@ -87,4 +87,38 @@ test("hologram.skill/1: a call's values keep the order they were given in, so an
   const swapped = structuredClone(RECORD); swapped.calls[1].args.reverse();
   assert.notEqual(lexleanOf(swapped), TEXT);
   assert.deepEqual(recordOfLexlean(lexleanOf(swapped), TOOLS), swapped);
+});
+
+// LexLean refuses a bare percent sign, and every space character but the plain one, anywhere in a source (LLL1002): the
+// writer gives each by its number. Skills kept before that hold them bare, and are still read under their own label.
+const withText = (also) => { const r = structuredClone(RECORD); r.calls[1].args[1].slot.lit = also; return r; };
+const textWith = (written) => TEXT.replace('"a \\"q\\" b"', () => `"${written}"`);
+
+test("hologram.skill/1: a percent sign and an unusual space are written by their numbers, and read back as themselves", () => {
+  const cases = [["50% off", "50\\u0025 off"], ["\\%", "\\\\\\u0025"], ["\\u0025", "\\\\u0025"], ["\\u0025%", "\\\\u0025\\u0025"],
+    ["a b\u0085c　d﻿e", "a\\u00a0b\\u0085c\\u3000d\\ufeffe"], ["a b c", "a\\u2028b\\u2029c"]];
+  for (const [value, written] of cases) {
+    const record = withText(value);
+    assert.equal(lexleanOf(record), textWith(written));
+    assert.deepEqual(recordOfLexlean(textWith(written), TOOLS), record);
+  }
+});
+
+test("hologram.skill/1: a text kept with those characters bare is still read; one that mixes the two, or numbers any other character, is refused", () => {
+  for (const value of ["50% off", "a b", "a b"]) assert.deepEqual(recordOfLexlean(textWith(value), TOOLS), withText(value));
+  for (const written of ["5% and 6\\u0025", "\\u0035", "\\u00A0"]) assert.throws(() => recordOfLexlean(textWith(written), TOOLS), (e) => e.code === "skill.text", written);
+});
+
+test("hologram.skill/1: a skill kept with a bare percent sign answers under the label it has, and is not kept a second time", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const { label } = await store.putBlob(utf8.encode(textWith("50% off")));
+  const manifest = await store.putBlob(utf8.encode(JSON.stringify({ schema: "hologram.skills/1", prev: null, skills: [{ label, said: "" }] })));
+  await store.setTag("holospace/skills", "skills", manifest.label, { expect: null });
+  const skills = openSkills({ store, tools: () => TOOLS });
+  assert.equal((await skills.match("docs lean now")).label, label);
+  assert.equal(await skills.save(withText("50% off")), label);
+  assert.equal((await skills.list()).length, 1);
+  const other = await skills.save(withText("60% off"));
+  assert.notEqual(other, label);
+  assert.equal(new TextDecoder().decode(await store.getBlob(other)), textWith("60\\u0025 off"));
 });
