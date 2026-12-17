@@ -818,6 +818,93 @@ jobs:
           name: engine-tab-kit
           path: ${{ runner.temp }}/tab-kit
 
+  memory-measure:
+    # A measurement on a branch that is never merged: are 8 bits enough for this model's conversation memory? llama.cpp with
+    # its usual memory and with its own 8-bit one, the same program and prompts; and what Quant.Eight's rounding costs per
+    # layer. The job fails if a part did not run; which tokens come out is the finding and fails nothing.
+    needs: dot-i4
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+      - name: The 8-bit file and the tokenizer through holohub.io
+        run: |
+          mkdir -p "$RUNNER_TEMP/q8" && cd "$RUNNER_TEMP/q8"
+          curl -fsSL --retry 5 -C - -o qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          curl -fsSL --retry 5 -o tokenizer.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/tokenizer.json"
+          curl -fsSL --retry 5 -o config.json "https://holohub.io/Qwen/Qwen3-0.6B/resolve/main/config.json"
+          ls -l; nproc; grep -m1 "model name" /proc/cpuinfo
+      - name: The layout read from the file's own header by the LexLean model (no Python)
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+        run: |
+          cd "$RUNNER_TEMP/forward/uor_gguf_plan"
+          grep -n "pub fn run" -A2 src/lib.rs | head -4
+          cat "$GITHUB_WORKSPACE/kernels-trial/test/gguf_plan.rs" >> src/lib.rs
+          QWEN_LAYOUT_OUT="$RUNNER_TEMP/q8/layout.txt" QWEN_PROMPT=785,6722,315,9625,374 timeout 1800 cargo test --release -- --nocapture 2>&1 | grep -E "^error|^ +--> |gguf plan|panicked|overflow|test result" | cut -c1-400 | tee "$RUNNER_TEMP/plan.out" | head -20
+          # A gate: the model read the header. The layout it wrote is the only one the steps below use, and
+          # the 8-bit run below must still give llama.cpp's tokens.
+          grep -q "gguf plan: .* numbers read by the model from the header" "$RUNNER_TEMP/plan.out"
+      - name: llama.cpp with its usual memory and with its 8-bit one, on the same two prompts
+        run: |
+          git clone --quiet https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          cd "$RUNNER_TEMP/llama" && git checkout --quiet 9a080f44b503c64f66c84a6274b9d9ee5d5b09d5
+          # One switch: the memory's number type. Flash attention is on in both, because the 8-bit values need it.
+          sed -i 's|^    ctx_params.no_perf = false;|&\n    ctx_params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;\n    if (getenv("MEMORY_8")) { ctx_params.type_k = GGML_TYPE_Q8_0; ctx_params.type_v = GGML_TYPE_Q8_0; }|; s|^#include <cstdio>|&\n#include <cstdlib>|' examples/simple/simple.cpp
+          grep -c 'getenv("MEMORY_8")' examples/simple/simple.cpp
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=ON -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_CURL=OFF > /dev/null 2>&1
+          cmake --build build --config Release --target llama-simple --parallel 2>&1 | tail -1
+          pip install --quiet tokenizers==0.21.1
+          cd "$RUNNER_TEMP/q8"
+          python3 "$GITHUB_WORKSPACE/kernels-trial/test/long_prompt.py" make tokenizer.json layout.txt long
+          for m in usual eight; do
+            if [ "$m" = eight ]; then export MEMORY_8=1; fi
+            "$RUNNER_TEMP/llama/build/bin/llama-simple" -m qwen.gguf -n 64 -ngl 0 "The capital of France is" > "short.$m" 2> "short.$m.err"
+            timeout 1500 "$RUNNER_TEMP/llama/build/bin/llama-simple" -m qwen.gguf -n 16 -ngl 0 "$(cat long/prompt.txt)" > "long.$m" 2> "long.$m.err"
+            grep -hE "KV buffer|K \(|flash_attn" "short.$m.err" "long.$m.err" | sed "s/^/llama.cpp, $m memory: /"
+          done
+          # The type must be the one asked for, as llama.cpp itself reports it.
+          for p in short long; do grep -q "K (q8_0).*V (q8_0)" "$p.eight.err"; grep -q "K (f16).*V (f16)" "$p.usual.err"; done
+          python3 - <<'PY'
+          import os
+          from tokenizers import Tokenizer
+          t = Tokenizer.from_file("tokenizer.json")
+          want = {"short": [int(x) for x in open(os.environ["GITHUB_WORKSPACE"] + "/kernels-trial/tools/q8_expect.txt").read().split()]}
+          asked = {"short": "The capital of France is", "long": open("long/prompt.txt", encoding="utf-8").read()}
+          for p, text in asked.items():
+              got = {}
+              for m in ("usual", "eight"):
+                  out = open(f"{p}.{m}", encoding="utf-8", errors="replace").read()
+                  assert text in out, f"llama.cpp did not print the {p} prompt back"
+                  first = t.encode(text, add_special_tokens=False).ids
+                  ids = t.encode(text + out.split(text, 1)[1].rstrip("\n"), add_special_tokens=False).ids
+                  assert ids[:len(first)] == first and len(ids) > len(first) + 2, f"no tokens after the {p} prompt"
+                  got[m] = ids[len(first):]
+                  print(f"llama.cpp, {p} prompt, {m} memory: {got[m]} {t.decode(got[m])!r}")
+              same = lambda a, b: next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+              print(f"finding: {p} prompt: llama.cpp's 8-bit memory gives {same(got['eight'], got['usual'])} of {len(got['usual'])} leading tokens of its usual memory")
+              if p in want: print(f"finding: {p} prompt against the fixed reference of {len(want[p])}: usual {same(got['usual'], want[p])}, 8-bit {same(got['eight'], want[p])}")
+          PY
+      - name: What our rounding costs per layer, on 63 positions the engine saved in 32 bits
+        env:
+          QWEN_WEIGHTS: ${{ runner.temp }}/q8/qwen.gguf
+          QWEN_EXPECT: ${{ github.workspace }}/kernels-trial/tools/q8_expect.txt
+        run: |
+          t="$GITHUB_WORKSPACE/kernels-trial/tools"
+          # The long prompt's first 64 tokens; the last is not fed.
+          awk 'NR == 5 { n = 64; for (i = 1; i <= n; i++) printf "%s%s", $i, (i < n ? " " : "\n"); next } { print }' "$RUNNER_TEMP/q8/long/layout.txt" > "$RUNNER_TEMP/q8/layout64.txt"
+          cd "$RUNNER_TEMP/forward/uor_save_q8"
+          cat "$t/forward_test.rs" "$t/forward_save.rs" >> src/lib.rs
+          python3 "$GITHUB_WORKSPACE/kernels-trial/bridge/patch_q8.py" . 2>&1 | tail -1
+          QWEN_LAYOUT="$RUNNER_TEMP/q8/layout64.txt" QWEN_SAVE="$RUNNER_TEMP/q8/state64.bin" timeout 1500 cargo test --release forward -- --nocapture > save.out 2>&1 || { tail -20 save.out; exit 1; }
+          grep "save:" save.out | cut -c1-300
+          grep -q "28 layers, 8 key-value heads, width 128, 63 positions" save.out
+          python3 "$t/memory_error.py" "$RUNNER_TEMP/q8/state64.bin"
+
   generated-source:
     # For reading only: the generated Rust of the save and resume crates, printed whole so the device's entry points
     # can be given stable names by fingerprint (bridge/patch_q8.py).
