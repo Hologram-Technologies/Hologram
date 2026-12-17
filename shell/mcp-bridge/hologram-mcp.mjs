@@ -131,7 +131,6 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
     if (parts[0] !== "mcp" || parts.length > 2) return send(404, rpcError(null, -32601, "MCP is at /mcp"));
     if (req.headers.origin && !origins.includes(req.headers.origin)) return send(403, rpcError(null, -32600, "this origin may not call Hologram's MCP from a page"));
     if (req.method === "GET") return send(405, null, { allow: "POST" });
-    if (req.method === "DELETE") return send(200, null);
     if (req.method !== "POST") return send(405, null, { allow: "POST" });
     const bearer = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1] ?? null;
     const token = bearer ?? parts[1] ?? null;

@@ -64,7 +64,8 @@ test("the pin is prism-code's npm release, its listing held to its label, LexLea
   assert.equal(/VERSION = '([^']+)'/.exec(dec.decode(await mirrored(ideListing.files["edit/prism-code/version.mjs"].kappa)))?.[1], TOOLCHAIN.prismCode, "ide.json's IDE carries the pinned prism-code: re-pin them together");
   assert.equal(JSON.parse(dec.decode(await mirrored(ideListing.files["edit/pin.json"].kappa))).kappa, listing.lexlean.kappa);
   assert.equal(ideListing.files["edit/lexlean.wasm.gz"].kappa, listing.files[listing.lexlean.file].kappa);
-  // What the IDE's κ folder does not serve is kept beside the shell, each file its label.
+  // Every file the listing names is kept beside the shell, each file its label, so a check asks no other host for one.
+  assert.deepEqual(Object.entries(listing.files).filter(([, f]) => f.own !== true).map(([path]) => path), [], "every listed file is kept beside the shell");
   for (const [path, file] of Object.entries(listing.files).filter(([, f]) => f.own)) {
     assert.equal(labelOf(await fromDisk(new URL(`${TOOLCHAIN.kept}${file.kappa.slice(7)}`, root))), file.kappa, path);
   }

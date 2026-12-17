@@ -1,0 +1,521 @@
+# Builds holohub.io from the one model, and publishes it only when asked to.
+#
+# Started by hand only. By default it builds and checks the whole site and stops: the build job may only read, so it
+# signs nothing and publishes nothing. With `publish` ticked, and only from main, a second job signs what the first one
+# built and asks holohub.io to take it (HK-57). The one model says which workflow may sign (Hub.Site's trust policy),
+# and the pages, the edge and the server all read it from there. Until it names this file, that job stops before it
+# signs anything.
+#
+# Adapted from the hub's pages.yml (holohub/.github/workflows/pages.yml). What differs, and why:
+# - The kernel is hub/site, built by prism-code at the shell's pinned version, and the shell's runtime opens it.
+#   holohub's own older copy of the runtime cannot read what this version writes, so the shell's takes its place here.
+# - The hub kept its model list, index, addresses and listings in caches between runs. They are all in the site it
+#   publishes, so a run here starts from the published site instead, and takes a file only if the signed site root
+#   names its bytes.
+# - There is no GitHub Pages mirror: this repository's Pages site is gethologram.ai.
+name: hub-pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Sign the site and ask holohub.io to publish it (main only). Left unticked, this only builds."
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: holohub
+
+jobs:
+  build:
+    name: build and check the whole site, sign and publish nothing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/hub-shell-files
+      - uses: ./.github/actions/hub-site-model
+      - name: Check the brand and the frame against brand.lock and frame.lock
+        run: |
+          set -euo pipefail
+          node bootstrap/brand-sync.mjs --check
+          python3 -I bootstrap/brand-fonts.py --check
+          node bootstrap/frame-sync.mjs --check
+
+      # ---- the kernel, and its proof page
+      - name: Check, prove, build and replay the kernel
+        working-directory: hub/site
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('../../shell/toolchain/listing.json').prismCode.version")
+          npx -y "prism-code@$version" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
+          node -e '
+            const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), s = d.summary ?? {};
+            console.log(JSON.stringify({ ok: d.ok, theorems: [s.theoremsVerified, s.theoremsDeclared], vectors: [s.vectorsPassed, s.vectorsTotal] }));
+            if (!d.ok || !s.theoremsDeclared || s.theoremsVerified !== s.theoremsDeclared || s.vectorsPassed !== s.vectorsTotal || !s.vectorsTotal) process.exit(1);
+          ' "$RUNNER_TEMP/build.json"
+      - name: Place the holo, the model it was built from and the runtime that opens it
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          holos=(../hub/site/app/.prism/build/*.holo)
+          [ "${#holos[@]}" -eq 1 ] || { echo "::error::expected one holo, found ${#holos[@]}"; exit 1; }
+          cp "${holos[0]}" site/app.holo
+          # page.mjs reads the theorems from app/src; nothing placed is committed.
+          cp -r ../hub/site/app app
+          rm -rf try/vendor/prism-code
+          cp -r ../shell/vendor/prism-code try/vendor/prism-code
+          cp -r try/vendor site/vendor
+      - name: Draw the social image and the icons for this app.json
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/draw"
+          "$RUNNER_TEMP/draw/bin/pip" install --quiet --no-deps --only-binary :all: --require-hashes -r bootstrap/draw-requirements.txt
+          "$RUNNER_TEMP/draw/bin/python" -I bootstrap/og.py
+          "$RUNNER_TEMP/draw/bin/python" -I bootstrap/icons.py
+      - name: Assemble the proof page
+        run: |
+          set -euo pipefail
+          node -e '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const app = JSON.parse(readFileSync("site/app.json", "utf8"));
+            app.attestations ??= {};
+            app.attestations.build = { id: process.argv[1], url: process.argv[2] };
+            writeFileSync("site/app.json", `${JSON.stringify(app, null, 2)}\n`);
+          ' "sha256:$(sha256sum < site/app.holo | cut -c1-64)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          node bootstrap/page.mjs site 2>&1 | tee "$RUNNER_TEMP/page.log"
+          if grep -q "no holo at build" "$RUNNER_TEMP/page.log"; then echo "::error::the page was drawn without its kernel"; exit 1; fi
+          # page.mjs links each theorem to app/src. The model's files are in hub/app, its one application record in hub/site.
+          sed -i -E "s#(/blob/$GITHUB_SHA/)app/src/App\.lex\.tex#\1hub/site/app/src/App.lex.tex#g; s#(/blob/$GITHUB_SHA/)app/src/#\1hub/app/src/#g" site/spec.html
+          grep -aoE "/blob/$GITHUB_SHA/[^\"]+" site/spec.html | sed "s#/blob/$GITHUB_SHA/##" | sort -u > "$RUNNER_TEMP/links"
+          [ -s "$RUNNER_TEMP/links" ] || { echo "::error::the proof page links no theorem to its source"; exit 1; }
+          while read -r f; do [ -f "../$f" ] || { echo "::error::the proof page links $f, which is not here"; exit 1; }; done < "$RUNNER_TEMP/links"
+          node bootstrap/precache.mjs site
+
+      # ---- what the last publish built up
+      - name: Start from the published site, each file only if its signed root names its bytes
+        # The statement names the SHA-256 of the site's list and the list names every file's, so the signature covers
+        # all of them. The signer is the hub's pages workflow until this one first publishes, and this one after.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          kept="$RUNNER_TEMP/kept"; mkdir -p "$kept"
+          curl -fsS --retry 5 https://holohub.io/_hologram/publish/statement -o "$kept/statement.json"
+          curl -fsS --retry 5 https://holohub.io/_hologram/publish/bundle -o "$kept/bundle.json"
+          held=""
+          for signer in Hologram/.github/workflows/hub-pages.yml hub/.github/workflows/pages.yml; do
+            if gh attestation verify "$kept/statement.json" --bundle "$kept/bundle.json" --owner Hologram-Technologies \
+              --predicate-type https://hologram.foundation/hub/site/v1 \
+              --cert-identity "https://github.com/Hologram-Technologies/$signer@refs/heads/main" >/dev/null 2>&1; then held=$signer; break; fi
+          done
+          [ -n "$held" ] || { echo "::error::the published site's statement is not signed by either workflow that may publish it"; exit 1; }
+          echo "the published site is signed by $held"
+          curl -fsS --retry 5 https://holohub.io/site-manifest.json -o "$kept/site-manifest.json"
+          node --input-type=module -e '
+            import { createHash } from "node:crypto";
+            import { mkdir, readFile, writeFile } from "node:fs/promises";
+            import { dirname, join } from "node:path";
+            const [kept, out] = process.argv.slice(1);
+            const hex = (bytes) => createHash("sha256").update(bytes).digest("hex");
+            const list = await readFile(join(kept, "site-manifest.json"));
+            if (hex(list) !== JSON.parse(await readFile(join(kept, "statement.json"), "utf8")).manifest) throw new Error("the list is not the one the signed statement names");
+            // The signatures over the last indexes say nothing about the ones made here.
+            const want = JSON.parse(list).files.filter((f) => /^data\/(roll|index|manifests|uor|sources)\//.test(f.path) && !f.path.endsWith(".sigstore.json"));
+            let next = 0, bytes = 0;
+            const one = async (f) => {
+              if (f.path.split("/").includes("..")) throw new Error(`${f.path} leaves the folder`);
+              for (let attempt = 1; ; attempt++) {
+                try {
+                  const response = await fetch(new URL(f.path, "https://holohub.io/"), { signal: AbortSignal.timeout(120_000) });
+                  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                  const body = Buffer.from(await response.arrayBuffer());
+                  if (hex(body) !== f.sha256) throw new Error("not the bytes the list names");
+                  const path = join(out, f.path.slice("data/".length));
+                  await mkdir(dirname(path), { recursive: true });
+                  await writeFile(path, body);
+                  bytes += body.length;
+                  return;
+                } catch (error) {
+                  if (attempt >= 5) throw new Error(`${f.path}: ${error.message}`);
+                  await new Promise((go) => setTimeout(go, attempt * 3000));
+                }
+              }
+            };
+            await Promise.all(Array.from({ length: 12 }, async () => { while (next < want.length) await one(want[next++]); }));
+            console.log(`kept ${want.length} files, ${bytes} bytes, each as the signed list names it`);
+          ' "$kept" "$RUNNER_TEMP"
+
+      # ---- brought up to date
+      - name: Witness the listed models
+        run: node tools/manifest.mjs manifests/models.txt "$RUNNER_TEMP/manifests"
+      - name: Index the catalog's models
+        run: |
+          set -euo pipefail
+          node tools/index.mjs "$RUNNER_TEMP/index"
+          node tests/index/shards.mjs "$RUNNER_TEMP/index"
+      - name: Write the registry manifests of the GGUF models the index holds, as plain files (HK-107)
+        run: |
+          set -euo pipefail
+          node tools/registry.mjs "$RUNNER_TEMP/index" "$RUNNER_TEMP/registry" --keep "$RUNNER_TEMP/registry-keep" --budget 1800
+          node tests/registry/tree.mjs "$RUNNER_TEMP/registry" "$RUNNER_TEMP/index"
+      - name: Mint the canonical addresses
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p uor-label
+          node tools/uor-index.mjs "$RUNNER_TEMP/index" "$RUNNER_TEMP/uor" --budget 20000000000
+          node tests/uor/index.mjs "$RUNNER_TEMP/uor"
+          python3 -I tests/uor/verify.py "$PWD/target/release/uor-label"
+      - name: Catch the roll up with what Hugging Face has listed since
+        run: |
+          set -euo pipefail
+          node tools/roll.mjs "$RUNNER_TEMP/roll" --tail
+          node tests/roll/published.mjs "$RUNNER_TEMP/roll"
+      - name: Build the index the interface pages the roll through
+        run: |
+          set -euo pipefail
+          node tools/browse-index.mjs "$RUNNER_TEMP/roll" "$RUNNER_TEMP/browse"
+          node tests/browse/page.mjs "$RUNNER_TEMP/browse"
+          node tests/browse/count.mjs "$RUNNER_TEMP/browse"
+          node tests/browse/quick.mjs "$RUNNER_TEMP/browse"
+          node tests/browse/kept.mjs
+          node tests/stream/routes.mjs
+          node tools/stream-routes.mjs web/providers/stream-rows.json "$RUNNER_TEMP/roll" "$RUNNER_TEMP/stream-routes.json"
+      - name: Every catalogue listing is whole and every block its κ, and one file names them all (HK-115)
+        # The listings are the published ones: the nightly read that renews them has not moved here yet.
+        run: |
+          set -euo pipefail
+          node tests/sources/claim.mjs
+          for root in "$RUNNER_TEMP"/sources/*/root.json; do node tests/sources/root.mjs "$(dirname "$root")"; done
+          node -e '
+            const fs = require("fs"), path = require("path"), dir = process.argv[1], roots = {};
+            for (const name of fs.readdirSync(dir).sort()) {
+              const at = path.join(dir, name, "root.json");
+              if (fs.existsSync(at)) roots[name] = JSON.parse(fs.readFileSync(at, "utf8"));
+            }
+            fs.writeFileSync(path.join(dir, "sources.json"), JSON.stringify({ format: "hologram.index.sources/1", roots }));
+            console.log(`sources: ${Object.keys(roots).length} catalogues`);
+          ' "$RUNNER_TEMP/sources"
+
+      # ---- the whole site
+      - name: Put the hub at the root and the proof page under app/
+        run: |
+          set -euo pipefail
+          pages="$RUNNER_TEMP/pages"
+          mkdir -p "$pages"
+          cp -r web/. "$pages/"
+          cp -r site "$pages/app"
+          test -f "$pages/app/app.holo"
+          test -f "$pages/app/vendor/prism-code/src/browser.mjs"
+          mkdir -p "$pages/data/stream"
+          # The index goes in before the two page tools run: both read the models from it.
+          for part in manifests index uor roll browse sources; do cp -r "$RUNNER_TEMP/$part" "$pages/data/$part"; done
+          cp "$RUNNER_TEMP/stream-routes.json" "$pages/data/stream/routes.json"
+          cp -r "$RUNNER_TEMP/registry/." "$pages/"
+          node tools/web-routes.mjs "$pages"
+          node tools/web-data.mjs "$pages"
+          node tools/model-list.mjs ../hub/app "$pages"
+          node tools/model-list.mjs --check "$pages/model.json" ../hub/app
+      - name: Keep the built site in one file, names and bytes exactly as built
+        run: tar -C "$RUNNER_TEMP/pages" -cf "$RUNNER_TEMP/holohub-site.tar" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: holohub-site
+          path: ${{ runner.temp }}/holohub-site.tar
+          retention-days: 3
+          compression-level: 1
+
+      # ---- checked before anything could be published. Each runs whatever the others say, and any failure fails the job.
+      - name: No part of the site is much smaller than what is published
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import { readFile, readdir } from "node:fs/promises";
+            import { join, relative, sep } from "node:path";
+            const [dir, list] = process.argv.slice(1);
+            const part = (p) => { const s = p.split("/"); return s[0] === "data" ? s.slice(0, 2).join("/") : s.length > 1 ? s[0] : "(root)"; };
+            const count = (paths) => paths.reduce((n, p) => n.set(part(p), (n.get(part(p)) ?? 0) + 1), new Map());
+            const now = count((await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile())
+              .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join("/")));
+            // What only a publish adds is not counted: the signatures and the list itself.
+            const before = count(JSON.parse(await readFile(list, "utf8")).files.map((f) => f.path).filter((p) => !p.endsWith(".sigstore.json")));
+            let short = 0;
+            for (const [name, n] of [...before].sort()) {
+              const here = now.get(name) ?? 0;
+              console.log(`${name}: ${here} files, ${n} published`);
+              if (here < n * 0.9) { short++; console.log(`::error::${name} has ${here} files and the published site ${n}`); }
+            }
+            process.exit(short ? 1 : 0);
+          ' "$RUNNER_TEMP/pages" "$RUNNER_TEMP/kept/site-manifest.json"
+      - name: Lighthouse at 100 on mobile for the proof page
+        if: ${{ !cancelled() }}
+        # The reports stay in this run: the configuration's own target is a public one.
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --global @lhci/cli@0.15.1
+          lhci autorun --config=lighthouserc.json --upload.target=filesystem --upload.outputDir="$RUNNER_TEMP/lighthouse"
+      - name: Every Material 3 window size class, both themes
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --global playwright@1.56.1
+          playwright install --with-deps chromium
+          node bootstrap/screens.mjs site "$RUNNER_TEMP/screens"
+      - name: Every page loads the kernel, replays every example and draws its screen
+        if: ${{ !cancelled() }}
+        # One answer needs a signature this job may not make: that a witnessed model's own signature holds. That wait
+        # alone may fail here, and the same test runs whole on the published site.
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8790 --bind 127.0.0.1 --directory "$RUNNER_TEMP/pages" > "$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8790/agent.txt > /dev/null && break; sleep 1; done
+          rc=0
+          node tools/smoke.mjs http://127.0.0.1:8790/ > "$RUNNER_TEMP/smoke.log" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/smoke.log"
+          [ "$rc" -ne 0 ] || exit 0
+          grep -q '^FAIL ' "$RUNNER_TEMP/smoke.log" || { echo "::error::the test stopped before it could answer"; exit 1; }
+          if grep '^FAIL ' "$RUNNER_TEMP/smoke.log" | grep -v -F 'FAIL http://127.0.0.1:8790/models/BAAI/bge-small-en-v1.5/: page.waitForSelector: Timeout'; then exit 1; fi
+      - name: The edge answers from this index with this kernel, and never serves an incomplete record as whole
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8791 --bind 127.0.0.1 --directory "$RUNNER_TEMP/pages" > "$RUNNER_TEMP/edge-server.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8791/agent.txt > /dev/null && break; sleep 1; done
+          cp -r "$RUNNER_TEMP/index" "$RUNNER_TEMP/index-copy"
+          # Enough records that one holds all ten fields, and no listing: tests/index/shards.mjs covers the shards.
+          node -e '
+            const fs = require("fs"), at = process.argv[1], root = JSON.parse(fs.readFileSync(at, "utf8"));
+            root.records = root.records.slice(0, 40);
+            root.browse = [];
+            fs.writeFileSync(at, JSON.stringify(root));
+          ' "$RUNNER_TEMP/index-copy/root.json"
+          node tests/edge/complete.mjs http://127.0.0.1:8791/app/app.holo "$RUNNER_TEMP/index-copy"
+          node tests/edge/origin.mjs http://127.0.0.1:8791/app/app.holo "$RUNNER_TEMP/index-copy"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: holohub-site-checks
+          path: |
+            ${{ runner.temp }}/build.json
+            ${{ runner.temp }}/lighthouse
+            ${{ runner.temp }}/screens
+            ${{ runner.temp }}/smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    name: sign the built site and ask holohub.io to publish it
+    needs: build
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      # The image the server's node runs, by digest, and that node.
+      KUBO: ipfs/kubo@sha256:b293923d66e490e70ced64df42ea7a6cf7eac2740e3fb29101df18070fa7be48
+      PEER: /ip4/217.216.66.62/tcp/4001/p2p/12D3KooWHENSS9siRvEJmdtyVdtNqn8C8oXD8re4XBpihLVsNmwB
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The model's trust policy names this workflow as the signer
+        # A signature goes into a public log, so nothing is signed that no reader would accept. policy.json is the
+        # model's own projection, which the first command checks.
+        run: |
+          set -euo pipefail
+          node tools/model/project.mjs --check
+          node -e '
+            const me = "https://github.com/Hologram-Technologies/Hologram/.github/workflows/hub-pages.yml@refs/heads/main";
+            const { identity } = JSON.parse(require("fs").readFileSync("deploy/publish/policy.json", "utf8"));
+            if (identity !== me) { console.error(`::error::the model names ${identity} as the signer, so what this workflow signs would be refused`); process.exit(1); }
+          '
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: holohub-site
+          path: ${{ runner.temp }}/built
+      - name: Unpack the site the build job made
+        run: mkdir -p "$RUNNER_TEMP/pages" && tar -C "$RUNNER_TEMP/pages" -xf "$RUNNER_TEMP/built/holohub-site.tar"
+      - name: Sign the holo's provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/pages/app/app.holo
+          show-summary: false
+      - name: Sign the manifests
+        id: witness
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/pages/data/manifests/**/*.json
+          predicate-type: https://hologram.foundation/hub/witness/v1
+          predicate: '{"witness":"https://huggingface.co","tool":"tools/manifest.mjs"}'
+          show-summary: false
+      - name: Sign the index root
+        id: indexsig
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/pages/data/index/root.json
+          predicate-type: https://hologram.foundation/hub/index/v1
+          predicate: '{"tool":"tools/index.mjs","releases":"https://huggingface.co","holders":"sources/holders.json, written by tools/holders.mjs"}'
+          show-summary: false
+      - name: Sign the address root
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/pages/data/uor/root.json
+          predicate-type: https://hologram.foundation/hub/uor/v1
+          predicate: '{"tool":"tools/uor-index.mjs","addresser":"uor-addr 0.4.0","canonicalForms":{"gguf":3,"safetensors":2},"onnx":"tools/onnx.mjs, the BLAKE3 of the bytes of each initializer","bytes":"https://huggingface.co"}'
+          show-summary: false
+      - name: Sign the catalogue listings
+        id: sourcessig
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/pages/data/sources/sources.json
+          predicate-type: https://hologram.foundation/hub/sources/v1
+          predicate: '{"tool":"tools/sources/read.mjs","catalogues":"tools/sources/catalogues.mjs"}'
+          show-summary: false
+      - name: Put each signature beside what it signs, and list every file (HK-57)
+        env:
+          WITNESS_BUNDLE: ${{ steps.witness.outputs.bundle-path }}
+          INDEX_BUNDLE: ${{ steps.indexsig.outputs.bundle-path }}
+          SOURCES_BUNDLE: ${{ steps.sourcessig.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          place() {
+            node -e '
+              const { readFileSync, writeFileSync } = require("node:fs");
+              const text = readFileSync(process.argv[1], "utf8").trim();
+              let bundle;
+              try { bundle = JSON.parse(text); } catch { bundle = JSON.parse(text.split("\n")[0]); }
+              writeFileSync(process.argv[2], JSON.stringify(bundle));
+            ' "$1" "$RUNNER_TEMP/pages/data/$2"
+          }
+          place "$WITNESS_BUNDLE" manifests/witness.sigstore.json
+          place "$INDEX_BUNDLE" index/index.sigstore.json
+          place "$SOURCES_BUNDLE" sources/sources.sigstore.json
+          node tools/site-manifest.mjs "$RUNNER_TEMP/pages" "$GITHUB_SHA"
+      - name: Add the whole site to an IPFS node of this job's own
+        # As root inside the container, readiness read from the daemon's own log, and --hidden so .well-known/ is kept:
+        # each for the reason holohub/.github/workflows/pages.yml gives.
+        run: |
+          set -euo pipefail
+          docker run -d --name ipfs --user 0:0 --entrypoint sh -v "$RUNNER_TEMP/pages:/site:ro" "$KUBO" -c 'ipfs init --profile=server >/dev/null && exec ipfs daemon' >/dev/null
+          for _ in $(seq 1 120); do docker logs ipfs 2>&1 | grep -q "Daemon is ready" && break; sleep 1; done
+          docker logs ipfs 2>&1 | grep -q "Daemon is ready" || { docker logs ipfs 2>&1 | tail -20; exit 1; }
+          root=$(docker exec ipfs ipfs add -r -Q --hidden --cid-version=1 --raw-leaves=true /site)
+          docker exec ipfs ipfs swarm peering add "$PEER" >/dev/null
+          for _ in $(seq 1 10); do docker exec ipfs ipfs swarm connect "$PEER" >/dev/null 2>&1 && break; sleep 5; done
+          docker exec ipfs ipfs swarm peers | grep -q "${PEER##*/}" || { echo "::error::this job's node could not connect to the server's"; exit 1; }
+          manifest=$(sha256sum < "$RUNNER_TEMP/pages/site-manifest.json" | cut -c1-64)
+          model=$(sha256sum < "$RUNNER_TEMP/pages/model.json" | cut -c1-64)
+          printf '{"format":"hologram.hub.site-root/1","root":"%s","manifest":"%s","revision":"%s","model":"%s"}\n' \
+            "$root" "$manifest" "$GITHUB_SHA" "$model" > "$RUNNER_TEMP/site-root.json"
+          echo "site: /ipfs/$root"
+      - name: Sign the site root
+        id: sitesig
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/site-root.json
+          predicate-type: https://hologram.foundation/hub/site/v1
+          predicate: '{"tool":"ipfs add -r --hidden --cid-version=1 --raw-leaves, kubo 0.43.1","list":"site-manifest.json"}'
+          show-summary: false
+      - name: Ask holohub.io to publish the signed site root, and wait for its answer
+        # The server's node drops this connection after a while, so it is made again every 20 seconds.
+        env:
+          SITE_BUNDLE: ${{ steps.sitesig.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          ( while true; do docker exec ipfs ipfs swarm connect "$PEER" >/dev/null 2>&1 || true; sleep 20; done ) &
+          node tools/site-publish.mjs "$RUNNER_TEMP/site-root.json" "$SITE_BUNDLE" https://holohub.io/_hologram/publish
+
+  published:
+    name: the published site draws, and a Hugging Face client works with Hugging Face switched off
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/hub-shell-files
+      - name: The runtime that opens this kernel takes the place of holohub's older copy
+        run: rm -rf try/vendor/prism-code && cp -r ../shell/vendor/prism-code try/vendor/prism-code
+      - name: Wait until holohub.io serves what was just published
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            holo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 https://holohub.io/app/app.holo || true)
+            revision=$(curl -s --max-time 60 https://holohub.io/_hologram/publish/statement | grep -oE '"revision":"[0-9a-f]{40}"' | cut -d'"' -f4 || true)
+            [ "$holo" = 200 ] && [ "$revision" = "$GITHUB_SHA" ] && { echo "holohub.io serves this revision after $i tries"; exit 0; }
+            echo "try $i: app.holo $holo, revision $revision"
+            sleep 10
+          done
+          echo "::error::holohub.io did not serve this revision within 10 minutes"
+          exit 1
+      - name: Every page loads the kernel, replays every example and draws its screen
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund --global playwright@1.56.1
+          playwright install --with-deps chromium
+          node tools/smoke.mjs https://holohub.io/
+      - name: The edge answers from the signed index alone, with Hugging Face drained
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/hf"
+          "$RUNNER_TEMP/hf/bin/pip" install --quiet huggingface_hub==2.4.0 hf_xet==1.8.0
+          HF_API=off DRAIN=huggingface.co node edge/serve.mjs 8787 > "$RUNNER_TEMP/edge.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/health > /dev/null && break; sleep 1; done
+          cat "$RUNNER_TEMP/edge.log"
+          curl -sf http://127.0.0.1:8787/health | grep -q '"index":[1-9]'
+          py="$RUNNER_TEMP/hf/bin/python"
+          "$py" tests/edge/observe.py "$RUNNER_TEMP/ref" > "$RUNNER_TEMP/ref.json"
+          OFFLINE=1 HF_ENDPOINT=http://127.0.0.1:8787 "$py" tests/edge/observe.py "$RUNNER_TEMP/off" > "$RUNNER_TEMP/off.json"
+          "$py" tests/edge/compare.py "$RUNNER_TEMP/ref.json" "$RUNNER_TEMP/off.json"
+      - name: The listing answers the whole query from the index alone
+        if: ${{ !cancelled() }}
+        run: node tests/edge/listing.mjs https://holohub.io/app/app.holo https://holohub.io/data/index/
+      - name: An incomplete record is never served as though it were whole, and a record says where its bytes come from
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import { mkdir, writeFile } from "node:fs/promises";
+            import { dirname, join } from "node:path";
+            const base = "https://holohub.io/data/index/", out = process.argv[1];
+            const root = await (await fetch(base + "root.json")).json();
+            // Enough records that one holds all ten fields, and no listing: tests/index/shards.mjs covers the shards.
+            root.records = root.records.slice(0, 40);
+            root.browse = [];
+            await mkdir(out, { recursive: true });
+            await writeFile(join(out, "root.json"), JSON.stringify(root));
+            for (const r of root.records) {
+              const path = join(out, "models", r.repo + ".json");
+              await mkdir(dirname(path), { recursive: true });
+              await writeFile(path, Buffer.from(await (await fetch(base + "models/" + r.repo + ".json")).arrayBuffer()));
+            }
+          ' "$RUNNER_TEMP/index-copy"
+          node tests/edge/complete.mjs https://holohub.io/app/app.holo "$RUNNER_TEMP/index-copy"
+          node tests/edge/origin.mjs https://holohub.io/app/app.holo "$RUNNER_TEMP/index-copy"
