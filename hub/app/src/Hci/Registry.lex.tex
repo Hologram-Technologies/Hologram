@@ -1,0 +1,100 @@
+\begin{lexlean}{Hci.Registry}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Sha256}
+\importmodule{Net.Http}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: plainPath, parameters: [target : Bytes], result: Bytes, body: (Foundation.Text::upTo target 63 0)}
+
+definition{name: slashBefore, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ more => (if ((Foundation.Text::at s i) =? 47) then i else (slashBefore s (prim subtract i 1 : Nat) more))), recursive_argument: fuel}
+
+definition{name: lastSlash, parameters: [s : Bytes], result: Nat, body: (slashBefore s (prim subtract (Foundation.Text::len s) 1 : Nat) (Foundation.Text::len s))}
+
+definition{name: reference, parameters: [p : Bytes], result: Bytes, body: (Foundation.Text::from p ((lastSlash p) + 1))}
+
+definition{name: parent, parameters: [p : Bytes], result: Bytes, body: (Foundation.Text::cut p 0 (lastSlash p))}
+
+definition{name: family, parameters: [p : Bytes], result: Bytes, body: (reference (parent p))}
+
+definition{name: imageName, parameters: [p : Bytes], result: Bytes, body: (Foundation.Text::from (parent (parent p)) 4)}
+
+definition{name: alnum, parameters: [c : Nat], result: Bool, body: (((96 <? c) && (c <? 123)) || (Foundation.Text::isDigit c))}
+
+definition{name: before, parameters: [s : Bytes, i : Nat, back : Nat], result: Nat, body: (if (i <? back) then 47 else (Foundation.Text::at s (prim subtract i back : Nat)))}
+
+definition{name: nameByte, parameters: [s : Bytes, i : Nat], result: Bool, body: (if (alnum (Foundation.Text::at s i)) then true else (if (alnum (before s i 1)) then (((Foundation.Text::at s i) =? 46) || (((Foundation.Text::at s i) =? 95) || (((Foundation.Text::at s i) =? 45) || ((Foundation.Text::at s i) =? 47)))) else (if (((Foundation.Text::at s i) =? 45) && ((before s i 1) =? 45)) then true else (((Foundation.Text::at s i) =? 95) && (((before s i 1) =? 95) && (alnum (before s i 2)))))))}
+
+definition{name: nameFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (nameByte s i) then (nameFrom s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: nameHolds, parameters: [s : Bytes], result: Bool, body: ((0 <? (Foundation.Text::len s)) && (((Foundation.Text::len s) <=? 255) && ((alnum (Foundation.Text::at s 0)) && ((alnum (Foundation.Text::at s (prim subtract (Foundation.Text::len s) 1 : Nat))) && (nameFrom s 0 (Foundation.Text::len s))))))}
+
+definition{name: hexByte, parameters: [c : Nat], result: Bool, body: (((96 <? c) && (c <? 103)) || (Foundation.Text::isDigit c))}
+
+definition{name: allHex, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (hexByte (Foundation.Text::at s i)) then (allHex s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: digestHolds, parameters: [s : Bytes], result: Bool, body: (((Foundation.Text::len s) =? 71) && ((Foundation.Text::same (Foundation.Text::cut s 0 7) (prim utf8_encode "sha256:" : Bytes)) && (allHex s 7 64)))}
+
+definition{name: tagByte, parameters: [c : Nat], result: Bool, body: ((alnum c) || (((64 <? c) && (c <? 91)) || ((c =? 95) || ((c =? 46) || (c =? 45)))))}
+
+definition{name: tagFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ more => (if (tagByte (Foundation.Text::at s i)) then (tagFrom s (i + 1) more) else false)), recursive_argument: fuel}
+
+definition{name: tagHolds, parameters: [s : Bytes], result: Bool, body: ((0 <? (Foundation.Text::len s)) && (((Foundation.Text::len s) <=? 128) && ((not ((Foundation.Text::at s 0) =? 46)) && ((not ((Foundation.Text::at s 0) =? 45)) && (tagFrom s 0 (Foundation.Text::len s))))))}
+
+definition{name: reads, parameters: [verb : Bytes], result: Bool, body: ((Foundation.Text::same verb (prim utf8_encode "GET" : Bytes)) || (Foundation.Text::same verb (prim utf8_encode "HEAD" : Bytes)))}
+
+definition{name: operationOf, parameters: [p : Bytes], result: Nat, body: (if (not (Foundation.Text::same (Foundation.Text::cut p 0 4) (prim utf8_encode "/v2/" : Bytes))) then 0 else (if ((Foundation.Text::len p) =? 4) then 1 else (if ((Foundation.Text::len p) <? 12) then 0 else (if (Foundation.Text::same (family p) (prim utf8_encode "manifests" : Bytes)) then (if (digestHolds (reference p)) then 3 else (if (tagHolds (reference p)) then 2 else 0)) else (if (Foundation.Text::same (family p) (prim utf8_encode "blobs" : Bytes)) then (if (digestHolds (reference p)) then 4 else 0) else (if ((Foundation.Text::same (family p) (prim utf8_encode "tags" : Bytes)) && (Foundation.Text::same (reference p) (prim utf8_encode "list" : Bytes))) then 5 else 0))))))}
+
+definition{name: operation, parameters: [line : Bytes], result: Nat, body: (if (reads (Foundation.Text::field line 32 0)) then (operationOf (plainPath (Foundation.Text::field line 32 1))) else 0)}
+
+definition{name: nameFact, parameters: [line : Bytes], result: Nat, body: (Net.Http::flagNat (nameHolds (imageName (plainPath (Foundation.Text::field line 32 1)))))}
+
+definition{name: serveRefusal, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], result: Nat, body: (if (op =? 0) then 90 else (if (op =? 1) then 0 else (if (not (named =? 1)) then 91 else (if (not (inCatalogue =? 1)) then 92 else (if (not (held =? 1)) then 93 else (if (op =? 5) then 0 else (if (not (same =? 1)) then 94 else 0)))))))}
+
+definition{name: wanted, parameters: [line : Bytes, pinned : Bytes], result: Bytes, body: (if ((operation line) =? 2) then pinned else (reference (plainPath (Foundation.Text::field line 32 1))))}
+
+definition{name: hexDigit, parameters: [n : Nat], result: Bytes, body: (Foundation.Text::cut (prim utf8_encode "0123456789abcdef" : Bytes) n 1)}
+
+definition{name: hexFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat3 (hexDigit (prim quotient (Foundation.Text::at s i) 16 0 : Nat)) (hexDigit (prim remainder (Foundation.Text::at s i) 16 0 : Nat)) (hexFrom s (i + 1) more))), recursive_argument: fuel}
+
+definition{name: hex, parameters: [s : Bytes], result: Bytes, body: (hexFrom s 0 (Foundation.Text::len s))}
+
+definition{name: digestOf, parameters: [content : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "sha256:" : Bytes) (hex (Hci.Sha256::sha256 content)))}
+
+definition{name: serve, parameters: [line : Bytes, inCatalogue : Nat, held : Nat, pinned : Bytes, found : Bytes], result: Nat, body: (serveRefusal (operation line) (nameFact line) inCatalogue held (Net.Http::flagNat (Foundation.Text::same (wanted line pinned) found)))}
+
+definition{name: statusFor, parameters: [code : Nat], result: Nat, body: (if (code =? 0) then 200 else (if (code =? 90) then 405 else (if (code =? 91) then 400 else (if (code =? 92) then 403 else (if (code =? 93) then 404 else 500)))))}
+
+definition{name: errorFor, parameters: [code : Nat, op : Nat], result: Bytes, body: (if (code =? 90) then (prim utf8_encode "UNSUPPORTED" : Bytes) else (if (code =? 91) then (prim utf8_encode "NAME_INVALID" : Bytes) else (if (code =? 92) then (prim utf8_encode "DENIED" : Bytes) else (if (code =? 93) then (if (op =? 4) then (prim utf8_encode "BLOB_UNKNOWN" : Bytes) else (if (op =? 5) then (prim utf8_encode "NAME_UNKNOWN" : Bytes) else (prim utf8_encode "MANIFEST_UNKNOWN" : Bytes))) else (prim utf8_encode "DIGEST_INVALID" : Bytes)))))}
+
+definition{name: reasonFor, parameters: [status : Nat], result: Bytes, body: (if (status =? 403) then (prim utf8_encode "Forbidden" : Bytes) else (Net.Http::reason status))}
+
+definition{name: headLine, parameters: [name : Bytes, text : Bytes], result: Bytes, body: (Foundation.Text::cat name (Foundation.Text::cat3 0x3a20 text (Net.Http::crlf)))}
+
+definition{name: headFor, parameters: [status : Nat, size : Nat, kind : Bytes, digest : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "HTTP/1.1 " : Bytes) (Foundation.Text::cat (Foundation.Text::number status) (Foundation.Text::cat 0x20 (Foundation.Text::cat (reasonFor status) (Foundation.Text::cat (Net.Http::crlf) (Foundation.Text::cat (headLine (prim utf8_encode "Content-Length" : Bytes) (Foundation.Text::number size)) (Foundation.Text::cat (headLine (prim utf8_encode "Content-Type" : Bytes) kind) (Foundation.Text::cat (headLine (prim utf8_encode "Docker-Distribution-Api-Version" : Bytes) (prim utf8_encode "registry/2.0" : Bytes)) (Foundation.Text::cat (if (Foundation.Text::isEmpty digest) then (Foundation.Text::empty) else (headLine (prim utf8_encode "Docker-Content-Digest" : Bytes) digest)) (Foundation.Text::cat (headLine (prim utf8_encode "Connection" : Bytes) (prim utf8_encode "close" : Bytes)) (Net.Http::crlf)))))))))))}
+
+definition{name: errorBody, parameters: [code : Nat, op : Nat], result: Bytes, body: (Foundation.Text::cat 0x7b226572726f7273223a5b7b22636f6465223a22 (Foundation.Text::cat (errorFor code op) 0x227d5d7d))}
+
+definition{name: refused, parameters: [code : Nat, line : Bytes], result: Bytes, body: (Foundation.Text::cat (headFor (statusFor code) (Foundation.Text::len (errorBody code (operation line))) (prim utf8_encode "application/json" : Bytes) (Foundation.Text::empty)) (if (Foundation.Text::same (Foundation.Text::field line 32 0) (prim utf8_encode "HEAD" : Bytes)) then (Foundation.Text::empty) else (errorBody code (operation line))))}
+
+definition{name: answered, parameters: [op : Nat, size : Nat, kind : Bytes, digest : Bytes], result: Bytes, body: (if (op =? 1) then (headFor 200 0 (prim utf8_encode "application/json" : Bytes) (Foundation.Text::empty)) else (if (op =? 5) then (headFor 200 size (prim utf8_encode "application/json" : Bytes) (Foundation.Text::empty)) else (headFor 200 size kind digest)))}
+
+definition{name: answer, parameters: [code : Nat, line : Bytes, size : Nat, kind : Bytes, pinned : Bytes], result: Bytes, body: (if (code =? 0) then (answered (operation line) size kind (wanted line pinned)) else (refused code line))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 90) then "registry.unsupported" else (if (code =? 91) then "registry.name" else (if (code =? 92) then "registry.not-in-catalogue" else (if (code =? 93) then "registry.not-held" else (if (code =? 94) then "registry.digest" else (Net.Http::refusalName code))))))}
+
+definition{name: breaks_a_request_that_writes_is_never_served, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], result: Bool, body: ((op =? 0) && (not ((serveRefusal op named inCatalogue held same) =? 90)))}
+
+theorem{name: HCI_82_a_request_that_writes_is_never_served, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], statement: ((breaks_a_request_that_writes_is_never_served op named inCatalogue held same) = false), proof: linear_arithmetic{definitions: [breaks_a_request_that_writes_is_never_served, serveRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_image_outside_the_catalogue_is_never_served, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], result: Bool, body: (((serveRefusal op named inCatalogue held same) =? 0) && ((not (op =? 1)) && (not (inCatalogue =? 1))))}
+
+theorem{name: HCI_83_an_image_outside_the_catalogue_is_never_served, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], statement: ((breaks_an_image_outside_the_catalogue_is_never_served op named inCatalogue held same) = false), proof: linear_arithmetic{definitions: [breaks_an_image_outside_the_catalogue_is_never_served, serveRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_bytes_that_do_not_match_their_digest_are_never_served, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], result: Bool, body: (((serveRefusal op named inCatalogue held same) =? 0) && ((not (op =? 1)) && ((not (op =? 5)) && ((not (same =? 1)) || (not (held =? 1))))))}
+
+theorem{name: HCI_83_bytes_that_do_not_match_their_digest_are_never_served, parameters: [op : Nat, named : Nat, inCatalogue : Nat, held : Nat, same : Nat], statement: ((breaks_bytes_that_do_not_match_their_digest_are_never_served op named inCatalogue held same) = false), proof: linear_arithmetic{definitions: [breaks_bytes_that_do_not_match_their_digest_are_never_served, serveRefusal]}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

@@ -4,12 +4,12 @@
 // applies its own limits, and asks the person itself when a payment is above what they let go without asking.
 //
 // Where the wallet and the sellers are: named by the page (<meta name="hologram-accounts"> and
-// <meta name="hologram-providers">), or the local test servers when the page is served from this machine.
+// <meta name="hologram-providers">), or, for the sellers, the local test server when the page is served from this machine.
 // Anywhere else, and until a page names them, Q says payments are not on this site yet and pays nothing.
 
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || null;
-export const ACCOUNTS = meta("hologram-accounts") ?? (local ? "http://127.0.0.1:8793" : null);
+export const ACCOUNTS = meta("hologram-accounts");
 const PROVIDERS = meta("hologram-providers") ?? (local ? "http://localhost:8806" : null);
 // Until the Inference router lists a seller for each model, every run goes to the test seller's small model.
 const SELLER = "compute";

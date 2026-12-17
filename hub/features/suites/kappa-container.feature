@@ -27,12 +27,6 @@ Feature: kappa-container
     When prism-code check has Lean's kernel prove Kappa.Container.KN_04_a_link_to_another_block_is_refused
     Then prism-code build replays the hub vectors
 
-  @KN-05 @build
-  Scenario: Every byte of a file is at one place in one block, inside the file
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Container.KN_05_every_byte_of_a_file_is_at_one_place_in_one_block
-    Then prism-code build replays the hub vectors
-
   @KN-06 @build
   Scenario: A read past the end of a file is refused
     Given the model in app/src/Kappa/

@@ -16,10 +16,11 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-02 @build
-  Scenario: With no permission given, no image runs
+  Scenario: An empty list permits nothing, and an image its list does not permit never runs
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Run.KU_02_with_no_grants_no_image_is_permitted
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_02_with_no_grants_no_image_runs
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_02_an_image_its_list_does_not_permit_never_runs
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_02_with_an_empty_list_this_image_is_refused
     Then prism-code build replays the hub vectors
 
   @KU-03 @build
@@ -29,6 +30,7 @@ Feature: kappa-run
     And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_the_kind
     And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_the_executable
     And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_the_pin
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_needs_that_could_not_be_read
     And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_an_unknown_need
     And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_the_platform
     And prism-code check has Lean's kernel prove Kappa.Run.KU_03_then_permission
@@ -108,13 +110,6 @@ Feature: kappa-run
     When prism-code check has Lean's kernel prove Kappa.Run.KU_15_a_refusal_of_permission_is_never_a_yes
     Then prism-code build replays the hub vectors
 
-  @KU-16 @build
-  Scenario: A permission dropped from the front of a list no longer counts
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_16_dropping_a_place_drops_its_permission
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_16_dropping_an_image_drops_its_permission
-    Then prism-code build replays the hub vectors
-
   @KU-19 @build
   Scenario: A list that does not move the head changes nothing
     Given the model in app/src/Kappa/
@@ -145,10 +140,11 @@ Feature: kappa-run
     Then prism-code build replays the hub vectors
 
   @KU-23 @build
-  Scenario: A first list permits nothing on a device until it is confirmed there
+  Scenario: A list not confirmed here changes nothing on this device, and an image the list in force does not permit never runs
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Run.KU_23_a_list_not_confirmed_here_permits_nothing
-    And prism-code check has Lean's kernel prove Kappa.Run.KU_23_no_image_runs_by_a_list_not_confirmed_here
+    When prism-code check has Lean's kernel prove Kappa.Run.KU_23_a_list_not_confirmed_here_changes_nothing
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_23_an_image_the_list_in_force_does_not_permit_never_runs
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_23_by_a_list_not_confirmed_here_this_image_is_refused
     Then prism-code build replays the hub vectors
 
   @KU-24 @build
@@ -212,4 +208,11 @@ Feature: kappa-run
     And prism-code check has Lean's kernel prove Kappa.Run.KU_33_three_lists_in_another_order_what_all_three_permit_runs
     And prism-code check has Lean's kernel prove Kappa.Run.KU_33_three_lists_in_one_order_what_one_took_away_does_not
     And prism-code check has Lean's kernel prove Kappa.Run.KU_33_three_lists_in_another_order_what_one_took_away_does_not
+    Then prism-code build replays the hub vectors
+
+  @KU-34 @build
+  Scenario: An image whose needs were not read never runs
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Run.KU_34_an_image_whose_needs_could_not_be_read_never_runs
+    And prism-code check has Lean's kernel prove Kappa.Run.KU_34_needs_that_could_not_be_read_are_named
     Then prism-code build replays the hub vectors

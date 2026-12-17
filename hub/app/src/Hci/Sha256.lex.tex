@@ -1,0 +1,77 @@
+\begin{lexlean}{Hci.Sha256}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Digest, type_parameters: [], parameters: [], fields: [ {name: h0, type: UInt32}, {name: h1, type: UInt32}, {name: h2, type: UInt32}, {name: h3, type: UInt32}, {name: h4, type: UInt32}, {name: h5, type: UInt32}, {name: h6, type: UInt32}, {name: h7, type: UInt32} ]}
+
+structure{name: Schedule, type_parameters: [], parameters: [], fields: [ {name: w0, type: UInt32}, {name: w1, type: UInt32}, {name: w2, type: UInt32}, {name: w3, type: UInt32}, {name: w4, type: UInt32}, {name: w5, type: UInt32}, {name: w6, type: UInt32}, {name: w7, type: UInt32}, {name: w8, type: UInt32}, {name: w9, type: UInt32}, {name: w10, type: UInt32}, {name: w11, type: UInt32}, {name: w12, type: UInt32}, {name: w13, type: UInt32}, {name: w14, type: UInt32}, {name: w15, type: UInt32} ]}
+
+structure{name: Working, type_parameters: [], parameters: [], fields: [ {name: a, type: UInt32}, {name: b, type: UInt32}, {name: c, type: UInt32}, {name: d, type: UInt32}, {name: e, type: UInt32}, {name: f, type: UInt32}, {name: g, type: UInt32}, {name: h, type: UInt32}, {name: window, type: Schedule}, {name: index, type: Nat} ]}
+
+definition{name: widen, parameters: [value : UInt32], result: UInt64, body: (match (prim checked_convert value : (Option UInt64)) | Option.some wide => wide | Option.none => (0 : UInt64))}
+
+definition{name: narrow, parameters: [value : UInt64], result: UInt32, body: (match (prim checked_convert (prim bit_and value (4294967295 : UInt64) : UInt64) : (Option UInt32)) | Option.some low => low | Option.none => (0 : UInt32))}
+
+definition{name: add, parameters: [left : UInt32, right : UInt32], result: UInt32, body: (match (prim checked_add (widen left) (widen right) : (Option UInt64)) | Option.some sum => (narrow sum) | Option.none => (0 : UInt32))}
+
+definition{name: shiftRight, parameters: [value : UInt32, amount : UInt32], result: UInt32, body: (match (prim shift_right value amount : (Option UInt32)) | Option.some shifted => shifted | Option.none => (0 : UInt32))}
+
+definition{name: shiftLeft, parameters: [value : UInt32, amount : UInt32], result: UInt32, body: (match (prim shift_left value amount : (Option UInt32)) | Option.some shifted => shifted | Option.none => (0 : UInt32))}
+
+definition{name: rotateRight, parameters: [value : UInt32, amount : UInt32, complement : UInt32], result: UInt32, body: (prim bit_or (shiftRight value amount) (shiftLeft value complement) : UInt32)}
+
+definition{name: choose, parameters: [e : UInt32, f : UInt32, g : UInt32], result: UInt32, body: (prim bit_xor (prim bit_and e f : UInt32) (prim bit_and (prim bit_not e : UInt32) g : UInt32) : UInt32)}
+
+definition{name: majority, parameters: [a : UInt32, b : UInt32, c : UInt32], result: UInt32, body: (prim bit_xor (prim bit_xor (prim bit_and a b : UInt32) (prim bit_and a c : UInt32) : UInt32) (prim bit_and b c : UInt32) : UInt32)}
+
+definition{name: bigSigma0, parameters: [value : UInt32], result: UInt32, body: (prim bit_xor (prim bit_xor (rotateRight value (2 : UInt32) (30 : UInt32)) (rotateRight value (13 : UInt32) (19 : UInt32)) : UInt32) (rotateRight value (22 : UInt32) (10 : UInt32)) : UInt32)}
+
+definition{name: bigSigma1, parameters: [value : UInt32], result: UInt32, body: (prim bit_xor (prim bit_xor (rotateRight value (6 : UInt32) (26 : UInt32)) (rotateRight value (11 : UInt32) (21 : UInt32)) : UInt32) (rotateRight value (25 : UInt32) (7 : UInt32)) : UInt32)}
+
+definition{name: smallSigma0, parameters: [value : UInt32], result: UInt32, body: (prim bit_xor (prim bit_xor (rotateRight value (7 : UInt32) (25 : UInt32)) (rotateRight value (18 : UInt32) (14 : UInt32)) : UInt32) (shiftRight value (3 : UInt32)) : UInt32)}
+
+definition{name: smallSigma1, parameters: [value : UInt32], result: UInt32, body: (prim bit_xor (prim bit_xor (rotateRight value (17 : UInt32) (15 : UInt32)) (rotateRight value (19 : UInt32) (13 : UInt32)) : UInt32) (shiftRight value (10 : UInt32)) : UInt32)}
+
+definition{name: advance, parameters: [window : Schedule], result: Schedule, body: (record Schedule {w0 := (project window w1), w1 := (project window w2), w2 := (project window w3), w3 := (project window w4), w4 := (project window w5), w5 := (project window w6), w6 := (project window w7), w7 := (project window w8), w8 := (project window w9), w9 := (project window w10), w10 := (project window w11), w11 := (project window w12), w12 := (project window w13), w13 := (project window w14), w14 := (project window w15), w15 := (add (smallSigma1 (project window w14)) (add (project window w9) (add (smallSigma0 (project window w1)) (project window w0))))})}
+
+definition{name: roundConstant, parameters: [position : Nat], result: UInt32, body: (if (position <? 32) then (if (position <? 16) then (if (position <? 8) then (if (position <? 4) then (if (position <? 2) then (if (position <? 1) then (1116352408 : UInt32) else (1899447441 : UInt32)) else (if (position <? 3) then (3049323471 : UInt32) else (3921009573 : UInt32))) else (if (position <? 6) then (if (position <? 5) then (961987163 : UInt32) else (1508970993 : UInt32)) else (if (position <? 7) then (2453635748 : UInt32) else (2870763221 : UInt32)))) else (if (position <? 12) then (if (position <? 10) then (if (position <? 9) then (3624381080 : UInt32) else (310598401 : UInt32)) else (if (position <? 11) then (607225278 : UInt32) else (1426881987 : UInt32))) else (if (position <? 14) then (if (position <? 13) then (1925078388 : UInt32) else (2162078206 : UInt32)) else (if (position <? 15) then (2614888103 : UInt32) else (3248222580 : UInt32))))) else (if (position <? 24) then (if (position <? 20) then (if (position <? 18) then (if (position <? 17) then (3835390401 : UInt32) else (4022224774 : UInt32)) else (if (position <? 19) then (264347078 : UInt32) else (604807628 : UInt32))) else (if (position <? 22) then (if (position <? 21) then (770255983 : UInt32) else (1249150122 : UInt32)) else (if (position <? 23) then (1555081692 : UInt32) else (1996064986 : UInt32)))) else (if (position <? 28) then (if (position <? 26) then (if (position <? 25) then (2554220882 : UInt32) else (2821834349 : UInt32)) else (if (position <? 27) then (2952996808 : UInt32) else (3210313671 : UInt32))) else (if (position <? 30) then (if (position <? 29) then (3336571891 : UInt32) else (3584528711 : UInt32)) else (if (position <? 31) then (113926993 : UInt32) else (338241895 : UInt32)))))) else (if (position <? 48) then (if (position <? 40) then (if (position <? 36) then (if (position <? 34) then (if (position <? 33) then (666307205 : UInt32) else (773529912 : UInt32)) else (if (position <? 35) then (1294757372 : UInt32) else (1396182291 : UInt32))) else (if (position <? 38) then (if (position <? 37) then (1695183700 : UInt32) else (1986661051 : UInt32)) else (if (position <? 39) then (2177026350 : UInt32) else (2456956037 : UInt32)))) else (if (position <? 44) then (if (position <? 42) then (if (position <? 41) then (2730485921 : UInt32) else (2820302411 : UInt32)) else (if (position <? 43) then (3259730800 : UInt32) else (3345764771 : UInt32))) else (if (position <? 46) then (if (position <? 45) then (3516065817 : UInt32) else (3600352804 : UInt32)) else (if (position <? 47) then (4094571909 : UInt32) else (275423344 : UInt32))))) else (if (position <? 56) then (if (position <? 52) then (if (position <? 50) then (if (position <? 49) then (430227734 : UInt32) else (506948616 : UInt32)) else (if (position <? 51) then (659060556 : UInt32) else (883997877 : UInt32))) else (if (position <? 54) then (if (position <? 53) then (958139571 : UInt32) else (1322822218 : UInt32)) else (if (position <? 55) then (1537002063 : UInt32) else (1747873779 : UInt32)))) else (if (position <? 60) then (if (position <? 58) then (if (position <? 57) then (1955562222 : UInt32) else (2024104815 : UInt32)) else (if (position <? 59) then (2227730452 : UInt32) else (2361852424 : UInt32))) else (if (position <? 62) then (if (position <? 61) then (2428436474 : UInt32) else (2756734187 : UInt32)) else (if (position <? 63) then (3204031479 : UInt32) else (3329325298 : UInt32)))))))}
+
+definition{name: round, parameters: [state : Working], result: Working, body: (let constant : UInt32 := (roundConstant (project state index)); (let t1 : UInt32 := (add (project state h) (add (bigSigma1 (project state e)) (add (choose (project state e) (project state f) (project state g)) (add constant (project (project state window) w0))))); (let t2 : UInt32 := (add (bigSigma0 (project state a)) (majority (project state a) (project state b) (project state c))); (record Working {a := (add t1 t2), b := (project state a), c := (project state b), d := (project state c), e := (add (project state d) t1), f := (project state e), g := (project state f), h := (project state g), window := (advance (project state window)), index := ((project state index) + 1)}))))}
+
+definition{name: rounds, parameters: [state : Working, fuel : Nat], result: Working, body: (match fuel | Nat.zero => state | Nat.succ more => (rounds (round state) more)), recursive_argument: fuel}
+
+definition{name: initial, parameters: [], result: Digest, body: (record Digest {h0 := (1779033703 : UInt32), h1 := (3144134277 : UInt32), h2 := (1013904242 : UInt32), h3 := (2773480762 : UInt32), h4 := (1359893119 : UInt32), h5 := (2600822924 : UInt32), h6 := (528734635 : UInt32), h7 := (1541459225 : UInt32)})}
+
+definition{name: added, parameters: [hash : Digest, final : Working], result: Digest, body: (record Digest {h0 := (add (project hash h0) (project final a)), h1 := (add (project hash h1) (project final b)), h2 := (add (project hash h2) (project final c)), h3 := (add (project hash h3) (project final d)), h4 := (add (project hash h4) (project final e)), h5 := (add (project hash h5) (project final f)), h6 := (add (project hash h6) (project final g)), h7 := (add (project hash h7) (project final h))})}
+
+definition{name: compress, parameters: [hash : Digest, block : Schedule], result: Digest, body: (added hash (rounds (record Working {a := (project hash h0), b := (project hash h1), c := (project hash h2), d := (project hash h3), e := (project hash h4), f := (project hash h5), g := (project hash h6), h := (project hash h7), window := block, index := 0}) 64))}
+
+definition{name: byteAt, parameters: [message : Bytes, size : Nat, position : Nat], result: UInt32, body: (if (position <? size) then (match (prim index message position : (Option UInt8)) | Option.some byte => (match (prim checked_convert byte : (Option UInt32)) | Option.some wide => wide | Option.none => (0 : UInt32)) | Option.none => (0 : UInt32)) else (if (position =? size) then (128 : UInt32) else (0 : UInt32)))}
+
+definition{name: wordAt, parameters: [b0 : UInt32, b1 : UInt32, b2 : UInt32, b3 : UInt32], result: UInt32, body: (prim bit_or (shiftLeft b0 (24 : UInt32)) (prim bit_or (shiftLeft b1 (16 : UInt32)) (prim bit_or (shiftLeft b2 (8 : UInt32)) b3 : UInt32) : UInt32) : UInt32)}
+
+definition{name: wordFrom, parameters: [value : Nat, mask : UInt32, sum : UInt32, fuel : Nat], result: UInt32, body: (match fuel | Nat.zero => sum | Nat.succ more => (wordFrom (prim quotient value 2 0 : Nat) (shiftLeft mask (1 : UInt32)) (if ((prim remainder value 2 0 : Nat) =? 1) then (prim bit_or sum mask : UInt32) else sum) more)), recursive_argument: fuel}
+
+definition{name: wordOfNat, parameters: [value : Nat], result: UInt32, body: (wordFrom value (1 : UInt32) (0 : UInt32) 32)}
+
+definition{name: scheduleWord, parameters: [message : Bytes, size : Nat, total : Nat, position : Nat], result: UInt32, body: (if ((position + 8) =? total) then (wordOfNat (prim quotient (prim multiply size 8 : Nat) 4294967296 0 : Nat)) else (if ((position + 4) =? total) then (wordOfNat (prim remainder (prim multiply size 8 : Nat) 4294967296 0 : Nat)) else (wordAt (byteAt message size position) (byteAt message size (position + 1)) (byteAt message size (position + 2)) (byteAt message size (position + 3)))))}
+
+definition{name: load, parameters: [message : Bytes, size : Nat, total : Nat, offset : Nat], result: Schedule, body: (record Schedule {w0 := (scheduleWord message size total offset), w1 := (scheduleWord message size total (offset + 4)), w2 := (scheduleWord message size total (offset + 8)), w3 := (scheduleWord message size total (offset + 12)), w4 := (scheduleWord message size total (offset + 16)), w5 := (scheduleWord message size total (offset + 20)), w6 := (scheduleWord message size total (offset + 24)), w7 := (scheduleWord message size total (offset + 28)), w8 := (scheduleWord message size total (offset + 32)), w9 := (scheduleWord message size total (offset + 36)), w10 := (scheduleWord message size total (offset + 40)), w11 := (scheduleWord message size total (offset + 44)), w12 := (scheduleWord message size total (offset + 48)), w13 := (scheduleWord message size total (offset + 52)), w14 := (scheduleWord message size total (offset + 56)), w15 := (scheduleWord message size total (offset + 60))})}
+
+definition{name: blocks, parameters: [message : Bytes, size : Nat, total : Nat, offset : Nat, hash : Digest, fuel : Nat], result: Digest, body: (match fuel | Nat.zero => hash | Nat.succ more => (blocks message size total (offset + 64) (compress hash (load message size total offset)) more)), recursive_argument: fuel}
+
+definition{name: padded, parameters: [size : Nat], result: Nat, body: (prim quotient (size + 72) 64 0 : Nat)}
+
+definition{name: digest, parameters: [message : Bytes], result: Digest, body: (blocks message (Foundation.Text::len message) (prim multiply (padded (Foundation.Text::len message)) 64 : Nat) 0 (initial) (padded (Foundation.Text::len message)))}
+
+definition{name: wordBytes, parameters: [value : UInt32], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::cat (Kappa.Object::byteOf (prim to_nat (prim bit_and (shiftRight value (24 : UInt32)) (255 : UInt32) : UInt32) : Nat)) (Kappa.Object::byteOf (prim to_nat (prim bit_and (shiftRight value (16 : UInt32)) (255 : UInt32) : UInt32) : Nat))) (Foundation.Text::cat (Kappa.Object::byteOf (prim to_nat (prim bit_and (shiftRight value (8 : UInt32)) (255 : UInt32) : UInt32) : Nat)) (Kappa.Object::byteOf (prim to_nat (prim bit_and (shiftRight value (0 : UInt32)) (255 : UInt32) : UInt32) : Nat))))}
+
+definition{name: digestBytes, parameters: [d : Digest], result: Bytes, body: (Foundation.Text::cat (wordBytes (project d h0)) (Foundation.Text::cat (wordBytes (project d h1)) (Foundation.Text::cat (wordBytes (project d h2)) (Foundation.Text::cat (wordBytes (project d h3)) (Foundation.Text::cat (wordBytes (project d h4)) (Foundation.Text::cat (wordBytes (project d h5)) (Foundation.Text::cat (wordBytes (project d h6)) (wordBytes (project d h7)))))))))}
+
+definition{name: sha256, parameters: [message : Bytes], result: Bytes, body: (digestBytes (digest message))}
+\end{semanticmodule}
+\end{lexlean}

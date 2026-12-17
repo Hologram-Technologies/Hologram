@@ -9,9 +9,10 @@
 // init, check, build, verify and inspect run (prism-code's modules, from the entries below with every module they
 // import; the evaluator guest; the canonical template and the starter page init writes), each by its BLAKE3 label.
 // LexLean is the one prism-code pins (src/journey/lexlean-wasm.mjs LEXLEAN_WASM.kappa), taken gzipped from the IDE
-// ide.json pins, whose own pin must name the same module. The listing names each file by label; a file the IDE's κ
-// folder (ide.json's source and store) does not serve is kept here, in toolchain/kappa/<hex>, and served beside the
-// shell. Nothing is trusted by where it is read from: the shell holds every file to its label again.
+// ide.json pins, whose own pin must name the same module. The listing names each file by label, and every one is kept
+// here, in toolchain/kappa/<hex>, and served beside the shell, so a check asks no other host for its tools. Only
+// pinning asks the IDE's κ folder (ide.json's source and store), for LexLean and the IDE's pin of it. Nothing is
+// trusted by where it is read from: the shell holds every file to its label again.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -121,8 +122,7 @@ export async function listingOf(release, files, { ide, ideListing, served }) {
   const kappa = /kappa:\s*'(blake3:[0-9a-f]{64})'/.exec(lexleanText)?.[1];
   const idePin = JSON.parse(new TextDecoder().decode(await served(ideListing.files["edit/pin.json"].kappa)));
   if (!kappa || idePin.kappa !== kappa) throw new Error(`prism-code ${release.version} pins LexLean ${kappa}, and the IDE ${ide.label} serves ${idePin.kappa}`);
-  const gz = ideListing.files["edit/lexlean.wasm.gz"];
-  entries["lexlean.wasm.gz"] = { kappa: gz.kappa, bytes: gz.bytes };
+  add("lexlean.wasm.gz", await served(ideListing.files["edit/lexlean.wasm.gz"].kappa));
   const listing = {
     schema: SCHEMA,
     prismCode: { version: release.version, tarball: release.tarball, integrity: release.integrity },
@@ -161,14 +161,11 @@ async function main() {
   const ideVersion = /VERSION = '([^']+)'/.exec(new TextDecoder().decode(await served(ideListing.files["edit/prism-code/version.mjs"].kappa)))?.[1];
   if (ideVersion !== release.version) console.warn(`note: the IDE ide.json pins carries prism-code ${ideVersion}, and this pins ${release.version}`);
   const { listing, bytes } = await listingOf(release, files, { ide, ideListing, served });
-  // What the IDE's κ folder does not serve is kept here.
+  // Every file the listing names is kept here.
   const own = here("./kappa/");
   await rm(own, { recursive: true, force: true });
   await mkdir(own, { recursive: true });
-  for (const [path, file] of Object.entries(listing.files)) {
-    if (path === listing.lexlean.file) continue;
-    const response = await fetch(kappaUrl(file.kappa), { method: "HEAD", signal: AbortSignal.timeout(60_000) });
-    if (response.ok) continue;
+  for (const file of Object.values(listing.files)) {
     file.own = true;
     await writeFile(`${own}${file.kappa.slice("blake3:".length)}`, bytes.get(file.kappa));
   }

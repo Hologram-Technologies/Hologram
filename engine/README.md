@@ -15,14 +15,22 @@ This is the contract. Today the engine runs in a test tab and in CI; serving the
   - Decoding is greedy and integer only, so any device can recompute a reply and compare.
 - Choosing a device is the router's job, not the engine's.
 
-The surface is compatible with transformers.js: `pipeline("text-generation", model)` and `TextStreamer` work against the same service (`kernels-trial/drop-in/transformers.mjs`).
+The surface is compatible with transformers.js: `pipeline("text-generation", model)` and `TextStreamer` work against the same service (`kernels-trial/drop-in/transformers.mjs`). One thing is added: the caller names the programs by κ, and no program starts until its every block is checked.
+
+```js
+import { env, pipeline } from "./kernels-trial/drop-in/transformers.mjs";
+env.programs = "<CID of the programs manifest>"; // printed by kernels-trial/tools/browser/programs.mjs
+env.blocksUrl = "https://example.org/blocks/";   // where the blocks are held, each named by its CID
+const generate = await pipeline("text-generation", "Qwen/Qwen3-0.6B-GGUF");
+```
 
 **Who may call it.** An app calls `generate` only with a grant from the capability gate (the root model's `HolospaceCapabilityGate`). Q reaches the engine through the inference router, which lists it as the on-device provider, beside the remote ones it routes to through holohub.io.
 
 ## Everything by κ
 
-- **Programs.** The engine's WebAssembly, its threaded build and `Load.Plan` (as `loader.wasm`) are published as UOR Containers block chains. One manifest block links them under the model's semantic id: `{ kind: "hologram.engine-programs/1", model, programs }`. A host is given only the manifest's CID, and checks every block before it compiles a program (`kernels-trial/tools/browser/programs.mjs`).
-- **Weights.** The weights stream as κ-checked blocks: the block list comes from holohub.io, and the bytes are fetched as ranges from wherever the file lives. A block whose bytes do not hash to its name is refused.
+- **Programs.** The engine's WebAssembly, its threaded build and `Load.Plan` (as `loader.wasm`) are published as UOR Containers block chains. One manifest block links them under the model's semantic id: `{ kind: "hologram.engine-programs/1", model, programs }`. The transformers.js drop-in is given only the manifest's CID and starts three programs from it: the engine, and the two R4 programs that still do its tokenizing. No program starts until its every block is checked (`checkedProgram`). With no CID, another manifest's CID, or one changed byte, it does not start. The test page uses the same check when it is given the CID. The scripts that do the checking and start the programs (`transformers.mjs`, `worker.js`, the page) are not checked by κ themselves.
+- **What is in a program.** A program is not made from the model alone. The engine and its threaded build also hold the hand-written `kernels-trial/bridge/q8.rs`, `kernels-trial/bridge/fast.rs` and `kernels-trial/tools/wasm_bench.rs`; the loader also holds `kernels-trial/tools/browser/loader_shim.rs`. The two R4 programs are not made from the model at all: they are the imported R4 runtime with the hand-written `kernels-trial/r4-engine` and `kernels-trial/r4-tokenizer`.
+- **Weights.** On the test page the weights stream as κ-checked blocks: the block list comes from holohub.io, and the bytes are fetched as ranges from wherever the file lives. A block whose bytes do not hash to its name is refused. The drop-in does not check the weights yet: it fetches the file by address.
 
 ## Checks
 

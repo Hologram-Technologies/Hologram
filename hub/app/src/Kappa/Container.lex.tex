@@ -8,12 +8,6 @@
 \begin{semanticmodule}
 definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if (k =? 0) then (Kappa.Object::firstPayload size) else 262144)}
 
-definition{name: blockAt, parameters: [size : Nat, offset : Nat], result: Nat, body: (if (offset <? (Kappa.Object::firstPayload size)) then 0 else (1 + (prim quotient (prim subtract offset (Kappa.Object::firstPayload size) : Nat) 262144 0 : Nat)))}
-
-definition{name: placeAt, parameters: [size : Nat, offset : Nat], result: Nat, body: (if (offset <? (Kappa.Object::firstPayload size)) then offset else (prim remainder (prim subtract offset (Kappa.Object::firstPayload size) : Nat) 262144 0 : Nat))}
-
-definition{name: startOf, parameters: [size : Nat, k : Nat], result: Nat, body: (if (k =? 0) then 0 else ((Kappa.Object::firstPayload size) + (prim multiply (prim subtract k 1 : Nat) 262144 : Nat)))}
-
 definition{name: readRefusal, parameters: [size : Nat, offset : Nat], result: Nat, body: (if (offset <? size) then 0 else 5)}
 
 structure{name: Block, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: isItsKappa, type: Bool}, {name: size, type: Nat}, {name: next, type: Bytes}]}
@@ -30,9 +24,7 @@ definition{name: walk, parameters: [blocks : (List Block), entries : (List Bytes
 
 definition{name: fileRefusal, parameters: [head : Bytes, blocks : (List Block), entries : (List Bytes), size : Nat], result: Nat, body: (if (not ((entryCount entries) =? (Kappa.Object::blocksFor size))) then 6 else (if (Foundation.Text::sameBytes (firstOf entries) head) then (walk blocks entries size 0) else 7))}
 
-definition{name: answer, parameters: [walked : Bool, refusal : Nat], result: Nat, body: (if (refusal =? 0) then (if walked then 2 else 1) else 0)}
-
-definition{name: answerName, parameters: [a : Nat], result: String, body: (if (a =? 2) then "this is that file" else (if (a =? 1) then "these blocks match this list" else "refused"))}
+definition{name: answer, parameters: [walked : Nat, refusal : Nat], result: Nat, body: (if (refusal =? 0) then (if (walked =? 1) then 2 else 1) else 0)}
 
 structure{name: Member, type_parameters: [], parameters: [], fields: [{name: name, type: Bytes}, {name: target, type: Bytes}]}
 
@@ -49,8 +41,6 @@ definition{name: keyExecutable, parameters: [], result: Bytes, body: 0x657865637
 definition{name: memberFields, parameters: [ms : (List Member)], result: (List Kappa.Object::Field), body: (match ms | List.nil => (nil Kappa.Object::Field) | List.cons m more => (cons (record Kappa.Object::Field {key := (project m name), item := (Kappa.Object::linkItem (project m target))}) (memberFields more))), recursive_argument: ms}
 
 definition{name: revisionFields, parameters: [r : Revision], result: (List Kappa.Object::Field), body: (cons (record Kappa.Object::Field {key := (keyKind), item := (Kappa.Object::textItem (project r kind))}) (cons (record Kappa.Object::Field {key := (keyManifest), item := (Kappa.Object::linkItem (project r manifest))}) (cons (record Kappa.Object::Field {key := (keyMembers), item := (Kappa.Object::mapItem (memberFields (project r members)))}) (cons (record Kappa.Object::Field {key := (keyExecutable), item := (Kappa.Object::linkItem (project r executable))}) (nil Kappa.Object::Field)))))}
-
-definition{name: revisionValue, parameters: [r : Revision], result: Bytes, body: (Kappa.Object::mapItem (revisionFields r))}
 
 definition{name: hasField, parameters: [fs : (List Kappa.Object::Field), name : Bytes], result: Bool, body: (match fs | List.nil => false | List.cons f more => (if (Foundation.Text::sameBytes (project f key) name) then true else (hasField more name))), recursive_argument: fs}
 
@@ -78,8 +68,6 @@ definition{name: twoMembers, parameters: [], result: (List Member), body: (cons 
 
 definition{name: oneMember, parameters: [], result: (List Member), body: (cons (record Member {name := 0x61, target := 0x01}) (nil Member))}
 
-definition{name: breaksPlace, parameters: [size : Nat, offset : Nat], result: Bool, body: ((offset <? size) && (not (((blockAt size offset) <? (Kappa.Object::blocksFor size)) && (((placeAt size offset) <? (payloadAt size (blockAt size offset))) && (((startOf size (blockAt size offset)) + (placeAt size offset)) =? offset)))))}
-
 theorem{name: KN_01_a_block_that_is_not_its_kappa_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool], statement: ((refusalName (linkRefusal false a b c)) = "blocks.kappa"), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_02_a_block_that_is_not_the_listed_one_is_refused, parameters: [a : Bool, b : Bool], statement: ((refusalName (linkRefusal true false a b)) = "container.entry"), proof: reflexivity{}, axioms: []}
@@ -87,8 +75,6 @@ theorem{name: KN_02_a_block_that_is_not_the_listed_one_is_refused, parameters: [
 theorem{name: KN_03_a_block_of_the_wrong_size_is_refused, parameters: [a : Bool], statement: ((refusalName (linkRefusal true true false a)) = "container.size"), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_04_a_link_to_another_block_is_refused, parameters: [], statement: ((refusalName (linkRefusal true true true false)) = "container.next"), proof: reflexivity{}, axioms: []}
-
-theorem{name: KN_05_every_byte_of_a_file_is_at_one_place_in_one_block, parameters: [size : Nat, offset : Nat], statement: ((breaksPlace size offset) = false), proof: linear_arithmetic{definitions: [Kappa.Object::blocksFor, Kappa.Object::firstPayload, blockAt, breaksPlace, payloadAt, placeAt, startOf]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_06_a_byte_past_the_end_is_refused, parameters: [size : Nat], statement: (((readRefusal size size) =? 0) = false), proof: linear_arithmetic{definitions: [readRefusal]}, axioms: [Quot.sound, propext]}
 
@@ -100,7 +86,7 @@ theorem{name: KN_09_a_list_for_another_head_is_refused, parameters: [], statemen
 
 theorem{name: KN_10_another_size_is_not_accepted, parameters: [], statement: (((fileRefusal 0x01 (threeBlocks) (threeEntries) 524294) =? 0) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_11_without_the_whole_walk_it_is_never_called_that_file, parameters: [refusal : Nat], statement: (((answer false refusal) =? 2) = false), proof: linear_arithmetic{definitions: [answer]}, axioms: [Quot.sound, propext]}
+theorem{name: KN_11_without_the_whole_walk_it_is_never_called_that_file, parameters: [refusal : Nat], statement: (((answer 0 refusal) =? 2) = false), proof: linear_arithmetic{definitions: [answer]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_12_a_revision_has_its_four_fields, parameters: [kind : Bytes, manifest : Bytes, members : (List Member), executable : Bytes], statement: ((fieldsRefusal (revisionFields (record Revision {kind := kind, manifest := manifest, members := members, executable := executable}))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 

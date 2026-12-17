@@ -157,7 +157,7 @@ install is better than claiming network tools and failing on the call (R4).
   - **Planted defect:** dropping its "seen" rule fails its own examples before Lean runs.
 - **`door` (HK-92, from #83):** now in the pinned kernel too, since this branch merges #83, so the kernel answers it.
 - **Build:** `prism-code@0.11.14 build` in `agent/` proves 236 theorems and replays 434 vectors.
-  - The shell pins the new holo (`shell/kernels/kernel.json`, `kernel-modules.json`).
+  - The shell pins the new holo (`shell/kernels/kernel.json`); its modules' labels are derived from it (`shell/kernel-modules.mjs`), never stored.
   - `test/kernels.test.mjs` holds every word to its spec on every request (194 tests).
 - **Two new proved models:**
   - `plugins/surface-kit` (KIT-01 `no_tool_reaches_the_network`, KIT-02 `an_unknown_tool_is_refused`, 6 vectors);

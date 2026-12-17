@@ -1,9 +1,10 @@
 // node --test privy/privy.test.mjs. Stand-in Privy and stand-in app secret only; nothing leaves the machine.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
 import { jcs, createWalletRequest, signTypedDataRequest, transferTypedData, rawToDer } from './authorize.mjs';
-import { createRelay } from './relay.mjs';
+import { createRelay, fromHere, toHere } from './relay.mjs';
 import { standInPrivy } from './stand-in.mjs';
 
 const appId = 'stand-in-app', appSecret = 'stand-in-secret-not-real';
@@ -67,4 +68,38 @@ test('a relay with the wrong secret is refused by Privy', async () => {
   const session = await pid.createPrism({});
   const r = await relay.handle({ method: 'POST', url: '/privy/wallets', body: enc(await createWalletRequest(session.device.signingKey, { appId, jwk: session.device.record.sign })) });
   assert.equal(r.status, 502);
+});
+
+const ask = (host, origin) => ({ headers: { host, origin } });
+
+test('a local server answers only its own names', () => {
+  for (const host of ['localhost:8793', '127.0.0.1:8793']) { assert.equal(toHere(ask(host), 8793), true, host); assert.equal(fromHere(ask(host), 8793), true, host); }
+  for (const host of [undefined, '', 'localhost', 'evil.example', 'evil.example:8793', 'localhost.evil.example:8793', '127.0.0.1:8794']) {
+    assert.equal(toHere(ask(host), 8793), false, String(host)); assert.equal(fromHere(ask(host), 8793), false, String(host));
+  }
+});
+
+test('a page of another site is refused, and a page named on purpose is not', () => {
+  for (const own of ['http://localhost:8793', 'http://127.0.0.1:8793']) assert.equal(fromHere(ask('localhost:8793', own), 8793), true, own);
+  for (const other of ['https://evil.example', 'null', 'https://localhost:8793', 'http://localhost', 'http://localhost:8794', 'http://localhost:8793.evil.example']) assert.equal(fromHere(ask('localhost:8793', other), 8793), false, other);
+  assert.equal(fromHere(ask('localhost:8792', 'http://localhost:8791'), 8792, ['http://localhost:8791']), true);
+  assert.equal(fromHere(ask('evil.example', 'http://localhost:8791'), 8792, ['http://localhost:8791']), false, 'the host is still asked');
+});
+
+// Read as text, never started, so no key is needed. The guard is matched as it is spelled: a failure here means that
+// it is gone, or only that its line was rewritten.
+test('every local server asks first, for its own port, and reads no file a request names', () => {
+  const guard = /createServer\(async \(req, res\) => \{\n(?:  \/\/ .*\n)?  if \(!((?:from|to)Here\(req, .+?\))\) \{ res\.writeHead\(403\)\.end\(\); return; \}\n/g;
+  for (const [file, asks, reads] of [
+    ['pay/server', ['fromHere(req, PORT)'], ['readFile(termsHolo()']],
+    ['stress/server', ['fromHere(req, PORT)'], []],
+    ['site/server', ['toHere(req, 8806)', 'fromHere(req, 8805)'], ['readFile(new URL'] /* three fixed names */],
+    ['privy/serve', ['fromHere(req, PORT, [ORIGIN])'], []],
+  ]) {
+    const text = readFileSync(new URL(`../${file}.mjs`, import.meta.url), 'utf8');
+    assert.deepEqual([...text.matchAll(guard)].map(m => m[1]), asks, file);
+    assert.equal(text.match(/createServer\(/g).length, asks.length, file);
+    const served = text.slice(text.indexOf('createServer(async'));
+    assert.deepEqual(served.match(/\b(?:readFile|readFileSync|createReadStream|open)\((?:[^()]|\(\))*/g) ?? [], reads, file);
+  }
 });
