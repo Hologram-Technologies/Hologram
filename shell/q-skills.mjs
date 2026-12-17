@@ -285,7 +285,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
    * once, whoever drove the runs; one with an act waits for the person (pending / accept).
    */
   async function fromRun(run) {
-    const calls = (run.calls ?? []).filter((c) => c.answer === "ok").map((c) => ({ name: c.name, input: c.input ?? {} }));
+    const calls = (run.calls ?? []).filter((c) => c.answer === "ok" && !c.result?.error).map((c) => ({ name: c.name, input: c.input ?? {} }));
     if (!calls.length || calls.length !== (run.calls ?? []).length) return null;
     const now = { words: run.words, calls, from: run.from ?? "model", tainted: Boolean(run.tainted) };
     for (const before of runs) {

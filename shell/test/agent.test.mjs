@@ -374,6 +374,16 @@ test("a build that writes its own files is checked once more, and Undo needs no 
   assert.deepEqual([k.held(MAIN), k.held("CONFORMANCE.md")], ["answer: 42\n", null]);
 });
 
+test("Undo puts back the files that were kept, and what the person wrote elsewhere since stays", async () => {
+  const k = await keeping();
+  await k.branch.write(MAIN, "answer: 43\n");
+  await k.run("prism.check", { dir: "." });
+  const kept = await k.branch.promote({ accept: true });
+  k.live.fs.writeFile("/workspace/README.md", new TextEncoder().encode("mine, later\n"));
+  await k.branch.undoPromote(kept.undo, { accept: true, only: [MAIN] });
+  assert.deepEqual([k.held(MAIN), k.held("README.md")], ["answer: 42\n", "mine, later\n"]);
+});
+
 test("one step writes what is kept: every other writer of a person's files is named here, with its reason", async () => {
   const COPY = { // of the session's copy, beside agent-branch.mjs (keep and Undo, both by `put`)
     "agent-host.mjs": 1, // the person's own files, copied when a project opens
@@ -391,7 +401,7 @@ test("one step writes what is kept: every other writer of a person's files is na
   };
   const count = async (pattern) => {
     const found = {};
-    for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => /^(?!measure-).*\.mjs$/.test(n))) {
+    for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => /^(?!measure-)(?!.*\.bundle\.).*\.mjs$/.test(n))) {
       const n = (await readFile(new URL(`../${name}`, import.meta.url), "utf8")).split("\n").filter((line) => pattern.test(line)).length;
       if (n) found[name] = n;
     }

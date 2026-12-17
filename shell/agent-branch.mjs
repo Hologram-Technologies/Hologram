@@ -161,16 +161,15 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   /**
    * Makes a tree exactly the one `files` names (path to label): a file it does not name goes, and only one whose bytes
    * are not already its label is read from the store, which hashes it again. So it costs what differs, not the size of
-   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). Gives how many were read.
+   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). With `only`, those paths and no other. Gives how many were read.
    */
-  async function exactly(tree, files) {
+  async function exactly(tree, files, only = Object.keys({ ...treeLabelOf(filesOf(tree, root), known).listing, ...files })) {
     const now = treeLabelOf(filesOf(tree, root), known).listing;
-    for (const path of Object.keys(now)) if (!(path in files)) put(tree, full(path), null);
     let read = 0;
-    for (const [path, label] of Object.entries(files)) {
-      if (now[path] === label) continue;
-      put(tree, full(path), await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`));
-      read += 1;
+    for (const path of only) {
+      if (now[path] === files[path]) continue;
+      put(tree, full(path), path in files ? await store.getBlob(files[path]) ?? refuse("store.missing", `${files[path]} is not in the store`) : null);
+      read += Number(path in files);
     }
     return read;
   }
@@ -273,16 +272,16 @@ export async function openBranch({ kernels, store, live, session, root = "/works
 
   /**
    * Undo a promote: the live tree back to the one kept just before it (`label`, from promote), exactly. The person asks
-   * (`accept`); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
+   * (`accept`, and `only`, the paths that were kept: what they wrote elsewhere since stays); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
    */
-  async function undoPromote(label, { accept = false } = {}) {
+  async function undoPromote(label, { accept = false, only } = {}) {
     const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
     if (door !== "go") return { answer: door, restored: 0 };
     const answer = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
     if (answer !== "apply") return { answer, restored: 0 };
     const record = JSON.parse(dec.decode(await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`)));
     if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
-    const restored = await exactly(live, record.files);
+    const restored = await exactly(live, record.files, only);
     return { answer, restored };
   }
 
