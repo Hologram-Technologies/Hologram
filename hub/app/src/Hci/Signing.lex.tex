@@ -11,19 +11,13 @@
 \begin{semanticmodule}
 definition{name: sha, parameters: [s : Bytes], result: Bytes, body: (Hci.Sha256::sha256 s)}
 
-definition{name: authorization, parameters: [message : Bytes], result: Bytes, body: (Net.Http::valueOf message (prim utf8_encode "authorization" : Bytes))}
-
 definition{name: partAfter, parameters: [value : Bytes, label : Bytes], result: Bytes, body: (if (Foundation.Text::contains value label) then (Net.Http::trimmed (Foundation.Text::upTo value 44 ((Foundation.Text::indexOfText value label 0) + (Foundation.Text::len label)))) else (Foundation.Text::empty))}
 
-definition{name: credential, parameters: [message : Bytes, n : Nat], result: Bytes, body: (Foundation.Text::field (partAfter (authorization message) (prim utf8_encode "Credential=" : Bytes)) 47 n)}
+structure{name: Reading, type_parameters: [], parameters: [], fields: [{name: head, type: Bytes}, {name: start, type: Nat}, {name: done, type: Nat}, {name: seen, type: Nat}, {name: line, type: Bytes}, {name: target, type: Bytes}, {name: grant, type: Bytes}, {name: credentials, type: Bytes}, {name: signed, type: Bytes}, {name: signature, type: Bytes}, {name: moment, type: Bytes}, {name: payload, type: Bytes}]}
 
-definition{name: signedNames, parameters: [message : Bytes], result: Bytes, body: (partAfter (authorization message) (prim utf8_encode "SignedHeaders=" : Bytes))}
+definition{name: readOnce, parameters: [message : Bytes], result: Reading, body: (let head : Bytes := (Net.Http::headText message); (let start : Nat := (Net.Http::nextLine head 0); (let line : Bytes := (Net.Http::lineAt head 0); (let grant : Bytes := (Net.Http::valueIn head start (prim utf8_encode "authorization" : Bytes)); (record Reading {head := head, start := start, done := (Net.Http::headDone message), seen := (Foundation.Text::len message), line := line, target := (Foundation.Text::field line 32 1), grant := grant, credentials := (partAfter grant (prim utf8_encode "Credential=" : Bytes)), signed := (partAfter grant (prim utf8_encode "SignedHeaders=" : Bytes)), signature := (partAfter grant (prim utf8_encode "Signature=" : Bytes)), moment := (Net.Http::valueIn head start (prim utf8_encode "x-amz-date" : Bytes)), payload := (Net.Http::valueIn head start (prim utf8_encode "x-amz-content-sha256" : Bytes))})))))}
 
-definition{name: signature, parameters: [message : Bytes], result: Bytes, body: (partAfter (authorization message) (prim utf8_encode "Signature=" : Bytes))}
-
-definition{name: moment, parameters: [message : Bytes], result: Bytes, body: (Net.Http::valueOf message (prim utf8_encode "x-amz-date" : Bytes))}
-
-definition{name: payloadName, parameters: [message : Bytes], result: Bytes, body: (Net.Http::valueOf message (prim utf8_encode "x-amz-content-sha256" : Bytes))}
+definition{name: credential, parameters: [r : Reading, n : Nat], result: Bytes, body: (Foundation.Text::field (project r credentials) 47 n)}
 
 definition{name: names, parameters: [signed : Bytes, name : Bytes], result: Bool, body: (Foundation.Text::contains (Foundation.Text::cat3 0x3b signed 0x3b) (Foundation.Text::cat3 0x3b name 0x3b))}
 
@@ -41,9 +35,9 @@ definition{name: squeezeFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], resu
 
 definition{name: squeezed, parameters: [s : Bytes], result: Bytes, body: (if (Foundation.Text::contains s 0x2020) then (squeezeFrom s 0 (Foundation.Text::len s)) else s)}
 
-definition{name: headersFrom, parameters: [message : Bytes, signed : Bytes, i : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if ((Foundation.Text::len signed) <=? i) then (Foundation.Text::empty) else (Foundation.Text::cat (Foundation.Text::cat (Foundation.Text::upTo signed 59 i) (Foundation.Text::cat3 0x3a (squeezed (Net.Http::valueOf message (Foundation.Text::upTo signed 59 i))) 0x0a)) (headersFrom message signed (Foundation.Text::afterByte signed 59 i) more)))), recursive_argument: fuel}
+definition{name: headersFrom, parameters: [head : Bytes, start : Nat, signed : Bytes, i : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if ((Foundation.Text::len signed) <=? i) then (Foundation.Text::empty) else (let stop : Nat := (Foundation.Text::indexOfByte signed 59 i); (let name : Bytes := (Foundation.Text::cut signed i (prim subtract stop i : Nat)); (Foundation.Text::cat (Foundation.Text::cat name (Foundation.Text::cat3 0x3a (squeezed (Net.Http::valueIn head start name)) 0x0a)) (headersFrom head start signed (stop + 1) more)))))), recursive_argument: fuel}
 
-definition{name: notOnce, parameters: [message : Bytes, signed : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Net.Http::flagNat (i <? (Foundation.Text::len signed))) | Nat.succ more => (if ((Foundation.Text::len signed) <=? i) then 0 else ((if ((Net.Http::countOf message (Foundation.Text::upTo signed 59 i)) =? 1) then 0 else 1) + (notOnce message signed (Foundation.Text::afterByte signed 59 i) more)))), recursive_argument: fuel}
+definition{name: notOnce, parameters: [head : Bytes, start : Nat, signed : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Net.Http::flagNat (i <? (Foundation.Text::len signed))) | Nat.succ more => (if ((Foundation.Text::len signed) <=? i) then 0 else (let stop : Nat := (Foundation.Text::indexOfByte signed 59 i); (let name : Bytes := (Foundation.Text::cut signed i (prim subtract stop i : Nat)); ((if ((Net.Http::countIn head start name) =? 1) then 0 else 1) + (notOnce head start signed (stop + 1) more)))))), recursive_argument: fuel}
 
 definition{name: hexValue, parameters: [c : Nat], result: Nat, body: (if (Foundation.Text::isDigit c) then (prim subtract c 48 : Nat) else (if ((96 <? c) && (c <? 103)) then (prim subtract c 87 : Nat) else (if ((64 <? c) && (c <? 71)) then (prim subtract c 55 : Nat) else 16)))}
 
@@ -73,17 +67,15 @@ definition{name: pairsFrom, parameters: [q : Bytes, i : Nat, fuel : Nat], result
 
 definition{name: joined, parameters: [pairs : (List Bytes)], result: Bytes, body: (match pairs | List.nil => (Foundation.Text::empty) | List.cons head rest => (Foundation.Text::cat3 0x26 head (joined rest))), recursive_argument: pairs}
 
-definition{name: targetOf, parameters: [message : Bytes], result: Bytes, body: (Foundation.Text::field (Net.Http::lineAt (Net.Http::headText message) 0) 32 1)}
-
 definition{name: queryOf, parameters: [target : Bytes], result: Bytes, body: (Foundation.Text::from target (Foundation.Text::afterByte target 63 0))}
 
 definition{name: canonicalQuery, parameters: [q : Bytes], result: Bytes, body: (Foundation.Text::from (joined (pairsFrom q 0 64)) 1)}
 
-definition{name: canonical, parameters: [message : Bytes], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::field (Net.Http::lineAt (Net.Http::headText message) 0) 32 0) (Foundation.Text::cat 0x0a (Foundation.Text::cat (coded (Foundation.Text::upTo (targetOf message) 63 0) 47) (Foundation.Text::cat 0x0a (Foundation.Text::cat (canonicalQuery (queryOf (targetOf message))) (Foundation.Text::cat 0x0a (Foundation.Text::cat (headersFrom message (signedNames message) 0 64) (Foundation.Text::cat 0x0a (Foundation.Text::cat (signedNames message) (Foundation.Text::cat 0x0a (payloadName message)))))))))))}
+definition{name: canonical, parameters: [r : Reading], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::field (project r line) 32 0) (Foundation.Text::cat 0x0a (Foundation.Text::cat (coded (Foundation.Text::upTo (project r target) 63 0) 47) (Foundation.Text::cat 0x0a (Foundation.Text::cat (canonicalQuery (queryOf (project r target))) (Foundation.Text::cat 0x0a (Foundation.Text::cat (headersFrom (project r head) (project r start) (project r signed) 0 64) (Foundation.Text::cat 0x0a (Foundation.Text::cat (project r signed) (Foundation.Text::cat 0x0a (project r payload)))))))))))}
 
-definition{name: scope, parameters: [message : Bytes], result: Bytes, body: (Foundation.Text::from (partAfter (authorization message) (prim utf8_encode "Credential=" : Bytes)) (Foundation.Text::afterByte (partAfter (authorization message) (prim utf8_encode "Credential=" : Bytes)) 47 0))}
+definition{name: scope, parameters: [r : Reading], result: Bytes, body: (Foundation.Text::from (project r credentials) (Foundation.Text::afterByte (project r credentials) 47 0))}
 
-definition{name: toSign, parameters: [message : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "AWS4-HMAC-SHA256" : Bytes) (Foundation.Text::cat 0x0a (Foundation.Text::cat (moment message) (Foundation.Text::cat 0x0a (Foundation.Text::cat (scope message) (Foundation.Text::cat 0x0a (Hci.Registry::hex (sha (canonical message)))))))))}
+definition{name: toSign, parameters: [r : Reading], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "AWS4-HMAC-SHA256" : Bytes) (Foundation.Text::cat 0x0a (Foundation.Text::cat (project r moment) (Foundation.Text::cat 0x0a (Foundation.Text::cat (scope r) (Foundation.Text::cat 0x0a (Hci.Registry::hex (sha (canonical r)))))))))}
 
 definition{name: digits, parameters: [s : Bytes, i : Nat, n : Nat], result: Nat, body: (Foundation.Text::natOf (Foundation.Text::cut s i n))}
 
@@ -101,7 +93,7 @@ definition{name: timeFact, parameters: [sent : Nat, now : Nat], result: Nat, bod
 
 definition{name: fresh, parameters: [sent : Bytes, now : Bytes], result: Nat, body: (if ((momentHolds sent) && (momentHolds now)) then (timeFact (seconds sent) (seconds now)) else 0)}
 
-definition{name: wellFormed, parameters: [message : Bytes], result: Nat, body: (Net.Http::flagNat (((Net.Http::countOf message (prim utf8_encode "authorization" : Bytes)) =? 1) && ((Foundation.Text::same (Foundation.Text::cut (authorization message) 0 17) (prim utf8_encode "AWS4-HMAC-SHA256 " : Bytes)) && (((Foundation.Text::len (signature message)) =? 64) && (not (Foundation.Text::isEmpty (signedNames message)))))))}
+definition{name: wellFormed, parameters: [r : Reading], result: Nat, body: (Net.Http::flagNat (((Net.Http::countIn (project r head) (project r start) (prim utf8_encode "authorization" : Bytes)) =? 1) && ((Foundation.Text::same (Foundation.Text::cut (project r grant) 0 17) (prim utf8_encode "AWS4-HMAC-SHA256 " : Bytes)) && (((Foundation.Text::len (project r signature)) =? 64) && (not (Foundation.Text::isEmpty (project r signed)))))))}
 
 definition{name: regionByte, parameters: [c : Nat], result: Bool, body: ((Foundation.Text::isDigit c) || (((96 <? c) && (c <? 123)) || (c =? 45)))}
 
@@ -109,21 +101,21 @@ definition{name: regionFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], resul
 
 definition{name: regionHolds, parameters: [s : Bytes], result: Bool, body: ((0 <? (Foundation.Text::len s)) && (((Foundation.Text::len s) <=? 63) && (regionFrom s 0 (Foundation.Text::len s))))}
 
-definition{name: plusFact, parameters: [message : Bytes], result: Nat, body: (if (Foundation.Text::contains (queryOf (targetOf message)) 0x2b) then 106 else 0)}
+definition{name: plusFact, parameters: [r : Reading], result: Nat, body: (if (Foundation.Text::contains (queryOf (project r target)) 0x2b) then 106 else 0)}
 
-definition{name: scopeFact, parameters: [message : Bytes], result: Nat, body: (Net.Http::flagNat ((Foundation.Text::same (credential message 1) (Foundation.Text::cut (moment message) 0 8)) && ((regionHolds (credential message 2)) && ((Foundation.Text::same (credential message 3) (prim utf8_encode "s3" : Bytes)) && (Foundation.Text::same (credential message 4) (prim utf8_encode "aws4_request" : Bytes))))))}
+definition{name: scopeFact, parameters: [r : Reading], result: Nat, body: (Net.Http::flagNat ((Foundation.Text::same (credential r 1) (Foundation.Text::cut (project r moment) 0 8)) && ((regionHolds (credential r 2)) && ((Foundation.Text::same (credential r 3) (prim utf8_encode "s3" : Bytes)) && (Foundation.Text::same (credential r 4) (prim utf8_encode "aws4_request" : Bytes))))))}
 
-definition{name: headerFact, parameters: [message : Bytes], result: Nat, body: (Net.Http::flagNat ((names (signedNames message) (prim utf8_encode "host" : Bytes)) && ((names (signedNames message) (prim utf8_encode "x-amz-date" : Bytes)) && (((notOnce message (signedNames message) 0 64) =? 0) && ((unsignedFrom (Net.Http::headText message) (signedNames message) (Net.Http::fieldsAt message) (Net.Http::lineMaximum)) =? 0)))))}
+definition{name: headerFact, parameters: [r : Reading], result: Nat, body: (Net.Http::flagNat ((names (project r signed) (prim utf8_encode "host" : Bytes)) && ((names (project r signed) (prim utf8_encode "x-amz-date" : Bytes)) && (((notOnce (project r head) (project r start) (project r signed) 0 64) =? 0) && ((unsignedFrom (project r head) (project r signed) (project r start) (Net.Http::lineMaximum)) =? 0)))))}
 
-definition{name: payloadFact, parameters: [message : Bytes, found : Bytes], result: Nat, body: (Net.Http::flagNat (Foundation.Text::same (payloadName message) found))}
+definition{name: payloadFact, parameters: [r : Reading, found : Bytes], result: Nat, body: (Net.Http::flagNat (Foundation.Text::same (project r payload) found))}
 
 definition{name: signRefusal, parameters: [formed : Nat, keyKnown : Nat, scoped : Nat, headers : Nat, inTime : Nat, payload : Nat, same : Nat], result: Nat, body: (if (not (formed =? 1)) then 95 else (if (not (keyKnown =? 1)) then 96 else (if (not (scoped =? 1)) then 97 else (if (not (headers =? 1)) then 98 else (if (not (inTime =? 1)) then 99 else (if (not (payload =? 1)) then 100 else (if (not (same =? 1)) then 101 else 0)))))))}
 
-definition{name: ruling, parameters: [message : Bytes, key : Bytes, now : Bytes, found : Bytes, same : Nat], result: Nat, body: (signRefusal (wellFormed message) (Net.Http::flagNat (Foundation.Text::same (credential message 0) key)) (scopeFact message) (headerFact message) (fresh (moment message) now) (payloadFact message found) same)}
+definition{name: ruling, parameters: [r : Reading, key : Bytes, now : Bytes, found : Bytes, same : Nat], result: Nat, body: (signRefusal (wellFormed r) (Net.Http::flagNat (Foundation.Text::same (credential r 0) key)) (scopeFact r) (headerFact r) (fresh (project r moment) now) (payloadFact r found) same)}
 
-definition{name: check, parameters: [message : Bytes, key : Bytes, now : Bytes, found : Bytes, same : Nat], result: Nat, body: (Net.Http::firstRefusal (Net.Http::headRead message 1 (Net.Http::flagNat (Net.Http::requestLine (Net.Http::lineAt (Net.Http::headText message) 0)))) (Net.Http::firstRefusal (plusFact message) (ruling message key now found same)))}
+definition{name: check, parameters: [r : Reading, key : Bytes, now : Bytes, found : Bytes, same : Nat], result: Nat, body: (Net.Http::firstRefusal (Net.Http::headReadIn (project r head) (project r start) (project r done) (project r seen) 1 (Net.Http::flagNat (Net.Http::requestLine (project r line)))) (Net.Http::firstRefusal (plusFact r) (ruling r key now found same)))}
 
-definition{name: sameText, parameters: [message : Bytes, given : Bytes], result: Nat, body: (Net.Http::flagNat (Foundation.Text::same (signature message) given))}
+definition{name: sameText, parameters: [r : Reading, given : Bytes], result: Nat, body: (Net.Http::flagNat (Foundation.Text::same (project r signature) given))}
 
 definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 95) then "signing.missing" else (if (code =? 96) then "signing.key" else (if (code =? 97) then "signing.scope" else (if (code =? 98) then "signing.headers" else (if (code =? 99) then "signing.time" else (if (code =? 100) then "signing.payload" else (if (code =? 101) then "signing.signature" else (if (code =? 106) then "signing.plus" else (Net.Http::refusalName code)))))))))}
 
