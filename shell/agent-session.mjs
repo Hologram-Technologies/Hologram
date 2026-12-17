@@ -468,6 +468,11 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
   let runs = 0;
   let lastNear = null; // the last list of near skills offered with no model: { goal, near: [{ label, words }] }
   let phraseRuns = 0;
+  // Each call of a model has an id no other call of this session has, so a yes, an answer and a card are that call's
+  // alone. A provider's own id is kept the first time; one it gives again, in this run or a later one, or leaves out, is
+  // replaced (nine letters and digits, which every provider takes back).
+  const ids = new Set();
+  const idOf = (id) => { let own = typeof id === "string" && id !== "" ? id : null; for (let n = ids.size; own === null || ids.has(own); n += 1) own = `q${n.toString(36).padStart(8, "0")}`; ids.add(own); return own; };
   // What every tool call is asked under, built in one place for the model's calls and for a phrase's: the run mode's
   // class, a custom agent marked readonly, the helper's scope. Whatever the model path carries, a phrase carries too.
   async function callerFor({ mode = "agent", use = [] } = {}) {
@@ -632,11 +637,6 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
     let used = 0;
     tools.sourcesReset?.();
     const m = await mentioned(files, context);
-    // Each call of a run has an id no other call of it has, so a yes, an answer and a card are that call's alone. A
-    // provider's own id is kept; one it gives again, or leaves out, is replaced (nine letters and digits, which every
-    // provider takes back).
-    const ids = new Set();
-    const idOf = (id) => { let own = typeof id === "string" && id !== "" ? id : null; for (let n = ids.size; own === null || ids.has(own); n += 1) own = `q${n.toString(36).padStart(8, "0")}`; ids.add(own); return own; };
     // The step a run is in, as one mark the page holds (overwritten, never piling up): a run that stalls says where.
     const step = (name, turn) => { performance.clearMarks("agent:step"); performance.mark("agent:step", { detail: { step: name, turn } }); };
     for (let turn = 0; turn < maxTurns; turn += 1) {

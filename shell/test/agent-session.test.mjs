@@ -211,7 +211,7 @@ const toolsReply = (...calls) => sseOf([{ type: "message_start", message: { usag
 
 test("a run's question carries each call's whole input, and an id a provider gives again is that call's own", async () => {
   const { ran, exec } = runs();
-  const { s, sent } = await world([toolsReply(["t1", "run_command", { command: `${NET}/one` }], ["t1", "run_command", { command: `${NET}/two` }]), toolsReply(["t1", "run_command", { command: `${NET}/three` }]), textReply("done")], { exec });
+  const { s, sent } = await world([toolsReply(["t1", "run_command", { command: `${NET}/one` }], ["t1", "run_command", { command: `${NET}/two` }]), toolsReply(["t1", "run_command", { command: `${NET}/three` }]), textReply("done"), toolsReply(["t1", "run_command", { command: `${NET}/four` }]), textReply("done")], { exec });
   const asked = [], told = [];
   const out = await s.run("fetch them", { onEvent: (e) => { if (e.type === "tool") told.push(e); }, ask: async (calls) => { asked.push(calls.map((c) => [c.id, c.input.command])); return new Set([calls[0].id]); } });
   assert.equal(out.answer, "done");
@@ -221,7 +221,15 @@ test("a run's question carries each call's whole input, and an id a provider giv
   assert.ok(ran[0].includes("/one") && ran[1].includes("/three"));
   assert.deepEqual(told.map((e) => e.id), asked.flat().map((c) => c[0]), "the page is told the same ids");
   const last = sent.at(-1).messages;
-  assert.deepEqual(last.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === "tool_result").map((b) => b.tool_use_id), told.map((e) => e.id), "each call is answered by its id");
+  const blocks = (type, id) => last.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === type).map((b) => b[id]);
+  assert.deepEqual(blocks("tool_result", "tool_use_id"), blocks("tool_use", "id"), "the provider is answered by the ids it is sent");
+  assert.equal(blocks("tool_use", "id")[0], "t1", "its own id, the first time");
+  assert.equal(new Set(blocks("tool_use", "id")).size, 3);
+  // In a later run the same id is another call's: the yes given before is not a yes to it.
+  let later = null;
+  await s.run("fetch another", { ask: async (calls) => { later = calls[0].id; return new Set(asked.flat().map((c) => c[0])); } });
+  assert.ok(later && !asked.flat().some((c) => c[0] === later));
+  assert.equal(ran.length, 2);
 });
 
 test("what runs after a yes is what was shown, whatever happens to the input meanwhile", async () => {

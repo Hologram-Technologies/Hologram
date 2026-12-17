@@ -400,13 +400,15 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input })), what = JSON.stringify([found.label, runs]);
         const agreed = caller?.consent?.has?.(c.id) === true && shown.get(c.id) === what;
         shown.delete(c.id);
+        // An act of a skill from a model, an agent or untrusted text is the person's to allow first: asked once, before
+        // any of its calls runs, so none runs twice.
+        const act = agreed ? null : runs.find((x) => callAsks(found.record, x.name));
+        if (act) {
+          shown.set(c.id, what);
+          if (shown.size > 256) shown.delete(shown.keys().next().value);
+          return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: act.name, runs } };
+        }
         for (const [i, x] of found.calls.entries()) {
-          // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
-          if (callAsks(found.record, x.name) && !agreed) {
-            shown.set(c.id, what);
-            if (shown.size > 256) shown.delete(shown.keys().next().value);
-            return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran, runs } };
-          }
           const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };
