@@ -1,0 +1,50 @@
+\begin{lexlean}{Surface.ReplyProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Batch}
+\importmodule{Surface.Call}
+\importmodule{Surface.Reply}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: one_step_of_the_early_stop,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, ends : (List Nat), e : Nat, state : (Nat * (List (List (List Int)))), position : Int],
+  statement: ((Surface.Reply::produceUntil w embed finalNorm layers dims scale spread eps ends ((e + 1) + 1) state position) = (if ((Surface.Call::isEnd (first state) ends) =? 1) then (nil Nat) else (cons (first state) (Surface.Reply::produceUntil w embed finalNorm layers dims scale spread eps ends (e + 1) (Quant.Batch::tokenStep w embed finalNorm layers dims scale spread eps (first state) position (second state)) (Number.Scaled::plus position (1 : Int)))))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_step_of_the_full_run,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, e : Nat, state : (Nat * (List (List (List Int)))), position : Int],
+  statement: ((Quant.Batch::produce w embed finalNorm layers dims scale spread eps ((e + 1) + 1) state position) = (cons (first state) (Quant.Batch::produce w embed finalNorm layers dims scale spread eps (e + 1) (Quant.Batch::tokenStep w embed finalNorm layers dims scale spread eps (first state) position (second state)) (Number.Scaled::plus position (1 : Int))))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: stopping_early_gives_the_same_tokens,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, ends : (List Nat), left : Nat, state : (Nat * (List (List (List Int)))), position : Int],
+  statement: ((Surface.Reply::produceUntil w embed finalNorm layers dims scale spread eps ends left state position) = (Surface.Call::reply (Quant.Batch::produce w embed finalNorm layers dims scale spread eps left state position) ends)),
+  proof: induction{branches: [{proof: simplify{definitions: [Quant.Batch::produce, Surface.Call::reply, Surface.Reply::produceUntil]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [Quant.Batch::produce, Surface.Call::reply, Surface.Reply::produceUntil]}, binders: [], constructor: zero}, {proof: simplify{definitions: [hypothesis, one_step_of_the_early_stop, one_step_of_the_full_run, Surface.Call::reply]}, binders: [e], constructor: succ}], scrutinee: c}, binders: [c, hypothesis], constructor: succ}], generalizing: [position, state], scrutinee: left},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_early_stop_keeps_the_answer,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), ends : (List Nat), count : Nat],
+  statement: ((Surface.Reply::generateUntil w embed finalNorm layers dims scale spread eps tokens ends count) = (Surface.Call::reply (Quant.Batch::generate w embed finalNorm layers dims scale spread eps tokens count) ends)),
+  proof: simplify{definitions: [stopping_early_gives_the_same_tokens, Quant.Batch::generate, Surface.Reply::generateUntil]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_refused_call_reads_no_file,
+  parameters: [w : Bytes, v : Bytes, total : Nat, size : Nat, text : (List Nat)],
+  statement: ((Surface.Reply::reply w total text 64 (cons 2 (nil Nat)) (cons 1 (nil Nat))) = (Surface.Reply::reply v size text 64 (cons 2 (nil Nat)) (cons 1 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

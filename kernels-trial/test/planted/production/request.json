@@ -1,0 +1,23 @@
+{
+  "expect": {
+    "lock_kappa": "blake3:9fe39c7b2e3d287ae1820dcf30a8893ccfc7f2d81069c1e8730f9c883ac71c0b",
+    "semantic_id": "blake3:413d06122979ae7f3513931fed93d8bca5c55c6371b58f5f3ae7b8d576ce281f",
+    "source_id": "blake3:a8a67ecc63ac6536bdca100dd2dd50d7eba5bd21948d5278bf0bb89249031371"
+  },
+  "roots": [
+    {
+      "package": {
+        "name": "planted",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Planted.double",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    }
+  ],
+  "spec": "lexlean/production-request/2"
+}
