@@ -1198,11 +1198,11 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     linuxSaid = [t(d.phase, 24), t(st.backend, 16), `drawn ${n(st.frames)}`, `pushed ${n(d.pushed ?? st.pushed)}`, `looked ${n(d.looked ?? st.looks)}`, `late ${n(st.askedLate)}`, `failed ${n(d.failed ?? st.failures)}`, t(d.error || st.drawError || st.lookError || d.reason, 200)].filter(Boolean).join(" · ");
     if (was !== linuxImage + linuxSaid && view) draw();
   });
-  let qReady = false, realTold = false, homeTold = false, shownReal = null;
+  let listens, qReady = false, realTold = false, homeTold = false, shownReal = null;
   window.addEventListener("message", (event) => {
     if (!q || event.source !== q.contentWindow || event.origin !== location.origin || event.data?.hologramFrame !== 1 || (event.data.type !== "keys" && event.data.type !== "chats" && event.data.type !== "panel")) return;
     // The chat page's first word says it listens: what it should show is said again then.
-    if (event.data.type === "chats") { if (!qReady) { qReady = true; if (view) draw(); } return; }
+    if (event.data.type === "chats") { if (!qReady) { qReady = true; listens(); if (view) draw(); } return; }
     // A view the chat page opened or closed by itself becomes, or stops being, the frame's current tab.
     if (event.data.type === "panel") {
       if (!view) return;
@@ -1215,7 +1215,9 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     }
     keysOpen = event.data.open === true; if (view) draw();
   });
-  const openKeys = () => { send(ON.close); q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin); q?.focus(); };
+  // Asked for before the chat page listens, the keys open when it does.
+  const qListens = new Promise((done) => { listens = done; });
+  const openKeys = () => { send(ON.close); void qListens.then(() => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "keys" }, location.origin)); q?.focus(); };
   // The address bar's entry goes to the Browser tab, opened if it is not; the chat page, which holds that tab, goes there.
   const goWeb = (text) => { send(ON.close); openKind(KIND.browser); chain.then(() => q?.contentWindow?.postMessage({ hologramFrame: 1, type: "go", text }, location.origin)); };
   // What the tab in view shows is said in the address bar; with no tab in view the bar says its own words.

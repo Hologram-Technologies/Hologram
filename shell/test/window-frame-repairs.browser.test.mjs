@@ -50,7 +50,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       for (const kind of ["files", "terminal", "session", "changes", "preview"]) {
         await add(page, kind);
         await chat.locator("#aside .aside-chrome").waitFor({ state: "visible", timeout: 30_000 });
-        assert.equal(await chat.locator("#aside .aside-chrome header").isVisible(), false, `${kind}: the chat page's second row of tabs is not shown`);
+        assert.equal(await chat.locator("#aside .aside-chrome header:visible").count(), 0, `${kind}: the chat page's second row of tabs is not shown`);
         await page.waitForFunction((was) => document.querySelector('#bar-host [data-surface-id="bar-ask"]')?.innerText.trim() !== was, idle, { timeout: 10_000 });
       }
       // A view the frame draws itself: the bar no longer says the one before it.
@@ -72,10 +72,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         if (second) await (await context.newPage()).goto(new URL("polite-locks.mjs", url).href).then(() => context.pages()[0].evaluate(() => new Promise((held) => { navigator.locks.request("holospace-store", () => { held(); return new Promise(() => {}); }); })));
         const page = await open(context), chat = page.frameLocator("#q");
         await page.waitForTimeout(wait * 1000);
-        await page.evaluate(() => document.querySelector("#q").contentWindow.postMessage({ hologramFrame: 1, type: "keys" }, location.origin));
+        // As a person does it: the account button, then "Keys and models", once. The chat page may not be listening yet.
+        await page.locator("#acctbtn").click();
+        await page.getByRole("menuitem", { name: "Keys and models" }).click();
         const value = chat.locator('[data-surface-id="agent-key-value"]');
-        // The chat page may not have been listening yet: its own button opens the same sheet.
-        await value.waitFor({ state: "visible", timeout: 5_000 }).catch(() => chat.locator("#customize").click({ force: true }));
+        await value.waitFor({ state: "visible", timeout: 30_000 });
         await value.fill("made-up-key-not-real-0000");
         await chat.locator('[data-surface-id="agent-key-name"]').fill("made-up");
         await chat.locator('[data-surface-id="agent-key-keep"]').click();
