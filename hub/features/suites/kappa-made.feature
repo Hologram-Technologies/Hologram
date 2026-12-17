@@ -1,8 +1,10 @@
 Feature: kappa-made
 
   When a stored result may be used instead of making it again. Whether the program, the input, the app, the person and
-  the address match is found by the host and handed in; the model decides. Left out: whether those facts are true, who may
-  store a result, and when a stored one is thrown away. Nothing asks this rule yet.
+  the address match is found by the host and handed in; the model decides. Left out: whether those facts are true, who
+  may store a result, and when a stored one is thrown away. The host also says whether a step has effects: a command
+  that reads the clock or random numbers has. A result made at an agent's request is the agent's, not the person's.
+  Nothing asks this rule yet.
 
   @MDE-01 @build
   Scenario: A stored result is used only when the program, the input and the result's own address all match
@@ -50,13 +52,13 @@ Feature: kappa-made
     Then prism-code build replays the hub vectors
 
   @MDE-07 @build
-  Scenario: A stored result whose address differs is refused by name
+  Scenario: When program, input, app and person match, a making whose stored address differs is refused by name
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Made.MDE_07_a_stored_output_with_another_address_is_refused_and_made_again
+    When prism-code check has Lean's kernel prove Kappa.Made.MDE_07_a_stored_output_with_another_address_is_refused_by_name
     Then prism-code build replays the hub vectors
 
   @MDE-08 @build
-  Scenario: A result of another program or for another input counts as missing, not as a refusal
+  Scenario: For a making by a program that is not barred, a result of another program or for another input counts as missing, not as a refusal
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Made.MDE_08_another_maker_is_a_miss_not_a_refusal
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_08_another_input_is_a_miss_not_a_refusal
@@ -79,7 +81,7 @@ Feature: kappa-made
     Then prism-code build replays the hub vectors
 
   @MDE-11 @build
-  Scenario: The answer is always use, make again, or a refusal with a name; a kind that is not known is refused
+  Scenario: The answer is always use, make again, or a refusal with a name; in the example named, a kind that is not known is refused
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Made.MDE_11_the_reuse_decision_answers_use_make_again_or_a_named_refusal
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_11_an_unknown_kind_is_refused

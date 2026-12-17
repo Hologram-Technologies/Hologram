@@ -2899,14 +2899,14 @@ theorems = ["Kappa.Made.MDE_06_an_entry_is_used_only_when_made_here_or_signed_by
 id = "MDE-07"
 level = "build"
 suite = "kappa-made"
-statement = "A stored result whose address differs is refused by name"
-theorems = ["Kappa.Made.MDE_07_a_stored_output_with_another_address_is_refused_and_made_again"]
+statement = "When program, input, app and person match, a making whose stored address differs is refused by name"
+theorems = ["Kappa.Made.MDE_07_a_stored_output_with_another_address_is_refused_by_name"]
 
 [[id]]
 id = "MDE-08"
 level = "build"
 suite = "kappa-made"
-statement = "A result of another program or for another input counts as missing, not as a refusal"
+statement = "For a making by a program that is not barred, a result of another program or for another input counts as missing, not as a refusal"
 theorems = ["Kappa.Made.MDE_08_another_maker_is_a_miss_not_a_refusal", "Kappa.Made.MDE_08_another_input_is_a_miss_not_a_refusal"]
 
 [[id]]
@@ -2927,7 +2927,7 @@ theorems = ["Kappa.Made.MDE_10_an_unchecked_suggestion_has_no_effect", "Kappa.Ma
 id = "MDE-11"
 level = "build"
 suite = "kappa-made"
-statement = "The answer is always use, make again, or a refusal with a name; a kind that is not known is refused"
+statement = "The answer is always use, make again, or a refusal with a name; in the example named, a kind that is not known is refused"
 theorems = ["Kappa.Made.MDE_11_the_reuse_decision_answers_use_make_again_or_a_named_refusal", "Kappa.Made.MDE_11_an_unknown_kind_is_refused"]
 
 [[id]]
