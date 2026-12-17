@@ -107,6 +107,26 @@ jobs:
           while read -r f; do [ -f "../$f" ] || { echo "::error::the proof page links $f, which is not here"; exit 1; }; done < "$RUNNER_TEMP/links"
           node bootstrap/precache.mjs site
 
+      # ---- the agents' entry: llms.txt and .well-known/mcp.json
+      - name: Build the agents' entry, verify it and ask it for holohub.io's two files
+        # Made as gethologram.ai's are (pages.yml): each file is the answer of entry/'s model for its path, so no copy of
+        # either is committed. A path the model does not hold is answered too, so each answer is held to what it must be.
+        working-directory: entry
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('../shell/toolchain/listing.json').prismCode.version")
+          npx -y "prism-code@$version" build --json > "$RUNNER_TEMP/entry-build.json" || { cat "$RUNNER_TEMP/entry-build.json"; exit 1; }
+          npx -y "prism-code@$version" verify --json > "$RUNNER_TEMP/entry-verify.json" || { cat "$RUNNER_TEMP/entry-verify.json"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/entry/.well-known"
+          for path in llms.txt .well-known/mcp.json; do
+            npx -y "prism-code@$version" run app/.prism/build/entry.holo --input "holohub/$path" --rm > "$RUNNER_TEMP/entry/$path"
+          done
+          [ "$(head -n 1 "$RUNNER_TEMP/entry/llms.txt")" = "# HoloHub" ] || { echo "::error::llms.txt is not the one for holohub.io"; exit 1; }
+          node -e '
+            const entry = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            if (entry.name !== "holohub" || entry.instructions !== "https://holohub.io/llms.txt") { console.error("::error::mcp.json is not the one for holohub.io"); process.exit(1); }
+          ' "$RUNNER_TEMP/entry/.well-known/mcp.json"
+
       # ---- what the last publish built up
       - name: Start from the published site, each file only if its signed root names its bytes
         # The statement names the SHA-256 of the site's list and the list names every file's, so the signature covers
@@ -219,6 +239,7 @@ jobs:
           pages="$RUNNER_TEMP/pages"
           mkdir -p "$pages"
           cp -r web/. "$pages/"
+          cp -r "$RUNNER_TEMP/entry/." "$pages/"
           cp -r site "$pages/app"
           test -f "$pages/app/app.holo"
           test -f "$pages/app/vendor/prism-code/src/browser.mjs"
@@ -241,12 +262,13 @@ jobs:
           compression-level: 1
 
       # ---- checked before anything could be published. Each runs whatever the others say, and any failure fails the job.
-      - name: No part of the site is much smaller than what is published
+      - name: No part of the site is much smaller than what is published, and the agents' two files are there
         if: ${{ !cancelled() }}
+        # The two are asked for by name: a part may be a tenth smaller, which would hide one missing file.
         run: |
           set -euo pipefail
           node --input-type=module -e '
-            import { readFile, readdir } from "node:fs/promises";
+            import { readFile, readdir, stat } from "node:fs/promises";
             import { join, relative, sep } from "node:path";
             const [dir, list] = process.argv.slice(1);
             const part = (p) => { const s = p.split("/"); return s[0] === "data" ? s.slice(0, 2).join("/") : s.length > 1 ? s[0] : "(root)"; };
@@ -256,6 +278,10 @@ jobs:
             // What only a publish adds is not counted: the signatures and the list itself.
             const before = count(JSON.parse(await readFile(list, "utf8")).files.map((f) => f.path).filter((p) => !p.endsWith(".sigstore.json")));
             let short = 0;
+            for (const name of ["llms.txt", ".well-known/mcp.json"]) {
+              const size = await stat(join(dir, name)).then((s) => s.size, () => 0);
+              if (!size) { short++; console.log(`::error::${name} is missing or empty`); }
+            }
             for (const [name, n] of [...before].sort()) {
               const here = now.get(name) ?? 0;
               console.log(`${name}: ${here} files, ${n} published`);
