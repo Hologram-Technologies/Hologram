@@ -301,7 +301,9 @@ test("Settings' added sections are a model: plain short rows, and one with nothi
 test("there is one address bar, the frame's: the chat page draws none when framed, takes what was typed, and says where it is", async () => {
   const read = (name) => readFile(new URL(`../${name}`, import.meta.url), "utf8");
   const [page, chat, aside, host] = await Promise.all([read("agents.html"), read("agents-framed.mjs"), read("agents-aside.mjs"), read("window-frame.mjs")]);
-  assert.match(page, /body\.framed #aside \.aside-chrome \{ display: none; \}/);
+  // Only the chrome's own header goes: what else is drawn in it (Files, Terminal) is the view.
+  assert.match(page, /body\.framed #aside \.aside-chrome header \{ display: none; \}/);
+  assert.doesNotMatch(page, /\.aside-chrome \{ display: none/);
   // Typed in the frame's bar, it goes to the Browser tab: an address is gone to, words show Hologram's page for them.
   assert.match(host, /type: "go", text \}/);
   assert.match(chat, /event\.data\.type === "go" && typeof event\.data\.text === "string"\) \{ frameKind = "web"; go\(/);

@@ -11,7 +11,7 @@ export const BOOT_APP = "./home/";
  * kernel judge it and Lean's kernel prove its theorems again, then send it every request the boot made and require
  * each answer to be the decision the page acted on. Each result is a line of the boot log; `badge` shows the outcome.
  */
-export async function verifyBoot(decisions, write, badge, { runtime = () => import("./holospace.bundle.mjs"), fetch = globalThis.fetch } = {}) {
+export async function verifyBoot(decisions, write, badge, { runtime = () => import("./holospace.bundle.mjs"), fetch = globalThis.fetch, locks = desktopLocks } = {}) {
   const say = (state, text) => { if (badge) { badge.dataset.state = state; badge.dataset.text = text; badge.setAttribute("aria-label", `System status: ${text}`); badge.title = text; } };
   say("busy", "Verifying");
   const t = performance.now();
@@ -29,7 +29,7 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
     if (label && label !== pin.holo) throw new Error(`the boot app's bytes are ${label}, not the pinned ${pin.holo}`);
     failed = "Not verified";
     // The desktop only reads here: the store's lock is the apps' (polite-locks.mjs), given back once checked.
-    const h = await holospace(() => openHolospace({ reprove: "pinned", locks: desktopLocks }));
+    const h = await holospace(() => openHolospace({ reprove: "pinned", locks }));
     const opened = await h.open(bytes);
     if (opened.verdict !== "verified") throw new Error(`the kernel's verdict on the boot app is ${opened.verdict}${opened.error ? ` (${opened.error})` : ""}`);
     write("ok", `Verified boot app ${pin.holo.slice(0, 19)}… with the Holospace kernel: ${opened.vectors?.length ?? 0} examples replayed.`);
@@ -43,10 +43,10 @@ export async function verifyBoot(decisions, write, badge, { runtime = () => impo
     }
     write("ok", `Every boot decision (${same}) is the verified app's own answer. ${Math.round(performance.now() - t)} ms after first paint.`);
     say("ok", "Verified");
-    desktopLocks.release();
+    locks.release();
     return { verified: true, decisions: same };
   } catch (error) {
-    desktopLocks.release();
+    locks.release();
     write("fail", `${failed}: ${error?.message ?? error}`);
     say("fail", failed);
     return { verified: false, reason: String(error?.message ?? error) };

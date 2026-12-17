@@ -1140,7 +1140,7 @@ export function aside({ root, project, toolchain, check, ideLink, walk, projecti
     // A tab already in front is drawn again only for a file (its text may have changed): the terminal keeps its
     // screen, and the app keeps its frame, which the agent may be reading at this moment.
     quietNext = true;
-    if (root.hidden) show(true); else if (moved || kind === "file") draw(); else { quietNext = false; paintStrip(); }
+    if (root.hidden) show(true); else if (moved || kind === "file") { draw(); onChange(); } else { quietNext = false; paintStrip(); }
   }
   /**
    * One step of the agent's (agent-hold.mjs withHold): the File tab opens the file it writes, the Terminal shows the

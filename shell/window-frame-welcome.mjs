@@ -125,7 +125,8 @@ async function welcome() {
   const tellProof = (number) => { proofTold = proofTold.then(async () => { const shown = Number(await (await frameNow()).askProof(String(number))); showProof(Number.isInteger(shown) ? shown : 4); }).catch(() => showProof(4)); };
   const proofSeen = { dataset: { set state(state) { tellProof(state === "ok" ? 1 : state === "busy" ? 4 : 3); } }, setAttribute() {} };
   const later = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
-  later(() => import("./boot-proof.mjs").then(({ verifyBoot }) => verifyBoot([], () => {}, proofSeen)).catch(() => tellProof(0)));
+  // It only reads, so it never takes the store's lock from the chat page, which keeps a key from its first second.
+  later(() => Promise.all([import("./boot-proof.mjs"), import("./polite-locks.mjs")]).then(([{ verifyBoot }, { readerLocks: locks }]) => verifyBoot([], () => {}, proofSeen, { locks })).catch(() => tellProof(0)));
   // Which copy this is (WelcomeSurface's welcome-release elements): the address over the published files (precache.json) and the
   // commit they were built from (library.json). Unsigned, so it names a copy and claims nothing; the model's words stay in front.
   const parts = ["files", "build", "source"].map((id) => $(`[data-surface-id="welcome-release-${id}"]`, card));

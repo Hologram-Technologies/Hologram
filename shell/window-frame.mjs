@@ -400,8 +400,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   // floats anywhere over the window, as the person chose. Where the browser cannot move a page alive, there is no picture.
   const CAN_MOVE = typeof Element === "function" && typeof Element.prototype.moveBefore === "function";
   const PICT_KEPT = "holo.dock.picture";
-  let pictPref = { mode: "dock", x: 1, y: 1 };
-  try { const k = JSON.parse(localStorage.getItem(PICT_KEPT) ?? "null"); if (k && ["dock", "float", "off"].includes(k.mode)) pictPref = { mode: k.mode, x: Math.min(1, Math.max(0, Number(k.x) || 0)), y: Math.min(1, Math.max(0, Number(k.y) || 0)), w: Math.min(1280, Math.max(240, Number(k.w) || 400)) }; } catch { /* no store: docked */ }
+  let pictPref = { mode: "off", x: 1, y: 1 };
+  try { const k = JSON.parse(localStorage.getItem(PICT_KEPT) ?? "null"); if (k && ["dock", "float", "off"].includes(k.mode)) pictPref = { mode: k.mode, x: Math.min(1, Math.max(0, Number(k.x) || 0)), y: Math.min(1, Math.max(0, Number(k.y) || 0)), w: Math.min(1280, Math.max(240, Number(k.w) || 400)) }; } catch { /* no store: off */ }
   const keepPict = () => { try { localStorage.setItem(PICT_KEPT, JSON.stringify(pictPref)); } catch { /* this visit only */ } };
   const pwin = el("div", { class: "pwin" });
   const pname = el("b", {});
@@ -1252,7 +1252,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const appAddress = (v, i) => (v.tabs[i] === KIND.app ? appAddr[appIndex(v.tabs, i)] ?? "" : "");
   const appSays = (a) => (a.state === 4 ? `${words("Refused")}: ${REASONS[a.reason - 1] ?? ""}` : a.state === 3 ? words("Verified: holo and claims") : a.state === 2 ? words("Holo verified, not yet admitted") : words("Not verified"));
   const appUnheld = new Set();
-  const runtime = async () => { const [{ holospace }, { desktopLocks }] = await Promise.all([import(ACCOUNT_AT), import("./polite-locks.mjs")]); return holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))); };
+  const runtime = async () => { const [{ holospace }, { readerLocks }] = await Promise.all([import(ACCOUNT_AT), import("./polite-locks.mjs")]); return holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: readerLocks }))); };
   // What the verified path says of the app at `address`: a verdict number for the model, or 0 when no bytes were found to judge.
   async function judgeApp(address) {
     const refusal = (name) => APP.refused + REASONS.indexOf(name);
@@ -1291,8 +1291,8 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
   const appNotice = (v, i) => { const address = appAddress(v, i); return notice("cube", words("App"), `${appSays(v.apps[i])}${appUnheld.has(address) && v.apps[i].state === 1 ? `: ${words("No store asked holds this app")}` : ""}. ${address}`); };
   const linux = linuxStream({ rows: SURFACES.FrameLinuxSurface, el, carry: (line) => carryOut(line), notice: (text, acts) => notice(ICON_OF.Linux, words("Linux"), text, acts),
     load: async () => {
-      const [{ machineDevices }, { holospace }, { desktopLocks }] = await Promise.all([import(DEVICES_AT), import(ACCOUNT_AT), import("./polite-locks.mjs")]);
-      return machineDevices({ h: await holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: desktopLocks }))) });
+      const [{ machineDevices }, { holospace }, { readerLocks }] = await Promise.all([import(DEVICES_AT), import(ACCOUNT_AT), import("./polite-locks.mjs")]);
+      return machineDevices({ h: await holospace(() => import(RUNTIME_AT).then((m) => m.openHolospace({ reprove: "pinned", locks: readerLocks }))) });
     } });
   const noticeFor = (name, v) => {
     // An app that runs only in the Hologram app says so in a browser, and its button says what pressing it gets: that app, running.
@@ -1407,7 +1407,7 @@ ${state}`)); root.dataset.kappa = stateKappa; root.dataset.model = modelPin; };
     app.toggleAttribute("data-fill", Boolean(kind) && kindSay(kind) === words("Editor") && v.panelMode !== MODE.hidden);
     app.toggleAttribute("data-real", Boolean(real));
     if (real) talk.hidden = false;
-    if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
+    if (q && (differs("real", real, v.panelMode) || !realTold)) { realTold = qReady; whereNow = ""; q.contentWindow?.postMessage({ hologramFrame: 1, type: "panel", kind: real, wide: v.panelMode === MODE.instead }, location.origin); }
     tellInView();
     reload.disabled = outside.disabled = askPage.disabled = !(kind && (appNow ? appPage(v, v.tab - 1) : pageOf(kindSay(kind))));
     askPage.hidden = !kind; askPage.classList.toggle("named", aloneNow()); askPage.setAttribute("aria-pressed", String(v.panelMode === MODE.beside));
