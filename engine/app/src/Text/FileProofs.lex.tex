@@ -1,0 +1,330 @@
+\begin{lexlean}{Text.FileProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.File}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\importmodule{Text.File}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: occursIn,
+  parameters: [w : Bytes, at : Nat, k : Nat, s : (List Nat)],
+  result: Bool,
+  body: (match s
+    | List.nil => false
+    | List.cons x rest => (if (Text.File::matchesAt w at k (cons x rest)) then true else (occursIn w at k rest))),
+  recursive_argument: s,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: wordsFrom,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, i : Nat, s : (List Nat), acc : (List ((List Nat) * Nat))],
+  result: (List ((List Nat) * Nat)),
+  body: (match n
+    | Nat.zero => acc
+    | Nat.succ r => (let k : Nat := (Load.File::strLen w at); (let more : (List ((List Nat) * Nat)) := (if (Load.Gguf::same (Number.Scaled::byteAt w kinds) 1) then (if (occursIn w (at + 8) k s) then (cons ((Text.File::entryBytes w at), i) acc) else acc) else acc); (wordsFrom w ((at + 8) + k) (kinds + 4) r (i + 1) s more)))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: askedBefore,
+  parameters: [w : Bytes, text : (List Nat)],
+  result: (List Nat),
+  body: (if (Text.File::served w)
+    then (let at : Nat := (Text.File::vocabulary w); (let kinds : Nat := (Text.File::kindsAt w); (let n : Nat := (Text.File::entries w at); (cons 0 (Text.File::idsFrom (wordsFrom w at kinds n 0 (Text.File::lettersOf text) (nil ((List Nat) * Nat))) (Text.File::addedFrom w at kinds n 0 (nil ((List Nat) * Nat))) (Text.File::ranges 0) text 0 (nil Nat))))))
+    else (cons 12 (nil Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: ends_of_a_choice,
+  parameters: [c : Bool, b : Nat, p : (List (Nat * (List (List Nat)))), q : (List (Nat * (List (List Nat))))],
+  statement: ((Text.File::endsOf b (if c then p else q)) = (if c then (Text.File::endsOf b p) else (Text.File::endsOf b q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: among_a_choice,
+  parameters: [c : Bool, w : Bytes, at : Nat, k : Nat, p : (List (List Nat)), q : (List (List Nat))],
+  statement: ((Text.File::among w at k (if c then p else q)) = (if c then (Text.File::among w at k p) else (Text.File::among w at k q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: chosen,
+  parameters: [n : Nat, e : (List Nat), v : (List (List Nat)), r : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (if (n =? 0) then (cons e v) else (if (n =? 1) then r else (if (n =? 2) then v else (cons e r))))
+}
+
+theorem{
+  name: put_then_read_is_chosen,
+  parameters: [c : Bool, d : Bool, h : Bool, e : (List Nat), v : (List (List Nat)), r : (List (List Nat))],
+  statement: ((if c then (if d then (cons e v) else r) else (if d then v else (if h then (cons e r) else r))) = (chosen (if c then (if d then 0 else 1) else (if d then 2 else (if h then 3 else 1))) e v r)),
+  proof: cases{branches: [{proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "true"}], scrutinee: d}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "true"}], scrutinee: d}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: read_then_put_is_chosen,
+  parameters: [d : Bool, h : Bool, e : (List Nat), v : (List (List Nat)), r : (List (List Nat))],
+  statement: ((if h then (cons e (if d then v else r)) else (if d then v else r)) = (chosen (if h then (if d then 0 else 3) else (if d then 2 else 1)) e v r)),
+  proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: h}, binders: [], constructor: "true"}], scrutinee: d},
+  axioms: []
+}
+
+theorem{
+  name: both_choose_alike,
+  parameters: [b : Nat, g : Nat, x : Nat],
+  statement: ((if (Load.Gguf::same g x) then (if (Load.Gguf::same b g) then 0 else 1) else (if (Load.Gguf::same b g) then 2 else (if (Load.Gguf::same b x) then 3 else 1))) = (if (Load.Gguf::same b x) then (if (Load.Gguf::same b g) then 0 else 3) else (if (Load.Gguf::same b g) then 2 else 1))),
+  proof: linear_arithmetic{definitions: [Load.Gguf::same]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_group,
+  parameters: [b : Nat, g : Nat, x : Nat, e : (List Nat), v : (List (List Nat)), r : (List (List Nat))],
+  statement: ((if (Load.Gguf::same g x) then (if (Load.Gguf::same b g) then (cons e v) else r) else (if (Load.Gguf::same b g) then v else (if (Load.Gguf::same b x) then (cons e r) else r))) = (if (Load.Gguf::same b x) then (cons e (if (Load.Gguf::same b g) then v else r)) else (if (Load.Gguf::same b g) then v else r))),
+  proof: simplify{definitions: [both_choose_alike, put_then_read_is_chosen, read_then_put_is_chosen]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_end_goes_to_its_group,
+  parameters: [groups : (List (Nat * (List (List Nat)))), b : Nat, x : Nat, e : (List Nat)],
+  statement: ((Text.File::endsOf b (Text.File::putEnd x e groups)) = (if (Load.Gguf::same b x) then (cons e (Text.File::endsOf b groups)) else (Text.File::endsOf b groups))),
+  proof: induction{branches: [{proof: simplify{definitions: [Text.File::endsOf, Text.File::putEnd]}, binders: [], constructor: nil}, {proof: simplify{definitions: [ends_of_a_choice, hypothesis, one_group, Text.File::endsOf, Text.File::putEnd]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [b, e, x], scrutinee: groups},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: by_third_of_a_choice,
+  parameters: [c : Bool, p : (List (List Nat)), q : (List (List Nat))],
+  statement: ((Text.File::byThird (if c then p else q)) = (if c then (Text.File::byThird p) else (Text.File::byThird q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_miss_may_be_left_out,
+  parameters: [c : Bool, m : Bool, o : Bool],
+  statement: ((if c then (if m then true else o) else o) = (if (if c then m else false) then true else o)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: no_either_way,
+  parameters: [c : Bool],
+  statement: ((if c then false else false) = false),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: the_third_decides,
+  parameters: [c : Bool, p : Bool, q : Bool, m : Bool],
+  statement: ((if c then (if p then (if q then (if c then m else false) else false) else false) else false) = (if p then (if q then (if c then m else false) else false) else false)),
+  proof: cases{branches: [{proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "true"}], scrutinee: p}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "true"}], scrutinee: p}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: no_third,
+  parameters: [c : Bool, p : Bool, q : Bool],
+  statement: ((if c then (if p then (if q then false else false) else false) else false) = (if p then (if q then false else false) else false)),
+  proof: cases{branches: [{proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "true"}], scrutinee: p}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: q}, binders: [], constructor: "true"}], scrutinee: p}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: two_on,
+  parameters: [at : Nat],
+  statement: (((at + 1) + 1) = (at + 2)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_miss_twice,
+  parameters: [c : Bool, m : Bool],
+  statement: ((if c then (if c then m else false) else false) = (if c then m else false)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_match_has_the_first,
+  parameters: [w : Bytes, at : Nat, r : Nat, x : Nat, rest : (List Nat)],
+  statement: ((if (Load.Gguf::same (Number.Scaled::byteAt w at) x) then (Text.File::matchesAt w at (r + 1) (cons x rest)) else false) = (Text.File::matchesAt w at (r + 1) (cons x rest))),
+  proof: simplify{definitions: [a_miss_twice, Text.File::matchesAt]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_first_group_misses_nothing,
+  parameters: [s : (List Nat), w : Bytes, at : Nat, r : Nat],
+  statement: ((Text.File::among w at (r + 1) (Text.File::endsOf (Number.Scaled::byteAt w at) (Text.File::byFirst s))) = (occursIn w at (r + 1) s)),
+  proof: induction{branches: [{proof: simplify{definitions: [occursIn, Text.File::among, Text.File::byFirst, Text.File::endsOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_match_has_the_first, a_miss_may_be_left_out, among_a_choice, an_end_goes_to_its_group, hypothesis, occursIn, Text.File::among, Text.File::byFirst]}, binders: [x, rest, hypothesis], constructor: cons}], generalizing: [at, r, w], scrutinee: s},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_match_has_the_third,
+  parameters: [e : (List Nat), w : Bytes, at : Nat, r : Nat],
+  statement: ((if (Load.Gguf::same (Number.Scaled::byteAt w (at + 2)) (Text.File::thirdOf e)) then (Text.File::matchesAt w at (r + 3) e) else false) = (Text.File::matchesAt w at (r + 3) e)),
+  proof: cases{branches: [{proof: simplify{definitions: [no_either_way, Text.File::matchesAt]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [no_either_way, Text.File::matchesAt]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [no_either_way, Text.File::matchesAt]}, binders: [], constructor: nil}, {proof: simplify{definitions: [the_third_decides, two_on, Text.File::matchesAt, Text.File::thirdOf]}, binders: [z, others], constructor: cons}], scrutinee: rest}, binders: [y, rest], constructor: cons}], scrutinee: more}, binders: [x, more], constructor: cons}], scrutinee: e},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_third_group_misses_nothing,
+  parameters: [ends : (List (List Nat)), w : Bytes, at : Nat, r : Nat],
+  statement: ((Text.File::among w at (r + 3) (Text.File::endsOf (Number.Scaled::byteAt w (at + 2)) (Text.File::byThird ends))) = (Text.File::among w at (r + 3) ends)),
+  proof: induction{branches: [{proof: simplify{definitions: [Text.File::among, Text.File::byThird, Text.File::endsOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_match_has_the_third, a_miss_may_be_left_out, among_a_choice, an_end_goes_to_its_group, hypothesis, Text.File::among, Text.File::byThird]}, binders: [e, rest, hypothesis], constructor: cons}], generalizing: [at, r, w], scrutinee: ends},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_choice_of_two_parts,
+  parameters: [c : Bool, p : (List (List Nat)), q : (List (List Nat)), r : (List (Nat * (List (List Nat)))), s : (List (Nat * (List (List Nat))))],
+  statement: ((if c then (p, r) else (q, s)) = ((if c then p else q), (if c then r else s))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: the_index_holds_both_groupings,
+  parameters: [groups : (List (Nat * (List (List Nat)))), b : Nat],
+  statement: ((Text.File::groupsOf b (Text.File::indexed groups)) = ((Text.File::endsOf b groups), (Text.File::byThird (Text.File::endsOf b groups)))),
+  proof: induction{branches: [{proof: simplify{definitions: [Text.File::byThird, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_of_two_parts, by_third_of_a_choice, hypothesis, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [b], scrutinee: groups},
+  axioms: [propext]
+}
+
+definition{
+  name: someGroup,
+  parameters: [groups : (List (Nat * (List (List Nat))))],
+  result: Bool,
+  body: (match groups
+    | List.nil => false
+    | List.cons g more => true)
+}
+
+theorem{
+  name: some_group_of_a_choice,
+  parameters: [c : Bool, p : (List (Nat * (List (List Nat)))), q : (List (Nat * (List (List Nat))))],
+  statement: ((someGroup (if c then p else q)) = (if c then (someGroup p) else (someGroup q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: the_same_either_way,
+  parameters: [c : Bool, p : Bool],
+  statement: ((if c then p else p) = p),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_group_is_some,
+  parameters: [g : (Nat * (List (List Nat))), more : (List (Nat * (List (List Nat))))],
+  statement: ((someGroup (cons g more)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_put_leaves_a_group,
+  parameters: [groups : (List (Nat * (List (List Nat)))), x : Nat, e : (List Nat)],
+  statement: ((someGroup (Text.File::putEnd x e groups)) = true),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_group_is_some, some_group_of_a_choice, the_same_either_way, Text.File::putEnd]}, binders: [g, more], constructor: cons}], scrutinee: groups},
+  axioms: [propext]
+}
+
+theorem{
+  name: an_empty_word_needs_some_text,
+  parameters: [groups : (List (Nat * (List (List Nat)))), w : Bytes, at : Nat],
+  statement: ((Text.File::found w at 0 (Text.File::indexed groups)) = (someGroup groups)),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: reflexivity{}, binders: [g, more], constructor: cons}], scrutinee: groups},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_to_match,
+  parameters: [w : Bytes, at : Nat, e : (List Nat), p : Bool],
+  statement: ((if (Text.File::matchesAt w at 0 e) then true else p) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_empty_word_is_in_any_text,
+  parameters: [s : (List Nat), w : Bytes, at : Nat],
+  statement: ((occursIn w at 0 s) = (someGroup (Text.File::byFirst s))),
+  proof: cases{branches: [{proof: simplify{definitions: [occursIn, someGroup, Text.File::byFirst]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_put_leaves_a_group, nothing_to_match, occursIn, Text.File::byFirst]}, binders: [x, rest], constructor: cons}], scrutinee: s},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_longer_word,
+  parameters: [r : Nat, p : Bool, q : Bool],
+  statement: ((if (0 <? (r + 1)) then p else q) = p),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: three_or_more,
+  parameters: [r : Nat, p : Bool, q : Bool],
+  statement: ((if (2 <? (((r + 1) + 1) + 1)) then p else q) = p),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_letter,
+  parameters: [p : Bool, q : Bool],
+  statement: ((if (2 <? (0 + 1)) then p else q) = q),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: two_letters,
+  parameters: [p : Bool, q : Bool],
+  statement: ((if (2 <? ((0 + 1) + 1)) then p else q) = q),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: found_is_occurs,
+  parameters: [k : Nat, w : Bytes, at : Nat, s : (List Nat)],
+  statement: ((Text.File::found w at k (Text.File::indexed (Text.File::byFirst s))) = (occursIn w at k s)),
+  proof: cases{branches: [{proof: simplify{definitions: [an_empty_word_is_in_any_text, an_empty_word_needs_some_text]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, one_letter, the_first_group_misses_nothing, the_index_holds_both_groupings, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_holds_both_groupings, two_letters, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_holds_both_groupings, the_third_group_misses_nothing, three_or_more, Text.File::found, Text.File::foundIn]}, binders: [h], constructor: succ}], scrutinee: i}, binders: [i], constructor: succ}], scrutinee: j}, binders: [j], constructor: succ}], scrutinee: k},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_words_are_the_same,
+  parameters: [n : Nat, w : Bytes, at : Nat, kinds : Nat, i : Nat, s : (List Nat), acc : (List ((List Nat) * Nat))],
+  statement: ((Text.File::wordsFrom w at kinds n i (Text.File::indexed (Text.File::byFirst s)) acc) = (wordsFrom w at kinds n i s acc)),
+  proof: induction{branches: [{proof: simplify{definitions: [wordsFrom, Text.File::wordsFrom]}, binders: [], constructor: zero}, {proof: simplify{definitions: [found_is_occurs, hypothesis, wordsFrom, Text.File::wordsFrom]}, binders: [r, hypothesis], constructor: succ}], generalizing: [acc, at, i, kinds, s, w], scrutinee: n},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_text_has_the_same_tokens,
+  parameters: [w : Bytes, text : (List Nat)],
+  statement: ((Text.File::asked w text) = (askedBefore w text)),
+  proof: simplify{definitions: [askedBefore, the_words_are_the_same, Text.File::asked]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

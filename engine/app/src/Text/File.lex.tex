@@ -185,17 +185,6 @@ definition{
   executable: true
 }
 
-definition{
-  name: occursIn,
-  parameters: [w : Bytes, at : Nat, k : Nat, s : (List Nat)],
-  result: Bool,
-  body: (match s
-    | List.nil => false
-    | List.cons x rest => (if (matchesAt w at k (cons x rest)) then true else (occursIn w at k rest))),
-  recursive_argument: s,
-  axioms: [Quot.sound, propext],
-  executable: true
-}
 
 definition{
   name: entryBytes,
@@ -216,16 +205,129 @@ definition{
 }
 
 definition{
+  name: among,
+  parameters: [w : Bytes, at : Nat, k : Nat, ends : (List (List Nat))],
+  result: Bool,
+  body: (match ends
+    | List.nil => false
+    | List.cons e rest => (if (matchesAt w at k e) then true else (among w at k rest))),
+  recursive_argument: ends,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: putEnd,
+  parameters: [x : Nat, e : (List Nat), groups : (List (Nat * (List (List Nat))))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match groups
+    | List.nil => (cons (x, (cons e (nil (List Nat)))) (nil (Nat * (List (List Nat)))))
+    | List.cons g more => (if (Load.Gguf::same (first g) x) then (cons ((first g), (cons e (second g))) more) else (cons g (putEnd x e more)))),
+  recursive_argument: groups,
+  executable: true
+}
+
+definition{
+  name: endsOf,
+  parameters: [b : Nat, groups : (List (Nat * (List (List Nat))))],
+  result: (List (List Nat)),
+  body: (match groups
+    | List.nil => (nil (List Nat))
+    | List.cons g more => (if (Load.Gguf::same b (first g)) then (second g) else (endsOf b more))),
+  recursive_argument: groups,
+  executable: true
+}
+
+definition{
+  name: byFirst,
+  parameters: [s : (List Nat)],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match s
+    | List.nil => (nil (Nat * (List (List Nat))))
+    | List.cons x rest => (putEnd x (cons x rest) (byFirst rest))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: thirdOf,
+  parameters: [e : (List Nat)],
+  result: Nat,
+  body: (match e
+    | List.nil => 0
+    | List.cons x more => (match more
+      | List.nil => 0
+      | List.cons y rest => (match rest
+        | List.nil => 0
+        | List.cons z others => z))),
+  executable: true
+}
+
+definition{
+  name: byThird,
+  parameters: [ends : (List (List Nat))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match ends
+    | List.nil => (nil (Nat * (List (List Nat))))
+    | List.cons e rest => (putEnd (thirdOf e) e (byThird rest))),
+  recursive_argument: ends,
+  executable: true
+}
+
+definition{
+  name: indexed,
+  parameters: [groups : (List (Nat * (List (List Nat))))],
+  result: (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat))))))),
+  body: (match groups
+    | List.nil => (nil (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))
+    | List.cons g more => (cons ((first g), ((second g), (byThird (second g)))) (indexed more))),
+  recursive_argument: groups,
+  executable: true
+}
+
+definition{
+  name: groupsOf,
+  parameters: [b : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
+  result: ((List (List Nat)) * (List (Nat * (List (List Nat))))),
+  body: (match index
+    | List.nil => ((nil (List Nat)), (nil (Nat * (List (List Nat)))))
+    | List.cons g more => (if (Load.Gguf::same b (first g)) then (second g) else (groupsOf b more))),
+  recursive_argument: index,
+  executable: true
+}
+
+definition{
+  name: foundIn,
+  parameters: [w : Bytes, at : Nat, k : Nat, groups : ((List (List Nat)) * (List (Nat * (List (List Nat)))))],
+  result: Bool,
+  body: (if (2 <? k) then (among w at k (endsOf (Number.Scaled::byteAt w (at + 2)) (second groups))) else (among w at k (first groups))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: found,
+  parameters: [w : Bytes, at : Nat, k : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat)))))))],
+  result: Bool,
+  body: (if (0 <? k) then (foundIn w at k (groupsOf (Number.Scaled::byteAt w at) index)) else (match index
+    | List.nil => false
+    | List.cons g more => true)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: wordsFrom,
-  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, i : Nat, s : (List Nat), acc : (List ((List Nat) * Nat))],
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, i : Nat, index : (List (Nat * ((List (List Nat)) * (List (Nat * (List (List Nat))))))), acc : (List ((List Nat) * Nat))],
   result: (List ((List Nat) * Nat)),
   body: (match n
     | Nat.zero => acc
-    | Nat.succ r => (let k : Nat := (Load.File::strLen w at); (let more : (List ((List Nat) * Nat)) := (if (Load.Gguf::same (Number.Scaled::byteAt w kinds) 1) then (if (occursIn w (at + 8) k s) then (cons ((entryBytes w at), i) acc) else acc) else acc); (wordsFrom w ((at + 8) + k) (kinds + 4) r (i + 1) s more)))),
+    | Nat.succ r => (let k : Nat := (Load.File::strLen w at); (let more : (List ((List Nat) * Nat)) := (if (Load.Gguf::same (Number.Scaled::byteAt w kinds) 1) then (if (found w (at + 8) k index) then (cons ((entryBytes w at), i) acc) else acc) else acc); (wordsFrom w ((at + 8) + k) (kinds + 4) r (i + 1) index more)))),
   recursive_argument: n,
   axioms: [Quot.sound, propext],
   executable: true
 }
+
 
 definition{
   name: isAdded,
@@ -352,7 +454,7 @@ definition{
   parameters: [w : Bytes, text : (List Nat)],
   result: (List Nat),
   body: (if (served w)
-    then (let at : Nat := (vocabulary w); (let kinds : Nat := (kindsAt w); (let n : Nat := (entries w at); (cons 0 (idsFrom (wordsFrom w at kinds n 0 (lettersOf text) (nil ((List Nat) * Nat))) (addedFrom w at kinds n 0 (nil ((List Nat) * Nat))) (ranges 0) text 0 (nil Nat))))))
+    then (let at : Nat := (vocabulary w); (let kinds : Nat := (kindsAt w); (let n : Nat := (entries w at); (cons 0 (idsFrom (wordsFrom w at kinds n 0 (indexed (byFirst (lettersOf text))) (nil ((List Nat) * Nat))) (addedFrom w at kinds n 0 (nil ((List Nat) * Nat))) (ranges 0) text 0 (nil Nat))))))
     else (cons 12 (nil Nat))),
   axioms: [Quot.sound, propext],
   executable: true,
