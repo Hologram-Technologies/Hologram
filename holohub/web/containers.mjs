@@ -1,18 +1,19 @@
 // A model revision as UOR Containers blocks, and reading it back from many untrusted providers (HK-74, HK-75).
 // Runs in Node and in a browser: fetch, WebAssembly and typed arrays only.
 //
-// The block form is SI's code, copied unchanged into web/kappa/ (SOURCE.md): each file is a chain of canonical
+// The block form is SI's code, placed unchanged in web/kappa/storage/ (SOURCE.md): each file is a chain of canonical
 // DAG-CBOR { data, next? } blocks, payloads of at most 262144 bytes cut from the end, named by its first block's CID,
-// with a block list over it ({ size, chain, blocks | nodes }) that gives parallel and range reads. The descriptor is
+// with a block list over it ({ size, chain, blocks | nodes }) that gives parallel and range reads. A list node is read
+// wrapped in one { data } block, as it is written now, or bare, as the revisions holohub.io holds were packed. The descriptor is
 // the hub's own kind, agreed with SI:
 //   { kind: "hologram.hub.revision/1", repo, commit, files: [file...] in UTF-8 path order }, stored as a chain and
 //   named by its chain CID, as the containers specification names a revision.
 //   file: { path, size, kappa: raw BLAKE3 CID of the plain bytes, gitOid, sha256 (LFS files), blocks: the block
 //   list's top node, tensors?: { name: [dtype, shape, start, end] } for safetensors }.
 // κ, the chain, the git blob id and the SHA-256 are four facts, kept apart: none is derived from another.
-import { cidOf } from "./kappa/kappa-cid.mjs";
-import { decode, encode, fromBlocks, Link, PAYLOAD } from "./kappa/kappa-blocks.mjs";
-import { blocksOf, toTree } from "./kappa/kappa-tree.mjs";
+import { cidOf } from "./kappa/storage/kappa-cid.mjs";
+import { decode, encode, fromBlocks, Link, PAYLOAD } from "./kappa/storage/kappa-blocks.mjs";
+import { blocksOf, toTree } from "./kappa/storage/kappa-tree.mjs";
 import { blake3, toHex } from "./kappa/hash.mjs";
 
 export { decode, encode, Link, toTree, PAYLOAD };
