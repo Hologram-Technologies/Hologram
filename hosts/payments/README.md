@@ -22,4 +22,4 @@ cd hub && npx prism-code build
 
 ## Secrets
 
-Secrets live in `payments/.env.local`, which git ignores: `PRIVY_APP_ID`, `PRIVY_APP_SECRET`, `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY`. Test-only wallet state lives in `payments/.live/`, also ignored.
+Secrets live in `hosts/payments/.env.local`, which git ignores: `PRIVY_APP_ID`, `PRIVY_APP_SECRET`, `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY`. Test-only wallet state lives in `hosts/payments/.live/`, also ignored.

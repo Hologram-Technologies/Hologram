@@ -1,10 +1,10 @@
-// node payments/privy/live-check.mjs: the live check against the real Privy app in .env.local and the real USDC
+// node hosts/payments/privy/live-check.mjs: the live check against the real Privy app in .env.local and the real USDC
 // contract on Base Sepolia. Creates one wallet (no funds), signs one authorization, sends nothing to a chain.
 import { readFileSync } from 'node:fs';
-const W = new URL('../../', import.meta.url).href;
+const W = new URL('../../../', import.meta.url).href;
 const pid = await import(W + 'shell/frame/source/identity/prism-id.mjs');
-const { createRelay } = await import(W + 'payments/privy/relay.mjs');
-const { createWalletRequest, signTypedDataRequest, transferTypedData } = await import(W + 'payments/privy/authorize.mjs');
+const { createRelay } = await import(W + 'hosts/payments/privy/relay.mjs');
+const { createWalletRequest, signTypedDataRequest, transferTypedData } = await import(W + 'hosts/payments/privy/authorize.mjs');
 
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
 const appId = env.PRIVY_APP_ID;

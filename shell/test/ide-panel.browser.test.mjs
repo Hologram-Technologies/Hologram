@@ -44,7 +44,7 @@ window.acquireVsCodeApi = () => ({
     }
     if (m.type === "voice" && m.action === "stop") reply({ type: "voice", result: { answer: "stopped" } });
     if (m.type === "send" && /install/.test(m.text)) {
-      setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "tool", id: "r1", name: "run_command", input: { command: "npm install left-pad" } }, "*"), 20);
+      setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "tool", id: "r1", name: "run_command", input: { command: "npm install left-pad " + "a".repeat(900) + String.fromCharCode(0x202e) + "; rm -rf last" } }, "*"), 20);
       setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "ask", calls: [{ id: "r1", name: "run_command" }] }, "*"), 40);
     }
     if (m.type === "send" && !/slow|stream|install/.test(m.text)) {
@@ -192,6 +192,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // An approval card: what the agent wants to run, and the person's Run goes back as consent for that call.
       await p.fill("textarea", "install left-pad"); await p.keyboard.press("Enter");
       await p.waitForSelector(".approve >> text=npm install left-pad");
+      assert.match(await p.textContent(".approve-cmd"), /a\\u\{202e\}; rm -rf last$/, "the card shows the command to its last character");
       await shot("3-approve");
       await p.click(".approve .btn.primary");
       assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "consent").map((m) => m.ids)), [["r1"]]);

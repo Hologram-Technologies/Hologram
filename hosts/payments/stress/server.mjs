@@ -1,16 +1,16 @@
 // Local stress harness: the test seller on one localhost port, no pages. Test-only: the facilitator is
 // a stand-in that refuses a nonce it has seen (as the chain would), and every key is a stand-in. Nothing leaves the machine.
-//   node payments/stress/server.mjs [port] [prism-code package dir]
+//   node hosts/payments/stress/server.mjs [port] [prism-code package dir]
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { ask } from '../host/question.mjs';
 import { createRelay, fromHere } from '../privy/relay.mjs';
 import { standInPrivy } from '../privy/stand-in.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const VENDOR = process.argv[3] ?? process.env.PRISM_CODE_DIR;
 const PORT = Number(process.argv[2] ?? 8791);
 const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href);

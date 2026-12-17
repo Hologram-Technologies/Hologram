@@ -1,15 +1,15 @@
-// node payments/privy/live-pay.mjs <prism-code src/index.mjs>
+// node hosts/payments/privy/live-pay.mjs <prism-code src/index.mjs>
 // One real test payment on Base Sepolia, end to end: a payer whose Privy wallet is owned by its Prism ID device key
 // buys a κ-named file from the seller for 0.01 test USDC, through the relay, the rules app, the seller's checks and
 // our own settlement step (privy/settle.mjs), which submits it on chain from the seller's app-owned Privy wallet.
-// Test-only: the payer's wallet owner key is an extractable P-256 key kept in payments/.live/ (git-ignored), so a
+// Test-only: the payer's wallet owner key is an extractable P-256 key kept in hosts/payments/.live/ (git-ignored), so a
 // funded test wallet survives a restart. In the product that key is the device's non-extractable Prism ID key, kept
 // by the browser. The Prism ID that signs the request is fresh each run.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
-import { unwrap } from '../../shell/kappa-blocks.mjs';
-import { kappa as kappaOf } from '../../shell/hash.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
+import { unwrap } from '../../../shell/kappa-blocks.mjs';
+import { kappa as kappaOf } from '../../../shell/hash.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { request as makeRequest, sign, nonceOf, envelopeObject, KIND, USDC_BASE_SEPOLIA } from '../host/objects.mjs';
 import { createRelay } from './relay.mjs';
@@ -21,7 +21,7 @@ const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta
 const sponsor = env.PRIVY_SPONSOR_GAS !== 'false';
 const appId = env.PRIVY_APP_ID, relay = createRelay({ appId, appSecret: env.PRIVY_APP_SECRET });
 const { load } = await import(pathToFileURL(process.argv[2]).href);
-const app = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
 const enc = v => new TextEncoder().encode(JSON.stringify(v));
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(s, 'base64').toString('utf8'));

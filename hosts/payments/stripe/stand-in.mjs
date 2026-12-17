@@ -1,5 +1,5 @@
-// Test-only stand-in for the few Stripe endpoints payments/stripe uses, so the card flow can be driven end to end
-// in a browser before the owner's Stripe keys exist: node payments/stripe/stand-in.mjs [port]
+// Test-only stand-in for the few Stripe endpoints hosts/payments/stripe uses, so the card flow can be driven end to end
+// in a browser before the owner's Stripe keys exist: node hosts/payments/stripe/stand-in.mjs [port]
 // Its pages are plain buttons that play Stripe's part (finish onboarding, pay): no card number is typed anywhere.
 // It accepts exactly one secret key, sk_test_standin, and keeps everything in memory.
 import { createServer } from 'node:http';

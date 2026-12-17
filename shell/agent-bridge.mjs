@@ -8,6 +8,7 @@
 //
 // Nothing here decides. A pairing is kept for this page's life only: a reload asks again.
 import { mcpTab } from "./agent-mcp.mjs";
+import { ruleId, withRules } from "./agent-always.mjs";
 import { newKeyPair } from "./mcp-frame.mjs";
 
 /** The port holospace-mcp-bridge listens on unless told otherwise. */
@@ -23,7 +24,7 @@ const coded = (code, message) => Object.assign(new Error(message), { code });
  *   pairings()                   the pairings kept on this device: [{ fp, allowed, controls, unasked, rules }]
  *   forget(fp)                   drops one pairing and its rules, as Disconnect does: that key is asked about again
  *   keep(port?, { confirm })     stays connected to a remembered pairing, dialling again with backoff; never asks
- *   unrule(fp, id)               takes back one rule, by its id ("<tool> <prefix>"): calls of that kind ask again
+ *   unrule(fp, id)               takes back one rule, by its id (agent-always.mjs ruleId): that call asks again
  *   close()                      ends the connection; the pairing ends with it
  *   state()                      { at: "off" | "connecting" | "unreachable" | "pairing" | "paired" | "refused", port?, bridge?, allowed?, reason? }
  *   onState(listener)            told each state as it is reached; gives the remover
@@ -142,10 +143,10 @@ export function bridgeLink({ kernels, tools, skill = null, socket = (url) => new
   // The port of the last pairing made by the person's Connect, for keep() after a reload.
   heard.add((s) => { if (s.at === "paired") try { store?.setItem?.(PORT_KEY, String(s.port)); } catch { /* not kept */ } });
 
-  const pairings = () => kept.list().map(({ fp, allowed: a, scope, controls, unasked, rules, live }) => ({ fp, allowed: a, scope, controls: controls === true, unasked: unasked === true, rules: Array.isArray(rules) ? rules : [], live: live !== false }));
+  const pairings = () => kept.list().map(({ fp, allowed: a, scope, controls, unasked, rules, live }) => ({ fp, allowed: a, scope, controls: controls === true, unasked: unasked === true, rules: withRules(rules), live: live !== false }));
   // Disconnect: the pairing and its rules are dropped, and the connection to that key ends with them.
   const forget = (fp) => { const had = kept.forget(String(fp)); if (had && state.bridge === fp) close(); return had; };
-  // One "Always allow" rule taken back, by its id (its tool and words): later calls of that kind ask again.
-  const unrule = async (fp, id) => { const r = await kept.get(String(fp)); if (!r) return false; const rules = (r.rules ?? []).filter((x) => `${x.tool} ${x.prefix ?? ""}`.trim() !== String(id)); await kept.set(String(fp), { ...r, rules }); return rules.length !== (r.rules ?? []).length; };
+  // One "Always allow" rule taken back, by its id: later calls it covered ask again.
+  const unrule = async (fp, id) => { const r = await kept.get(String(fp)); if (!r) return false; const had = withRules(r.rules), rules = had.filter((x) => ruleId(x) !== String(id)); await kept.set(String(fp), { ...r, rules }); return rules.length !== had.length; };
   return Object.freeze({ connect, keep, close, pairings, forget, unrule, state: () => state, onState });
 }

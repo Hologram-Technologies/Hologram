@@ -1,4 +1,4 @@
-// A local copy of holohub.io's paid surface: node payments/site/server.mjs <prism-code package dir>
+// A local copy of holohub.io's paid surface: node hosts/payments/site/server.mjs <prism-code package dir>
 //   http://localhost:8805  the hub page (embeds the wallet frame from the accounts origin, 127.0.0.1:8793)
 //   http://localhost:8806  providers: stand-in compute, model and storage sellers, each its own origin path
 // Each provider joins as a seller the way a real one would: its own Prism ID, a Privy wallet owned by that Prism ID's
@@ -9,14 +9,14 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import * as pid from '../../shell/frame/source/identity/prism-id.mjs';
+import * as pid from '../../../shell/frame/source/identity/prism-id.mjs';
 import { createSeller } from '../seller/seller.mjs';
 import { USDC_BASE_SEPOLIA } from '../host/objects.mjs';
 import { createRelay, fromHere, toHere } from '../privy/relay.mjs';
 import { createSettler } from '../privy/settle.mjs';
 import { createWalletRequest, signTypedDataRequest, transferTypedData } from '../privy/authorize.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const VENDOR = process.argv[2];
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
 const live = JSON.parse(readFileSync(new URL('../.live/state.json', import.meta.url), 'utf8'));

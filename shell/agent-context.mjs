@@ -15,7 +15,7 @@ export const IGNORE_FILES = Object.freeze([".cursorignore", ".holoignore", ".git
 /** Ignored whatever the ignore files say, as Cursor ignores them by default (section 2): environment files, git's own folder, lock files. */
 export const DEFAULT_IGNORES = Object.freeze([".env", ".env.*", ".git/", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]);
 /** The secret-bearing classes: such a file enters only by the person's grant. */
-export const SECRET_PATTERNS = Object.freeze([".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc", "credentials.json", "*.keystore"]);
+export const SECRET_PATTERNS = Object.freeze(["id_*", "!id_*.*", "!id_*/", "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", "!id_*.pub", ".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.ppk", ".ssh/", ".aws/", ".npmrc", ".netrc", ".git-credentials", ".pgpass", ".pypirc", "**/.docker/config.json", "**/.kube/config", "credentials.json", "service-account*.json", "*.keystore"]);
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
