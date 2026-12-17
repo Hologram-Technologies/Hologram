@@ -174,13 +174,34 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return read;
   }
 
+  /** Putting back what was there before is no write: the apply word judges it as a restore. */
+  async function mayRestore() {
+    const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
+    if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
+    projects = null;
+  }
+
+  /**
+   * Gives the branch back what the live tree has, for a change the person undid: `what` is [[path, hunk]], the whole file, or
+   * only the lines of a hunk (agent-review.mjs hunksOf, the live file's against the branch's). It takes places and never
+   * bytes, so nothing but the live tree's own content comes in this way, and all of `what` is given back in one step.
+   */
+  async function giveBack(what) {
+    await mayRestore();
+    const linesOf = (tree, path) => dec.decode(tree.fs.readFile(full(path))).split("\n");
+    for (const [path, hunk] of what) {
+      if (!hunk) { put(vfs, full(path), live.fs.exists(full(path)) ? live.fs.readFile(full(path)) : null); continue; }
+      const lines = linesOf(vfs, path);
+      lines.splice(hunk.to[0], hunk.to[1] - hunk.to[0], ...linesOf(live, path).slice(...hunk.from));
+      put(vfs, full(path), enc.encode(lines.join("\n")));
+    }
+  }
+
   /** Puts checkpoint `n` back into the branch: every file of it re-read from the store by its κ (the store re-hashes). */
   async function restore(n) {
     const point = points[n] ?? refuse("agent.checkpoint", `there is no checkpoint ${n}`);
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
-    if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
+    await mayRestore();
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
-    projects = null;
     await exactly(vfs, record.files);
     return point;
   }
@@ -289,7 +310,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     vfs, base: base.label, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
-    checkpoint, restore, diff, judged, keep, promote, undoPromote,
+    checkpoint, restore, giveBack, diff, judged, keep, promote, undoPromote,
     /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
     snapshot: keepLive,
     checkpoints: () => points.slice(),

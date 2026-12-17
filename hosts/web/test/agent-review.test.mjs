@@ -105,3 +105,56 @@ test("a file that differs only in bytes that are no text is kept or undone whole
   assert.deepEqual(await moved.review.file("app/src/P.lex.tex", "accept"), ["conflict"]);
   assert.deepEqual(await moved.review.file("app/src/B.lex.tex", "accept"), []);
 });
+
+test("Undo all gives back every changed file in one step, whoever wrote it; an agent undoes none", async () => {
+  const { live } = await setup();
+  live.fs.writeFile("/workspace/CONFORMANCE.md", "as it was\n");
+  const own = await openBranch({ kernels, store: openStore(memoryBacking(new Map()), kernels), live, session: "undo" });
+  // What a build writes, and what a command changed: none of it is a LexLean module of the agent's.
+  await own.write("app/src/A.lex.tex", "one\n2\nthree\nfour\n5\nsix\n");
+  await own.write("CONFORMANCE.md", "built\n", { principal: "toolchain" });
+  await own.write(".prism/build/out.json", "{}\n", { principal: "toolchain" });
+  own.vfs.fs.mkdir("/workspace/view", { recursive: true });
+  own.vfs.fs.writeFile("/workspace/view/index.html", "<p>page</p>\n");
+  own.vfs.fs.rm("/workspace/app/src/B.lex.tex");
+  const review = openReview({ kernels, branch: own, live });
+  const paths = [".prism/build/out.json", "CONFORMANCE.md", "app/src/A.lex.tex", "app/src/B.lex.tex", "view/index.html"];
+  assert.deepEqual(review.files().map((f) => f.path), paths);
+  assert.deepEqual([...new Set(await review.file("", "reject", "agent"))], ["refuse"]);
+  assert.deepEqual([...new Set(await review.file("", "reject", "extension"))], ["refuse"]);
+  assert.deepEqual(review.files().map((f) => f.path), paths, "an agent's Undo changed nothing");
+  // One hunk of a file only the toolchain writes, then everything that is left.
+  const [hunk] = review.files()[1].hunks;
+  assert.equal(await review.act("CONFORMANCE.md", hunk.id, "reject"), "rejected");
+  assert.equal(read(own.vfs, "CONFORMANCE.md"), "as it was\n");
+  assert.deepEqual([...new Set(await review.file("", "reject"))], ["rejected"]);
+  assert.deepEqual([review.files(), own.diff()], [[], []], "the branch is the live tree again");
+  assert.equal(own.vfs.fs.exists("/workspace/.prism/build/out.json"), false);
+  // The right to write is not wider for it: the agent still writes only its modules.
+  await assert.rejects(own.write("view/index.html", "x"), { code: "agent.source" });
+});
+
+test("Undo in a folder with no Prism project gives a file back, whole or one part of it", async () => {
+  const live = createVfs();
+  live.fs.mkdir("/workspace", { recursive: true });
+  live.fs.writeFile("/workspace/notes.js", "a\nb\nc\nd\n");
+  const branch = await openBranch({ kernels, store: openStore(memoryBacking(new Map()), kernels), live, session: "plain" });
+  branch.vfs.fs.writeFile("/workspace/notes.js", "A\nb\nc\nD\n");
+  branch.vfs.fs.writeFile("/workspace/new.js", "new\n");
+  const review = openReview({ kernels, branch, live });
+  const [first] = review.files().find((f) => f.path === "notes.js").hunks;
+  assert.equal(await review.act("notes.js", first.id, "reject"), "rejected");
+  assert.equal(read(branch.vfs, "notes.js"), "a\nb\nc\nD\n", "only that part is given back");
+  await review.file("", "reject");
+  assert.deepEqual(branch.diff(), []);
+});
+
+test("Undo all over a file the person changed meanwhile: the branch takes theirs, and their file is not written", async () => {
+  const { live, branch, review } = await setup();
+  review.files();
+  live.fs.writeFile("/workspace/app/src/A.lex.tex", "the person's\n");
+  assert.deepEqual([...new Set(await review.file("", "reject"))], ["rejected"]);
+  assert.equal(read(branch.vfs, "app/src/A.lex.tex"), "the person's\n");
+  assert.deepEqual(review.files(), []);
+  assert.deepEqual([read(live, "app/src/A.lex.tex"), live.fs.exists("/workspace/app/src/C.lex.tex")], ["the person's\n", false]);
+});

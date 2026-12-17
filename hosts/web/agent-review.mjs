@@ -76,9 +76,6 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
     for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
   }
 
-  /** A file of the branch given back: these bytes, or null, no file. */
-  const give = (path, bytes) => (bytes === null ? branch.remove(path) : branch.write(path, bytes));
-
   /** One hunk: the hunk word first, then the write the answer means. Gives the word's answer. */
   async function act(path, id, action, principal = "person") {
     const hunks = hunksFor(path);
@@ -91,9 +88,7 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
       await keep([[path, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
     } else if (answer === "rejected") {
       // Undo: the branch gives this hunk's lines back as the live file has them.
-      const b = linesOf(branchBytes(path));
-      const next = [...b.slice(0, h.to[0]), ...h.removed, ...b.slice(h.to[1])];
-      await give(path, liveBytes(path) === null && hunks.length === 1 ? null : next.join("\n"));
+      await branch.giveBack([hunks.length === 1 ? [path] : [path, h]]);
     }
     if (["accepted", "rejected", "pending"].includes(answer)) decided.delete(`${path}#${id}`);
     return answer;
@@ -102,19 +97,20 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
   /**
    * A whole file, or every changed file ("" for the path): each pending hunk put to the word, then the file kept as
    * the branch has it or undone as the live tree has it. Files are kept together, so what was checked whole is kept
-   * whole; one the word answers otherwise (a conflict) is left as it is. A change that shows in no line (a picture's
-   * bytes) is one pending change of its own. Gives the answers.
+   * whole, and undone together, after every answer; one the word answers otherwise (a conflict) is left as it is. A
+   * change that shows in no line (a picture's bytes) is one pending change of its own. Gives the answers.
    */
   async function file(path, action, principal = "person") {
-    const out = [], kept = [];
+    const out = [], kept = [], undone = [];
     for (const one of changed().filter((p) => ["", p].includes(path))) {
       const answers = [], hunks = hunksFor(one);
       for (const h of hunks.length ? hunks : [{ state: "pending" }]) answers.push(await said(one, h, action, principal));
       out.push(...answers);
       const all = [...new Set(answers)].join();
       if (all === "accepted") kept.push([one, branchBytes(one)]);
-      if (all === "rejected") await give(one, liveBytes(one));
+      if (all === "rejected") undone.push([one]);
     }
+    if (undone.length) await branch.giveBack(undone);
     await keep(kept);
     return out;
   }
