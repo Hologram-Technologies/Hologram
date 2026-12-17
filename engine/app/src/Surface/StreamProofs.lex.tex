@@ -7,6 +7,7 @@
 \importmodule{Surface.Reply}
 \importmodule{Surface.Stream}
 \importmodule{Text.Bpe}
+\importmodule{Text.FileProofs}
 \importmodule{Text.File}
 \importmodule{Text.Split}
 \title{addition}
@@ -238,7 +239,7 @@ theorem{
   name: the_start_is_whole,
   parameters: [w : Bytes, t : Nat, rest : (List Nat), left : Nat],
   statement: ((together w left (Surface.Stream::served w (cons t rest) (left + 1))) = (Surface.Reply::served w (cons t rest) (left + 1))),
-  proof: simplify{definitions: [a_turn_starts_with_0, nothing_before, one_fewer, the_turns_make_the_words, together, Surface.Reply::generateUntil, Surface.Reply::made, Surface.Reply::served, Surface.Stream::firstState, Surface.Stream::placesOf, Surface.Stream::planOf, Surface.Stream::served, Surface.Stream::started, Text.File::answered]},
+  proof: simplify{definitions: [a_turn_starts_with_0, nothing_before, one_fewer, the_turns_make_the_words, together, Surface.Reply::generateUntil, Surface.Reply::made, Surface.Reply::served, Surface.Stream::firstState, Surface.Stream::placesOf, Surface.Stream::planOf, Surface.Stream::served, Surface.Stream::started, Text.FileProofs::the_answer_is_its_words]},
   axioms: [Quot.sound, propext]
 }
 

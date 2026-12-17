@@ -161,13 +161,21 @@ definition{
 }
 
 definition{
+  name: lettersDown,
+  parameters: [bs : (List Nat), after : (List Nat)],
+  result: (List Nat),
+  body: (match bs
+    | List.nil => after
+    | List.cons b rest => (lettersDown rest (Text.Utf8::onto (letterOf b) after))),
+  recursive_argument: bs,
+  executable: true
+}
+
+definition{
   name: lettersOf,
   parameters: [bs : (List Nat)],
   result: (List Nat),
-  body: (match bs
-    | List.nil => (nil Nat)
-    | List.cons b rest => (Text.Utf8::onto (letterOf b) (lettersOf rest))),
-  recursive_argument: bs,
+  body: (lettersDown (Text.Utf8::turned bs (nil Nat)) (nil Nat)),
   executable: true
 }
 
@@ -239,13 +247,32 @@ definition{
 }
 
 definition{
+  name: endsTurned,
+  parameters: [s : (List Nat), after : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match s
+    | List.nil => after
+    | List.cons x rest => (endsTurned rest (cons (cons x rest) after))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: firstsDown,
+  parameters: [ends : (List (List Nat)), groups : (List (Nat * (List (List Nat))))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match ends
+    | List.nil => groups
+    | List.cons e more => (firstsDown more (putEnd (Text.Split::headOr e 0) e groups))),
+  recursive_argument: ends,
+  executable: true
+}
+
+definition{
   name: byFirst,
   parameters: [s : (List Nat)],
   result: (List (Nat * (List (List Nat)))),
-  body: (match s
-    | List.nil => (nil (Nat * (List (List Nat))))
-    | List.cons x rest => (putEnd x (cons x rest) (byFirst rest))),
-  recursive_argument: s,
+  body: (firstsDown (endsTurned s (nil (List Nat))) (nil (Nat * (List (List Nat))))),
   executable: true
 }
 
@@ -264,13 +291,21 @@ definition{
 }
 
 definition{
+  name: thirdsDown,
+  parameters: [ends : (List (List Nat)), groups : (List (Nat * (List (List Nat))))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match ends
+    | List.nil => groups
+    | List.cons e more => (thirdsDown more (putEnd (thirdOf e) e groups))),
+  recursive_argument: ends,
+  executable: true
+}
+
+definition{
   name: byThird,
   parameters: [ends : (List (List Nat))],
   result: (List (Nat * (List (List Nat)))),
-  body: (match ends
-    | List.nil => (nil (Nat * (List (List Nat))))
-    | List.cons e rest => (putEnd (thirdOf e) e (byThird rest))),
-  recursive_argument: ends,
+  body: (thirdsDown (Text.Utf8::listsTurned ends (nil (List Nat))) (nil (Nat * (List (List Nat))))),
   executable: true
 }
 
@@ -361,13 +396,21 @@ definition{
 }
 
 definition{
+  name: piecesDown,
+  parameters: [words : (List ((List Nat) * Nat)), pieces : (List (List Nat)), after : (List Nat)],
+  result: (List Nat),
+  body: (match pieces
+    | List.nil => after
+    | List.cons p more => (piecesDown words more (Text.Bpe::pieceTokens words (Text.Utf8::encode p) after))),
+  recursive_argument: pieces,
+  executable: true
+}
+
+definition{
   name: piecesOnto,
   parameters: [words : (List ((List Nat) * Nat)), pieces : (List (List Nat)), rest : (List Nat)],
   result: (List Nat),
-  body: (match pieces
-    | List.nil => rest
-    | List.cons p more => (Text.Bpe::pieceTokens words (Text.Utf8::encode p) (piecesOnto words more rest))),
-  recursive_argument: pieces,
+  body: (piecesDown words (Text.Utf8::listsTurned pieces (nil (List Nat))) rest),
   executable: true
 }
 
@@ -399,17 +442,36 @@ definition{
 }
 
 definition{
+  name: cutsFrom,
+  parameters: [added : (List ((List Nat) * Nat)), s : (List Nat), skip : Nat, held : (List Nat), cuts : (List ((List Nat) * Nat))],
+  result: ((List Nat) * (List ((List Nat) * Nat))),
+  body: (match s
+    | List.nil => (held, cuts)
+    | List.cons x rest => (if (0 <? skip)
+      then (cutsFrom added rest (prim subtract skip 1 : Nat) held cuts)
+      else (let here : (Nat * Nat) := (addedHere added (cons x rest)); (if (Load.Gguf::same (first here) 0)
+        then (cutsFrom added rest 0 (cons x held) cuts)
+        else (cutsFrom added rest (prim subtract (second here) 1 : Nat) (nil Nat) (cons (held, (prim subtract (first here) 1 : Nat)) cuts)))))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
+  name: cutsDown,
+  parameters: [words : (List ((List Nat) * Nat)), table : (List (List Nat)), cuts : (List ((List Nat) * Nat)), after : (List Nat)],
+  result: (List Nat),
+  body: (match cuts
+    | List.nil => after
+    | List.cons c more => (cutsDown words table more (heldOnto words table (first c) (cons (second c) after)))),
+  recursive_argument: cuts,
+  executable: true
+}
+
+definition{
   name: idsFrom,
   parameters: [words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), s : (List Nat), skip : Nat, held : (List Nat)],
   result: (List Nat),
-  body: (match s
-    | List.nil => (heldOnto words table held (nil Nat))
-    | List.cons x rest => (if (0 <? skip)
-      then (idsFrom words added table rest (prim subtract skip 1 : Nat) held)
-      else (let here : (Nat * Nat) := (addedHere added (cons x rest)); (if (Load.Gguf::same (first here) 0)
-        then (idsFrom words added table rest 0 (cons x held))
-        else (heldOnto words table held (cons (prim subtract (first here) 1 : Nat) (idsFrom words added table rest (prim subtract (second here) 1 : Nat) (nil Nat)))))))),
-  recursive_argument: s,
+  body: (let cut : ((List Nat) * (List ((List Nat) * Nat))) := (cutsFrom added s skip held (nil ((List Nat) * Nat))); (cutsDown words table (second cut) (heldOnto words table (first cut) (nil Nat)))),
   executable: true
 }
 
@@ -499,10 +561,24 @@ definition{
 }
 
 definition{
+  name: wordsDown,
+  parameters: [w : Bytes, at : Nat, kinds : Nat, n : Nat, ids : (List Nat), skip : Nat, after : (List Nat)],
+  result: (List Nat),
+  body: (match ids
+    | List.nil => after
+    | List.cons i rest => (wordsDown w at kinds n rest skip (if (Load.Gguf::below i n)
+      then (Text.Bpe::joined (wordOf w at (Number.Scaled::byteAt w (kinds + (prim multiply 4 i : Nat))) i skip) after)
+      else after))),
+  recursive_argument: ids,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: answered,
   parameters: [w : Bytes, ids : (List Nat), skip : Nat],
   result: (List Nat),
-  body: (let at : Nat := (vocabulary w); (wordsOnto w at (kindsAt w) (entries w at) ids skip)),
+  body: (let at : Nat := (vocabulary w); (wordsDown w at (kindsAt w) (entries w at) (reversedOnto ids (nil Nat)) skip (nil Nat))),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
