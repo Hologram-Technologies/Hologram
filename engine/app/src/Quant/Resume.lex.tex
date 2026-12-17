@@ -3,6 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \importmodule{Number.Scaled}
 \importmodule{State.Saved}
+\importmodule{State.Small}
 \importmodule{Quant.Cached}
 \importmodule{Quant.Forward}
 \importmodule{Quant.Batch}
@@ -23,7 +24,7 @@ definition{
   name: stateBytes,
   parameters: [name : (List Nat), count : Nat, dims : (List Nat), state : ((List Int) * (List (List (List Int))))],
   result: (List Nat),
-  body: (State.Saved::encode name count (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) (second state)),
+  body: (State.Small::encode name count (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3) (second state)),
   axioms: [propext],
   executable: true
 }
@@ -50,7 +51,7 @@ definition{
   name: resumedAt,
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, saved : Bytes, tokens : (List Nat), count : Nat, position : Int],
   result: (List Nat),
-  body: (Quant.Cached::produce w embed finalNorm layers dims scale spread eps count (Quant.Cached::picked w embed finalNorm dims eps (Quant.Cached::fed w embed finalNorm layers dims scale spread eps tokens position (startedFrom (State.Saved::decode saved)))) (Number.Scaled::plus position (Quant.Cached::lengthOf tokens))),
+  body: (Quant.Cached::produce w embed finalNorm layers dims scale spread eps count (Quant.Cached::picked w embed finalNorm dims eps (Quant.Cached::fed w embed finalNorm layers dims scale spread eps tokens position (startedFrom (State.Small::decode saved)))) (Number.Scaled::plus position (Quant.Cached::lengthOf tokens))),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -59,7 +60,7 @@ definition{
   name: continued,
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, name : (List Nat), saved : Bytes, tokens : (List Nat), count : Nat],
   result: (List Nat),
-  body: (if (State.Saved::accepted saved name (layerCount layers) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) then (match tokens
+  body: (if (State.Small::accepted saved name (layerCount layers) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) then (match tokens
     | List.nil => (nil Nat)
     | List.cons t rest => (resumedAt w embed finalNorm layers dims scale spread eps saved tokens count (Number.Scaled::toInt (State.Saved::positionsOf saved) 64))) else (nil Nat)),
   axioms: [Quot.sound, propext],
@@ -71,8 +72,8 @@ definition{
   parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, name : (List Nat), saved : Bytes, tokens : (List Nat)],
   result: (List Nat),
   body: (if ((prim length saved : Nat) =? 0) then (stateBytes name (layerCount layers) dims (startedFrom (Quant.Batch::fed w embed layers dims scale spread eps tokens (0 : Int) (nil (List (List Int))))))
-    else (if (State.Saved::accepted saved name (layerCount layers) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))
-      then (stateBytes name (layerCount layers) dims (startedFrom (Quant.Batch::fed w embed layers dims scale spread eps tokens (Number.Scaled::toInt (State.Saved::positionsOf saved) 64) (State.Saved::decode saved))))
+    else (if (State.Small::accepted saved name (layerCount layers) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))
+      then (stateBytes name (layerCount layers) dims (startedFrom (Quant.Batch::fed w embed layers dims scale spread eps tokens (Number.Scaled::toInt (State.Saved::positionsOf saved) 64) (State.Small::decode saved))))
       else (nil Nat))),
   axioms: [Quot.sound, propext],
   executable: true,

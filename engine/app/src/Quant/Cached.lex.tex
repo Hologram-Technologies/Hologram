@@ -2,10 +2,11 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \importmodule{Kernel.Attention}
-\importmodule{Kernel.Rope}
-\importmodule{Quant.Forward}
-\importmodule{Number.Scaled}
 \importmodule{Kernel.BlockDot}
+\importmodule{Kernel.Rope}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Eight}
+\importmodule{Quant.Forward}
 \title{addition}
 \begin{semanticmodule}
 definition{
@@ -172,7 +173,7 @@ definition{
   name: layerNormed,
   parameters: [w : Bytes, layer : (List Nat), dims : (List Nat), scale : Int, spread : Int, eps : Int, position : Int, x : (List Int), h : (List Int), keys : (List (List (List Int))), values : (List (List (List Int)))],
   result: ((List Int) * ((List (List (List Int))) * (List (List (List Int))))),
-  body: (layerKept w layer dims scale eps x (queryOf w layer dims scale spread eps position h) (pushHeads (keyOf w layer dims scale spread eps position h) keys (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) (pushHeads (valueOf w layer dims h) values (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))),
+  body: (layerKept w layer dims scale eps x (queryOf w layer dims scale spread eps position h) (pushHeads (Quant.Eight::roundedHeads (keyOf w layer dims scale spread eps position h) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) keys (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) (pushHeads (Quant.Eight::roundedHeads (valueOf w layer dims h) (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3)) values (Quant.Forward::nth dims 2) (Quant.Forward::nth dims 3))),
   axioms: [Quot.sound, propext],
   executable: true
 }
