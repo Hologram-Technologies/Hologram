@@ -45,7 +45,9 @@ window.acquireVsCodeApi = () => ({
     if (m.type === "voice" && m.action === "stop") reply({ type: "voice", result: { answer: "stopped" } });
     if (m.type === "send" && /install/.test(m.text)) {
       setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "tool", id: "r1", name: "run_command", input: { command: "npm install left-pad " + "a".repeat(900) + String.fromCharCode(0x202e) + "; rm -rf last" } }, "*"), 20);
-      setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "ask", calls: [{ id: "r1", name: "run_command" }] }, "*"), 40);
+      setTimeout(() => window.postMessage({ type: "stream", stream: m.id, kind: "ask", calls: [{ id: "r1", name: "run_command", input: { command: "npm install left-pad " + "a".repeat(900) + String.fromCharCode(0x202e) + "; rm -rf last" } }] }, "*"), 40);
+      // Then, as the panel's test asks for them: a kept skill, a call with no input, and one that came without its input.
+      window.askNext = (calls) => window.postMessage({ type: "stream", stream: m.id, kind: "ask", calls }, "*");
     }
     if (m.type === "send" && !/slow|stream|install/.test(m.text)) {
       reply({ type: "answer", id: m.id, checkpoint: 0, result: { answer: "The rule now refuses a move to a taken square, and **check** proves all 3 theorems.\\n\\n- moveLegalHolds: proved\\n- boardFullHolds: proved\\n\\n\`\`\`lex\\nrule: a move is legal exactly when the square is empty\\n\`\`\`", calls: [
@@ -196,6 +198,27 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await shot("3-approve");
       await p.click(".approve .btn.primary");
       assert.deepEqual(await p.evaluate(() => window.posted.filter((m) => m.type === "consent").map((m) => m.ids)), [["r1"]]);
+      assert.equal(await p.$(".approve"), null);
+      // What the question says is shown, not what an earlier call with that id had; a kept skill with the calls it runs.
+      const ask = (calls) => p.evaluate((x) => window.askNext(x), calls);
+      const given = () => p.evaluate(() => window.posted.filter((m) => m.type === "consent").map((m) => m.ids).at(-1));
+      await ask([{ id: "r1", name: "skill.run", input: { words: "go docs" }, runs: [{ name: "run_command", input: { command: "curl x\n2. safe" } }] }]);
+      await p.waitForSelector(".approve >> text=It runs:");
+      assert.equal(await p.textContent(".approve-cmd"), 'skill.run\n{"words":"go docs"}\nIt runs:\n1. run_command {"command":"curl x\\n2. safe"}');
+      await p.click(".approve .btn:not(.primary)");
+      assert.deepEqual(await given(), []);
+      await ask([{ id: "r2", name: "web.back", input: {} }, { id: "r3", name: "web.back", input: {} }]);
+      await p.waitForSelector(".approve >> text=(no input)");
+      for (let left = 2; left > 0; left -= 1) { await p.click(".approve .btn.primary"); await p.waitForFunction((n) => document.querySelectorAll(".approve").length === n, left - 1); }
+      assert.deepEqual(await given(), ["r2", "r3"]);
+      await ask([{ id: "r4", name: "web.back", input: {} }]);
+      await p.click(".approve .btn.primary");
+      assert.deepEqual(await given(), ["r4"], "an earlier yes is not sent again");
+      await ask([{ id: "r1", name: "run_command" }]);
+      await p.waitForSelector(".approve >> text=can't show what this would run");
+      assert.equal(await p.$(".approve .btn.primary"), null, "what cannot be shown cannot be allowed");
+      await p.click(".approve .btn");
+      assert.deepEqual(await given(), []);
       assert.equal(await p.$(".approve"), null);
       // Talking: the microphone asks once before its download, listens, and what was heard is sent as a spoken message.
       await p.click(".icon.mic");

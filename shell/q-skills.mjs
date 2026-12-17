@@ -368,6 +368,8 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
   // This shell's own web and skill tools say their kind; a plugin's or outside server's say-so is not taken.
   declareReads([...Object.entries(SKILL_TOOLS)].filter(([, t]) => t.action === "read").map(([n]) => n));
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
+  // What each question about a kept skill showed, by its call: a yes holds for that skill and those values only.
+  const shown = new Map();
   // Seeds from the tools as they are now: a seed stands for one call of one tool, so it is as safe as calling that
   // tool (each act is still judged when it runs). Made again whenever the tools change; the same declaration gives the
   // same text, so the same label.
@@ -381,7 +383,7 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         const target = await skills.byLabel(String(c.input?.label ?? ""), String(c.input?.as ?? ""));
         if (!target) return { id: c.id, name: c.name, answer: "refuse", result: { why: "no skill has this label, or those words do not fit it" } };
         if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping words writes: the person allows this caller only to read" } };
-        if (actClass(target.record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record) } };
+        if (actClass(target.record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record), runs: target.calls.map(({ name, input }) => ({ name, input })) } };
         const kept = await skills.alias(String(c.input?.words ?? ""), target.label, String(c.input?.as ?? ""));
         return { id: c.id, name: c.name, answer: "ok", result: { kept: kept.label, skill: said(target.record) } };
       }
@@ -395,10 +397,16 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
           // Nothing fits: the skills whose words share the most with these, with no model, so the caller can pick.
           return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
         }
-        const ran = [];
+        const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input })), what = JSON.stringify([found.label, runs]);
+        const agreed = caller?.consent?.has?.(c.id) === true && shown.get(c.id) === what;
+        shown.delete(c.id);
         for (const [i, x] of found.calls.entries()) {
           // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
-          if (callAsks(found.record, x.name) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran } };
+          if (callAsks(found.record, x.name) && !agreed) {
+            shown.set(c.id, what);
+            if (shown.size > 256) shown.delete(shown.keys().next().value);
+            return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran, runs } };
+          }
           const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };

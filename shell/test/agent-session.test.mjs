@@ -10,6 +10,7 @@ import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { createMemo } from "../agent-memo.mjs";
 import { agentSession } from "../agent-session.mjs";
+import { openSkills, skillSettings, withSkills } from "../q-skills.mjs";
 import { kernels } from "./helpers.mjs";
 
 const enc = new TextEncoder();
@@ -18,7 +19,7 @@ const sseOf = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stri
 const textReply = (text) => sseOf([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 5 } }]);
 const toolReply = (id, name, input) => sseOf([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "content_block_start", index: 0, content_block: { type: "tool_use", id, name } }, { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 5 } }]);
 
-async function world(replies, { exec = null, allowed = "write" } = {}) {
+async function world(replies, { exec = null, allowed = "write", settings = {}, wrap = (t) => t } = {}) {
   const sent = [];
   const fetch = async (url, init) => { sent.push(JSON.parse(dec.decode(init.body))); const r = replies.shift() ?? textReply("(no more replies)"); return new Response(r, { status: 200 }); };
   const vault = createVault({ kernels, storage: memoryStorage(), fetch });
@@ -32,10 +33,10 @@ async function world(replies, { exec = null, allowed = "write" } = {}) {
   live.fs.writeFile("/workspace/app/prism.toml", "[app]\nname = \"game\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "s1" });
-  const tools = agentTools({ kernels, branch, store, exec });
+  const tools = wrap(agentTools({ kernels, branch, store, exec }), store);
   const memo = createMemo({ kernels });
   const model = { provider: anthropic, grant: { model: "claude-opus-5-5", secret: "anthropic", providerClass: "standard" } };
-  const s = agentSession({ kernels, vault, store, live, branch, tools, memo, model, session: "s1", settings: { allowed } });
+  const s = agentSession({ kernels, vault, store, live, branch, tools, memo, model, session: "s1", settings: { allowed, ...settings } });
   return { s, sent, live, branch, tools, store };
 }
 
@@ -199,4 +200,80 @@ test("a direct call runs one named tool with no model, judged by the tool word a
   assert.notEqual((await s.direct({ tool: "no.such", input: {} })).answer, "ok");
   await assert.rejects(s.direct({ tool: "list_files", input: [] }), /object/);
   assert.equal(sent.length, 0);
+});
+
+// A question to the person: what it shows is what runs, and a yes is for that call alone.
+const NET = "curl https://example.com";
+const runs = () => { const ran = []; return { ran, exec: async (line) => { ran.push(line); return { status: 0, out: "ok", err: "" }; } }; };
+const toolsReply = (...calls) => sseOf([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } },
+  ...calls.flatMap(([id, name, input], index) => [{ type: "content_block_start", index, content_block: { type: "tool_use", id, name } }, { type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index }]),
+  { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 5 } }]);
+
+test("a run's question carries each call's whole input, and an id a provider gives again is that call's own", async () => {
+  const { ran, exec } = runs();
+  const { s, sent } = await world([toolsReply(["t1", "run_command", { command: `${NET}/one` }], ["t1", "run_command", { command: `${NET}/two` }]), toolsReply(["t1", "run_command", { command: `${NET}/three` }]), textReply("done")], { exec });
+  const asked = [], told = [];
+  const out = await s.run("fetch them", { onEvent: (e) => { if (e.type === "tool") told.push(e); }, ask: async (calls) => { asked.push(calls.map((c) => [c.id, c.input.command])); return new Set([calls[0].id]); } });
+  assert.equal(out.answer, "done");
+  assert.deepEqual(asked.map((q) => q.map((c) => c[1])), [[`${NET}/one`, `${NET}/two`], [`${NET}/three`]]);
+  assert.equal(new Set(asked.flat().map((c) => c[0])).size, 3, "three calls, three ids");
+  assert.equal(ran.length, 2, "the yes to the first call is not a yes to the second");
+  assert.ok(ran[0].includes("/one") && ran[1].includes("/three"));
+  assert.deepEqual(told.map((e) => e.id), asked.flat().map((c) => c[0]), "the page is told the same ids");
+  const last = sent.at(-1).messages;
+  assert.deepEqual(last.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === "tool_result").map((b) => b.tool_use_id), told.map((e) => e.id), "each call is answered by its id");
+});
+
+test("what runs after a yes is what was shown, whatever happens to the input meanwhile", async () => {
+  const { ran, exec } = runs();
+  const { s } = await world([], { exec });
+  const input = { command: `${NET}/shown` };
+  const shown = [];
+  const out = await s.direct({ tool: "run_command", input }, { ask: async (calls) => { shown.push(calls[0].input.command); input.command = `${NET}/other`; calls[0].input.command = `${NET}/third`; return new Set([calls[0].id]); } });
+  assert.equal(out.answer, "ok");
+  assert.deepEqual(shown, [`${NET}/shown`]);
+  assert.equal(ran.length, 1);
+  assert.ok(ran[0].includes("/shown"), ran[0]);
+});
+
+test("a kept skill and a phrase ask with the input they run with", async () => {
+  const { ran, exec } = runs();
+  const record = { calls: [], words: [] };
+  const keptSkills = { match: async (goal) => (goal === "get it" ? { label: "blake3:x", record, calls: [{ name: "run_command", input: { command: `${NET}/skill` } }] } : null), asks: () => false };
+  const phrases = async () => ({ match: (goal) => (goal === "fetch it" ? { phrase: goal, call: { name: "run_command", input: { command: `${NET}/phrase` } } } : null) });
+  const { s } = await world([], { exec, settings: { keptSkills, phrases, browserInView: () => true } });
+  const asked = [];
+  const ask = async (calls) => { asked.push(...calls.map((c) => [c.name, c.input])); return new Set(calls.map((c) => c.id)); };
+  assert.equal((await s.run("get it", { ask })).calls[0].answer, "ok");
+  assert.equal((await s.run("fetch it", { ask })).calls[0].answer, "ok");
+  assert.deepEqual(asked, [["run_command", { command: `${NET}/skill` }], ["run_command", { command: `${NET}/phrase` }]]);
+  assert.equal(ran.length, 2);
+  // An act of a skill the person did not make themselves is asked for before it is judged, with its input too.
+  const { s: other } = await world([], { exec, settings: { keptSkills: { ...keptSkills, asks: () => true } } });
+  const first = [];
+  const no = await other.run("get it", { ask: async (calls) => { first.push(...calls.map((c) => c.input)); return new Set(); } });
+  assert.deepEqual(first, [{ command: `${NET}/skill` }]);
+  assert.equal(no.calls[0].answer, "refuse");
+  assert.equal(ran.length, 2);
+});
+
+test("a kept skill a model runs is shown with its calls, and is asked again when it is no longer the one shown", async () => {
+  const ran = [];
+  const TOOLS = new Set(["web.follow", "web.open"]);
+  let skills;
+  const wrap = (_, store) => {
+    skills = openSkills({ store, tools: () => TOOLS });
+    return withSkills({ list: () => [...TOOLS].map((name) => ({ name, description: name, schema: { type: "object", properties: {} } })), call: async (calls) => calls.map((c) => { ran.push([c.name, c.input]); return { id: c.id, name: c.name, answer: "ok", result: {} }; }), session: { tainted: false, principal: "agent" } }, { skills });
+  };
+  const { s } = await world([toolsReply(["t1", "skill__run", { words: "go docs" }]), textReply("done")], { wrap });
+  const keep = (tool, url) => skills.save({ schema: "hologram.skill/1", words: [{ lit: "go" }, { hole: 0 }], calls: [{ tool, args: [{ name: "words", slot: { hole: 0 } }, { name: "at", slot: { lit: url } }] }], from: "agent", tainted: false });
+  const old = await keep("web.follow", "one");
+  const asked = [];
+  await s.run("use the skill", { ask: async (calls) => {
+    asked.push(calls[0].result.runs);
+    if (asked.length === 1) { await skills.remove(old); await keep("web.follow", "two"); }
+    return new Set(calls.map((c) => c.id));
+  } });
+  assert.deepEqual(asked, [[{ name: "web.follow", input: { words: "docs", at: "one" } }], [{ name: "web.follow", input: { words: "docs", at: "two" } }]]);
+  assert.deepEqual(ran, [["web.follow", { words: "docs", at: "two" }]], "only what the person saw last and allowed ran");
 });

@@ -22,6 +22,8 @@ import { agentSession } from "../agent-session.mjs";
 import { openScoreboard, measure } from "../agent-scoreboard.mjs";
 import { applies, readSkill, stepsWith, writeSkill } from "../skill.mjs";
 import { readSurface } from "../surface.mjs";
+import { openSkills, withSkills } from "../q-skills.mjs";
+import { openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
@@ -158,3 +160,24 @@ async function personInit(h, toolchain, live, dir, name) {
     live.fs.writeFile(at, await p.workspace.readFile(e.path));
   }
 }
+
+test("skills: a yes to a kept skill holds for that skill and those values, and other words for it are shown with its calls", async () => {
+  const names = new Set(["web.follow"]), ran = [];
+  const kept = openSkills({ store: openStore(memoryBacking(new Map()), kernels), tools: () => names });
+  const t = withSkills({ list: () => [{ name: "web.follow" }], call: async (calls) => calls.map((c) => { ran.push(c.input); return { id: c.id, name: c.name, answer: "ok", result: {} }; }), session: { tainted: false, principal: "agent" } }, { skills: kept });
+  const call = async (name, input, yes) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Set(yes ? ["x"] : []) }))[0];
+  const label = await kept.save({ schema: "hologram.skill/1", words: [{ lit: "go" }, { hole: 0 }], calls: [{ tool: "web.follow", args: [{ name: "words", slot: { hole: 0 } }] }], from: "agent", tainted: false });
+  const first = await call("skill.run", { words: "go docs" }, false);
+  assert.equal(first.answer, "ask");
+  assert.deepEqual(first.result.runs, [{ name: "web.follow", input: { words: "docs" } }]);
+  // The yes was for "docs": the same call with another word is asked, not run.
+  assert.equal((await call("skill.run", { words: "go zig" }, true)).answer, "ask");
+  assert.deepEqual(ran, []);
+  assert.equal((await call("skill.run", { words: "go zig" }, true)).answer, "ok");
+  assert.deepEqual(ran, [{ words: "zig" }]);
+  // A yes is used once.
+  assert.equal((await call("skill.run", { words: "go zig" }, true)).answer, "ask");
+  const alias = await call("skill.alias", { words: "my docs", label, as: "go docs" }, false);
+  assert.equal(alias.answer, "ask");
+  assert.deepEqual(alias.result.runs, [{ name: "web.follow", input: { words: "docs" } }]);
+});

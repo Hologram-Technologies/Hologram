@@ -261,14 +261,19 @@
       drawThread();
     };
     // What the call would do, as the person must see it before saying yes: a command's line, or the call's own input.
-    // All of it: what is not shown cannot be agreed to.
-    const { command = c.name, ...rest } = c.input ?? {};
+    // All of it: what is not shown cannot be agreed to. A call that came without its input is not offered: only No.
+    const known = c.input !== null && typeof c.input === "object" && !Array.isArray(c.input);
+    const { command, ...rest } = known ? c.input : {};
+    const plain = typeof command === "string", more = JSON.stringify(plain ? rest : c.input ?? {});
+    const line = `${plain ? command : c.name}${more !== "{}" ? `\n${more}` : plain ? "" : "\n(no input)"}`;
+    // A kept skill is shown with the calls it runs, in their order, each on one line.
+    const steps = Array.isArray(c.runs) ? c.runs.map((r, i) => `${i + 1}. ${r?.name} ${JSON.stringify(r?.input ?? {})}`) : [];
     // A character that does not show, or turns the writing around, is shown as its code.
-    const what = `${command}\n${JSON.stringify(rest).replace(/^\{\}$/, "")}`.replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
+    const what = [line, ...(steps.length ? ["It runs:", ...steps] : [])].join("\n").replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
     return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
       el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
-      el("pre", { class: "approve-cmd", text: what }),
-      el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => decide(false) } }, "Skip"), el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run")));
+      known ? el("pre", { class: "approve-cmd", text: what }) : el("div", { class: "approve-text", text: "Hologram can't show what this would run, so it can't be allowed." }),
+      el("div", { class: "approve-actions" }, el("button", { class: "btn", on: { click: () => decide(false) } }, known ? "Skip" : "No"), known ? el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run") : null));
   }
   function changesCard() {
     if (!state.review.length) return null;
@@ -612,7 +617,7 @@
       if (m.kind === "text") live.streamed += m.text;
       else if (m.kind === "tool") live.calls.push({ id: m.id, name: m.name, input: m.input, answer: "running" });
       else if (m.kind === "calls") { for (const c of m.calls ?? []) { const at = live.calls.find((x) => x.id === c.id); if (at) Object.assign(at, c); else live.calls.push(c); } if ((m.calls ?? []).some((c) => String(c.name).startsWith("agents."))) vscode.postMessage({ type: "helpers" }); }
-      else if (m.kind === "ask") live.asking = (m.calls ?? []).map((c) => ({ ...c, input: live.calls.find((x) => x.id === c.id)?.input ?? {} }));
+      else if (m.kind === "ask") { live.asking = (m.calls ?? []).map((c) => ({ ...c })); live.approved = []; } // each question's yes is its own
       if (m.kind !== "text") live.streamed = ""; // text before a tool call was the model thinking aloud; the cards carry it on
       schedule(m.kind !== "text"); // a piece of text changes only the live message's text, so only that is drawn again
     } else if (m.type === "review") { state.review = m.files ?? []; drawThread(); }
