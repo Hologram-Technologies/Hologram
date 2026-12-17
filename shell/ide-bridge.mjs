@@ -287,7 +287,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const out = await ai.inbox.resume(label);
       return { answer: out.answer ?? null, turns: out.turns };
     }
-    if (call === "ai.undoPromote") return ai.branch.undoPromote(String(o.undo ?? ""), { accept: o.accept === true });
+    if (call === "ai.undoPromote") return ai.branch.undoPromote(String(o.undo ?? ""), { accept: o.accept === true, only: o.only });
     if (call === "ai.snapshotLive") return { undo: await ai.branch.snapshot() };
     return ai.branch.promote({ accept: o.accept === true, only: Array.isArray(o.only) ? o.only.map(String) : null });
   }

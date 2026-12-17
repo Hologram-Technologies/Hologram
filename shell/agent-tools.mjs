@@ -425,8 +425,11 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       if (refused) return { error: "notsupported", message: refused };
       if (input.all === true && Array.isArray(input.files) && input.files.length > 0 && Object.hasOwn(t.schema.properties, "all")) return { error: "Invalid arguments: all and files are exclusive" };
       const words = t.argv(t.whole ? { ...input, dir: projectOf(input.dir) } : input);
+      // What check and build say of a whole project is held by its exact files: only those may then be kept
+      // (agent-branch.mjs keep). A build that wrote files of its own is checked once more, as it then stands.
+      const proving = (run) => (t.whole ? branch.judged(rel(projectOf(input.dir)).replace(/^\.$/, ""), run, () => exec(["check", projectOf(input.dir), "--json"].map(quote).join(" "), { verb: true })) : run());
       // A verb run in its project folder leaves the shell where it was: the next call's paths are the workspace's.
-      const { status, out, err } = await exec(t.words ? [["cd", (t.cd ?? (() => "."))(input)], words] : `${t.cd ? `cd ${quote(t.cd(input))} && ` : ""}${words.map(quote).join(" ")}`, { verb: true });
+      const { status, out, err } = await proving(() => exec(t.words ? [["cd", (t.cd ?? (() => "."))(input)], words] : `${t.cd ? `cd ${quote(t.cd(input))} && ` : ""}${words.map(quote).join(" ")}`, { verb: true }));
       if (t.cd) await exec("cd /").catch(() => {});
       const text = typeof out === "string" ? out : dec.decode(out ?? new Uint8Array());
       // What the verb said on its error stream is part of its answer: a refusal that printed nothing on its output

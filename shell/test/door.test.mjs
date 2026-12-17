@@ -81,6 +81,7 @@ test("a promote is a two-way door: the person's Undo puts the live tree back exa
   await branch.write("app/src/App.lex.tex", "after\n");
   await branch.write("app/src/New.lex.tex", "new\n");
   await branch.remove("app/src/Old.lex.tex");
+  await branch.judged("", async () => ({ status: 0 })); // its check passed
   const out = await branch.promote({ accept: true });
   assert.equal(out.answer, "apply");
   assert.match(out.undo, /^blake3:[0-9a-f]{64}$/);
