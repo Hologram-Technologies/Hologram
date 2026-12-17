@@ -31,13 +31,12 @@ const UNCHECKED = ["build.not-checked", "Not kept: this change has not been chec
  * What a check said, [verdict, its reason]: passed when it ended well, failed only when its own report (prism-code's
  * --json) says so. A run that broke off or gave no report says nothing of the change: no verdict, and why.
  */
-const verdictOf = ({ status, out, err }) => {
+const verdictOf = ({ status, out = "", err = "" }) => {
   let report = {};
   try { report = { ...JSON.parse(out) }; } catch { /* no report */ }
   const { ok = null, diagnostics: [first = { message: "" }] = [] } = report;
   const verdict = status === 0 ? "passed" : ok === false ? "failed" : "none";
-  const broke = [err, out, `it ended with ${status}`].find(Boolean);
-  return [verdict, { passed: "", failed: String(first.message).slice(0, 400), none: `The last check did not finish: ${String(broke).trim().slice(-400)}` }[verdict]];
+  return [verdict, { passed: "", failed: String(first.message).slice(0, 400), none: `The last check did not finish (${status}). ${`${err} ${out}`.trim().slice(-400)}`.trim() }[verdict]];
 };
 
 /** Every file under `root` of a vfs, path relative to root -> bytes as held (not copied). */
@@ -226,11 +225,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     for (const [path, bytes] of writes) bytes === null ? after.delete(path) : after.set(path, bytes);
     const projects = new Set([...prismProjects(before), ...prismProjects(after)]);
     const claims = [];
-    for (const project of projects) {
-      const mine = heldBy(after, project, projects);
-      // Not touched, or removed whole: there is nothing left of it to check.
-      if (mine.size === 0 || !writes.some(([path]) => holderOf(path, projects) === project)) continue;
-      const [verdict, reason] = verdicts.get(treeOf(after, project, projects)) ?? broken.get(treeOf(after, project, projects)) ?? ["none", ""];
+    const touched = new Set(writes.map(([path]) => holderOf(path, projects)));
+    touched.delete(null);
+    for (const project of touched) {
+      // Removed whole: there is nothing left of it to check.
+      if (heldBy(after, project, projects).size === 0) continue;
+      const [verdict, reason] = new Map([...broken, ...verdicts]).get(treeOf(after, project, projects)) ?? ["none", ""];
       claims.push({ project, reason, claim: await ask(kernels, "claim", { verdict, tree: "same", toolchain: "pinned", scope: "whole" }) });
     }
     // One project that is not verified, and nothing at all is written. One that failed is said first.

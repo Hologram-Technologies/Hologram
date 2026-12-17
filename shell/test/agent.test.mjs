@@ -276,7 +276,7 @@ test("a project's check says nothing of another project, and files in no project
   const branch = await openBranch({ kernels, store: store(), live: k.live, session: "keep-2" });
   await branch.write("other/app/src/O.lex.tex", "O\n");
   await branch.judged("", async () => ({ status: 0 }));
-  await assert.rejects(branch.promote({ accept: true }), (e) => e.code === "build.not-checked" && e.projects.join() === "other");
+  await assert.rejects(branch.promote({ accept: true }), { code: "build.not-checked", projects: ["other"] });
   await branch.judged("other", async () => ({ status: 0 }));
   assert.equal((await branch.promote({ accept: true })).answer, "apply");
 
@@ -304,9 +304,9 @@ test("two projects in one change: one not verified keeps nothing of either, with
   const review = openReview({ kernels, branch, live });
   const before = filesOf(live, "/workspace");
   await branch.judged("", async () => ({ status: 0 }));
-  await assert.rejects(review.file("", "accept"), (e) => e.code === "build.not-checked" && e.projects.join() === "other");
+  await assert.rejects(review.file("", "accept"), { code: "build.not-checked", projects: ["other"] });
   await branch.judged("other", async () => ({ status: 1, out: JSON.stringify({ ok: false, diagnostics: [{ message: "O: not proved" }] }) }));
-  await assert.rejects(review.file("", "accept"), (e) => e.code === "build.check-failed" && e.message.endsWith("O: not proved") && e.projects.join() === "other");
+  await assert.rejects(review.file("", "accept"), { code: "build.check-failed", message: /O: not proved$/, projects: ["other"] });
   assert.deepEqual(filesOf(live, "/workspace"), before, "nothing of either was written");
   // Removed whole, there is nothing left of it to check: the person's yes is enough.
   for (const path of ["other/prism.toml", "other/app/src/O.lex.tex"]) branch.vfs.fs.rm(`/workspace/${path}`);
@@ -320,9 +320,9 @@ test("a check that broke off is no verdict: the change stays not checked, with t
   const branch = await openBranch({ kernels, store: store(), live, session: "keep-5" });
   const review = openReview({ kernels, branch, live });
   await branch.write(MAIN, "answer: 43\n");
-  for (const [run, reason] of [[{ status: 1, out: "", err: "RuntimeError: out of memory" }, /did not finish: RuntimeError: out of memory$/], [{ status: 137 }, /did not finish: it ended with 137$/], [{ status: 2, out: "not a report" }, /did not finish: not a report$/]]) {
+  for (const [run, reason] of [[{ status: 1, out: "", err: "RuntimeError: out of memory" }, /did not finish \(1\)\. RuntimeError: out of memory$/], [{ status: 137 }, /did not finish \(137\)\.$/], [{ status: 2, out: "not a report" }, /did not finish \(2\)\. not a report$/]]) {
     await branch.judged("", async () => run);
-    await assert.rejects(review.file("", "accept"), (e) => e.code === "build.not-checked" && reason.test(e.message), reason.source);
+    await assert.rejects(review.file("", "accept"), { code: "build.not-checked", message: reason });
   }
   await branch.judged("", async () => ({ status: 1, out: JSON.stringify({ ok: false, diagnostics: [] }) }));
   await assert.rejects(review.file("", "accept"), (e) => e.code === "build.check-failed");
@@ -379,7 +379,7 @@ test("one step writes what is kept: every other writer of a person's files is na
   };
   const count = async (pattern) => {
     const found = {};
-    for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => n.endsWith(".mjs") && !n.startsWith("measure-"))) {
+    for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => /^(?!measure-).*\.mjs$/.test(n))) {
       const n = (await readFile(new URL(`../${name}`, import.meta.url), "utf8")).split("\n").filter((line) => pattern.test(line)).length;
       if (n) found[name] = n;
     }

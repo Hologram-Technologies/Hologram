@@ -485,7 +485,7 @@ async function unkept(error) {
   tell("Not kept yet: this change has not been checked. Checking it now.");
   const said = [];
   for (const dir of error.projects) said.push(await door("ai.call", { tool: "prism.check", input: { dir: dir || "." } }));
-  const { answer: word, result: { status = null, report = {}, message = `The answer to it was "${word}".`, output = message } = {} } = said.find((one) => one.result?.status !== 0) ?? said[0];
+  const { answer: word, result: { status = null, report = {}, message = `The answer to it was "${word}".`, output = message } = {} } = said.filter((one) => one.result?.status !== 0).concat(said)[0];
   tell(status === 0 ? "The check passed. Press Keep all again to keep it."
     : report.ok === false ? "The check did not pass, so nothing was kept. Press Keep all to see why, or ask Q to repair it."
     : `The check did not run to its end, so nothing was kept. ${output}`);
