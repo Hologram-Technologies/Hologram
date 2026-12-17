@@ -133,6 +133,7 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   const refresh = () => (refreshing ??= refreshNow().finally(() => { refreshing = null; }));
   const fresh = (work) => (typeof work === "function" ? async (...given) => { await refresh().catch(() => 0); return work(...given); } : work);
   const promote = async (options) => {
+    await refresh(); // what the person wrote meanwhile counts: the promote is then stale, and never over it
     const out = await s.branch.promote(options);
     for (const c of out.changes) {
       if (c.change === "deleted") await workspace.delete(c.path).catch(() => null);

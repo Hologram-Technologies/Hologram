@@ -1,8 +1,4 @@
-This repository is licensed under either of
+This folder is part of Hologram, which is licensed under the GNU Affero General Public License, version 3 only.
+The full text is in LICENSE at the root of the repository, and what it covers is in LICENSING.md beside it.
 
-- Apache License, Version 2.0 (LICENSE-APACHE)
-- MIT License (LICENSE-MIT)
-
-at your option. SPDX-License-Identifier: MIT OR Apache-2.0
-
-GOVERNANCE.md 13 makes MIT the default across Foundation repositories; offering Apache-2.0 beside it is the exception this file documents.
+SPDX-License-Identifier: AGPL-3.0-only

@@ -35,6 +35,8 @@ runs:
         file shell/frame/source/bootstrap/og.py holohub/bootstrap/og.py
         file shell/frame/source/bootstrap/register.mjs holohub/bootstrap/register.mjs
         file shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
+        file shell/frame/source/site/app.mjs holohub/site/app.mjs
+        file shell/frame/source/site/guest-worker.mjs holohub/site/guest-worker.mjs
         file shell/frame/source/site/spec.mjs holohub/site/spec.mjs
         file shell/frame/source/site/theme.js holohub/site/theme.js
         file shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
