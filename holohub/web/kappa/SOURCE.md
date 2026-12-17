@@ -1,16 +1,8 @@
-# κ block code, copied unchanged
+# κ block code, placed unchanged
 
 The block form of every revision descriptor and file (HK-74 to HK-77) is the shared κ code of Hologram-Technologies/holospace.
-It is copied here byte for byte rather than rewritten, so the hub and Hologram name and check blocks the same way.
-`tests/containers/pack.mjs` refuses to run if any copy differs from the SHA-256 below.
-
-| File | holospace path | Commit | SHA-256 |
-| --- | --- | --- | --- |
-| `kappa-cid.mjs` | `shell/kappa-cid.mjs` | `779a52c7451e56186c117eb5a3188e8ce8d3bf9e` (main) | `a71e14f7e0d19f640636ee03ecc77fa1213e4af9b4a4e850b37ffdc4419649fc` |
-| `kappa-blocks.mjs` | `shell/kappa-blocks.mjs` | `779a52c7451e56186c117eb5a3188e8ce8d3bf9e` (main) | `8f7c4433e2ced8ac64959a868ea132d0abc23a7258381be0918a1470fd2d149e` |
-| `kappa-tree.mjs` | `shell/kappa-tree.mjs` | `779a52c7451e56186c117eb5a3188e8ce8d3bf9e` (main) | `597171c669f6161e5084fe80e7515a29c9c730cc46b13de76671ae799c4c2e44` |
-| `kappa-bucket.mjs` | `shell/kappa-bucket.mjs` | `779a52c7451e56186c117eb5a3188e8ce8d3bf9e` (main) | `93d8c8c213902e4a177b70f5db2dd5157fa51fcb7462454f0426690a1d2f2a81` |
-| `kappa-hf.mjs` | `shell/kappa-hf.mjs` | `779a52c7451e56186c117eb5a3188e8ce8d3bf9e` (main) | `0da201f73ca59734d1e097d8fac61088cdc26ac9cb412a96f42fd9ae6b3c2afe` |
+The hub keeps no copy of it: every module is shell's own file, placed in `storage/` before any job builds or tests the hub, so the hub and Hologram name and check blocks the same way.
+`tests/containers/pack.mjs` refuses to run if any placed file differs from the SHA-256 below.
 
 `hash.mjs` is the hub's own. It answers the modules' `blake3` and `toHex` with `web/piece-hash.wasm`, and `sha256HexSync` with Node's SHA-256 (only the hub's Node tools write bucket objects).
 
@@ -25,11 +17,9 @@ They were written from the public IPLD DAG-CBOR and CID specifications. Nothing 
 
 `toTreeStreaming` in `kappa-tree.mjs` builds a file's chain from its end in ranges, byte-identical to `toTree`; the packer uses it for files too large to hold.
 
-PR 300 is merged; every copy above is byte-identical to holospace's main at the commit named.
-
 ## The storage set, in `storage/`
 
-`storage/` holds a second, later set of the same code, copied unchanged and complete in itself, with the storage modules: a person's own stores as sources of blocks (S3-compatible, pinning services, mapped and ranged stores), the order they are asked in, a proof step that a store works with the person's keys, and signed uploads to a bucket named by the signer's Prism ID with the host's admission check.
+`storage/` holds the block code, complete in itself, with the storage modules: a person's own stores as sources of blocks (S3-compatible, pinning services, mapped and ranged stores), the order they are asked in, a proof step that a store works with the person's keys, and signed uploads to a bucket named by the signer's Prism ID with the host's admission check.
 
 | File | holospace path | Commit | SHA-256 |
 | --- | --- | --- | --- |
@@ -46,9 +36,9 @@ PR 300 is merged; every copy above is byte-identical to holospace's main at the 
 | `storage/kappa-upload.mjs` | `shell/kappa-upload.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `8c4926c42474bff88332762a70cca40173723205e93c66321ce49847f030f652` |
 | `storage/kappa-decide.mjs` | `shell/kappa-decide.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `f8552ca585691f85a9c06480ebcf3237deed32c9f402a9bca30b46ab141e1583` |
 
-None of the storage set is committed: `.github/actions/hub-shell-files` places shell's bytes here before any job builds or tests holohub, and refuses a committed copy of them anywhere under `holohub/`. `kappa-decide.mjs` asks shell's storage rules app, so the action also places `kappa-rules/kappa-storage.holo` and shell's vendored prism-code (`vendor/prism-code/`, MIT, with its licence) beside it. The five copies above are the only files that guard lets stand, each at its SHA-256 above, until the revisions holohub.io holds are repacked in the later form.
+None of the storage set is committed: `.github/actions/hub-shell-files` places shell's bytes here before any job builds or tests holohub, and refuses a committed copy of them anywhere under `holohub/`. `kappa-decide.mjs` asks shell's storage rules app, so the action also places `kappa-rules/kappa-storage.holo` and shell's vendored prism-code (`vendor/prism-code/`, MIT, with its licence) beside it. That guard lets no copy stand.
 
-It is a separate set, not an update of the five copies above, because the later block-list form differs: from this commit on, an index node of a block list is wrapped in one `{data}` block. Every revision holohub.io holds was packed in the earlier form, and the later `kappa-tree.mjs` refuses it (`blocks.shape`). The hub's reader therefore keeps the five copies above, and `tests/containers/pack.mjs` reads a file from blocks recorded from holohub.io (`tests/containers/held.json`) so that a change to them that cannot read what the hub holds fails.
+Two forms of a block list exist. An index node is written wrapped in one `{data}` block; the revisions holohub.io holds were packed before that, with the node bare. `kappa-tree.mjs` reads both and writes only the first, so no revision has to be packed again. `tests/containers/pack.mjs` reads a file from blocks recorded from holohub.io (`tests/containers/held.json`), so a change that cannot read what the hub holds fails.
 
 `storage/hash.mjs` is the hub's own and re-exports `hash.mjs`. No page or route of the hub calls the storage set yet, so the hub claims no behaviour from it.
 

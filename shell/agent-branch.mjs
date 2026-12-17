@@ -7,6 +7,11 @@
 // it. Restore puts a checkpoint back into the branch. Promote writes the branch's changes into the live tree, file by
 // file, only when the agent kernel's apply word answers apply: never over a live tree that moved since the base (a
 // conflict, never an overwrite), and only on the person's accept or promote grant (otherwise the answer is ask).
+//
+// Whatever is kept, by promote or by the review (agent-review.mjs), is written by one step, keep: a file of a Prism
+// project only when the claim word (HK-38) says the project is verified as it would then be, file for file. What a
+// check said is held in memory by the label of the exact files it was run on (judged), so files that are those again
+// need no second check.
 import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
 import { ask } from "./agent-kernel.mjs";
@@ -19,6 +24,21 @@ const LIVE_SCHEMA = "holospace/agent-live/1";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
+/** Why a change is not kept: its check did not pass, or there is none of it as it would be kept. */
+const FAILED = ["build.check-failed", "Not kept: this change did not pass its check. Repair it and check it again. Nothing of it is lost."];
+const UNCHECKED = ["build.not-checked", "Not kept: this change has not been checked as it would be kept. Check it, then keep it. Nothing of it is lost."];
+const PART = ["build.part-not-checked", "Not kept: only the whole change was checked. Keep all of it, or undo the rest and check again."];
+/**
+ * What a check said, [verdict, its reason]: passed when it ended well, failed only when its own report (prism-code's
+ * --json) says so. A run that broke off or gave no report says nothing of the change: no verdict, and why.
+ */
+const verdictOf = ({ status, out = "", err = "" }) => {
+  let report = {};
+  try { report = { ...JSON.parse(out) }; } catch { /* no report */ }
+  const { ok = null, diagnostics: [first = { message: "" }] = [] } = report;
+  const verdict = status === 0 ? "passed" : ok === false ? "failed" : "none";
+  return [verdict, { passed: "", failed: String(first.message).slice(0, 400), none: `The last check did not finish (${status}). ${`${err} ${out}`.trim().slice(-400)}`.trim() }[verdict]];
+};
 
 /** Every file under `root` of a vfs, path relative to root -> bytes as held (not copied). */
 export function filesOf(vfs, root = "/") {
@@ -54,6 +74,17 @@ export { sourceKind } from "./source-kind.mjs";
 /** The Prism project folders of a tree's files (path -> bytes), relative to its root. */
 export const prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
 
+/** One file of a vfs as it is to be: these bytes, its folder made when there is none, or null, no file. */
+const put = (vfs, at, bytes) => {
+  if (bytes === null) return vfs.fs.rm(at, { recursive: true, force: true });
+  vfs.fs.mkdir(at.slice(0, at.lastIndexOf("/")) || "/", { recursive: true });
+  return vfs.fs.writeFile(at, bytes);
+};
+/** The folder of `projects` that holds a path: the nearest one ("" for the workspace), or null. */
+const holderOf = (rel, projects) => { const parts = rel.split("/"); for (let i = parts.length - 1; i >= 0; i -= 1) { const dir = parts.slice(0, i).join("/"); if (projects.has(dir)) return dir; } return null; };
+/** The files one project holds itself, without those of a project inside it. */
+const heldBy = (files, dir, projects) => new Map([...files].filter(([path]) => holderOf(path, projects) === dir));
+
 export async function openBranch({ kernels, store, live, session, root = "/workspace" }) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse("agent.branch", `${JSON.stringify(session)} is not a session name`);
   const known = new WeakMap();
@@ -64,15 +95,13 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const points = [];
   let projects = null;
 
-  /** The label of bytes a tree holds (8 MB of files are labelled in about 30 ms; a vfs hands out a copy at each read, so nothing is kept by the bytes). */
-  const labelKnown = (bytes) => { let label = known.get(bytes); if (label === undefined) { label = labelOf(bytes); known.set(bytes, label); } return label; };
   const full = (path) => {
     const base = root.replace(/\/$/, "");
     if (typeof path !== "string" || path.includes("\0") || path.split("/").some((p) => p === "..")) refuse("agent.path", `${JSON.stringify(path)} is not a path inside the workspace`);
     return path.startsWith(`${base}/`) ? path : `${base}/${path.replace(/^\/+/, "")}`;
   };
   // The Prism project that holds a path (its folder, "" for the workspace) and that project's name, read from the branch.
-  const projectOf = (rel) => { const parts = rel.split("/"); for (let i = parts.length - 1; i >= 0; i -= 1) { const dir = parts.slice(0, i).join("/"); if (projects.has(dir)) return dir; } return null; };
+  const projectOf = (rel) => holderOf(rel, projects);
   const nameOf = (dir) => { const at = full(dir ? `${dir}/prism.toml` : "prism.toml"); return vfs.fs.exists(at) ? projectName(dec.decode(vfs.fs.readFile(at))) : null; };
   /**
    * A change to the branch: source word, apply word, then the write. `expect` is the checkpoint the agent read, if it
@@ -114,12 +143,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (answer === "conflict") refuse("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
     if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
     const at = full(path);
-    if (kind === "write") {
-      const dir = at.slice(0, at.lastIndexOf("/")) || "/";
-      if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
-      vfs.fs.writeFile(at, typeof bytes === "string" ? enc.encode(bytes) : bytes);
-      if (rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
-    } else if (vfs.fs.exists(at)) { vfs.fs.rm(at, { recursive: true }); projects = null; }
+    put(vfs, at, typeof bytes === "string" ? enc.encode(bytes) : bytes);
+    if (kind === "remove" || rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
   }
 
   async function checkpoint(note = "") {
@@ -133,6 +158,22 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return points[points.length - 1];
   }
 
+  /**
+   * Makes a tree exactly the one `files` names (path to label): a file it does not name goes, and only one whose bytes
+   * are not already its label is read from the store, which hashes it again. So it costs what differs, not the size of
+   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). With `only`, those paths and no other. Gives how many were read.
+   */
+  async function exactly(tree, files, only = Object.keys({ ...treeLabelOf(filesOf(tree, root), known).listing, ...files })) {
+    const now = treeLabelOf(filesOf(tree, root), known).listing;
+    let read = 0;
+    for (const path of only) {
+      if (now[path] === files[path]) continue;
+      put(tree, full(path), path in files ? await store.getBlob(files[path]) ?? refuse("store.missing", `${files[path]} is not in the store`) : null);
+      read += Number(path in files);
+    }
+    return read;
+  }
+
   /** Puts checkpoint `n` back into the branch: every file of it re-read from the store by its κ (the store re-hashes). */
   async function restore(n) {
     const point = points[n] ?? refuse("agent.checkpoint", `there is no checkpoint ${n}`);
@@ -140,16 +181,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
     projects = null;
-    for (const path of filesOf(vfs, root).keys()) if (!(path in record.files)) vfs.fs.rm(full(path));
-    const now = filesOf(vfs, root);
-    for (const [path, label] of Object.entries(record.files)) {
-      // A file that already is the one the checkpoint names (the same label) is left as it is: only what differs is read.
-      if (now.has(path) && labelKnown(now.get(path)) === label) continue;
-      const bytes = await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`);
-      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
-      if (!vfs.fs.exists(dir)) vfs.fs.mkdir(dir, { recursive: true });
-      vfs.fs.writeFile(at, bytes);
-    }
+    await exactly(vfs, record.files);
     return point;
   }
 
@@ -164,6 +196,56 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return out.sort((a, b) => (a.path < b.path ? -1 : 1));
   }
 
+  // What a check said (verdictOf), and of one that broke off why, by the project's folder and the label of the files it was run on.
+  const verdicts = new Map(), broken = new Map();
+  const treeOf = (files, dir, projects = prismProjects(files)) => `${dir} ${treeLabelOf(heldBy(files, dir, projects), known).label}`;
+  /**
+   * Runs a check of the branch's project `dir` (`run` gives { status, out, err }) and holds what it said of the files it was run
+   * on. Files that moved while it ran (a build writes its CONFORMANCE.md) have no verdict from it: `settle`, when
+   * given, checks them once as they then are. A run with no verdict takes none away that these files had.
+   */
+  async function judged(dir, run, settle = null) {
+    const tree = treeOf(filesOf(vfs, root), dir);
+    const out = await run();
+    const said = verdictOf(out);
+    if (treeOf(filesOf(vfs, root), dir) === tree) (said[0] === "none" ? broken : verdicts).set(tree, said);
+    else if (settle) await judged(dir, settle);
+    return out;
+  }
+
+  /**
+   * The one step that writes what is kept into the live tree: `writes` is [[path, bytes, or null to remove]]. First
+   * each Prism project they touch, with these writes in it, is put to the claim word; one it does not call verified
+   * keeps nothing of them. Files in no project carry no claim. `first` runs when all may be kept and before any is
+   * (promote keeps the live tree there, for Undo); what it gives is given back.
+   */
+  async function keep(writes, first = async () => null) {
+    const before = filesOf(live, root);
+    const after = new Map(before);
+    for (const [path, bytes] of writes) bytes === null ? after.delete(path) : after.set(path, bytes);
+    const projects = new Set([...prismProjects(before), ...prismProjects(after)]);
+    const claims = [];
+    const touched = new Set(writes.map(([path]) => holderOf(path, projects)));
+    touched.delete(null);
+    for (const project of touched) {
+      // Removed whole: there is nothing left of it to check.
+      if (heldBy(after, project, projects).size === 0) continue;
+      const [verdict, reason] = new Map([...broken, ...verdicts]).get(treeOf(after, project, projects)) ?? ["none", ""];
+      // The branch as it stands passed, and this is not it: a part of it, which checking the branch again cannot help.
+      const [whole] = verdicts.get(treeOf(filesOf(vfs, root), project, projects)) ?? ["none"];
+      claims.push({ project, reason, unverified: { passed: PART, failed: UNCHECKED, none: UNCHECKED }[whole], failed: FAILED, claim: await ask(kernels, "claim", { verdict, tree: "same", toolchain: "pinned", scope: "whole" }) });
+    }
+    // One project that is not verified, and nothing at all is written. One that failed is said first.
+    const open = claims.filter((c) => c.claim !== "verified").sort((a, b) => a.claim.localeCompare(b.claim));
+    for (const { claim, reason, [claim]: [code, why] } of open) {
+      refuse(code, `${why} ${reason}`.trim(), { answer: claim, reason, projects: open.map((c) => c.project) });
+    }
+    const given = await first();
+    if (treeLabelOf(filesOf(live, root), known).label !== treeLabelOf(before, known).label) refuse("agent.conflict", "the files changed while they were being kept; look at the change again");
+    for (const [path, bytes] of writes) put(live, full(path), bytes);
+    return given;
+  }
+
   /**
    * Writes the branch's changes into the live tree when the apply word answers apply. `accept`: the person accepted
    * this promote; `grant`: the person granted this agent promote. Gives { answer, changes }.
@@ -174,14 +256,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (answer !== "apply") return { answer, changes: [] };
     const changes = diff().filter((c) => only === null || only.includes(c.path));
     // A promote is a two-way door: the live tree as it was just before is kept by its label, so Undo puts it back.
-    const undo = await keepLive();
-    for (const c of changes) {
-      const at = full(c.path);
-      if (c.change === "deleted") { if (live.fs.exists(at)) live.fs.rm(at); continue; }
-      const dir = at.slice(0, at.lastIndexOf("/"));
-      if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
-      live.fs.writeFile(at, vfs.fs.readFile(at));
-    }
+    const undo = await keep(changes.map((c) => [c.path, c.change === "deleted" ? null : vfs.fs.readFile(full(c.path))]), keepLive);
     return { answer, changes, undo };
   }
 
@@ -197,29 +272,16 @@ export async function openBranch({ kernels, store, live, session, root = "/works
 
   /**
    * Undo a promote: the live tree back to the one kept just before it (`label`, from promote), exactly. The person asks
-   * (`accept`); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
+   * (`accept`, and `only`, the paths that were kept: what they wrote elsewhere since stays); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
    */
-  async function undoPromote(label, { accept = false } = {}) {
+  async function undoPromote(label, { accept = false, only } = {}) {
     const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
     if (door !== "go") return { answer: door, restored: 0 };
     const answer = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
     if (answer !== "apply") return { answer, restored: 0 };
     const record = JSON.parse(dec.decode(await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`)));
     if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
-    for (const path of filesOf(live, root).keys()) if (!(path in record.files)) live.fs.rm(full(path));
-    let restored = 0;
-    // Only a file that differs is read from the store: one whose bytes already have the label the record names is that
-    // file exactly, so an undo costs what the promote changed, not the size of the project (540 store reads for
-    // Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md).
-    const now = filesOf(live, root);
-    for (const [path, blob] of Object.entries(record.files)) {
-      if (now.has(path) && labelKnown(now.get(path)) === blob) continue;
-      const bytes = await store.getBlob(blob) ?? refuse("store.missing", `${blob} is not in the store`);
-      const at = full(path), dir = at.slice(0, at.lastIndexOf("/"));
-      if (!live.fs.exists(dir)) live.fs.mkdir(dir, { recursive: true });
-      live.fs.writeFile(at, bytes);
-      restored += 1;
-    }
+    const restored = await exactly(live, record.files, only);
     return { answer, restored };
   }
 
@@ -227,7 +289,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     vfs, base: base.label, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
-    checkpoint, restore, diff, promote, undoPromote,
+    checkpoint, restore, diff, judged, keep, promote, undoPromote,
     /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
     snapshot: keepLive,
     checkpoints: () => points.slice(),

@@ -8,11 +8,10 @@
 # - a file carrying the name of a file MAP places, at any path, whatever its bytes: a copy that has drifted from
 #   shell's bytes is still a copy.
 # A licence (LICENSE) is the same text wherever its package is vendored, so neither of the last two applies to it.
-# EXEMPT is the one list of files the guard lets stand, each at its pinned SHA-256 only, with its reason and the item
-# that removes it. Any other bytes at an exempt path are refused.
+# No other file is let stand.
 #
 # With plant: "true" the guard tests itself: it plants three copies (equal bytes under a new name, changed bytes
-# under a placed name elsewhere, one changed byte in an exempt file), requires each to be refused, puts the tree
+# under a placed name elsewhere, an older copy where one used to stand), requires each to be refused, puts the tree
 # back, and places nothing.
 name: hub-shell-files
 description: Refuse any copy of shell's files in holohub/, then place shell's files where holohub imports them.
@@ -36,6 +35,8 @@ runs:
         file shell/frame/source/bootstrap/og.py holohub/bootstrap/og.py
         file shell/frame/source/bootstrap/register.mjs holohub/bootstrap/register.mjs
         file shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
+        file shell/frame/source/site/app.mjs holohub/site/app.mjs
+        file shell/frame/source/site/guest-worker.mjs holohub/site/guest-worker.mjs
         file shell/frame/source/site/spec.mjs holohub/site/spec.mjs
         file shell/frame/source/site/theme.js holohub/site/theme.js
         file shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
@@ -56,22 +57,12 @@ runs:
         dir shell/vendor/prism-code/src holohub/web/kappa/storage/vendor/prism-code/src
         ROWS
         )
-        # path, its pinned SHA-256, why it stands, and the item that removes it.
-        # Not listed because the rules never reach it: a LICENSE, which is licence text, not behaviour, and the same MIT
-        # text wherever a package is vendored (holohub/try/vendor/prism-code/LICENSE equals shell's).
-        EXEMPT=$(cat <<'ROWS'
-        holohub/web/kappa/kappa-blocks.mjs 8f7c4433e2ced8ac64959a868ea132d0abc23a7258381be0918a1470fd2d149e the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
-        holohub/web/kappa/kappa-bucket.mjs 93d8c8c213902e4a177b70f5db2dd5157fa51fcb7462454f0426690a1d2f2a81 the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
-        holohub/web/kappa/kappa-cid.mjs a71e14f7e0d19f640636ee03ecc77fa1213e4af9b4a4e850b37ffdc4419649fc the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
-        holohub/web/kappa/kappa-hf.mjs 0da201f73ca59734d1e097d8fac61088cdc26ac9cb412a96f42fd9ae6b3c2afe the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
-        holohub/web/kappa/kappa-tree.mjs 597171c669f6161e5084fe80e7515a29c9c730cc46b13de76671ae799c4c2e44 the earlier block-list form holohub.io's held revisions are packed in; removed by repacking them (owner's word)
-        ROWS
-        )
-
+        # A LICENSE is never refused: it is licence text, not behaviour, and the same MIT text wherever a package is
+        # vendored (holohub/try/vendor/prism-code/LICENSE equals shell's).
         refused=()
         guard() {
           refused=()
-          declare -A name_of=() bytes_of=() pinned=() placed_dir=()
+          declare -A name_of=() bytes_of=() placed_dir=()
           local kind from to f h
           while read -r kind from to; do
             if [ "$kind" = dir ]; then
@@ -85,13 +76,8 @@ runs:
               fi
             fi
           done <<< "$MAP"
-          while read -r f h _; do pinned[$f]=$h; done <<< "$EXEMPT"
           while read -r h f; do
             f=${f#\*}
-            if [ -n "${pinned[$f]+x}" ]; then
-              [ "$h" = "${pinned[$f]}" ] || { echo "::error::$f stands only at its pinned SHA-256 ${pinned[$f]}; it has $h"; refused+=("$f"); }
-              continue
-            fi
             for to in "${!placed_dir[@]}"; do
               case "$f" in "$to"/*) echo "::error::$f is committed inside $to, which is placed from ${placed_dir[$to]}"; refused+=("$f"); continue 2 ;; esac
             done
@@ -106,16 +92,15 @@ runs:
         if [ "$PLANT" = true ]; then
           equal=holohub/tools/planted-equal-copy.mjs
           drifted=holohub/tools/kappa-upload.mjs
-          exempt=holohub/web/kappa/kappa-cid.mjs
+          older=holohub/web/kappa/kappa-cid.mjs
           cp shell/kappa-cid.mjs "$equal"
           { cat shell/kappa-upload.mjs; echo "// drifted"; } > "$drifted"
-          printf ' ' >> "$exempt"
-          git add -- "$equal" "$drifted"
+          { echo "// older"; cat shell/kappa-cid.mjs; } > "$older"
+          git add -- "$equal" "$drifted" "$older"
           guard
-          git rm -q --cached -- "$equal" "$drifted"
-          rm -f -- "$equal" "$drifted"
-          git checkout -q -- "$exempt"
-          for f in "$equal" "$drifted" "$exempt"; do
+          git rm -q --cached -- "$equal" "$drifted" "$older"
+          rm -f -- "$equal" "$drifted" "$older"
+          for f in "$equal" "$drifted" "$older"; do
             case " ${refused[*]} " in *" $f "*) echo "refused, as it must be: $f" ;; *) echo "::error::the guard let $f stand"; exit 1 ;; esac
           done
           [ "${#refused[@]}" -eq 3 ] || { echo "::error::the guard refused ${#refused[@]} files; only the three planted ones should be"; exit 1; }

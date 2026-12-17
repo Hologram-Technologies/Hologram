@@ -29,7 +29,7 @@ Q: ${out.q}` : ""}`,
 export const PROMOTE = Object.freeze({ name: "promote", description: "Keep the branch\'s changes as your holospace\'s own files: in a browser tab, at once; in the Node runtime, written into its folder when the owner started it with --promote. Gives each path changed.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
 
 export const SPACE = Object.freeze({ name: "space", description: "Your holospaces: list them, open one (every tool then works in it), or make a new one. 'here' is the folder this runtime was started in; the others are yours, under its home.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["list", "open", "new"] }, name: { type: "string", description: "the holospace, lower-case letters, digits and dashes" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
-export const ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). In a browser tab the account is kept by the browser; in the Node runtime it lasts as long as the process.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; it stays in this runtime" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
+export const ACCOUNT = Object.freeze({ name: "account", description: "Your Prism ID as an agent (no passkey, no person): its status, or make it, or give Q a model on your own key (action model). Your account and files are kept where this Hologram runs. If you came through gethologram.ai/mcp, that is our server. They cannot be deleted yet: the action delete is refused.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "create", "model", "delete"] }, provider: { type: "string", enum: ["anthropic", "openai", "featherless"] }, model: { type: "string" }, key: { type: "string", description: "your own key for that provider; held in memory where this Hologram runs; Hologram does not save it. Give it only here, never in a goal or a file" } }, required: ["action"], additionalProperties: false }, annotations: { readOnlyHint: false, openWorldHint: false } });
 
 /**
  * The effects Hologram's provider in the UOR core asks for (mcp/src/Hologram.lex.tex): 1 calls a tool, whose payload
@@ -44,7 +44,7 @@ export function coreEffects({ call, skill, list = null }) {
   return {
     1: async (payload) => {
       let asked; try { asked = JSON.parse(dec.decode(payload)); } catch { return outcome(true, "the call could not be read"); }
-      let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: String(e?.code ?? e?.message ?? e) }; }
+      let out; try { out = await call(await own(String(asked.name)), asked.arguments ?? {}); } catch (e) { out = { answer: "refused", reason: `${e?.code ?? "failed"}: ${e?.message ?? e}` }; }
       const { failed, text } = outcomeOf(out);
       return outcome(failed, text);
     },

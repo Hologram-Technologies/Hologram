@@ -83,4 +83,4 @@ The private reporting channel is NOT_ESTABLISHED. Do not put vulnerability detai
 
 ## Licence
 
-[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Vendored parts keep their own licences.
+Open source under [AGPL-3.0](LICENSE). To keep your changes closed, ask the UOR Foundation for a commercial licence. [LICENSING.md](LICENSING.md) says what each covers; vendored parts keep their own licences.

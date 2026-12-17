@@ -4,7 +4,7 @@
 //
 // Every file is read through the hub's Hugging Face routes and refused unless it is the LFS SHA-256 or the git blob
 // id the revision names: the descriptor then describes Hugging Face's own bytes, which any other host's copy is
-// checked against. Each file becomes SI's chain and block list (web/kappa/kappa-tree.mjs, unchanged); the descriptor
+// checked against. Each file becomes SI's chain and block list (web/kappa/storage/kappa-tree.mjs, unchanged); the descriptor
 // is written as a chain and named by its chain CID.
 //
 // A file up to IN_MEMORY bytes is read once and held. A larger one, of any size, is read twice and never held: first
@@ -19,9 +19,9 @@ import { mkdir, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { encode, Link, REVISION, toTree, kappaOf, ContainersError } from "../web/containers.mjs";
-import { toBlocks } from "../web/kappa/kappa-blocks.mjs";
-import { cidOf } from "../web/kappa/kappa-cid.mjs";
-import { toTreeStreaming } from "../web/kappa/kappa-tree.mjs";
+import { toBlocks } from "../web/kappa/storage/kappa-blocks.mjs";
+import { cidOf } from "../web/kappa/storage/kappa-cid.mjs";
+import { toTreeStreaming } from "../web/kappa/storage/kappa-tree.mjs";
 
 export const IN_MEMORY = 256 * 1024 ** 2;
 const utf8Order = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));

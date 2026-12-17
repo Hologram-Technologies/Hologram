@@ -9,7 +9,7 @@
 #                                              than what is read
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-unread=(hub holohub dashboard payments tools/hub engine kernels-trial deploy/releases .github
+unread=(hub hosts/dashboard holohub dashboard payments tools/hub engine kernels-trial deploy/releases .github
   ':(exclude).github/ci-plan.sh' ':(exclude).github/ci-kappa.mjs' ':(exclude).github/browsers-tree.sh'
   ':(exclude).github/workflows/shell-test.yml')
 if [ "${1:-}" = --take-away ]; then

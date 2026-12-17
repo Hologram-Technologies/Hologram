@@ -117,6 +117,10 @@ test("the runtime over a folder: Q's tools under Q's rules, on a branch; the fol
     assert.ok(kept.startsWith("blake3:"));
     // With the owner's grant, promote writes the branch's LexLean change into the folder, and nothing else.
     assert.equal((await again.call("write_file", { path: "app/src/App.lex.tex", content: "promoted\n" })).answer, "ok");
+    // A change nobody checked reaches no folder; once its check passed, on these files, it does.
+    await assert.rejects(again.call("promote", {}), { code: "build.not-checked" });
+    assert.equal(await readFile(join(dir, "app", "src", "App.lex.tex"), "utf8"), "model\n");
+    await again.branch.judged("", async () => ({ status: 0 }));
     const promoted = await again.call("promote", {});
     assert.equal(promoted.answer, "ok");
     assert.deepEqual(promoted.result.promoted, [{ path: "app/src/App.lex.tex", change: "modified" }]);

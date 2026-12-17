@@ -85,4 +85,4 @@ these files came from is pinned in
 the acceptance boundary, and [TEMPLATE-VERIFICATION.md](TEMPLATE-VERIFICATION.md)
 records this repository's planted defects.
 
-Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
+Licensed under [AGPL-3.0](LICENSE).
