@@ -5,6 +5,7 @@
 \importmodule{Load.Gguf}
 \importmodule{Number.Scaled}
 \importmodule{Text.Bpe}
+\importmodule{Text.File}
 \importmodule{Text.Split}
 \title{addition}
 \begin{semanticmodule}
@@ -337,10 +338,95 @@ definition{
 }
 
 definition{
-  name: written,
-  parameters: [rule : Nat, how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  name: holdsOne,
+  parameters: [marks : (List (List Nat)), s : (List Nat)],
+  result: Bool,
+  body: (match marks
+    | List.nil => false
+    | List.cons m rest => (if (holds m s) then true else (holdsOne rest s))),
+  recursive_argument: marks,
+  executable: true
+}
+
+definition{
+  name: holdsAny,
+  parameters: [marks : (List (List Nat)), texts : (List (List Nat))],
+  result: Bool,
+  body: (match texts
+    | List.nil => false
+    | List.cons s rest => (if (holdsOne marks s) then true else (holdsAny marks rest))),
+  recursive_argument: texts,
+  executable: true
+}
+
+definition{
+  name: isAssistant,
+  parameters: [role : Nat],
+  result: Bool,
+  body: (if (role =? 2) then true else (role =? 3)),
+  executable: true
+}
+
+definition{
+  name: strangerHolds,
+  parameters: [marks : (List (List Nat)), roles : (List Nat), contents : (List (List Nat))],
+  result: Bool,
+  body: (match contents
+    | List.nil => false
+    | List.cons s rest => (if (if (isAssistant (Text.Split::headOr roles 4)) then false else (holdsOne marks s)) then true else (strangerHolds marks (Text.Split::tailOf roles) rest))),
+  recursive_argument: contents,
+  executable: true
+}
+
+definition{
+  name: marksWith,
+  parameters: [before : (List (List Nat)), one : (List Nat), after : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match before
+    | List.nil => (cons one after)
+    | List.cons x rest => (cons x (marksWith rest one after))),
+  recursive_argument: before,
+  executable: true
+}
+
+definition{
+  name: turnsWith,
+  parameters: [before : (List (Nat * (List Nat))), role : Nat, text : (List Nat), after : (List (Nat * (List Nat)))],
+  result: (List (Nat * (List Nat))),
+  body: (match before
+    | List.nil => (cons (role, text) after)
+    | List.cons x rest => (cons x (turnsWith rest role text after))),
+  recursive_argument: before,
+  executable: true
+}
+
+definition{
+  name: rolesIn,
+  parameters: [pairs : (List (Nat * (List Nat)))],
   result: (List Nat),
-  body: (if (rule =? 0) then (cons 13 (nil Nat)) else (if (usesTools roles) then (cons 14 (nil Nat)) else (cons 0 (turns rule how false roles contents reasons)))),
+  body: (match pairs
+    | List.nil => (nil Nat)
+    | List.cons p rest => (cons (first p) (rolesIn rest))),
+  recursive_argument: pairs,
+  executable: true
+}
+
+definition{
+  name: textsIn,
+  parameters: [pairs : (List (Nat * (List Nat)))],
+  result: (List (List Nat)),
+  body: (match pairs
+    | List.nil => (nil (List Nat))
+    | List.cons p rest => (cons (second p) (textsIn rest))),
+  recursive_argument: pairs,
+  executable: true
+}
+
+definition{
+  name: written,
+  parameters: [rule : Nat, how : Nat, marks : (List (List Nat)), others : (List (List Nat)), roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  result: (List Nat),
+  body: (if (rule =? 0) then (cons 13 (nil Nat)) else (if (usesTools roles) then (cons 14 (nil Nat)) else (if (holdsAny marks contents) then (cons 15 (nil Nat)) else (if (holdsAny marks reasons) then (cons 15 (nil Nat)) else (if (strangerHolds others roles contents) then (cons 15 (nil Nat)) else (cons 0 (turns rule how false roles contents reasons))))))),
   executable: true
 }
 
@@ -383,10 +469,31 @@ definition{
 }
 
 definition{
+  name: kindFrom,
+  parameters: [w : Bytes, kind : Nat, at : Nat, kinds : Nat, n : Nat, acc : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match n
+    | Nat.zero => acc
+    | Nat.succ r => (let more : (List (List Nat)) := (if ((Number.Scaled::byteAt w kinds) =? kind) then (cons (Text.File::entryRaw w at) acc) else acc); (kindFrom w kind (Load.File::strEnd w at) (kinds + 4) r more))),
+  recursive_argument: n,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: marksOf,
+  parameters: [w : Bytes, rule : Nat, kind : Nat],
+  result: (List (List Nat)),
+  body: (if (rule =? 0) then (nil (List Nat)) else (kindFrom w kind (Text.File::vocabulary w) (Text.File::kindsAt w) (Text.File::entries w (Text.File::vocabulary w)) (nil (List Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: prompt,
   parameters: [w : Bytes, how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
   result: (List Nat),
-  body: (written (ruleOf w) how roles contents reasons),
+  body: (let rule : Nat := (ruleOf w); (written rule how (marksOf w rule 3) (marksOf w rule 4) roles contents reasons)),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}

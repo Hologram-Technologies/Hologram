@@ -2,6 +2,8 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \importmodule{Load.Gguf}
+\importmodule{Text.Bpe}
+\importmodule{Text.Split}
 \importmodule{Text.Template}
 \title{addition}
 \begin{semanticmodule}
@@ -15,16 +17,16 @@ theorem{
 
 theorem{
   name: another_template_is_refused,
-  parameters: [how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
-  statement: ((Text.Template::written 0 how roles contents reasons) = (cons 13 (nil Nat))),
+  parameters: [how : Nat, marks : (List (List Nat)), others : (List (List Nat)), roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  statement: ((Text.Template::written 0 how marks others roles contents reasons) = (cons 13 (nil Nat))),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
   name: tools_are_refused,
-  parameters: [rule : Nat, how : Nat, roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
-  statement: ((Text.Template::written (rule + 1) how (cons 5 roles) contents reasons) = (cons 14 (nil Nat))),
+  parameters: [rule : Nat, how : Nat, marks : (List (List Nat)), others : (List (List Nat)), roles : (List Nat), contents : (List (List Nat)), reasons : (List (List Nat))],
+  statement: ((Text.Template::written (rule + 1) how marks others (cons 5 roles) contents reasons) = (cons 14 (nil Nat))),
   proof: reflexivity{},
   axioms: []
 }
@@ -33,6 +35,150 @@ theorem{
   name: other_roles_write_nothing,
   parameters: [recent : Bool, lastOne : Bool, c : (List Nat), r : (List Nat), rest : (List Nat)],
   statement: ((Text.Template::turnOnto 4 recent lastOne c r rest) = rest),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_number_is_itself,
+  parameters: [n : Nat],
+  statement: ((n =? n) = true),
+  proof: linear_arithmetic{},
+  axioms: [propext]
+}
+
+theorem{
+  name: one_way_or_the_other,
+  parameters: [c : Bool],
+  statement: ((if c then true else true) = true),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_text_starts_with_its_start,
+  parameters: [mark : (List Nat), after : (List Nat)],
+  statement: ((Text.Bpe::startsWith (Load.Gguf::joined mark after) mark) = true),
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_number_is_itself, hypothesis, Load.Gguf::joined, Text.Bpe::startsWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: mark},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_mark_anywhere_is_found,
+  parameters: [m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat)],
+  statement: ((Text.Template::holds (cons m mark) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after))) = true),
+  proof: induction{branches: [{proof: simplify{definitions: [a_number_is_itself, a_text_starts_with_its_start, Load.Gguf::joined, Text.Bpe::startsWith, Text.Template::holds]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Load.Gguf::joined, Text.Template::holds]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: before},
+  axioms: [propext]
+}
+
+theorem{
+  name: whichever_mark_it_is,
+  parameters: [m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat))],
+  statement: ((Text.Template::holdsOne (Text.Template::marksWith others (cons m mark) more) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after))) = true),
+  proof: induction{branches: [{proof: simplify{definitions: [a_mark_anywhere_is_found, Text.Template::holdsOne, Text.Template::marksWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Text.Template::holdsOne, Text.Template::marksWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: others},
+  axioms: [propext]
+}
+
+theorem{
+  name: whichever_message_holds_it,
+  parameters: [m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (List Nat)), later : (List (List Nat))],
+  statement: ((Text.Template::holdsAny (Text.Template::marksWith others (cons m mark) more) (Text.Template::marksWith earlier (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) = true),
+  proof: induction{branches: [{proof: simplify{definitions: [whichever_mark_it_is, Text.Template::holdsAny, Text.Template::marksWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Text.Template::holdsAny, Text.Template::marksWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: earlier},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_same_either_way,
+  parameters: [c : Bool, v : (List Nat)],
+  statement: ((if c then v else v) = v),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: no_stranger_is_the_assistant,
+  parameters: [user : Bool],
+  statement: ((Text.Template::isAssistant (if user then 1 else 0)) = false),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: user},
+  axioms: []
+}
+
+theorem{
+  name: whichever_stranger_holds_it,
+  parameters: [user : Bool, m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (Nat * (List Nat))), later : (List (Nat * (List Nat)))],
+  statement: ((Text.Template::strangerHolds (Text.Template::marksWith others (cons m mark) more) (Text.Template::rolesIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) (Text.Template::textsIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later))) = true),
+  proof: induction{branches: [{proof: simplify{definitions: [no_stranger_is_the_assistant, whichever_mark_it_is, Text.Split::headOr, Text.Split::tailOf, Text.Template::rolesIn, Text.Template::strangerHolds, Text.Template::textsIn, Text.Template::turnsWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, one_way_or_the_other, Text.Split::headOr, Text.Split::tailOf, Text.Template::rolesIn, Text.Template::strangerHolds, Text.Template::textsIn, Text.Template::turnsWith]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: earlier},
+  axioms: [propext]
+}
+
+theorem{
+  name: one_choice,
+  parameters: [c : Bool],
+  statement: ((if c then (cons 14 (nil Nat)) else (cons 15 (nil Nat))) = (cons (if c then 14 else 15) (nil Nat))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_turn_mark_in_a_message_is_refused,
+  parameters: [rule : Nat, how : Nat, added : (List (List Nat)), roles : (List Nat), reasons : (List (List Nat)), m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (List Nat)), later : (List (List Nat))],
+  statement: ((Text.Template::written (rule + 1) how (Text.Template::marksWith others (cons m mark) more) added roles (Text.Template::marksWith earlier (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later) reasons) = (cons (if (Text.Template::usesTools roles) then 14 else 15) (nil Nat))),
+  proof: simplify{definitions: [one_choice, whichever_message_holds_it, Text.Template::written]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_turn_mark_in_a_thought_is_refused,
+  parameters: [rule : Nat, how : Nat, added : (List (List Nat)), roles : (List Nat), contents : (List (List Nat)), m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (List Nat)), later : (List (List Nat))],
+  statement: ((Text.Template::written (rule + 1) how (Text.Template::marksWith others (cons m mark) more) added roles contents (Text.Template::marksWith earlier (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) = (cons (if (Text.Template::usesTools roles) then 14 else 15) (nil Nat))),
+  proof: simplify{definitions: [one_choice, the_same_either_way, whichever_message_holds_it, Text.Template::written]},
+  axioms: [propext]
+}
+
+theorem{
+  name: any_mark_in_a_strangers_message_is_refused,
+  parameters: [rule : Nat, how : Nat, turnMarks : (List (List Nat)), reasons : (List (List Nat)), user : Bool, m : Nat, mark : (List Nat), before : (List Nat), after : (List Nat), others : (List (List Nat)), more : (List (List Nat)), earlier : (List (Nat * (List Nat))), later : (List (Nat * (List Nat)))],
+  statement: ((Text.Template::written (rule + 1) how turnMarks (Text.Template::marksWith others (cons m mark) more) (Text.Template::rolesIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) (Text.Template::textsIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later)) reasons) = (cons (if (Text.Template::usesTools (Text.Template::rolesIn (Text.Template::turnsWith earlier (if user then 1 else 0) (Load.Gguf::joined before (Load.Gguf::joined (cons m mark) after)) later))) then 14 else 15) (nil Nat))),
+  proof: simplify{definitions: [one_choice, the_same_either_way, whichever_stranger_holds_it, Text.Template::written]},
+  axioms: [propext]
+}
+
+theorem{
+  name: half_a_mark_at_the_end_stays_text,
+  parameters: [],
+  statement: ((Text.Template::written 2 1 (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (nil Nat))))))))))) (nil (List Nat)))) (cons (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat)))))))) (nil (List Nat))) (cons 1 (nil Nat)) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (nil Nat))))))))))) (nil (List Nat))) (nil (List Nat))) = (cons 0 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 117 (cons 115 (cons 101 (cons 114 (cons 10 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 (cons 10 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: half_the_closing_mark_stays_text,
+  parameters: [],
+  statement: ((Text.Template::written 2 1 (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (nil Nat))))))))))) (nil (List Nat)))) (cons (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat)))))))) (nil (List Nat))) (cons 1 (nil Nat)) (cons (cons 104 (cons 105 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (nil Nat))))))))))) (nil (List Nat))) (nil (List Nat))) = (cons 0 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 117 (cons 115 (cons 101 (cons 114 (cons 10 (cons 104 (cons 105 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 (cons 10 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: halves_around_a_shown_thought_do_not_meet,
+  parameters: [],
+  statement: ((Text.Template::written 2 0 (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (nil Nat))))))))))) (nil (List Nat)))) (cons (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat)))))))) (nil (List Nat))) (cons 1 (cons 2 (nil Nat))) (cons (cons 113 (nil Nat)) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))))))))))) (nil (List Nat)))) (nil (List Nat))) = (cons 0 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 117 (cons 115 (cons 101 (cons 114 (cons 10 (cons 113 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 (cons 10 (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 10 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 10 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: halves_around_a_dropped_thought_do_not_meet,
+  parameters: [],
+  statement: ((Text.Template::written 2 0 (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (nil Nat))))))))))) (nil (List Nat)))) (cons (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat)))))))) (nil (List Nat))) (cons 2 (nil Nat)) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))))))))))) (nil (List Nat))) (nil (List Nat))) = (cons 0 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 (cons 10 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (nil Nat))))))))))))))))))))))))))))))))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: halves_around_an_opening_mark_do_not_meet,
+  parameters: [],
+  statement: ((Text.Template::written 2 0 (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (nil Nat))))))))))))) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (nil Nat))))))))))) (nil (List Nat)))) (cons (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (nil Nat)))))))) (nil (List Nat))) (cons 1 (cons 2 (nil Nat))) (cons (cons 113 (nil Nat)) (cons (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 97 (nil Nat))))))))))))))))))))))))))))) (nil (List Nat)))) (nil (List Nat))) = (cons 0 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 117 (cons 115 (cons 101 (cons 114 (cons 10 (cons 113 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 97 (cons 115 (cons 115 (cons 105 (cons 115 (cons 116 (cons 97 (cons 110 (cons 116 (cons 10 (cons 60 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 97 (cons 114 (cons 116 (cons 124 (cons 62 (cons 10 (cons 60 (cons 47 (cons 116 (cons 104 (cons 105 (cons 110 (cons 107 (cons 62 (cons 10 (cons 10 (cons 97 (cons 60 (cons 124 (cons 105 (cons 109 (cons 95 (cons 101 (cons 110 (cons 100 (cons 124 (cons 62 (cons 10 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
   proof: reflexivity{},
   axioms: []
 }
