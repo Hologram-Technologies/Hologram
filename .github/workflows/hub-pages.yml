@@ -81,6 +81,18 @@ jobs:
           rm -rf try/vendor/prism-code
           cp -r ../shell/vendor/prism-code try/vendor/prism-code
           cp -r try/vendor site/vendor
+      - name: Make the worker that opens the holo, one file
+        # The proof page opens and checks its holo in a worker, so it never freezes. shell's bundler makes the worker and
+        # the runtime it needs into one file, which names each module it is made of by its κ. It also downloads pinned
+        # packages, so a lost connection is tried again: what it has made and fetched stays, each held to its pin.
+        run: |
+          set -euo pipefail
+          for try in 1 2 3; do
+            (cd ../shell && node bundle.mjs) && break
+            [ "$try" -lt 3 ] || { echo "::error::the worker could not be made in three tries"; exit 1; }
+            sleep 10
+          done
+          cp ../shell/frame/source/site/guest-worker.bundle.mjs site/guest-worker.mjs
       - name: Draw the social image and the icons for this app.json
         run: |
           set -euo pipefail
@@ -264,13 +276,14 @@ jobs:
       # ---- checked before anything could be published. Each runs whatever the others say, and any failure fails the job.
       - name: No part of the site is much smaller than what is published, and the agents' two files are there
         if: ${{ !cancelled() }}
-        # The two are asked for by name: a part may be a tenth smaller, which would hide one missing file.
+        # The two are held to the model's answers byte for byte, here, where nothing is copied in any more: a part may be
+        # a tenth smaller, which would hide one missing file, and a name alone would hide one overwritten.
         run: |
           set -euo pipefail
           node --input-type=module -e '
-            import { readFile, readdir, stat } from "node:fs/promises";
+            import { readFile, readdir } from "node:fs/promises";
             import { join, relative, sep } from "node:path";
-            const [dir, list] = process.argv.slice(1);
+            const [dir, list, entry] = process.argv.slice(1);
             const part = (p) => { const s = p.split("/"); return s[0] === "data" ? s.slice(0, 2).join("/") : s.length > 1 ? s[0] : "(root)"; };
             const count = (paths) => paths.reduce((n, p) => n.set(part(p), (n.get(part(p)) ?? 0) + 1), new Map());
             const now = count((await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile())
@@ -279,8 +292,8 @@ jobs:
             const before = count(JSON.parse(await readFile(list, "utf8")).files.map((f) => f.path).filter((p) => !p.endsWith(".sigstore.json")));
             let short = 0;
             for (const name of ["llms.txt", ".well-known/mcp.json"]) {
-              const size = await stat(join(dir, name)).then((s) => s.size, () => 0);
-              if (!size) { short++; console.log(`::error::${name} is missing or empty`); }
+              const [here, answer] = await Promise.all([dir, entry].map((at) => readFile(join(at, name)).catch(() => null)));
+              if (!answer?.length || !here?.equals(answer)) { short++; console.log(`::error::${name} is not the answer entry/ gave`); }
             }
             for (const [name, n] of [...before].sort()) {
               const here = now.get(name) ?? 0;
@@ -288,7 +301,7 @@ jobs:
               if (here < n * 0.9) { short++; console.log(`::error::${name} has ${here} files and the published site ${n}`); }
             }
             process.exit(short ? 1 : 0);
-          ' "$RUNNER_TEMP/pages" "$RUNNER_TEMP/kept/site-manifest.json"
+          ' "$RUNNER_TEMP/pages" "$RUNNER_TEMP/kept/site-manifest.json" "$RUNNER_TEMP/entry"
       - name: Lighthouse at 100 on mobile for the proof page
         if: ${{ !cancelled() }}
         # The reports stay in this run: the configuration's own target is a public one.

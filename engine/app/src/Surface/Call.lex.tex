@@ -1,0 +1,84 @@
+\begin{lexlean}{Surface.Call}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Text.Split}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: taskVerdict,
+  parameters: [task : Nat],
+  result: Nat,
+  body: (if (task =? 0) then 0 else 1),
+  executable: true
+}
+
+definition{
+  name: formVerdict,
+  parameters: [form : Nat],
+  result: Nat,
+  body: (if (form =? 0) then 0 else 2),
+  executable: true
+}
+
+definition{
+  name: optionVerdict,
+  parameters: [option : Nat, value : Nat],
+  result: Nat,
+  body: (if (option =? 0) then (if (value <? 1) then 3 else 0)
+    else (if (option =? 1) then (if (value <? 2) then 0 else 3)
+    else (if (option =? 2) then (if (value =? 0) then 0 else 4)
+    else (if (option =? 3) then (if (value <? 2) then 0 else 5)
+    else (if (option =? 4) then 0
+    else (if (option =? 5) then 0
+    else (if (option =? 6) then 0
+    else (if (option =? 7) then (if (value =? 65536) then 0 else 6)
+    else 7)))))))),
+  executable: true
+}
+
+definition{
+  name: firstRefusal,
+  parameters: [options : (List Nat), values : (List Nat)],
+  result: Nat,
+  body: (match options
+    | List.nil => 0
+    | List.cons option others => (if ((optionVerdict option (Text.Split::headOr values 0)) =? 0)
+      then (firstRefusal others (Text.Split::tailOf values))
+      else (optionVerdict option (Text.Split::headOr values 0)))),
+  recursive_argument: options,
+  executable: true
+}
+
+definition{
+  name: callVerdict,
+  parameters: [task : Nat, form : Nat, options : (List Nat), values : (List Nat)],
+  result: Nat,
+  body: (if ((taskVerdict task) =? 0)
+    then (if ((formVerdict form) =? 0) then (firstRefusal options values) else (formVerdict form))
+    else (taskVerdict task)),
+  executable: true
+}
+
+definition{
+  name: isEnd,
+  parameters: [token : Nat, ends : (List Nat)],
+  result: Nat,
+  body: (match ends
+    | List.nil => 0
+    | List.cons end others => (if (token =? end) then 1 else (isEnd token others))),
+  recursive_argument: ends,
+  executable: true
+}
+
+definition{
+  name: reply,
+  parameters: [tokens : (List Nat), ends : (List Nat)],
+  result: (List Nat),
+  body: (match tokens
+    | List.nil => (nil Nat)
+    | List.cons token others => (if ((isEnd token ends) =? 1) then (nil Nat) else (cons token (reply others ends)))),
+  recursive_argument: tokens,
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
