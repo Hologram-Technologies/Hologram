@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { blake3Hex } from "../../tools/blake3.mjs";
 import { plan, run } from "../../tools/containers-sweep.mjs";
 import { decode } from "../../web/containers.mjs";
-import { fromBlocks } from "../../web/kappa/kappa-blocks.mjs";
+import { fromBlocks } from "../../web/kappa/storage/kappa-blocks.mjs";
 import { COMMIT, FILES, REPO, fakeHub, ok } from "./fixture.mjs";
 
 const enc = new TextEncoder();

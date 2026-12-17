@@ -19,6 +19,7 @@
 
 import { toBlocks, fromBlocks, encode as cborEncode, decode as cborDecode, Link } from "./kappa-blocks.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
+import { kappa } from "./hash.mjs";
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
 export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
@@ -196,9 +197,11 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   async function save(record) {
     const kept = shapeOf(record, tools());
     if (shadows(kept, fixed())) refuse("skill.shadow", "those words already do something: a skill needs other words");
-    const { label } = await store.putBlob(enc.encode(lexleanOf(kept)));
-    await put((now) => (now.some((e) => e.label === label) ? null : [...now, { label, said: said(kept) }]));
-    return label;
+    await store.putBlob(enc.encode(lexleanOf(kept)));
+    // The label it has now, and the one it was kept under when the text was spelled bare: one skill, kept once.
+    const labels = [lexleanOf(kept), lexleanOf(kept, bare)].map((text) => kappa(enc.encode(text)));
+    const held = (await put((now) => (now.some((e) => labels.includes(e.label)) ? null : [...now, { label: labels[0], said: said(kept) }]))).map((e) => e.label);
+    return held[Math.max(...labels.map((l) => held.indexOf(l)))];
   }
   async function remove(label) { await put((now) => (now.some((e) => e.label === label) ? now.filter((e) => e.label !== label) : null)); }
   // Seeds: one-call skills projected from the tools' own declarations (seedsOf), each kept by the BLAKE3 of its LexLean
@@ -436,21 +439,25 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
 // Each kept skill is also one canonical LexLean module: its words, calls, who made it and whether it read untrusted
 // text, as values of the module's own types. The record's κ is the BLAKE3 of that text, so the same skill has the same
 // label on every device. lexleanOf writes the one canonical form; recordOfLexlean reads only that form back.
-const lit = (s) => {
+// LexLean takes no bare percent sign, and no space character but the plain one, anywhere in a source: each is written
+// by its number (\u0025). Skills kept before that were spelled `bare`, and are still read under their own label.
+const numbered = (s) => s.replace(/[%\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const bare = (s) => s;
+const lit = (s, spell) => {
   if (/[\u0000-\u001f\u007f]/.test(s)) refuse("skill.text", "a skill's text holds no control character");
-  return `"${String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\"")}"`;
+  return `"${spell(String(s).replace(/\\/g, "\\\\").replace(/"/g, "\\\""))}"`;
 };
-const unlit = (s) => s.replace(/\\(["\\])/g, "$1");
+const unlit = (s) => JSON.parse(`"${s}"`);
 const listOf = (type, items) => items.reduceRight((rest, item) => `(cons ${item} ${rest})`, `(nil ${type})`);
-const slotText = (s) => (isHole(s) ? `(ctor Slot.${s.as === "number" ? "numHole" : "hole"} ${s.hole})`
+const slotText = (s, spell) => (isHole(s) ? `(ctor Slot.${s.as === "number" ? "numHole" : "hole"} ${s.hole})`
   : typeof s.lit === "number" && Number.isSafeInteger(s.lit) && s.lit >= 0 ? `(ctor Slot.num ${s.lit})`
   : typeof s.lit === "boolean" ? `(ctor Slot.flag ${s.lit})`
-  : typeof s.lit === "string" ? `(ctor Slot.text ${lit(s.lit)})`
+  : typeof s.lit === "string" ? `(ctor Slot.text ${lit(s.lit, spell)})`
   : refuse("skill.text", "a value is a word, a whole number or a flag"));
-export function lexleanOf(record) {
+export function lexleanOf(record, spell = numbered) {
   const r = shapeOf(record, new Set(record.calls.map((c) => c.tool)));
-  const words = listOf("Slot", r.words.map(slotText));
-  const calls = listOf("Call", r.calls.map((c) => `(ctor Call.call ${lit(c.tool)} ${listOf("Arg", c.args.map((a) => `(ctor Arg.arg ${lit(a.name)} ${slotText(a.slot)})`))})`));
+  const words = listOf("Slot", r.words.map((s) => slotText(s, spell)));
+  const calls = listOf("Call", r.calls.map((c) => `(ctor Call.call ${lit(c.tool, spell)} ${listOf("Arg", c.args.map((a) => `(ctor Arg.arg ${lit(a.name, spell)} ${slotText(a.slot, spell)})`))})`));
   const def = (name, result, body) => `definition{name: ${name}, parameters: [], result: ${result}, body: ${body}}`;
   return [
     "\\begin{lexlean}{Skill}",
@@ -462,10 +469,10 @@ export function lexleanOf(record) {
     "inductive{name: Slot, type_parameters: [], parameters: [], constructors: [{name: text, fields: [String]}, {name: num, fields: [Nat]}, {name: flag, fields: [Bool]}, {name: hole, fields: [Nat]}, {name: numHole, fields: [Nat]}]}",
     "inductive{name: Arg, type_parameters: [], parameters: [], constructors: [{name: arg, fields: [String, Slot]}]}",
     "inductive{name: Call, type_parameters: [], parameters: [], constructors: [{name: call, fields: [String, (List Arg)]}]}",
-    def("schema", "String", lit(SKILL_SCHEMA)),
+    def("schema", "String", lit(SKILL_SCHEMA, spell)),
     def("words", "(List Slot)", words),
     def("calls", "(List Call)", calls),
-    def("madeBy", "String", lit(r.from)),
+    def("madeBy", "String", lit(r.from, spell)),
     def("untrusted", "Bool", String(r.tainted)),
     def("received", "Bool", String(r.received === true)),
     "\\end{semanticmodule}",
@@ -475,11 +482,11 @@ export function lexleanOf(record) {
 }
 /** The record a canonical skill text holds, or a refusal: any text lexleanOf would not write is refused. */
 export function recordOfLexlean(text, tools) {
-  const body = (name) => { const m = new RegExp(`^definition\\{name: ${name}, parameters: \\[\\], result: [^,]+(?:, [^,]+)?, body: (.*)\\}$`, "m").exec(text); if (!m) refuse("skill.text", `no ${name}`); return m[1]; };
-  const STR = /^"((?:[^"\\]|\\["\\])*)"/;
+  const body = (name) => { const m = new RegExp(`^definition\\{name: ${name}, parameters: \\[\\], result: [^,]+(?:, [^,]+)?, body: ([^\\n]*)\\}$`, "m").exec(text); if (!m) refuse("skill.text", `no ${name}`); return m[1]; };
+  const STR = /^"((?:[^"\\]|\\["\\]|\\u[0-9a-f]{4})*)"/;
   const parseSlot = (s) => {
     let m;
-    if ((m = /^\(ctor Slot\.text ("(?:[^"\\]|\\["\\])*")\)/.exec(s))) return [{ lit: unlit(m[1].slice(1, -1)) }, m[0].length];
+    if ((m = /^\(ctor Slot\.text ("(?:[^"\\]|\\["\\]|\\u[0-9a-f]{4})*")\)/.exec(s))) return [{ lit: unlit(m[1].slice(1, -1)) }, m[0].length];
     if ((m = /^\(ctor Slot\.num (\d+)\)/.exec(s))) return [{ lit: Number(m[1]) }, m[0].length];
     if ((m = /^\(ctor Slot\.flag (true|false)\)/.exec(s))) return [{ lit: m[1] === "true" }, m[0].length];
     if ((m = /^\(ctor Slot\.hole (\d+)\)/.exec(s))) return [{ hole: Number(m[1]) }, m[0].length];
@@ -499,7 +506,7 @@ export function recordOfLexlean(text, tools) {
   const str = (name) => { const m = STR.exec(body(name)); if (!m) refuse("skill.text", `${name} is text`); return unlit(m[1]); };
   if (str("schema") !== SKILL_SCHEMA) refuse("skill.text", "not a hologram.skill/1");
   const record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: str("madeBy"), tainted: body("untrusted") === "true", received: body("received") === "true" }, tools);
-  if (lexleanOf(record) !== text) refuse("skill.text", "not the canonical form");
+  if (![lexleanOf(record), lexleanOf(record, bare)].includes(text)) refuse("skill.text", "not the canonical form");
   return record;
 }
 

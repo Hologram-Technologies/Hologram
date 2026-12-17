@@ -286,7 +286,7 @@ async function lexWorld(t) {
   const typed = async (doc) => { fake.changes.fire({ document: doc, contentChanges: [{ range: new fake.vscode.Range(0, 0, 0, 0), rangeLength: 0, text: "x" }] }); const before = asked.length; for (let i = 0; i < 400 && !(asked.length > before && settled()); i += 1) await new Promise((r) => setTimeout(r, 25)); };
   const lexItem = () => fake.providers.status.find((item) => item.text.includes("LexLean"));
   const settled = () => { const item = lexItem(); return item && !item.text.includes("sync~spin"); };
-  return { fake, p, check, channel, asked, MODEL, saved, docOf, typed, lexItem };
+  return { fake, p, toolchain, check, channel, asked, MODEL, saved, docOf, typed, lexItem };
 }
 
 test("LexLean as you type: an unsaved module it refuses is drawn where it is wrong, with the code's meaning; fixed, it clears", { skip: process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false, timeout: 600_000 }, async (t) => {
@@ -341,6 +341,40 @@ test("LexLean as you type: an answer for a document that moved is dropped; other
   const times = [];
   for (let i = 0; i < 7; i += 1) { const at = performance.now(); await w.check({ path: w.MODEL, text: w.saved + " ".repeat(i) }); times.push(performance.now() - at); }
   t.diagnostic(`a keystroke's LexLean check: median ${Math.round([...times].sort((x, y) => x - y)[3])} ms of 7 (Node, the template app, LexLean kept open)`);
+});
+
+test("LexLean on a saved file: the draft the Preview drew and the person kept is not read again; a refused one says what it said", { skip: process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false, timeout: 600_000 }, async (t) => {
+  const w = await lexWorld(t);
+  const { editorCheck, editorSnapshot } = await import("../agent-lexlean.mjs");
+  const { LEXLEAN_ASKED } = await import("../toolchain.mjs");
+  const ran = () => performance.getEntriesByName(LEXLEAN_ASKED).filter((m) => !m.detail.reused).length;
+  const projectOf = async () => "";
+  const lexlean = (o) => w.toolchain.lexlean({ workspace: w.p.workspace, ...o });
+  const check = editorCheck({ lexlean, explain: (codes) => w.toolchain.explain(codes), projectOf });
+  const draft = w.saved.replace("A Prism application.", "An editor application.");
+  assert.notEqual(draft, w.saved);
+
+  // The Preview draws Q's draft; the person keeps it; the File tab then asks about the file as it is saved.
+  assert.ok((await editorSnapshot({ lexlean, projectOf })({ path: w.MODEL, text: draft })).modules.length > 0);
+  await w.p.workspace.writeFile(w.MODEL, new TextEncoder().encode(draft));
+  const before = ran();
+  const saved = await check({ path: w.MODEL });
+  assert.equal(ran(), before, "LexLean started no job: its answer for these files was held");
+  assert.deepEqual(saved, await check({ path: w.MODEL, text: draft }), "the same word its own check gives");
+  assert.equal(ran(), before + 1, "text being typed is checked, as before");
+
+  // A saved model LexLean refuses, and a path no project holds: what is said is what was said before.
+  const broken = draft.replace("\\end{semanticmodule}", "\\endx{semanticmodule}");
+  await w.p.workspace.writeFile(w.MODEL, new TextEncoder().encode(broken));
+  const refused = await check({ path: w.MODEL });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.diagnostics.length, 1);
+  assert.deepEqual(refused, await check({ path: w.MODEL, text: broken }));
+
+  // LexLean accepting a model and saying something beside it is not read as silence: its check is asked.
+  const asked = [];
+  await editorCheck({ projectOf, lexlean: async ({ args }) => { asked.push(args.at(-2)); return { code: 0, stdout: "{}", stderr: "a warning" }; } })({ path: w.MODEL });
+  assert.deepEqual(asked, ["snapshot", "check"]);
 });
 
 // Cursor's keys (docs/HOLO-BUILD-PLAN.md, step 1.12), read from its keyboard-shortcuts reference on 2026-12-03: what

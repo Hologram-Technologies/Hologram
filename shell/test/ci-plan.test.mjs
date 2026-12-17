@@ -135,7 +135,7 @@ test("the Node tests are left out where they passed on these inputs, and the bro
 });
 
 // browsers-tree.sh, run over a repository made here that holds one file of every kind.
-const UNREAD = ["hub", "holohub", "dashboard", "payments", "tools/hub", "engine", "kernels-trial", "deploy/releases"];
+const UNREAD = ["hub", "hosts/dashboard", "holohub", "dashboard", "payments", "tools/hub", "engine", "kernels-trial", "deploy/releases"];
 const OWN = ["ci-plan.sh", "ci-kappa.mjs", "browsers-tree.sh", "workflows/shell-test.yml"].map((name) => `.github/${name}`);
 const trimmer = fileURLToPath(new URL("../../.github/browsers-tree.sh", import.meta.url)).replace(/\\/g, "/");
 const unread = [...UNREAD.map((dir) => `${dir}/a b`), ".github/workflows/other.yml"];

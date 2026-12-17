@@ -37,7 +37,8 @@ mod text_file_test {
             std::fs::File::open(std::env::var("QWEN_WEIGHTS").unwrap()).unwrap().take(8 << 20).read_to_end(&mut head).unwrap();
             let w = Bytes(std::rc::Rc::from(&head[..]));
             let cases = std::fs::read_to_string(std::env::var("TEXT_CASES").unwrap()).unwrap();
-            let (mut equal, mut all, mut no_text, mut slowest) = (0, 0, 0, 0.0f64);
+            let (mut equal, mut all, mut no_text) = (0, 0, 0);
+            let mut times: Vec<(f64, &str, usize)> = Vec::new();
             let decoding = cases.starts_with("decode");
             let start = std::time::Instant::now();
             for case in cases.lines() {
@@ -45,7 +46,7 @@ mod text_file_test {
                 let input = numbers(part[2]).iter().rev().fold(List::nil(), |l, &x| List::cons(x, l));
                 let t = std::time::Instant::now();
                 let got = answer(w.clone(), input, part[1].parse().unwrap()).ok().unwrap();
-                slowest = slowest.max(t.elapsed().as_secs_f64());
+                times.push((t.elapsed().as_secs_f64(), part[0], numbers(part[2]).len()));
                 let got: Vec<u64> = (0..length_list(got.clone())).map(|i| index_list(got.clone(), i).unwrap()).collect();
                 all += 1;
                 let want = numbers(part[3]);
@@ -58,7 +59,15 @@ mod text_file_test {
                 } else { got == want };
                 if same { equal += 1; } else { println!("text: DIFFERENT, {}: got {:?}", part[0], &got[..got.len().min(12)]); }
             }
-            println!("text: {equal} of {all} cases equal to the original; {:.1} s in all, the slowest {slowest:.2} s", start.elapsed().as_secs_f64());
+            let total = start.elapsed().as_secs_f64();
+            // Each text's time, in order, thirty to a line: CI shows 300 letters of a line and the first 24 lines.
+            if !decoding {
+                for (i, line) in times.chunks(30).enumerate() {
+                    println!("text: seconds from {}: {}", i * 30, line.iter().map(|t| format!("{:.2}", t.0)).collect::<Vec<_>>().join(" "));
+                }
+            }
+            let slowest = times.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            println!("text: {equal} of {all} cases equal to the original; {total:.1} s in all, the slowest {:.2} s, {} of {} numbers", slowest.0, slowest.1, slowest.2);
             println!("text: {no_text} of them are no text, compared with the file's own bytes");
             assert_eq!(no_text, if decoding { 2 } else { 0 }, "text: the number of cases that are no text has changed");
             assert!(all > 200 && equal == all, "text: a case differs");

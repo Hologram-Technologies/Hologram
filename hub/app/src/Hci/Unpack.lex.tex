@@ -1,0 +1,143 @@
+\begin{lexlean}{Hci.Unpack}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Took,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: value, type: Nat}, {name: pos, type: Nat}]
+}
+
+structure{
+  name: Unpacked,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: pos, type: Nat}, {name: out, type: Bytes}, {name: state, type: Nat}]
+}
+
+structure{
+  name: Code,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: counts, type: (List Nat)}, {name: symbols, type: Bytes}, {name: room, type: Nat}]
+}
+
+definition{name: malformed, parameters: [], result: Nat, body: 127}
+
+definition{name: tooLarge, parameters: [], result: Nat, body: 128}
+
+definition{name: notRead, parameters: [], result: Nat, body: 129}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 127) then "unpack.malformed" else (if (code =? 128) then "unpack.too-large" else (if (code =? 129) then "unpack.not-read" else "")))}
+
+definition{name: piece, parameters: [s : Bytes, start : Nat, count : Nat], result: Bytes, body: (match (prim slice s start (if ((start + count) <=? (Foundation.Text::len s)) then count else (prim subtract (Foundation.Text::len s) start : Nat)) : (Option Bytes)) | Option.none => 0x | Option.some b => b)}
+
+definition{name: sizeState, parameters: [size : Nat, limit : Nat], result: Nat, body: (if (limit <? size) then 128 else 0)}
+
+definition{name: allBytes, parameters: [], result: Bytes, body: 0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff}
+
+definition{name: oneByte, parameters: [n : Nat], result: Bytes, body: (piece (allBytes) n 1)}
+
+definition{name: little16, parameters: [s : Bytes, i : Nat], result: Nat, body: ((Foundation.Text::at s i) + (prim multiply (Foundation.Text::at s (i + 1)) 256 : Nat))}
+
+definition{name: little32, parameters: [s : Bytes, i : Nat], result: Nat, body: ((little16 s i) + (prim multiply (little16 s (i + 2)) 65536 : Nat))}
+
+definition{name: copy, parameters: [out : Bytes, back : Nat, count : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => out | Nat.succ more => (if (count <=? back) then (Foundation.Text::cat out (piece out (prim subtract (Foundation.Text::len out) back : Nat) count)) else (copy (Foundation.Text::cat out (piece out (prim subtract (Foundation.Text::len out) back : Nat) back)) (back + back) (prim subtract count back : Nat) more))), recursive_argument: fuel}
+
+definition{name: settled, parameters: [pos : Nat, out : Bytes, limit : Nat], result: Unpacked, body: (let state : Nat := (sizeState (Foundation.Text::len out) limit); (if (state =? 0) then (record Unpacked {pos := pos, out := out, state := 0}) else (record Unpacked {pos := 0, out := 0x, state := state})))}
+
+definition{name: longer, parameters: [s : Bytes, i : Nat, total : Nat, fuel : Nat], result: Took, body: (match fuel | Nat.zero => (record Took {value := total, pos := i}) | Nat.succ more => (if ((Foundation.Text::at s i) =? 255) then (longer s (i + 1) (total + 255) more) else (record Took {value := (total + (Foundation.Text::at s i)), pos := (i + 1)}))), recursive_argument: fuel}
+
+definition{name: lengthAt, parameters: [s : Bytes, i : Nat, short : Nat, extra : Nat], result: Took, body: (if (short =? 15) then (longer s i (15 + extra) (Foundation.Text::len s)) else (record Took {value := (short + extra), pos := i}))}
+
+definition{name: sequences, parameters: [s : Bytes, i : Nat, stop : Nat, out : Bytes, limit : Nat, fuel : Nat], result: Unpacked, body: (match fuel | Nat.zero => (record Unpacked {pos := 0, out := 0x, state := 127}) | Nat.succ more => (if (stop <=? i) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let given : Took := (lengthAt s (i + 1) (prim quotient (Foundation.Text::at s i) 16 0 : Nat) 0); (let after : Nat := ((project given pos) + (project given value)); (if (stop <? after) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let joined : Bytes := (Foundation.Text::cat out (piece s (project given pos) (project given value))); (if (after =? stop) then (settled stop joined limit) else (if (stop <? (after + 2)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let back : Nat := (little16 s after); (let copied : Took := (lengthAt s (after + 2) (prim remainder (Foundation.Text::at s i) 16 0 : Nat) 4); (if ((back =? 0) || ((Foundation.Text::len joined) <? back)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (if (limit <? ((Foundation.Text::len joined) + (project copied value))) then (record Unpacked {pos := 0, out := 0x, state := 128}) else (sequences s (project copied pos) stop (copy joined back (project copied value) 64) limit more))))))))))))), recursive_argument: fuel}
+
+definition{name: lz4Blocks, parameters: [s : Bytes, i : Nat, out : Bytes, limit : Nat, check : Nat, fuel : Nat], result: Unpacked, body: (match fuel | Nat.zero => (record Unpacked {pos := 0, out := 0x, state := 127}) | Nat.succ more => (if ((Foundation.Text::len s) <? (i + 4)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let size : Nat := (little32 s i); (if (size =? 0) then (record Unpacked {pos := (i + 4), out := out, state := 0}) else (let stop : Nat := ((i + 4) + (prim remainder size 2147483648 0 : Nat)); (if ((Foundation.Text::len s) <? (stop + check)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let part : Unpacked := (if (2147483648 <=? size) then (settled stop (Foundation.Text::cat out (piece s (i + 4) (prim remainder size 2147483648 0 : Nat))) limit) else (sequences s (i + 4) stop out limit (Foundation.Text::len s))); (if (not ((project part state) =? 0)) then part else (lz4Blocks s (stop + check) (project part out) limit check more))))))))), recursive_argument: fuel}
+
+definition{name: bitOf, parameters: [n : Nat, weight : Nat], result: Nat, body: (prim remainder (prim quotient n weight 0 : Nat) 2 0 : Nat)}
+
+definition{name: lz4Whole, parameters: [s : Bytes, flags : Nat, done : Unpacked], result: Unpacked, body: (if (not ((project done state) =? 0)) then done else (if (not (((project done pos) + (prim multiply (bitOf flags 4) 4 : Nat)) =? (Foundation.Text::len s))) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (if ((bitOf flags 8) =? 0) then done else (if (((little32 s 6) =? (Foundation.Text::len (project done out))) && ((little32 s 10) =? 0)) then done else (record Unpacked {pos := 0, out := 0x, state := 127})))))}
+
+definition{name: lz4Read, parameters: [s : Bytes, limit : Nat], result: Unpacked, body: (if (((Foundation.Text::len s) <? 11) || (not ((little32 s 0) =? 407708164))) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let flags : Nat := (Foundation.Text::at s 4); (if ((not ((prim quotient flags 64 0 : Nat) =? 1)) || ((bitOf flags 1) =? 1)) then (record Unpacked {pos := 0, out := 0x, state := 129}) else (lz4Whole s flags (lz4Blocks s (7 + (prim multiply (bitOf flags 8) 8 : Nat)) 0x limit (prim multiply (bitOf flags 16) 4 : Nat) (Foundation.Text::len s))))))}
+
+definition{name: power, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ more => (prim multiply (power more) 2 : Nat)), recursive_argument: n}
+
+definition{name: bitAt, parameters: [s : Bytes, p : Nat], result: Nat, body: (prim remainder (prim quotient (Foundation.Text::at s (prim quotient p 8 0 : Nat)) (power (prim remainder p 8 0 : Nat)) 0 : Nat) 2 0 : Nat)}
+
+definition{name: bits, parameters: [s : Bytes, p : Nat, count : Nat], result: Nat, body: (match count | Nat.zero => 0 | Nat.succ more => ((bitAt s p) + (prim multiply (bits s (p + 1) more) 2 : Nat))), recursive_argument: count}
+
+definition{name: past, parameters: [s : Bytes, p : Nat], result: Bool, body: ((prim multiply (Foundation.Text::len s) 8 : Nat) <? p)}
+
+definition{name: symbolsOf, parameters: [lengths : Bytes, size : Nat, i : Nat, left : Nat], result: Bytes, body: (match left | Nat.zero => 0x | Nat.succ more => (if ((Foundation.Text::at lengths i) =? size) then (Foundation.Text::cat (Foundation.Text::cat (oneByte (prim quotient i 256 0 : Nat)) (oneByte (prim remainder i 256 0 : Nat))) (symbolsOf lengths size (i + 1) more)) else (symbolsOf lengths size (i + 1) more))), recursive_argument: left}
+
+definition{name: codeFrom, parameters: [lengths : Bytes, size : Nat, room : Nat, left : Nat], result: Code, body: (match left | Nat.zero => (record Code {counts := (nil Nat), symbols := 0x, room := 0}) | Nat.succ more => (let here : Bytes := (symbolsOf lengths size 0 (Foundation.Text::len lengths)); (let count : Nat := (prim quotient (Foundation.Text::len here) 2 0 : Nat); (let rest : Code := (codeFrom lengths (size + 1) (prim subtract (prim multiply room 2 : Nat) count : Nat) more); (record Code {counts := (cons count (project rest counts)), symbols := (Foundation.Text::cat here (project rest symbols)), room := (if ((prim multiply room 2 : Nat) <? count) then 1 else (project rest room))}))))), recursive_argument: left}
+
+definition{name: codeOf, parameters: [lengths : Bytes], result: Code, body: (codeFrom lengths 1 1 15)}
+
+definition{name: symbolAt, parameters: [symbols : Bytes, i : Nat], result: Nat, body: ((prim multiply (Foundation.Text::at symbols (prim multiply i 2 : Nat)) 256 : Nat) + (Foundation.Text::at symbols ((prim multiply i 2 : Nat) + 1)))}
+
+definition{name: decode, parameters: [s : Bytes, p : Nat, counts : (List Nat), symbols : Bytes, code : Nat, base : Nat, index : Nat], result: Took, body: (match counts | List.nil => (record Took {value := 999, pos := p}) | List.cons count rest => (let here : Nat := (code + (bitAt s p)); (if (here <? base) then (record Took {value := 999, pos := p}) else (if (here <? (base + count)) then (record Took {value := (symbolAt symbols (index + (prim subtract here base : Nat))), pos := (p + 1)}) else (decode s (p + 1) rest symbols (prim multiply here 2 : Nat) (prim multiply (base + count) 2 : Nat) (index + count)))))), recursive_argument: counts}
+
+definition{name: next, parameters: [s : Bytes, p : Nat, code : Code], result: Took, body: (decode s p (project code counts) (project code symbols) 0 0 0)}
+
+definition{name: lengthExtra, parameters: [k : Nat], result: Nat, body: (if (k <? 8) then 0 else (if (k =? 28) then 0 else (prim subtract (prim quotient k 4 0 : Nat) 1 : Nat)))}
+
+definition{name: lengthBase, parameters: [k : Nat], result: Nat, body: (if (k <? 8) then (3 + k) else (if (k =? 28) then 258 else (3 + (prim multiply (4 + (prim remainder k 4 0 : Nat)) (power (lengthExtra k)) : Nat))))}
+
+definition{name: distanceExtra, parameters: [k : Nat], result: Nat, body: (if (k <? 4) then 0 else (prim subtract (prim quotient k 2 0 : Nat) 1 : Nat))}
+
+definition{name: distanceBase, parameters: [k : Nat], result: Nat, body: (if (k <? 4) then (1 + k) else (1 + (prim multiply (2 + (prim remainder k 2 0 : Nat)) (power (distanceExtra k)) : Nat)))}
+
+definition{name: body, parameters: [s : Bytes, p : Nat, literals : Code, distances : Code, out : Bytes, limit : Nat, fuel : Nat], result: Unpacked, body: (match fuel | Nat.zero => (record Unpacked {pos := 0, out := 0x, state := 127}) | Nat.succ more => (let sign : Took := (next s p literals); (if ((past s (project sign pos)) || (285 <? (project sign value))) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (if ((project sign value) =? 256) then (record Unpacked {pos := (project sign pos), out := out, state := 0}) else (if ((project sign value) <? 256) then (if ((Foundation.Text::len out) <? limit) then (body s (project sign pos) literals distances (Foundation.Text::cat out (oneByte (project sign value))) limit more) else (record Unpacked {pos := 0, out := 0x, state := 128})) else (let k : Nat := (prim subtract (project sign value) 257 : Nat); (let size : Nat := ((lengthBase k) + (bits s (project sign pos) (lengthExtra k))); (let far : Took := (next s ((project sign pos) + (lengthExtra k)) distances); (if (29 <? (project far value)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let back : Nat := ((distanceBase (project far value)) + (bits s (project far pos) (distanceExtra (project far value)))); (if ((Foundation.Text::len out) <? back) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (if (limit <? ((Foundation.Text::len out) + size)) then (record Unpacked {pos := 0, out := 0x, state := 128}) else (body s ((project far pos) + (distanceExtra (project far value))) literals distances (copy out back size 64) limit more))))))))))))), recursive_argument: fuel}
+
+definition{name: order, parameters: [], result: Bytes, body: 0x10111200080709060a050b040c030d020e010f}
+
+definition{name: smallLengths, parameters: [s : Bytes, p : Nat, given : Nat, i : Nat, left : Nat], result: Bytes, body: (match left | Nat.zero => 0x | Nat.succ more => (let place : Nat := (Foundation.Text::indexOfByte (order) i 0); (Foundation.Text::cat (if (place <? given) then (oneByte (bits s (p + (prim multiply place 3 : Nat)) 3)) else 0x00) (smallLengths s p given (i + 1) more)))), recursive_argument: left}
+
+definition{name: lengthsFrom, parameters: [s : Bytes, p : Nat, small : Code, wanted : Nat, out : Bytes, fuel : Nat], result: Unpacked, body: (match fuel | Nat.zero => (record Unpacked {pos := 0, out := 0x, state := 127}) | Nat.succ more => (if ((Foundation.Text::len out) =? wanted) then (record Unpacked {pos := p, out := out, state := 0}) else (if ((wanted <? (Foundation.Text::len out)) || (past s p)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let sign : Took := (next s p small); (if (18 <? (project sign value)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (if ((project sign value) <? 16) then (lengthsFrom s (project sign pos) small wanted (Foundation.Text::cat out (oneByte (project sign value))) more) else (if (((project sign value) =? 16) && (Foundation.Text::isEmpty out)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (if ((project sign value) =? 16) then (lengthsFrom s ((project sign pos) + 2) small wanted (copy out 1 (3 + (bits s (project sign pos) 2)) 64) more) else (if ((project sign value) =? 17) then (lengthsFrom s ((project sign pos) + 3) small wanted (copy (Foundation.Text::cat out 0x00) 1 (2 + (bits s (project sign pos) 3)) 64) more) else (lengthsFrom s ((project sign pos) + 7) small wanted (copy (Foundation.Text::cat out 0x00) 1 (10 + (bits s (project sign pos) 7)) 64) more)))))))))), recursive_argument: fuel}
+
+definition{name: fixedLengths, parameters: [], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::cat (copy 0x08 1 143 64) (copy 0x09 1 111 64)) (Foundation.Text::cat (copy 0x07 1 23 64) (copy 0x08 1 7 64)))}
+
+definition{name: coded, parameters: [s : Bytes, p : Nat, lengths : Bytes, literals : Nat, out : Bytes, limit : Nat], result: Unpacked, body: (let a : Code := (codeOf (piece lengths 0 literals)); (let b : Code := (codeOf (piece lengths literals (prim subtract (Foundation.Text::len lengths) literals : Nat))); (if ((((project a room) + (project b room)) =? 0) && (0 <? (Foundation.Text::at lengths 256))) then (body s p a b out limit ((prim multiply (Foundation.Text::len s) 8 : Nat) + 1)) else (record Unpacked {pos := 0, out := 0x, state := 127}))))}
+
+definition{name: dynamic, parameters: [s : Bytes, p : Nat, out : Bytes, limit : Nat], result: Unpacked, body: (let literals : Nat := (257 + (bits s p 5)); (let wanted : Nat := (literals + (1 + (bits s (p + 5) 5))); (let given : Nat := (4 + (bits s (p + 10) 4)); (let small : Code := (codeOf (smallLengths s (p + 14) given 0 19)); (if ((not ((project small room) =? 0)) || (286 <? literals)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let lengths : Unpacked := (lengthsFrom s ((p + 14) + (prim multiply given 3 : Nat)) small wanted 0x 321); (if ((project lengths state) =? 0) then (coded s (project lengths pos) (project lengths out) literals out limit) else lengths)))))))}
+
+definition{name: stored, parameters: [s : Bytes, p : Nat, out : Bytes, limit : Nat], result: Unpacked, body: (let i : Nat := (prim quotient (p + 7) 8 0 : Nat); (let size : Nat := (little16 s i); (if ((((little16 s i) + (little16 s (i + 2))) =? 65535) && (((i + 4) + size) <=? (Foundation.Text::len s))) then (settled (prim multiply ((i + 4) + size) 8 : Nat) (Foundation.Text::cat out (piece s (i + 4) size)) limit) else (record Unpacked {pos := 0, out := 0x, state := 127}))))}
+
+definition{name: block, parameters: [s : Bytes, p : Nat, kind : Nat, out : Bytes, limit : Nat], result: Unpacked, body: (if (kind =? 0) then (stored s p out limit) else (if (kind =? 1) then (coded s p (Foundation.Text::cat (fixedLengths) (copy 0x05 1 29 64)) 288 out limit) else (if (kind =? 2) then (dynamic s p out limit) else (record Unpacked {pos := 0, out := 0x, state := 127}))))}
+
+definition{name: inflate, parameters: [s : Bytes, p : Nat, out : Bytes, limit : Nat, fuel : Nat], result: Unpacked, body: (match fuel | Nat.zero => (record Unpacked {pos := 0, out := 0x, state := 127}) | Nat.succ more => (if (past s (p + 3)) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let part : Unpacked := (block s (p + 3) (bits s (p + 1) 2) out limit); (if ((not ((project part state) =? 0)) || ((bitAt s p) =? 1)) then part else (inflate s (project part pos) (project part out) limit more))))), recursive_argument: fuel}
+
+definition{name: afterExtra, parameters: [s : Bytes, flags : Nat], result: Nat, body: (if ((bitOf flags 4) =? 1) then (12 + (little16 s 10)) else 10)}
+
+definition{name: afterText, parameters: [s : Bytes, present : Nat, i : Nat], result: Nat, body: (if (present =? 1) then ((Foundation.Text::indexOfByte s 0 i) + 1) else i)}
+
+definition{name: bodyStart, parameters: [s : Bytes, flags : Nat], result: Nat, body: ((afterText s (bitOf flags 16) (afterText s (bitOf flags 8) (afterExtra s flags))) + (prim multiply (bitOf flags 2) 2 : Nat))}
+
+definition{name: gzipWhole, parameters: [s : Bytes, done : Unpacked], result: Unpacked, body: (if (not ((project done state) =? 0)) then done else (let end : Nat := (prim quotient ((project done pos) + 7) 8 0 : Nat); (if (((end + 8) =? (Foundation.Text::len s)) && ((little32 s (end + 4)) =? (prim remainder (Foundation.Text::len (project done out)) 4294967296 0 : Nat))) then done else (record Unpacked {pos := 0, out := 0x, state := 127}))))}
+
+definition{name: gzipRead, parameters: [s : Bytes, limit : Nat], result: Unpacked, body: (if (((Foundation.Text::len s) <? 18) || (not ((little16 s 0) =? 35615))) then (record Unpacked {pos := 0, out := 0x, state := 127}) else (let flags : Nat := (Foundation.Text::at s 3); (if ((not ((Foundation.Text::at s 2) =? 8)) || (31 <? flags)) then (record Unpacked {pos := 0, out := 0x, state := 129}) else (gzipWhole s (inflate s (prim multiply (bodyStart s flags) 8 : Nat) 0x limit (Foundation.Text::len s))))))}
+
+definition{name: gate, parameters: [state : Nat, size : Nat, limit : Nat], result: Nat, body: (if (limit <? size) then (if (state =? 0) then 128 else state) else state)}
+
+definition{name: within, parameters: [done : Unpacked, limit : Nat], result: Unpacked, body: (record Unpacked {pos := (project done pos), out := (project done out), state := (gate (project done state) (Foundation.Text::len (project done out)) limit)})}
+
+definition{name: gzip, parameters: [s : Bytes, limit : Nat], result: Unpacked, body: (within (gzipRead s limit) limit)}
+
+definition{name: lz4, parameters: [s : Bytes, limit : Nat], result: Unpacked, body: (within (lz4Read s limit) limit)}
+
+definition{name: breaks_gzip_never_gives_more_than_the_limit, parameters: [s : Bytes, limit : Nat], result: Bool, body: (((project (gzip s limit) state) =? 0) && (limit <? (Foundation.Text::len (project (gzip s limit) out))))}
+
+theorem{name: HCI_92_gzip_never_gives_more_than_the_limit, parameters: [s : Bytes, limit : Nat], statement: ((breaks_gzip_never_gives_more_than_the_limit s limit) = false), proof: linear_arithmetic{definitions: [breaks_gzip_never_gives_more_than_the_limit, gate, gzip, within]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_lz4_never_gives_more_than_the_limit, parameters: [s : Bytes, limit : Nat], result: Bool, body: (((project (lz4 s limit) state) =? 0) && (limit <? (Foundation.Text::len (project (lz4 s limit) out))))}
+
+theorem{name: HCI_92_lz4_never_gives_more_than_the_limit, parameters: [s : Bytes, limit : Nat], statement: ((breaks_lz4_never_gives_more_than_the_limit s limit) = false), proof: linear_arithmetic{definitions: [breaks_lz4_never_gives_more_than_the_limit, gate, lz4, within]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_92_the_lengths_and_distances_of_gzip_are_the_published_ones, parameters: [], statement: ((((lengthBase 0) =? 3) && (((lengthBase 8) =? 11) && (((lengthBase 27) =? 227) && (((lengthBase 28) =? 258) && (((distanceBase 0) =? 1) && (((distanceBase 4) =? 5) && (((distanceBase 29) =? 24577) && (((lengthExtra 27) =? 5) && ((distanceExtra 29) =? 13))))))))) = true), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
