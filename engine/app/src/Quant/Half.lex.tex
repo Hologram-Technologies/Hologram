@@ -1,4 +1,4 @@
-\begin{lexlean}{Quant.Eight}
+\begin{lexlean}{Quant.Half}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \importmodule{Kernel.Norm}
@@ -33,7 +33,7 @@ definition{
   result: Nat,
   body: (match fuel
     | Nat.zero => 0
-    | Nat.succ k => (if (prim less_than (prim multiply step (127 : Int) : Int) top : Bool) then ((shiftFor top (prim multiply step (2 : Int) : Int) k) + 1) else 0)),
+    | Nat.succ k => (if (prim less_than (prim multiply step (32767 : Int) : Int) top : Bool) then ((shiftFor top (prim multiply step (2 : Int) : Int) k) + 1) else 0)),
   recursive_argument: fuel,
   axioms: [propext],
   executable: true

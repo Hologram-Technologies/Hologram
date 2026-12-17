@@ -3,8 +3,9 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \importmodule{Kernel.BlockDot}
 \importmodule{Number.Scaled}
-\importmodule{Quant.Eight}
 \importmodule{Quant.Forward}
+\importmodule{Quant.Half}
+\importmodule{State.Bytes}
 \importmodule{State.Saved}
 \title{addition}
 \begin{semanticmodule}
@@ -12,7 +13,7 @@ definition{
   name: vectorBytes,
   parameters: [width : Nat],
   result: Nat,
-  body: (width + (Quant.Eight::groupsIn width)),
+  body: ((prim multiply 2 width : Nat) + (Quant.Half::groupsIn width)),
   executable: true
 }
 
@@ -25,11 +26,19 @@ definition{
 }
 
 definition{
-  name: byteOf,
+  name: pairOf,
   parameters: [x : Int],
   result: Nat,
-  body: (State.Saved::natOf (if (prim less_than x (0 : Int) : Bool) then (Number.Scaled::plus x (256 : Int)) else x) 8),
+  body: (State.Saved::natOf (if (prim less_than x (0 : Int) : Bool) then (Number.Scaled::plus x (65536 : Int)) else x) 16),
   axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: twoOnto,
+  parameters: [n : Nat, after : (List Nat)],
+  result: (List Nat),
+  body: (cons (State.Bytes::lowByte n) (cons (State.Bytes::lowByte (State.Bytes::highByte n)) after)),
   executable: true
 }
 
@@ -39,7 +48,7 @@ definition{
   result: (List Nat),
   body: (match v
     | List.nil => after
-    | List.cons x rest => (cons (byteOf (Quant.Eight::nearest x step)) (valuesOnto rest step after))),
+    | List.cons x rest => (twoOnto (pairOf (Quant.Half::nearest x step)) (valuesOnto rest step after))),
   recursive_argument: v,
   axioms: [propext],
   executable: true
@@ -49,7 +58,7 @@ definition{
   name: groupOnto,
   parameters: [v : (List Int), after : (List Nat)],
   result: (List Nat),
-  body: (cons (Quant.Eight::shiftOf v) (valuesOnto v (Quant.Eight::stepOf (Quant.Eight::shiftOf v)) after)),
+  body: (cons (Quant.Half::shiftOf v) (valuesOnto v (Quant.Half::stepOf (Quant.Half::shiftOf v)) after)),
   axioms: [propext],
   executable: true
 }
@@ -126,8 +135,17 @@ definition{
   name: encode,
   parameters: [name : (List Nat), layerCount : Nat, kv : Nat, headDim : Nat, cache : (List (List (List Int)))],
   result: (List Nat),
-  body: (if ((State.Saved::lengthN name) =? 32) then (if (State.Saved::entriesFit cache) then (headerOnto name layerCount kv headDim (State.Saved::countOf (State.Saved::firstEntry cache)) (rowsOnto (rowsOf cache) (Quant.Eight::groupsIn headDim) (nil Nat))) else (nil Nat)) else (nil Nat)),
+  body: (if ((State.Saved::lengthN name) =? 32) then (if (State.Saved::entriesFit cache) then (headerOnto name layerCount kv headDim (State.Saved::countOf (State.Saved::firstEntry cache)) (rowsOnto (rowsOf cache) (Quant.Half::groupsIn headDim) (nil Nat))) else (nil Nat)) else (nil Nat)),
   axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: pairAt,
+  parameters: [b : Bytes, at : Nat],
+  result: Int,
+  body: (Number.Scaled::plus (prim multiply (Kernel.BlockDot::signedByte (Number.Scaled::byteAt b (at + 1))) (256 : Int) : Int) (Number.Scaled::signed false (Number.Scaled::byteAt b at))),
+  axioms: [Quot.sound, propext],
   executable: true
 }
 
@@ -137,7 +155,7 @@ definition{
   result: (List Int),
   body: (match n
     | Nat.zero => after
-    | Nat.succ k => (cons (prim multiply (Kernel.BlockDot::signedByte (Number.Scaled::byteAt b at)) step : Int) (readValues b (at + 1) k step after))),
+    | Nat.succ k => (cons (prim multiply (pairAt b at) step : Int) (readValues b (at + 2) k step after))),
   recursive_argument: n,
   axioms: [Quot.sound, propext],
   executable: true
@@ -149,7 +167,7 @@ definition{
   result: (List Int),
   body: (match groups
     | Nat.zero => (nil Int)
-    | Nat.succ k => (readValues b (at + 1) (if (left <? 32) then left else 32) (Quant.Eight::stepOf (Number.Scaled::byteAt b at)) (readVector b (at + 33) k (if (left <? 32) then 0 else (prim subtract left 32 : Nat))))),
+    | Nat.succ k => (readValues b (at + 1) (if (left <? 32) then left else 32) (Quant.Half::stepOf (Number.Scaled::byteAt b at)) (readVector b (at + 65) k (if (left <? 32) then 0 else (prim subtract left 32 : Nat))))),
   recursive_argument: groups,
   axioms: [Quot.sound, propext],
   executable: true
@@ -161,7 +179,7 @@ definition{
   result: (List (List Int)),
   body: (match left
     | Nat.zero => acc
-    | Nat.succ k => (readPositions b at headDim stride k (cons (readVector b (at + (prim multiply k stride : Nat)) (Quant.Eight::groupsIn headDim) headDim) acc))),
+    | Nat.succ k => (readPositions b at headDim stride k (cons (readVector b (at + (prim multiply k stride : Nat)) (Quant.Half::groupsIn headDim) headDim) acc))),
   recursive_argument: left,
   axioms: [Quot.sound, propext],
   executable: true

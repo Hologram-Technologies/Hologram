@@ -1,7 +1,7 @@
 \begin{lexlean}{State.SmallProofs}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
-\importmodule{Quant.Eight}
+\importmodule{Quant.Half}
 \importmodule{Quant.Resume}
 \importmodule{State.Saved}
 \importmodule{State.Small}
@@ -10,7 +10,7 @@
 theorem{
   name: small_numbers_are_kept_exactly,
   parameters: [],
-  statement: ((Quant.Eight::roundedGroup (cons (127 : Int) (cons (prim negate (127 : Int) : Int) (cons (5 : Int) (cons (0 : Int) (nil Int))))) (nil Int)) = (cons (127 : Int) (cons (prim negate (127 : Int) : Int) (cons (5 : Int) (cons (0 : Int) (nil Int)))))),
+  statement: ((Quant.Half::roundedGroup (cons (32767 : Int) (cons (prim negate (32767 : Int) : Int) (cons (5 : Int) (cons (0 : Int) (nil Int))))) (nil Int)) = (cons (32767 : Int) (cons (prim negate (32767 : Int) : Int) (cons (5 : Int) (cons (0 : Int) (nil Int)))))),
   proof: reflexivity{},
   axioms: [propext]
 }
@@ -18,7 +18,7 @@ theorem{
 theorem{
   name: larger_numbers_go_to_the_nearest_step,
   parameters: [],
-  statement: ((Quant.Eight::roundedGroup (cons (1000 : Int) (cons (prim negate (1000 : Int) : Int) (cons (13 : Int) (cons (prim negate (11 : Int) : Int) (cons (3 : Int) (nil Int)))))) (nil Int)) = (cons (1000 : Int) (cons (prim negate (1000 : Int) : Int) (cons (16 : Int) (cons (prim negate (8 : Int) : Int) (cons (0 : Int) (nil Int))))))),
+  statement: ((Quant.Half::roundedGroup (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (13 : Int) (cons (prim negate (11 : Int) : Int) (cons (3 : Int) (nil Int)))))) (nil Int)) = (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int))))))),
   proof: reflexivity{},
   axioms: [propext]
 }
@@ -26,31 +26,31 @@ theorem{
 theorem{
   name: rounding_twice_changes_nothing_here,
   parameters: [],
-  statement: ((Quant.Eight::roundedGroup (cons (1000 : Int) (cons (prim negate (1000 : Int) : Int) (cons (16 : Int) (cons (prim negate (8 : Int) : Int) (cons (0 : Int) (nil Int)))))) (nil Int)) = (cons (1000 : Int) (cons (prim negate (1000 : Int) : Int) (cons (16 : Int) (cons (prim negate (8 : Int) : Int) (cons (0 : Int) (nil Int))))))),
+  statement: ((Quant.Half::roundedGroup (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int)))))) (nil Int)) = (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int))))))),
   proof: reflexivity{},
   axioms: [propext]
 }
 
 theorem{
-  name: a_group_is_its_shift_then_its_bytes,
+  name: a_group_is_its_shift_then_two_bytes_a_number,
   parameters: [],
-  statement: ((State.Small::groupOnto (cons (1000 : Int) (cons (prim negate (1000 : Int) : Int) (cons (16 : Int) (cons (prim negate (8 : Int) : Int) (cons (0 : Int) (nil Int)))))) (nil Nat)) = (cons 3 (cons 125 (cons 131 (cons 2 (cons 255 (cons 0 (nil Nat)))))))),
+  statement: ((State.Small::groupOnto (cons (100000 : Int) (cons (prim negate (100000 : Int) : Int) (cons (12 : Int) (cons (prim negate (12 : Int) : Int) (cons (4 : Int) (nil Int)))))) (nil Nat)) = (cons 2 (cons 168 (cons 97 (cons 88 (cons 158 (cons 3 (cons 0 (cons 253 (cons 255 (cons 1 (cons 0 (nil Nat))))))))))))),
   proof: reflexivity{},
   axioms: [propext]
 }
 
 theorem{
-  name: a_width_of_128_takes_132_bytes,
+  name: a_width_of_128_takes_260_bytes,
   parameters: [],
-  statement: ((State.Small::vectorBytes 128) = 132),
+  statement: ((State.Small::vectorBytes 128) = 260),
   proof: reflexivity{},
   axioms: []
 }
 
 theorem{
-  name: a_position_of_the_test_model_takes_59136_bytes,
+  name: a_position_of_the_test_model_takes_116480_bytes,
   parameters: [],
-  statement: ((State.Small::rowBytes 28 8 128) = 59136),
+  statement: ((State.Small::rowBytes 28 8 128) = 116480),
   proof: reflexivity{},
   axioms: []
 }
@@ -59,7 +59,7 @@ theorem{
   name: values_then_more,
   parameters: [v : (List Int), step : Int, a : (List Nat), b : (List Nat)],
   statement: ((State.Saved::appended (State.Small::valuesOnto v step a) b) = (State.Small::valuesOnto v step (State.Saved::appended a b))),
-  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, State.Saved::appended, State.Small::valuesOnto]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: v},
+  proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, State.Saved::appended, State.Small::twoOnto, State.Small::valuesOnto]}, binders: [x, rest, hypothesis], constructor: cons}], scrutinee: v},
   axioms: [propext]
 }
 
