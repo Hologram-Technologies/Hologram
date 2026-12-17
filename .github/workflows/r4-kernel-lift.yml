@@ -935,7 +935,7 @@ jobs:
         const { readFileSync, appendFileSync } = require("node:fs"), os = require("node:os");
         const [out, runner, hashed, suffix = ""] = process.argv.slice(1), lines = readFileSync(out, "utf8").split(/\r?\n/);
         const find = (re) => lines.map((l) => re.exec(l)).find(Boolean), program = /^evidence file \d+ (blake3:[0-9a-f]{64})$/m.exec(readFileSync(hashed, "utf8"))?.[1];
-        const input = find(/^evidence input (blake3:[0-9a-f]{64})$/)?.[1], machine = `${{ linux: "Linux", win32: "Windows", darwin: "macOS" }[process.platform]} ${os.release()}`;
+        const input = find(/^evidence input (blake3:[0-9a-f]{64})$/)?.[1], machine = `${({ linux: "Linux", win32: "Windows", darwin: "macOS" })[process.platform]} ${os.release()}`;
         const name = runner.startsWith("node") ? `Node ${process.versions.node}` : find(/^browser: (\S+ \S+)$/)?.[1];
         // A run that stopped gives no line at all, whatever it printed before.
         const whole = program && input && name && !lines.some((l) => /stopped|panicked/.test(l));
