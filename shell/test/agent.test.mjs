@@ -61,8 +61,8 @@ test("ignore patterns read as gitignore reads them, and secret-bearing names are
   assert.equal(ig("src/root-only.txt"), false);
   assert.equal(ig("docs/a/b/draft.md"), true);
   assert.equal(ig("src/main.js"), false);
-  for (const p of [".env", ".env.local", "keys/server.pem", "id_rsa", "config/.npmrc"]) assert.equal(isSecretClass(p), true, p);
-  for (const p of ["src/main.js", "environment.md"]) assert.equal(isSecretClass(p), false, p);
+  for (const p of [".env", ".env.local", "keys/server.pem", "id_rsa", "config/.npmrc", ".ssh/id_ecdsa", "id_work", "id_dsa", "id_x.pem", "a/b.ppk", ".ssh/config", ".aws/credentials", ".git-credentials", ".pgpass", ".pypirc", "a/.docker/config.json", ".kube/config", "service-account-1.json"]) assert.equal(isSecretClass(p), true, p);
+  for (const p of ["src/main.js", "environment.md", "src/id_map.json", "src/id_utils/a.js", "id_ed25519.pub", "docker/config.json", "src/config"]) assert.equal(isSecretClass(p), false, p);
   assert.equal(insideOf("/workspace", "../etc/passwd"), null);
   assert.equal(insideOf("/workspace", "/etc/passwd"), null);
   assert.equal(insideOf("/workspace", "src/./main.js"), null);

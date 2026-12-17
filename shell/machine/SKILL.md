@@ -28,18 +28,21 @@ not by a model: what you may do is answered before you do it.
 
 ## The hard lines
 
-These are proved of the judge (MachineAct), checked in this order:
+These are the judge's rules, in this order. Each has a test.
 
 1. Never into a password field: pointing, typing or keys there are refused, whatever else holds.
 2. An act aimed by a screen that has changed since your look must look again first.
 3. On a current look, something unnamed asks, and typing or keys into a terminal ask. Pointing at a terminal goes.
-4. A command goes on its own only when it plainly stays in the home folder: it names a path, every path is home,
-   and it does not raise privilege (sudo, su, doas, pkexec, run0), run a shell on fetched or piped text, change
-   directory, or leave anything to the shell ($, backticks, any glob). Anything else asks.
+4. A command goes on its own only when every part of it can be read and is on a short list: `ls` (-l, -a, -1), `cat`,
+   `head` and `tail` (-n and a number), `wc` (-l, -w, -c), `echo`, `mkdir` (-p), `touch`, and `cp` with -n. Every path
+   is in the home folder, none is hidden (a name that starts with a dot) or in `~/bin`, and at least one is named.
+   Anything else asks: any other command or option, `rm`, `mv`, `>` and `>>`, `$`, backticks, any glob, and a line over
+   1,024 bytes.
 5. Unknown never goes.
 
-One more line is the card's, not the judge's: an ask that raises privilege or runs a shell on fetched text can only
-be allowed once, never always.
+"Always" is the card's, not the judge's. It is offered only for a `machine.run` that names its `id` and `cwd` and
+whose every command only reads and prints (`ls`, `cat`, `head`, `tail`, `wc`, `cmp`, `cut`, `diff`, `du`, `grep`,
+`stat`). It covers that exact line, in that machine and folder, and nothing else.
 
 Files, long runs, the clipboard, launching apps by name, and wake, sleep and image choice are not judged yet. Until
 they are, there are no tools for them.

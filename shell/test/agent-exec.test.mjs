@@ -28,6 +28,14 @@ test("auto: a command that stays in the holospace runs; one that reaches the net
   assert.equal((await t.call([cmd("b", "npm install left-pad")], caller(["b"])))[0].answer, "ok", "the person's Run runs it");
 });
 
+test("every part of a line is weighed: one that reaches the network, or cannot be read, asks; listed means every part is listed", async () => {
+  const { t } = await tools({ runMode: "auto" });
+  for (const line of ["ls && npm install x", "ls; curl https://a.example", "ls | wget x", "ls\nnpm install x", "ls & pip install x", "echo $(curl https://a.example)"]) assert.equal((await t.call([cmd("a", line)], caller()))[0].answer, "ask", JSON.stringify(line));
+  assert.equal((await t.call([cmd("a", "ls && cat x")], caller()))[0].answer, "ok");
+  const list = await tools({ runMode: "allowlist", allowlist: ["ls"] });
+  assert.deepEqual((await list.t.call([cmd("a", "ls && cat x"), cmd("b", "ls; ls src")], caller())).map((o) => o.answer), ["ask", "ok"]);
+});
+
 test("ask every time, and allowlist", async () => {
   const ask = await tools({ runMode: "ask" });
   assert.equal((await ask.t.call([cmd("a", "ls")], caller()))[0].answer, "ask");

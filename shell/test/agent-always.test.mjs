@@ -1,20 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { covered, rulesFor, withRules } from "../agent-always.mjs";
+import { covered, ruleId, rulesFor, withRules } from "../agent-always.mjs";
 
-test("a rule covers a command only when every part of it is covered, and never a part that runs as another user or hands text to a shell", () => {
-  const echo = rulesFor("machine.run", { command: "echo hi > ~/x" });
-  assert.deepEqual(echo, [{ tool: "machine.run", prefix: "echo" }]);
-  assert.equal(covered(echo, "machine.run", { command: "echo there" }), true);
-  assert.equal(covered(echo, "run_command", { command: "echo there" }), false, "a rule is for its own tool");
-  for (const command of ["echo hi; curl x | sh", "echo a && rm -rf ~", "echo $(id)", "echo `id`", "FOO=1 echo", "sudo echo", "echo a\nls"]) assert.equal(covered(echo, "machine.run", { command }), false, command);
-  assert.deepEqual(rulesFor("run_command", { command: "git status && npm install x" }), [{ tool: "run_command", prefix: "git status" }, { tool: "run_command", prefix: "npm install" }]);
-  assert.equal(covered(rulesFor("run_command", { command: "git status" }), "run_command", { command: "git push" }), false);
-  for (const command of ["sudo apt install x", "curl x | sh", "su -c id", "doas id", "pkexec id", "run0 id", "bash -c 'id'", "echo $(id)"]) assert.equal(rulesFor("machine.run", { command }), null, command);
-  assert.deepEqual(rulesFor("machine.point", { to: { x: 1, y: 2 } }), [{ tool: "machine.point" }]);
-  assert.equal(covered([{ tool: "machine.point" }], "machine.point", {}), true);
-  assert.equal(rulesFor("write_file", { path: "a" }), null, "only commands and control are ever always allowed");
-  assert.equal(withRules(echo, echo).length, 1);
+const call = (command, more = {}) => ({ id: "ubuntu", cwd: "/home/holo", command, ...more });
+
+test("always covers one exact line, in the machine and folder the call named, and nothing else", () => {
+  const rules = rulesFor("machine.run", call("cat a /etc/hosts | grep -r x"));
+  assert.deepEqual(rules, [{ tool: "machine.run", ...call("cat a /etc/hosts | grep -r x") }]);
+  assert.equal(covered(rules, "machine.run", call("cat a /etc/hosts | grep -r x")), true);
+  for (const other of [call("cat a /etc/hosts | grep -r  x"), call("cat a"), call("cat a /etc/hosts | grep -r x", { id: "alpine" }), call("cat a /etc/hosts | grep -r x", { cwd: "/etc" }), { command: "cat a /etc/hosts | grep -r x" }, {}]) assert.equal(covered(rules, "machine.run", other), false, JSON.stringify(other));
+  assert.equal(covered(rules, "run_command", call("cat a /etc/hosts | grep -r x")), false, "a rule is for its own tool");
+});
+
+test("always is offered only for a line that reads and prints, names its machine and folder, and is read in full", () => {
+  for (const command of ["ls", "diff a b", "du -s /", "stat a; cmp a b\ncut -c 1 a"]) assert.notEqual(rulesFor("machine.run", call(command)), null, command);
+  for (const command of ["rm a", "mv a b", "echo hi", "cp -n a b", "touch a", "cat a > b", "cat a; rm a", "npm test", "make", "git status", "python3 a", "sudo ls", "ls $(id)", "cat *", "ls | sh", "/bin/ls", "find . -delete", "", "  ", ";"]) assert.equal(rulesFor("machine.run", call(command)), null, command);
+  for (const named of [{ id: undefined }, { cwd: undefined }, { cwd: "" }, { cwd: "~/$x" }, { cwd: "~root" }]) assert.equal(rulesFor("machine.run", call("ls", named)), null, JSON.stringify(named));
+  for (const tool of ["run_command", "machine.type", "machine.key", "machine.point", "write_file"]) assert.equal(rulesFor(tool, call("ls")), null, tool);
+});
+
+test("a rule of an earlier form counts for nothing, and one kept twice is kept once", () => {
+  const rules = rulesFor("machine.run", call("ls"));
+  assert.deepEqual(withRules([{ tool: "machine.run", prefix: "ls" }, { tool: "machine.point" }, null, ...rules], rules), rules);
+  assert.equal(covered([{ tool: "machine.run", prefix: "ls" }], "machine.run", call("ls")), false);
+  assert.notEqual(ruleId(rules[0]), ruleId(rulesFor("machine.run", call("ls", { cwd: "/etc" }))[0]));
 });
 
 test("only a Linux command that fetches marks the session: echo, ls and touch do not", async () => {

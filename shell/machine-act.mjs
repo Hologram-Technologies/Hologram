@@ -1,5 +1,5 @@
 // The judge of each act an agent takes in a Linux machine: MachineAct's `machineAct`, rule for rule, as the Browser
-// mirrors BrowserAct in browser-act.mjs. test/machine-act.test.mjs holds each of the model's twelve proved rules over
+// mirrors BrowserAct in browser-act.mjs. test/machine-act.test.mjs holds each of its rules over
 // every input in range, so a change to this side that makes it differ fails.
 //
 // A request is five numbers: who (0 the person, 1 an agent); the verb (0 look, 1 point, 2 type, 3 key, 4 run; 5 or

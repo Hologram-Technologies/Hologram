@@ -1,57 +1,37 @@
-// "Always allow": the kinds of call the person said always to, for one pairing. A rule stands in for their yes to
-// a call it covers, and the kernel's words still decide (the exec word's consent "standing"): a rule never carries a
-// session that read untrusted content to the network, and never covers a call the machine's judge asks about once.
+// "Always allow": the calls the person said always to, for one pairing. A rule stands in for their yes to a call it
+// covers, and the kernel's words still decide (the exec word's consent "standing"): a rule never carries a session that
+// read untrusted content to the network, and never covers a call the machine's judge asks about once.
 //
-// A rule is { tool } for typing, keys and pointing, or { tool, prefix } for a command: its first word, or its first
-// two where the first takes a subcommand ("git status", "npm install"). A command is split at ; & | and new lines;
-// every part must be covered. A part that runs as another user (sudo, su, doas, pkexec, run0), hands text to a shell,
-// or holds $( ) or backticks is never covered and never makes a rule.
+// A rule is { tool, id, cwd, command }: one exact command line, byte for byte, in one Linux machine and one folder, both
+// named by the call itself. It is offered only for a line that can be read in full (machine-command.mjs) and whose every
+// command only reads and prints. Anything else is asked each time: what a script, a build or git does can change while
+// its line stays the same, typing and pointing can run anything, and a project's command does not say which project.
+import { plainFolder, readLine } from "./machine-command.mjs";
 
-const COMMANDS = new Set(["run_command", "machine.run"]);
-const CONTROL = new Set(["machine.type", "machine.key", "machine.point"]);
 const PRIVILEGE = new Set(["sudo", "su", "doas", "pkexec", "run0"]);
-const SHELLS = new Set(["sh", "bash", "zsh", "dash", "fish", "ksh", "eval", "source", ".", "exec", "xargs", "env", "nohup", "timeout", "nice"]);
-const SUBCOMMANDS = new Set(["git", "npm", "npx", "pnpm", "yarn", "apt", "apt-get", "dnf", "apk", "pip", "pip3", "cargo", "go", "docker", "podman", "kubectl", "systemctl", "flatpak", "snap", "prism-code", "lake"]);
+const READS = new Set(["ls", "cat", "head", "tail", "wc", "cmp", "cut", "diff", "du", "grep", "stat"]);
 export const RULES_MOST = 64;
 
-/** The parts of a command, each as its words; null when any part may not be covered. */
-function partsOf(command) {
-  const text = String(command ?? "");
-  if (text.trim() === "" || /\$\(|`/.test(text)) return null;
-  const parts = text.split(/\|\||&&|[;&|\n]/).map((p) => p.trim().split(/\s+/).filter(Boolean)).filter((w) => w.length);
-  for (const words of parts) {
-    const first = words[0];
-    if (PRIVILEGE.has(first) || SHELLS.has(first) || /=/.test(first)) return null;
-  }
-  return parts.length ? parts : null;
-}
-const prefixOf = (words) => (SUBCOMMANDS.has(words[0]) && /^[a-z][a-z0-9-]*$/.test(words[1] ?? "") ? words.slice(0, 2) : words.slice(0, 1)).join(" ");
+/** Whether a command line only reads and prints, so that the person may be offered "always" for it. */
+export const onlyReads = (command) => /^(?:yes )+$/.test(readLine(command)?.map(([name]) => (READS.has(name) ? "yes " : "no ")).join(""));
 
 /** The rules "always" would add for this call, or null when it may only ever be allowed once. */
-export function rulesFor(tool, args = {}) {
-  if (CONTROL.has(tool)) return [{ tool }];
-  if (!COMMANDS.has(tool)) return null;
-  const parts = partsOf(args?.command);
-  if (!parts) return null;
-  return [...new Set(parts.map(prefixOf))].map((prefix) => ({ tool, prefix }));
+export function rulesFor(tool, { id, cwd, command } = {}) {
+  const named = [id, cwd, command].every((v) => typeof v === "string" && v.trim() !== "") && plainFolder(cwd);
+  return tool === "machine.run" && named && onlyReads(command) ? [{ tool, id, cwd, command }] : null;
 }
 
-/** Whether the person's rules cover this call: every part of a command by a rule for the same tool. */
-export function covered(rules, tool, args = {}) {
-  const mine = (Array.isArray(rules) ? rules : []).filter((r) => r?.tool === tool);
-  if (!mine.length) return false;
-  if (CONTROL.has(tool)) return true;
-  if (!COMMANDS.has(tool)) return false;
-  const parts = partsOf(args?.command);
-  if (!parts) return false;
-  return parts.every((words) => mine.some((r) => typeof r.prefix === "string" && r.prefix.split(" ").every((w, i) => words[i] === w)));
-}
+/** A rule's name: all of it, so no two rules share one. */
+export const ruleId = ({ tool, id, cwd, command }) => JSON.stringify([tool, id, cwd, command]);
 
-/** Rules joined, each once, at most RULES_MOST. */
-export const withRules = (rules, more) => {
-  const all = [...(Array.isArray(rules) ? rules : []), ...more];
-  const seen = new Set();
-  return all.filter((r) => { const k = `${r.tool} ${r.prefix ?? ""}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(-RULES_MOST);
+/** The rules that still count, each once, at most RULES_MOST. One of an earlier form, or no longer offered, is dropped. */
+export const withRules = (rules, more = []) =>
+  [...new Map([rules, more].flat().flatMap((r) => rulesFor(r?.tool, { ...r }) ?? []).map((r) => [ruleId(r), r])).values()].slice(-RULES_MOST);
+
+/** Whether the person's rules cover this call: the same line, in the same machine and folder. */
+export const covered = (rules, tool, args) => {
+  const asked = rulesFor(tool, { ...args }) ?? [], held = new Set(withRules(rules).map(ruleId));
+  return asked.length === 1 && held.has(ruleId(asked[0]));
 };
 
 // Whether a command in a Linux machine may bring in text from outside: any part that fetches, downloads or connects
