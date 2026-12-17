@@ -17,9 +17,9 @@ Feature: kappa-split
     Then prism-code build replays the hub vectors
 
   @KSP-03 @build
-  Scenario: Each cut leaves less to do
+  Scenario: While something is left, a cut of at least one number leaves less to do
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Split.KSP_03_each_cut_leaves_less_to_do
+    When prism-code check has Lean's kernel prove Kappa.Split.KSP_03_while_something_is_left_a_cut_of_at_least_one_leaves_less_to_do
     Then prism-code build replays the hub vectors
 
   @KSP-04 @build
@@ -29,9 +29,9 @@ Feature: kappa-split
     Then prism-code build replays the hub vectors
 
   @KSP-05 @build
-  Scenario: A part that came twice is added once
+  Scenario: A part already marked done adds nothing
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Split.KSP_05_a_part_is_never_added_twice
+    When prism-code check has Lean's kernel prove Kappa.Split.KSP_05_a_part_marked_done_adds_nothing
     Then prism-code build replays the hub vectors
 
   @KSP-06 @build

@@ -2577,8 +2577,8 @@ theorems = ["Kappa.Split.KSP_02_no_part_goes_past_the_end"]
 id = "KSP-03"
 level = "build"
 suite = "kappa-split"
-statement = "Each cut leaves less to do"
-theorems = ["Kappa.Split.KSP_03_each_cut_leaves_less_to_do"]
+statement = "While something is left, a cut of at least one number leaves less to do"
+theorems = ["Kappa.Split.KSP_03_while_something_is_left_a_cut_of_at_least_one_leaves_less_to_do"]
 
 [[id]]
 id = "KSP-04"
@@ -2591,8 +2591,8 @@ theorems = ["Kappa.Split.KSP_04_a_part_is_added_to_the_sum_of_this_moment"]
 id = "KSP-05"
 level = "build"
 suite = "kappa-split"
-statement = "A part that came twice is added once"
-theorems = ["Kappa.Split.KSP_05_a_part_is_never_added_twice"]
+statement = "A part already marked done adds nothing"
+theorems = ["Kappa.Split.KSP_05_a_part_marked_done_adds_nothing"]
 
 [[id]]
 id = "KSP-06"
