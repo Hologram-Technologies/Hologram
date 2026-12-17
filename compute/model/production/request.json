@@ -1,16 +1,42 @@
 {
   "expect": {
     "lock_kappa": "blake3:e9efdcffdbd4fe5e5139e0024e91b1eb01ec612f6e5afdac3d8ce271ef6acb03",
-    "semantic_id": "blake3:39b9f691bc7776743729e2a80a9dd47df049feeed87868947d7d617dc8e82026",
-    "source_id": "blake3:ddad5122e88aaf38f3db8495741457c3c5d9f3d1cd92719ae4b05608a7587cb6"
+    "semantic_id": "blake3:7026e5a727195f91d2f726ad92481d7e39e4df26b151ec18ef89b4203526fe0b",
+    "source_id": "blake3:e1cf28961259d6873701a828836906de25ab2666cb57be8b56292e3e8313036e"
   },
   "roots": [
+    {
+      "package": {
+        "name": "hologram_compute_block",
+        "version": "0.1.0"
+      },
+      "root": "HologramCompute.Block.Wire.block",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
     {
       "package": {
         "name": "hologram_compute_block_head",
         "version": "0.1.0"
       },
       "root": "HologramCompute.Block.Wire.blockHead",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "hologram_compute_block_chain",
+        "version": "0.1.0"
+      },
+      "root": "HologramCompute.Block.Wire.chainAccepted",
       "targets": [
         {
           "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
