@@ -40,8 +40,16 @@ version = 2
 # beyond keeping notices, and hub-iroh is `publish = false`. Added deliberately, for the owner to accept in review.
 allow = ["Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CDLA-Permissive-2.0", "ISC", "MIT", "Unicode-3.0", "Unlicense", "Zlib"]
 confidence-threshold = 0.93
-# This workspace's own crates are Hologram's, under AGPL-3.0, and none is published. The list is for what others wrote.
-private = { ignore = true }
+# Hologram's own crates, each by name: AGPL-3.0 is allowed for these alone, so a crate from outside under it is refused,
+# and a new crate of ours fails here until it is added.
+exceptions = [
+    { allow = ["AGPL-3.0-only"], crate = "hub-iroh" },
+    { allow = ["AGPL-3.0-only"], crate = "piece-hash" },
+    { allow = ["AGPL-3.0-only"], crate = "repo-conformance" },
+    { allow = ["AGPL-3.0-only"], crate = "repo-model" },
+    { allow = ["AGPL-3.0-only"], crate = "uor-label" },
+    { allow = ["AGPL-3.0-only"], crate = "xtask" },
+]
 
 [bans]
 multiple-versions = "warn"
