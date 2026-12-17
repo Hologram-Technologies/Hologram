@@ -8,7 +8,7 @@ import { createVfs } from "../vfs.mjs";
 import { FIELDS, ask, askAll, demand, lineOf } from "../agent-kernel.mjs";
 import { buildPack, canonical, ignoreMatcher, insideOf, isSecretClass } from "../agent-context.mjs";
 import { createMemo } from "../agent-memo.mjs";
-import { openBranch } from "../agent-branch.mjs";
+import { filesOf, openBranch } from "../agent-branch.mjs";
 import { openReview } from "../agent-review.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { json, kernels } from "./helpers.mjs";
@@ -276,7 +276,7 @@ test("a project's check says nothing of another project, and files in no project
   const branch = await openBranch({ kernels, store: store(), live: k.live, session: "keep-2" });
   await branch.write("other/app/src/O.lex.tex", "O\n");
   await branch.judged("", async () => ({ status: 0 }));
-  await assert.rejects(branch.promote({ accept: true }), (e) => e.code === "build.not-checked" && e.project === "other");
+  await assert.rejects(branch.promote({ accept: true }), (e) => e.code === "build.not-checked" && e.projects.join() === "other");
   await branch.judged("other", async () => ({ status: 0 }));
   assert.equal((await branch.promote({ accept: true })).answer, "apply");
 
@@ -293,6 +293,28 @@ test("a project's manifest removed does not take its files out of the rule", asy
   await assert.rejects(k.branch.promote({ accept: true }), (e) => e.code === "build.not-checked");
 });
 
+test("two projects in one change: one not verified keeps nothing of either, with the checker's own reason", async () => {
+  const live = project();
+  live.fs.mkdir("/workspace/other/app/src", { recursive: true });
+  live.fs.writeFile("/workspace/other/prism.toml", "[app]\nname = \"other\"\n");
+  live.fs.writeFile("/workspace/other/app/src/O.lex.tex", "o\n");
+  const branch = await openBranch({ kernels, store: store(), live, session: "keep-4" });
+  await branch.write(MAIN, "answer: 43\n");
+  await branch.write("other/app/src/O.lex.tex", "O\n");
+  const review = openReview({ kernels, branch, live });
+  const before = filesOf(live, "/workspace");
+  await branch.judged("", async () => ({ status: 0 }));
+  await assert.rejects(review.file("", "accept"), (e) => e.code === "build.not-checked" && e.projects.join() === "other");
+  await branch.judged("other", async () => ({ status: 1, out: JSON.stringify({ diagnostics: [{ message: "O: not proved" }] }) }));
+  await assert.rejects(review.file("", "accept"), (e) => e.code === "build.check-failed" && e.message.endsWith("O: not proved") && e.projects.join() === "other");
+  assert.deepEqual(filesOf(live, "/workspace"), before, "nothing of either was written");
+  // Removed whole, there is nothing left of it to check: the person's yes is enough.
+  for (const path of ["other/prism.toml", "other/app/src/O.lex.tex"]) branch.vfs.fs.rm(`/workspace/${path}`);
+  await branch.judged("", async () => ({ status: 0 }));
+  await review.file("", "accept");
+  assert.deepEqual([live.fs.exists("/workspace/other/prism.toml"), dec.decode(live.fs.readFile(`/workspace/${MAIN}`))], [false, "answer: 43\n"]);
+});
+
 test("a build that writes its own files is checked once more, and Undo needs no check", async () => {
   const k = await keeping();
   await k.branch.write(MAIN, "answer: 43\n");
@@ -305,16 +327,29 @@ test("a build that writes its own files is checked once more, and Undo needs no 
   assert.deepEqual([k.held(MAIN), k.held("CONFORMANCE.md")], ["answer: 42\n", null]);
 });
 
-test("one step writes what is kept: every other writer of the live tree is named here with what it writes", async () => {
-  const NAMED = {
-        "agent-host.mjs": 1, // the copy of the person's own files, made when a project opens
-    "agent-move.mjs": 1, // a session moved to another device
-    "agent-session.mjs": 2, // a skill the person said yes to, judged by its trial
+test("one step writes what is kept: every other writer of a person's files is named here, with its reason", async () => {
+  const COPY = { // of the session's copy, beside agent-branch.mjs (keep and Undo, both by `put`)
+    "agent-host.mjs": 1, // the person's own files, copied when a project opens
+    "agent-move.mjs": 1, // a session moved to another of the person's devices
+    "agent-session.mjs": 2, // a skill the person said yes to: the improve word's
   };
-  const found = {};
-  for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => n.endsWith(".mjs") && !n.startsWith("measure-"))) {
-    const n = (await readFile(new URL(`../${name}`, import.meta.url), "utf8")).match(/\blive\.fs\.writeFile\(/g)?.length ?? 0;
-    if (n) found[name] = n;
-  }
-  assert.deepEqual(found, NAMED);
+  const STORED = { // of a stored project
+    "agents.mjs": 4, // a project begun; what keep wrote, copied; a file removed by it
+    "agent-host.mjs": 5, // what promote kept, copied; Undo; a skill the person said yes to
+    "agent-prism.mjs": 3, // the agent's own project, where its verbs run: never the person's
+    "agents-roster.mjs": 4, // a custom agent the person wrote in Customize
+    "space.mjs": 3, "holospace.mjs": 1, // a project begun, pulled or opened
+    "prism-shell.mjs": 4, "wasi.mjs": 2, "dev.mjs": 1, // what the person runs in their own terminal
+    "toolchain.mjs": 6, "toolchain-init.mjs": 4, // prism-code's own output, in the project it is run in
+  };
+  const count = async (pattern) => {
+    const found = {};
+    for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => n.endsWith(".mjs") && !n.startsWith("measure-"))) {
+      const n = (await readFile(new URL(`../${name}`, import.meta.url), "utf8")).split("\n").filter((line) => pattern.test(line)).length;
+      if (n) found[name] = n;
+    }
+    return found;
+  };
+  assert.deepEqual(await count(/\blive\.fs\.writeFile\(/), COPY);
+  assert.deepEqual(await count(/\bworkspace\.(writeFile|writeFiles|delete)\(/), STORED);
 });

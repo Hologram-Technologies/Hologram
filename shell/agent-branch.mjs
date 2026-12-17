@@ -25,8 +25,10 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
 /** Why a change is not kept: its check did not pass, or there is none of it as it would be kept. */
-const FAILED = ["build.check-failed", "This change did not pass its check. Repair it and check it again, then keep it. Nothing of it is lost."];
-const UNCHECKED = ["build.not-checked", "This change has not been checked as it would be kept. Run its check, then keep it. Nothing of it is lost."];
+const FAILED = ["build.check-failed", "Not kept: this change did not pass its check. Repair it and check it again. Nothing of it is lost."];
+const UNCHECKED = ["build.not-checked", "Not kept: this change has not been checked as it would be kept. Check it, then keep it. Nothing of it is lost."];
+/** The first thing a check's own report says (prism-code's --json), or nothing where it is no report. */
+const reasonOf = (out) => { try { return String(JSON.parse(out.out).diagnostics[0].message).slice(0, 400); } catch { return ""; } };
 
 /** Every file under `root` of a vfs, path relative to root -> bytes as held (not copied). */
 export function filesOf(vfs, root = "/") {
@@ -185,7 +187,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return out.sort((a, b) => (a.path < b.path ? -1 : 1));
   }
 
-  // What a check said, "passed" or "failed", by the project's folder and the label of the files it was run on.
+  // What a check said, [passed or failed, its reason], by the project's folder and the label of the files it was run on.
   const verdicts = new Map();
   const treeOf = (files, dir, projects = prismProjects(files)) => `${dir} ${treeLabelOf(heldBy(files, dir, projects), known).label}`;
   /**
@@ -196,7 +198,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function judged(dir, run, settle = null) {
     const tree = treeOf(filesOf(vfs, root), dir);
     const out = await run();
-    if (treeOf(filesOf(vfs, root), dir) === tree) verdicts.set(tree, out.status === 0 ? "passed" : "failed");
+    if (treeOf(filesOf(vfs, root), dir) === tree) verdicts.set(tree, [out.status === 0 ? "passed" : "failed", reasonOf(out)]);
     else if (settle) await judged(dir, settle);
     return out;
   }
@@ -212,11 +214,19 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const after = new Map(before);
     for (const [path, bytes] of writes) bytes === null ? after.delete(path) : after.set(path, bytes);
     const projects = new Set([...prismProjects(before), ...prismProjects(after)]);
-    const touched = new Set(writes.map(([path]) => holderOf(path, projects)));
-    touched.delete(null);
-    for (const project of touched) {
-      const claim = await ask(kernels, "claim", { verdict: verdicts.get(treeOf(after, project, projects)) ?? "none", tree: "same", toolchain: "pinned", scope: "whole" });
-      if (claim !== "verified") refuse(...(claim === "failed" ? FAILED : UNCHECKED), { answer: claim, project });
+    const claims = [];
+    for (const project of projects) {
+      const mine = heldBy(after, project, projects);
+      // Not touched, or removed whole: there is nothing left of it to check.
+      if (mine.size === 0 || !writes.some(([path]) => holderOf(path, projects) === project)) continue;
+      const [verdict, reason] = verdicts.get(treeOf(after, project, projects)) ?? ["none", ""];
+      claims.push({ project, reason, claim: await ask(kernels, "claim", { verdict, tree: "same", toolchain: "pinned", scope: "whole" }) });
+    }
+    // One project that is not verified, and nothing at all is written. One that failed is said first.
+    const open = claims.filter((c) => c.claim !== "verified").sort((a, b) => a.claim.localeCompare(b.claim));
+    for (const { claim, reason } of open) {
+      const [code, why] = claim === "failed" ? FAILED : UNCHECKED;
+      refuse(code, `${why} ${reason}`.trim(), { answer: claim, reason, projects: open.map((c) => c.project) });
     }
     const given = await first();
     if (treeLabelOf(filesOf(live, root), known).label !== treeLabelOf(before, known).label) refuse("agent.conflict", "the files changed while they were being kept; look at the change again");
