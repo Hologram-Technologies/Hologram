@@ -8,6 +8,10 @@
 // hands one of them its thread id and start argument. All this is before the program starts, because a worker running the program
 // cannot return to its event loop to start new ones. The program is told the thread count as RAYON_NUM_THREADS.
 //
+// A program asked to stay ({ keep: true }): after its start the host says "wasm: ready" and lets go of the files; each message
+// { call, files } then runs one function the program exports, with those small files under /data, and ends with the line
+// "wasm: <call> answered <the number it returned>". A program that stops is not called again.
+//
 // Only what the engine's test program calls is done; anything else answers ENOSYS (52) and is reported once.
 const ENOSYS = 52, EBADF = 8, ENOENT = 44, EAGAIN = 6;
 class Exit { constructor(code) { this.code = code; } }
@@ -33,6 +37,7 @@ function importedMemory(b) {
 }
 // Copies out of shared memory, where TextDecoder and getRandomValues refuse to work.
 const text = (view) => new TextDecoder().decode(view.slice());
+const stopped = (e) => "wasm: stopped: " + (e && e.stack ? e.stack.split("\n").slice(0, 6).join(" | ") : String(e));
 onmessage = async ({ data }) => {
   const say = (s) => postMessage(s);
   if (data.thread) return thread(data);
@@ -142,11 +147,25 @@ onmessage = async ({ data }) => {
       })));
       say(`wasm: ${count} thread workers ready over one shared memory`);
     }
-    try { instance.exports._start(); } catch (e) { if (!(e instanceof Exit)) throw e; }
-    for (const k of [1, 2]) if (pending[k]) say(pending[k]);
-    say("wasm: done in the tab");
+    const flush = () => { for (const k of [1, 2]) if (pending[k]) { say(pending[k]); pending[k] = ""; } };
+    try { instance.exports._start(); } catch (e) { if (!(e instanceof Exit) || (data.keep && e.code)) throw e instanceof Exit ? new Error(`the program ended with code ${e.code}`) : e; }
+    flush();
+    if (!data.keep) { say("wasm: done in the tab"); return; }
+    // The program holds what it read: the page's copy of the model is let go.
+    for (const name of Object.keys(files)) delete files[name];
+    let alive = true;
+    onmessage = ({ data: { call, files: given = {} } }) => {
+      try {
+        if (!alive) throw new Error("the program has stopped");
+        Object.assign(files, given);
+        const answered = instance.exports[call]();
+        flush();
+        say(`wasm: ${call} answered ${answered}`);
+      } catch (e) { alive = false; flush(); say(stopped(e instanceof Exit ? new Error(`the program ended with code ${e.code}`) : e)); }
+    };
+    say("wasm: ready");
   } catch (e) {
-    say("wasm: stopped: " + (e && e.stack ? e.stack.split("\n").slice(0, 6).join(" | ") : String(e)));
+    say(stopped(e));
   }
 };
 
