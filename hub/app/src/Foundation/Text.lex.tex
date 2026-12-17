@@ -4,7 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: empty, parameters: [], result: Bytes, body: (prim utf8_encode "" : Bytes)}
+definition{name: empty, parameters: [], result: Bytes, body: 0x}
 
 definition{name: cat, parameters: [a : Bytes, b : Bytes], result: Bytes, body: (prim append a b : Bytes)}
 
@@ -19,6 +19,10 @@ definition{name: cut, parameters: [s : Bytes, start : Nat, count : Nat], result:
 definition{name: from, parameters: [s : Bytes, start : Nat], result: Bytes, body: (cut s start (prim subtract (len s) start : Nat))}
 
 definition{name: same, parameters: [a : Bytes, b : Bytes], result: Bool, body: (prim equal a b : Bool)}
+
+definition{name: sameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((at a rest) =? (at b rest)) && (sameFrom a b rest))), recursive_argument: count}
+
+definition{name: sameBytes, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((len a) =? (len b)) && (sameFrom a b (len a)))}
 
 definition{name: isEmpty, parameters: [s : Bytes], result: Bool, body: ((len s) =? 0)}
 
