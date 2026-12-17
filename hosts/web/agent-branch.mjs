@@ -85,7 +85,12 @@ const holderOf = (rel, projects) => { const parts = rel.split("/"); for (let i =
 /** The files one project holds itself, without those of a project inside it. */
 const heldBy = (files, dir, projects) => new Map([...files].filter(([path]) => holderOf(path, projects) === dir));
 
-export async function openBranch({ kernels, store, live, session, root = "/workspace" }) {
+/**
+ * `save(writes, done)` stores what is kept or undone where the person's files are, before the live tree takes it
+ * (agent-host.mjs): [[path, bytes | null]], all of it or none. Where it refuses, nothing is kept here either. With none
+ * given, the live tree is itself where the files are.
+ */
+export async function openBranch({ kernels, store, live, session, root = "/workspace", save = async () => {} }) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse("agent.branch", `${JSON.stringify(session)} is not a session name`);
   const known = new WeakMap();
   const vfs = createVfs();
@@ -101,7 +106,6 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return path.startsWith(`${base}/`) ? path : `${base}/${path.replace(/^\/+/, "")}`;
   };
   // The Prism project that holds a path (its folder, "" for the workspace) and that project's name, read from the branch.
-  const projectOf = (rel) => holderOf(rel, projects);
   const nameOf = (dir) => { const at = full(dir ? `${dir}/prism.toml` : "prism.toml"); return vfs.fs.exists(at) ? projectName(dec.decode(vfs.fs.readFile(at))) : null; };
   /**
    * A change to the branch: source word, apply word, then the write. `expect` is the checkpoint the agent read, if it
@@ -114,13 +118,14 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (principal !== "agent" && principal !== "toolchain") refuse("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.
-    projects ??= prismProjects(filesOf(vfs, root));
-    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
+    const held = (projects ??= prismProjects(filesOf(vfs, root)));
+    const projectOf = (path) => holderOf(path, held);
+    const said = await ask(kernels, "source", { path: sourceKind(rel, held), principal, mode: held.size ? "modelfirst" : "open" });
     if (said !== "write") {
-      const kind = sourceKind(rel, projects);
+      const kind = sourceKind(rel, held);
       const why = kind === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again`
         : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}`
-        : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
+        : held.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
         : kind === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}`
         : kind === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism_register`
         : kind === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)`
@@ -142,6 +147,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === undefined || expect === head ? "current" : "stale", accept: "none", grant: "none" });
     if (answer === "conflict") refuse("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
     if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
+    // Judged on the projects as they were: where an undo or another write has changed them since, the answer is an old one.
+    if (projects !== held) refuse("agent.conflict", `the branch changed while ${rel} was being written; read it again`);
     const at = full(path);
     put(vfs, at, typeof bytes === "string" ? enc.encode(bytes) : bytes);
     if (kind === "remove" || rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
@@ -159,19 +166,18 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   }
 
   /**
-   * Makes a tree exactly the one `files` names (path to label): a file it does not name goes, and only one whose bytes
+   * What makes a tree exactly the one `files` names (path to label), as [[path, bytes | null]]: a file it does not name goes, and only one whose bytes
    * are not already its label is read from the store, which hashes it again. So it costs what differs, not the size of
-   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). With `only`, those paths and no other. Gives how many were read.
+   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). With `only`, those paths and no other.
    */
-  async function exactly(tree, files, only = Object.keys({ ...treeLabelOf(filesOf(tree, root), known).listing, ...files })) {
+  async function towards(tree, files, only = Object.keys({ ...treeLabelOf(filesOf(tree, root), known).listing, ...files })) {
     const now = treeLabelOf(filesOf(tree, root), known).listing;
-    let read = 0;
+    const writes = [];
     for (const path of only) {
       if (now[path] === files[path]) continue;
-      put(tree, full(path), path in files ? await store.getBlob(files[path]) ?? refuse("store.missing", `${files[path]} is not in the store`) : null);
-      read += Number(path in files);
+      writes.push([path, path in files ? await store.getBlob(files[path]) ?? refuse("store.missing", `${files[path]} is not in the store`) : null]);
     }
-    return read;
+    return writes;
   }
 
   /** Putting back what was there before is no write: the apply word judges it as a restore. */
@@ -210,7 +216,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     await mayRestore();
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
     // The projects are found again from the files put back: a write in between may have found them from the old ones.
-    try { await exactly(vfs, record.files); } finally { projects = null; }
+    const writes = await towards(vfs, record.files);
+    try { for (const [path, bytes] of writes) put(vfs, full(path), bytes); } finally { projects = null; }
     return point;
   }
 
@@ -271,6 +278,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     }
     const given = await first();
     if (treeLabelOf(filesOf(live, root), known).label !== treeLabelOf(before, known).label) refuse("agent.conflict", "the files changed while they were being kept; look at the change again");
+    await save(writes, "kept");
     for (const [path, bytes] of writes) put(live, full(path), bytes);
     return given;
   }
@@ -310,8 +318,10 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (answer !== "apply") return { answer, restored: 0 };
     const record = JSON.parse(dec.decode(await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`)));
     if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
-    const restored = await exactly(live, record.files, only);
-    return { answer, restored };
+    const writes = await towards(live, record.files, only);
+    await save(writes, "undone");
+    for (const [path, bytes] of writes) put(live, full(path), bytes);
+    return { answer, restored: writes.filter(([, bytes]) => bytes !== null).length };
   }
 
   return Object.freeze({

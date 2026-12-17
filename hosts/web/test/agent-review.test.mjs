@@ -214,3 +214,39 @@ test("what an agent may write follows the files put back, also where it writes w
     await assert.rejects(branch.write("Second.lex.tex", "x\n"), { code: "agent.source" }, "no Prism project is left, so there an agent only reads");
   }
 });
+
+test("a file that changes while a Keep is being judged: nothing is kept, and nothing anyone wrote is lost", async () => {
+  const at = "/workspace/app/src/A.lex.tex";
+  for (const prism of [false, true]) for (const whole of [false, true]) for (const who of ["person", "agent"]) {
+    const { live, branch, review } = await setup();
+    if (prism) await checked(branch); else for (const vfs of [live, branch.vfs]) vfs.fs.rm("/workspace/prism.toml");
+    const [first] = review.files()[0].hunks;
+    const tree = who === "agent" ? branch.vfs : live, text = `zero\nzero and a half\n${dec.decode(tree.fs.readFile(at))}`;
+    const keeping = whole ? review.file("", "accept") : review.act("app/src/A.lex.tex", first.id, "accept");
+    tree.fs.writeFile(at, text);
+    const other = read(live, "app/src/A.lex.tex");
+    // Refused whole, or, where the hunk word saw the file move, that file answered a conflict and left (and the rest of a checked change refused as a part).
+    const said = await keeping.catch((error) => [error.code]);
+    assert.ok([said].flat().some((one) => ["conflict", "agent.conflict", "build.part-not-checked"].includes(one)), `${prism}, ${whole}, ${who}: ${said}`);
+    assert.equal(dec.decode(tree.fs.readFile(at)), text, `the ${who}'s lines stay`);
+    assert.equal(read(live, "app/src/A.lex.tex"), other);
+    if (prism) assert.equal(live.fs.exists("/workspace/app/src/C.lex.tex"), false, "of a checked change all is kept, or none");
+  }
+});
+
+test("a write judged on projects that an undo has since taken away is answered a conflict, and writes nothing", async () => {
+  const live = createVfs();
+  live.fs.mkdir("/workspace", { recursive: true });
+  live.fs.writeFile("/workspace/notes.txt", "a\n");
+  const branch = await openBranch({ kernels, store: openStore(memoryBacking(new Map()), kernels), live, session: "late" });
+  await branch.write("prism.toml", "[app]\nname = \"late\"\n", { principal: "toolchain" });
+  await branch.write("First.lex.tex", "x\n");
+  const { labelOf } = await import("../store.mjs");
+  // The undo asks one question and the write two, so it is done between them.
+  const late = branch.write("Late.lex.tex", "x\n");
+  late.catch(() => {});
+  await branch.giveBack([["prism.toml", [null, labelOf(branch.vfs.fs.readFile("/workspace/prism.toml"))]]]);
+  await assert.rejects(late, { code: "agent.conflict" });
+  assert.deepEqual(["prism.toml", "Late.lex.tex"].map((path) => branch.vfs.fs.exists(`/workspace/${path}`)), [false, false]);
+  await assert.rejects(branch.write("Late.lex.tex", "x\n"), { code: "agent.source" });
+});

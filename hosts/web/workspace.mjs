@@ -42,7 +42,7 @@ const parentOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf(
  *   readDirectory(path)         [{ name, dir, size }] in name order
  *   readFile(path)              Uint8Array
  *   writeFile(path, bytes, { create = true, overwrite = true })   parents are made as needed
- *   writeFiles({ path: bytes }) many files as one change
+ *   writeFiles({ path: bytes }, { expect })   many files as one change; null for the bytes: that file goes
  *   createDirectory(path)
  *   delete(path)                a file, or a folder with everything in it
  *   rename(from, to, { overwrite = false })
@@ -94,24 +94,30 @@ export function workspaceProvider(call) {
     /**
      * Many files in one change: { path: bytes }, or [[path, bytes]]. Parents are made and files that
      * exist are replaced. Where the folder can (a stored workspace), it is one saved version, all or
-     * nothing; a machine's folder takes them one after another.
+     * nothing; a machine's folder takes them one after another. With `expect`, the label of the version the change was
+     * made from, a stored workspace that is at another by then is refused whole (fs.conflict), and a folder that has
+     * no such label refuses the request. Gives the label of what was saved, or null where the folder has none.
      */
-    async writeFiles(files) {
+    async writeFiles(files, { expect } = {}) {
       const entries = (files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {})).map(([path, bytes]) => {
         const at = checkPath(path);
         if (at === "") refuse("fs.path", "the workspace itself is not a file");
-        if (!isBytes(bytes)) refuse("fs.content", "a file's content is bytes");
+        if (bytes !== null && !isBytes(bytes)) refuse("fs.content", "a file's content is bytes");
         return [at, bytes];
       });
-      if (entries.length === 0) return;
+      if (entries.length === 0) return null;
       try {
-        await ask("writeAll", { files: entries });
+        return (await ask("writeAll", { files: entries, ...(expect === undefined ? {} : { expect }) }))?.label ?? null;
       } catch (error) {
-        if (error?.code !== "fs.request") throw error;
+        if (error?.code !== "fs.request" || expect !== undefined) throw error;
         for (const [at, bytes] of entries) {
+          const there = bytes === null ? await statOrNull(at) : null;
+          if (there?.dir) refuse("fs.is-folder", `${at} is a folder`);
+          if (bytes === null) { if (there) await ask("delete", { path: at }); continue; }
           if (parentOf(at) !== "") await ask("mkdir", { path: parentOf(at) });
           await ask("write", { path: at, data: bytes });
         }
+        return null;
       }
     },
     async createDirectory(path) {
@@ -151,10 +157,10 @@ export function gatedProvider(provider, ask) {
   };
   const gated = {
     // Every path is asked about before any file is written.
-    async writeFiles(files) {
+    async writeFiles(files, options) {
       const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
-      for (const [path] of entries) await pass("write", path);
-      return provider.writeFiles(entries);
+      for (const [path, bytes] of entries) await pass(FILE_RESOURCE[bytes === null ? "delete" : "writeFile"], path);
+      return provider.writeFiles(entries, options);
     },
   };
   // A whole folder's tree in one request (walk), asked about as a read of that folder, where the folder answers so.
@@ -183,7 +189,7 @@ export function quotaProvider(provider, { quota, limit = 100000 } = {}) {
   const used = async () => { let sum = 0n; for (const size of (await sizes()).values()) sum += BigInt(size); return sum; };
   const room = async (entries) => {
     const held = await sizes();
-    for (const [path, bytes] of entries) held.set(checkPath(path), bytes.length);
+    for (const [path, bytes] of entries) bytes === null ? held.delete(checkPath(path)) : held.set(checkPath(path), bytes.length);
     let would = 0n;
     for (const size of held.values()) would += BigInt(size);
     if (would > most) throw Object.assign(new Error(`this would bring the folder to ${would} bytes; it may hold ${most}`), { code: "fs.quota", quota: most, would });
@@ -191,10 +197,10 @@ export function quotaProvider(provider, { quota, limit = 100000 } = {}) {
   return Object.freeze({
     ...provider,
     async writeFile(path, bytes, options) { if (isBytes(bytes)) await room([[path, bytes]]); return provider.writeFile(path, bytes, options); },
-    async writeFiles(files) {
+    async writeFiles(files, options) {
       const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
-      if (entries.every(([, bytes]) => isBytes(bytes))) await room(entries);
-      return provider.writeFiles(entries);
+      if (entries.some(([, bytes]) => bytes !== null) && entries.every(([, bytes]) => bytes === null || isBytes(bytes))) await room(entries);
+      return provider.writeFiles(entries, options);
     },
     used,
     quota: most,

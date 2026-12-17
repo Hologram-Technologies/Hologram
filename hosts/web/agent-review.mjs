@@ -70,14 +70,18 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
 
   /** The hunk word's answer for one hunk. */
   const said = (path, h, action, principal) => ask(kernels, "hunk", { principal, action, state: h.state, base: kappaOrNull(liveBytes(path)) !== base.get(path) ? "stale" : "current" });
-  /** Files kept, by the branch's one step (agent-branch.mjs keep: only what its check passed on), all or none. */
-  async function keep(writes) {
-    await branch.keep(writes);
-    for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
-  }
-
   /** What the person's answer is given on: the label of the live file and of the branch's. */
   const seenOf = (path) => [kappaOrNull(liveBytes(path)), kappaOrNull(branchBytes(path))];
+  /**
+   * Files kept, [[path, seen, bytes]], by the branch's one step (agent-branch.mjs keep: only what its check passed on),
+   * all or none, and only over the files the answers were given on: one that is another by now is never written over.
+   */
+  async function keep(writes) {
+    const moved = writes.find(([path, seen]) => seenOf(path).join() !== seen.join());
+    if (moved) refuse("agent.conflict", `Nothing was kept: ${moved[0]} changed meanwhile. Look at the change again.`);
+    await branch.keep(writes.map(([path, , bytes]) => [path, bytes]));
+    for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
+  }
   /**
    * Undone, by the branch's one step (agent-branch.mjs giveBack). A whole file given back is the live one again, so its
    * review begins again from that one, as after a keep: what the agent writes next is a change of the file as it is now.
@@ -96,7 +100,7 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
       // Keep: the live file takes this hunk's lines; if the branch deletes the file and nothing remains, it goes.
       const a = linesOf(liveBytes(path));
       const next = [...a.slice(0, h.from[0]), ...h.added, ...a.slice(h.from[1])];
-      await keep([[path, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
+      await keep([[path, seen, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
     } else if (answer === "rejected") {
       // Undo: the branch gives this hunk's lines back as the live file has them.
       await undo([hunks.length === 1 ? [path, seen] : [path, seen, h]]);
@@ -118,7 +122,7 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
       for (const h of hunks.length ? hunks : [{ state: "pending" }]) answers.push(await said(one, h, action, principal));
       out.push(...answers);
       const all = [...new Set(answers)].join();
-      if (all === "accepted") kept.push([one, branchBytes(one)]);
+      if (all === "accepted") kept.push([one, seen, branchBytes(one)]);
       if (all === "rejected") undone.push([one, seen]);
     }
     if (undone.length) await undo(undone);
