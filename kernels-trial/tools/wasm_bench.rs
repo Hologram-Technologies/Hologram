@@ -1,9 +1,8 @@
 // ---- Appended by CI to a patched copy of uor_generate_q8 for the WebAssembly build, with uor_gguf_plan (Load.File.plan)
 // ---- beside it as a dependency. A program, not a test: arguments are the GGUF file, how many tokens to generate, then
 // ---- the prompt's token ids. The LexLean reader opens the file's header and gives the layout (no layout file); the
-// ---- generator runs on it. It reads the prompt once and reports the whole time.
+// ---- generator runs on it. It reads the prompt once. It takes no time itself: whoever runs it measures from outside.
 pub fn bench_main() {
-    use std::time::Instant;
     use std::io::Write;
     println!("wasm: started");
     let _ = std::io::stdout().flush();
@@ -11,7 +10,6 @@ pub fn bench_main() {
     let count: u64 = args[2].parse().unwrap();
     let tokens: Vec<u64> = args[3..].iter().map(|n| n.parse().unwrap()).collect();
     let nats = |v: &[u64]| -> List<u64> { v.iter().rev().fold(List::nil(), |l, &x| List::cons(x, l)) };
-    let t = Instant::now();
     // Read in 8 MB pieces: one 640 MB read is not what a page does, and some hosts handle it badly.
     let file = {
         use std::io::Read;
@@ -33,16 +31,15 @@ pub fn bench_main() {
     println!("wasm: the reader opened the header: data at {}, {} layers", p[0], (p.len() - 12) / 11);
     let w = Bytes(std::rc::Rc::from(&file[p[0] as usize..]));
     drop(file);
-    println!("wasm: weights read into memory in {:.2} s", t.elapsed().as_secs_f64());
+    println!("wasm: weights read into memory");
     let layers = p[12..].chunks(11).rev().fold(List::nil(), |l, x| List::cons(nats(x), l));
     let prompt = nats(&tokens);
-    let go = |n: u64| -> (Vec<u64>, f64) {
-        let t = Instant::now();
+    let go = |n: u64| -> Vec<u64> {
         let got = run(w.clone(), p[1], p[2], layers.clone(), nats(&p[3..9]), p[9] as i64, p[10] as i64, p[11] as i64, prompt.clone(), n);
-        (got.map(|l| l.items().to_vec()).unwrap_or_default(), t.elapsed().as_secs_f64())
+        got.map(|l| l.items().to_vec()).unwrap_or_default()
     };
-    let (all, secs) = go(count);
-    println!("wasm: {} tokens after {} prompt tokens in {secs:.2} s", all.len(), tokens.len());
+    let all = go(count);
+    println!("wasm: {} tokens after {} prompt tokens", all.len(), tokens.len());
     println!("wasm: tokens {}", all.iter().map(|t| t.to_string()).collect::<Vec<_>>().join(" "));
     q8::summary();
     fast::summary();

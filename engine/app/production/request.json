@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:4265dc2b61be8f76f9f54d3a5600c6a272cb945d994abc109e62cf610a81ddb8",
-    "semantic_id": "blake3:014f62f637e7f8e0e46bb9491019059f5fe7ed033158ed06a43fc2839e55d8e8",
-    "source_id": "blake3:839782c3d80bb04197bca99f1c8965bb7bb8c63ccf36114d2d300eb9600d57be"
+    "lock_kappa": "blake3:cd294ef5e3bbf39588faf6e2fbd49892b40126242070704c9125e7c09bff50dc",
+    "semantic_id": "blake3:8e6162033e593a0c0648248d1a3d11ee91d920b137b4560d22b0bcedadf004a5",
+    "source_id": "blake3:64db87bc15596727c361ba1b09524e9f41589d7944662ac8ea5c519b63ed2fc3"
   },
   "roots": [
     {
@@ -300,6 +300,18 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Quant.Batch.generate",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_evidence_q8",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Quant.Evidence.evidence",
       "targets": [
         {
           "id": "rust-std"

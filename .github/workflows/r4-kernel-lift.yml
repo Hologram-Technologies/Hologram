@@ -177,7 +177,7 @@ jobs:
         working-directory: engine/app
         run: |
           mkdir -p "$RUNNER_TEMP/forward"
-          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered uor_reply uor_prompt; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
+          for crate in uor_next_token uor_last_hidden uor_generate uor_choose uor_generate_q8 uor_save uor_resume uor_save_q8 uor_resume_q8 uor_extend_q8 uor_load_plan uor_gguf_plan uor_text_asked uor_text_answered uor_reply uor_prompt uor_evidence_q8; do cp -r "$(find .lexlean -type d -name "$crate" | head -1)" "$RUNNER_TEMP/forward/$crate"; done
           grep -n "pub fn run" -A3 "$RUNNER_TEMP/forward/uor_next_token/src/lib.rs" | head -6
       - uses: actions/upload-artifact@v4
         with:
@@ -593,7 +593,7 @@ jobs:
           cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
           cargo test --release -- --skip real_weights --nocapture 2>&1 | grep -E "^error|^ +--> |q8 bridge:|q8 wide:|fast bridge:|panicked|mine|theirs|test result|fast path" | cut -c1-600 | head -16
           for n in 24 64; do
-            QWEN_COUNT=$n cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|q8 bridge time|fast kernels|panicked|overflow" | sed "s/^forward/8-bit forward, $n tokens/" | cut -c1-900 | head -9
+            QWEN_COUNT=$n cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |forward|q8 bridge counts|fast kernels|panicked|overflow" | sed "s/^forward/8-bit forward, $n tokens/" | cut -c1-900 | head -9
           done
           python3 - <<'PY'
           import os
@@ -642,9 +642,9 @@ jobs:
           export QWEN_SAVE="$RUNNER_TEMP/q8/state.bin"
           cd "$RUNNER_TEMP/forward/uor_save_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |save:|panicked|overflow" | cut -c1-400 | head -8
           ls -l "$QWEN_SAVE"
-          cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
+          cd "$RUNNER_TEMP/forward/uor_resume_q8" && QWEN_COUNT=24 cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |resume:|q8 bridge counts|fast kernels|panicked|overflow" | cut -c1-600 | head -11
           # Appending: the same tokens fed to an empty state in two pieces must give the bytes saved above in one.
-          cd "$RUNNER_TEMP/forward/uor_extend_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |extend:|q8 bridge time|fast kernels|panicked|overflow" | cut -c1-600 | head -11
+          cd "$RUNNER_TEMP/forward/uor_extend_q8" && cargo test --release forward -- --nocapture 2>&1 | grep -E "^error|^ +--> |extend:|q8 bridge counts|fast kernels|panicked|overflow" | cut -c1-600 | head -11
           # The file-opening program: the reader's plan (uor_gguf_plan) and the 8-bit generator (uor_generate_q8), patched, built for WebAssembly with 128-bit SIMD, run in Node's V8 in one thread: the
           # time to the first token and per token after it, as a browser tab would see them on this processor.
           rustup target add wasm32-wasip1 > /dev/null 2>&1
@@ -670,6 +670,11 @@ jobs:
           cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || { echo "gate FAILED: the threaded program did not build"; exit 1; }
           node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); process.exit(WebAssembly.Module.imports(m).some((i) => i.name === "thread-spawn") ? 0 : 1)' "$RUNNER_TEMP/bench-threads.wasm" \
             && echo "gate: the threaded program can start threads" || { echo "gate FAILED: the threaded program cannot start a thread"; exit 1; }
+          # No floating point and no relaxed vector instruction in the programs a page gets, every instruction looked at. The
+          # counter first shows that it can fail.
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/float-free.mjs" --self-test && echo "gate: the float counter finds what it must" || { echo "gate FAILED: the float counter"; exit 1; }
+          node "$GITHUB_WORKSPACE/kernels-trial/tools/float-free.mjs" "$RUNNER_TEMP/bench-256mb.wasm" "$RUNNER_TEMP/bench-threads.wasm" \
+            && echo "gate: no floating point in the one-thread and the threaded program" || { echo "gate FAILED: floating point or a relaxed instruction in a shipped program"; exit 1; }
           for v in 1mb 256mb; do
             echo "--- V8, program stack $v, V8's default stack"
             timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" "$RUNNER_TEMP/bench-$v.wasm" "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
@@ -679,8 +684,10 @@ jobs:
           ls -l target/wasm32-wasip1/release/bench.wasm
           node --version
           echo "--- V8 with its default stack, as a browser tab has"
+          began=$(date +%s%N)
           timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
           echo "exit $?"
+          echo "outside: $(( ($(date +%s%N) - began) / 1000000 )) ms in all, the file's reading included"
           echo "--- the same program in wasmtime (not a browser engine), to tell the engine from the host"
           curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v27.0.0/wasmtime-v27.0.0-x86_64-linux.tar.xz | tar -xJ -C "$RUNNER_TEMP"
           timeout 1800 "$RUNNER_TEMP/wasmtime-v27.0.0-x86_64-linux/wasmtime" run --dir "$RUNNER_TEMP/q8::/data" target/wasm32-wasip1/release/bench.wasm /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
@@ -811,7 +818,7 @@ jobs:
               made = [int(x) for x in next(l for l in lines if l.startswith("wasm: tokens ")).split()[2:]]
               kept = made[:made.index(END)] if END in made else made
               early += len(kept) < count
-              print(f"reply: expected for {name}: {len(kept)} of {count} tokens; {next(l for l in lines if 'prompt tokens in' in l)}")
+              print(f"reply: expected for {name}: {len(kept)} of {count} tokens; {next(l for l in lines if ' prompt tokens' in l)}")
               rows.append(";".join([name, how, roles, "|".join(map(nums, texts)), str(count), "", "", "0", ("0 " + nums(tok.decode(kept, skip_special_tokens=True))).strip()]))
           ask("a plain text", "The capital of France is", 24, "", "", ["The capital of France is"])
           ask("one message", say("user", "Say hi.") + answer, 64, "2", "1", ["Say hi."])
@@ -827,7 +834,7 @@ jobs:
           PY
           ulimit -s unlimited
           python3 "$RUNNER_TEMP/reply_cases.py" "$f/uor_generate_q8_wasm/target/release/bench" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/q8/tokenizer.json" "$RUNNER_TEMP/reply.txt"
-          timeout 1800 cargo run --release --bin reply -- "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/reply.txt" 2>&1 | grep -E "^error|^ +--> |^reply:|q8 bridge time|panicked" | cut -c1-400 | tee "$RUNNER_TEMP/reply.out" | head -24
+          timeout 1800 cargo run --release --bin reply -- "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/reply.txt" 2>&1 | grep -E "^error|^ +--> |^reply:|q8 bridge counts|panicked" | cut -c1-400 | tee "$RUNNER_TEMP/reply.out" | head -24
           # A gate: every answer and every refusal equal.
           grep -qE "^reply: 7 of 7 answers equal" "$RUNNER_TEMP/reply.out"
       - name: The tab's programs and page, kept for a run in another browser
@@ -849,6 +856,145 @@ jobs:
         with:
           name: engine-tab-kit
           path: ${{ runner.temp }}/tab-kit
+
+  same-bytes-kit:
+    # The programs for the check that the same bytes come out on every machine: built once, here, and the same files run
+    # everywhere. Quant.Evidence.evidence gives the saved memory and the final scores in one fixed order of bytes.
+    needs: dot-i4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: uor-forward
+          path: ${{ runner.temp }}/forward
+      - name: Build the evidence program, with one thread and with several
+        run: |
+          b="$GITHUB_WORKSPACE/kernels-trial/bridge"; t="$GITHUB_WORKSPACE/kernels-trial/tools"; cd "$RUNNER_TEMP/forward"
+          rustup target add wasm32-wasip1 wasm32-wasip1-threads > /dev/null 2>&1
+          python3 "$b/patch_q8.py" uor_generate_q8 | tail -1
+          python3 "$b/patch_q8.py" uor_evidence_q8 | tail -1
+          # The reader and the generator are libraries of the program; their Bytes is opened to it, nothing else.
+          for c in uor_gguf_plan uor_generate_q8; do
+            sed -i 's/pub struct Bytes(Rc<\[u8\]>);/pub struct Bytes(pub Rc<[u8]>);/' $c/src/lib.rs
+            [ "$(grep -c 'pub struct Bytes(pub Rc' $c/src/lib.rs)" = 1 ] || { echo "gate FAILED: $c was not opened"; exit 1; }
+          done
+          cat "$t/evidence_bench.rs" >> uor_evidence_q8/src/lib.rs
+          cd uor_evidence_q8
+          cargo add --path ../uor_gguf_plan > /dev/null 2>&1; cargo add --path ../uor_generate_q8 > /dev/null 2>&1; cargo add blake3@1 --no-default-features > /dev/null 2>&1
+          mkdir -p src/bin "$RUNNER_TEMP/kit" && echo 'fn main() { uor_evidence_q8::evidence_main() }' > src/bin/evidence.rs
+          RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456" cargo build --release --target wasm32-wasip1 --bin evidence 2>&1 | grep -E "^error|^ +--> |Finished" | head -12
+          cp target/wasm32-wasip1/release/evidence.wasm "$RUNNER_TEMP/kit/"
+          RUSTFLAGS="--cfg threads -C target-feature=+simd128 -C link-arg=-zstack-size=268435456 -C link-arg=--max-memory=4294967296" cargo build --release --target wasm32-wasip1-threads --bin evidence 2>&1 | grep -E "^error|^ +--> |Finished" | head -12
+          cp target/wasm32-wasip1-threads/release/evidence.wasm "$RUNNER_TEMP/kit/evidence-threads.wasm"
+          ls -l "$RUNNER_TEMP/kit"
+          node "$t/float-free.mjs" "$RUNNER_TEMP/kit/evidence.wasm" "$RUNNER_TEMP/kit/evidence-threads.wasm"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: same-bytes-kit
+          path: ${{ runner.temp }}/kit
+
+  same-bytes:
+    # One machine's lines for the table. Any run that gives no line makes the table fail (tools/same-bytes/compare.mjs).
+    needs: same-bytes-kit
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browsers: "chromium firefox webkit", node-mode: p24, planted: "" }
+          - { os: windows-latest, browsers: "chromium", node-mode: a24, planted: "" }
+          - { os: macos-latest, browsers: "chromium firefox webkit", node-mode: a24, planted: "x24" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      # Git Bash on Windows would turn /data/... into a Windows path.
+      MSYS_NO_PATHCONV: "1"
+      ROW: |
+        const { readFileSync, appendFileSync } = require("node:fs"), os = require("node:os");
+        const [out, runner, hashed, suffix = ""] = process.argv.slice(1), lines = readFileSync(out, "utf8").split(/\r?\n/);
+        const find = (re) => lines.map((l) => re.exec(l)).find(Boolean), program = /^evidence file \d+ (blake3:[0-9a-f]{64})$/m.exec(readFileSync(hashed, "utf8"))?.[1];
+        const input = find(/^evidence input (blake3:[0-9a-f]{64})$/)?.[1], machine = `${{ linux: "Linux", win32: "Windows", darwin: "macOS" }[process.platform]} ${os.release()}`;
+        const name = runner.startsWith("node") ? `Node ${process.versions.node}` : find(/^browser: (\S+ \S+)$/)?.[1];
+        // A run that stopped gives no line at all, whatever it printed before.
+        const whole = program && input && name && !lines.some((l) => /stopped|panicked/.test(l));
+        let n = 0;
+        if (whole) for (const l of lines) { const m = /^evidence (tokens|memory|scores|planted) (\d+) (blake3:[0-9a-f]{64})$/.exec(l); if (!m) continue;
+          appendFileSync("rows.jsonl", JSON.stringify({ user: "ai-engine", job: m[1] + suffix, machine, processor: os.arch(), runner: name, program, input, length: m[2], result: m[3] }) + "\n"); n += 1; }
+        console.log(`${n} lines from ${runner}${suffix}`);
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: same-bytes-kit
+          path: kit
+      - name: The 8-bit file through holohub.io
+        run: |
+          curl -fsSL --retry 5 -C - -o kit/qwen.gguf "https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf"
+          ls -l kit
+      - name: In Node, one thread
+        run: |
+          set +e
+          run() { node kernels-trial/tools/wasi_run.mjs kit/evidence.wasm kit "$@" 2>&1 | grep -v Warning; }
+          run /data/evidence.wasm h > program.txt; run /data/evidence-threads.wasm h > threads.txt; cat program.txt threads.txt | grep "^evidence"
+          run /data/qwen.gguf ${{ matrix.node-mode }} 785 6722 315 9625 374 > node.out; cut -c1-300 node.out | tail -12
+          node -e "$ROW" node.out node program.txt
+          if [ -n "${{ matrix.planted }}" ]; then
+            run /data/qwen.gguf ${{ matrix.planted }} 785 6722 315 9625 374 > planted.out; cut -c1-300 planted.out | tail -8
+            node -e "$ROW" planted.out node program.txt
+          fi
+      - name: In browser tabs, one thread; in Chromium also with four
+        run: |
+          set +e
+          mkdir -p pw && cp kernels-trial/tools/browser/chrome_run.mjs pw/ && cp kernels-trial/tools/browser/page.html kernels-trial/tools/browser/worker.js kit/
+          (cd pw && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps ${{ matrix.browsers }} > install.log 2>&1 || tail -5 install.log)
+          py=$(command -v python3 || command -v python); "$py" kernels-trial/tools/browser/serve.py 8765 kit > /dev/null 2>&1 & srv=$!
+          sleep 3
+          tab() { (cd pw && node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=a24&program=$1" 20 $2 $3) > "$4" 2>&1; cut -c1-300 "$4" | tail -14; }
+          for k in ${{ matrix.browsers }}; do echo "--- $k"; tab evidence.wasm $k "" $k.out; node -e "$ROW" $k.out $k program.txt; done
+          echo "--- chromium, four threads"; tab evidence-threads.wasm chromium 4 threads.out
+          if grep -q "^wasm: 4 thread workers ready" threads.out; then node -e "$ROW" threads.out chromium threads.txt -4-threads; else echo "no line: the program did not get four threads"; fi
+          kill $srv
+      - name: This machine's lines
+        run: |
+          [ -s rows.jsonl ] && cat rows.jsonl || { echo "no line at all from this machine"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: same-bytes-${{ matrix.os }}
+          path: rows.jsonl
+
+  same-bytes-table:
+    # The gate: every expected line is there, and equal. It is judged even when a machine failed, and fails then.
+    needs: same-bytes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The comparison's own test, on made-up lines
+        run: node kernels-trial/tools/same-bytes/compare.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: same-bytes-*-latest
+          path: rows
+      - name: The same bytes on every machine
+        run: |
+          node kernels-trial/tools/same-bytes/compare.mjs kernels-trial/tools/same-bytes/expected.json rows/*/rows.jsonl
+          echo "gate: the same bytes in every place listed"
+          # One real line with its result changed must be refused.
+          cat rows/*/rows.jsonl > changed.jsonl
+          node -e 'const fs = require("node:fs"), rows = fs.readFileSync("changed.jsonl", "utf8").trim().split("\n").map((l) => JSON.parse(l)), i = rows.findIndex((r) => r.job === "scores"), last = rows[i].result.slice(-1); rows[i].result = rows[i].result.slice(0, -1) + (last === "0" ? "1" : "0"); fs.writeFileSync("changed.jsonl", rows.map((r) => JSON.stringify(r)).join("\n") + "\n")'
+          if node kernels-trial/tools/same-bytes/compare.mjs kernels-trial/tools/same-bytes/expected.json changed.jsonl > changed.out; then echo "gate FAILED: a changed line was accepted"; exit 1; fi
+          grep -q "scores: RESULT DIFFERS" changed.out && echo "gate: one changed character is refused" || { echo "gate FAILED: refused for another reason"; cat changed.out; exit 1; }
 
   generated-source:
     # For reading only: the generated Rust of the save and resume crates, printed whole so the device's entry points

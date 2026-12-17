@@ -1,0 +1,73 @@
+\begin{lexlean}{Quant.Evidence}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Quant.Batch}
+\importmodule{Quant.Forward}
+\importmodule{Quant.Resume}
+\importmodule{State.Saved}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: allFit,
+  parameters: [v : (List Int)],
+  result: Bool,
+  body: (match v
+    | List.nil => true
+    | List.cons x rest => (if (State.Saved::fits x) then (allFit rest) else false)),
+  recursive_argument: v,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: scoresOnto,
+  parameters: [v : (List Int), after : (List Nat)],
+  result: (List Nat),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (State.Saved::intOnto x (scoresOnto rest after))),
+  recursive_argument: v,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: joinedOr,
+  parameters: [saved : (List Nat), scores : (List Int)],
+  result: (List Nat),
+  body: (match saved
+    | List.nil => (nil Nat)
+    | List.cons b rest => (if (allFit scores) then (State.Saved::appended saved (scoresOnto scores (nil Nat))) else (nil Nat))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: scoresOf,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, dims : (List Nat), eps : Int, state : ((List Int) * (List (List (List Int))))],
+  result: (List Int),
+  body: (Quant.Forward::rowsAt w (Quant.Forward::nth dims 0) (Quant.Forward::normed (first state) (Quant.Forward::vectorAt w finalNorm (Quant.Forward::nth dims 0)) eps) embed (Quant.Forward::nth dims 5)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: written,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, count : Nat, dims : (List Nat), eps : Int, name : (List Nat), state : ((List Int) * (List (List (List Int))))],
+  result: (List Nat),
+  body: (joinedOr (Quant.Resume::stateBytes name count dims state) (scoresOf w embed finalNorm dims eps state)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: evidence,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, name : (List Nat), tokens : (List Nat)],
+  result: (List Nat),
+  body: (written w embed finalNorm (Quant.Resume::layerCount layers) dims eps name (Quant.Batch::hiddenOf w embed layers dims scale spread eps tokens (0 : Int) (nil (List (List Int))))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
