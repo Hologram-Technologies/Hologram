@@ -76,9 +76,20 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
     for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
   }
 
+  /** What the person's answer is given on: the label of the live file and of the branch's. */
+  const seenOf = (path) => [kappaOrNull(liveBytes(path)), kappaOrNull(branchBytes(path))];
+  /**
+   * Undone, by the branch's one step (agent-branch.mjs giveBack). A whole file given back is the live one again, so its
+   * review begins again from that one, as after a keep: what the agent writes next is a change of the file as it is now.
+   */
+  async function undo(what) {
+    await branch.giveBack(what);
+    for (const [path, [label], hunk] of what) if (!hunk) base.set(path, label);
+  }
+
   /** One hunk: the hunk word first, then the write the answer means. Gives the word's answer. */
   async function act(path, id, action, principal = "person") {
-    const hunks = hunksFor(path);
+    const seen = seenOf(path), hunks = hunksFor(path);
     const h = hunks.find((x) => x.id === id) ?? refuse("review.hunk", `no hunk ${id} in ${path}`);
     const answer = await said(path, h, action, principal);
     if (answer === "accepted") {
@@ -88,7 +99,7 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
       await keep([[path, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
     } else if (answer === "rejected") {
       // Undo: the branch gives this hunk's lines back as the live file has them.
-      await branch.giveBack([hunks.length === 1 ? [path] : [path, h]]);
+      await undo([hunks.length === 1 ? [path, seen] : [path, seen, h]]);
     }
     if (["accepted", "rejected", "pending"].includes(answer)) decided.delete(`${path}#${id}`);
     return answer;
@@ -102,15 +113,15 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
    */
   async function file(path, action, principal = "person") {
     const out = [], kept = [], undone = [];
-    for (const one of changed().filter((p) => ["", p].includes(path))) {
+    for (const [one, seen] of changed().filter((p) => ["", p].includes(path)).map((p) => [p, seenOf(p)])) {
       const answers = [], hunks = hunksFor(one);
       for (const h of hunks.length ? hunks : [{ state: "pending" }]) answers.push(await said(one, h, action, principal));
       out.push(...answers);
       const all = [...new Set(answers)].join();
       if (all === "accepted") kept.push([one, branchBytes(one)]);
-      if (all === "rejected") undone.push([one]);
+      if (all === "rejected") undone.push([one, seen]);
     }
-    if (undone.length) await branch.giveBack(undone);
+    if (undone.length) await undo(undone);
     await keep(kept);
     return out;
   }

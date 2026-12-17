@@ -178,23 +178,30 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function mayRestore() {
     const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
     if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
-    projects = null;
   }
 
   /**
-   * Gives the branch back what the live tree has, for a change the person undid: `what` is [[path, hunk]], the whole file, or
-   * only the lines of a hunk (agent-review.mjs hunksOf, the live file's against the branch's). It takes places and never
-   * bytes, so nothing but the live tree's own content comes in this way, and all of `what` is given back in one step.
+   * Gives the branch back what the live tree has, for a change the person undid: `what` is [[path, seen, hunk]], the whole file,
+   * or only the lines of a hunk (agent-review.mjs hunksOf, the live file's against the branch's). `seen` is the label of the
+   * live file and of the branch's as the person's answer was given on them (null: no file): where one is another by now,
+   * nothing is given back. It takes places and never bytes, so nothing but the live tree's own content comes in this way,
+   * and all of `what` is given back in one step.
    */
   async function giveBack(what) {
     await mayRestore();
-    const linesOf = (tree, path) => dec.decode(tree.fs.readFile(full(path))).split("\n");
-    for (const [path, hunk] of what) {
-      if (!hunk) { put(vfs, full(path), live.fs.exists(full(path)) ? live.fs.readFile(full(path)) : null); continue; }
-      const lines = linesOf(vfs, path);
-      lines.splice(hunk.to[0], hunk.to[1] - hunk.to[0], ...linesOf(live, path).slice(...hunk.from));
-      put(vfs, full(path), enc.encode(lines.join("\n")));
-    }
+    // No wait from here to the last write: what is compared is what is written over.
+    const bytesOf = (tree, path) => (tree.fs.exists(full(path)) ? tree.fs.readFile(full(path)) : null);
+    const moved = what.find(([path, seen]) => [live, vfs].some((tree, i) => { const bytes = bytesOf(tree, path); return (bytes && labelOf(bytes)) !== seen[i]; }));
+    if (moved) refuse("agent.conflict", `${moved[0]} changed while it was being undone; look at the change again`);
+    const linesOf = (tree, path) => dec.decode(bytesOf(tree, path)).split("\n");
+    try {
+      for (const [path, , hunk] of what) {
+        if (!hunk) { put(vfs, full(path), bytesOf(live, path)); continue; }
+        const lines = linesOf(vfs, path);
+        lines.splice(hunk.to[0], hunk.to[1] - hunk.to[0], ...linesOf(live, path).slice(...hunk.from));
+        put(vfs, full(path), enc.encode(lines.join("\n")));
+      }
+    } finally { projects = null; }
   }
 
   /** Puts checkpoint `n` back into the branch: every file of it re-read from the store by its κ (the store re-hashes). */
@@ -202,7 +209,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const point = points[n] ?? refuse("agent.checkpoint", `there is no checkpoint ${n}`);
     await mayRestore();
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
-    await exactly(vfs, record.files);
+    // The projects are found again from the files put back: a write in between may have found them from the old ones.
+    try { await exactly(vfs, record.files); } finally { projects = null; }
     return point;
   }
 

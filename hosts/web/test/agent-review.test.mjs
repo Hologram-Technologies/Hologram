@@ -157,4 +157,60 @@ test("Undo all over a file the person changed meanwhile: the branch takes theirs
   assert.equal(read(branch.vfs, "app/src/A.lex.tex"), "the person's\n");
   assert.deepEqual(review.files(), []);
   assert.deepEqual([read(live, "app/src/A.lex.tex"), live.fs.exists("/workspace/app/src/C.lex.tex")], ["the person's\n", false]);
+  // What the agent writes next is a change of the person's newer file, not of the one the review began with.
+  await branch.write("app/src/A.lex.tex", "the person's\nand the agent's\n");
+  await checked(branch);
+  const [next] = review.files()[0].hunks;
+  assert.equal(await review.act("app/src/A.lex.tex", next.id, "accept"), "accepted");
+  assert.equal(read(live, "app/src/A.lex.tex"), "the person's\nand the agent's\n");
+  // The same where the only part of a file is undone.
+  await branch.write("app/src/A.lex.tex", "one more\n");
+  review.files();
+  live.fs.writeFile("/workspace/app/src/A.lex.tex", "theirs again\n");
+  assert.equal(await review.act("app/src/A.lex.tex", review.files()[0].hunks[0].id, "reject"), "rejected");
+  await branch.write("app/src/A.lex.tex", "theirs again\nand more\n");
+  await checked(branch);
+  assert.equal(await review.act("app/src/A.lex.tex", review.files()[0].hunks[0].id, "accept"), "accepted");
+});
+
+test("a file that changes while an undo is being judged: the undo is refused, and nothing anyone wrote is lost", async () => {
+  const at = "/workspace/app/src/A.lex.tex";
+  for (const whole of [false, true]) for (const who of ["agent", "person"]) {
+    const { live, branch, review } = await setup();
+    const [first] = review.files()[0].hunks;
+    // Lines above the hunk, so its line numbers no longer name its lines.
+    const tree = who === "agent" ? branch.vfs : live, text = `zero\nzero and a half\n${dec.decode(tree.fs.readFile(at))}`;
+    const undone = whole ? review.file("", "reject") : review.act("app/src/A.lex.tex", first.id, "reject");
+    tree.fs.writeFile(at, text);
+    const other = read(who === "agent" ? live : branch.vfs, "app/src/A.lex.tex");
+    await assert.rejects(undone, { code: "agent.conflict" });
+    assert.equal(dec.decode(tree.fs.readFile(at)), text, `the ${who}'s lines stay`);
+    assert.equal(read(who === "agent" ? live : branch.vfs, "app/src/A.lex.tex"), other);
+    assert.equal(read(branch.vfs, "app/src/C.lex.tex"), "new file\n", "Undo all gives back all or none");
+  }
+});
+
+test("what an agent may write follows the files put back, also where it writes while they are", async () => {
+  const live = createVfs();
+  live.fs.mkdir("/workspace", { recursive: true });
+  live.fs.writeFile("/workspace/notes.txt", "a\n");
+  // A store that lets the agent write right before a checkpoint's record is read: after the word, before the files.
+  const kept = openStore(memoryBacking(new Map()), kernels);
+  let meanwhile = async () => {};
+  const store = { putBlob: (bytes) => kept.putBlob(bytes), setTag: (...tag) => kept.setTag(...tag), getBlob: async (label) => { await meanwhile(); return kept.getBlob(label); } };
+  const branch = await openBranch({ kernels, store, live, session: "race" });
+  await branch.checkpoint();
+  const begun = async () => { await branch.write("prism.toml", "[app]\nname = \"race\"\n", { principal: "toolchain" }); await branch.write("First.lex.tex", "x\n"); };
+  const review = openReview({ kernels, branch, live });
+  for (const back of [() => review.file("", "reject"), () => branch.restore(0)]) {
+    await begun();
+    // The agent writes on and on until the files are back: the last of these may find the projects from the old files.
+    let done = false;
+    meanwhile = () => branch.write("notes.txt", "b\n").catch(() => {});
+    const writing = (async () => { while (!done) { await branch.write("notes.txt", "b\n").catch(() => {}); await new Promise((r) => setImmediate(r)); } })();
+    await back().finally(() => { done = true; });
+    await writing;
+    assert.equal(branch.vfs.fs.exists("/workspace/prism.toml"), false);
+    await assert.rejects(branch.write("Second.lex.tex", "x\n"), { code: "agent.source" }, "no Prism project is left, so there an agent only reads");
+  }
 });
