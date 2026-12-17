@@ -1,0 +1,63 @@
+\begin{lexlean}{Kappa.Split}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: cut, parameters: [begin : Nat, size : Nat, end : Nat], result: Nat, body: (if ((begin + size) <? end) then (begin + size) else end)}
+
+definition{name: inside, parameters: [x : Nat, begin : Nat, end : Nat], result: Nat, body: (if ((begin <=? x) && (x <? end)) then 1 else 0)}
+
+definition{name: taken, parameters: [done : Nat, good : Nat], result: Nat, body: (if ((done =? 0) && (good =? 1)) then 1 else 0)}
+
+definition{name: sumAfter, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Nat, body: (if ((taken done good) =? 1) then (now + value) else now)}
+
+definition{name: missingAfter, parameters: [done : Nat, good : Nat, missing : Nat], result: Nat, body: (if ((taken done good) =? 1) then (prim subtract missing 1 : Nat) else missing)}
+
+definition{name: next, parameters: [missing : Nat, failed : Nat], result: Nat, body: (if (missing =? 0) then 0 else (if (failed =? 1) then 2 else 1))}
+
+definition{name: breaksEveryNumberIsInOnePartAndOnlyOne, parameters: [x : Nat, begin : Nat, size : Nat, end : Nat], result: Bool, body: ((begin <=? end) && (not (((inside x begin (cut begin size end)) + (inside x (cut begin size end) end)) =? (inside x begin end))))}
+
+theorem{name: KSP_01_every_number_is_in_one_part_and_only_one, parameters: [x : Nat, begin : Nat, size : Nat, end : Nat], statement: ((breaksEveryNumberIsInOnePartAndOnlyOne x begin size end) = false), proof: linear_arithmetic{definitions: [breaksEveryNumberIsInOnePartAndOnlyOne, cut, inside]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoPartGoesPastTheEnd, parameters: [begin : Nat, size : Nat, end : Nat], result: Bool, body: (end <? (cut begin size end))}
+
+theorem{name: KSP_02_no_part_goes_past_the_end, parameters: [begin : Nat, size : Nat, end : Nat], statement: ((breaksNoPartGoesPastTheEnd begin size end) = false), proof: linear_arithmetic{definitions: [breaksNoPartGoesPastTheEnd, cut]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEachCutLeavesLessToDo, parameters: [begin : Nat, size : Nat, end : Nat], result: Bool, body: (((begin <? end) && (1 <=? size)) && (not (begin <? (cut begin size end))))}
+
+theorem{name: KSP_03_each_cut_leaves_less_to_do, parameters: [begin : Nat, size : Nat, end : Nat], statement: ((breaksEachCutLeavesLessToDo begin size end) = false), proof: linear_arithmetic{definitions: [breaksEachCutLeavesLessToDo, cut]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAPartIsAddedToTheSumOfThisMoment, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: (((done =? 0) && (good =? 1)) && (not ((sumAfter done good now seen value) =? (now + value))))}
+
+theorem{name: KSP_04_a_part_is_added_to_the_sum_of_this_moment, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], statement: ((breaksAPartIsAddedToTheSumOfThisMoment done good now seen value) = false), proof: linear_arithmetic{definitions: [breaksAPartIsAddedToTheSumOfThisMoment, sumAfter, taken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAPartIsNeverAddedTwice, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: ((not (done =? 0)) && (not ((sumAfter done good now seen value) =? now)))}
+
+theorem{name: KSP_05_a_part_is_never_added_twice, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], statement: ((breaksAPartIsNeverAddedTwice done good now seen value) = false), proof: linear_arithmetic{definitions: [breaksAPartIsNeverAddedTwice, sumAfter, taken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAFailedPartAddsNothing, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], result: Bool, body: ((not (good =? 1)) && (not ((sumAfter done good now seen value) =? now)))}
+
+theorem{name: KSP_06_a_failed_part_adds_nothing, parameters: [done : Nat, good : Nat, now : Nat, seen : Nat, value : Nat], statement: ((breaksAFailedPartAddsNothing done good now seen value) = false), proof: linear_arithmetic{definitions: [breaksAFailedPartAddsNothing, sumAfter, taken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAFailedPartStaysMissing, parameters: [done : Nat, good : Nat, missing : Nat], result: Bool, body: ((not (good =? 1)) && (not ((missingAfter done good missing) =? missing)))}
+
+theorem{name: KSP_07_a_failed_part_stays_missing, parameters: [done : Nat, good : Nat, missing : Nat], statement: ((breaksAFailedPartStaysMissing done good missing) = false), proof: linear_arithmetic{definitions: [breaksAFailedPartStaysMissing, missingAfter, taken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAGoodPartIsMissingNoLonger, parameters: [missing : Nat], result: Bool, body: ((1 <=? missing) && (not (((missingAfter 0 1 missing) + 1) =? missing)))}
+
+theorem{name: KSP_08_a_good_part_is_missing_no_longer, parameters: [missing : Nat], statement: ((breaksAGoodPartIsMissingNoLonger missing) = false), proof: linear_arithmetic{definitions: [breaksAGoodPartIsMissingNoLonger, missingAfter, taken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoAnswerWhileAPartIsMissing, parameters: [missing : Nat, failed : Nat], result: Bool, body: ((1 <=? missing) && ((next missing failed) =? 0))}
+
+theorem{name: KSP_09_no_answer_while_a_part_is_missing, parameters: [missing : Nat, failed : Nat], statement: ((breaksNoAnswerWhileAPartIsMissing missing failed) = false), proof: linear_arithmetic{definitions: [breaksNoAnswerWhileAPartIsMissing, next]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAFailedPartIsHandedOutAgain, parameters: [missing : Nat, failed : Nat], result: Bool, body: (((1 <=? missing) && (failed =? 1)) && (not ((next missing failed) =? 2)))}
+
+theorem{name: KSP_10_a_failed_part_is_handed_out_again, parameters: [missing : Nat, failed : Nat], statement: ((breaksAFailedPartIsHandedOutAgain missing failed) = false), proof: linear_arithmetic{definitions: [breaksAFailedPartIsHandedOutAgain, next]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTheOrderOfTwoPartsDoesNotMatter, parameters: [now : Nat, a : Nat, b : Nat, seenA : Nat, seenB : Nat], result: Bool, body: (not ((sumAfter 0 1 (sumAfter 0 1 now seenA a) seenB b) =? (sumAfter 0 1 (sumAfter 0 1 now seenB b) seenA a)))}
+
+theorem{name: KSP_11_the_order_of_two_parts_does_not_matter, parameters: [now : Nat, a : Nat, b : Nat, seenA : Nat, seenB : Nat], statement: ((breaksTheOrderOfTwoPartsDoesNotMatter now a b seenA seenB) = false), proof: linear_arithmetic{definitions: [breaksTheOrderOfTwoPartsDoesNotMatter, sumAfter, taken]}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}
