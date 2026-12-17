@@ -704,7 +704,8 @@ async function fromPanel(m) {
     else if (m.type === "keepAll" || m.type === "undoAll") {
       const files = await door("ai.review", {});
       // Kept or undone is what was shown, and nothing else: the person, the editor or Q may have written since.
-      if (JSON.stringify(files) !== state.seen) { tell("Nothing was kept or undone: the files changed after this was shown. Look at the change again."); return review(); }
+      const shown = JSON.stringify(files); // held here: a look meanwhile makes state.seen a newer one
+      if (shown !== state.seen) { tell("Nothing was kept or undone: the files changed after this was shown. Look at the change again."); return review(); }
       // Keeping is a two-way door: the live files are kept by their label before the first is accepted, so Undo puts
       // back exactly what was there.
       const { undo: before } = await door("ai.snapshotLive", {});
@@ -712,7 +713,7 @@ async function fromPanel(m) {
       // said with its reason, and nothing below it runs: the change stays to be repaired, checked or undone.
       // What was shown goes with the press, and is compared again in the step itself: the answer counts for nothing else.
       const project = state.open, now = filesOf(project.ai.branch.vfs, "/workspace");
-      try { await door("ai.file", { path: "", shown: state.seen, action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); if (error?.code === "agent.conflict") await review(); return; }
+      try { await door("ai.file", { path: "", shown, action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); if (error?.code === "agent.conflict") await review(); return; }
       // What the person kept is in their own stored project by now (agent-host.mjs save), where the editor behind the
       // IDE link and the panel's File tab read it.
       if (m.type === "keepAll") {
