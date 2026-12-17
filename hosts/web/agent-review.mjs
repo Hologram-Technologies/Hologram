@@ -60,11 +60,11 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
       return { id, state: decided.get(`${path}#${id}`) ?? "pending", ...h, removed: a.slice(...h.from), added: b.slice(...h.to) };
     });
   }
-  /** Every changed file with its hunks, and how many lines it adds and removes. */
+  /** Every changed file with its hunks, how many lines it adds and removes, and the labels of both sides: a picture changes in no line. */
   function files() {
     return changed().map((path) => {
       const hunks = hunksFor(path);
-      return { path, hunks, added: hunks.reduce((s, h) => s + h.added.length, 0), removed: hunks.reduce((s, h) => s + h.removed.length, 0), created: liveBytes(path) === null, deleted: branchBytes(path) === null };
+      return { path, seen: seenOf(path), hunks, added: hunks.reduce((s, h) => s + h.added.length, 0), removed: hunks.reduce((s, h) => s + h.removed.length, 0), created: liveBytes(path) === null, deleted: branchBytes(path) === null };
     });
   }
 
@@ -114,8 +114,10 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
    * the branch has it or undone as the live tree has it. Files are kept together, so what was checked whole is kept
    * whole, and undone together, after every answer; one the word answers otherwise (a conflict) is left as it is. A
    * change that shows in no line (a picture's bytes) is one pending change of its own. Gives the answers.
+   * `shown` is the review the person pressed on, files() as JSON: an answer given on another one counts for nothing.
    */
-  async function file(path, action, principal = "person") {
+  async function file(path, action, principal = "person", { shown = null } = {}) {
+    if (shown !== null && JSON.stringify(files()) !== shown) refuse("agent.conflict", "Nothing was kept or undone: the files changed after this was shown. Look at the change again.");
     const out = [], kept = [], undone = [];
     for (const [one, seen] of changed().filter((p) => ["", p].includes(path)).map((p) => [p, seenOf(p)])) {
       const answers = [], hunks = hunksFor(one);

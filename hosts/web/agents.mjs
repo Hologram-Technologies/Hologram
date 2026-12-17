@@ -42,7 +42,7 @@ import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
-import { filesOf } from "./agent-branch.mjs";
+import { filesOf, standingOf } from "./agent-branch.mjs";
 import { isSurface } from "./surface.mjs";
 import { decideDoor } from "./door.mjs";
 import { SELF, readSelf, selfKeep } from "./self-source.mjs";
@@ -482,8 +482,6 @@ const note = (message) => { post({ type: "answer", id: null, result: { answer: m
  * is checked here and now, and the person told how that went: nothing is kept by itself, so they press Keep again. A
  * check that did not run or broke off says nothing of the change, and is said so.
  */
-/** Files as `read` gives them, in one line to compare: the label of each, or that it is gone. */
-const standing = async (read, paths) => JSON.stringify(await Promise.all(paths.map((path) => read(path).then(labelOf, () => "gone"))));
 let checking = null; // the check a press of Keep all began: a second press waits for it, and starts no other
 async function unkept(error) {
   if (error?.code !== "build.not-checked") return tell(String(error?.message));
@@ -712,12 +710,12 @@ async function fromPanel(m) {
       const { undo: before } = await door("ai.snapshotLive", {});
       // All of them in one step: kept whole, only as their check passed on them (agent-branch.mjs keep). A refusal is
       // said with its reason, and nothing below it runs: the change stays to be repaired, checked or undone.
-      try { await door("ai.file", { path: "", action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); if (error?.code === "agent.conflict") await review(); return; }
+      // What was shown goes with the press, and is compared again in the step itself: the answer counts for nothing else.
+      const project = state.open, now = filesOf(project.ai.branch.vfs, "/workspace");
+      try { await door("ai.file", { path: "", shown: state.seen, action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); if (error?.code === "agent.conflict") await review(); return; }
       // What the person kept is in their own stored project by now (agent-host.mjs save), where the editor behind the
       // IDE link and the panel's File tab read it.
       if (m.type === "keepAll") {
-        const project = state.open;
-        const now = filesOf(project.live, "/workspace");
         // Kept is what the review no longer names. A file the person changed meanwhile is a conflict: left, and named.
         const left = new Set((await door("ai.review", {})).map((f) => f.path));
         const kept = files.map((f) => f.path).filter((path) => !left.has(path));
@@ -727,7 +725,7 @@ async function fromPanel(m) {
         // What was kept is listed in the project's Library (agent-library.mjs), and what was removed leaves it.
         await project.library.keep(there);
         await project.library.drop(gone);
-        project.kept = { paths: kept, undo: before, as: await standing(async (path) => now.get(path), kept) };
+        project.kept = { paths: kept, undo: before, as: standingOf(now, kept) };
         post({ type: "kept", undo: true });
         followSelf("fresh").catch(() => {});
       }
@@ -737,10 +735,7 @@ async function fromPanel(m) {
       // written in since is theirs: said, and nothing undone.
       const project = state.open;
       const { paths, undo, as } = project.kept;
-      // Undone only over the version compared here: what is saved after this look is never written over (agent-host.mjs save).
-      await door("ai.review", {});
-      if (await standing((path) => project.space.workspace.readFile(path), paths) !== as) { post({ type: "kept", undo: true }); return tell("Not undone: you changed these files after keeping them, and Undo would lose that."); }
-      try { await door("ai.undoPromote", { undo, accept: true, only: paths }); } catch (error) { post({ type: "kept", undo: true }); tell(String(error?.message)); await review(); return; }
+      try { await door("ai.undoPromote", { undo, accept: true, only: paths, as }); } catch (error) { post({ type: "kept", undo: true }); tell(String(error?.message)); await review(); return; }
       await project.library.drop(paths);
       project.kept = null;
       post({ type: "kept", undo: false });

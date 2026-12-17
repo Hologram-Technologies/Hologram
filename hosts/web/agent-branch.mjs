@@ -55,6 +55,9 @@ export function filesOf(vfs, root = "/") {
   return out;
 }
 
+/** Files of a tree as they stand, in one line to compare: the label of each, or that there is none. */
+export const standingOf = (files, paths) => JSON.stringify(paths.map((path) => (files.has(path) ? labelOf(files.get(path)) : "gone")));
+
 /** The κ of a tree's files: the canonical list of path and file κ. Labels of bytes seen before are remembered by identity. */
 export function treeLabelOf(files, known = new WeakMap()) {
   const listing = {};
@@ -311,7 +314,9 @@ export async function openBranch({ kernels, store, live, session, root = "/works
    * Undo a promote: the live tree back to the one kept just before it (`label`, from promote), exactly. The person asks
    * (`accept`, and `only`, the paths that were kept: what they wrote elsewhere since stays); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
    */
-  async function undoPromote(label, { accept = false, only } = {}) {
+  async function undoPromote(label, { accept = false, only, as = null } = {}) {
+    // `as`: the files of `only` as they were kept (standingOf). One the person has written in since is theirs.
+    if (as !== null && standingOf(filesOf(live, root), only) !== as) refuse("agent.conflict", "Not undone: you changed these files after keeping them, and Undo would lose that.");
     const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
     if (door !== "go") return { answer: door, restored: 0 };
     const answer = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });

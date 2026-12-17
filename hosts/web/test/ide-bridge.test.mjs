@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PROTOCOL, RESOURCE, RUNNING, SETTINGS, answer, builds, serveIde, terminals } from "../ide-bridge.mjs";
 import { pageAgent } from "../agent-host.mjs";
+import { filesOf, standingOf } from "../agent-branch.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { workspaceProvider } from "../workspace.mjs";
 import { storeFolder } from "../workspace-store.mjs";
@@ -314,6 +315,44 @@ test("what the person saves while a Keep runs is never written over: nothing is 
     await k.check();
     assert.ok(!(await k.call("ai.file", { path: "", action: "accept" })).includes("conflict"));
     assert.deepEqual((await k.stored())[0], NOW);
+  }
+});
+
+test("a press counts only for what was shown: a save and a new look between the showing and the Keep refuse it", async () => {
+  for (const picture of [false, true]) for (const when of ["before the snapshot", "after the snapshot", "in the same moment"]) {
+    const k = await kept({ prism: false }), mine = picture ? new Uint8Array([255, 1]) : enc.encode("MINE\n");
+    if (picture) { await k.workspace.writeFile(B, new Uint8Array([254, 1])); await k.ai.refresh(); k.ai.branch.vfs.fs.writeFile(`/workspace/${B}`, new Uint8Array([253, 1])); }
+    const shown = JSON.stringify(await k.call("ai.review"));
+    const at = async (moment) => { if (moment === when) { await k.workspace.writeFile(B, mine); await k.call("ai.review"); } };
+    await at("before the snapshot");
+    await k.call("ai.snapshotLive");
+    await at("after the snapshot");
+    const looking = at("in the same moment");
+    if (when === "in the same moment") await new Promise((resolve) => setTimeout(resolve, 1));
+    await assert.rejects(k.call("ai.file", { path: "", action: "accept", shown }), { code: "agent.conflict" }, `${picture}, ${when}`);
+    await looking;
+    assert.deepEqual(await k.workspace.readFile(B), mine, `${picture}, ${when}: the person's file is as they saved it`);
+    assert.equal((await k.stored())[0], WAS, "no file of the change was written");
+    const again = JSON.stringify(await k.call("ai.review"));
+    assert.deepEqual([...new Set(await k.call("ai.file", { path: "", action: "accept", shown: again }))], ["accepted"]);
+  }
+});
+
+test("the page's Undo after Keep all: a removed file comes back, and one written in since stops it, also after a new look", async () => {
+  for (const [since, text] of [[null], [A, "MINE\n"], [OLD, "MINE\n"], [OLD, ""]]) {
+    const k = await kept({ prism: false });
+    const shown = JSON.stringify(await k.call("ai.review"));
+    const { undo } = await k.call("ai.snapshotLive");
+    const as = standingOf(filesOf(k.ai.branch.vfs, "/workspace"), [A, B, NEW, OLD]);
+    await k.call("ai.file", { path: "", action: "accept", shown });
+    assert.deepEqual(await k.stored(), AFTER);
+    const undoing = () => k.call("ai.undoPromote", { undo, accept: true, only: [A, B, NEW, OLD], as });
+    if (since === null) { assert.equal((await undoing()).answer, "apply"); assert.deepEqual(await k.stored(), BEFORE); continue; }
+    await k.workspace.writeFile(since, enc.encode(text));
+    await k.call("ai.review");
+    await assert.rejects(undoing(), { code: "agent.conflict" });
+    assert.equal(new TextDecoder().decode(await k.workspace.readFile(since)), text);
+    assert.equal((await k.stored())[1], "B\n", "nothing else was undone either");
   }
 });
 

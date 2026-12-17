@@ -229,7 +229,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     if (call === "ai.review") { if (typeof ai.refresh === "function") await ai.refresh().catch(() => 0); return ai.review.files(); }
     // The IDE acts for the person (the review's buttons and keys); the hunk word refuses any other principal.
     if (call === "ai.hunk") return ai.review.act(String(o.path ?? ""), String(o.id ?? ""), String(o.action ?? ""), "person");
-    if (call === "ai.file") return ai.review.file(String(o.path ?? ""), String(o.action ?? ""), "person");
+    if (call === "ai.file") return ai.review.file(String(o.path ?? ""), String(o.action ?? ""), "person", { shown: typeof o.shown === "string" ? o.shown : null });
     if (call === "ai.ghost") return ai.ghost({ version: o.version === true, cursor: o.cursor === true, cancelled: o.cancelled === true });
     if (call === "ai.read") { const rel = String(o.path ?? "").replace(/^\/+/, ""); if (rel.split("/").some((p) => p === ".." || p === ".")) refuse("ide.refused", "a path inside the workspace"); const at = `/workspace/${rel}`; return ai.branch.vfs.fs.exists(at) ? new TextDecoder().decode(ai.branch.vfs.fs.readFile(at)) : null; }
     if (call === "ai.transcript") return ai.transcript.read();
@@ -289,7 +289,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       const out = await ai.inbox.resume(label);
       return { answer: out.answer ?? null, turns: out.turns };
     }
-    if (call === "ai.undoPromote") return ai.branch.undoPromote(String(o.undo ?? ""), { accept: o.accept === true, only: o.only });
+    if (call === "ai.undoPromote") return ai.branch.undoPromote(String(o.undo ?? ""), { accept: o.accept === true, only: o.only, as: typeof o.as === "string" ? o.as : null });
     if (call === "ai.snapshotLive") return { undo: await ai.branch.snapshot() };
     return ai.branch.promote({ accept: o.accept === true, only: Array.isArray(o.only) ? o.only.map(String) : null });
   }

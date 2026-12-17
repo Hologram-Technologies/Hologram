@@ -169,12 +169,13 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   };
   // Undo a promote (a two-way door, HK-92): the stored project and the live tree back to the one kept just before
   // it, only the files that differ (5.8 s when all were written, for Hologram's own 540; docs/SELF-EDIT-STRESS.md).
-  const undoPromote = (undo, options) => saving(async () => {
+  // With `as`, what was kept is compared in the same turn, so the copy is first brought up to what the person saved since.
+  const undoPromote = async (undo, options = {}) => { if (options.as) await refresh(); return saving(async () => {
     const out = await s.branch.undoPromote(undo, options);
     // The review goes on from the tree the undo put back (agent-review.mjs rebase).
     if (out.answer === "apply") s.review?.rebase?.();
     return out;
-  });
+  }); };
   const walkLive = () => { const out = new Map(); const visit = (dir) => { for (const e of live.fs.readdir(dir, { withFileTypes: true })) { const at = `${dir}/${e.name}`; if (e.isDirectory()) visit(at); else out.set(at.slice(root.length + 1), live.fs.readFile(at)); } }; if (live.fs.exists(root)) visit(root); return out; };
   // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
   // A skill the person keeps is written to the workspace too, as a promote writes, so it is there after a reload.
