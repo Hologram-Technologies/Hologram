@@ -5,12 +5,12 @@
 // the listing itself. toolchain/pin.mjs writes the listing and this pin, and `node toolchain/pin.mjs --check` says
 // when npm has a newer release.
 //
-// Files are fetched by label from the IDE's κ folder (`source` + `store`, as ide.json names it), or, for the few it
-// does not serve, from toolchain/kappa/ beside the shell. Where a file comes from changes nothing: each is held to the
-// label the listing gives it. Lean's kernel is not taken from the release: the shell proves with its own
-// (lean-kernel/, reprove.mjs), the same kernel prism-code pins.
+// Files are fetched by label from toolchain/kappa/ beside the shell, every one of them. A file a listing does not mark
+// as kept here is fetched from the IDE's κ folder instead (`source` + `store`, as ide.json names it). Where a file comes
+// from changes nothing: each is held to the label the listing gives it. Lean's kernel is not taken from the release:
+// the shell proves with its own (lean-kernel/, reprove.mjs), the same kernel prism-code pins.
 export const TOOLCHAIN = Object.freeze({
-  label: "blake3:c86898bc8312bb0f5e2903cfcbf0ab80875a1b6f827bfba81ffeece9b55797e6",
+  label: "blake3:400826605e3ebae740650d2292e92062ff48950d69f33310da2d0f9cd42e1b0c",
   prismCode: "0.11.14",
   listing: "toolchain/listing.json",
   kept: "toolchain/kappa/",

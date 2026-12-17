@@ -734,7 +734,7 @@ const ACCOUNT_PANEL = `
   <input id="account-help-uri" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Link from the person" />
   <button id="account-help-go" class="primary" type="button">Find their request</button>
   <div id="account-help-check" hidden>
-    <p>Release your share only after you have talked to them, by voice or in person, and they read you this code: <b id="account-help-code"></b></p>
+    <p>Release your share only after the person has read you this code, in person or by voice, and you know it is them: <b id="account-help-code"></b></p>
     <button id="account-help-release" class="primary" type="button">Release my share</button>
   </div>
 </div>
@@ -810,10 +810,10 @@ export function accounts(frame, core) {
     $("sub").textContent = sub;
     $("sub").hidden = !sub;
     $("kit").hidden = !kit;
-    for (const name of ["link", "devices", "guardian", "details"]) $(name).hidden = !held;
+    for (const name of ["link", "devices", "details"]) $(name).hidden = !held;
     $("shared").hidden = !held || !Object.keys(mine?.grants ?? {}).length;
-    // A kit of one paper share can gain a guardian; one that has one cannot change it without them.
-    $("guard").hidden = !held || guarded;
+    // Setting up a new guardian is not offered for now. Guardians already set up still work.
+    $("guard").hidden = $("guardian").hidden = true;
     $("help").hidden = !held || !guarding.length;
     $("back").hidden = view === "held" || view === "request";   // a request is answered, Share or Don't share, never left
     $("id").textContent = held ? short(held.prism) : "Making your Prism ID";

@@ -75,11 +75,13 @@ definition{name: blanksBefore, parameters: [s : Bytes, i : Nat, fuel : Nat], res
 
 definition{name: trimmed, parameters: [s : Bytes], result: Bytes, body: (Foundation.Text::cut s (blanksAt s 0 (Foundation.Text::len s)) (prim subtract (Foundation.Text::len s) ((blanksAt s 0 (Foundation.Text::len s)) + (blanksBefore s (Foundation.Text::len s) (Foundation.Text::len s))) : Nat))}
 
-definition{name: fieldsAt, parameters: [message : Bytes], result: Nat, body: (nextLine (headText message) 0)}
+definition{name: countIn, parameters: [head : Bytes, start : Nat, name : Bytes], result: Nat, body: (countNamed head name start (lineMaximum))}
 
-definition{name: countOf, parameters: [message : Bytes, name : Bytes], result: Nat, body: (countNamed (headText message) name (fieldsAt message) (lineMaximum))}
+definition{name: countOf, parameters: [message : Bytes, name : Bytes], result: Nat, body: (let head : Bytes := (headText message); (countIn head (nextLine head 0) name))}
 
-definition{name: valueOf, parameters: [message : Bytes, name : Bytes], result: Bytes, body: (trimmed (firstNamed (headText message) name (fieldsAt message) (lineMaximum)))}
+definition{name: valueIn, parameters: [head : Bytes, start : Nat, name : Bytes], result: Bytes, body: (trimmed (firstNamed head name start (lineMaximum)))}
+
+definition{name: valueOf, parameters: [message : Bytes, name : Bytes], result: Bytes, body: (let head : Bytes := (headText message); (valueIn head (nextLine head 0) name))}
 
 definition{name: lengthName, parameters: [], result: Bytes, body: (prim utf8_encode "content-length" : Bytes)}
 
@@ -105,7 +107,9 @@ definition{name: statusLine, parameters: [line : Bytes], result: Bool, body: (((
 
 definition{name: requestLine, parameters: [line : Bytes], result: Bool, body: (((lineEnds line) && (isToken (Foundation.Text::field line 32 0))) && ((isWord (Foundation.Text::field line 32 1)) && (((Foundation.Text::at (Foundation.Text::field line 32 1) 0) =? 47) && (Foundation.Text::same line (Foundation.Text::cat (Foundation.Text::field line 32 0) (Foundation.Text::cat 0x20 (Foundation.Text::cat (Foundation.Text::field line 32 1) (Foundation.Text::cat (prim utf8_encode " HTTP/1.1" : Bytes) 0x0d))))))))}
 
-definition{name: headRead, parameters: [message : Bytes, closed : Nat, firstLine : Nat], result: Nat, body: (firstRefusal (headState (headDone message) (Foundation.Text::len message) closed) (lineState firstLine (badLines (headText message) (fieldsAt message) (lineMaximum))))}
+definition{name: headReadIn, parameters: [head : Bytes, start : Nat, done : Nat, seen : Nat, closed : Nat, firstLine : Nat], result: Nat, body: (firstRefusal (headState done seen closed) (lineState firstLine (badLines head start (lineMaximum))))}
+
+definition{name: headRead, parameters: [message : Bytes, closed : Nat, firstLine : Nat], result: Nat, body: (let head : Bytes := (headText message); (headReadIn head (nextLine head 0) (headDone message) (Foundation.Text::len message) closed firstLine))}
 
 definition{name: lengthRead, parameters: [message : Bytes], result: Nat, body: (lengthState (countOf message (lengthName)) (countOf message (encodingName)) (numberHolds (valueOf message (lengthName))))}
 

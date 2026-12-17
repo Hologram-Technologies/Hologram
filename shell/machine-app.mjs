@@ -146,6 +146,13 @@ export function answerBetween(seen, echoed, back) {
   return seen.slice(echoed + 1, back).replace(/\n+$/, "");
 }
 
+// Text as a pattern of itself.
+const literal = (text) => text.replace(/[^A-Za-z0-9 ]/g, "\\$&");
+
+// The prompt as a pattern, its own characters read as text: with a directory, any run of the line stands where the
+// directory was; with none, the whole prompt is its own text. Decided by which half of the pattern matched.
+const promptShape = (prompt, run) => prompt.replace(/^(.*:)[^:]*([#$] )$|^(.*)$/s, (all, head = "", tail = "", whole = "") => `${literal(head)}${run.repeat(Number(all !== whole))}${literal(tail)}${literal(whole)}`);
+
 /**
  * Where the last prompt starts in `seen`, or -1. A shell's prompt names its directory (Alpine's `localhost:/workspace# `,
  * Debian's `root@holo-debian:~# `), so after `cd` it is the recorded prompt with another directory between its last
@@ -153,36 +160,37 @@ export function answerBetween(seen, echoed, back) {
  * no command after it did (gethologram.ai, 2026-12-14). A prompt with no directory in it (`# `) is its own text.
  */
 export function promptAt(seen, prompt) {
-  // The prompt as a pattern, its own characters read as text: with a directory, any run of the line stands where the
-  // directory was; with none, the whole prompt is its own text. Decided by which half of the pattern matched.
-  const literal = (text) => text.replace(/[^A-Za-z0-9 ]/g, "\\$&");
-  const shape = prompt.replace(/^(.*:)[^:]*([#$] )$|^(.*)$/s, (all, head = "", tail = "", whole = "") => `${literal(head)}${"[^\\r\\n]*".repeat(Number(all !== whole))}${literal(tail)}${literal(whole)}`);
   let at = -1;
-  for (const found of seen.matchAll(new RegExp(shape, "g"))) at = found.index;
+  for (const found of seen.matchAll(new RegExp(promptShape(prompt, "[^\\r\\n]*"), "g"))) at = found.index;
   return at;
 }
 
 /**
  * Where the echo of `line` ends in `seen` (the line feed after it), or -1 before it has all been echoed.
- * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own
- * characters with line feeds among them; anything else there, and the echo ends at the first line feed.
+ * The shell breaks a command line longer than its terminal is wide, so the echo is the command's own characters with
+ * line feeds among them, and begins on the first line that is not empty: what stands before it there is an earlier
+ * command's prompt, and the same words further down are the command's own output. A shell may echo a line otherwise than
+ * it was typed (bash rewrites the character at the terminal's edge, and prints "\303\251" for "é"): then the echo is
+ * that first line. An earlier command's line end and prompt, with nothing after them, are neither (Firefox, 2026-12-16).
+ * That last holds only because startMachine types no command before the console is back at its prompt: an earlier
+ * command's last lines would be taken for the echo. Neither goes without the other.
  */
 export function echoEnd(seen, line) {
-  let i = 0;
-  for (let j = 0; j < line.length; ) {
-    if (i >= seen.length) return -1;
-    if (seen[i] === line[j]) { i++; j++; }
-    else if (seen[i] === "\n") i++;
-    else return seen.indexOf("\n");
-  }
-  return seen.indexOf("\n", i);
+  const found = new RegExp(`^\\n*(?:[^\\n]*?${Array.from(line, literal).join("\\n*")}[^\\n]*\\n|[^\\n]+\\n)`).exec(seen);
+  return found === null ? -1 : found[0].length - 1;
+}
+
+/** Whether the screen ends at the shell's prompt, with nothing typed after it: the shell waits for a command. */
+export function atPrompt(seen, prompt) {
+  return new RegExp(`${promptShape(prompt, "[^\\r\\n]*?")}\\u0007*$`).test(seen);
 }
 
 /**
  * Resume a fetched machine in a worker (machine-worker.mjs, given the bytes checked above) and answer
  * command lines from it, one at a time. Gives { run(command), output(listener), stop(), loadMs, resumeMs }.
  *   run(command)   resolves to what the machine printed for it, up to its next prompt, at most `maximum`
- *                  bytes (the end is kept), or what it had printed when `timeoutMs` passed
+ *                  bytes (the end is kept), or what it had printed when `timeoutMs` passed; refused as
+ *                  `machine.busy`, and not typed, when the console is not back at its prompt in four times that
  */
 export async function startMachine(machine, { worker = new URL("./machine-worker.mjs", import.meta.url), maximum = 16384, timeoutMs = 30_000, fetchOut = null, authority = null, blocks = null, compiled = true } = {}) {
   const process = new Worker(scriptURL(worker), { type: "module" });
@@ -194,6 +202,8 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   let printed = machine.boot ? new TextDecoder().decode(machine.boot) : "";
   // Terminals open on the console (terminal()): while there is one, it answers the shell's questions.
   let terminals = 0;
+  // Tells the guest the size a terminal wants, when one waits to be told and it may be (terminal().resize).
+  let tellSize = () => {};
   // Settled once the guest's shell answers (the worker says so when its clock's prompt is back); a machine whose
   // shell is not set a clock (a PC whose screen is its console) is ready once it runs.
   let settle;
@@ -206,6 +216,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       if (terminals === 0 && data.text.includes("\u001b[6n")) call("input", { text: "\u001b[1;1R" }).catch(() => {});
       printed += data.text;
       for (const listener of listeners) listener(data.text);
+      tellSize();
       return;
     }
     if (data.kind === "halted") { printed += "\n[the machine powered off]\n"; return; }
@@ -242,46 +253,55 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
   }
   // The prompt as the screen shows it, as what was printed is compared: Debian's bash puts a control sequence
   // (bracketed paste on, ESC [?2004h) before each prompt, which Alpine's shell does not.
-  const prompt = typeof machine.record.prompt === "string" ? plain(machine.record.prompt) : null;
+  const prompt = typeof machine.record.prompt === "string" ? plain(machine.record.prompt) : "";
   let queue = Promise.resolve();
 
   // The echo of a command typed at `from`, then what it printed, then the prompt again.
   const backAfter = (from, line) => {
     const seen = plain(printed.slice(from));
     const echoed = echoEnd(seen, line);
-    const back = typeof prompt === "string" && prompt !== "" ? promptAt(seen, prompt) : -1;
+    const back = prompt !== "" ? promptAt(seen, prompt) : -1;
     return { seen, echoed, back, done: echoed >= 0 && back > echoed };
   };
-  // A command that outlived its answer's time is still running: until its prompt is back, what is typed next would be
-  // echoed ahead of its output (a terminal echoes type-ahead at once) and taken for the next answer, every answer
-  // after it one behind. So the next command waits for that prompt first (four times as long as an answer), then is typed.
-  let behind = null;
+  // Where the output stood when something was last typed, by a terminal or here, until its prompt is back. What is typed
+  // before that is echoed ahead of the earlier command's output (a terminal echoes type-ahead at once), or into a line
+  // someone left half typed, and the answer would be that command's. So the next command waits for the prompt first.
+  // A key that prints nothing (Ctrl-A on an empty line) is given a command's time to show, no more.
+  let typedAt = null;
+  let typedWhen = 0;
+  // The last character typed: a line is open until its end is typed, Ctrl-C or not, as the worker counts it.
+  let lastTyped = "\n";
+  const promptBack = () => typedAt === null || ((printed.length > typedAt || performance.now() - typedWhen > timeoutMs) && atPrompt(plain(printed.slice(-4096)), prompt));
   // The guest's shell answering, or four times a command's time, whichever is first, decided once: a worker that never
   // says so (Firefox CI, 2026-12-13: none in 25 minutes) holds the first command back at most that long, never forever.
   const shellAnswers = Promise.race([ready, new Promise((done) => setTimeout(done, 4 * timeoutMs))]);
   async function answer(command) {
     const line = String(command).replace(/\r?\n+$/, "").replace(/\r?\n/g, " ; ");
-    if (behind !== null) {
-      const until = performance.now() + 4 * timeoutMs;
-      while (!backAfter(behind.from, behind.line).done && performance.now() < until) await new Promise((done) => setTimeout(done, 15));
-      behind = null;
-    }
     // A command's time starts once the guest's shell answers: until then the worker holds what is typed (its clock is
     // being set, up to two minutes on a slow guest), and a first command timed from when it was typed ran out of time
     // before the guest saw it, answering "" (Firefox, test 51, 2026-12-13: 35 s, nothing echoed).
     await shellAnswers;
+    // Four times as long as an answer; then the command is refused and not typed, so a half-typed line holds it no
+    // longer, and no answer is given that is not its own.
+    const until = performance.now() + 4 * timeoutMs;
+    while (!promptBack()) {
+      if (performance.now() > until) refuse("machine.busy", "the command was not typed: the Terminal is not at a fresh prompt (a command is still running there, or a line is half typed). Click into the Terminal, bring it back to a fresh prompt, then ask again");
+      await new Promise((done) => setTimeout(done, 15));
+    }
     const from = printed.length;
+    const when = performance.now();
+    // Not at its prompt, whatever the screen shows, until this answer ends.
+    typedAt = typedWhen = Infinity;
+    lastTyped = "\n";
     await call("input", { text: line + "\n" });
     const deadline = performance.now() + timeoutMs;
     for (;;) {
       const { seen, echoed, back, done } = backAfter(from, line);
-      if (done) return clip(answerBetween(seen, echoed, back));
+      if (done) { typedAt = null; typedWhen = 0; return clip(answerBetween(seen, echoed, back)); }
       // Out of time: what it has printed so far, its line endings dropped as an answer's are (the prompt may be a
       // moment away: a slow guest in a slow browser), and the next command waits for that prompt.
-      if (performance.now() > deadline) {
-        behind = { from, line };
-        return clip((echoed >= 0 ? seen.slice(echoed + 1) : seen).replace(/\n+$/, ""));
-      }
+      // Nothing echoed (-1): all of it.
+      if (performance.now() > deadline) { typedAt = from; typedWhen = when; return clip(seen.slice(echoed + 1).replace(/\n+$/, "")); }
       await new Promise((done) => setTimeout(done, 15));
     }
   }
@@ -302,7 +322,7 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       write: (path, bytes) => { const copy = new Uint8Array(bytes).slice(); return call("wsWrite", { path, bytes: copy.buffer }, [copy.buffer]); },
       remove: (path) => call("wsDelete", { path }),
     }),
-    run: (command) => (queue = queue.then(() => answer(command), () => answer(command))),
+    run: (command) => { const turn = () => answer(command).finally(() => tellSize()); return (queue = queue.then(turn, turn)); },
     output: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     /**
      * A terminal on the machine's console, for an editor's terminal panel: `write(text)` sends keys as they
@@ -316,8 +336,22 @@ export async function startMachine(machine, { worker = new URL("./machine-worker
       listeners.add(listener);
       listener(printed.slice(-65536));
       return {
-        write: (text) => call("input", { text: String(text) }),
-        resize: (cols, rows) => call("size", { cols, rows }).catch(() => false),
+        write: (text) => {
+          typedAt = Math.max(typedAt, printed.length);
+          typedWhen = Math.max(typedWhen, performance.now());
+          lastTyped = (lastTyped + text).slice(-1);
+          return call("input", { text: String(text) });
+        },
+        // The worker types the size as a hidden command and shows nothing until it is done: told while another command
+        // ran, it hid that command's answer and its prompt. So the latest size waits until the console is at its
+        // prompt, no answer is under way and no line is open; it holds no command back.
+        resize: (cols, rows) => {
+          tellSize = () => {
+            if (/[\r\n]/.test(lastTyped) && promptBack()) { tellSize = () => {}; call("size", { cols, rows }).catch(() => {}); }
+          };
+          tellSize();
+          return Promise.resolve(true);
+        },
         close: () => { if (listeners.delete(listener)) terminals--; },
       };
     },

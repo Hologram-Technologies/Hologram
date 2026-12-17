@@ -13,7 +13,7 @@ import test from "node:test";
 import { PRISM_COMMANDS, TOOLCHAIN, labelOf, memoryBacking, openHolospace, pinnedReprover, kernelPins } from "../holospace.mjs";
 import { NOT_SUPPORTED, STATUS } from "../prism-shell.mjs";
 import { BUILD_FOLDER, inProcessHost, openToolchain, projectFiles } from "../toolchain.mjs";
-import { blobMount, resolveIn, staticImportsOf } from "../toolchain-job.mjs";
+import { blobMount, keptOpen, resolveIn, staticImportsOf, withSnapshots } from "../toolchain-job.mjs";
 import { compareVersions, npmRelease, REPIN_STEPS } from "../toolchain/pin.mjs";
 import { mirrored } from "./toolchain-mirror.mjs";
 
@@ -64,7 +64,8 @@ test("the pin is prism-code's npm release, its listing held to its label, LexLea
   assert.equal(/VERSION = '([^']+)'/.exec(dec.decode(await mirrored(ideListing.files["edit/prism-code/version.mjs"].kappa)))?.[1], TOOLCHAIN.prismCode, "ide.json's IDE carries the pinned prism-code: re-pin them together");
   assert.equal(JSON.parse(dec.decode(await mirrored(ideListing.files["edit/pin.json"].kappa))).kappa, listing.lexlean.kappa);
   assert.equal(ideListing.files["edit/lexlean.wasm.gz"].kappa, listing.files[listing.lexlean.file].kappa);
-  // What the IDE's κ folder does not serve is kept beside the shell, each file its label.
+  // Every file the listing names is kept beside the shell, each file its label, so a check asks no other host for one.
+  assert.deepEqual(Object.entries(listing.files).filter(([, f]) => f.own !== true).map(([path]) => path), [], "every listed file is kept beside the shell");
   for (const [path, file] of Object.entries(listing.files).filter(([, f]) => f.own)) {
     assert.equal(labelOf(await fromDisk(new URL(`${TOOLCHAIN.kept}${file.kappa.slice(7)}`, root))), file.kappa, path);
   }
@@ -159,6 +160,72 @@ test("init && check && build && verify && run: the canonical template, proved, b
   const stale = await line(shell, "verify --json");
   assert.equal(stale.status, 1, stale.out);
   assert.equal(JSON.parse(stale.out).diagnostics.at(-1).code, "verify.stale");
+});
+
+test("a check of the files the Preview just drew takes the snapshot this worker made of them; one changed byte, a build and a verify ask LexLean again", async (t) => {
+  // Every start of LexLean in this process, counted where WebAssembly starts it: the module with WASI's imports.
+  const start = WebAssembly.instantiate;
+  let starts = 0;
+  WebAssembly.instantiate = function (module, imports, ...rest) { if (imports?.wasi_snapshot_preview1) starts += 1; return start.call(this, module, imports, ...rest); };
+  t.after(() => { WebAssembly.instantiate = start; });
+  const kept = h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(scratch, "kept"), keep: true }) });
+  const p = await (await open()).project({ files: { "prism.project": MARKER } });
+  const shell = p.shell({ toolchain: kept });
+  assert.equal((await line(shell, "init . --name kept")).status, 0);
+  const MODEL = "app/src/App.lex.tex";
+  const first = dec.decode(await p.workspace.readFile(MODEL));
+  const draw = (text) => kept.lexlean({ workspace: p.workspace, args: ["snapshot", "--all"], overlay: [[MODEL, enc.encode(text)]] });
+  const cost = async (what) => { const before = starts; const said = await line(shell, what); assert.equal(said.status, 0, said.err + said.out); return { starts: starts - before, report: JSON.parse(said.out) }; };
+  // The same model under another description each time, so nothing is remembered of it but what this test drew.
+  const edits = [1, 2, 3, 4, 5].map((n) => first.replace("A Prism application.", `An editor application ${n}.`));
+  assert.ok(edits.every((e) => e !== first));
+  const keep = (text) => p.workspace.writeFile(MODEL, enc.encode(text));
+  await cost("check --json"); // what a worker does once is done
+  await keep(edits[0]);
+  const alone = await cost("check --json");
+
+  assert.equal((await draw(edits[1])).code, 0);
+  await keep(edits[1]);
+  const after = await cost("check --json");
+  assert.equal(after.starts, alone.starts - 1, "the check did not read the model again");
+  assert.deepEqual(after.report.summary, alone.report.summary, "and says what a check of its own says");
+  assert.ok(after.report.ok);
+
+  // The Preview drew one text; the file kept differs from it by one byte.
+  assert.equal((await draw(edits[2])).code, 0);
+  await keep(edits[2].replace("An editor", "An Editor"));
+  assert.equal((await cost("check --json")).starts, alone.starts, "one changed byte is another model");
+
+  await keep(edits[3]);
+  const built = await cost("build --json");
+  assert.equal((await draw(edits[4])).code, 0);
+  await keep(edits[4]);
+  assert.equal((await cost("build --json")).starts, built.starts, "a build asks LexLean itself");
+});
+
+test("the snapshots a worker holds: made by its own finished runs alone, two at most, and gone with it", async () => {
+  const asked = [];
+  const real = { lexleanRun: async (module, files, args) => { asked.push(args.join(" ")); return { exit: files.has("/refused") ? 1 : 0, stdout: enc.encode('{"from":"a run"}') }; }, lexleanSnapshot: async () => ({ ok: true, snapshot: { from: "LexLean" } }) };
+  const { derive } = await import("../vendor/prism-code/src/journey/proof-cache.mjs");
+  const on = (warm, command, label = "lexlean one") => withSnapshots(real, { held: warm.snapshots, command, label, derive, kappa: labelOf });
+  const files = (text) => new Map([["/lexlean.toml", enc.encode("x")], ["/src/App.lex.tex", enc.encode(text)]]);
+  const from = async (warm, command, text, label) => (await on(warm, command, label).lexleanSnapshot(null, files(text))).snapshot.from;
+  const warm = keptOpen();
+  const draw = (text, args = ["snapshot", "--all"], more = []) => on(warm, "lexlean").lexleanRun(null, new Map([...files(text), ...more]), args);
+
+  await draw("one");
+  assert.equal(await from(warm, "check", "one"), "a run");
+  assert.equal(await from(warm, "check", "onE"), "LexLean", "one byte");
+  assert.equal(await from(warm, "check", "one", "lexlean two"), "LexLean", "another LexLean");
+  for (const command of ["build", "verify", "eval", "defects", "brief"]) assert.equal(await from(warm, command, "one"), "LexLean", command);
+  await draw("checked", ["check", "--all"]);
+  assert.equal(await from(warm, "check", "checked"), "LexLean", "another question");
+  await draw("two", undefined, [["/refused", enc.encode("")]]);
+  assert.equal(await from(warm, "check", "two"), "LexLean", "a model LexLean refused has no snapshot");
+
+  await draw("two"); await draw("three");
+  assert.deepEqual([await from(warm, "check", "one"), await from(warm, "check", "two"), await from(warm, "check", "three")], ["LexLean", "a run", "a run"]);
+  assert.equal(await from(keptOpen(), "check", "three"), "LexLean", "a new worker holds nothing");
 });
 
 test("init writes nothing over a project: a model kept, prism.toml refused, a bad option is a usage error", async () => {
