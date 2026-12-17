@@ -680,23 +680,21 @@ async function fromPanel(m) {
       // Keeping is a two-way door: the live files are kept by their label before the first is accepted, so Undo puts
       // back exactly what was there.
       const before = m.type === "keepAll" ? (await door("ai.snapshotLive", {}).catch(() => null))?.undo ?? null : null;
-      for (const f of files) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
+      // All of them in one step: kept whole, only as their check passed on them (agent-branch.mjs keep). A refusal is
+      // said with its reason, and nothing below it runs: the change stays to be repaired, checked or undone.
+      await door("ai.file", { path: "", action: m.type === "keepAll" ? "accept" : "reject" });
       // What the person kept goes to their own stored project, where the editor behind the IDE link and the panel's
       // File tab read it. Keeping a file puts it in the session's live tree (agent-review.mjs); the stored project is
       // the person's, so it is written here, as the person, file by file: what is there now, or its removal.
       if (m.type === "keepAll") {
         const project = state.open;
-        for (const f of files) {
-          let bytes = null;
-          try { bytes = project.live.fs.readFile(`/workspace/${f.path}`); } catch { bytes = null; }
-          if (bytes === null) await project.space.workspace.delete(f.path).catch(() => null);
-          else await project.space.workspace.writeFile(f.path, typeof bytes === "string" ? enc.encode(bytes) : bytes);
-        }
-        await door("ai.promote", { accept: true }).catch(() => null);
+        const now = filesOf(project.live, "/workspace");
+        const [there, gone] = [true, false].map((held) => files.map((f) => f.path).filter((path) => now.has(path) === held));
+        for (const path of there) await project.space.workspace.writeFile(path, now.get(path));
+        for (const path of gone) await project.space.workspace.delete(path).catch(() => null);
         // What was kept is listed in the project's Library (agent-library.mjs), and what was removed leaves it.
-        const gone = (f) => { try { project.live.fs.readFile(`/workspace/${f.path}`); return false; } catch { return true; } };
-        await project.library.keep(files.filter((f) => !gone(f)).map((f) => f.path)).catch(() => null);
-        await project.library.drop(files.filter(gone).map((f) => f.path)).catch(() => null);
+        await project.library.keep(there).catch(() => null);
+        await project.library.drop(gone).catch(() => null);
         state.keptNow = files.map((f) => f.path);
         state.undo = before;
         post({ type: "kept", undo: Boolean(state.undo) });

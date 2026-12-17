@@ -1,6 +1,7 @@
 // The agent surface's first pieces against the built agent kernel: request lines, context packs (HK-26), the memo
 // (HK-37), branches, checkpoints and promote (HK-29). Each refusal is the kernel's; each test names what would break.
 import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { memoryBacking, openStore } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
@@ -8,6 +9,8 @@ import { FIELDS, ask, askAll, demand, lineOf } from "../agent-kernel.mjs";
 import { buildPack, canonical, ignoreMatcher, insideOf, isSecretClass } from "../agent-context.mjs";
 import { createMemo } from "../agent-memo.mjs";
 import { openBranch } from "../agent-branch.mjs";
+import { openReview } from "../agent-review.mjs";
+import { agentTools } from "../agent-tools.mjs";
 import { json, kernels } from "./helpers.mjs";
 
 const enc = new TextEncoder();
@@ -157,6 +160,7 @@ test("an agent writes only its branch; checkpoints restore exactly; promote wait
   // Promote: the person is asked; on accept it lands; the live tree then holds the branch's files.
   assert.equal((await branch.promote()).answer, "ask");
   assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Main.lex.tex")), "answer: 42\n");
+  await branch.judged("", async () => ({ status: 0 })); // its check passed on these files
   const done = await branch.promote({ accept: true });
   assert.equal(done.answer, "apply");
   assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Main.lex.tex")), "answer: 43\n");
@@ -178,4 +182,139 @@ test("a path outside the workspace is refused before the kernel is asked", async
   const branch = await openBranch({ kernels, store: store(), live: workspace(), session: "fix-3" });
   await assert.rejects(branch.write("../etc/passwd", "x"), (e) => e.code === "agent.path");
   await assert.rejects(openBranch({ kernels, store: store(), live: workspace(), session: "Bad Name" }), (e) => e.code === "agent.branch");
+});
+
+// What is kept was checked: the claim word (HK-38) is asked of the exact files a keep would leave, whichever way it is
+// asked. `answer` is what the next check says; `during` is done while it runs.
+const MAIN = "app/src/Main.lex.tex", NOTES = "app/src/Notes.lex.tex";
+async function keeping() {
+  const live = project();
+  const branch = await openBranch({ kernels, store: store(), live, session: "keep-1" });
+  const next = { status: 0, during: async () => {}, lines: [] };
+  const exec = async (line) => { next.lines.push(String(line)); await next.during(); return { status: next.status, out: JSON.stringify({ ok: next.status === 0 }), err: "" }; };
+  const tools = agentTools({ kernels, branch, exec });
+  const run = async (name, input) => (await tools.call([{ id: "c", name, input }], { granted: true, live: true, signed: true, bound: true, scope: "all", allowed: "write", mode: "everything" }))[0];
+  const check = (dir = ".") => run("prism.check", { dir });
+  const review = openReview({ kernels, branch, live });
+  const held = (path) => (live.fs.exists(`/workspace/${path}`) ? dec.decode(live.fs.readFile(`/workspace/${path}`)) : null);
+  // Every way of keeping, each on the same change.
+  const ways = {
+    promote: () => branch.promote({ accept: true }),
+    granted: () => branch.promote({ grant: true }),
+    "keep all": () => review.file("", "accept"),
+    "keep a file": () => review.file(MAIN, "accept"),
+    "keep a hunk": () => review.act(MAIN, review.files().find((f) => f.path === MAIN).hunks[0].id, "accept"),
+  };
+  return { live, branch, review, tools, run, check, next, held, ways };
+}
+const refusedAll = async (k, code, said) => {
+  for (const [way, keep] of Object.entries(k.ways)) await assert.rejects(keep(), (e) => e.code === code, `${said}: ${way}`);
+  assert.equal(k.held(MAIN), "answer: 42\n", `${said}: nothing was written`);
+};
+
+test("a change is kept only when its check passed on exactly the files kept, by every way of keeping", async () => {
+  for (const way of ["promote", "granted", "keep all", "keep a file", "keep a hunk"]) {
+    const k = await keeping();
+    await k.branch.write(MAIN, "answer: 43\n");
+    await refusedAll(k, "build.not-checked", "never checked");
+    k.next.status = 1;
+    await k.check();
+    await refusedAll(k, "build.check-failed", "its check failed");
+    k.next.status = 0;
+    // While the check runs there is no verdict of it yet: the one before still stands.
+    let during = null;
+    k.next.during = async () => { during = await k.ways[way]().then(() => "kept", (e) => e.code); };
+    await k.check();
+    k.next.during = async () => {};
+    assert.equal(during, "build.check-failed", `${way}: while its check runs`);
+    assert.equal(k.held(MAIN), "answer: 42\n");
+    await k.ways[way]();
+    assert.equal(k.held(MAIN), "answer: 43\n", `${way}: checked, so kept`);
+  }
+});
+
+test("a first check still running keeps nothing, and files that moved while it ran have no verdict", async () => {
+  const k = await keeping();
+  await k.branch.write(MAIN, "answer: 43\n");
+  k.next.during = async () => { await refusedAll(k, "build.not-checked", "still running"); await k.branch.write(MAIN, "answer: 44\n"); };
+  await k.check();
+  k.next.during = async () => {};
+  assert.equal(k.next.lines.length, 2, "the files moved, so they were checked once as they then stood");
+  await k.branch.write(MAIN, "answer: 43\n");
+  await refusedAll(k, "build.not-checked", "what it began on has no verdict");
+  await k.branch.write(MAIN, "answer: 44\n");
+  await k.ways["keep all"]();
+  assert.equal(k.held(MAIN), "answer: 44\n");
+});
+
+test("a verdict is of its exact files: one byte, a file left out or a file of the person's makes it another", async () => {
+  const k = await keeping();
+  await k.branch.write(MAIN, "answer: 43\n");
+  await k.branch.write(NOTES, "notes, changed\n");
+  await k.check();
+  await assert.rejects(k.ways["keep a file"](), (e) => e.code === "build.not-checked", "half of a checked change");
+  await assert.rejects(k.branch.promote({ accept: true, only: [MAIN] }), (e) => e.code === "build.not-checked", "half, by promote");
+  await k.branch.write(MAIN, "answer: 43 \n");
+  await refusedAll(k, "build.not-checked", "one byte more");
+  await k.branch.write(MAIN, "answer: 43\n");
+  // Back to the files that were checked: their verdict still stands, and nothing is checked again.
+  const before = k.next.lines.length;
+  for (const tree of [k.live, k.branch.vfs]) tree.fs.writeFile("/workspace/app/src/Other.lex.tex", "the person's\n");
+  await assert.rejects(k.ways["keep all"](), (e) => e.code === "build.not-checked", "a file of the person's beside it");
+  for (const tree of [k.live, k.branch.vfs]) tree.fs.rm("/workspace/app/src/Other.lex.tex");
+  await k.ways["keep all"]();
+  assert.equal(k.next.lines.length, before);
+  assert.deepEqual([k.held(MAIN), k.held(NOTES)], ["answer: 43\n", "notes, changed\n"]);
+});
+
+test("a project's check says nothing of another project, and files in no project are the person's to keep", async () => {
+  const k = await keeping();
+  k.live.fs.mkdir("/workspace/other/app/src", { recursive: true });
+  k.live.fs.writeFile("/workspace/other/prism.toml", "[app]\nname = \"other\"\n");
+  k.live.fs.writeFile("/workspace/other/app/src/O.lex.tex", "o\n");
+  k.branch.vfs.restore(k.live.snapshot());
+  const branch = await openBranch({ kernels, store: store(), live: k.live, session: "keep-2" });
+  await branch.write("other/app/src/O.lex.tex", "O\n");
+  await branch.judged("", async () => ({ status: 0 }));
+  await assert.rejects(branch.promote({ accept: true }), (e) => e.code === "build.not-checked" && e.project === "other");
+  await branch.judged("other", async () => ({ status: 0 }));
+  assert.equal((await branch.promote({ accept: true })).answer, "apply");
+
+  const plain = workspace();
+  const open = await openBranch({ kernels, store: store(), live: plain, session: "keep-3" });
+  open.vfs.fs.writeFile("/workspace/README.md", "# changed\n");
+  assert.equal((await open.promote({ accept: true })).answer, "apply", "no project, so no claim to hold it to");
+});
+
+test("a project's manifest removed does not take its files out of the rule", async () => {
+  const k = await keeping();
+  k.branch.vfs.fs.rm("/workspace/prism.toml");
+  k.branch.vfs.fs.writeFile(`/workspace/${MAIN}`, enc.encode("answer: 43\n"));
+  await assert.rejects(k.branch.promote({ accept: true }), (e) => e.code === "build.not-checked");
+});
+
+test("a build that writes its own files is checked once more, and Undo needs no check", async () => {
+  const k = await keeping();
+  await k.branch.write(MAIN, "answer: 43\n");
+  k.next.during = async () => { if (/build/.test(k.next.lines.at(-1))) await k.branch.write("CONFORMANCE.md", "# made\n", { principal: "toolchain" }); };
+  await k.run("prism.build", { dir: "." });
+  assert.deepEqual(k.next.lines.map((l) => l.match(/build|check/)[0]), ["build", "check"]);
+  const kept = await k.branch.promote({ accept: true });
+  assert.deepEqual([kept.answer, k.held(MAIN), k.held("CONFORMANCE.md")], ["apply", "answer: 43\n", "# made\n"]);
+  assert.equal((await k.branch.undoPromote(kept.undo, { accept: true })).answer, "apply");
+  assert.deepEqual([k.held(MAIN), k.held("CONFORMANCE.md")], ["answer: 42\n", null]);
+});
+
+test("one step writes what is kept: every other writer of the live tree is named here with what it writes", async () => {
+  const NAMED = {
+        "agent-host.mjs": 1, // the copy of the person's own files, made when a project opens
+    "agent-move.mjs": 1, // a session moved to another device
+    "agent-session.mjs": 2, // a skill the person said yes to, judged by its trial
+  };
+  const found = {};
+  for (const name of (await readdir(new URL("../", import.meta.url))).filter((n) => n.endsWith(".mjs") && !n.startsWith("measure-"))) {
+    const n = (await readFile(new URL(`../${name}`, import.meta.url), "utf8")).match(/\blive\.fs\.writeFile\(/g)?.length ?? 0;
+    if (n) found[name] = n;
+  }
+  assert.deepEqual(found, NAMED);
 });
