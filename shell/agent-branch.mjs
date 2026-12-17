@@ -27,6 +27,7 @@ const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(me
 /** Why a change is not kept: its check did not pass, or there is none of it as it would be kept. */
 const FAILED = ["build.check-failed", "Not kept: this change did not pass its check. Repair it and check it again. Nothing of it is lost."];
 const UNCHECKED = ["build.not-checked", "Not kept: this change has not been checked as it would be kept. Check it, then keep it. Nothing of it is lost."];
+const PART = ["build.part-not-checked", "Not kept: only the whole change was checked. Keep all of it, or undo the rest and check again."];
 /**
  * What a check said, [verdict, its reason]: passed when it ended well, failed only when its own report (prism-code's
  * --json) says so. A run that broke off or gave no report says nothing of the change: no verdict, and why.
@@ -231,12 +232,13 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       // Removed whole: there is nothing left of it to check.
       if (heldBy(after, project, projects).size === 0) continue;
       const [verdict, reason] = new Map([...broken, ...verdicts]).get(treeOf(after, project, projects)) ?? ["none", ""];
-      claims.push({ project, reason, claim: await ask(kernels, "claim", { verdict, tree: "same", toolchain: "pinned", scope: "whole" }) });
+      // The branch as it stands passed, and this is not it: a part of it, which checking the branch again cannot help.
+      const [whole] = verdicts.get(treeOf(filesOf(vfs, root), project, projects)) ?? ["none"];
+      claims.push({ project, reason, unverified: { passed: PART, failed: UNCHECKED, none: UNCHECKED }[whole], failed: FAILED, claim: await ask(kernels, "claim", { verdict, tree: "same", toolchain: "pinned", scope: "whole" }) });
     }
     // One project that is not verified, and nothing at all is written. One that failed is said first.
     const open = claims.filter((c) => c.claim !== "verified").sort((a, b) => a.claim.localeCompare(b.claim));
-    for (const { claim, reason } of open) {
-      const [code, why] = claim === "failed" ? FAILED : UNCHECKED;
+    for (const { claim, reason, [claim]: [code, why] } of open) {
       refuse(code, `${why} ${reason}`.trim(), { answer: claim, reason, projects: open.map((c) => c.project) });
     }
     const given = await first();

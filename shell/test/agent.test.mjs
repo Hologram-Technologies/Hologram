@@ -252,8 +252,8 @@ test("a verdict is of its exact files: one byte, a file left out or a file of th
   await k.branch.write(MAIN, "answer: 43\n");
   await k.branch.write(NOTES, "notes, changed\n");
   await k.check();
-  await assert.rejects(k.ways["keep a file"](), (e) => e.code === "build.not-checked", "half of a checked change");
-  await assert.rejects(k.branch.promote({ accept: true, only: [MAIN] }), (e) => e.code === "build.not-checked", "half, by promote");
+  await assert.rejects(k.ways["keep a file"](), (e) => e.code === "build.part-not-checked", "half of a checked change");
+  await assert.rejects(k.branch.promote({ accept: true, only: [MAIN] }), (e) => e.code === "build.part-not-checked", "half, by promote");
   await k.branch.write(MAIN, "answer: 43 \n");
   await refusedAll(k, "build.not-checked", "one byte more");
   await k.branch.write(MAIN, "answer: 43\n");
@@ -348,6 +348,18 @@ test("Keep all with a file that moved under the review: that one is left, and th
   // What Keep all then copies, lists and shows as kept is what the review no longer names (agents.mjs).
   assert.deepEqual(review.files().map((f) => f.path), ["other/app/src/O.lex.tex"]);
   assert.equal(dec.decode(live.fs.readFile("/workspace/other/app/src/O.lex.tex")), "the person's\n");
+});
+
+test("part of a checked change: refused in its own words, since checking the branch again cannot help", async () => {
+  const live = project();
+  const branch = await openBranch({ kernels, store: store(), live, session: "keep-7" });
+  const review = openReview({ kernels, branch, live });
+  await branch.write(MAIN, "answer: 43\n");
+  await branch.write("app/src/Notes.lex.tex", "more notes\n");
+  await branch.judged("", async () => ({ status: 0 }));
+  await assert.rejects(review.file(MAIN, "accept"), { code: "build.part-not-checked", message: /^Not kept: only the whole change was checked\./ });
+  await review.file("", "accept");
+  assert.deepEqual(review.files(), []);
 });
 
 test("a build that writes its own files is checked once more, and Undo needs no check", async () => {

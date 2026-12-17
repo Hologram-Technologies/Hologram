@@ -12,7 +12,7 @@ const dec = new TextDecoder();
 const read = (vfs, p) => dec.decode(vfs.fs.readFile(`/workspace/${p}`));
 /** The project's check passed, on the branch's files as they are now. */
 const checked = (branch) => branch.judged("", async () => ({ status: 0 }));
-const unchecked = (e) => e.code === "build.not-checked";
+const unchecked = { code: "build.part-not-checked" };
 
 async function setup() {
   const live = createVfs();
