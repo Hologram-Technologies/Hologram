@@ -3035,6 +3035,7 @@ suite = "kappa-release"
 statement = "A release once withdrawn stays on the list of withdrawn releases"
 theorems = ["Kappa.Release.RLS_13_a_release_once_withdrawn_stays_on_the_list"]
 
+[[id]]
 id = "OCI-01"
 level = "build"
 suite = "oci"
