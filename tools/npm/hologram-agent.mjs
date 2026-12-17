@@ -21,13 +21,13 @@ for (const f of files) {
   await mkdir(dirname(join(out, f)), { recursive: true });
   await copyFile(join(repo, "shell", f), join(out, f));
 }
-for (const f of ["LICENSE", "LICENSE-APACHE", "LICENSE-MIT"]) await copyFile(join(repo, f), join(out, f));
+for (const f of ["LICENSE", "LICENSING.md"]) await copyFile(join(repo, f), join(out, f));
 
 const pkg = {
   name: "hologram-agent",
   version,
   description: "Hologram for any agent over MCP: your own runtime, holospaces and Prism ID in a browser tab, with no person in the loop.",
-  license: "MIT OR Apache-2.0",
+  license: "AGPL-3.0-only",
   type: "module",
   bin: { "hologram-agent": "mcp-bridge/hologram-agent.mjs", "hologram-mcp": "mcp-bridge/hologram-mcp.mjs" },
   files,
@@ -71,6 +71,6 @@ profile under \`~/.hologram\`, so the next start finds the same account. Read th
 \`hologram-mcp\` is the server behind https://gethologram.ai/mcp, for agents that reach Hologram only by a public
 HTTPS address. Everything else: https://gethologram.ai/llms.txt.
 
-Licensed under MIT or Apache-2.0, at your option.
+Licensed under AGPL-3.0.
 `);
 process.stdout.write(`${out}: hologram-agent ${version}, ${files.length} files\n`);
