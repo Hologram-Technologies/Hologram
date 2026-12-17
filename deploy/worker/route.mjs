@@ -13,10 +13,13 @@ const rpcError = (status, code, message, headers = {}) => Response.json({ jsonrp
 /**
  * Answers one request to gethologram.ai/mcp*. `container(name)` is the named container's stub ({ fetch });
  * `env.PROFILES` the R2 bucket of profiles; `env.CREATES` the rate limiter of new accounts, if bound.
+ * The route also takes the site's own files whose path only begins with mcp (mcp-bridge/hologram-core.json, which
+ * agent.html loads). `site` fetches those from the zone's server, which answers them, its 404 and 405 included. Only
+ * the address and the method are sent: no token, cookie or body of the caller's, and no container wakes.
  */
-export async function route(request, env, container) {
+export async function route(request, env, container, site = (r) => fetch(r)) {
   const url = new URL(request.url);
-  if (url.pathname !== "/mcp" && !url.pathname.startsWith("/mcp/")) return new Response("Not found", { status: 404 });
+  if (url.pathname !== "/mcp" && !url.pathname.startsWith("/mcp/")) return site(new Request(url, { method: request.method, redirect: "manual" }));
   const parts = url.pathname.split("/").filter(Boolean);
   if (parts.length > 2) return rpcError(404, -32601, "MCP is at /mcp");
   // Defect: a caller speaking for the Worker. What only the Worker may tell a container is never taken from the request.

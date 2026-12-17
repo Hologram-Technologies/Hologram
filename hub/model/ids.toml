@@ -1492,8 +1492,8 @@ theorems = ["Hci.Route.HCI_51_a_word_is_answered_only_at_its_rows_length", "Hci.
 id = "HCI-52"
 level = "build"
 suite = "hci"
-statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status; zero and any other have no row and are refused as malformed"
-theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_nineteen_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_concern_15_is_registry", "Hci.Route.HCI_52_concern_16_is_signing", "Hci.Route.HCI_52_concern_17_is_observation", "Hci.Route.HCI_52_concern_18_is_status", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
+statement = "The route's second byte names the concern, 1 Names, 2 Admission, 3 Image, 4 Settings, 5 BackupTarget, 6 Kinds, 7 Disk, 8 Policy, 9 Machine, 10 Step, 11 Review, 12 S3, 13 Upgrade, 14 Net, 15 Registry, 16 Signing, 17 Observation, 18 Status, 19 Refusal, 20 Hook, 21 Unpack; zero and any other have no row and are refused as malformed"
+theorems = ["Hci.Route.HCI_52_concern_zero_has_no_row", "Hci.Route.HCI_52_concern_twenty_two_has_no_row", "Hci.Route.HCI_52_concern_1_is_names", "Hci.Route.HCI_52_concern_2_is_admission", "Hci.Route.HCI_52_concern_3_is_image", "Hci.Route.HCI_52_concern_4_is_settings", "Hci.Route.HCI_52_concern_5_is_backupTarget", "Hci.Route.HCI_52_concern_6_is_kinds", "Hci.Route.HCI_52_concern_7_is_disk", "Hci.Route.HCI_52_concern_8_is_policy", "Hci.Route.HCI_52_concern_9_is_machine", "Hci.Route.HCI_52_concern_10_is_step", "Hci.Route.HCI_52_concern_11_is_review", "Hci.Route.HCI_52_concern_12_is_s3", "Hci.Route.HCI_52_concern_13_is_upgrade", "Hci.Route.HCI_52_concern_14_is_net", "Hci.Route.HCI_52_concern_15_is_registry", "Hci.Route.HCI_52_concern_16_is_signing", "Hci.Route.HCI_52_concern_17_is_observation", "Hci.Route.HCI_52_concern_18_is_status", "Hci.Route.HCI_52_concern_19_is_refusal", "Hci.Route.HCI_52_concern_20_is_the_hook", "Hci.Route.HCI_52_concern_21_is_unpack", "Hci.Route.HCI_52_a_request_of_fixed_length_is_never_longer_or_shorter"]
 
 [[id]]
 id = "HCI-53"
@@ -1681,7 +1681,7 @@ theorems = ["Hci.Crd.HCI_63_harvesters_forty_seven_kinds_are_defined_and_no_othe
 id = "HCI-64"
 level = "build"
 suite = "hci"
-statement = "Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind, and accepts any object fields without a schema of its own"
+statement = "Each generated definition of a core kind carries the scope, short names and status subresource Harvester v1.9.1 gives that kind; it accepts any object fields, and names the fields our admission rules read; that those fields are the ones the rules read is tested by examples, not proved"
 theorems = ["Hci.Crd.HCI_64_a_setting_is_cluster_scoped", "Hci.Crd.HCI_64_an_image_is_namespaced", "Hci.Crd.HCI_64_in_the_core_group_only_the_setting_is_cluster_scoped", "Hci.Crd.HCI_64_a_key_pair_is_kp", "Hci.Crd.HCI_64_a_setting_and_an_upgrade_have_no_short_name", "Hci.Crd.HCI_64_in_the_core_group_four_kinds_keep_a_status_subresource"]
 
 [[id]]
@@ -1858,6 +1858,27 @@ level = "build"
 suite = "hci"
 statement = "The status of many is their counts and the worst of them, and the status of none is unknown; that a list is read into its parts is tested by examples, not proved"
 theorems = ["Hci.Status.HCI_89_no_parts_is_unknown", "Hci.Status.HCI_89_a_part_that_is_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_not_ready_is_counted_once", "Hci.Status.HCI_89_a_part_that_is_unknown_is_counted_once"]
+
+[[id]]
+id = "HCI-90"
+level = "build"
+suite = "hci"
+statement = "Every refusal number an HCI rule gives of its own has exactly one name and one sentence, in one table; that the table lists every number the rules give was checked by reading them, and that no sentence is empty is tested by examples; neither is proved"
+theorems = ["Hci.Refusal.HCI_90_every_refusal_number_has_exactly_one_name_and_sentence", "Hci.Refusal.HCI_90_no_sentence_belongs_to_a_number_no_rule_gives"]
+
+[[id]]
+id = "HCI-91"
+level = "build"
+suite = "hci"
+statement = "The webhook configuration for Hologram's own objects fails closed and answers within the time Kubernetes allows; that its text asks only about objects whose own name begins with hologram-hci-, that a request which names no object is judged by the object's own name and left alone when that has none, and that no text is written without a certificate are tested by examples, not proved"
+theorems = ["Hci.Hook.HCI_91_the_hook_answers_within_the_time_kubernetes_allows", "Hci.Hook.HCI_91_the_hook_on_our_own_objects_fails_closed"]
+
+[[id]]
+id = "HCI-92"
+level = "build"
+suite = "hci"
+statement = "For any bytes and any limit, the gzip and lz4 readers never accept more bytes than the limit; that such a file is read into its bytes is tested by examples made with the reference tools, not proved, and the checksums inside it are not checked, because a block is checked against its own name"
+theorems = ["Hci.Unpack.HCI_92_gzip_never_gives_more_than_the_limit", "Hci.Unpack.HCI_92_lz4_never_gives_more_than_the_limit", "Hci.Unpack.HCI_92_the_lengths_and_distances_of_gzip_are_the_published_ones"]
 
 [[id]]
 id = "EVO-01"
