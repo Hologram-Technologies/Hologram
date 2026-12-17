@@ -86,3 +86,8 @@ test("a kept build is reused only for its own κ and kernel, and only while its 
   writeFileSync(built, bytes);
   assert.equal(passOf(fleet, now, dir), null, "a holo that is not the bytes of its label");
 });
+
+// prism-code check holds the copies in model/holospace to their template.lock; this holds the top ones to the copies.
+test("AGENTS.md and VERIFICATION.md at the top are the ones the launch project's template.lock binds", () => {
+  for (const file of ["AGENTS.md", "VERIFICATION.md"]) assert.deepEqual(readFileSync(join(repo, file)), readFileSync(join(repo, "model/holospace", file)), file);
+});
