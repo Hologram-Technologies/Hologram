@@ -35,7 +35,7 @@ definition{name: bytesBefore, parameters: [a : Bytes, b : Bytes, i : Nat, fuel :
 
 definition{name: keyBefore, parameters: [a : Bytes, b : Bytes], result: Bool, body: (if ((Foundation.Text::len a) <? (Foundation.Text::len b)) then true else (if ((Foundation.Text::len a) =? (Foundation.Text::len b)) then (bytesBefore a b 0 (Foundation.Text::len a)) else false))}
 
-definition{name: placed, parameters: [f : Field, fs : (List Field)], result: (List Field), body: (match fs | List.nil => (cons f (nil Field)) | List.cons g more => (if (keyBefore (project f key) (project g key)) then (cons f fs) else (cons g (placed f more)))), recursive_argument: fs}
+definition{name: placed, parameters: [f : Field, fs : (List Field)], result: (List Field), body: (match fs | List.nil => (cons f (nil Field)) | List.cons g more => (if (keyBefore (project f key) (project g key)) then (cons f (cons g more)) else (cons g (placed f more)))), recursive_argument: fs}
 
 definition{name: inOrder, parameters: [fs : (List Field)], result: (List Field), body: (match fs | List.nil => (nil Field) | List.cons f more => (placed f (inOrder more))), recursive_argument: fs}
 
