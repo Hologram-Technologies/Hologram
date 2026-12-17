@@ -24,8 +24,8 @@ These keep the licence they came with, and AGPL-3.0 does not replace it:
 
 - `plugins/surface-kit` and `kernels-trial`: MIT or Apache-2.0
 - `vendor` folders, `shell/lean-kernel` and `shell/messenger`: the licences named beside them
-- `shell/page/games`: see its `NOTICES.txt`. The game engines are separate programs, most of them GPL-2.0
-- `shell/plymouth`: each theme's licence is in `themes.json`
-- Operating systems and other software that Hologram opens: their own publishers' licences
+- `shell/page/games`: Hologram's own code there stays under MIT or Apache-2.0, because it runs together with game engines under GPL-2.0, and code under GPL-2.0 alone cannot be joined with code under AGPL-3.0 in one program. The seven GPL-2.0 engines are in `shell/page/games/kappa`, and `NOTICES.txt` names them and their sources. They run in a worker of their own, and the rest of Hologram only exchanges messages with it
+- `shell/plymouth/circle_hud`: GPL-3.0. The other start screens are listed in `shell/plymouth/themes.json` with their licences and fetched from their authors
+- Operating systems and other software that Hologram opens, Linux (GPL-2.0) among them: their own publishers' licences. They run inside an emulated machine, as separate programs
 
 LexLean, PrismPM and `prism-code` are separate projects of the UOR Foundation with their own licences.
