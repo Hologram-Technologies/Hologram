@@ -473,10 +473,38 @@ const voiceOf = () => (voiceOpening ??= (async () => {
 })().catch((error) => { voiceOpening = null; throw error; }));
 const talk = async (args) => answer({ kernels: state.h.kernels, walled: true, space: { workspace: state.open?.space.workspace ?? null, storage: state.open?.space.storage ?? null }, build: {}, ai: state.open?.ai ?? {}, voice: await voiceOf(), notify: (value) => post({ type: "stream", ...value }) }, "ai.voice", [args]);
 
+/** Said in the conversation and in the status line. */
+const tell = (message) => { post({ type: "error", id: null, message }); say(message); };
+/** The same, where nothing is wrong. */
+const note = (message) => { post({ type: "answer", id: null, result: { answer: message } }); say(message); };
+/**
+ * A change that was not kept, said with its reason (agent-branch.mjs keep). One nobody has checked as it would be kept
+ * is checked here and now, and the person told how that went: nothing is kept by itself, so they press Keep again. A
+ * check that did not run or broke off says nothing of the change, and is said so.
+ */
+/** Files of the person's project as they stand, in one line to compare: the label of each, or that it is gone. */
+const standing = async (project, paths) => JSON.stringify(await Promise.all(paths.map((path) => project.space.workspace.readFile(path).then(labelOf, () => "gone"))));
+let checking = null; // the check a press of Keep all began: a second press waits for it, and starts no other
+async function unkept(error) {
+  if (error?.code !== "build.not-checked") return tell(String(error?.message));
+  return (checking ??= checked(error.projects).finally(() => { checking = null; }));
+}
+async function checked(projects) {
+  note("Not kept yet: this change has not been checked. Checking it now.");
+  const said = [];
+  for (const dir of projects) said.push(await door("ai.call", { tool: "prism.check", input: { dir: dir || "." } }));
+  const { answer: word, result: { status = null, report = {}, message = `The answer to it was "${word}".`, output = message } = {} } = said.filter((one) => one.result?.status !== 0).concat(said)[0];
+  const [how, text] = { "true true": [note, "The check passed. Press Keep all again to keep it."], "false false": [tell, "The check did not pass, so nothing was kept. Press Keep all to see why, or ask Q to repair it."] }[`${status === 0} ${report.ok}`]
+    ?? [tell, `The check did not run to its end, so nothing was kept. ${output}`];
+  how(text);
+  return review();
+}
+
 async function review() {
   panel.refresh(); // what the agent's kept changes left in the project
   const files = await door("ai.review", {}).catch(() => []);
   state.changes = files.map((f) => ({ path: f.path, added: f.added, removed: f.removed }));
+  state.seen = JSON.stringify(files);
   if (state.open) state.changed.set(state.open.id, files.length);
   post({ type: "review", files: files.map((f) => ({ path: f.path, added: f.added, removed: f.removed, hunks: f.hunks.length })) });
   panel.refresh();
@@ -677,38 +705,45 @@ async function fromPanel(m) {
     } else if (m.type === "review") await review();
     else if (m.type === "keepAll" || m.type === "undoAll") {
       const files = await door("ai.review", {});
+      // Kept or undone is what was shown, and nothing else: the person, the editor or Q may have written since.
+      if (JSON.stringify(files) !== state.seen) { tell("Nothing was kept or undone: the files changed after this was shown. Look at the change again."); return review(); }
       // Keeping is a two-way door: the live files are kept by their label before the first is accepted, so Undo puts
       // back exactly what was there.
-      const before = m.type === "keepAll" ? (await door("ai.snapshotLive", {}).catch(() => null))?.undo ?? null : null;
-      for (const f of files) await door("ai.file", { path: f.path, action: m.type === "keepAll" ? "accept" : "reject" });
+      const { undo: before } = await door("ai.snapshotLive", {});
+      // All of them in one step: kept whole, only as their check passed on them (agent-branch.mjs keep). A refusal is
+      // said with its reason, and nothing below it runs: the change stays to be repaired, checked or undone.
+      try { await door("ai.file", { path: "", action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); return; }
       // What the person kept goes to their own stored project, where the editor behind the IDE link and the panel's
       // File tab read it. Keeping a file puts it in the session's live tree (agent-review.mjs); the stored project is
       // the person's, so it is written here, as the person, file by file: what is there now, or its removal.
       if (m.type === "keepAll") {
         const project = state.open;
-        for (const f of files) {
-          let bytes = null;
-          try { bytes = project.live.fs.readFile(`/workspace/${f.path}`); } catch { bytes = null; }
-          if (bytes === null) await project.space.workspace.delete(f.path).catch(() => null);
-          else await project.space.workspace.writeFile(f.path, typeof bytes === "string" ? enc.encode(bytes) : bytes);
-        }
-        await door("ai.promote", { accept: true }).catch(() => null);
+        const now = filesOf(project.live, "/workspace");
+        // Kept is what the review no longer names. A file the person changed meanwhile is a conflict: left, and named.
+        const left = new Set((await door("ai.review", {})).map((f) => f.path));
+        const kept = files.map((f) => f.path).filter((path) => !left.has(path));
+        if (left.size) tell(`Not kept, because you changed it meanwhile: ${[...left].join(", ")}. Look at the change again.`);
+        if (kept.length === 0) return;
+        const [there, gone] = [true, false].map((held) => kept.filter((path) => now.has(path) === held));
+        for (const path of there) await project.space.workspace.writeFile(path, now.get(path));
+        for (const path of gone) await project.space.workspace.delete(path).catch((error) => { if (error?.code !== "fs.absent") throw error; });
         // What was kept is listed in the project's Library (agent-library.mjs), and what was removed leaves it.
-        const gone = (f) => { try { project.live.fs.readFile(`/workspace/${f.path}`); return false; } catch { return true; } };
-        await project.library.keep(files.filter((f) => !gone(f)).map((f) => f.path)).catch(() => null);
-        await project.library.drop(files.filter(gone).map((f) => f.path)).catch(() => null);
-        state.keptNow = files.map((f) => f.path);
-        state.undo = before;
-        post({ type: "kept", undo: Boolean(state.undo) });
+        await project.library.keep(there);
+        await project.library.drop(gone);
+        project.kept = { paths: kept, undo: before, as: await standing(project, kept) };
+        post({ type: "kept", undo: true });
         followSelf("fresh").catch(() => {});
       }
       await review();
     } else if (m.type === "undoKeep") {
-      // The person's Undo after Keep all: the live tree, and their stored project, back to the snapshot taken before.
-      const undo = state.undo; state.undo = null;
-      if (undo) await door("ai.undoPromote", { undo, accept: true }).catch(() => null);
-      if (undo && state.open && state.keptNow) await state.open.library.drop(state.keptNow).catch(() => null);
-      state.keptNow = null;
+      // The person's Undo after Keep all: the files that were kept, back to the snapshot taken before. One they have
+      // written in since is theirs: said, and nothing undone.
+      const project = state.open;
+      const { paths, undo, as } = project.kept;
+      if (await standing(project, paths) !== as) { post({ type: "kept", undo: true }); return tell("Not undone: you changed these files after keeping them, and Undo would lose that."); }
+      await door("ai.undoPromote", { undo, accept: true, only: paths });
+      await project.library.drop(paths);
+      project.kept = null;
       post({ type: "kept", undo: false });
       followSelf("fresh").catch(() => {});
       await review();

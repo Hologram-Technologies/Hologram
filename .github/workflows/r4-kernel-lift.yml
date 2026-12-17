@@ -639,9 +639,12 @@ jobs:
           RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-wasip1 --bin bench 2>&1 | grep -E "^error|^ +--> " | head -4
           cp target/wasm32-wasip1/release/bench.wasm "$RUNNER_TEMP/bench-1mb.wasm"
           # The same engine with threads (wasm32-wasip1-threads): rayon on, as in the native build, over one shared memory.
+          # --cfg threads turns it on (bridge/patch_q8.py says why); a program that cannot start a thread is refused.
           rustup target add wasm32-wasip1-threads > /dev/null 2>&1
-          RUSTFLAGS="-C target-feature=+simd128 -C link-arg=-zstack-size=268435456 -C link-arg=--max-memory=4294967296" cargo build --release --target wasm32-wasip1-threads --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
-          cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || true
+          RUSTFLAGS="--cfg threads -C target-feature=+simd128 -C link-arg=-zstack-size=268435456 -C link-arg=--max-memory=4294967296" cargo build --release --target wasm32-wasip1-threads --bin bench 2>&1 | grep -E "^error|^ +--> |Finished" | head -8
+          cp target/wasm32-wasip1-threads/release/bench.wasm "$RUNNER_TEMP/bench-threads.wasm" || { echo "gate FAILED: the threaded program did not build"; exit 1; }
+          node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); process.exit(WebAssembly.Module.imports(m).some((i) => i.name === "thread-spawn") ? 0 : 1)' "$RUNNER_TEMP/bench-threads.wasm" \
+            && echo "gate: the threaded program can start threads" || { echo "gate FAILED: the threaded program cannot start a thread"; exit 1; }
           for v in 1mb 256mb; do
             echo "--- V8, program stack $v, V8's default stack"
             timeout 1800 node "$GITHUB_WORKSPACE/kernels-trial/tools/wasi_run.mjs" "$RUNNER_TEMP/bench-$v.wasm" "$RUNNER_TEMP/q8" /data/qwen.gguf 24 785 6722 315 9625 374 2>&1 | cut -c1-700 | head -14
@@ -706,7 +709,7 @@ jobs:
           src=$(python3 -c 'import urllib.parse; print(urllib.parse.quote("https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf", safe=""))')
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&bytes=$src&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
           echo "-- the threaded build in the tab: one worker per processor over one shared memory, weights streamed as blocks"
-          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | head -14)
+          (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/page.html?count=24&root=$root&program=bench-threads.wasm&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-400 | tee "$RUNNER_TEMP/threads.out" | head -16)
           # A block whose bytes are not its κ must stop the program before it reads them.
           bad=$(ls "$RUNNER_TEMP/tab/blocks" | sed -n 100p); cp "$RUNNER_TEMP/tab/blocks/$bad" "$RUNNER_TEMP/bad-block"; printf 'X' | dd of="$RUNNER_TEMP/tab/blocks/$bad" bs=1 seek=5000 conv=notrunc 2>/dev/null
           echo "-- one block altered"
@@ -739,6 +742,7 @@ jobs:
           fail=0
           grep -q "^long prompt: gate passed: " "$RUNNER_TEMP/long.out" || { echo "gate FAILED: the engine's tokens after the long prompt are not shown to be llama.cpp's: $(tail -n 1 "$RUNNER_TEMP/long.out")"; fail=1; }
           grep -qF "$want" "$RUNNER_TEMP/streamed.out" && echo "gate: streamed tab gives the reference tokens" || { echo "gate FAILED: the streamed tab did not give: $want"; fail=1; }
+          if grep -qE "[0-9]+ thread workers ready" "$RUNNER_TEMP/threads.out" && grep -qF "$want" "$RUNNER_TEMP/threads.out"; then echo "gate: the threaded tab runs on threads and gives the reference tokens"; else echo "gate FAILED: the threaded tab did not run on threads or did not give the reference tokens"; fail=1; fi
           # The refusal must be the block check's own, and the same program must have run on the unaltered blocks.
           if grep -qE "stopped: .*(its bytes are not this κ|the block loader failed)" "$RUNNER_TEMP/altered.out" && ! grep -q "wasm: tokens" "$RUNNER_TEMP/altered.out" && grep -qF "$want" "$RUNNER_TEMP/streamed.out"; then echo "gate: an altered block is refused"; else echo "gate FAILED: an altered block was not refused"; fail=1; fi
           grep -qF "pipeline: tokens ${want#wasm: tokens }" "$RUNNER_TEMP/pipeline.out" && echo "gate: pipeline('text-generation') in the tab gives the reference tokens" || { echo "gate FAILED: the pipeline in the tab did not give the reference tokens"; fail=1; }
@@ -757,7 +761,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/tab-kit" && cd "$RUNNER_TEMP/tab-kit"
           for f in page.html worker.js blocks.js; do cp "$GITHUB_WORKSPACE/kernels-trial/tools/browser/$f" .; done
-          cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm || true
+          cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm
           cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
           # The drop-in and its test page, laid out as served: test/pipeline.html imports ../drop-in/transformers.mjs.
           mkdir -p drop-in tools/browser test shell
