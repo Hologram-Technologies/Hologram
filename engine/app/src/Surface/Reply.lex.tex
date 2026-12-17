@@ -1,0 +1,112 @@
+\begin{lexlean}{Surface.Reply}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.File}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Batch}
+\importmodule{Quant.Cached}
+\importmodule{Surface.Call}
+\importmodule{Text.File}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: endsIn,
+  parameters: [w : Bytes, at : Nat],
+  result: (List Nat),
+  body: (if (Load.Gguf::same at 0) then (nil Nat) else (cons (Load.File::numberAt w at) (nil Nat))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: endTokens,
+  parameters: [w : Bytes],
+  result: (List Nat),
+  body: (endsIn w (Load.File::valueAt w (Load.Gguf::endTokenKey 0))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: produceUntil,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, ends : (List Nat), left : Nat, state : (Nat * (List (List (List Int)))), position : Int],
+  result: (List Nat),
+  body: (match left
+    | Nat.zero => (nil Nat)
+    | Nat.succ c => (if ((Surface.Call::isEnd (first state) ends) =? 1) then (nil Nat) else (cons (first state) (match c
+      | Nat.zero => (nil Nat)
+      | Nat.succ e => (produceUntil w embed finalNorm layers dims scale spread eps ends c (Quant.Batch::tokenStep w embed finalNorm layers dims scale spread eps (first state) position (second state)) (Number.Scaled::plus position (1 : Int))))))),
+  recursive_argument: left,
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: generateUntil,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, tokens : (List Nat), ends : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (produceUntil w embed finalNorm layers dims scale spread eps ends count (Quant.Cached::picked w embed finalNorm dims eps (Quant.Batch::hiddenOf w embed layers dims scale spread eps tokens (0 : Int) (nil (List (List Int))))) (Quant.Cached::lengthOf tokens)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: made,
+  parameters: [w : Bytes, base : Nat, tokens : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (generateUntil w (Load.File::entryOf w (Load.File::embedding w) 1 base) (Load.File::entryOf w (Load.File::lastNorm w) 0 base) (Load.File::layers w base) (Load.File::dims w) (Number.Scaled::toInt (Load.File::attentionScale w) 64) (Number.Scaled::toInt (Load.File::spread w) 64) (Number.Scaled::toInt (Load.File::epsilon w) 64) tokens (endTokens w) count),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: refused,
+  parameters: [code : Nat, why : (List Nat)],
+  result: (List Nat),
+  body: (cons code why),
+  executable: true
+}
+
+definition{
+  name: served,
+  parameters: [w : Bytes, tokens : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (match tokens
+    | List.nil => (refused 28 (nil Nat))
+    | List.cons t rest => (cons 0 (Text.File::answered w (made w (Load.File::dataStart w) tokens count) 1))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: read,
+  parameters: [w : Bytes, asked : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (match asked
+    | List.nil => (refused 28 (nil Nat))
+    | List.cons code tokens => (if (Load.Gguf::same code 0) then (served w tokens count) else (refused code (nil Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: opened,
+  parameters: [w : Bytes, verdict : Nat, text : (List Nat), count : Nat],
+  result: (List Nat),
+  body: (if (Load.Gguf::same verdict 0) then (read w (Text.File::asked w text) count) else (refused verdict (Load.File::reason verdict))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: reply,
+  parameters: [w : Bytes, total : Nat, text : (List Nat), count : Nat, options : (List Nat), values : (List Nat)],
+  result: (List Nat),
+  body: (let call : Nat := (Surface.Call::callVerdict 0 0 (cons 0 options) (cons count values)); (if (Load.Gguf::same call 0) then (opened w (Load.File::verdict w total) text count) else (refused (call + 20) (nil Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}
