@@ -132,11 +132,12 @@ test("review: the panel's send runs the agent with a checkpoint first; Keep and 
   assert.ok(w.shown.some((x) => x.diff && /holospace-branch:\/workspace\/app\/Main.lex.tex/.test(x.diff[1])), "the diff is opened");
   const lenses = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/Main.lex.tex" } });
   assert.deepEqual(lenses.map((l) => l.command.title), ["Keep ⌃⇧Y", "Undo ⌃N", "Keep ⌃⇧Y", "Undo ⌃N"]);
-  await w.commands.get("holospace.keepHunk")(...lenses[0].command.arguments);
-  assert.equal(dec.decode(w.live.fs.readFile("/workspace/app/Main.lex.tex")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
-  const again = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/Main.lex.tex" } });
-  await w.commands.get("holospace.undoHunk")(...again[1].command.arguments);
+  await w.commands.get("holospace.undoHunk")(...lenses[3].command.arguments);
   assert.equal(dec.decode(w.branch.vfs.fs.readFile("/workspace/app/Main.lex.tex")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
+  await w.branch.judged("", async () => ({ status: 0 })); // the project's check passed, on what is left to keep
+  const again = w.providers.lens.provideCodeLenses({ uri: { scheme: "holospace-branch", path: "/workspace/app/Main.lex.tex" } });
+  await w.commands.get("holospace.keepHunk")(...again[0].command.arguments);
+  assert.equal(dec.decode(w.live.fs.readFile("/workspace/app/Main.lex.tex")), "const a = 10;\nconst b = 2;\nconst c = 3;\n");
   assert.equal(w.context.get("holospace.reviewing"), false, "nothing left to review");
 });
 
