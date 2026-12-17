@@ -45,6 +45,34 @@ jobs:
           bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
           chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
           "$bin" --version
+      - name: A false theorem stops the production build, the corrected one passes
+        run: |
+          # The production build is the only judge of the proofs here, so it must be seen to refuse a false one. One small
+          # project, twice: as it stands (double 2 = 4), then with that one number changed to 5. Same program, same command.
+          src="$GITHUB_WORKSPACE/kernels-trial/test/planted"
+          for v in true false; do
+            p="$RUNNER_TEMP/planted_$v"; cp -r "$src" "$p"; cd "$p"
+            cp "$GITHUB_WORKSPACE"/engine/app/{HologramEngineHost.lean,lake-manifest.json,lakefile.toml,lean-toolchain} .
+            if [ "$v" = false ]; then
+              sed -i 's/((double 2) = 4)/((double 2) = 5)/' src/Planted.lex.tex
+              [ "$(diff "$src/src/Planted.lex.tex" src/Planted.lex.tex | grep -c '^>')" = 1 ] || { echo "gate FAILED: the theorem was not changed"; exit 1; }
+            fi
+            # The light check accepts both and gives each project's ids, so only its proof can stop the false one.
+            ids=$(lexlean check); echo "$v: $ids"
+            node -e 'const fs = require("fs"), f = "production/request.json", r = JSON.parse(fs.readFileSync(f, "utf8")), m = process.argv[1].match(/source (blake3:\w+), semantic (blake3:\w+)/);
+              Object.assign(r.expect, { source_id: m[1], semantic_id: m[2] }); fs.writeFileSync(f, JSON.stringify(r, null, 2) + "\n")' "$ids"
+            code=0; lexlean production build --request production/request.json --diagnostic-format json > "$RUNNER_TEMP/planted_$v.json" || code=$?
+            find . -path './.lexlean/*' -type f | sort > "$RUNNER_TEMP/planted_$v.files"
+            node -e 'const fs = require("fs"), [v, code, out, files] = process.argv.slice(1), r = JSON.parse(fs.readFileSync(out, "utf8")), left = fs.readFileSync(files, "utf8").split("\n").filter(Boolean);
+              const program = left.filter((f) => /\.rs$|Cargo\.toml$|package\.json$|attest/.test(f)), refused = r.diagnostics.filter((d) => d.code === "LLV7002" && d.severity === "error" && d.message.includes("Planted"));
+              console.log(`planted ${v}: exit ${code}, ${r.artifacts.length} artifacts, attestation ${r.attestation_id ?? "none"}, ${left.length} files left, ${program.length} of them program or attestation files`);
+              for (const d of r.diagnostics) console.log("  " + d.code + " " + d.message.split("\n").slice(0, 4).join(" | "));
+              for (const f of (program.length ? program : left).slice(0, 12)) console.log("  left: " + f);
+              const made = r.artifacts.length > 0 && Boolean(r.attestation_id) && program.length > 0, none = r.artifacts.length === 0 && !r.attestation_id && program.length === 0;
+              const ok = v === "true" ? code === "0" && r.diagnostics.length === 0 && made : code !== "0" && refused.length > 0 && none;
+              if (!ok) { console.log(`gate FAILED: the ${v} theorem was not handled as it must be`); process.exit(1); }' "$v" "$code" "$RUNNER_TEMP/planted_$v.json" "$RUNNER_TEMP/planted_$v.files"
+          done
+          echo "gate: a false theorem stops the production build and leaves no program; the true one builds"
       - name: Prove every module and build its Rust (production build, rust-std), then the saved-state codec
         working-directory: engine/app
         run: |
