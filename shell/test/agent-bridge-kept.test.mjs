@@ -1,15 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keptPairings } from "../agent-bridge.mjs";
+import { bridgeLink, keptPairings } from "../agent-bridge.mjs";
+import { ruleId } from "../agent-always.mjs";
 
 test("a pairing is kept on the device across pages by its fingerprint, and Disconnect drops it with its rules", async () => {
   const box = new Map();
   const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)) };
   const one = keptPairings(storage);
-  await one.set("fp1", { fp: "fp1", allowed: "network", controls: true, unasked: false, live: true, rules: [{ tool: "machine.run", prefix: "echo" }] });
+  const rule = { tool: "machine.run", id: "ubuntu", cwd: "/home/holo", command: "ls" };
+  await one.set("fp1", { fp: "fp1", allowed: "network", controls: true, unasked: false, live: true, rules: [{ tool: "machine.run", prefix: "echo" }, rule] });
   // A reload: a new store over the same storage has it.
   const two = keptPairings(storage);
-  assert.deepEqual((await two.get("fp1")).rules, [{ tool: "machine.run", prefix: "echo" }]);
+  const link = bridgeLink({ kernels: {}, tools: () => ({}), pairings: two });
+  assert.deepEqual(link.pairings()[0].rules, [rule], "a rule of the earlier form is dropped");
+  assert.equal(await link.unrule("fp1", "machine.run echo"), false);
+  assert.equal(await link.unrule("fp1", ruleId(rule)), true);
+  assert.deepEqual(link.pairings()[0].rules, []);
   assert.equal(two.list().length, 1);
   assert.equal(two.forget("fp1"), true);
   assert.equal(await keptPairings(storage).get("fp1"), undefined);
