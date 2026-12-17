@@ -56,7 +56,7 @@ jobs:
         with:
           node-version: 22
       - uses: ./.github/actions/hub-shell-files
-      - name: "The guard refuses a planted copy: equal bytes renamed, drifted bytes under a placed name, an exempt file changed"
+      - name: "The guard refuses a planted copy: equal bytes renamed, drifted bytes under a placed name, an older copy put back"
         uses: ./.github/actions/hub-shell-files
         with:
           plant: "true"
