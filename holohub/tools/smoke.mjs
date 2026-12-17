@@ -54,6 +54,48 @@ for (const [path, drawn] of pages) {
   for (const message of errors) failures.push(`${url}: page error: ${message}`);
   await page.close();
 }
+// The pages open the holo in a worker. Without one they must draw the same screens on the page itself; a holo that is
+// not the one built must be refused, and not be tried again on the page; a worker that dies must end in an error, not in
+// a wait without end. The runtime the page would fall back to is replaced where it must not be asked.
+for (const [path, frame, text] of [["docs/", "#main", "#answers table"], ["app/", "prism-frame", null]]) {
+  const url = new URL(path, base).href;
+  const state = async (plant) => {
+    // The proof page's service worker would answer from its own checked copy, so nothing planted would reach the page.
+    const page = await browser.newPage({ serviceWorkers: "block" });
+    try {
+      await plant(page);
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      const seen = await page.waitForFunction(([frame, text]) => {
+        const el = document.querySelector(frame);
+        const proof = document.querySelector("#proof-text")?.textContent ?? "";
+        const words = text ? (/The hub could not start/.test(el.textContent) ? "refused" : /of \d+ examples hold/.test(proof) && el.querySelector(text) ? `${proof} ${el.textContent.trim()}` : null)
+          : el?.getAttribute("verdict") === "bad" || el?.getAttribute("examples") === "error" ? "refused" : /\d/.test(el?.getAttribute("examples") ?? "") ? `${el.getAttribute("verdict")} ${el.getAttribute("examples")}` : null;
+        return words && { words, worker: performance.getEntriesByType("resource").some((r) => r.name.endsWith("/guest-worker.mjs")), again: Boolean(window.__again) };
+      }, [frame, text], { timeout: 30000 });
+      return await seen.jsonValue();
+    } finally { await page.close(); }
+  };
+  const noSecondTry = (page) => page.route("**/vendor/prism-code/src/browser.mjs", (route) => route.fulfill({ contentType: "text/javascript", body: "export const load = () => { window.__again = true; throw new Error(\"asked again\"); };" }));
+  const changed = (page, file, change) => page.route(file, async (route) => { const response = await route.fetch(); await route.fulfill({ response, body: change(await response.body()) }); });
+  const cases = [
+    ["in a worker", async () => {}, (s) => s.words !== "refused" && s.worker],
+    ["without a worker", (page) => page.addInitScript(() => { delete window.Worker; }), (s, first) => s.words === first?.words && !s.worker],
+    ["an altered holo is refused, once", async (page) => { await noSecondTry(page); await changed(page, "**/app/app.holo", (body) => { const bytes = Buffer.from(body); bytes[bytes.length >> 1] ^= 1; return bytes; }); }, (s) => s.words === "refused" && !s.again],
+    ["a worker that dies ends in an error", async (page) => { await noSecondTry(page); await changed(page, "**/app/guest-worker.mjs", (body) => `let asked = 0; addEventListener("message", (event) => { if (asked++ === 1) { event.stopImmediatePropagation(); throw new Error("planted"); } });\n${body}`); }, (s) => s.words === "refused" && !s.again],
+  ];
+  let first;
+  for (const [what, plant, holds] of cases) {
+    try {
+      const s = await state(plant);
+      first ??= s;
+      if (holds(s, first)) console.log(`ok   ${url}: ${what}`);
+      else failures.push(`${url}: ${what}: ${JSON.stringify(s).slice(0, 200)}`);
+    } catch (error) {
+      failures.push(`${url}: ${what}: ${error.message.split("\n")[0]}`);
+    }
+  }
+}
+
 // The theme panel, which is the one place on the site where a control's label
 // has to fit a box that does not grow with it. "Immersive" was drawn "Immer.."
 // until 2026-11-16, at which point the word naming what the pictures below are

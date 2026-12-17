@@ -629,8 +629,8 @@ first. Every instance gets the same page; an app edits one file.
   a newer frame can add a file; one the target dropped is left in place and
   reported. A `frame-sync.mjs` older than this rule refuses a lock with files
   it does not know; fetch the target's script once, then pin:
-  `curl -fo bootstrap/frame-sync.mjs https://raw.githubusercontent.com/UOR-Foundation/template/<commit>/bootstrap/frame-sync.mjs`.
-  In the template, change these files and run `--lock`.
+  `curl -fo bootstrap/frame-sync.mjs https://raw.githubusercontent.com/Hologram-Technologies/Hologram/<commit>/shell/frame/source/bootstrap/frame-sync.mjs`.
+  At the frame's home, change these files and run `--lock`.
 - **The brand is wired, not copied.** `brand.lock` pins
   [Hologram-Technologies/hologram-brand-kit](https://github.com/Hologram-Technologies/hologram-brand-kit)
   at one commit and records the SHA-256 of every file the page takes from it:
@@ -678,7 +678,7 @@ first. Every instance gets the same page; an app edits one file.
   or immersive is chosen. The panel also searches Unsplash: results arrive
   as their colours, then fade in; choosing one sets it, tells Unsplash, and
   keeps it among the last three chosen. Search goes through the frame's
-  worker (`frame/unsplash/`), which holds the key; the page build adds its
+  worker (`shell/frame/source/frame/unsplash/`), which holds the key; the page build adds its
   origin to `connect-src`, and a page without it keeps the built-in photos.
 - **The shield says why to trust the app.** As a browser's padlock does for
   a page, the shield sums what the visitor's browser found, and its panel
