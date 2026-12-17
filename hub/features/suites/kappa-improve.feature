@@ -93,3 +93,39 @@ Feature: kappa-improve
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Improve.IMP_15_refusal_121_is_named_verdict, Kappa.Improve.IMP_15_refusal_122_is_named_asks, Kappa.Improve.IMP_15_refusal_123_is_named_bounds, Kappa.Improve.IMP_15_refusal_124_is_named_rule, Kappa.Improve.IMP_15_refusal_125_is_named_private, Kappa.Improve.IMP_15_refusal_126_is_named_supersede
     Then prism-code build replays the hub vectors
+
+  @IMP-16 @build
+  Scenario: A change is refused when its maker saw the cases it is measured on, when it is not checked and built, or when it measured worse
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_16_a_change_whose_maker_saw_the_cases_it_is_measured_on_is_refused, Kappa.Improve.IMP_16_a_change_that_is_not_checked_and_built_is_refused, Kappa.Improve.IMP_16_a_change_that_measured_worse_is_refused
+    Then prism-code build replays the hub vectors
+
+  @IMP-17 @build
+  Scenario: A change to the judge itself is always refused, whoever proposes it, a person too
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_17_a_change_to_the_judge_is_always_refused, Kappa.Improve.IMP_17_a_person_who_proposes_a_change_to_the_judge_is_refused_too
+    Then prism-code build replays the hub vectors
+
+  @IMP-18 @build
+  Scenario: Without the person's yes nothing is kept that did not measure better, or while self-improvement is off, or in a tainted session, or proposed from outside
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_18_without_the_persons_yes_a_change_not_measured_better_is_never_kept, Kappa.Improve.IMP_18_without_the_persons_yes_nothing_is_kept_while_self_improvement_is_off, Kappa.Improve.IMP_18_without_the_persons_yes_nothing_is_kept_in_a_tainted_session, Kappa.Improve.IMP_18_without_the_persons_yes_nothing_proposed_from_outside_is_kept
+    Then prism-code build replays the hub vectors
+
+  @IMP-19 @build
+  Scenario: One example each: a checked change measured better is kept unasked with self-improvement on, one the person says yes to is kept, and one with self-improvement off is asked
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_19_a_checked_change_measured_better_is_kept_unasked_with_self_improvement_on, Kappa.Improve.IMP_19_a_checked_change_the_person_says_yes_to_is_kept, Kappa.Improve.IMP_19_a_checked_change_with_self_improvement_off_is_asked
+    Then prism-code build replays the hub vectors
+
+  @IMP-20 @build
+  Scenario: The keep decision always answers keep, ask or refuse
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_20_the_keep_decision_answers_keep_ask_or_refuse
+    Then prism-code build replays the hub vectors
+
+  @IMP-21 @build
+  Scenario: What comes into force as a step was kept by the same judge, is a step Session accepts, and never changes the judge
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_21_what_comes_into_force_was_kept_by_the_same_judge, Kappa.Improve.IMP_21_what_comes_into_force_session_accepts, Kappa.Improve.IMP_21_nothing_that_changes_the_judge_comes_into_force
+    Then prism-code build replays the hub vectors
