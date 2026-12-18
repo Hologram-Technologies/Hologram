@@ -1,14 +1,14 @@
 // The hologram.skill/1 form, held to its bytes (SKILL-06, open): one record, the exact module text it is written as,
-// the BLAKE3 label of that text, and the CID of its one block. Another repository that reads or writes this form
+// the BLAKE3 label of that text, and the CID of its one block (as the hub reader names it). Another repository that reads or writes this form
 // (holohub.io) holds the same vector: a change to the writer that moves a byte fails here before it moves a κ.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blake3, toHex } from "../hash.mjs";
-import { decode } from "../kappa-blocks.mjs";
+import { decode, fromBlocks, toBlocks } from "../kappa-blocks.mjs";
 import { labelOfCid } from "../kappa-cid.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { SKILL_SCHEMA, lexleanOf, openSkills, recordOfLexlean, putSkill, getSkill } from "../q-skills.mjs";
+import { SKILL_SCHEMA, lexleanOf, openSkills, recordOfLexlean } from "../q-skills.mjs";
 
 const TOOLS = new Set(["web.open", "web.part"]);
 const RECORD = Object.freeze({
@@ -60,7 +60,8 @@ test("hologram.skill/1: the label is the BLAKE3 of the text's UTF-8 bytes, and t
 
 test("hologram.skill/1: as blocks it is one DAG-CBOR block { data: the text }, named by a CID that is not the text's label", async () => {
   const store = openStore(memoryBacking(new Map()), kernels);
-  const cid = await putSkill(store, RECORD);
+  const { root: cid, blocks } = toBlocks(utf8.encode(lexleanOf(RECORD)));
+  for (const [, bytes] of blocks) await store.putBlob(bytes);
   assert.equal(cid, CID);
   assert.deepEqual(labelOfCid(cid), { label: BLOCK_LABEL, codec: "dag-cbor" });
   assert.notEqual(labelOfCid(cid).label, LABEL, "the CID names the block's bytes; the label names the text's");
@@ -69,7 +70,8 @@ test("hologram.skill/1: as blocks it is one DAG-CBOR block { data: the text }, n
   const map = decode(block);
   assert.deepEqual(Object.keys(map), ["data"]);
   assert.equal(new TextDecoder().decode(map.data), TEXT);
-  assert.deepEqual(await getSkill(store, cid, TOOLS), RECORD);
+  const back = await fromBlocks(cid, async (one) => store.getBlob(labelOfCid(one).label));
+  assert.deepEqual(recordOfLexlean(new TextDecoder().decode(back), TOOLS), RECORD);
 });
 
 test("hologram.skill/1: only the writer's own text is read: another line end, space, order or schema is refused", () => {
@@ -109,15 +111,18 @@ test("hologram.skill/1: a text kept with those characters bare is still read; on
   for (const written of ["5% and 6\\u0025", "\\u0035", "\\u00A0"]) assert.throws(() => recordOfLexlean(textWith(written), TOOLS), (e) => e.code === "skill.text", written);
 });
 
-test("hologram.skill/1: a skill kept with a bare percent sign answers under the label it has, and is not kept a second time", async () => {
+test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in the one spelling when the old list is converted, and is not kept a second time", async () => {
   const store = openStore(memoryBacking(new Map()), kernels);
-  const { label } = await store.putBlob(utf8.encode(textWith("50% off")));
-  const manifest = await store.putBlob(utf8.encode(JSON.stringify({ schema: "hologram.skills/1", prev: null, skills: [{ label, said: "" }] })));
+  const { label: old } = await store.putBlob(utf8.encode(textWith("50% off")));
+  const label = `blake3:${toHex(blake3(utf8.encode(textWith("50\\u0025 off"))))}`;
+  const manifest = await store.putBlob(utf8.encode(JSON.stringify({ schema: "hologram.skills/1", prev: null, skills: [{ label: old, said: "" }] })));
   await store.setTag("holospace/skills", "skills", manifest.label, { expect: null });
   const skills = openSkills({ store, tools: () => TOOLS });
-  assert.equal((await skills.match("docs lean now")).label, label);
+  assert.equal((await skills.match("docs lean now")).label, label, "it answers under the label of the one spelling");
+  assert.notEqual(label, old);
   assert.equal(await skills.save(withText("50% off")), label);
   assert.equal((await skills.list()).length, 1);
+  assert.notEqual(await store.getTag("holospace/skills", "skills"), manifest.label, "the old list is not read again");
   const other = await skills.save(withText("60% off"));
   assert.notEqual(other, label);
   assert.equal(new TextDecoder().decode(await store.getBlob(other)), textWith("60\\u0025 off"));
