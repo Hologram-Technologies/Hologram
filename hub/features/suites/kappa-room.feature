@@ -156,3 +156,35 @@ Feature: kappa-room
     And prism-code check has Lean's kernel prove Kappa.Room.KRO_12_answer_206_is_named_nothing
     And prism-code check has Lean's kernel prove Kappa.Room.KRO_12_answer_208_is_named_nothing
     Then prism-code build replays the hub vectors
+
+  @KRO-13 @build
+  Scenario: Two devices of the person connect on the cheapest path that opened: the same network, then a direct path, then a reachable device of the person's own, then a relay the person names, then small objects through the meeting relay, else they wait. Under Disconnected nothing leaves the device; a path opens only to a device the chain names; no relay path carries unsealed bytes; the meeting relay carries only what fits its limit. Left out: whether the facts handed in are true, the relay's limits as figures, which are open, and how fast any path is; a missing fact opens no path
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Room.KRO_13_nothing_leaves_the_device_under_disconnected
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_a_path_opens_only_to_a_device_the_chain_names
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_no_relay_path_carries_unsealed_bytes
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_the_meeting_relay_carries_only_what_fits_its_limit
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_a_path_opens_only_on_its_own_fact_told_yes
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_the_same_network_is_never_skipped
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_a_direct_path_that_opened_is_never_skipped
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_the_persons_own_device_goes_before_a_named_relay
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_with_no_path_told_yes_the_device_waits
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_device_on_the_same_network_is_reached_there
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_relay_is_allowed_under_private_cloud
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_named_relay_carries_when_no_own_device_can
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_small_object_goes_through_the_meeting_relay
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_unsealed_bytes_never_take_a_relay
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_disconnected_reaches_nobody_even_on_the_same_network
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_missing_preset_opens_nothing
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_device_outside_the_chain_is_never_reached
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_13_example_a_missing_answer_is_not_a_path
+
+  @KRO-14 @build
+  Scenario: Each refusal of the path rule has exactly one name. Left out: numbers this rule does not give
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Room.KRO_14_answer_250_is_named_disconnected
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_14_answer_251_is_named_preset_not_told
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_14_answer_252_is_named_not_in_the_chain
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_14_answer_253_is_named_not_sealed
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_14_answer_254_is_named_wait
+    And prism-code check has Lean's kernel prove Kappa.Room.KRO_14_answer_1_is_named_nothing
