@@ -1,0 +1,387 @@
+\begin{lexlean}{Kappa.Room}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Device}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: yields, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Nat, body: (if (not (state =? 3)) then 0 else (if (not ((front =? 2) && (job =? 2))) then 0 else (if (not ((unsaved =? 2) && (tried =? 2))) then 0 else (if (not ((1 <=? whose) && (asker <=? whose))) then 0 else (if (temporary =? 1) then 2 else (if (keep =? 1) then 1 else 0))))))}
+
+definition{name: breaksYields1, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (state =? 3)) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 0)))}
+
+theorem{name: KRO_01_a_machine_that_is_not_running_never_gives_way, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields1 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields1, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksYields2, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (not (state =? 3))) && ((not ((front =? 2) && (job =? 2))) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 0))))}
+
+theorem{name: KRO_01_a_machine_not_known_to_be_out_of_front_and_idle_never_gives_way, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields2 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields2, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksYields3, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (not (state =? 3))) && ((not (not ((front =? 2) && (job =? 2)))) && ((not ((unsaved =? 2) && (tried =? 2))) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 0)))))}
+
+theorem{name: KRO_01_a_machine_with_unsaved_work_or_an_unanswered_sleep_never_gives_way, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields3 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields3, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksYields4, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (not (state =? 3))) && ((not (not ((front =? 2) && (job =? 2)))) && ((not (not ((unsaved =? 2) && (tried =? 2)))) && ((not ((1 <=? whose) && (asker <=? whose))) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 0))))))}
+
+theorem{name: KRO_01_an_agent_never_displaces_the_persons_machine, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields4 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields4, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksYields5, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (not (state =? 3))) && ((not (not ((front =? 2) && (job =? 2)))) && ((not (not ((unsaved =? 2) && (tried =? 2)))) && ((not (not ((1 <=? whose) && (asker <=? whose)))) && ((temporary =? 1) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 2)))))))}
+
+theorem{name: KRO_01_a_temporary_machine_is_dropped, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields5 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields5, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksYields6, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (not (state =? 3))) && ((not (not ((front =? 2) && (job =? 2)))) && ((not (not ((unsaved =? 2) && (tried =? 2)))) && ((not (not ((1 <=? whose) && (asker <=? whose)))) && ((not (temporary =? 1)) && ((keep =? 1) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 1))))))))}
+
+theorem{name: KRO_01_a_machine_that_may_be_kept_sleeps, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields6 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields6, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksYields7, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not (not (state =? 3))) && ((not (not ((front =? 2) && (job =? 2)))) && ((not (not ((unsaved =? 2) && (tried =? 2)))) && ((not (not ((1 <=? whose) && (asker <=? whose)))) && ((not (temporary =? 1)) && ((not (keep =? 1)) && (not ((yields state front job unsaved whose asker temporary keep tried) =? 0))))))))}
+
+theorem{name: KRO_01_and_a_machine_that_may_not_be_kept_stays, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksYields7 state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksYields7, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMissing, parameters: [state : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat], result: Bool, body: ((not ((yields state 0 2 2 whose asker temporary keep 2) =? 0)) || ((not ((yields state 2 0 2 whose asker temporary keep 2) =? 0)) || ((not ((yields state 2 2 0 whose asker temporary keep 2) =? 0)) || (not ((yields state 2 2 2 whose asker temporary keep 0) =? 0)))))}
+
+theorem{name: KRO_01_a_missing_fact_never_lets_a_machine_give_way, parameters: [state : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat], statement: ((breaksMissing state whose asker temporary keep) = false), proof: linear_arithmetic{definitions: [breaksMissing, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPersons, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], result: Bool, body: ((not ((yields state front job unsaved whose asker temporary keep tried) =? 0)) && (whose <? asker))}
+
+theorem{name: KRO_01_no_machine_gives_way_to_one_ranked_below_its_owner, parameters: [state : Nat, front : Nat, job : Nat, unsaved : Nat, whose : Nat, asker : Nat, temporary : Nat, keep : Nat, tried : Nat], statement: ((breaksPersons state front job unsaved whose asker temporary keep tried) = false), proof: linear_arithmetic{definitions: [breaksPersons, yields]}, axioms: [Quot.sound, propext]}
+
+definition{name: goesBefore, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], result: Nat, body: (if ((temporaryA =? 1) && (not (temporaryB =? 1))) then 1 else (if ((temporaryB =? 1) && (not (temporaryA =? 1))) then 2 else (if (idleB <? idleA) then 1 else 2)))}
+
+definition{name: breaksGoesBefore1, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], result: Bool, body: (((temporaryA =? 1) && (not (temporaryB =? 1))) && (not ((goesBefore temporaryA idleA temporaryB idleB) =? 1)))}
+
+theorem{name: KRO_02_a_temporary_machine_goes_before_one_that_is_kept, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], statement: ((breaksGoesBefore1 temporaryA idleA temporaryB idleB) = false), proof: linear_arithmetic{definitions: [breaksGoesBefore1, goesBefore]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksGoesBefore2, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], result: Bool, body: ((not ((temporaryA =? 1) && (not (temporaryB =? 1)))) && (((temporaryB =? 1) && (not (temporaryA =? 1))) && (not ((goesBefore temporaryA idleA temporaryB idleB) =? 2))))}
+
+theorem{name: KRO_02_a_kept_machine_never_goes_before_a_temporary_one, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], statement: ((breaksGoesBefore2 temporaryA idleA temporaryB idleB) = false), proof: linear_arithmetic{definitions: [breaksGoesBefore2, goesBefore]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksGoesBefore3, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], result: Bool, body: ((not ((temporaryA =? 1) && (not (temporaryB =? 1)))) && ((not ((temporaryB =? 1) && (not (temporaryA =? 1)))) && ((idleB <? idleA) && (not ((goesBefore temporaryA idleA temporaryB idleB) =? 1)))))}
+
+theorem{name: KRO_02_otherwise_the_one_unused_longer_goes_first, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], statement: ((breaksGoesBefore3 temporaryA idleA temporaryB idleB) = false), proof: linear_arithmetic{definitions: [breaksGoesBefore3, goesBefore]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksGoesBefore4, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], result: Bool, body: ((not ((temporaryA =? 1) && (not (temporaryB =? 1)))) && ((not ((temporaryB =? 1) && (not (temporaryA =? 1)))) && ((not (idleB <? idleA)) && (not ((goesBefore temporaryA idleA temporaryB idleB) =? 2)))))}
+
+theorem{name: KRO_02_and_no_other_goes_first, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], statement: ((breaksGoesBefore4 temporaryA idleA temporaryB idleB) = false), proof: linear_arithmetic{definitions: [breaksGoesBefore4, goesBefore]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBothBefore, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], result: Bool, body: (((goesBefore temporaryA idleA temporaryB idleB) =? 1) && ((goesBefore temporaryB idleB temporaryA idleA) =? 1))}
+
+theorem{name: KRO_02_two_machines_are_never_each_before_the_other, parameters: [temporaryA : Nat, idleA : Nat, temporaryB : Nat, idleB : Nat], statement: ((breaksBothBefore temporaryA idleA temporaryB idleB) = false), proof: linear_arithmetic{definitions: [breaksBothBefore, goesBefore]}, axioms: [Quot.sound, propext]}
+
+definition{name: line, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Nat, body: (if ((3 <=? since) && ((otherWaits =? 1) && (otherCan =? 1))) then 2 else (if ((personWaits =? 1) && (personCan =? 1)) then 1 else (if (((otherWaits =? 1) && (otherCan =? 1)) && (personWaits =? 2)) then 2 else 0)))}
+
+definition{name: breaksLine1, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Bool, body: (((3 <=? since) && ((otherWaits =? 1) && (otherCan =? 1))) && (not ((line personWaits personCan otherWaits otherCan since) =? 2)))}
+
+theorem{name: KRO_03_after_three_of_the_persons_starts_the_other_line_is_decided_next, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], statement: ((breaksLine1 personWaits personCan otherWaits otherCan since) = false), proof: linear_arithmetic{definitions: [breaksLine1, line]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLine2, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Bool, body: ((not ((3 <=? since) && ((otherWaits =? 1) && (otherCan =? 1)))) && (((personWaits =? 1) && (personCan =? 1)) && (not ((line personWaits personCan otherWaits otherCan since) =? 1))))}
+
+theorem{name: KRO_03_before_that_the_person_goes_first, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], statement: ((breaksLine2 personWaits personCan otherWaits otherCan since) = false), proof: linear_arithmetic{definitions: [breaksLine2, line]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLine3, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Bool, body: ((not ((3 <=? since) && ((otherWaits =? 1) && (otherCan =? 1)))) && ((not ((personWaits =? 1) && (personCan =? 1))) && ((((otherWaits =? 1) && (otherCan =? 1)) && (personWaits =? 2)) && (not ((line personWaits personCan otherWaits otherCan since) =? 2)))))}
+
+theorem{name: KRO_03_with_the_person_known_not_to_wait_the_other_line_is_decided, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], statement: ((breaksLine3 personWaits personCan otherWaits otherCan since) = false), proof: linear_arithmetic{definitions: [breaksLine3, line]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLine4, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Bool, body: ((not ((3 <=? since) && ((otherWaits =? 1) && (otherCan =? 1)))) && ((not ((personWaits =? 1) && (personCan =? 1))) && ((not (((otherWaits =? 1) && (otherCan =? 1)) && (personWaits =? 2))) && (not ((line personWaits personCan otherWaits otherCan since) =? 0)))))}
+
+theorem{name: KRO_03_and_otherwise_nobody_is_chosen, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], statement: ((breaksLine4 personWaits personCan otherWaits otherCan since) = false), proof: linear_arithmetic{definitions: [breaksLine4, line]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPass, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Bool, body: (((line personWaits personCan otherWaits otherCan since) =? 2) && ((not (personWaits =? 2)) && (since <? 3)))}
+
+theorem{name: KRO_03_the_other_line_passes_the_person_only_when_its_turn_has_come_or_the_person_does_not_wait, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], statement: ((breaksPass personWaits personCan otherWaits otherCan since) = false), proof: linear_arithmetic{definitions: [breaksPass, line]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksCannot, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], result: Bool, body: ((((line personWaits personCan otherWaits otherCan since) =? 1) && (not ((personWaits =? 1) && (personCan =? 1)))) || (((line personWaits personCan otherWaits otherCan since) =? 2) && (not ((otherWaits =? 1) && (otherCan =? 1)))))}
+
+theorem{name: KRO_03_only_a_start_that_waits_and_can_be_decided_is_chosen, parameters: [personWaits : Nat, personCan : Nat, otherWaits : Nat, otherCan : Nat, since : Nat], statement: ((breaksCannot personWaits personCan otherWaits otherCan since) = false), proof: linear_arithmetic{definitions: [breaksCannot, line]}, axioms: [Quot.sound, propext]}
+
+definition{name: sinceNext, parameters: [decided : Nat, otherWaits : Nat, since : Nat], result: Nat, body: (if (decided =? 2) then 0 else (if ((decided =? 1) && (otherWaits =? 2)) then 0 else (if ((decided =? 1) && (since <? 4)) then (since + 1) else since)))}
+
+definition{name: breaksSinceNext1, parameters: [decided : Nat, otherWaits : Nat, since : Nat], result: Bool, body: ((decided =? 2) && (not ((sinceNext decided otherWaits since) =? 0)))}
+
+theorem{name: KRO_03_a_decision_for_the_other_line_starts_the_count_again, parameters: [decided : Nat, otherWaits : Nat, since : Nat], statement: ((breaksSinceNext1 decided otherWaits since) = false), proof: linear_arithmetic{definitions: [breaksSinceNext1, sinceNext]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSinceNext2, parameters: [decided : Nat, otherWaits : Nat, since : Nat], result: Bool, body: ((not (decided =? 2)) && (((decided =? 1) && (otherWaits =? 2)) && (not ((sinceNext decided otherWaits since) =? 0))))}
+
+theorem{name: KRO_03_with_the_other_line_known_to_be_empty_the_count_starts_again, parameters: [decided : Nat, otherWaits : Nat, since : Nat], statement: ((breaksSinceNext2 decided otherWaits since) = false), proof: linear_arithmetic{definitions: [breaksSinceNext2, sinceNext]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSinceNext3, parameters: [decided : Nat, otherWaits : Nat, since : Nat], result: Bool, body: ((not (decided =? 2)) && ((not ((decided =? 1) && (otherWaits =? 2))) && (((decided =? 1) && (since <? 4)) && (not ((sinceNext decided otherWaits since) =? (since + 1))))))}
+
+theorem{name: KRO_03_a_decision_for_the_person_adds_exactly_one, parameters: [decided : Nat, otherWaits : Nat, since : Nat], statement: ((breaksSinceNext3 decided otherWaits since) = false), proof: linear_arithmetic{definitions: [breaksSinceNext3, sinceNext]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSinceNext4, parameters: [decided : Nat, otherWaits : Nat, since : Nat], result: Bool, body: ((not (decided =? 2)) && ((not ((decided =? 1) && (otherWaits =? 2))) && ((not ((decided =? 1) && (since <? 4))) && (not ((sinceNext decided otherWaits since) =? since)))))}
+
+theorem{name: KRO_03_and_otherwise_the_count_stays, parameters: [decided : Nat, otherWaits : Nat, since : Nat], statement: ((breaksSinceNext4 decided otherWaits since) = false), proof: linear_arithmetic{definitions: [breaksSinceNext4, sinceNext]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFour, parameters: [decided : Nat, otherWaits : Nat, since : Nat], result: Bool, body: ((since <=? 4) && (4 <? (sinceNext decided otherWaits since)))}
+
+theorem{name: KRO_03_the_count_never_passes_four, parameters: [decided : Nat, otherWaits : Nat, since : Nat], statement: ((breaksFour decided otherWaits since) = false), proof: linear_arithmetic{definitions: [breaksFour, sinceNext]}, axioms: [Quot.sound, propext]}
+
+definition{name: askAnswer, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], result: Nat, body: (if (withdrawn =? 1) then 202 else (if (already =? 1) then 203 else (if (want =? 0) then 205 else (if (not ((withdrawn =? 2) && ((already =? 2) && ((unknown =? 2) && (turn =? 1))))) then 1 else 0))))}
+
+definition{name: breaksAskAnswer1, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], result: Bool, body: ((withdrawn =? 1) && (not ((askAnswer withdrawn already want unknown turn) =? 202)))}
+
+theorem{name: KRO_04_a_withdrawn_start_is_never_started, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], statement: ((breaksAskAnswer1 withdrawn already want unknown turn) = false), proof: linear_arithmetic{definitions: [askAnswer, breaksAskAnswer1]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAskAnswer2, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], result: Bool, body: ((not (withdrawn =? 1)) && ((already =? 1) && (not ((askAnswer withdrawn already want unknown turn) =? 203))))}
+
+theorem{name: KRO_04_an_app_never_gets_a_second_machine, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], statement: ((breaksAskAnswer2 withdrawn already want unknown turn) = false), proof: linear_arithmetic{definitions: [askAnswer, breaksAskAnswer2]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAskAnswer3, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], result: Bool, body: ((not (withdrawn =? 1)) && ((not (already =? 1)) && ((want =? 0) && (not ((askAnswer withdrawn already want unknown turn) =? 205)))))}
+
+theorem{name: KRO_04_a_machine_of_unknown_cost_is_refused, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], statement: ((breaksAskAnswer3 withdrawn already want unknown turn) = false), proof: linear_arithmetic{definitions: [askAnswer, breaksAskAnswer3]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAskAnswer4, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], result: Bool, body: ((not (withdrawn =? 1)) && ((not (already =? 1)) && ((not (want =? 0)) && ((not ((withdrawn =? 2) && ((already =? 2) && ((unknown =? 2) && (turn =? 1))))) && (not ((askAnswer withdrawn already want unknown turn) =? 1))))))}
+
+theorem{name: KRO_04_a_start_with_any_answer_missing_or_not_first_in_line_waits, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], statement: ((breaksAskAnswer4 withdrawn already want unknown turn) = false), proof: linear_arithmetic{definitions: [askAnswer, breaksAskAnswer4]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAskAnswer5, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], result: Bool, body: ((not (withdrawn =? 1)) && ((not (already =? 1)) && ((not (want =? 0)) && ((not (not ((withdrawn =? 2) && ((already =? 2) && ((unknown =? 2) && (turn =? 1)))))) && (not ((askAnswer withdrawn already want unknown turn) =? 0))))))}
+
+theorem{name: KRO_04_and_otherwise_the_start_is_asked_about, parameters: [withdrawn : Nat, already : Nat, want : Nat, unknown : Nat, turn : Nat], statement: ((breaksAskAnswer5 withdrawn already want unknown turn) = false), proof: linear_arithmetic{definitions: [askAnswer, breaksAskAnswer5]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAskMissing, parameters: [want : Nat], result: Bool, body: (((askAnswer 0 2 want 2 1) =? 0) || (((askAnswer 2 0 want 2 1) =? 0) || (((askAnswer 2 2 want 0 1) =? 0) || ((askAnswer 2 2 want 2 0) =? 0))))}
+
+theorem{name: KRO_04_a_missing_answer_never_lets_a_start_be_asked_about, parameters: [want : Nat], statement: ((breaksAskMissing want) = false), proof: linear_arithmetic{definitions: [askAnswer, breaksAskMissing]}, axioms: [Quot.sound, propext]}
+
+definition{name: sizeAnswer, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], result: Nat, body: (if ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 1) then 205 else (if ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 2) then 207 else (if ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 3) then 201 else 0)))}
+
+definition{name: breaksSizeAnswer1, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], result: Bool, body: (((Kappa.Device::describedAnswer cores want coresMost ceil) =? 1) && (not ((sizeAnswer want cores coresMost ceil) =? 205)))}
+
+theorem{name: KRO_05_a_machine_the_device_rule_says_names_nothing_is_refused_as_of_unknown_cost, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], statement: ((breaksSizeAnswer1 want cores coresMost ceil) = false), proof: linear_arithmetic{definitions: [Kappa.Device::describedAnswer, breaksSizeAnswer1, sizeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSizeAnswer2, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], result: Bool, body: ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 1)) && (((Kappa.Device::describedAnswer cores want coresMost ceil) =? 2) && (not ((sizeAnswer want cores coresMost ceil) =? 207))))}
+
+theorem{name: KRO_05_a_machine_the_device_rule_says_has_too_many_threads_is_refused_at_once, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], statement: ((breaksSizeAnswer2 want cores coresMost ceil) = false), proof: linear_arithmetic{definitions: [Kappa.Device::describedAnswer, breaksSizeAnswer2, sizeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSizeAnswer3, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], result: Bool, body: ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 1)) && ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 2)) && (((Kappa.Device::describedAnswer cores want coresMost ceil) =? 3) && (not ((sizeAnswer want cores coresMost ceil) =? 201)))))}
+
+theorem{name: KRO_05_a_machine_the_device_rule_says_is_too_large_is_refused_at_once, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], statement: ((breaksSizeAnswer3 want cores coresMost ceil) = false), proof: linear_arithmetic{definitions: [Kappa.Device::describedAnswer, breaksSizeAnswer3, sizeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSizeAnswer4, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], result: Bool, body: ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 1)) && ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 2)) && ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 3)) && (not ((sizeAnswer want cores coresMost ceil) =? 0)))))}
+
+theorem{name: KRO_05_and_what_the_device_rule_says_fits_is_not_refused_for_its_size, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], statement: ((breaksSizeAnswer4 want cores coresMost ceil) = false), proof: linear_arithmetic{definitions: [Kappa.Device::describedAnswer, breaksSizeAnswer4, sizeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSizeSame, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], result: Bool, body: ((((Kappa.Device::describedAnswer cores want coresMost ceil) =? 0) && (not ((sizeAnswer want cores coresMost ceil) =? 0))) || ((not ((Kappa.Device::describedAnswer cores want coresMost ceil) =? 0)) && ((sizeAnswer want cores coresMost ceil) =? 0)))}
+
+theorem{name: KRO_05_the_room_refuses_for_size_exactly_what_the_device_rule_refuses, parameters: [want : Nat, cores : Nat, coresMost : Nat, ceil : Nat], statement: ((breaksSizeSame want cores coresMost ceil) = false), proof: linear_arithmetic{definitions: [Kappa.Device::describedAnswer, breaksSizeSame, sizeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: roomAnswer, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Nat, body: (if ((want <=? free) && (cores <=? coresFree)) then 0 else (if (not (leaving =? 2)) then 2 else (if (not (rising =? 2)) then 1 else (if ((want <=? (free + spare)) && (cores <=? (coresFree + spareCores))) then 3 else 204))))}
+
+definition{name: breaksRoomAnswer1, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: (((want <=? free) && (cores <=? coresFree)) && (not ((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 0)))}
+
+theorem{name: KRO_06_a_start_with_memory_and_threads_free_is_told_to_start, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksRoomAnswer1 want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksRoomAnswer1, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRoomAnswer2, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: ((not ((want <=? free) && (cores <=? coresFree))) && ((not (leaving =? 2)) && (not ((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 2))))}
+
+theorem{name: KRO_06_unless_no_machine_is_going_to_sleep_the_start_waits_for_it, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksRoomAnswer2 want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksRoomAnswer2, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRoomAnswer3, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: ((not ((want <=? free) && (cores <=? coresFree))) && ((not (not (leaving =? 2))) && ((not (rising =? 2)) && (not ((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 1)))))}
+
+theorem{name: KRO_06_unless_the_limit_cannot_rise_the_start_waits, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksRoomAnswer3 want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksRoomAnswer3, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRoomAnswer4, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: ((not ((want <=? free) && (cores <=? coresFree))) && ((not (not (leaving =? 2))) && ((not (not (rising =? 2))) && (((want <=? (free + spare)) && (cores <=? (coresFree + spareCores))) && (not ((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 3))))))}
+
+theorem{name: KRO_06_sleep_is_asked_for_when_it_can_make_enough, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksRoomAnswer4 want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksRoomAnswer4, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRoomAnswer5, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: ((not ((want <=? free) && (cores <=? coresFree))) && ((not (not (leaving =? 2))) && ((not (not (rising =? 2))) && ((not ((want <=? (free + spare)) && (cores <=? (coresFree + spareCores)))) && (not ((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 204))))))}
+
+theorem{name: KRO_06_and_no_room_is_said_only_when_sleep_cannot_make_enough, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksRoomAnswer5 want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksRoomAnswer5, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOver, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: (((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 0) && ((free <? want) || (coresFree <? cores)))}
+
+theorem{name: KRO_06_a_start_never_takes_more_memory_or_threads_than_are_free, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksOver want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksOver, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRising, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], result: Bool, body: ((((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 3) || ((roomAnswer want cores free coresFree leaving rising spare spareCores) =? 204)) && (not (rising =? 2)))}
+
+theorem{name: KRO_06_no_machine_is_put_to_sleep_or_refused_while_the_limit_may_still_rise, parameters: [want : Nat, cores : Nat, free : Nat, coresFree : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat], statement: ((breaksRising want cores free coresFree leaving rising spare spareCores) = false), proof: linear_arithmetic{definitions: [breaksRising, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTwo, parameters: [used : Nat, a : Nat, b : Nat, limit : Nat], result: Bool, body: (((used + a) <=? limit) && (((roomAnswer b 0 (Kappa.Device::left limit (used + a) 0) 0 2 2 0 0) =? 0) && (limit <? ((used + a) + b))))}
+
+theorem{name: KRO_06_two_starts_never_both_take_the_last_room, parameters: [used : Nat, a : Nat, b : Nat, limit : Nat], statement: ((breaksTwo used a b limit) = false), proof: linear_arithmetic{definitions: [Kappa.Device::left, breaksTwo, roomAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: startAnswer, parameters: [ask : Nat, size : Nat, room : Nat], result: Nat, body: (if (not (ask =? 0)) then ask else (if (not (size =? 0)) then size else room))}
+
+definition{name: breaksStartAnswer1, parameters: [ask : Nat, size : Nat, room : Nat], result: Bool, body: ((not (ask =? 0)) && (not ((startAnswer ask size room) =? ask)))}
+
+theorem{name: KRO_07_what_keeps_a_start_from_being_asked_about_is_said_first, parameters: [ask : Nat, size : Nat, room : Nat], statement: ((breaksStartAnswer1 ask size room) = false), proof: linear_arithmetic{definitions: [breaksStartAnswer1, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStartAnswer2, parameters: [ask : Nat, size : Nat, room : Nat], result: Bool, body: ((not (not (ask =? 0))) && ((not (size =? 0)) && (not ((startAnswer ask size room) =? size))))}
+
+theorem{name: KRO_07_then_its_size, parameters: [ask : Nat, size : Nat, room : Nat], statement: ((breaksStartAnswer2 ask size room) = false), proof: linear_arithmetic{definitions: [breaksStartAnswer2, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStartAnswer3, parameters: [ask : Nat, size : Nat, room : Nat], result: Bool, body: ((not (not (ask =? 0))) && ((not (not (size =? 0))) && (not ((startAnswer ask size room) =? room))))}
+
+theorem{name: KRO_07_then_the_room, parameters: [ask : Nat, size : Nat, room : Nat], statement: ((breaksStartAnswer3 ask size room) = false), proof: linear_arithmetic{definitions: [breaksStartAnswer3, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: usedAfter, parameters: [code : Nat, used : Nat, want : Nat], result: Nat, body: (if (code =? 0) then (used + want) else used)}
+
+definition{name: breaksUsedAfter1, parameters: [code : Nat, used : Nat, want : Nat], result: Bool, body: ((code =? 0) && (not ((usedAfter code used want) =? (used + want))))}
+
+theorem{name: KRO_07_a_start_that_is_allowed_adds_exactly_its_own_memory, parameters: [code : Nat, used : Nat, want : Nat], statement: ((breaksUsedAfter1 code used want) = false), proof: linear_arithmetic{definitions: [breaksUsedAfter1, usedAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksUsedAfter2, parameters: [code : Nat, used : Nat, want : Nat], result: Bool, body: ((not (code =? 0)) && (not ((usedAfter code used want) =? used)))}
+
+theorem{name: KRO_07_and_any_other_answer_takes_nothing, parameters: [code : Nat, used : Nat, want : Nat], statement: ((breaksUsedAfter2 code used want) = false), proof: linear_arithmetic{definitions: [breaksUsedAfter2, usedAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: ahead, parameters: [machine : Nat, job : Nat, older : Nat], result: Nat, body: (if ((not (machine =? 0)) && ((machine <? job) || ((machine =? job) && (older =? 1)))) then 1 else 2)}
+
+definition{name: breaksAhead1, parameters: [machine : Nat, job : Nat, older : Nat], result: Bool, body: (((not (machine =? 0)) && ((machine <? job) || ((machine =? job) && (older =? 1)))) && (not ((ahead machine job older) =? 1)))}
+
+theorem{name: KRO_08_a_machine_earlier_in_line_or_older_at_the_same_place_is_ahead_of_a_job, parameters: [machine : Nat, job : Nat, older : Nat], statement: ((breaksAhead1 machine job older) = false), proof: linear_arithmetic{definitions: [ahead, breaksAhead1]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAhead2, parameters: [machine : Nat, job : Nat, older : Nat], result: Bool, body: ((not ((not (machine =? 0)) && ((machine <? job) || ((machine =? job) && (older =? 1))))) && (not ((ahead machine job older) =? 2)))}
+
+theorem{name: KRO_08_and_no_other_machine_is, parameters: [machine : Nat, job : Nat, older : Nat], statement: ((breaksAhead2 machine job older) = false), proof: linear_arithmetic{definitions: [ahead, breaksAhead2]}, axioms: [Quot.sound, propext]}
+
+definition{name: behind, parameters: [before : Nat, now : Nat, ending : Nat], result: Nat, body: (if ((before =? 1) && ((now =? 2) && (ending =? 1))) then 1 else 2)}
+
+definition{name: breaksBehind1, parameters: [before : Nat, now : Nat, ending : Nat], result: Bool, body: (((before =? 1) && ((now =? 2) && (ending =? 1))) && (not ((behind before now ending) =? 1)))}
+
+theorem{name: KRO_08_a_job_waits_for_a_machine_ahead_that_does_not_run_while_the_job_will_end, parameters: [before : Nat, now : Nat, ending : Nat], statement: ((breaksBehind1 before now ending) = false), proof: linear_arithmetic{definitions: [behind, breaksBehind1]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBehind2, parameters: [before : Nat, now : Nat, ending : Nat], result: Bool, body: ((not ((before =? 1) && ((now =? 2) && (ending =? 1)))) && (not ((behind before now ending) =? 2)))}
+
+theorem{name: KRO_08_and_in_no_other_case, parameters: [before : Nat, now : Nat, ending : Nat], statement: ((breaksBehind2 before now ending) = false), proof: linear_arithmetic{definitions: [behind, breaksBehind2]}, axioms: [Quot.sound, propext]}
+
+definition{name: jobMay, parameters: [before : Nat, part : Nat, free : Nat], result: Nat, body: (if (before =? 2) then free else (if (free <=? part) then 0 else (prim subtract free part : Nat)))}
+
+definition{name: breaksJobMay1, parameters: [before : Nat, part : Nat, free : Nat], result: Bool, body: ((before =? 2) && (not ((jobMay before part free) =? free)))}
+
+theorem{name: KRO_08_with_no_machine_known_to_be_ahead_a_job_may_take_all_that_is_free, parameters: [before : Nat, part : Nat, free : Nat], statement: ((breaksJobMay1 before part free) = false), proof: linear_arithmetic{definitions: [breaksJobMay1, jobMay]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksJobMay2, parameters: [before : Nat, part : Nat, free : Nat], result: Bool, body: ((not (before =? 2)) && ((free <=? part) && (not ((jobMay before part free) =? 0))))}
+
+theorem{name: KRO_08_a_job_takes_nothing_where_the_part_ahead_needs_all_that_is_free, parameters: [before : Nat, part : Nat, free : Nat], statement: ((breaksJobMay2 before part free) = false), proof: linear_arithmetic{definitions: [breaksJobMay2, jobMay]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksJobMay3, parameters: [before : Nat, part : Nat, free : Nat], result: Bool, body: ((not (before =? 2)) && ((not (free <=? part)) && (not ((jobMay before part free) =? (prim subtract free part : Nat)))))}
+
+theorem{name: KRO_08_and_otherwise_exactly_what_is_free_less_the_part_ahead, parameters: [before : Nat, part : Nat, free : Nat], statement: ((breaksJobMay3 before part free) = false), proof: linear_arithmetic{definitions: [breaksJobMay3, jobMay]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSpare, parameters: [before : Nat, part : Nat, free : Nat], result: Bool, body: ((not (before =? 2)) && ((part <=? free) && (free <? ((jobMay before part free) + part))))}
+
+theorem{name: KRO_08_a_job_leaves_room_for_the_machine_ahead_of_it, parameters: [before : Nat, part : Nat, free : Nat], statement: ((breaksSpare before part free) = false), proof: linear_arithmetic{definitions: [breaksSpare, jobMay]}, axioms: [Quot.sound, propext]}
+
+definition{name: childAnswer, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Nat, body: (if (parent =? 2) then 0 else (if (not (parent =? 1)) then 1 else (if (want =? 0) then 205 else (if ((childrenSum + want) <=? parentShare) then 0 else 209))))}
+
+definition{name: breaksChildAnswer1, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Bool, body: ((parent =? 2) && (not ((childAnswer parent childrenSum want parentShare) =? 0)))}
+
+theorem{name: KRO_09_a_machine_known_to_have_no_parent_is_not_judged_here, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], statement: ((breaksChildAnswer1 parent childrenSum want parentShare) = false), proof: linear_arithmetic{definitions: [breaksChildAnswer1, childAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChildAnswer2, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Bool, body: ((not (parent =? 2)) && ((not (parent =? 1)) && (not ((childAnswer parent childrenSum want parentShare) =? 1))))}
+
+theorem{name: KRO_09_with_no_answer_on_a_parent_the_machine_waits, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], statement: ((breaksChildAnswer2 parent childrenSum want parentShare) = false), proof: linear_arithmetic{definitions: [breaksChildAnswer2, childAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChildAnswer3, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Bool, body: ((not (parent =? 2)) && ((not (not (parent =? 1))) && ((want =? 0) && (not ((childAnswer parent childrenSum want parentShare) =? 205)))))}
+
+theorem{name: KRO_09_a_child_of_unknown_cost_is_refused, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], statement: ((breaksChildAnswer3 parent childrenSum want parentShare) = false), proof: linear_arithmetic{definitions: [breaksChildAnswer3, childAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChildAnswer4, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Bool, body: ((not (parent =? 2)) && ((not (not (parent =? 1))) && ((not (want =? 0)) && (((childrenSum + want) <=? parentShare) && (not ((childAnswer parent childrenSum want parentShare) =? 0))))))}
+
+theorem{name: KRO_09_a_child_within_what_its_parent_has_left_may_start, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], statement: ((breaksChildAnswer4 parent childrenSum want parentShare) = false), proof: linear_arithmetic{definitions: [breaksChildAnswer4, childAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChildAnswer5, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Bool, body: ((not (parent =? 2)) && ((not (not (parent =? 1))) && ((not (want =? 0)) && ((not ((childrenSum + want) <=? parentShare)) && (not ((childAnswer parent childrenSum want parentShare) =? 209))))))}
+
+theorem{name: KRO_09_and_a_child_that_asks_for_more_is_refused, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], statement: ((breaksChildAnswer5 parent childrenSum want parentShare) = false), proof: linear_arithmetic{definitions: [breaksChildAnswer5, childAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSum, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], result: Bool, body: ((parent =? 1) && (((childAnswer parent childrenSum want parentShare) =? 0) && (parentShare <? (childrenSum + want))))}
+
+theorem{name: KRO_09_the_children_together_never_pass_their_parents_share, parameters: [parent : Nat, childrenSum : Nat, want : Nat, parentShare : Nat], statement: ((breaksSum parent childrenSum want parentShare) = false), proof: linear_arithmetic{definitions: [breaksSum, childAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: netAnswer, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], result: Nat, body: (if (not (named =? 1)) then 210 else (if (linkIs =? 0) then 211 else (if ((not (outside =? 2)) && ((not (hostCarries =? 1)) && (not (ownDevice =? 1)))) then 212 else 0)))}
+
+definition{name: breaksNetAnswer1, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], result: Bool, body: ((not (named =? 1)) && (not ((netAnswer named linkIs outside hostCarries ownDevice) =? 210)))}
+
+theorem{name: KRO_10_nothing_is_reached_unless_the_room_names_it, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], statement: ((breaksNetAnswer1 named linkIs outside hostCarries ownDevice) = false), proof: linear_arithmetic{definitions: [breaksNetAnswer1, netAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNetAnswer2, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], result: Bool, body: ((not (not (named =? 1))) && ((linkIs =? 0) && (not ((netAnswer named linkIs outside hostCarries ownDevice) =? 211))))}
+
+theorem{name: KRO_10_nothing_is_reached_without_a_link, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], statement: ((breaksNetAnswer2 named linkIs outside hostCarries ownDevice) = false), proof: linear_arithmetic{definitions: [breaksNetAnswer2, netAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNetAnswer3, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], result: Bool, body: ((not (not (named =? 1))) && ((not (linkIs =? 0)) && (((not (outside =? 2)) && ((not (hostCarries =? 1)) && (not (ownDevice =? 1)))) && (not ((netAnswer named linkIs outside hostCarries ownDevice) =? 212)))))}
+
+theorem{name: KRO_10_a_connection_the_host_cannot_carry_goes_only_through_one_of_the_persons_own_devices, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], statement: ((breaksNetAnswer3 named linkIs outside hostCarries ownDevice) = false), proof: linear_arithmetic{definitions: [breaksNetAnswer3, netAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNetAnswer4, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], result: Bool, body: ((not (not (named =? 1))) && ((not (linkIs =? 0)) && ((not ((not (outside =? 2)) && ((not (hostCarries =? 1)) && (not (ownDevice =? 1))))) && (not ((netAnswer named linkIs outside hostCarries ownDevice) =? 0)))))}
+
+theorem{name: KRO_10_and_otherwise_the_room_does_not_refuse_it, parameters: [named : Nat, linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], statement: ((breaksNetAnswer4 named linkIs outside hostCarries ownDevice) = false), proof: linear_arithmetic{definitions: [breaksNetAnswer4, netAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksUnnamedLink, parameters: [linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], result: Bool, body: ((not ((netAnswer 0 linkIs outside hostCarries ownDevice) =? 210)) || (not ((netAnswer 2 linkIs outside hostCarries ownDevice) =? 210)))}
+
+theorem{name: KRO_10_an_unnamed_destination_is_refused_whatever_the_link_is, parameters: [linkIs : Nat, outside : Nat, hostCarries : Nat, ownDevice : Nat], statement: ((breaksUnnamedLink linkIs outside hostCarries ownDevice) = false), proof: linear_arithmetic{definitions: [breaksUnnamedLink, netAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRelay, parameters: [linkIs : Nat], result: Bool, body: ((not (linkIs =? 0)) && ((not ((netAnswer 1 linkIs 1 2 2) =? 212)) || (not ((netAnswer 1 linkIs 0 0 0) =? 212))))}
+
+theorem{name: KRO_10_a_relay_or_a_missing_answer_does_not_carry_an_outside_connection, parameters: [linkIs : Nat], statement: ((breaksRelay linkIs) = false), proof: linear_arithmetic{definitions: [breaksRelay, netAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: netGrant, parameters: [named : Nat, wish : Nat, free : Nat], result: Nat, body: (if (not (named =? 1)) then 0 else (Kappa.Device::grant wish 0 free))}
+
+definition{name: breaksNetGrant1, parameters: [named : Nat, wish : Nat, free : Nat], result: Bool, body: ((not (named =? 1)) && (not ((netGrant named wish free) =? 0)))}
+
+theorem{name: KRO_10_what_is_not_named_gets_no_part_of_the_link, parameters: [named : Nat, wish : Nat, free : Nat], statement: ((breaksNetGrant1 named wish free) = false), proof: linear_arithmetic{definitions: [Kappa.Device::grant, breaksNetGrant1, netGrant]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNetGrant2, parameters: [named : Nat, wish : Nat, free : Nat], result: Bool, body: ((not (not (named =? 1))) && (not ((netGrant named wish free) =? (Kappa.Device::grant wish 0 free))))}
+
+theorem{name: KRO_10_and_what_is_named_gets_exactly_the_grant_of_the_device_rule, parameters: [named : Nat, wish : Nat, free : Nat], statement: ((breaksNetGrant2 named wish free) = false), proof: linear_arithmetic{definitions: [Kappa.Device::grant, breaksNetGrant2, netGrant]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNetMore, parameters: [named : Nat, wish : Nat, free : Nat], result: Bool, body: ((wish <? (netGrant named wish free)) || (free <? (netGrant named wish free)))}
+
+theorem{name: KRO_10_a_machine_never_gets_more_of_the_link_than_it_wished_or_than_is_free, parameters: [named : Nat, wish : Nat, free : Nat], statement: ((breaksNetMore named wish free) = false), proof: linear_arithmetic{definitions: [Kappa.Device::grant, breaksNetMore, netGrant]}, axioms: [Quot.sound, propext]}
+
+definition{name: placeAnswer, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], result: Nat, body: (if ((fitsHere =? 0) && (roomHere =? 1)) then 1 else (if ((ownOther =? 1) && (fitsThere =? 1)) then 2 else (if (fitsHere =? 0) then 3 else 0)))}
+
+definition{name: breaksPlaceAnswer1, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], result: Bool, body: (((fitsHere =? 0) && (roomHere =? 1)) && (not ((placeAnswer fitsHere roomHere ownOther fitsThere) =? 1)))}
+
+theorem{name: KRO_11_a_machine_that_fits_here_with_room_runs_here, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], statement: ((breaksPlaceAnswer1 fitsHere roomHere ownOther fitsThere) = false), proof: linear_arithmetic{definitions: [breaksPlaceAnswer1, placeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPlaceAnswer2, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], result: Bool, body: ((not ((fitsHere =? 0) && (roomHere =? 1))) && (((ownOther =? 1) && (fitsThere =? 1)) && (not ((placeAnswer fitsHere roomHere ownOther fitsThere) =? 2))))}
+
+theorem{name: KRO_11_else_it_goes_to_another_of_the_persons_own_devices_that_it_fits, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], statement: ((breaksPlaceAnswer2 fitsHere roomHere ownOther fitsThere) = false), proof: linear_arithmetic{definitions: [breaksPlaceAnswer2, placeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPlaceAnswer3, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], result: Bool, body: ((not ((fitsHere =? 0) && (roomHere =? 1))) && ((not ((ownOther =? 1) && (fitsThere =? 1))) && ((fitsHere =? 0) && (not ((placeAnswer fitsHere roomHere ownOther fitsThere) =? 3)))))}
+
+theorem{name: KRO_11_else_it_waits_here_if_it_fits_here, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], statement: ((breaksPlaceAnswer3 fitsHere roomHere ownOther fitsThere) = false), proof: linear_arithmetic{definitions: [breaksPlaceAnswer3, placeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPlaceAnswer4, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], result: Bool, body: ((not ((fitsHere =? 0) && (roomHere =? 1))) && ((not ((ownOther =? 1) && (fitsThere =? 1))) && ((not (fitsHere =? 0)) && (not ((placeAnswer fitsHere roomHere ownOther fitsThere) =? 0)))))}
+
+theorem{name: KRO_11_and_otherwise_it_is_placed_nowhere, parameters: [fitsHere : Nat, roomHere : Nat, ownOther : Nat, fitsThere : Nat], statement: ((breaksPlaceAnswer4 fitsHere roomHere ownOther fitsThere) = false), proof: linear_arithmetic{definitions: [breaksPlaceAnswer4, placeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: holderAnswer, parameters: [kind : Nat, named : Nat], result: Nat, body: (if ((kind =? 4) && (not (named =? 1))) then 2 else (if ((1 <=? kind) && (kind <=? 4)) then 1 else 2))}
+
+definition{name: breaksHolderAnswer1, parameters: [kind : Nat, named : Nat], result: Bool, body: (((kind =? 4) && (not (named =? 1))) && (not ((holderAnswer kind named) =? 2)))}
+
+theorem{name: KRO_11_a_hired_holder_is_used_only_where_the_room_names_it, parameters: [kind : Nat, named : Nat], statement: ((breaksHolderAnswer1 kind named) = false), proof: linear_arithmetic{definitions: [breaksHolderAnswer1, holderAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHolderAnswer2, parameters: [kind : Nat, named : Nat], result: Bool, body: ((not ((kind =? 4) && (not (named =? 1)))) && (((1 <=? kind) && (kind <=? 4)) && (not ((holderAnswer kind named) =? 1))))}
+
+theorem{name: KRO_11_this_device_the_persons_own_devices_and_public_holders_are_holders, parameters: [kind : Nat, named : Nat], statement: ((breaksHolderAnswer2 kind named) = false), proof: linear_arithmetic{definitions: [breaksHolderAnswer2, holderAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHolderAnswer3, parameters: [kind : Nat, named : Nat], result: Bool, body: ((not ((kind =? 4) && (not (named =? 1)))) && ((not ((1 <=? kind) && (kind <=? 4))) && (not ((holderAnswer kind named) =? 2))))}
+
+theorem{name: KRO_11_and_no_other_number_is_a_holder, parameters: [kind : Nat, named : Nat], statement: ((breaksHolderAnswer3 kind named) = false), proof: linear_arithmetic{definitions: [breaksHolderAnswer3, holderAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: answerName, parameters: [code : Nat], result: String, body: (if (code =? 201) then "room.too-large" else (if (code =? 202) then "room.withdrawn" else (if (code =? 203) then "room.has-a-machine" else (if (code =? 204) then "room.no-room" else (if (code =? 205) then "room.cost-unknown" else (if (code =? 207) then "room.too-many-threads" else (if (code =? 209) then "room.more-than-the-parent-has" else (if (code =? 210) then "room.not-named" else (if (code =? 211) then "room.no-link" else (if (code =? 212) then "room.no-second-device" else ""))))))))))}
+
+theorem{name: KRO_12_answer_201_is_named_too_large, parameters: [], statement: ((answerName 201) = "room.too-large"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_202_is_named_withdrawn, parameters: [], statement: ((answerName 202) = "room.withdrawn"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_203_is_named_has_a_machine, parameters: [], statement: ((answerName 203) = "room.has-a-machine"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_204_is_named_no_room, parameters: [], statement: ((answerName 204) = "room.no-room"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_205_is_named_cost_unknown, parameters: [], statement: ((answerName 205) = "room.cost-unknown"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_207_is_named_too_many_threads, parameters: [], statement: ((answerName 207) = "room.too-many-threads"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_209_is_named_more_than_the_parent_has, parameters: [], statement: ((answerName 209) = "room.more-than-the-parent-has"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_210_is_named_not_named, parameters: [], statement: ((answerName 210) = "room.not-named"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_211_is_named_no_link, parameters: [], statement: ((answerName 211) = "room.no-link"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_212_is_named_no_second_device, parameters: [], statement: ((answerName 212) = "room.no-second-device"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_0_is_named_nothing, parameters: [], statement: ((answerName 0) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_206_is_named_nothing, parameters: [], statement: ((answerName 206) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_12_answer_208_is_named_nothing, parameters: [], statement: ((answerName 208) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}
