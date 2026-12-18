@@ -152,6 +152,14 @@ definition{
 }
 
 definition{
+  name: runExact,
+  parameters: [k : Skill, folded : (List Nat), exact : (List Nat)],
+  result: (List Nat),
+  body: (match k | Skill.s p cs => (if ((fits p folded) && ((len folded) =? (len exact))) then (expandFlat cs (binds p exact)) else (nil Nat))),
+  executable: true
+}
+
+definition{
   name: wordSlots,
   parameters: [a : (List Nat), b : (List Nat), k : Nat],
   result: (List Slot),
@@ -260,6 +268,50 @@ definition{
 }
 
 definition{
+  name: lits,
+  parameters: [p : (List Slot)],
+  result: Nat,
+  body: (match p | List.nil => 0 | List.cons s q => ((match s | Slot.lit v => 1 | Slot.hole i => 0) + (lits q))),
+  recursive_argument: p,
+  executable: true
+}
+
+definition{
+  name: argsUse,
+  parameters: [as : (List Slot), i : Nat],
+  result: Bool,
+  body: (match as | List.nil => false | List.cons a r => ((match a | Slot.lit v => false | Slot.hole j => (j =? i)) || (argsUse r i))),
+  recursive_argument: as,
+  executable: true
+}
+
+definition{
+  name: usesHole,
+  parameters: [cs : (List Call), i : Nat],
+  result: Bool,
+  body: (match cs | List.nil => false | List.cons k r => ((match k | Call.c t as => (argsUse as i)) || (usesHole r i))),
+  recursive_argument: cs,
+  executable: true
+}
+
+definition{
+  name: blanksUsed,
+  parameters: [p : (List Slot), cs : (List Call)],
+  result: Bool,
+  body: (match p | List.nil => true | List.cons s q => ((match s | Slot.lit v => true | Slot.hole i => (usesHole cs i)) && (blanksUsed q cs))),
+  recursive_argument: p,
+  executable: true
+}
+
+definition{
+  name: soundPattern,
+  parameters: [p : (List Slot), cs : (List Call)],
+  result: Bool,
+  body: ((0 <? (lits p)) && (blanksUsed p cs)),
+  executable: true
+}
+
+definition{
   name: shadows,
   parameters: [fixed : (List (List Nat)), p : (List Slot)],
   result: Bool,
@@ -274,7 +326,7 @@ definition{
   result: Bool,
   body: (match a
     | List.nil => false
-    | List.cons h r => ((((((len a) =? (len b)) && (sameShape ca cb table a b)) && (0 <? (holes (wordSlots a b 0)))) && (not (shadows fixed (wordSlots a b 0)))) && ((eqList (runFlat (fromRuns a ca b cb) a) (flatCalls ca)) && (eqList (runFlat (fromRuns a ca b cb) b) (flatCalls cb))))),
+    | List.cons h r => (((((((len a) =? (len b)) && (sameShape ca cb table a b)) && (0 <? (holes (wordSlots a b 0)))) && (not (shadows fixed (wordSlots a b 0)))) && (soundPattern (wordSlots a b 0) (callSlots ca cb a b))) && ((eqList (runFlat (fromRuns a ca b cb) a) (flatCalls ca)) && (eqList (runFlat (fromRuns a ca b cb) b) (flatCalls cb))))),
   executable: true
 }
 
@@ -318,7 +370,7 @@ definition{
   name: admitRecord,
   parameters: [table : (List Nat), fixed : (List (List Nat)), k : Skill],
   result: Bool,
-  body: (match k | Skill.s p cs => ((0 <? (lenCalls cs)) && ((callsOk cs table (holes p)) && (not (shadows fixed p))))),
+  body: (match k | Skill.s p cs => ((0 <? (lenCalls cs)) && ((callsOk cs table (holes p)) && ((not (shadows fixed p)) && (soundPattern p cs))))),
   executable: true
 }
 
@@ -539,6 +591,53 @@ theorem{
   name: an_empty_trace_makes_nothing,
   parameters: [t : (List Nat), f : (List (List Nat)), cs : (List Call), ds : (List Call)],
   statement: ((admitted t f (nil Nat) cs (nil Nat) ds) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+theorem{
+  name: a_skill_with_no_fixed_word_is_not_admitted,
+  parameters: [],
+  statement: (((not (admitted (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 21 (cons 22 (cons 25 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 21) (cons (ctor Slot.lit 22) (cons (ctor Slot.lit 25) (nil Slot))))) (nil Call)) (cons 23 (cons 24 (cons 26 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 23) (cons (ctor Slot.lit 24) (cons (ctor Slot.lit 26) (nil Slot))))) (nil Call)))) && ((not (admitted (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 11 (cons 12 (cons 13 (cons 14 (nil Nat))))) (cons (ctor Call.c 2 (cons (ctor Slot.lit 60) (cons (ctor Slot.lit 61) (nil Slot)))) (nil Call)) (cons 15 (cons 16 (cons 17 (cons 18 (nil Nat))))) (cons (ctor Call.c 2 (cons (ctor Slot.lit 60) (cons (ctor Slot.lit 61) (nil Slot)))) (nil Call)))) && (not (admitRecord (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (ctor Skill.s (cons (ctor Slot.hole 0) (cons (ctor Slot.hole 1) (cons (ctor Slot.hole 2) (nil Slot)))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (cons (ctor Slot.hole 1) (cons (ctor Slot.hole 2) (nil Slot))))) (nil Call))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_blank_that_no_call_uses_is_not_admitted,
+  parameters: [],
+  statement: (((not (admitted (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 21 (cons 40 (nil Nat))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 41) (nil Slot))) (nil Call)) (cons 22 (cons 40 (nil Nat))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 41) (nil Slot))) (nil Call)))) && ((not (admitted (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 10 (cons 11 (cons 13 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 13) (nil Slot))) (nil Call)) (cons 10 (cons 12 (cons 14 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 14) (nil Slot))) (nil Call)))) && ((not (admitRecord (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (ctor Skill.s (cons (ctor Slot.hole 0) (cons (ctor Slot.lit 40) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 41) (nil Slot))) (nil Call))))) && (not (admitRecord (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (cons (ctor Slot.hole 1) (nil Slot)))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 1) (nil Slot))) (nil Call)))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_fixed_word_and_every_blank_used_is_still_admitted,
+  parameters: [],
+  statement: (((admitted (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 10 (cons 11 (cons 13 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 11) (cons (ctor Slot.lit 13) (nil Slot)))) (nil Call)) (cons 10 (cons 12 (cons 14 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 12) (cons (ctor Slot.lit 14) (nil Slot)))) (nil Call))) && (admitRecord (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (cons (ctor Slot.hole 1) (nil Slot)))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 2 (cons (ctor Slot.hole 1) (nil Slot))) (nil Call)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_blank_carries_the_word_as_typed,
+  parameters: [],
+  statement: (((eqList (runExact (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))) (cons 10 (cons 21 (nil Nat))) (cons 90 (cons 91 (nil Nat)))) (cons 1 (cons 1 (cons 91 (nil Nat))))) && (eqList (runExact (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))) (cons 10 (cons 21 (nil Nat))) (cons 90 (nil Nat))) (nil Nat))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_request_one_word_apart_runs_nothing,
+  parameters: [],
+  statement: (((eqList (runExact (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))) (cons 11 (cons 21 (nil Nat))) (cons 11 (cons 21 (nil Nat)))) (nil Nat)) && ((eqList (runExact (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))) (cons 10 (cons 21 (cons 22 (nil Nat)))) (cons 10 (cons 21 (cons 22 (nil Nat))))) (nil Nat)) && (eqList (runExact (ctor Skill.s (cons (ctor Slot.lit 10) (cons (ctor Slot.hole 0) (nil Slot))) (cons (ctor Call.c 1 (cons (ctor Slot.hole 0) (nil Slot))) (nil Call))) (cons 10 (nil Nat)) (cons 10 (nil Nat))) (nil Nat)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_pattern_with_no_words_is_never_sound,
+  parameters: [cs : (List Call)],
+  statement: ((soundPattern (nil Slot) cs) = false),
   proof: reflexivity{},
   axioms: []
 }
