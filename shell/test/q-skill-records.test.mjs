@@ -207,8 +207,17 @@ test("fixed skills are kept; an agent's read-only skill.save is kept at once; sk
   // skill.run: the read skill runs both calls; the act skill from an agent asks first, then stops at the refused call
   const r1 = await say("skill.run", { words: "home page" });
   assert.deepEqual(r1.result.ran.map((x) => x.name), ["web.open", "web.part"]);
-  assert.equal((await say("skill.run", { words: "go docs" })).answer, "ask");
-  const r2 = await say("skill.run", { words: "go docs" }, ["x"]);
+  const asked = await say("skill.run", { words: "go docs" });
+  assert.equal(asked.answer, "ask");
+  assert.deepEqual(asked.result.runs, [{ name: "web.follow", input: { words: "docs" } }], "the question shows what would run");
+  // A yes is kept with what its question showed. The call's id alone is no yes, and neither is a yes to other calls:
+  // each is asked again and nothing runs.
+  const yesTo = (runs) => t.call([{ id: "x", name: "skill.run", input: { words: "go docs" } }], { allowed: "write", consent: new Map([["x", JSON.stringify(runs)]]) }).then(([r]) => r);
+  assert.equal((await say("skill.run", { words: "go docs" }, ["x"])).answer, "ask");
+  assert.equal((await yesTo([{ name: "web.follow", input: { words: "elsewhere" } }])).answer, "ask");
+  assert.equal((await yesTo(undefined)).answer, "ask");
+  assert.deepEqual(calls, ["web.open", "web.part"], "nothing ran on a yes that was not to these calls");
+  const r2 = await yesTo(asked.result.runs);
   assert.equal(r2.result.stopped, "web.follow");
   assert.equal((await say("skill.run", { words: "nothing here" })).result.none, true);
   assert.deepEqual(calls, ["web.open", "web.part", "web.follow"]);
