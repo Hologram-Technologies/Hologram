@@ -1,0 +1,26 @@
+\begin{lexlean}{Quant.PieceProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Attention}
+\importmodule{Quant.Batch}
+\importmodule{Quant.Cached}
+\importmodule{Quant.Forward}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: one_row_pushed_then_the_rest,
+  parameters: [k : (List Int), ks : (List (List Int)), heads : (List (List (List Int))), g : Nat, left : Nat, headDim : Nat],
+  statement: ((Quant.Batch::pushedHeads (cons k ks) heads g left headDim) = (Quant.Batch::pushedHeads ks (Quant.Batch::pushedHeads (cons k (nil (List Int))) heads g left headDim) g left headDim)),
+  proof: induction{branches: [{proof: simplify{definitions: [Quant.Batch::pushedHeads]}, binders: [], constructor: zero}, {proof: simplify{definitions: [hypothesis, Quant.Batch::pushSeq, Quant.Batch::pushedHeads, Quant.Cached::firstOf, Quant.Cached::tailOf, Quant.Forward::mapSlice]}, binders: [r, hypothesis], constructor: succ}], generalizing: [g, heads], scrutinee: left},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_first_row_attends_then_the_rest,
+  parameters: [q : (List Int), qs : (List (List Int)), k : (List Int), ks : (List (List Int)), v : (List Int), vs : (List (List Int)), seenKeys : (List (List Int)), seenValues : (List (List Int)), scale : Int],
+  statement: ((Quant.Forward::attendAll (cons q qs) (cons k ks) (cons v vs) seenKeys seenValues scale) = (cons (Kernel.Attention::attend q (cons k seenKeys) (cons v seenValues) scale) (Quant.Forward::attendAll qs ks vs (cons k seenKeys) (cons v seenValues) scale))),
+  proof: simplify{definitions: [Quant.Forward::attendAll]},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}
