@@ -73,7 +73,7 @@ Feature: kappa-verdict
     Then prism-code build replays the hub vectors
 
   @VD-08 @build
-  Scenario: Each state has one wording, and anything else has none
+  Scenario: Proved and refuted have one wording each, and a state that is none of the four has none
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Verdict.VD_08_proved_is_the_word_for_the_first_state
     And prism-code check has Lean's kernel prove Kappa.Verdict.VD_08_refuted_says_what_was_proved
@@ -81,7 +81,7 @@ Feature: kappa-verdict
     Then prism-code build replays the hub vectors
 
   @VD-09 @build
-  Scenario: No verdict always says why
+  Scenario: No verdict says why for each of its five reasons
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Verdict.VD_09_no_verdict_30_says_why
     And prism-code check has Lean's kernel prove Kappa.Verdict.VD_09_no_verdict_31_says_why
@@ -114,4 +114,5 @@ Feature: kappa-verdict
     When prism-code check has Lean's kernel prove Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof
     And prism-code check has Lean's kernel prove Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not
     And prism-code check has Lean's kernel prove Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not
+    And prism-code check has Lean's kernel prove Kappa.Verdict.VD_12_no_other_status_counts_as_a_proof
     Then prism-code build replays the hub vectors
