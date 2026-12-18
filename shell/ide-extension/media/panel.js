@@ -265,17 +265,16 @@
     const known = c.input !== undefined;
     const { command, ...rest } = Object(c.input);
     // A command is shown as its line with whatever else it was given; any other call by its name and its whole input.
-    const [first, more] = { string: [command, JSON.stringify(rest).replace(/^\{\}$/, "")] }[typeof command] ?? [c.name, JSON.stringify(Object(c.input))];
+    const plain = typeof command === "string";
+    const first = plain ? command : c.name, more = plain ? JSON.stringify(rest).replace(/^\{\}$/, "") : JSON.stringify(Object(c.input));
     // A kept skill is shown with the calls it runs, in their order, each on one line.
     const steps = [].concat(c.runs ?? []).map((r, i) => `Step ${i + 1}: ${r?.name} ${JSON.stringify(Object(r?.input))}`);
     // A character that does not show, or turns the writing around, is shown as its code.
     const what = [`${first}\n${more}`.trim(), ...steps].join("\n").replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
     // What can be shown is offered, with Run; what cannot is told so, and has no Run.
-    const OFFER = {
-      true: () => [el("pre", { class: "approve-cmd", text: what }), "Skip", el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run")],
-      false: () => [el("div", { class: "approve-text", text: "Hologram can't show what this would run, so it can't be allowed." }), "No", null],
-    };
-    const [body, no, run] = OFFER[known]();
+    const [body, no, run] = known
+      ? [el("pre", { class: "approve-cmd", text: what }), "Skip", el("button", { class: "btn primary", on: { click: () => decide(true) } }, "Run")]
+      : [el("div", { class: "approve-text", text: "Hologram can't show what this would run, so it can't be allowed." }), "No", null];
     return el("div", { class: "approve", role: "group", "aria-label": "Approve" },
       el("div", { class: "approve-head" }, icon(c.name === "run_command" ? "term" : "globe"), el("span", { text: c.name === "run_command" ? "Run this command?" : `Allow ${c.name}?` })),
       body,

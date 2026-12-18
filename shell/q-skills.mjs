@@ -400,13 +400,12 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
           return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
         }
         const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input })), what = JSON.stringify([found.label, runs]);
-        // What the person said yes to: what this call's question showed, and nothing where there was no yes.
-        const yesTo = new Map([[true, shown.get(c.id)]]).get(caller?.consent?.has?.(c.id));
+        // A yes counts only when the person said it to this call, and what runs is exactly what its question showed.
+        const agreed = caller?.consent?.has?.(c.id) === true && shown.get(c.id) === what;
         shown.delete(c.id);
         // An act of a skill from a model, an agent or untrusted text is the person's to allow first: asked once, before
-        // any of its calls runs, so none runs twice. A yes to exactly these calls leaves none to ask about.
-        const open = new Map([[what, []]]).get(yesTo) ?? runs;
-        const act = open.find((x) => callAsks(found.record, x.name));
+        // any of its calls runs, so none runs twice.
+        const act = agreed ? undefined : runs.find((x) => callAsks(found.record, x.name));
         if (act) {
           shown.delete(held[next]);
           held[next] = c.id;
