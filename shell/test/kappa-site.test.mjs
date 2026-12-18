@@ -1,5 +1,6 @@
 // A site as one κ object opened from any mirror (kappa-site.mjs). Mirrors here are Maps behind a fake fetch: one
 // honest, one that changes a byte, one down, one a release behind, one that names a promotion nobody signed.
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
@@ -39,7 +40,7 @@ test("any mirror opens the same site; a lying, lagging or dead mirror costs noth
   // Later the lagging mirror is asked first: the device keeps the newer version it already checked.
   const s2 = await openSite({ channel: root, mirrors: ["https://c.example/", "https://d.example/"], keep, fetcher: fetcherFor(mirrors) });
   assert.equal(s2.seq, 1, "a mirror that is behind cannot move this device back");
-  await assert.rejects(openSite({ channel: root, mirrors: ["https://c.example/"], keep, fetcher: fetcherFor(mirrors) }), (e) => e.code === "site.blocks", "with only the lagging mirror, it says so rather than show the older site");
+  await assert.rejects(openSite({ channel: root, mirrors: ["https://c.example/"], keep, fetcher: fetcherFor(mirrors) }), (e) => e.code === "release.list-not-promoted", "with only the lagging mirror, it says so rather than show the older site");
 });
 
 test("a promotion not signed by enough of the keys, or for another channel, never opens", async () => {
@@ -50,7 +51,7 @@ test("a promotion not signed by enough of the keys, or for another channel, neve
   assert.equal(s.seq, 0, "the forged tip is refused; the channel's own first release opens");
   assert.equal(s.refused[0].why, "channel.signature");
   const other = await release(5);
-  await assert.rejects(openSite({ channel: other.cid, mirrors: Object.keys(m), fetcher: fetcherFor(m) }), (e) => e.code === "site.unreachable");
+  await assert.rejects(openSite({ channel: other.cid, mirrors: Object.keys(m), fetcher: fetcherFor(m) }), (e) => e.code === "release.promotion-missing");
 });
 
 test("paths map to files as a static host maps them", () => {
@@ -62,16 +63,24 @@ test("paths map to files as a static host maps them", () => {
 });
 
 test("a mirror carries the loader, the blocks and, when asked, each page's own HTML with the loader added", async () => {
-  const { mirrorBuild, closureOf } = await import("../kappa-site-build.mjs");
+  const { mirrorBuild, workerScript } = await import("../kappa-site-build.mjs");
   const r0 = await release(0);
   const pages = new Map([["index.html", enc.encode("<!doctype html><html><head><title>t</title></head><body>hello</body></html>")], ["hub.css", enc.encode("x")]]);
   const m = await mirrorBuild({ channel: r0.cid, tip: r0.cid, blocks: r0.blocks, mirrors: ["https://a.example/"], pages });
-  const closure = await closureOf("kappa-site-sw.mjs");
-  for (const rel of closure.keys()) assert.ok(m.has(".kappa/loader/" + rel), rel);
-  assert.ok(closure.has("kappa-channel.mjs") && closure.has("kappa-sources.mjs") && closure.has("hash.mjs"));
+  // The worker is one classic script at the root, the same bytes the shell's pinned bundler makes, with no import left.
+  assert.deepEqual(m.get("kappa-site-sw.js"), await workerScript());
+  assert.doesNotMatch(dec.decode(m.get("kappa-site-sw.js")), /^\s*(import|export)\s/m, "a classic script: no module statement");
+  assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/loader/")).length, 0, "no module files beside it");
+  // The rules app travels as a κ object among the blocks, named by the loader, and reads back byte for byte.
+  const { packRules, readRules } = await import("../kappa-site.mjs");
+  const app = new Uint8Array(readFileSync(new URL("../kappa-rules/kappa-storage.holo", import.meta.url))), rules = packRules(app);
+  assert.match(dec.decode(m.get("index.html")), new RegExp(`"rules":"${rules.version}"`), "the loader names the rules app by its κ");
+  for (const cid of rules.blocks.keys()) assert.ok(m.has(".kappa/blocks/" + cid), "every block of the rules app is on the mirror");
+  assert.deepEqual(await readRules(rules.version, async (cid) => m.get(".kappa/blocks/" + cid)), app);
+  assert.equal(m.has("kappa-rules/kappa-storage.holo"), false, "and not as a plain file beside the loader");
   const home = dec.decode(m.get("index.html"));
   assert.match(home, /<head><script type="module">/); assert.match(home, /hello/, "the page's own text, for readers without JavaScript");
   assert.equal(m.has("hub.css"), false, "assets stay blocks only");
   assert.match(dec.decode(m.get("404.html")), /Opening holohub/);
-  assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/blocks/")).length, r0.blocks.size);
+  assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/blocks/")).length, new Set([...r0.blocks.keys(), ...rules.blocks.keys()]).size, "the release's blocks and the rules app's, nothing else");
 });

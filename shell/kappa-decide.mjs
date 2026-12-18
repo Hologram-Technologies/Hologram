@@ -8,9 +8,11 @@ import { loadArchive } from "./vendor/prism-code/src/index.mjs";
 
 const HOLO = new URL("./kappa-rules/kappa-storage.holo", import.meta.url);
 let app = null;
+/** Where the rules app's bytes are read from when not from a file. A service worker reads its κ object here. */
+export const source = { get: (url) => fetch(url) };
 async function bytesOf(url) {
   if (url.protocol === "file:") { const { readFile } = await import("node:fs/promises"); return new Uint8Array(await readFile(url)); }
-  const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`the storage rules app did not load (${r.status})`), { code: "decide.load" });
+  const r = await source.get(url); if (!r.ok) throw Object.assign(new Error(`the storage rules app did not load (${r.status})`), { code: "decide.load" });
   return new Uint8Array(await r.arrayBuffer());
 }
 const rules = () => (app ??= bytesOf(HOLO).then((b) => loadArchive(b, {})).then((a) => {
@@ -47,6 +49,38 @@ export const kept = ({ trusted, haveKept, keptSeq, seq }) => ask(join(Uint8Array
 /** The step one channel promotion meets (ChannelStep.stepOf): moved, already, older, conflict, untrusted, missing or signature. */
 export const step = ({ held, signed, trusted, hasNow, nowSeq, topSeq, same, descends }) =>
   ask(join(Uint8Array.of(0x73), bits(held, signed, trusted, hasNow, same, descends), u64(nowSeq), u64(topSeq)));
+/** A fact as the hub's rules read one: 1 when it holds, 2 when it does not, 0 when it was not told. */
+const yn = (...b) => Uint8Array.from(b.map((x) => Number(x === true) + 2 * Number(x === false)));
+/**
+ * What a device opens of the release its channel names (the hub's Kappa.Release.opensAnswer): "keep" (the one named
+ * is already current and whole), "take" (the named one, newly whole), "held" (the named one is refused and another
+ * release is held whole: that one keeps opening) or "none" (refused, and no other whole release is held). `step` is
+ * the hub's number for what the channel step did (1 moved, 2 already current, 6 no promotion known); `listK` and
+ * `headK` are 1 and 1 when the list read is the one the head names, 1 and 2 when it is not, 0 when unknown.
+ */
+export const take = ({ step, listK, headK, whole, other }) => ask(join(Uint8Array.of(0x74, step, listK, headK), yn(whole, other)));
+/** The hub's name for why the release named is not taken (Kappa.Release.refusalName of takeAnswer), such as "release.files". */
+export const why = ({ step, listK, headK, whole }) => ask(join(Uint8Array.of(0x77, step, listK, headK), yn(whole)));
+/**
+ * Whether the files of the release named must be measured (the hub's Kappa.Release.measureAnswer): "recorded" only
+ * for the release already current, when its note and its blocks are kept in one store and no read has failed since;
+ * otherwise "measure". `step` is the hub's number, as for `take`.
+ */
+export const files = ({ step, oneStore, readFailed }) => ask(join(Uint8Array.of(0x66, step), yn(oneStore, readFailed)));
+/** Whether the worker answers a request from the site (ChannelStep.oursAnswer): "ours", "pass" or "unopened". */
+export const ours = ({ get, home, loader, kept }) => ask(join(Uint8Array.of(0x76), yn(get, home, loader, kept)));
+/**
+ * What the worker answers once it has tried the site (ChannelStep.servesAnswer): "serve0" to "serve2" (the first of
+ * the keys tried that is in the site), "missing" (the site's own 404 page), "absent" (a plain 404) or "unopened".
+ * Each fact is a number as the rules read one: 1 yes, 2 no, 0 not told (a read that failed).
+ */
+export const serves = ({ opened, found, page }) => ask(Uint8Array.of(0x78, opened, ...found, page));
+/** Which site a look leaves open (ChannelStep.afterLook): "now" (the one just opened), "before" or "none". */
+export const after = ({ now, before }) => ask(Uint8Array.of(0x62, now, before));
+/** Whether a newer release is looked for now (ChannelStep.looksAgain): "look" or "wait". Times in milliseconds. */
+export const looks = ({ opened, elapsed, look }) => ask(join(Uint8Array.of(0x6f), bits(opened), u64(elapsed), u64(look)));
+/** What a loader page does `since` milliseconds after it last reloaded (ChannelStep.loaderReloads): "reload" or "outside". */
+export const loader = (since) => ask(join(Uint8Array.of(0x64), u64(since)));
 /** Enough valid signatures for a signer set (ChannelStep.quorum). */
 export const quorum = async (valid, need) => (await ask(join(Uint8Array.of(0x71), u64(valid), u64(need)))) === "enough";
 

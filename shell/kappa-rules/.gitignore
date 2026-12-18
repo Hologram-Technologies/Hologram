@@ -1,3 +1,4 @@
 /.lexlean/
 /.lake/
 **/session.json
+/src/Kappa/

@@ -16,7 +16,7 @@ REVIEWED = ["en"]
 # The label both hosts show on an answer in an unreviewed language, worded as the words kernel words it.
 MACHINE_LABEL = "Machine translation, not yet reviewed."
 
-# The words kernel's languages, in its order (holohub's words/tools/admit.mjs). Q matches a language by its code, so
+# The words kernel's languages, in its order (model/foundation/strings/tools/admit.mjs). Q matches a language by its code, so
 # the order only has to be one; it is the site's so both read the same.
 LANGS = ["en", "es", "fr", "de", "pt", "it", "ru", "zh", "ja", "ko", "hi", "ar", "tlh", "haw", "uk", "ht", "id", "tr", "bn", "vi", "ur",
          "fa", "th", "ta", "te", "mr", "fil", "pl", "nl", "sv", "el", "cs", "ro", "hu", "sw", "ha", "am", "he", "zh-Hant"]

@@ -98,7 +98,7 @@ def imported_at(ref):
 
 def area(p):
     parts = p.split("/")
-    return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "words", "plugins") and len(parts) > 2 else parts[0]
+    return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "model", "hosts", "services", "plugins") and len(parts) > 2 else parts[0]
 
 def held_at(ref, imported):
     return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
