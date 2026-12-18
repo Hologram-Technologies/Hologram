@@ -1,0 +1,436 @@
+\begin{lexlean}{Kappa.Device}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: workers, parameters: [threads : Nat, kept : Nat], result: Nat, body: (if (threads <=? (kept + 1)) then 1 else (prim subtract threads kept : Nat))}
+
+definition{name: top, parameters: [told : Nat, small : Nat], result: Nat, body: (if (told =? 0) then small else told)}
+
+definition{name: ceiling, parameters: [told : Nat], result: Nat, body: (if (told =? 0) then 256 else (prim multiply told 4 : Nat))}
+
+definition{name: alone, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], result: Nat, body: (if (((quarter <? least) && ((least <=? ceil) && (refused =? 0))) && (others =? 0)) then 1 else 0)}
+
+definition{name: reach, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], result: Nat, body: (if ((quarter <? least) && ((least <=? ceil) && (refused =? 0))) then least else quarter)}
+
+definition{name: failed, parameters: [ended : Nat], result: Nat, body: (if (2 <=? ended) then 1 else 0)}
+
+definition{name: limitAfter, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Nat, body: (if (not (trouble =? 0)) then (if (now <=? step) then 0 else (prim subtract now step : Nat)) else (if ((not (waiting =? 0)) && ((now + step) <=? most)) then (now + step) else (if ((not (not (waiting =? 0))) && (now <=? most)) then now else most)))}
+
+definition{name: left, parameters: [limit : Nat, machines : Nat, others : Nat], result: Nat, body: (if (limit <=? (machines + others)) then 0 else (prim subtract limit (machines + others) : Nat))}
+
+definition{name: forMachines, parameters: [limit : Nat, others : Nat], result: Nat, body: (if (limit <=? others) then 0 else (prim subtract limit others : Nat))}
+
+definition{name: grant, parameters: [wish : Nat, least : Nat, free : Nat], result: Nat, body: (if (wish <=? free) then wish else (if (least <=? free) then free else 0))}
+
+definition{name: reply, parameters: [wish : Nat, least : Nat, free : Nat, limit : Nat], result: Nat, body: (if (wish <=? free) then 1 else (if (least <=? free) then 2 else (if (least <=? limit) then 3 else 4)))}
+
+definition{name: both, parameters: [one : Nat, two : Nat], result: Nat, body: (if (one <=? two) then two else one)}
+
+definition{name: mayStart, parameters: [answer : Nat], result: Nat, body: (if ((answer =? 1) || (answer =? 2)) then 1 else 0)}
+
+definition{name: givenBack, parameters: [held : Nat, part : Nat], result: Nat, body: (if (held <=? part) then 0 else (prim subtract held part : Nat))}
+
+definition{name: ease, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], result: Nat, body: (if ((limit <? held) && ((not (not (busy =? 0))) && ((not (not (front =? 0))) && (asker <=? whose)))) then 1 else 0)}
+
+definition{name: chip, parameters: [there : Nat, way : Nat, same : Nat, faster : Nat], result: Nat, body: (if ((there =? 1) && ((way =? 1) && ((same =? 1) && (faster =? 1)))) then 1 else 0)}
+
+definition{name: goesFirst, parameters: [person : Nat, q : Nat, back : Nat], result: Nat, body: (if (not (person =? 0)) then 1 else (if (not (q =? 0)) then 2 else (if (not (back =? 0)) then 3 else 0)))}
+
+definition{name: machineNow, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Nat, body: (if (most <? cost) then 2 else (if ((room <? cost) || (seats =? 0)) then 0 else (if ((room <? (has + cost)) && ((not (rising =? 0)) || (idle =? 0))) then 0 else (if ((seats <=? awake) && (idle =? 0)) then 0 else 1))))}
+
+definition{name: ahead, parameters: [machine : Nat, job : Nat, older : Nat], result: Nat, body: (if ((not (machine =? 0)) && ((machine <? job) || ((machine =? job) && (not (older =? 0))))) then 1 else 0)}
+
+definition{name: behind, parameters: [before : Nat, now : Nat, ending : Nat], result: Nat, body: (if ((not (before =? 0)) && ((now =? 0) && (not (ending =? 0)))) then 1 else 0)}
+
+definition{name: spare, parameters: [before : Nat, part : Nat, free : Nat], result: Nat, body: (if ((not (before =? 0)) && (part <=? free)) then (prim subtract free part : Nat) else free)}
+
+definition{name: breaksOne, parameters: [threads : Nat, kept : Nat], result: Bool, body: ((workers threads kept) <? 1)}
+
+theorem{name: KDV_01_there_is_always_one_thread_for_work, parameters: [threads : Nat, kept : Nat], statement: ((breaksOne threads kept) = false), proof: linear_arithmetic{definitions: [breaksOne, workers]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPage, parameters: [threads : Nat, kept : Nat], result: Bool, body: (((kept + 1) <=? threads) && (threads <? ((workers threads kept) + kept)))}
+
+theorem{name: KDV_02_the_page_keeps_its_threads, parameters: [threads : Nat, kept : Nat], statement: ((breaksPage threads kept) = false), proof: linear_arithmetic{definitions: [breaksPage, workers]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAll, parameters: [threads : Nat, kept : Nat], result: Bool, body: (((kept + 1) <=? threads) && (not (((workers threads kept) + kept) =? threads)))}
+
+theorem{name: KDV_03_every_other_thread_is_used, parameters: [threads : Nat, kept : Nat], statement: ((breaksAll threads kept) = false), proof: linear_arithmetic{definitions: [breaksAll, workers]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksQuarter, parameters: [told : Nat, small : Nat], result: Bool, body: ((not (told =? 0)) && ((prim multiply told 4 : Nat) <? (prim multiply (top told small) 4 : Nat)))}
+
+theorem{name: KDV_04_at_most_a_quarter_of_the_memory_told, parameters: [told : Nat, small : Nat], statement: ((breaksQuarter told small) = false), proof: linear_arithmetic{definitions: [breaksQuarter, top]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTold, parameters: [small : Nat], result: Bool, body: (not ((top 0 small) =? small))}
+
+theorem{name: KDV_05_memory_not_told_is_never_read_as_plenty, parameters: [small : Nat], statement: ((breaksTold small) = false), proof: linear_arithmetic{definitions: [breaksTold, top]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTop, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((now <=? most) && (most <? (limitAfter now step most trouble waiting)))}
+
+theorem{name: KDV_06_the_limit_never_passes_the_top, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksTop now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksTop, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksDown, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((not (trouble =? 0)) && ((not (step =? 0)) && ((not (now =? 0)) && (now <=? (limitAfter now step most trouble waiting)))))}
+
+theorem{name: KDV_07_trouble_lowers_the_limit, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksDown now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksDown, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksUp, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((not (not (trouble =? 0))) && ((not (waiting =? 0)) && ((not (step =? 0)) && ((now <? most) && ((limitAfter now step most trouble waiting) <=? now)))))}
+
+theorem{name: KDV_08_the_limit_rises_while_somebody_waits, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksUp now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksUp, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTwice, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], result: Bool, body: (((machines + others) <=? limit) && (limit <? ((machines + others) + (grant wish least (left limit machines others)))))}
+
+theorem{name: KDV_09_nothing_is_promised_twice, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], statement: ((breaksTwice wish least limit machines others) = false), proof: linear_arithmetic{definitions: [breaksTwice, grant, left]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRoom, parameters: [limit : Nat, machines : Nat, others : Nat], result: Bool, body: ((others <=? limit) && ((machines <=? (forMachines limit others)) && (limit <? (machines + others))))}
+
+theorem{name: KDV_10_the_part_for_machines_and_the_others_fit_together, parameters: [limit : Nat, machines : Nat, others : Nat], statement: ((breaksRoom limit machines others) = false), proof: linear_arithmetic{definitions: [breaksRoom, forMachines]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPart, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], result: Bool, body: (((reply wish least (left limit machines others) limit) =? 2) && ((grant wish least (left limit machines others)) <? least))}
+
+theorem{name: KDV_11_who_gets_a_part_gets_enough_to_work, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], statement: ((breaksPart wish least limit machines others) = false), proof: linear_arithmetic{definitions: [breaksPart, grant, left, reply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTell, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], result: Bool, body: (((reply wish least (left limit machines others) limit) =? 1) && ((grant wish least (left limit machines others)) <? wish))}
+
+theorem{name: KDV_12_who_gets_less_is_told, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], statement: ((breaksTell wish least limit machines others) = false), proof: linear_arithmetic{definitions: [breaksTell, grant, left, reply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNever, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], result: Bool, body: (((reply wish least (left limit machines others) limit) =? 3) && (limit <? least))}
+
+theorem{name: KDV_13_nobody_waits_for_what_can_never_come, parameters: [wish : Nat, least : Nat, limit : Nat, machines : Nat, others : Nat], statement: ((breaksNever wish least limit machines others) = false), proof: linear_arithmetic{definitions: [breaksNever, grant, left, reply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBoth, parameters: [one : Nat, two : Nat], result: Bool, body: (((mayStart (both one two)) =? 1) && ((3 <=? one) || (3 <=? two)))}
+
+theorem{name: KDV_14_work_starts_only_with_threads_and_memory, parameters: [one : Nat, two : Nat], statement: ((breaksBoth one two) = false), proof: linear_arithmetic{definitions: [both, breaksBoth, mayStart]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBack, parameters: [held : Nat, part : Nat], result: Bool, body: (not ((givenBack (held + part) part) =? held))}
+
+theorem{name: KDV_15_a_share_given_back_is_free_again, parameters: [held : Nat, part : Nat], statement: ((breaksBack held part) = false), proof: linear_arithmetic{definitions: [breaksBack, givenBack]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBusy, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], result: Bool, body: (((ease limit held busy front whose asker) =? 1) && ((not (busy =? 0)) || (not (front =? 0))))}
+
+theorem{name: KDV_16_no_machine_at_work_or_in_front_is_put_to_sleep_for_room, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], statement: ((breaksBusy limit held busy front whose asker) = false), proof: linear_arithmetic{definitions: [breaksBusy, ease]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEase, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], result: Bool, body: (((ease limit held busy front whose asker) =? 1) && (held <=? limit))}
+
+theorem{name: KDV_17_nothing_sleeps_while_there_is_room, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], statement: ((breaksEase limit held busy front whose asker) = false), proof: linear_arithmetic{definitions: [breaksEase, ease]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChip, parameters: [there : Nat, way : Nat, same : Nat, faster : Nat], result: Bool, body: (((chip there way same faster) =? 1) && ((not (same =? 1)) || (not (faster =? 1))))}
+
+theorem{name: KDV_18_the_chip_only_with_the_same_answer_and_faster_here, parameters: [there : Nat, way : Nat, same : Nat, faster : Nat], statement: ((breaksChip there way same faster) = false), proof: linear_arithmetic{definitions: [breaksChip, chip]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFirst, parameters: [person : Nat, q : Nat, back : Nat], result: Bool, body: ((not (person =? 0)) && (not ((goesFirst person q back) =? 1)))}
+
+theorem{name: KDV_19_the_person_goes_first, parameters: [person : Nat, q : Nat, back : Nat], statement: ((breaksFirst person q back) = false), proof: linear_arithmetic{definitions: [breaksFirst, goesFirst]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSecond, parameters: [q : Nat, back : Nat], result: Bool, body: ((not (q =? 0)) && (not ((goesFirst 0 q back) =? 2)))}
+
+theorem{name: KDV_20_q_and_agents_go_before_the_background, parameters: [q : Nat, back : Nat], statement: ((breaksSecond q back) = false), proof: linear_arithmetic{definitions: [breaksSecond, goesFirst]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNot, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: (((machineNow cost room seats most has rising awake idle) =? 2) && (cost <=? most))}
+
+theorem{name: KDV_21_never_is_said_only_when_the_device_is_too_small, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksNot cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksNot, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAsk, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: (((machineNow cost room seats most has rising awake idle) =? 1) && ((room <? cost) || (seats =? 0)))}
+
+theorem{name: KDV_22_the_machine_rules_are_asked_only_with_room_for_one, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksAsk cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksAsk, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBehind, parameters: [machine : Nat, job : Nat, older : Nat, now : Nat, ending : Nat], result: Bool, body: (((behind (ahead machine job older) now ending) =? 1) && ((job <? machine) || (ending =? 0)))}
+
+theorem{name: KDV_23_nobody_waits_for_a_machine_behind_him_or_for_what_never_ends, parameters: [machine : Nat, job : Nat, older : Nat, now : Nat, ending : Nat], statement: ((breaksBehind machine job older now ending) = false), proof: linear_arithmetic{definitions: [ahead, behind, breaksBehind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRising, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: (((machineNow cost room seats most has rising awake idle) =? 1) && ((not (rising =? 0)) && (room <? (has + cost))))}
+
+theorem{name: KDV_25_no_machine_is_put_to_sleep_or_refused_while_the_limit_can_still_rise, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksRising cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksRising, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSpare, parameters: [before : Nat, part : Nat, free : Nat], result: Bool, body: ((not (before =? 0)) && ((part <=? free) && (free <? ((spare before part free) + part))))}
+
+theorem{name: KDV_24_a_job_leaves_room_for_the_machine_ahead_of_it, parameters: [before : Nat, part : Nat, free : Nat], statement: ((breaksSpare before part free) = false), proof: linear_arithmetic{definitions: [breaksSpare, spare]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBusyAll, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: (((machineNow cost room seats most has rising awake idle) =? 1) && ((idle =? 0) && ((room <? (has + cost)) || (seats <=? awake))))}
+
+theorem{name: KDV_26_a_machine_waits_while_all_others_are_at_work, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksBusyAll cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksBusyAll, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOwner, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], result: Bool, body: ((whose <? asker) && ((ease limit held busy front whose asker) =? 1))}
+
+theorem{name: KDV_27_an_agent_never_sends_the_machine_of_the_person_to_sleep, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], statement: ((breaksOwner limit held busy front whose asker) = false), proof: linear_arithmetic{definitions: [breaksOwner, ease]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAlone, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], result: Bool, body: (((alone quarter ceil least others refused) =? 1) && ((not (others =? 0)) || ((not (refused =? 0)) || (ceil <? least))))}
+
+theorem{name: KDV_28_above_the_quarter_only_alone_within_the_ceiling_and_never_after_a_refusal, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], statement: ((breaksAlone quarter ceil least others refused) = false), proof: linear_arithmetic{definitions: [alone, breaksAlone]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReach, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], result: Bool, body: ((not (refused =? 0)) && (not ((reach quarter ceil least refused) =? quarter)))}
+
+theorem{name: KDV_29_after_a_refusal_the_quarter_holds, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], statement: ((breaksReach quarter ceil least refused) = false), proof: linear_arithmetic{definitions: [breaksReach, reach]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRaise, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((not (trouble =? 0)) && (now <? (limitAfter now step most trouble waiting)))}
+
+theorem{name: KDV_30_trouble_never_raises_the_limit, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksRaise now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksRaise, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksCeiling, parameters: [told : Nat], result: Bool, body: (((not (told =? 0)) && ((prim multiply told 4 : Nat) <? (ceiling told))) || (256 <? (ceiling 0)))}
+
+theorem{name: KDV_31_a_single_wish_never_names_more_than_is_told_or_4_GB_where_nothing_is_told, parameters: [told : Nat], statement: ((breaksCeiling told) = false), proof: linear_arithmetic{definitions: [breaksCeiling, ceiling]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEnded, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, ended : Nat], result: Bool, body: ((2 <=? ended) && ((alone quarter ceil least others (failed ended)) =? 1))}
+
+theorem{name: KDV_32_after_two_tabs_that_ended_in_a_try_nothing_above_the_quarter_is_tried, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, ended : Nat], statement: ((breaksEnded quarter ceil least others ended) = false), proof: linear_arithmetic{definitions: [alone, breaksEnded, failed]}, axioms: [Quot.sound, propext]}
+
+definition{name: storeFree, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat], result: Nat, body: (if (not (known =? 1)) then 0 else (if (quota <=? (used + kept)) then 0 else (prim subtract quota (used + kept) : Nat)))}
+
+definition{name: storeGrant, parameters: [wish : Nat, free : Nat], result: Nat, body: (if (wish <=? free) then wish else 0)}
+
+definition{name: storeKind, parameters: [known : Nat, persisted : Nat], result: Nat, body: (if (not (known =? 1)) then 0 else (if (persisted =? 1) then 2 else 1))}
+
+definition{name: breaksFilled, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat, wish : Nat], result: Bool, body: ((known =? 1) && (((used + kept) <=? quota) && (quota <? ((used + kept) + (storeGrant wish (storeFree known quota used kept))))))}
+
+theorem{name: KDV_33_the_store_is_never_filled_past_its_margin, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat, wish : Nat], statement: ((breaksFilled known quota used kept wish) = false), proof: linear_arithmetic{definitions: [breaksFilled, storeFree, storeGrant]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksUnknownStore, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat], result: Bool, body: ((not (known =? 1)) && (not ((storeFree known quota used kept) =? 0)))}
+
+theorem{name: KDV_34_a_store_not_told_gives_nothing, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat], statement: ((breaksUnknownStore known quota used kept) = false), proof: linear_arithmetic{definitions: [breaksUnknownStore, storeFree]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFreeExact, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat], result: Bool, body: ((known =? 1) && (((used + kept) <=? quota) && (not (((storeFree known quota used kept) + (used + kept)) =? quota))))}
+
+theorem{name: KDV_35_all_that_is_left_above_the_margin_is_free, parameters: [known : Nat, quota : Nat, used : Nat, kept : Nat], statement: ((breaksFreeExact known quota used kept) = false), proof: linear_arithmetic{definitions: [breaksFreeExact, storeFree]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPartSave, parameters: [wish : Nat, free : Nat], result: Bool, body: ((not ((storeGrant wish free) =? wish)) && (not ((storeGrant wish free) =? 0)))}
+
+theorem{name: KDV_36_a_save_is_whole_or_not_at_all, parameters: [wish : Nat, free : Nat], statement: ((breaksPartSave wish free) = false), proof: linear_arithmetic{definitions: [breaksPartSave, storeGrant]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFitsSave, parameters: [wish : Nat, free : Nat], result: Bool, body: ((wish <=? free) && (not ((storeGrant wish free) =? wish)))}
+
+theorem{name: KDV_37_a_save_that_fits_is_taken_whole, parameters: [wish : Nat, free : Nat], statement: ((breaksFitsSave wish free) = false), proof: linear_arithmetic{definitions: [breaksFitsSave, storeGrant]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksKeptWord, parameters: [known : Nat, persisted : Nat], result: Bool, body: (((storeKind known persisted) =? 2) && ((not (known =? 1)) || (not (persisted =? 1))))}
+
+theorem{name: KDV_38_only_a_store_the_browser_promised_is_called_kept, parameters: [known : Nat, persisted : Nat], statement: ((breaksKeptWord known persisted) = false), proof: linear_arithmetic{definitions: [breaksKeptWord, storeKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksKeptSaid, parameters: [known : Nat, persisted : Nat], result: Bool, body: ((known =? 1) && ((persisted =? 1) && (not ((storeKind known persisted) =? 2))))}
+
+theorem{name: KDV_39_a_promised_store_is_called_kept, parameters: [known : Nat, persisted : Nat], statement: ((breaksKeptSaid known persisted) = false), proof: linear_arithmetic{definitions: [breaksKeptSaid, storeKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMayGo, parameters: [known : Nat, persisted : Nat], result: Bool, body: ((known =? 1) && ((not (persisted =? 1)) && (not ((storeKind known persisted) =? 1))))}
+
+theorem{name: KDV_40_a_store_not_promised_is_called_one_that_may_go, parameters: [known : Nat, persisted : Nat], statement: ((breaksMayGo known persisted) = false), proof: linear_arithmetic{definitions: [breaksMayGo, storeKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoStore, parameters: [known : Nat, persisted : Nat], result: Bool, body: ((not (known =? 1)) && (not ((storeKind known persisted) =? 0)))}
+
+theorem{name: KDV_41_a_store_not_told_is_called_none, parameters: [known : Nat, persisted : Nat], statement: ((breaksNoStore known persisted) = false), proof: linear_arithmetic{definitions: [breaksNoStore, storeKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: linkKind, parameters: [told : Nat, online : Nat, metered : Nat], result: Nat, body: (if (online =? 0) then 0 else (if (told =? 0) then 1 else (if (not (metered =? 0)) then 1 else 2)))}
+
+definition{name: fetchNow, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], result: Nat, body: (if (link =? 0) then 0 else (if (not (person =? 0)) then 1 else (if (link =? 2) then 1 else (if (size <=? small) then 1 else 0))))}
+
+definition{name: lanes, parameters: [link : Nat, most : Nat], result: Nat, body: (if (link =? 0) then 0 else (if (link =? 1) then 1 else (if (most =? 0) then 1 else most)))}
+
+definition{name: breaksOffline, parameters: [told : Nat, metered : Nat], result: Bool, body: (not ((linkKind told 0 metered) =? 0))}
+
+theorem{name: KDV_42_offline_is_no_link, parameters: [told : Nat, metered : Nat], statement: ((breaksOffline told metered) = false), proof: linear_arithmetic{definitions: [breaksOffline, linkKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNotTold, parameters: [online : Nat, metered : Nat], result: Bool, body: ((not (online =? 0)) && (not ((linkKind 0 online metered) =? 1)))}
+
+theorem{name: KDV_43_a_link_not_told_is_never_read_as_open, parameters: [online : Nat, metered : Nat], statement: ((breaksNotTold online metered) = false), proof: linear_arithmetic{definitions: [breaksNotTold, linkKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMetered, parameters: [told : Nat, online : Nat, metered : Nat], result: Bool, body: ((not (online =? 0)) && ((not (metered =? 0)) && (not ((linkKind told online metered) =? 1))))}
+
+theorem{name: KDV_44_a_metered_link_is_saving, parameters: [told : Nat, online : Nat, metered : Nat], statement: ((breaksMetered told online metered) = false), proof: linear_arithmetic{definitions: [breaksMetered, linkKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpen, parameters: [told : Nat, online : Nat, metered : Nat], result: Bool, body: ((not (online =? 0)) && ((not (told =? 0)) && ((metered =? 0) && (not ((linkKind told online metered) =? 2)))))}
+
+theorem{name: KDV_45_told_online_and_not_metered_is_open, parameters: [told : Nat, online : Nat, metered : Nat], statement: ((breaksOpen told online metered) = false), proof: linear_arithmetic{definitions: [breaksOpen, linkKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenOnly, parameters: [told : Nat, online : Nat, metered : Nat], result: Bool, body: (((linkKind told online metered) =? 2) && ((online =? 0) || ((told =? 0) || (not (metered =? 0)))))}
+
+theorem{name: KDV_46_open_is_said_of_nothing_else, parameters: [told : Nat, online : Nat, metered : Nat], statement: ((breaksOpenOnly told online metered) = false), proof: linear_arithmetic{definitions: [breaksOpenOnly, linkKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoLink, parameters: [person : Nat, size : Nat, small : Nat], result: Bool, body: (not ((fetchNow 0 person size small) =? 0))}
+
+theorem{name: KDV_47_nothing_is_fetched_without_a_link, parameters: [person : Nat, size : Nat, small : Nat], statement: ((breaksNoLink person size small) = false), proof: linear_arithmetic{definitions: [breaksNoLink, fetchNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPersonAsk, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], result: Bool, body: ((not (link =? 0)) && ((not (person =? 0)) && (not ((fetchNow link person size small) =? 1))))}
+
+theorem{name: KDV_48_what_the_person_asks_for_is_fetched_on_any_link, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], statement: ((breaksPersonAsk link person size small) = false), proof: linear_arithmetic{definitions: [breaksPersonAsk, fetchNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLarge, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], result: Bool, body: ((link =? 1) && ((person =? 0) && ((small <? size) && (not ((fetchNow link person size small) =? 0)))))}
+
+theorem{name: KDV_49_large_work_nobody_asked_for_waits_on_a_saving_link, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], statement: ((breaksLarge link person size small) = false), proof: linear_arithmetic{definitions: [breaksLarge, fetchNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSmall, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], result: Bool, body: ((not (link =? 0)) && ((size <=? small) && (not ((fetchNow link person size small) =? 1))))}
+
+theorem{name: KDV_50_small_work_goes_on_any_link, parameters: [link : Nat, person : Nat, size : Nat, small : Nat], statement: ((breaksSmall link person size small) = false), proof: linear_arithmetic{definitions: [breaksSmall, fetchNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenFetch, parameters: [person : Nat, size : Nat, small : Nat], result: Bool, body: (not ((fetchNow 2 person size small) =? 1))}
+
+theorem{name: KDV_51_everything_goes_on_an_open_link, parameters: [person : Nat, size : Nat, small : Nat], statement: ((breaksOpenFetch person size small) = false), proof: linear_arithmetic{definitions: [breaksOpenFetch, fetchNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLanesNone, parameters: [most : Nat], result: Bool, body: (not ((lanes 0 most) =? 0))}
+
+theorem{name: KDV_52_no_lane_without_a_link, parameters: [most : Nat], statement: ((breaksLanesNone most) = false), proof: linear_arithmetic{definitions: [breaksLanesNone, lanes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLanesOne, parameters: [most : Nat], result: Bool, body: (not ((lanes 1 most) =? 1))}
+
+theorem{name: KDV_53_one_lane_on_a_saving_link, parameters: [most : Nat], statement: ((breaksLanesOne most) = false), proof: linear_arithmetic{definitions: [breaksLanesOne, lanes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLanesMost, parameters: [link : Nat, most : Nat], result: Bool, body: ((not (most =? 0)) && (most <? (lanes link most)))}
+
+theorem{name: KDV_54_never_more_lanes_than_the_most, parameters: [link : Nat, most : Nat], statement: ((breaksLanesMost link most) = false), proof: linear_arithmetic{definitions: [breaksLanesMost, lanes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLanesOpen, parameters: [most : Nat], result: Bool, body: ((not (most =? 0)) && (not ((lanes 2 most) =? most)))}
+
+theorem{name: KDV_55_all_lanes_on_an_open_link, parameters: [most : Nat], statement: ((breaksLanesOpen most) = false), proof: linear_arithmetic{definitions: [breaksLanesOpen, lanes]}, axioms: [Quot.sound, propext]}
+
+definition{name: coresFree, parameters: [forWork : Nat, used : Nat], result: Nat, body: (if (forWork <=? used) then 0 else (prim subtract forWork used : Nat))}
+
+definition{name: coresFor, parameters: [wish : Nat, forWork : Nat, used : Nat], result: Nat, body: (if (wish <=? (coresFree forWork used)) then wish else (coresFree forWork used))}
+
+definition{name: breaksCoresTwice, parameters: [wish : Nat, forWork : Nat, used : Nat], result: Bool, body: ((used <=? forWork) && (forWork <? (used + (coresFor wish forWork used))))}
+
+theorem{name: KDV_56_threads_are_never_promised_twice, parameters: [wish : Nat, forWork : Nat, used : Nat], statement: ((breaksCoresTwice wish forWork used) = false), proof: linear_arithmetic{definitions: [breaksCoresTwice, coresFor, coresFree]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksCoresWish, parameters: [wish : Nat, forWork : Nat, used : Nat], result: Bool, body: (((used + wish) <=? forWork) && (not ((coresFor wish forWork used) =? wish)))}
+
+theorem{name: KDV_57_a_wish_for_threads_that_fits_is_met_whole, parameters: [wish : Nat, forWork : Nat, used : Nat], statement: ((breaksCoresWish wish forWork used) = false), proof: linear_arithmetic{definitions: [breaksCoresWish, coresFor, coresFree]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksCoresMore, parameters: [wish : Nat, forWork : Nat, used : Nat], result: Bool, body: (wish <? (coresFor wish forWork used))}
+
+theorem{name: KDV_58_no_machine_gets_more_threads_than_it_wished, parameters: [wish : Nat, forWork : Nat, used : Nat], statement: ((breaksCoresMore wish forWork used) = false), proof: linear_arithmetic{definitions: [breaksCoresMore, coresFor, coresFree]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksCoresRest, parameters: [wish : Nat, forWork : Nat, used : Nat], result: Bool, body: ((used <=? forWork) && ((forWork <? (used + wish)) && (not (((coresFor wish forWork used) + used) =? forWork))))}
+
+theorem{name: KDV_59_a_larger_wish_gets_all_that_is_free, parameters: [wish : Nat, forWork : Nat, used : Nat], statement: ((breaksCoresRest wish forWork used) = false), proof: linear_arithmetic{definitions: [breaksCoresRest, coresFor, coresFree]}, axioms: [Quot.sound, propext]}
+
+definition{name: describedAnswer, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], result: Nat, body: (if ((cores =? 0) || (pieces =? 0)) then 1 else (if (forWork <? cores) then 2 else (if (ceil <? pieces) then 3 else 0)))}
+
+definition{name: breaksDescFits, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], result: Bool, body: (((describedAnswer cores pieces forWork ceil) =? 0) && ((cores =? 0) || ((pieces =? 0) || ((forWork <? cores) || (ceil <? pieces)))))}
+
+theorem{name: KDV_60_a_described_machine_fits_only_within_threads_and_ceiling, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], statement: ((breaksDescFits cores pieces forWork ceil) = false), proof: linear_arithmetic{definitions: [breaksDescFits, describedAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksDescOk, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], result: Bool, body: ((not (cores =? 0)) && ((not (pieces =? 0)) && ((cores <=? forWork) && ((pieces <=? ceil) && (not ((describedAnswer cores pieces forWork ceil) =? 0))))))}
+
+theorem{name: KDV_61_a_described_machine_within_both_fits, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], statement: ((breaksDescOk cores pieces forWork ceil) = false), proof: linear_arithmetic{definitions: [breaksDescOk, describedAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksDescEmpty, parameters: [forWork : Nat, ceil : Nat, cores : Nat], result: Bool, body: ((not ((describedAnswer 0 1 forWork ceil) =? 1)) || (not ((describedAnswer cores 0 forWork ceil) =? 1)))}
+
+theorem{name: KDV_62_a_description_that_names_no_threads_or_no_memory_is_refused_as_such, parameters: [forWork : Nat, ceil : Nat, cores : Nat], statement: ((breaksDescEmpty forWork ceil cores) = false), proof: linear_arithmetic{definitions: [breaksDescEmpty, describedAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksDescCores, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], result: Bool, body: ((not (cores =? 0)) && ((not (pieces =? 0)) && ((forWork <? cores) && (not ((describedAnswer cores pieces forWork ceil) =? 2)))))}
+
+theorem{name: KDV_63_too_many_threads_is_said_before_too_much_memory, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], statement: ((breaksDescCores cores pieces forWork ceil) = false), proof: linear_arithmetic{definitions: [breaksDescCores, describedAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksDescMemory, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], result: Bool, body: ((not (cores =? 0)) && ((not (pieces =? 0)) && ((cores <=? forWork) && ((ceil <? pieces) && (not ((describedAnswer cores pieces forWork ceil) =? 3))))))}
+
+theorem{name: KDV_64_too_much_memory_is_refused_as_such, parameters: [cores : Nat, pieces : Nat, forWork : Nat, ceil : Nat], statement: ((breaksDescMemory cores pieces forWork ceil) = false), proof: linear_arithmetic{definitions: [breaksDescMemory, describedAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksCeilingExact, parameters: [told : Nat], result: Bool, body: ((not ((ceiling 0) =? 256)) || ((not (told =? 0)) && (not ((ceiling told) =? (prim multiply told 4 : Nat)))))}
+
+theorem{name: KDV_65_the_ceiling_is_exactly_four_times_the_pieces_told_or_256, parameters: [told : Nat], statement: ((breaksCeilingExact told) = false), proof: linear_arithmetic{definitions: [breaksCeilingExact, ceiling]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAloneYes, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], result: Bool, body: (((quarter <? least) && ((least <=? ceil) && (refused =? 0))) && ((others =? 0) && (not ((alone quarter ceil least others refused) =? 1))))}
+
+theorem{name: KDV_66_one_who_is_alone_within_the_ceiling_and_not_refused_may_pass_the_quarter, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], statement: ((breaksAloneYes quarter ceil least others refused) = false), proof: linear_arithmetic{definitions: [alone, breaksAloneYes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAloneNo, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], result: Bool, body: ((not (((quarter <? least) && ((least <=? ceil) && (refused =? 0))) && (others =? 0))) && (not ((alone quarter ceil least others refused) =? 0)))}
+
+theorem{name: KDV_67_anyone_else_may_not, parameters: [quarter : Nat, ceil : Nat, least : Nat, others : Nat, refused : Nat], statement: ((breaksAloneNo quarter ceil least others refused) = false), proof: linear_arithmetic{definitions: [alone, breaksAloneNo]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReachYes, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], result: Bool, body: (((quarter <? least) && ((least <=? ceil) && (refused =? 0))) && (not ((reach quarter ceil least refused) =? least)))}
+
+theorem{name: KDV_68_what_may_be_reached_above_the_quarter_is_exactly_the_least, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], statement: ((breaksReachYes quarter ceil least refused) = false), proof: linear_arithmetic{definitions: [breaksReachYes, reach]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReachNo, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], result: Bool, body: ((not ((quarter <? least) && ((least <=? ceil) && (refused =? 0)))) && (not ((reach quarter ceil least refused) =? quarter)))}
+
+theorem{name: KDV_69_otherwise_exactly_the_quarter, parameters: [quarter : Nat, ceil : Nat, least : Nat, refused : Nat], statement: ((breaksReachNo quarter ceil least refused) = false), proof: linear_arithmetic{definitions: [breaksReachNo, reach]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFailed, parameters: [ended : Nat], result: Bool, body: (((2 <=? ended) && (not ((failed ended) =? 1))) || ((ended <? 2) && (not ((failed ended) =? 0))))}
+
+theorem{name: KDV_70_a_refusal_is_counted_from_exactly_two_ended_tabs, parameters: [ended : Nat], statement: ((breaksFailed ended) = false), proof: linear_arithmetic{definitions: [breaksFailed, failed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStepDown, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((not (trouble =? 0)) && (((step <=? now) && (not (((limitAfter now step most trouble waiting) + step) =? now))) || ((now <=? step) && (not ((limitAfter now step most trouble waiting) =? 0)))))}
+
+theorem{name: KDV_71_trouble_lowers_the_limit_by_exactly_one_step_and_never_below_nothing, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksStepDown now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksStepDown, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStepUp, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((trouble =? 0) && ((not (waiting =? 0)) && ((((now + step) <=? most) && (not ((limitAfter now step most trouble waiting) =? (now + step)))) || ((most <? (now + step)) && (not ((limitAfter now step most trouble waiting) =? most))))))}
+
+theorem{name: KDV_72_waiting_raises_the_limit_by_exactly_one_step_or_to_the_top, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksStepUp now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksStepUp, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStay, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], result: Bool, body: ((trouble =? 0) && ((waiting =? 0) && (((now <=? most) && (not ((limitAfter now step most trouble waiting) =? now))) || ((most <? now) && (not ((limitAfter now step most trouble waiting) =? most))))))}
+
+theorem{name: KDV_73_with_no_trouble_and_nobody_waiting_the_limit_stays_or_falls_to_the_top, parameters: [now : Nat, step : Nat, most : Nat, trouble : Nat, waiting : Nat], statement: ((breaksStay now step most trouble waiting) = false), proof: linear_arithmetic{definitions: [breaksStay, limitAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLeft, parameters: [limit : Nat, machines : Nat, others : Nat], result: Bool, body: ((((machines + others) <=? limit) && (not (((left limit machines others) + (machines + others)) =? limit))) || ((limit <? (machines + others)) && (not ((left limit machines others) =? 0))))}
+
+theorem{name: KDV_74_what_is_free_is_exactly_the_limit_less_what_is_held, parameters: [limit : Nat, machines : Nat, others : Nat], statement: ((breaksLeft limit machines others) = false), proof: linear_arithmetic{definitions: [breaksLeft, left]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksForMachines, parameters: [limit : Nat, others : Nat], result: Bool, body: (((others <=? limit) && (not (((forMachines limit others) + others) =? limit))) || ((limit <? others) && (not ((forMachines limit others) =? 0))))}
+
+theorem{name: KDV_75_the_part_for_machines_is_exactly_the_limit_less_the_others, parameters: [limit : Nat, others : Nat], statement: ((breaksForMachines limit others) = false), proof: linear_arithmetic{definitions: [breaksForMachines, forMachines]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksGrant, parameters: [wish : Nat, least : Nat, free : Nat], result: Bool, body: (((wish <=? free) && (not ((grant wish least free) =? wish))) || (((free <? wish) && ((least <=? free) && (not ((grant wish least free) =? free)))) || ((free <? wish) && ((free <? least) && (not ((grant wish least free) =? 0))))))}
+
+theorem{name: KDV_76_a_grant_is_the_wish_or_all_that_is_free_or_nothing, parameters: [wish : Nat, least : Nat, free : Nat], statement: ((breaksGrant wish least free) = false), proof: linear_arithmetic{definitions: [breaksGrant, grant]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReply, parameters: [wish : Nat, least : Nat, free : Nat, limit : Nat], result: Bool, body: (((wish <=? free) && (not ((reply wish least free limit) =? 1))) || (((free <? wish) && ((least <=? free) && (not ((reply wish least free limit) =? 2)))) || (((free <? wish) && ((free <? least) && ((least <=? limit) && (not ((reply wish least free limit) =? 3))))) || ((free <? wish) && ((free <? least) && ((limit <? least) && (not ((reply wish least free limit) =? 4))))))))}
+
+theorem{name: KDV_77_the_reply_is_full_part_wait_or_never_each_in_exactly_its_case, parameters: [wish : Nat, least : Nat, free : Nat, limit : Nat], statement: ((breaksReply wish least free limit) = false), proof: linear_arithmetic{definitions: [breaksReply, reply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMayStart, parameters: [answer : Nat], result: Bool, body: ((((answer =? 1) || (answer =? 2)) && (not ((mayStart answer) =? 1))) || ((not (answer =? 1)) && ((not (answer =? 2)) && (not ((mayStart answer) =? 0)))))}
+
+theorem{name: KDV_78_work_starts_on_exactly_a_full_or_a_part_answer, parameters: [answer : Nat], statement: ((breaksMayStart answer) = false), proof: linear_arithmetic{definitions: [breaksMayStart, mayStart]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBothExact, parameters: [one : Nat, two : Nat], result: Bool, body: (((one <=? two) && (not ((both one two) =? two))) || ((two <? one) && (not ((both one two) =? one))))}
+
+theorem{name: KDV_79_the_worse_of_two_answers_is_exactly_the_larger, parameters: [one : Nat, two : Nat], statement: ((breaksBothExact one two) = false), proof: linear_arithmetic{definitions: [both, breaksBothExact]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEaseExact, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], result: Bool, body: ((((limit <? held) && ((busy =? 0) && ((front =? 0) && (asker <=? whose)))) && (not ((ease limit held busy front whose asker) =? 1))) || ((not ((limit <? held) && ((busy =? 0) && ((front =? 0) && (asker <=? whose))))) && (not ((ease limit held busy front whose asker) =? 0))))}
+
+theorem{name: KDV_80_a_machine_is_put_to_sleep_for_room_in_exactly_one_case, parameters: [limit : Nat, held : Nat, busy : Nat, front : Nat, whose : Nat, asker : Nat], statement: ((breaksEaseExact limit held busy front whose asker) = false), proof: linear_arithmetic{definitions: [breaksEaseExact, ease]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChipExact, parameters: [there : Nat, way : Nat, same : Nat, faster : Nat], result: Bool, body: ((((there =? 1) && ((way =? 1) && ((same =? 1) && (faster =? 1)))) && (not ((chip there way same faster) =? 1))) || ((not ((there =? 1) && ((way =? 1) && ((same =? 1) && (faster =? 1))))) && (not ((chip there way same faster) =? 0))))}
+
+theorem{name: KDV_81_the_chip_is_used_in_exactly_that_case, parameters: [there : Nat, way : Nat, same : Nat, faster : Nat], statement: ((breaksChipExact there way same faster) = false), proof: linear_arithmetic{definitions: [breaksChipExact, chip]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksThird, parameters: [back : Nat], result: Bool, body: (((not (back =? 0)) && (not ((goesFirst 0 0 back) =? 3))) || (not ((goesFirst 0 0 0) =? 0)))}
+
+theorem{name: KDV_82_background_work_is_third_and_nobody_has_no_place, parameters: [back : Nat], statement: ((breaksThird back) = false), proof: linear_arithmetic{definitions: [breaksThird, goesFirst]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNowNever, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: ((most <? cost) && (not ((machineNow cost room seats most has rising awake idle) =? 2)))}
+
+theorem{name: KDV_83_a_machine_larger_than_the_most_is_answered_never, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksNowNever cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksNowNever, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNowWait, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: ((not (most <? cost)) && ((((room <? cost) || (seats =? 0)) || (((room <? (has + cost)) && ((not (rising =? 0)) || (idle =? 0))) || ((seats <=? awake) && (idle =? 0)))) && (not ((machineNow cost room seats most has rising awake idle) =? 0))))}
+
+theorem{name: KDV_84_a_machine_that_fits_the_device_waits_in_exactly_the_listed_cases, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksNowWait cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksNowWait, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNowAsk, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], result: Bool, body: ((not (most <? cost)) && ((not ((room <? cost) || (seats =? 0))) && ((not ((room <? (has + cost)) && ((not (rising =? 0)) || (idle =? 0)))) && ((not ((seats <=? awake) && (idle =? 0))) && (not ((machineNow cost room seats most has rising awake idle) =? 1))))))}
+
+theorem{name: KDV_85_in_every_other_case_the_machine_rules_are_asked, parameters: [cost : Nat, room : Nat, seats : Nat, most : Nat, has : Nat, rising : Nat, awake : Nat, idle : Nat], statement: ((breaksNowAsk cost room seats most has rising awake idle) = false), proof: linear_arithmetic{definitions: [breaksNowAsk, machineNow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAheadExact, parameters: [machine : Nat, job : Nat, older : Nat], result: Bool, body: ((((not (machine =? 0)) && ((machine <? job) || ((machine =? job) && (not (older =? 0))))) && (not ((ahead machine job older) =? 1))) || ((not ((not (machine =? 0)) && ((machine <? job) || ((machine =? job) && (not (older =? 0)))))) && (not ((ahead machine job older) =? 0))))}
+
+theorem{name: KDV_86_a_machine_is_ahead_of_a_job_in_exactly_one_case, parameters: [machine : Nat, job : Nat, older : Nat], statement: ((breaksAheadExact machine job older) = false), proof: linear_arithmetic{definitions: [ahead, breaksAheadExact]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBehindExact, parameters: [before : Nat, now : Nat, ending : Nat], result: Bool, body: ((((not (before =? 0)) && ((now =? 0) && (not (ending =? 0)))) && (not ((behind before now ending) =? 1))) || ((not ((not (before =? 0)) && ((now =? 0) && (not (ending =? 0))))) && (not ((behind before now ending) =? 0))))}
+
+theorem{name: KDV_87_a_job_waits_for_a_machine_in_exactly_one_case, parameters: [before : Nat, now : Nat, ending : Nat], statement: ((breaksBehindExact before now ending) = false), proof: linear_arithmetic{definitions: [behind, breaksBehindExact]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSpareExact, parameters: [before : Nat, part : Nat, free : Nat], result: Bool, body: ((((not (before =? 0)) && (part <=? free)) && (not (((spare before part free) + part) =? free))) || ((not ((not (before =? 0)) && (part <=? free))) && (not ((spare before part free) =? free))))}
+
+theorem{name: KDV_88_what_a_job_may_take_is_exactly_what_is_free_less_the_part_ahead, parameters: [before : Nat, part : Nat, free : Nat], statement: ((breaksSpareExact before part free) = false), proof: linear_arithmetic{definitions: [breaksSpareExact, spare]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLanesNotTold, parameters: [link : Nat], result: Bool, body: ((not (link =? 0)) && (not ((lanes link 0) =? 1)))}
+
+theorem{name: KDV_89_with_a_link_and_no_number_given_there_is_one_lane, parameters: [link : Nat], statement: ((breaksLanesNotTold link) = false), proof: linear_arithmetic{definitions: [breaksLanesNotTold, lanes]}, axioms: [Quot.sound, propext]}
+
+definition{name: answerName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "device.names-nothing" else (if (code =? 2) then "device.too-many-threads" else (if (code =? 3) then "device.too-much-memory" else "")))}
+
+theorem{name: KDV_90_answer_0_is_named_nothing, parameters: [], statement: ((answerName 0) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KDV_91_answer_1_is_named_names_nothing, parameters: [], statement: ((answerName 1) = "device.names-nothing"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KDV_92_answer_2_is_named_too_many_threads, parameters: [], statement: ((answerName 2) = "device.too-many-threads"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KDV_93_answer_3_is_named_too_much_memory, parameters: [], statement: ((answerName 3) = "device.too-much-memory"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KDV_94_answer_4_is_named_nothing, parameters: [], statement: ((answerName 4) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}
