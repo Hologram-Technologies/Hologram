@@ -17,6 +17,7 @@
 // service worker come from that mirror. After that the service worker is this device's, and opens every later visit
 // through the checks above. In the Hologram app the loader is the app's own, so nothing a mirror serves is trusted.
 import { openSources, gatewaySource, heldSource } from "./kappa-sources.mjs";
+import { take, files } from "./kappa-decide.mjs";
 import { openChannels, shapeOf } from "./kappa-channel.mjs";
 import { putObject, writeBucket, openBucket, readObject } from "./kappa-bucket.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
@@ -73,23 +74,38 @@ export function checkpoints(keep = new Map()) {
   };
 }
 
+/** The rules app as a κ object: one bucket version holding the app ({ version, blocks }). */
+export const RULES_KEY = "kappa-storage.holo";
+export const packRules = (bytes) => packSite(new Map([[RULES_KEY, bytes]]));
+/** The rules app's bytes from the version `rules` names, every block checked against its κ. */
+export async function readRules(rules, get) { const b = await openBucket(rules, get); return readObject(await b.lookup(RULES_KEY), get); }
+
+/**
+ * The checked blocks a device reads: its own (`held`, { get(cid), set(cid, bytes) }) first, then the mirrors and
+ * gateways. Every block is checked against its κ whoever gave it. `keeping` reads a block and holds it.
+ */
+export function openBlocks({ mirrors = [], gateways = [], held = new Map(), fetcher = fetch, hedge = 40, timeout = 15000 }) {
+  const asked = openSources([heldSource("held", held), ...mirrors.map((m) => mirrorSource(m, fetcher)), ...gateways.map((g) => gatewaySource(g, g, fetcher))], { hedge, timeout });
+  const kept = async (cid, b) => { if (b) await held.set(cid, b); return b; };
+  return { ...asked, keeping: async (cid, ...rest) => kept(String(cid), await asked.get(cid, ...rest)) };
+}
+
 /**
  * Opens the site of `channel` (its first promotion's CID, pinned by the opener) from any of `mirrors` (base URLs of
  * plain-file mirrors) and `gateways` (IPFS trustless gateways). `keep` holds this device's checkpoint between visits.
  * Gives { version, seq, file(path), mirrors() }: file gives { bytes, type } or null, every block checked.
  *
- * With `held` ({ get(cid), set(cid, bytes) }, this device's own blocks) a release is taken whole or not at all. Held
- * blocks are read first and every checked block is kept. The newest signed version is opened only once every file of
- * it is held; until then it is refused as "release.files" and the last whole version keeps opening, also with no
- * mirror at all. A first visit that cannot hold every file opens nothing. `taken` is then "take" (a version newly
- * whole) or "keep" (the one already held). The decision's rule is the hub's (Kappa.Release); this gathers its facts.
+ * A release is taken whole or not at all. `held` ({ get(cid), set(cid, bytes) }) is this device's own blocks: they are
+ * read first and every checked block is kept there; without one, they are held for this call only. The newest signed
+ * version is opened only once every file of it is held; until then it is refused as "release.files" and the last
+ * whole version keeps opening, also with no mirror at all. A device that holds no whole version opens nothing.
+ * `taken` is the rule's answer: "take" (a version newly whole), "keep" (the one already held) or "held" (the last
+ * whole one, the newer refused). The rule is the model's (ChannelStep.deviceOpens, over the hub's take rule); this
+ * gathers its three facts and does what it says.
  */
-export async function openSite({ channel, mirrors = [], gateways = [], keep = new Map(), held = null, fetcher = fetch, hedge = 40, timeout = 15000 }) {
+export async function openSite({ channel, mirrors = [], gateways = [], keep = new Map(), held = new Map(), fetcher = fetch, hedge = 40, timeout = 15000 }) {
   if (!CID.test(channel)) refuse("site.channel", "a site is opened by its channel's first promotion CID");
-  const sources = [...(held ? [heldSource("held", held)] : []), ...mirrors.map((m) => mirrorSource(m, fetcher)), ...gateways.map((g) => gatewaySource(g, g, fetcher))];
-  const asked = openSources(sources, { hedge, timeout });
-  // Every block that passed its check is kept, so a release once whole opens without any mirror.
-  const blocks = held ? { ...asked, get: async (cid) => { const b = await asked.get(cid); if (b && !(await held.get(String(cid)))) await held.set(String(cid), b); return b; } } : asked;
+  const blocks = openBlocks({ mirrors, gateways, held, fetcher, hedge, timeout });
   const store = checkpoints(keep);
   const channels = openChannels({ store, trusted: () => new Set([channel]) });
   const told = [];
@@ -102,28 +118,26 @@ export async function openSite({ channel, mirrors = [], gateways = [], keep = ne
   }));
   // Newest first by seq, so one walk covers the others; each tip is still checked on its own.
   const shaped = [];
-  for (const tip of new Set(told)) { const b = await blocks.get(tip); if (b) try { shaped.push(shapeOf(b)); } catch { /* not a promotion */ } }
+  for (const tip of new Set(told)) { const b = await blocks.keeping(tip); if (b) try { shaped.push(shapeOf(b)); } catch { /* not a promotion */ } }
   shaped.sort((a, b) => b.seq - a.seq);
   const refused = [];
-  for (const p of shaped) { try { await channels.advance(p.cid, blocks.get); } catch (e) { refused.push({ tip: p.cid, why: e.code }); } }
-  if (!(await channels.current(channel))) { try { await channels.advance(channel, blocks.get); } catch (e) { refused.push({ tip: channel, why: e.code }); } }
+  for (const p of shaped) { try { await channels.advance(p.cid, blocks.keeping); } catch (e) { refused.push({ tip: p.cid, why: e.code }); } }
+  if (!(await channels.current(channel))) { try { await channels.advance(channel, blocks.keeping); } catch (e) { refused.push({ tip: channel, why: e.code }); } }
   const now = await channels.current(channel);
   if (!now) refuse("site.unreachable", "no mirror gave a promotion of this channel, and this device holds none");
-  let serve = { head: now.head, seq: now.seq }, taken;
-  if (held) {
-    const wholeKey = `whole:${channel}`;
-    let last = null; try { last = JSON.parse((await keep.get(wholeKey)) ?? "null"); } catch { /* unreadable: nothing is whole */ }
-    taken = "keep";
-    if (last?.head !== now.head) {
-      if (await wholeOf(now.head, blocks.get)) { await keep.set(wholeKey, JSON.stringify(serve)); taken = "take"; }
-      else {
-        refused.push({ tip: now.cid, why: "release.files" });
-        if (!last) refuse("release.files", `not every file of the signed version (seq ${now.seq}) could be held, and this device holds no whole version`);
-        serve = { head: last.head, seq: last.seq };
-      }
-    }
-  }
-  let site; try { site = await openBucket(serve.head, blocks.get); } catch { refuse("site.blocks", `the newest checked version (seq ${serve.seq}) is not held by any mirror asked`); }
+  // What opens is the rule's answer (kappa-decide files, take): this gathers the facts and does what each answer says.
+  const wholeKey = `whole:${channel}`, [lastHead, lastSeq] = String(await keep.get(wholeKey)).split(" ");
+  const same = lastHead === now.head, unwhole = { tip: now.cid, why: "release.files" };
+  const does = {
+    keep: () => now,
+    take: async () => { await keep.set(wholeKey, `${now.head} ${now.seq}`); return now; },
+    held: () => { refused.push(unwhole); return { head: lastHead, seq: Number(lastSeq) }; },
+    none: () => { refused.push(unwhole); refuse("release.files", `not every file of the signed version (seq ${now.seq}) could be held, and this device holds no whole version`); },
+  };
+  const measured = { measure: () => wholeOf(now.head, blocks.keeping), recorded: () => true };
+  const taken = await take({ same, whole: await measured[await files({ same })](), hasHeld: CID.test(lastHead) });
+  const serve = await does[taken]();
+  const site = await openBucket(serve.head, blocks.get); // whole by the rule's answer: every block of it is held
   async function file(path) {
     const e = await site.lookup(path);
     return e ? { bytes: await readObject(e, blocks.get), type: e.type ?? typeOf(path) } : null;

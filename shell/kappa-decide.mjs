@@ -8,9 +8,11 @@ import { loadArchive } from "./vendor/prism-code/src/index.mjs";
 
 const HOLO = new URL("./kappa-rules/kappa-storage.holo", import.meta.url);
 let app = null;
+/** Where the rules app's bytes are read from when not from a file. A service worker reads its κ object here. */
+export const source = { get: (url) => fetch(url) };
 async function bytesOf(url) {
   if (url.protocol === "file:") { const { readFile } = await import("node:fs/promises"); return new Uint8Array(await readFile(url)); }
-  const r = await fetch(url); if (!r.ok) throw Object.assign(new Error(`the storage rules app did not load (${r.status})`), { code: "decide.load" });
+  const r = await source.get(url); if (!r.ok) throw Object.assign(new Error(`the storage rules app did not load (${r.status})`), { code: "decide.load" });
   return new Uint8Array(await r.arrayBuffer());
 }
 const rules = () => (app ??= bytesOf(HOLO).then((b) => loadArchive(b, {})).then((a) => {
@@ -47,6 +49,18 @@ export const kept = ({ trusted, haveKept, keptSeq, seq }) => ask(join(Uint8Array
 /** The step one channel promotion meets (ChannelStep.stepOf): moved, already, older, conflict, untrusted, missing or signature. */
 export const step = ({ held, signed, trusted, hasNow, nowSeq, topSeq, same, descends }) =>
   ask(join(Uint8Array.of(0x73), bits(held, signed, trusted, hasNow, same, descends), u64(nowSeq), u64(topSeq)));
+/**
+ * What a device opens of the release its channel names (ChannelStep.deviceOpens, over the hub's take rule): "keep"
+ * (the one held whole is the one named), "take" (the named one, newly whole), "held" (the named one is not whole: the
+ * one held keeps opening) or "none" (not whole, and nothing whole is held).
+ */
+export const take = ({ same, whole, hasHeld }) => ask(join(Uint8Array.of(0x74), bits(same, whole, hasHeld)));
+/** Whether the files of the release named must be measured (ChannelStep.measuresFiles): "measure" or "recorded". */
+export const files = ({ same }) => ask(join(Uint8Array.of(0x66), bits(same)));
+/** Whether a newer release is looked for now (ChannelStep.looksAgain): "look" or "wait". Times in milliseconds. */
+export const looks = ({ opened, elapsed, look }) => ask(join(Uint8Array.of(0x6f), bits(opened), u64(elapsed), u64(look)));
+/** What a loader page does `since` milliseconds after it last reloaded (ChannelStep.loaderReloads): "reload" or "outside". */
+export const loader = (since) => ask(join(Uint8Array.of(0x64), u64(since)));
 /** Enough valid signatures for a signer set (ChannelStep.quorum). */
 export const quorum = async (valid, need) => (await ask(join(Uint8Array.of(0x71), u64(valid), u64(need)))) === "enough";
 

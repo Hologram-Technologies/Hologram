@@ -5,53 +5,51 @@
 // the one the channel names. The mirror it was loaded from is one block source among the others, nothing more.
 // Its checkpoint is kept in this origin's Cache Storage, so a later visit cannot be moved to an older version.
 import { ready } from "./hash.mjs";
-import { openSite, keysFor } from "./kappa-site.mjs";
+import { openSite, openBlocks, readRules, keysFor } from "./kappa-site.mjs";
+import { source, looks, loader } from "./kappa-decide.mjs";
 
 const params = new URL(self.location.href).searchParams;
 const CHANNEL = params.get("channel");
-const MIRRORS = (() => { try { return JSON.parse(params.get("mirrors") ?? "[]").filter((m) => /^https?:\/\/.+\/$/.test(m)); } catch { return []; } })();
-const GATEWAYS = (() => { try { return JSON.parse(params.get("gateways") ?? "[]").filter((g) => /^https:\/\/[^/]+$/.test(g)); } catch { return []; } })();
+const MIRRORS = (() => { try { return JSON.parse(params.get("mirrors")).filter((m) => /^https?:\/\/.+\/$/.test(m)); } catch { return []; } })();
+const GATEWAYS = (() => { try { return JSON.parse(params.get("gateways")).filter((g) => /^https:\/\/[^/]+$/.test(g)); } catch { return []; } })();
 const HOME = new URL("./", self.location.href).href;
-// How often a newer promotion is looked for: once a minute, unless the loader page names another interval.
-const LOOK = (() => { const n = Number(params.get("look") ?? 60000); return Number.isFinite(n) && n >= 0 ? n : 60000; })();
-
-// The rules app the channel decision is asked of (kappa-decide.mjs) is a file beside the loader. It is kept when first
-// read, so the worker can decide with no network. The app checks its own digests when it loads, as before.
-const RULES = new URL("./kappa-rules/kappa-storage.holo", import.meta.url).href;
-const network = self.fetch.bind(self);
-self.fetch = async (input, init) => {
-  if ((typeof input === "string" ? input : input?.url ?? String(input)) !== RULES) return network(input, init);
-  const cache = await caches.open("kappa-site");
-  try { const r = await network(input, init); if (r.ok) { await cache.put(RULES, r.clone()); return r; } } catch { /* no network: the copy kept */ }
-  return (await cache.match(RULES)) ?? new Response(null, { status: 504 });
-};
+// How often a newer promotion is looked for, in whole milliseconds: the loader page names it.
+const LOOK = Math.max(0, Number.parseInt(params.get("look"), 10) | 0);
 
 // The checkpoint, between visits: Cache Storage keyed by name, bytes or text.
 const keep = {
-  async get(k) { const c = await caches.open("kappa-site"); const r = await c.match("https://kappa.local/" + encodeURIComponent(k)); if (!r) return undefined; return k.startsWith("blob:") ? new Uint8Array(await r.arrayBuffer()) : await r.text(); },
+  async get(k) { const c = await caches.open("kappa-site"); const r = await c.match("https://kappa.local/" + encodeURIComponent(k)); return r?.[k.startsWith("blob:") ? "bytes" : "text"](); },
   async set(k, v) { const c = await caches.open("kappa-site"); await c.put("https://kappa.local/" + encodeURIComponent(k), new Response(v)); },
 };
 
 // The blocks this device holds, in the same Cache Storage: a release once whole opens with no mirror at all.
 const held = {
-  async get(cid) { const r = await (await caches.open("kappa-site")).match("https://kappa.local/block/" + cid); return r ? new Uint8Array(await r.arrayBuffer()) : undefined; },
+  async get(cid) { const r = await (await caches.open("kappa-site")).match("https://kappa.local/block/" + cid); return r?.bytes(); },
   async set(cid, bytes) { await (await caches.open("kappa-site")).put("https://kappa.local/block/" + cid, new Response(bytes)); },
 };
 
-let opening = null, openedAt = 0;
-function site() {
-  // Look for a newer promotion at most once every LOOK ms; each look is checked like the first.
-  if (!opening || Date.now() - openedAt > LOOK) {
+// The rules app the decisions are asked of (kappa-decide.mjs) is a κ object like any file of the site: the loader page
+// names its κ, its blocks come from this device or any mirror, each checked, and they are held with the others.
+source.get = async () => { await ready; return new Response(await readRules(params.get("rules"), openBlocks({ mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, held }).keeping)); };
+
+// Whether a newer promotion is looked for now is the rule's answer (ChannelStep.looksAgain); each look is checked like
+// the first, and a look that fails leaves the site opened before. One question at a time, shared by every request.
+let opening = null, openedAt = 0, asking = null;
+const again = {
+  look: () => {
     openedAt = Date.now();
     const was = opening;
-    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held }))
-      .catch((e) => (was ? was : Promise.reject(e)));
-  }
-  return opening;
-}
+    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held })).catch((e) => was ?? Promise.reject(e));
+    return opening;
+  },
+  wait: () => opening,
+};
+const site = () => (asking ??= looks({ opened: opening !== null, elapsed: Math.max(0, Date.now() - openedAt), look: LOOK }).then((answer) => again[answer]()).finally(() => { asking = null; }));
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+// A loader page asks what it does next; the answer is the rule's (ChannelStep.loaderReloads).
+self.addEventListener("message", (e) => e.waitUntil(loader(Math.max(0, Math.trunc(e.data.since))).then((answer) => e.ports[0].postMessage(answer))));
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || !url.href.startsWith(HOME)) return;
@@ -62,7 +60,7 @@ self.addEventListener("fetch", (event) => {
       const s = await site();
       for (const key of keysFor("/" + rel)) {
         const f = await s.file(key);
-        if (f) return new Response(f.bytes, { status: 200, headers: { "content-type": f.type, "x-kappa-version": s.version, "x-kappa-seq": String(s.seq), "x-kappa-taken": s.taken ?? "", "x-kappa-refused": s.refused.map((r) => r.why).join(",") } });
+        if (f) return new Response(f.bytes, { status: 200, headers: { "content-type": f.type, "x-kappa-version": s.version, "x-kappa-seq": String(s.seq), "x-kappa-taken": s.taken, "x-kappa-refused": s.refused.map((r) => r.why).join(",") } });
       }
       const missing = await s.file("404.html");
       return new Response(missing?.bytes ?? "Not in this site", { status: 404, headers: { "content-type": missing?.type ?? "text/plain; charset=utf-8" } });

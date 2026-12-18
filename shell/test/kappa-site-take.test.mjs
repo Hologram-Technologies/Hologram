@@ -1,4 +1,4 @@
-// What a device takes (kappa-site.mjs with `held`): a release is opened only when a signed promotion names it and
+// What a device takes (kappa-site.mjs, by the rule ChannelStep.deviceOpens): a release is opened only when a signed promotion names it and
 // every file of it is held under its own κ. Anything else is refused by name, and the release already held keeps
 // opening, also with no mirror at all. Each case here plants one fault. Mirrors are Maps behind a fake fetch.
 import { test } from "node:test";
@@ -68,7 +68,7 @@ test("planted: one changed byte in a file of a signed release refuses the releas
   for (const [k, v] of files) if (k.startsWith(".kappa/blocks/") && r1.blocks.has(k.slice(14)) && !r0.blocks.has(k.slice(14)) && v.length > 100000 && !changed) { const x = v.slice(); x[70000] ^= 1; files.set(k, x); changed += 1; }
   assert.equal(changed, 1);
   const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor({ [A]: files }) });
-  assert.equal(s.seq, 0, "the release held stays the one opened");
+  assert.equal(s.seq, 0, "the release held stays the one opened"); assert.equal(s.taken, "held");
   assert.equal(await page(s), "<h1>v0</h1>"); assert.equal(dec.decode((await s.file("app.js")).bytes), "run(0)", "a page never mixes two releases");
   assert.deepEqual(s.refused.map((r) => r.why), ["release.files"]);
   // An honest mirror later: the same signed release is now whole, and is taken.
@@ -106,9 +106,15 @@ test("planted: a second successor of the same step is refused as a conflict, and
   assert.deepEqual(s.refused.map((r) => r.why), ["channel.conflict"]);
 });
 
-test("without `held`, openSite is as before: it gives no `taken`", async () => {
+test("without a store of its own, the blocks are held for the call: the release is still taken whole", async () => {
   const r0 = await release(0), root = r0.cid;
   const m = { [A]: mirrorFiles({ channel: root, tip: r0.cid, blocks: r0.blocks }) };
   const s = await openSite({ channel: root, mirrors: [A], fetcher: fetcherFor(m) });
-  assert.equal(s.seq, 0); assert.equal(s.taken, undefined);
+  assert.equal(s.seq, 0); assert.equal(s.taken, "take"); assert.equal(await page(s), "<h1>v0</h1>");
+});
+
+test("the rule's answer for every case of its three facts (ChannelStep.deviceOpens, from the built rules app)", async () => {
+  const { take } = await import("../kappa-decide.mjs");
+  const cases = [[true, true, true, "keep"], [true, true, false, "keep"], [false, true, true, "take"], [false, true, false, "take"], [false, false, true, "held"], [true, false, true, "held"], [false, false, false, "none"], [true, false, false, "none"]];
+  for (const [same, whole, hasHeld, answer] of cases) assert.equal(await take({ same, whole, hasHeld }), answer, `same ${same}, whole ${whole}, held ${hasHeld}`);
 });

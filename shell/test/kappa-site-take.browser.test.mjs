@@ -69,7 +69,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       let changed = 0;
       for (const [k, v] of state.files) if (k.startsWith(".kappa/blocks/") && !r0.blocks.has(k.slice(14)) && v.length > 100000 && !changed) { const x = Uint8Array.from(v); x[70000] ^= 1; state.files.set(k, x); changed += 1; }
       assert.equal(changed, 1);
-      assert.deepEqual(await open(), { page: "v0", script: "0", seq: "0", taken: "keep", refused: "release.files" }, "a release with a changed file is refused whole");
+      assert.deepEqual(await open(), { page: "v0", script: "0", seq: "0", taken: "held", refused: "release.files" }, "a release with a changed file is refused whole");
 
       state.down = true;
       const off = await open();
