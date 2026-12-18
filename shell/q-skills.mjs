@@ -368,10 +368,6 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
   // This shell's own web and skill tools say their kind; a plugin's or outside server's say-so is not taken.
   declareReads([...Object.entries(SKILL_TOOLS)].filter(([, t]) => t.action === "read").map(([n]) => n));
   const own = (n) => Object.hasOwn(SKILL_TOOLS, n);
-  // What each question about a kept skill showed, by its call: a yes holds for that skill and those values only.
-  // At most the last 256 questions are held: an older one that was never answered is asked again.
-  const shown = new Map(), held = new Array(256);
-  let next = 0;
   // Seeds from the tools as they are now: a seed stands for one call of one tool, so it is as safe as calling that
   // tool (each act is still judged when it runs). Made again whenever the tools change; the same declaration gives the
   // same text, so the same label.
@@ -399,21 +395,12 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
           // Nothing fits: the skills whose words share the most with these, with no model, so the caller can pick.
           return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
         }
-        const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input })), what = JSON.stringify([found.label, runs]);
-        // A yes counts only when the person said it to this call, and what runs is exactly what its question showed.
-        const agreed = caller?.consent?.has?.(c.id) === true && shown.get(c.id) === what;
-        shown.delete(c.id);
-        // An act of a skill from a model, an agent or untrusted text is the person's to allow first: asked once, before
-        // any of its calls runs, so none runs twice.
-        const act = agreed ? undefined : runs.find((x) => callAsks(found.record, x.name));
-        if (act) {
-          shown.delete(held[next]);
-          held[next] = c.id;
-          next = (next + 1) % held.length;
-          shown.set(c.id, what);
-          return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: act.name, runs } };
-        }
+        const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input }));
+        // A yes is kept with what its question showed (the calls, as text): it counts when that is what runs now.
+        const agreed = caller?.consent?.get?.(c.id) === JSON.stringify(runs);
         for (const [i, x] of found.calls.entries()) {
+          // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
+          if (callAsks(found.record, x.name) && !agreed) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran, runs } };
           const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };

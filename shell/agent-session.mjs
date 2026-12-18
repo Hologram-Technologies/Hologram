@@ -500,7 +500,8 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
       const shown = new Map(waiting.map((r) => [r.id, runsOf(r)]));
       const yes = new Set(await askPerson(waiting.map((r) => put(r, made.get(r.id)))));
       const said = waiting.filter((r) => yes.has(r.id));
-      caller.consent = new Set(said.map((r) => r.id));
+      // A yes is kept with what its question showed: a yes to something else is no yes.
+      caller.consent = new Map(said.map((r) => [r.id, runsOf(r)]));
       const again = await tools.call(said.map((r) => made.get(r.id)), caller);
       // Each answer is either settled, or a question again about something other than what was shown.
       const parts = { true: [], false: [], ...Object.groupBy(again, (r) => r.answer === "ask" && !r.within && runsOf(r) !== shown.get(r.id)) };

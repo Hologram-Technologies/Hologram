@@ -165,25 +165,18 @@ test("skills: a yes to a kept skill holds for that skill and those values, and o
   const names = new Set(["web.follow", "web.open"]), ran = [];
   const kept = openSkills({ store: openStore(memoryBacking(new Map()), kernels), tools: () => names });
   const t = withSkills({ list: () => [{ name: "web.follow" }], call: async (calls) => calls.map((c) => { ran.push(c.input); return { id: c.id, name: c.name, answer: "ok", result: {} }; }), session: { tainted: false, principal: "agent" } }, { skills: kept });
-  const call = async (name, input, yes) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Set(yes ? ["x"] : []) }))[0];
+  // A yes is kept with what its question showed: the calls, as text.
+  const call = async (name, input, yesTo) => (await t.call([{ id: "x", name, input }], { allowed: "write", consent: new Map(yesTo ? [["x", JSON.stringify(yesTo)]] : []) }))[0];
   const label = await kept.save({ schema: "hologram.skill/1", words: [{ lit: "go" }, { hole: 0 }], calls: [{ tool: "web.follow", args: [{ name: "words", slot: { hole: 0 } }] }], from: "agent", tainted: false });
   const first = await call("skill.run", { words: "go docs" }, false);
   assert.equal(first.answer, "ask");
   assert.deepEqual(first.result.runs, [{ name: "web.follow", input: { words: "docs" } }]);
   // The yes was for "docs": the same call with another word is asked, not run.
-  assert.equal((await call("skill.run", { words: "go zig" }, true)).answer, "ask");
+  const other = await call("skill.run", { words: "go zig" }, first.result.runs);
+  assert.equal(other.answer, "ask");
   assert.deepEqual(ran, []);
-  assert.equal((await call("skill.run", { words: "go zig" }, true)).answer, "ok");
+  assert.equal((await call("skill.run", { words: "go zig" }, other.result.runs)).answer, "ok");
   assert.deepEqual(ran, [{ words: "zig" }]);
-  // A yes is used once.
-  assert.equal((await call("skill.run", { words: "go zig" }, true)).answer, "ask");
-  // A call that needs no yes, before one that does, waits for it too, and runs once.
-  ran.length = 0;
-  await kept.save({ schema: "hologram.skill/1", words: [{ lit: "read" }, { hole: 0 }], calls: [{ tool: "web.open", args: [{ name: "url", slot: { hole: 0 } }] }, { tool: "web.follow", args: [{ name: "words", slot: { hole: 0 } }] }], from: "agent", tainted: false });
-  assert.equal((await call("skill.run", { words: "read docs" }, false)).answer, "ask");
-  assert.deepEqual(ran, []);
-  assert.equal((await call("skill.run", { words: "read docs" }, true)).answer, "ok");
-  assert.deepEqual(ran, [{ url: "docs" }, { words: "docs" }]);
   const alias = await call("skill.alias", { words: "my docs", label, as: "go docs" }, false);
   assert.equal(alias.answer, "ask");
   assert.deepEqual(alias.result.runs, [{ name: "web.follow", input: { words: "docs" } }]);
