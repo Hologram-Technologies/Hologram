@@ -37,6 +37,7 @@ runs:
         file shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
         file shell/frame/source/site/app.mjs holohub/site/app.mjs
         file shell/frame/source/site/guest-worker.mjs holohub/site/guest-worker.mjs
+        file shell/frame/source/site/off-thread.mjs holohub/site/off-thread.mjs
         file shell/frame/source/site/spec.mjs holohub/site/spec.mjs
         file shell/frame/source/site/theme.js holohub/site/theme.js
         file shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
