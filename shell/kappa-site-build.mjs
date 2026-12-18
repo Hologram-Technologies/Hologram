@@ -10,6 +10,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, normalize, relative } from "node:path";
 import { mirrorFiles, packRules } from "./kappa-site.mjs";
+import { ours } from "./kappa-decide.mjs";
 
 const enc = new TextEncoder();
 const HERE = dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
@@ -33,12 +34,12 @@ export async function closureOf(entry, root = HERE) {
   return out;
 }
 
-const loaderScript = ({ channel, mirrors, gateways, look, rules }) => `<script type="module">
-const cfg = ${JSON.stringify({ channel, mirrors, gateways, look, rules })};
+const loaderScript = ({ channel, mirrors, gateways, look, rules, table }) => `<script type="module">
+const cfg = ${JSON.stringify({ channel, mirrors, gateways, look, rules, table })};
 const say = (t) => { const m = document.getElementById("m"); if (m) m.textContent = t; };
 if (!("serviceWorker" in navigator)) say("This browser cannot check this site by itself. Open it in a current browser or the Hologram app.");
 else {
-  const q = new URLSearchParams({ channel: cfg.channel, mirrors: JSON.stringify(cfg.mirrors), gateways: JSON.stringify(cfg.gateways), look: String(cfg.look), rules: cfg.rules });
+  const q = new URLSearchParams({ channel: cfg.channel, mirrors: JSON.stringify(cfg.mirrors), gateways: JSON.stringify(cfg.gateways), look: String(cfg.look), rules: cfg.rules, ours: cfg.table });
   // This mirror's base: the known mirror this address is under, else the origin's root.
   const root = new URL(cfg.mirrors.find((m) => location.href.startsWith(m)) ?? location.origin + "/");
   navigator.serviceWorker.register(new URL("kappa-site-sw.mjs?" + q, root), { type: "module", scope: root.pathname })
@@ -53,13 +54,27 @@ else {
     .catch((e) => say("Could not start the checker: " + e.message));
 }
 </script>`;
-const page = ({ title, channel, mirrors, gateways, look, rules }) => `<!doctype html>
+const page = ({ title, channel, mirrors, gateways, look, rules, table }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="color-scheme" content="dark light">
 <style>html,body{height:100%;margin:0}body{display:grid;place-items:center;font:15px/1.5 system-ui,sans-serif;background:#111;color:#bbb}p{margin:0}</style></head>
 <body><p id="m">Opening ${title}…</p>
-${loaderScript({ channel, mirrors, gateways, look, rules })}</body></html>
+${loaderScript({ channel, mirrors, gateways, look, rules, table })}</body></html>
 `;
+
+/**
+ * Whether the worker takes a request is ChannelStep.oursAnswer over four told facts (GET, under the worker's home, the
+ * loader's own file, under .kappa/): sixteen cases. The browser needs that answer at once, so the build asks the rules
+ * app all sixteen and the worker's address carries the answers, the first letter of each, case i having fact k when
+ * bit 3-k of i is set. The worker only looks its case up; a different table is a different worker address.
+ */
+export async function oursTable() {
+  const answers = await Promise.all(Array.from({ length: 16 }, (_, i) => ours({ get: (i >> 3) % 2 === 1, home: (i >> 2) % 2 === 1, loader: (i >> 1) % 2 === 1, kept: i % 2 === 1 })));
+  // A letter must name one answer: if two answers share a first letter the table would say something else, so none is written.
+  const named = new Map(answers.map((a) => [a[0], a]));
+  if (new Set(answers).size !== named.size) throw Object.assign(new Error(`two answers of oursAnswer share a first letter: ${[...new Set(answers)].join(", ")}`), { code: "site.table" });
+  return answers.map((a) => a[0]).join("");
+}
 
 /**
  * The files one mirror serves: the site's blocks and hint (mirrorFiles) plus the loader. `channel` is the site's
@@ -75,11 +90,12 @@ export async function mirrorBuild({ channel, tip, blocks, mirrors = [], gateways
   loader.set("kappa-site-sw.mjs", enc.encode(`import "./.kappa/loader/kappa-site-sw.mjs";\n`));
   // The rules app the worker asks its decisions of travels as a κ object among the blocks; the loader names its κ.
   const rules = packRules(await readFile(join(HERE, "kappa-rules/kappa-storage.holo")));
-  const html = enc.encode(page({ title, channel, mirrors, gateways, look, rules: rules.version }));
+  const table = await oursTable();
+  const html = enc.encode(page({ title, channel, mirrors, gateways, look, rules: rules.version, table }));
   loader.set("index.html", html); loader.set("404.html", html);
   // Each page's own HTML at its own path, with the loader added at the top of <head>: a visitor with no JavaScript, or a
   // crawler, reads the page as published (not checked); every other visitor is moved to the checked object at once.
-  const script = loaderScript({ channel, mirrors, gateways, look, rules: rules.version });
+  const script = loaderScript({ channel, mirrors, gateways, look, rules: rules.version, table });
   for (const [path, bytes] of pages) {
     if (!path.endsWith(".html")) continue;
     const text = new TextDecoder().decode(bytes);

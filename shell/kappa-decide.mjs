@@ -67,6 +67,16 @@ export const why = ({ step, listK, headK, whole }) => ask(join(Uint8Array.of(0x7
  * otherwise "measure". `step` is the hub's number, as for `take`.
  */
 export const files = ({ step, oneStore, readFailed }) => ask(join(Uint8Array.of(0x66, step), yn(oneStore, readFailed)));
+/** Whether the worker answers a request from the site (ChannelStep.oursAnswer): "ours", "pass" or "unopened". */
+export const ours = ({ get, home, loader, kept }) => ask(join(Uint8Array.of(0x76), yn(get, home, loader, kept)));
+/**
+ * What the worker answers once it has tried the site (ChannelStep.servesAnswer): "serve0" to "serve2" (the first of
+ * the keys tried that is in the site), "missing" (the site's own 404 page), "absent" (a plain 404) or "unopened".
+ * Each fact is a number as the rules read one: 1 yes, 2 no, 0 not told (a read that failed).
+ */
+export const serves = ({ opened, found, page }) => ask(Uint8Array.of(0x78, opened, ...found, page));
+/** Which site a look leaves open (ChannelStep.afterLook): "now" (the one just opened), "before" or "none". */
+export const after = ({ now, before }) => ask(Uint8Array.of(0x62, now, before));
 /** Whether a newer release is looked for now (ChannelStep.looksAgain): "look" or "wait". Times in milliseconds. */
 export const looks = ({ opened, elapsed, look }) => ask(join(Uint8Array.of(0x6f), bits(opened), u64(elapsed), u64(look)));
 /** What a loader page does `since` milliseconds after it last reloaded (ChannelStep.loaderReloads): "reload" or "outside". */

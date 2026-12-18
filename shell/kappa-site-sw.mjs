@@ -6,7 +6,7 @@
 // Its checkpoint is kept in this origin's Cache Storage, so a later visit cannot be moved to an older version.
 import { ready } from "./hash.mjs";
 import { openSite, openBlocks, readRules, keysFor } from "./kappa-site.mjs";
-import { source, looks, loader } from "./kappa-decide.mjs";
+import { source, looks, loader, serves, after } from "./kappa-decide.mjs";
 
 const params = new URL(self.location.href).searchParams;
 const CHANNEL = params.get("channel");
@@ -39,7 +39,9 @@ const again = {
   look: () => {
     openedAt = Date.now();
     const was = opening;
-    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held, oneStore: true })).catch((e) => was ?? Promise.reject(e));
+    // Which site this look leaves open is the rule's answer (ChannelStep.afterLook): the new one, the one before, or none.
+    opening = ready.then(() => Promise.allSettled([openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held, oneStore: true }), was]))
+      .then(async ([now, before]) => ({ now: () => now.value, before: () => before.value, none: () => Promise.reject(now.reason) })[await after({ now: opened(now), before: opened(before) })]());
     return opening;
   },
   wait: () => opening,
@@ -50,22 +52,33 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 // A loader page asks what it does next; the answer is the rule's (ChannelStep.loaderReloads).
 self.addEventListener("message", (e) => e.waitUntil(loader(Math.max(0, Math.trunc(e.data.since))).then((answer) => e.ports[0].postMessage(answer))));
+// A settled promise as the rules read a fact: 1 when it gave something, 2 when it gave nothing, 0 when it failed.
+const found = (r) => ({ fulfilled: 2 - Number(Boolean(r.value)), rejected: 0 })[r.status];
+// An opening as a fact: 1 when it opened a site, 2 when it did not.
+const opened = (r) => ({ fulfilled: 2 - Number(Boolean(r.value)), rejected: 2 })[r.status];
+const plain = (text, status) => new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+
+// Whether the worker takes a request is the rule's answer (ChannelStep.oursAnswer), which the browser needs at once:
+// the build asked the rules app all sixteen cases and the loader page put them in this worker's address (kappa-site-build
+// oursTable). The worker looks its case up and takes the request only on "o" (ours); on anything else it does not
+// touch it, and the browser goes on as if there were no worker. What it then serves is the rules' too (serves).
+const OURS = String(params.get("ours"));
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || !url.href.startsWith(HOME)) return;
-  const rel = url.pathname.slice(new URL(HOME).pathname.length);
-  if (rel === "kappa-site-sw.mjs" || rel.startsWith(".kappa/")) return; // the loader itself, the hint and the blocks
-  event.respondWith((async () => {
-    try {
-      const s = await site();
-      for (const key of keysFor("/" + rel)) {
-        const f = await s.file(key);
-        if (f) return new Response(f.bytes, { status: 200, headers: { "content-type": f.type, "x-kappa-version": s.version, "x-kappa-seq": String(s.seq), "x-kappa-taken": s.taken, "x-kappa-refused": s.refused.map((r) => r.why).join(",") } });
-      }
-      const missing = await s.file("404.html");
-      return new Response(missing?.bytes ?? "Not in this site", { status: 404, headers: { "content-type": missing?.type ?? "text/plain; charset=utf-8" } });
-    } catch (e) {
-      return new Response(`This site could not be opened and checked from any mirror (${e.code ?? e.message}).`, { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
-    }
-  })());
+  const url = new URL(event.request.url), rel = url.pathname.slice(new URL(HOME).pathname.length);
+  const facts = [event.request.method === "GET", url.href.startsWith(HOME), rel === "kappa-site-sw.mjs", rel.startsWith(".kappa/")];
+  ({ o: () => event.respondWith(fromSite(rel)) })[OURS[facts.reduce((i, f) => i * 2 + Number(f), 0)]]?.();
 });
+
+async function fromSite(rel) {
+  const [s] = await Promise.allSettled([site()]), keys = keysFor("/" + rel);
+  const tried = await Promise.allSettled([0, 1, 2].map((i) => Promise.resolve(keys[i]).then((key) => ({ string: () => s.value.file(key), undefined: () => null })[typeof key]())));
+  const [page] = await Promise.allSettled([Promise.resolve(s.value).then((v) => v.file("404.html"))]);
+  const answer = await serves({ opened: opened(s), found: tried.map(found), page: found(page) });
+  const file = (r) => () => new Response(r.value.bytes, { status: 200, headers: { "content-type": r.value.type, "x-kappa-version": s.value.version, "x-kappa-seq": String(s.value.seq), "x-kappa-taken": s.value.taken, "x-kappa-refused": s.value.refused.map((x) => x.why).join(",") } });
+  return ({
+    serve0: file(tried[0]), serve1: file(tried[1]), serve2: file(tried[2]),
+    missing: () => new Response(page.value.bytes, { status: 404, headers: { "content-type": page.value.type } }),
+    absent: () => plain("Not in this site", 404),
+    unopened: () => plain(`This site could not be opened and checked from any mirror (${String(s.reason?.code)}).`, 503),
+  })[answer]();
+}
