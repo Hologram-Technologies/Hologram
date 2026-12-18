@@ -297,5 +297,296 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+definition{
+  name: keepAnswer,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Nat,
+  body: (if (not (seen =? 0)) then 2 else (if (not (checks =? 0)) then 2 else (if (not (target =? 0)) then 2 else (if (heldout =? 2) then 2 else (if (consent =? 1) then 0 else (if (not (tainted =? 0)) then 1 else (if (not ((proposer =? 0) || (proposer =? 1))) then 1 else (if ((heldout =? 0) && (standing =? 1)) then 0 else 1))))))))
+}
+
+definition{
+  name: judgedAnswer,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  result: Nat,
+  body: (improveAnswer session ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0) touchesJudge asksNoWider boundsNoHigher)
+}
+
+definition{
+  name: breaks_a_change_whose_maker_saw_the_cases_it_is_measured_on_is_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: ((not (seen =? 0)) && (not ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 2)))
+}
+
+theorem{
+  name: IMP_16_a_change_whose_maker_saw_the_cases_it_is_measured_on_is_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_a_change_whose_maker_saw_the_cases_it_is_measured_on_is_refused proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_change_whose_maker_saw_the_cases_it_is_measured_on_is_refused, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_change_that_is_not_checked_and_built_is_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: ((not (checks =? 0)) && (not ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 2)))
+}
+
+theorem{
+  name: IMP_16_a_change_that_is_not_checked_and_built_is_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_a_change_that_is_not_checked_and_built_is_refused proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_change_that_is_not_checked_and_built_is_refused, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_change_that_measured_worse_is_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: ((heldout =? 2) && (not ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 2)))
+}
+
+theorem{
+  name: IMP_16_a_change_that_measured_worse_is_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_a_change_that_measured_worse_is_refused proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_change_that_measured_worse_is_refused, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_change_to_the_judge_is_always_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: ((not (target =? 0)) && (not ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 2)))
+}
+
+theorem{
+  name: IMP_17_a_change_to_the_judge_is_always_refused,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_a_change_to_the_judge_is_always_refused proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_change_to_the_judge_is_always_refused, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: IMP_17_a_person_who_proposes_a_change_to_the_judge_is_refused_too,
+  parameters: [heldout : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((keepAnswer 1 0 heldout 0 1 standing consent tainted) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_without_the_persons_yes_a_change_not_measured_better_is_never_kept,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (((not (consent =? 1)) && (not (heldout =? 0))) && ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0))
+}
+
+theorem{
+  name: IMP_18_without_the_persons_yes_a_change_not_measured_better_is_never_kept,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_without_the_persons_yes_a_change_not_measured_better_is_never_kept proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_without_the_persons_yes_a_change_not_measured_better_is_never_kept, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_without_the_persons_yes_nothing_is_kept_while_self_improvement_is_off,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (((not (consent =? 1)) && (not (standing =? 1))) && ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0))
+}
+
+theorem{
+  name: IMP_18_without_the_persons_yes_nothing_is_kept_while_self_improvement_is_off,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_without_the_persons_yes_nothing_is_kept_while_self_improvement_is_off proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_without_the_persons_yes_nothing_is_kept_while_self_improvement_is_off, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_without_the_persons_yes_nothing_is_kept_in_a_tainted_session,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (((not (consent =? 1)) && (not (tainted =? 0))) && ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0))
+}
+
+theorem{
+  name: IMP_18_without_the_persons_yes_nothing_is_kept_in_a_tainted_session,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_without_the_persons_yes_nothing_is_kept_in_a_tainted_session proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_without_the_persons_yes_nothing_is_kept_in_a_tainted_session, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_without_the_persons_yes_nothing_proposed_from_outside_is_kept,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (((not (consent =? 1)) && (not ((proposer =? 0) || (proposer =? 1)))) && ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0))
+}
+
+theorem{
+  name: IMP_18_without_the_persons_yes_nothing_proposed_from_outside_is_kept,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_without_the_persons_yes_nothing_proposed_from_outside_is_kept proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_without_the_persons_yes_nothing_proposed_from_outside_is_kept, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: IMP_19_a_checked_change_measured_better_is_kept_unasked_with_self_improvement_on,
+  parameters: [],
+  statement: ((keepAnswer 0 0 0 0 0 1 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_19_a_checked_change_the_person_says_yes_to_is_kept,
+  parameters: [proposer : Nat, standing : Nat, tainted : Nat],
+  statement: ((keepAnswer proposer 0 1 0 0 standing 1 tainted) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: IMP_19_a_checked_change_with_self_improvement_off_is_asked,
+  parameters: [],
+  statement: ((keepAnswer 0 0 0 0 0 0 0 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_the_keep_decision_is_total,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (not (((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0) || (((keepAnswer proposer checks heldout seen target standing consent tainted) =? 1) || ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 2))))
+}
+
+theorem{
+  name: IMP_20_the_keep_decision_answers_keep_ask_or_refuse,
+  parameters: [proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_the_keep_decision_is_total proposer checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_keep_decision_is_total, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_comes_into_force_was_kept_by_the_same_judge,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  result: Bool,
+  body: (((judgedAnswer session proposer checks heldout seen target standing consent tainted touchesJudge asksNoWider boundsNoHigher) =? 1) && (not ((keepAnswer proposer checks heldout seen target standing consent tainted) =? 0)))
+}
+
+theorem{
+  name: IMP_21_what_comes_into_force_was_kept_by_the_same_judge,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  statement: ((breaks_what_comes_into_force_was_kept_by_the_same_judge session proposer checks heldout seen target standing consent tainted touchesJudge asksNoWider boundsNoHigher) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_comes_into_force_was_kept_by_the_same_judge, improveAnswer, judgedAnswer, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_comes_into_force_session_accepts,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  result: Bool,
+  body: (((judgedAnswer session proposer checks heldout seen target standing consent tainted touchesJudge asksNoWider boundsNoHigher) =? 1) && (not (session =? 1)))
+}
+
+theorem{
+  name: IMP_21_what_comes_into_force_session_accepts,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  statement: ((breaks_what_comes_into_force_session_accepts session proposer checks heldout seen target standing consent tainted touchesJudge asksNoWider boundsNoHigher) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_comes_into_force_session_accepts, improveAnswer, judgedAnswer, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_nothing_that_changes_the_judge_comes_into_force,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  result: Bool,
+  body: (((judgedAnswer session proposer checks heldout seen target standing consent tainted touchesJudge asksNoWider boundsNoHigher) =? 1) && (not (target =? 0)))
+}
+
+theorem{
+  name: IMP_21_nothing_that_changes_the_judge_comes_into_force,
+  parameters: [session : Nat, proposer : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat, touchesJudge : Bool, asksNoWider : Bool, boundsNoHigher : Bool],
+  statement: ((breaks_nothing_that_changes_the_judge_comes_into_force session proposer checks heldout seen target standing consent tainted touchesJudge asksNoWider boundsNoHigher) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_that_changes_the_judge_comes_into_force, improveAnswer, judgedAnswer, keepAnswer]},
+  axioms: [Quot.sound, propext]
+}
+definition{
+  name: proposerOf,
+  parameters: [asker : Nat],
+  result: Nat,
+  body: (if (asker =? 2) then 0 else (if (asker =? 1) then 1 else 2))
+}
+
+definition{
+  name: keepFor,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Nat,
+  body: (keepAnswer (proposerOf (Kappa.Session::askerOf key sign)) checks heldout seen target standing consent tainted)
+}
+
+definition{
+  name: breaks_without_the_persons_yes_nothing_from_an_asker_that_is_not_known_is_kept,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (((not (consent =? 1)) && (not ((key =? 1) || (key =? 2)))) && ((keepFor key sign checks heldout seen target standing consent tainted) =? 0))
+}
+
+theorem{
+  name: IMP_22_without_the_persons_yes_nothing_from_an_asker_that_is_not_known_is_kept,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_without_the_persons_yes_nothing_from_an_asker_that_is_not_known_is_kept key sign checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, breaks_without_the_persons_yes_nothing_from_an_asker_that_is_not_known_is_kept, keepAnswer, keepFor, proposerOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_without_the_persons_yes_nothing_from_an_agent_that_claims_a_click_is_kept,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: (((not (consent =? 1)) && ((key =? 2) && (not (sign =? 0)))) && ((keepFor key sign checks heldout seen target standing consent tainted) =? 0))
+}
+
+theorem{
+  name: IMP_22_without_the_persons_yes_nothing_from_an_agent_that_claims_a_click_is_kept,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_without_the_persons_yes_nothing_from_an_agent_that_claims_a_click_is_kept key sign checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, breaks_without_the_persons_yes_nothing_from_an_agent_that_claims_a_click_is_kept, keepAnswer, keepFor, proposerOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_change_to_the_judge_is_refused_whoever_asks,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  result: Bool,
+  body: ((not (target =? 0)) && (not ((keepFor key sign checks heldout seen target standing consent tainted) =? 2)))
+}
+
+theorem{
+  name: IMP_22_a_change_to_the_judge_is_refused_whoever_asks,
+  parameters: [key : Nat, sign : Nat, checks : Nat, heldout : Nat, seen : Nat, target : Nat, standing : Nat, consent : Nat, tainted : Nat],
+  statement: ((breaks_a_change_to_the_judge_is_refused_whoever_asks key sign checks heldout seen target standing consent tainted) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, breaks_a_change_to_the_judge_is_refused_whoever_asks, keepAnswer, keepFor, proposerOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: IMP_22_an_agents_checked_change_measured_better_is_kept_with_self_improvement_on,
+  parameters: [],
+  statement: ((keepFor 2 0 0 0 0 0 1 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
