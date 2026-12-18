@@ -1,6 +1,6 @@
 // The differential gate's JavaScript side (tools/projections/vectors.py): every case asked of
 //   the runtime kernel's guest (prism-code's evaluator with the model's program, as the shell opens it), and
-//   the certified WebAssembly module built from LexLean's Rust crates (native/projections/wasm),
+//   the certified WebAssembly module built from LexLean's Rust crates (hosts/desktop/projections/wasm),
 // each answer held to the rule table's. Exits 1 on the first difference, naming it.
 //
 //   node tools/projections/guest.mjs <cases.json> [--holo <runtime.holo>] [--wasm <app-words.wasm>]
@@ -30,7 +30,7 @@ if (flag("--wasm")) {
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-/** The certified module's dispatch: the request line in, the answer out (native/projections/wasm/src/lib.rs). */
+/** The certified module's dispatch: the request line in, the answer out (hosts/desktop/projections/wasm/src/lib.rs). */
 function certified(word, line) {
   const e = wasm.exports;
   const input = enc.encode(`${word} ${line}`);
