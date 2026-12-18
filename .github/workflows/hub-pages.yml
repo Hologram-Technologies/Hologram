@@ -309,6 +309,20 @@ jobs:
           set -euo pipefail
           npm install --no-audit --no-fund --global @lhci/cli@0.15.1
           lhci autorun --config=lighthouserc.json --upload.target=filesystem --upload.outputDir="$RUNNER_TEMP/lighthouse"
+      - name: Show all three speed runs, the first as a first visit
+        if: ${{ !cancelled() }}
+        # The check counts the middle run. The first is the slowest, in a browser just started, so it is shown by name.
+        run: |
+          set -euo pipefail
+          node -e '
+            const { readFileSync, readdirSync } = require("node:fs");
+            const dir = process.argv[1];
+            const runs = readdirSync(dir).filter((f) => f.endsWith(".report.json")).map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8"))).sort((a, b) => a.fetchTime.localeCompare(b.fetchTime));
+            if (!runs.length) { console.error("::error::the speed test left no report"); process.exit(1); }
+            const ms = (run, id) => Math.round(run.audits[id].numericValue);
+            console.log("### Speed of the proof page, on a test machine\n\nThe check counts the middle of the three runs.\n\n| Run | Performance | Blocked, ms | First paint, ms | Largest paint, ms |\n|---|---|---|---|---|");
+            runs.forEach((run, i) => console.log(`| ${i ? i + 1 : "1, first visit"} | ${Math.round(run.categories.performance.score * 100)} | ${ms(run, "total-blocking-time")} | ${ms(run, "first-contentful-paint")} | ${ms(run, "largest-contentful-paint")} |`));
+          ' "$RUNNER_TEMP/lighthouse" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every Material 3 window size class, both themes
         if: ${{ !cancelled() }}
         run: |

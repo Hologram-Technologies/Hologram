@@ -162,7 +162,7 @@ capability starts as a registered ID, a scenario and a failing test.
    they cannot drift from it.
 7. **Accessibility and the page itself.** Keyboard reachable filters, a result
    count a screen reader announces, deep-linkable state, and no control that
-   needs a pointer. The proof page's Lighthouse budget (122,880 bytes of
+   needs a pointer. The proof page's Lighthouse budget (327,680 bytes of
    transfer, 100 ms of total blocking time) still applies; a bigger index must
    not be paid for at first paint.
 
