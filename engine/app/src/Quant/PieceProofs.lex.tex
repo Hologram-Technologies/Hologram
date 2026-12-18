@@ -83,5 +83,13 @@ theorem{
   proof: induction{branches: [{proof: simplify{definitions: [below, chosen]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [below, chosen, nothing_added, the_first_of_a_cache_is_its_entry_zero, Quant.Batch::pushSeq, Quant.Batch::pushedHeads, Quant.Cached::firstOf, Quant.Forward::mapSlice]}, binders: [], constructor: zero}, {proof: simplify{definitions: [an_entry_of_the_tail_is_the_next_entry, below, hypothesis, one_moved_across, Quant.Batch::pushedHeads, Quant.Cached::nthC]}, binders: [j], constructor: succ}], scrutinee: g}, binders: [r, hypothesis], constructor: succ}], generalizing: [g, heads, start], scrutinee: left},
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: pushed_rows_are_seen_by_their_group,
+  parameters: [ks : (List (List Int)), heads : (List (List (List Int))), start : Nat, left : Nat, headDim : Nat, g : Nat, other : (List (List Int))],
+  statement: ((chosen (below g left) (Quant.Cached::nthC (Quant.Batch::pushedHeads ks heads start left headDim) g) other) = (chosen (below g left) (Quant.Batch::pushSeq (Quant.Forward::mapSlice ks (prim multiply (start + g) headDim : Nat) headDim) (Quant.Cached::nthC heads g)) other)),
+  proof: induction{branches: [{proof: simplify{definitions: [below, chosen]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [below, chosen, nothing_added, the_first_of_a_cache_is_its_entry_zero, Quant.Batch::pushedHeads, Quant.Cached::firstOf]}, binders: [], constructor: zero}, {proof: simplify{definitions: [an_entry_of_the_tail_is_the_next_entry, below, hypothesis, one_moved_across, Quant.Batch::pushedHeads, Quant.Cached::nthC]}, binders: [j], constructor: succ}], scrutinee: g}, binders: [r, hypothesis], constructor: succ}], generalizing: [g, heads, start], scrutinee: left},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

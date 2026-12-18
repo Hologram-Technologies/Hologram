@@ -1,8 +1,8 @@
 {
   "expect": {
     "lock_kappa": "blake3:7b29cced1c3570e6993a0739d4d1969c1d8fe983b6a7b23f395b8480e1e9a2b0",
-    "semantic_id": "blake3:0cd342db8a6782676738a24903bb6f59b8ecf9bf59b5bf788bc5ac2e4ebb0707",
-    "source_id": "blake3:e976e55f30adc4dbaf49bfe8efd84da6c9ff6253b8fb810ba3922ae8442bbf7a"
+    "semantic_id": "blake3:bf24752f956576dab152587e6dff48bb9a88d11104d50b1a13599e2cf43d3a72",
+    "source_id": "blake3:5bd51140836847a470d290abdc756bc10f12aa093d442279e60c0532265076c6"
   },
   "roots": [
     {
