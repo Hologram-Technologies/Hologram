@@ -28,6 +28,40 @@ definition{
     | Bool.true => a)
 }
 
+definition{
+  name: takeR,
+  parameters: [n : Nat, xs : (List (List Int))],
+  result: (List (List Int)),
+  body: (match n
+    | Nat.zero => (nil (List Int))
+    | Nat.succ m => (match xs
+      | List.nil => (nil (List Int))
+      | List.cons x rest => (cons x (takeR m rest)))),
+  recursive_argument: n
+}
+
+definition{
+  name: dropR,
+  parameters: [n : Nat, xs : (List (List Int))],
+  result: (List (List Int)),
+  body: (match n
+    | Nat.zero => xs
+    | Nat.succ m => (match xs
+      | List.nil => (nil (List Int))
+      | List.cons x rest => (dropR m rest))),
+  recursive_argument: n
+}
+
+definition{
+  name: rowsThen,
+  parameters: [a : (List (List Int)), b : (List (List Int))],
+  result: (List (List Int)),
+  body: (match a
+    | List.nil => b
+    | List.cons x rest => (cons x (rowsThen rest b))),
+  recursive_argument: a
+}
+
 theorem{
   name: one_row_pushed_then_the_rest,
   parameters: [k : (List Int), ks : (List (List Int)), heads : (List (List (List Int))), g : Nat, left : Nat, headDim : Nat],
@@ -90,6 +124,30 @@ theorem{
   statement: ((chosen (below g left) (Quant.Cached::nthC (Quant.Batch::pushedHeads ks heads start left headDim) g) other) = (chosen (below g left) (Quant.Batch::pushSeq (Quant.Forward::mapSlice ks (prim multiply (start + g) headDim : Nat) headDim) (Quant.Cached::nthC heads g)) other)),
   proof: induction{branches: [{proof: simplify{definitions: [below, chosen]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [below, chosen, nothing_added, the_first_of_a_cache_is_its_entry_zero, Quant.Batch::pushedHeads, Quant.Cached::firstOf]}, binders: [], constructor: zero}, {proof: simplify{definitions: [an_entry_of_the_tail_is_the_next_entry, below, hypothesis, one_moved_across, Quant.Batch::pushedHeads, Quant.Cached::nthC]}, binders: [j], constructor: succ}], scrutinee: g}, binders: [r, hypothesis], constructor: succ}], generalizing: [g, heads, start], scrutinee: left},
   axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_keys_attend_to_nothing,
+  parameters: [qs : (List (List Int)), vs : (List (List Int)), seenKeys : (List (List Int)), seenValues : (List (List Int)), scale : Int],
+  statement: ((Quant.Forward::attendAll qs (nil (List Int)) vs seenKeys seenValues scale) = (nil (List Int))),
+  proof: cases{branches: [{proof: simplify{definitions: [Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: simplify{definitions: [Quant.Forward::attendAll]}, binders: [q, rest], constructor: cons}], scrutinee: qs},
+  axioms: [propext]
+}
+
+theorem{
+  name: no_values_attend_to_nothing,
+  parameters: [qs : (List (List Int)), ks : (List (List Int)), seenKeys : (List (List Int)), seenValues : (List (List Int)), scale : Int],
+  statement: ((Quant.Forward::attendAll qs ks (nil (List Int)) seenKeys seenValues scale) = (nil (List Int))),
+  proof: cases{branches: [{proof: simplify{definitions: [Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: simplify{definitions: [Quant.Forward::attendAll]}, binders: [k, rk], constructor: cons}], scrutinee: ks}, binders: [q, rest], constructor: cons}], scrutinee: qs},
+  axioms: [propext]
+}
+
+theorem{
+  name: attention_in_two_pieces_is_attention_whole,
+  parameters: [n : Nat, qs : (List (List Int)), ks : (List (List Int)), vs : (List (List Int)), seenKeys : (List (List Int)), seenValues : (List (List Int)), scale : Int],
+  statement: ((rowsThen (Quant.Forward::attendAll (takeR n qs) (takeR n ks) (takeR n vs) seenKeys seenValues scale) (Quant.Forward::attendAll (dropR n qs) (dropR n ks) (dropR n vs) (Quant.Batch::pushSeq (takeR n ks) seenKeys) (Quant.Batch::pushSeq (takeR n vs) seenValues) scale)) = (Quant.Forward::attendAll qs ks vs seenKeys seenValues scale)),
+  proof: induction{branches: [{proof: simplify{definitions: [dropR, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [dropR, no_keys_attend_to_nothing, no_values_attend_to_nothing, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [dropR, no_keys_attend_to_nothing, no_values_attend_to_nothing, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [dropR, no_keys_attend_to_nothing, no_values_attend_to_nothing, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: simplify{definitions: [dropR, hypothesis, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [v, rv], constructor: cons}], scrutinee: vs}, binders: [k, rk], constructor: cons}], scrutinee: ks}, binders: [q, rq], constructor: cons}], scrutinee: qs}, binders: [m, hypothesis], constructor: succ}], generalizing: [ks, qs, seenKeys, seenValues, vs], scrutinee: n},
+  axioms: [propext]
 }
 \end{semanticmodule}
 \end{lexlean}
