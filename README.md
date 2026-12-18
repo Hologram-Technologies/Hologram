@@ -70,7 +70,7 @@ Hologram builds on open source work by the [UOR Foundation](https://uor.foundati
 ## Learn more
 
 - [Documents by topic](docs/INDEX.md)
-- [What is proved](CONFORMANCE.md)
+- [What is proved](model/holospace/CONFORMANCE.md)
 - [The browser code](shell/README.md)
 - [Contributing](.github/CONTRIBUTING.md), and the [rules for every change](AGENTS.md)
 - [Governance](GOVERNANCE.md): the review process is NOT_ESTABLISHED

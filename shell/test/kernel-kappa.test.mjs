@@ -23,7 +23,7 @@ const put = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: t
 const commit = (path, text) => { put(path, text); git("add", "-A"); git("commit", "-q", "-m", path); };
 
 const fleet = { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" };
-const launch = { name: "launch", dir: ".", render: null, check: null };
+const launch = { name: "launch", dir: "model/holospace", render: null, check: null };
 const kappa = (k = fleet, prismCode = "1.0.0") => kernelKappas({ kernels: [k], root: dir, prismCode })[k.name];
 
 git("init", "-q", "-b", "main");
@@ -34,8 +34,8 @@ put("tools/kernel-words/kgen.py", "import json\n");
 put("tools/kernel-words/names_kernel.py", "from kgen import K\n");
 put("fleet/app/src/Fleet.lex.tex", "fleet\n");
 put("fleet/CONFORMANCE.md", "# fleet\n");
-put("app/src/Holospace.lex.tex", "launch\n");
-put("CONFORMANCE.md", "# launch\n");
+put("model/holospace/app/src/Holospace.lex.tex", "launch\n");
+put("model/holospace/CONFORMANCE.md", "# launch\n");
 commit("docs/a.md", "a\n");
 
 test("a kernel's κ changes with its sources, its generator and what that imports, and prism-code; nothing else moves it", () => {
@@ -62,11 +62,11 @@ test("a kernel's κ changes with its sources, its generator and what that import
   assert.equal(git("status", "--porcelain", "--untracked-files=no"), "", "the index is never touched");
 });
 
-test("the launch kernel's κ holds the repository's own CONFORMANCE.md, which its build writes", () => {
+test("the launch kernel's κ holds its own CONFORMANCE.md, which its build writes", () => {
   const before = kappa(launch);
   commit("fleet/app/src/Fleet.lex.tex", "fleet, changed\n");
   assert.equal(kappa(launch), before);
-  commit("CONFORMANCE.md", "# launch, written again\n");
+  commit("model/holospace/CONFORMANCE.md", "# launch, written again\n");
   assert.notEqual(kappa(launch), before);
 });
 
@@ -85,4 +85,9 @@ test("a kept build is reused only for its own κ and kernel, and only while its 
   bytes[bytes.length - 1] ^= 1;
   writeFileSync(built, bytes);
   assert.equal(passOf(fleet, now, dir), null, "a holo that is not the bytes of its label");
+});
+
+// prism-code check holds the copies in model/holospace to their template.lock; this holds the top ones to the copies.
+test("AGENTS.md and VERIFICATION.md at the top are the ones the launch project's template.lock binds", () => {
+  for (const file of ["AGENTS.md", "VERIFICATION.md"]) assert.deepEqual(readFileSync(join(repo, file)), readFileSync(join(repo, "model/holospace", file)), file);
 });
