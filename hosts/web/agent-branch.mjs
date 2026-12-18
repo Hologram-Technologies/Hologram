@@ -325,7 +325,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (door !== "go") return { answer: door, restored: 0 };
     // `as`: the files of `only` as they were kept (standingOf). One the person has written in since is theirs: a stale base.
     const now = () => standingOf(filesOf(live, root), only);
-    await standing(now, as ?? now(), "Not undone: you changed these files after keeping them, and Undo would lose that.", { ...PERSON, accept: accept ? "yes" : "none" });
+    await standing(now, as, "Not undone: you changed these files after keeping them, and Undo would lose that.", { ...PERSON, accept: accept ? "yes" : "none" });
     const record = JSON.parse(dec.decode(await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`)));
     if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
     const writes = await towards(live, record.files, only);
