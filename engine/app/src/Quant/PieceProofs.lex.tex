@@ -62,6 +62,16 @@ definition{
   recursive_argument: a
 }
 
+definition{
+  name: tokensThen,
+  parameters: [a : (List Nat), b : (List Nat)],
+  result: (List Nat),
+  body: (match a
+    | List.nil => b
+    | List.cons x rest => (cons x (tokensThen rest b))),
+  recursive_argument: a
+}
+
 theorem{
   name: one_row_pushed_then_the_rest,
   parameters: [k : (List Int), ks : (List (List Int)), heads : (List (List (List Int))), g : Nat, left : Nat, headDim : Nat],
@@ -149,5 +159,22 @@ theorem{
   proof: induction{branches: [{proof: simplify{definitions: [dropR, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [dropR, no_keys_attend_to_nothing, no_values_attend_to_nothing, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [dropR, no_keys_attend_to_nothing, no_values_attend_to_nothing, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: simplify{definitions: [dropR, no_keys_attend_to_nothing, no_values_attend_to_nothing, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [], constructor: nil}, {proof: simplify{definitions: [dropR, hypothesis, rowsThen, takeR, Quant.Batch::pushSeq, Quant.Forward::attendAll]}, binders: [v, rv], constructor: cons}], scrutinee: vs}, binders: [k, rk], constructor: cons}], scrutinee: ks}, binders: [q, rq], constructor: cons}], scrutinee: qs}, binders: [m, hypothesis], constructor: succ}], generalizing: [ks, qs, seenKeys, seenValues, vs], scrutinee: n},
   axioms: [propext]
 }
+
+theorem{
+  name: a_resumed_prompt_is_the_prompt_fed_whole,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, a : (List Nat), b : (List Nat), p : Int, s : ((List Int) * (List (List (List Int))))],
+  statement: ((Quant.Cached::fed w embed finalNorm layers dims scale spread eps (tokensThen a b) p s) = (Quant.Cached::fed w embed finalNorm layers dims scale spread eps b (Quant.Cached::lengthOnto a p) (Quant.Cached::fed w embed finalNorm layers dims scale spread eps a p s))),
+  proof: induction{branches: [{proof: simplify{definitions: [tokensThen, Quant.Cached::fed, Quant.Cached::lengthOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, tokensThen, Quant.Cached::fed, Quant.Cached::lengthOnto]}, binders: [x, rest, hypothesis], constructor: cons}], generalizing: [p, s], scrutinee: a},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_stored_prompt_gives_the_same_tokens,
+  parameters: [w : Bytes, embed : Nat, finalNorm : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, a : (List Nat), b : (List Nat), count : Nat],
+  statement: ((Quant.Cached::generate w embed finalNorm layers dims scale spread eps (tokensThen a b) count) = (Quant.Cached::produce w embed finalNorm layers dims scale spread eps count (Quant.Cached::picked w embed finalNorm dims eps (Quant.Cached::fed w embed finalNorm layers dims scale spread eps b (Quant.Cached::lengthOf a) (Quant.Cached::fed w embed finalNorm layers dims scale spread eps a (0 : Int) (Quant.Cached::empty 0)))) (Quant.Cached::lengthOf (tokensThen a b)))),
+  proof: simplify{definitions: [a_resumed_prompt_is_the_prompt_fed_whole, Quant.Cached::generate, Quant.Cached::lengthOf]},
+  axioms: [Quot.sound, propext]
+}
+
 \end{semanticmodule}
 \end{lexlean}
