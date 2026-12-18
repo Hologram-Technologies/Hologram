@@ -2,13 +2,13 @@
 // this puts every drafted row to the words kernel and writes, per language, a LexLean module with the same say_<key>
 // names for the rows the kernel admitted, each beside from_<key>: the BLAKE3 of the English it was made from. The
 // Dashboard shows a row only when that hash matches its English today; any other row is its English.
-// Usage: node words/tools/admit-dashboard.mjs  (after prism-code build in words/)
+// Usage: node model/foundation/strings/tools/admit-dashboard.mjs  (after prism-code build in model/foundation/strings/)
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { loadArchive } from "../../shell/vendor/prism-code/src/index.mjs";
-import { blake3Hex } from "../../shell/vendor/prism-code/src/blake3.mjs";
+import { loadArchive } from "../../../../shell/vendor/prism-code/src/index.mjs";
+import { blake3Hex } from "../../../../shell/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);

@@ -1,13 +1,13 @@
 // Builds the shipped language tables: every drafted sentence is put to the words kernel (app/, built to a holo),
 // and only what it admits is shipped. A table is one object keyed by the BLAKE3 of each English sentence, so a
 // sentence whose English changes has a new key and no translation until one is admitted for it: a stale
-// translation cannot be shown. Usage: node words/tools/admit.mjs  (after prism-code build in words/)
+// translation cannot be shown. Usage: node model/foundation/strings/tools/admit.mjs  (after prism-code build in model/foundation/strings/)
 import { readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { loadArchive } from "../../shell/vendor/prism-code/src/index.mjs";
-import { blake3Hex } from "../../shell/vendor/prism-code/src/blake3.mjs";
+import { loadArchive } from "../../../../shell/vendor/prism-code/src/index.mjs";
+import { blake3Hex } from "../../../../shell/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);
@@ -53,10 +53,10 @@ for (const code of LANGS.slice(1).filter((c) => existsSync(at("drafts", `${c}.js
   }
   const pack = { spec: "holohub.words/1", lang: code, dir: dir ? "rtl" : "ltr", kernel: kernelKappa, state: "machine draft, not reviewed", entries, ...(Object.keys(plurals).length ? { plurals } : {}) };
   const bytes = enc.encode(canonical(pack));
-  await writeFile(at("web/packs", `${code}.json`), bytes);
+  await writeFile(path.join(here, "../../../../services/strings/packs", `${code}.json`), bytes);
   await writeFile(at("report", `${code}.json`), JSON.stringify({ lang: code, shown: Object.keys(entries).length, refused, untranslated: english.length - names.size - Object.keys(entries).length - refused.length }, null, 1) + "\n");
   index.languages[code] = { kappa: `blake3:${blake3Hex(bytes)}`, dir: pack.dir, translated: Object.keys(entries).length, refused: refused.length };
   console.log(code, "admitted", Object.keys(entries).length, "refused", refused.length, "of", english.length - names.size);
   for (const r of refused) console.log("  refused:", r.why, "|", r.en, "=>", r.draft);
 }
-await writeFile(at("web/packs/index.json"), JSON.stringify(index, null, 1) + "\n");
+await writeFile(path.join(here, "../../../../services/strings/packs/index.json"), JSON.stringify(index, null, 1) + "\n");
