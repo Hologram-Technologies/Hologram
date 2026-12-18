@@ -4,7 +4,7 @@ Feature: kappa-read
   form. It judges the bytes alone; what a field means is the importing model's.
 
   @KR-01 @build
-  Scenario: A length is read only from its shortest head
+  Scenario: A length is read only from the head its size needs
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes
     And prism-code check has Lean's kernel prove Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes
@@ -17,6 +17,8 @@ Feature: kappa-read
     And prism-code check has Lean's kernel prove Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes
     And prism-code check has Lean's kernel prove Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes
     And prism-code check has Lean's kernel prove Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes
+    And prism-code check has Lean's kernel prove Kappa.Read.KR_01_a_length_of_4294967295_fits_a_head_of_4_more_bytes
+    And prism-code check has Lean's kernel prove Kappa.Read.KR_01_every_length_is_read_only_from_the_head_its_size_needs
     Then prism-code build replays the hub vectors
 
   @KR-02 @build

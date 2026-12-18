@@ -65,9 +65,21 @@ Feature: app
     Then prism-code build replays the hub vectors
 
   @APP-11 @build
-  Scenario: A record passing every check is admitted
+  Scenario: A record that fails a check is refused whatever else holds, and one passing every check is admitted with either of the two projections tried
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_passing_every_check_is_admitted
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_passing_every_check_is_admitted_with_the_other_projection
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_malformed_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_unsigned_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_not_signed_by_a_person_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_stale_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_removed_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_with_no_holo_named_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_with_a_holo_not_verified_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_with_no_register_named_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_whose_contract_did_not_pass_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_whose_register_is_outside_its_folder_is_refused_whatever_else_holds
+    And prism-code check has Lean's kernel prove Kappa.App.APP_11_a_record_asking_beyond_its_grant_is_refused_whatever_else_holds
     Then prism-code build replays the hub vectors
 
   @APP-12 @build
@@ -80,10 +92,12 @@ Feature: app
   Scenario: A record may lower a bound and never raise it
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.App.APP_13_a_bound_above_the_default_is_refused
+    And prism-code check has Lean's kernel prove Kappa.App.APP_13_every_bound_above_the_limit_is_refused
+    And prism-code check has Lean's kernel prove Kappa.App.APP_13_every_bound_at_or_under_the_limit_is_taken
     Then prism-code build replays the hub vectors
 
   @APP-14 @build
-  Scenario: Each refusal has one name the frame and every host key on
+  Scenario: Each of the eleven refusals has one name
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.App.APP_14_refusal_101_is_named_malformed
     Then prism-code build replays the hub vectors
