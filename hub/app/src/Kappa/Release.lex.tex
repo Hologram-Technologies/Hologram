@@ -827,5 +827,264 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+
+definition{
+  name: opensAnswer,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Nat,
+  body: (if ((takeAnswer step listK headK whole) =? 1) then 1 else (if ((takeAnswer step listK headK whole) =? 2) then 2 else (if (otherWhole =? 1) then 3 else 4)))
+}
+
+definition{
+  name: measureAnswer,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  result: Nat,
+  body: (if (((step =? 2) && (oneStore =? 1)) && (readFailed =? 2)) then 2 else 1)
+}
+
+definition{
+  name: breaks_a_release_is_opened_newly_only_when_it_is_taken,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: (((opensAnswer step listK headK whole otherWhole) =? 1) && (not ((takeAnswer step listK headK whole) =? 1)))
+}
+
+theorem{
+  name: RLS_29_a_release_is_opened_newly_only_when_it_is_taken,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_a_release_is_opened_newly_only_when_it_is_taken step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_release_is_opened_newly_only_when_it_is_taken, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_held_release_goes_on_only_when_it_is_kept,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: (((opensAnswer step listK headK whole otherWhole) =? 2) && (not ((takeAnswer step listK headK whole) =? 2)))
+}
+
+theorem{
+  name: RLS_29_the_held_release_goes_on_only_when_it_is_kept,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_the_held_release_goes_on_only_when_it_is_kept step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_held_release_goes_on_only_when_it_is_kept, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_opens_as_taken_or_kept_is_the_named_list_with_every_file,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: ((((opensAnswer step listK headK whole otherWhole) =? 1) || ((opensAnswer step listK headK whole otherWhole) =? 2)) && (not ((whole =? 1) && ((listK =? headK) && (not (listK =? 0))))))
+}
+
+theorem{
+  name: RLS_29_what_opens_as_taken_or_kept_is_the_named_list_with_every_file,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_what_opens_as_taken_or_kept_is_the_named_list_with_every_file step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_opens_as_taken_or_kept_is_the_named_list_with_every_file, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: (((opensAnswer step listK headK whole otherWhole) =? 3) && ((((takeAnswer step listK headK whole) =? 1) || ((takeAnswer step listK headK whole) =? 2)) || (not (otherWhole =? 1))))
+}
+
+theorem{
+  name: RLS_30_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: (((opensAnswer step listK headK whole otherWhole) =? 4) && ((((takeAnswer step listK headK whole) =? 1) || ((takeAnswer step listK headK whole) =? 2)) || (otherWhole =? 1)))
+}
+
+theorem{
+  name: RLS_30_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_missing_fact_about_the_other_release_never_opens_it,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: ((otherWhole =? 0) && ((opensAnswer step listK headK whole otherWhole) =? 3))
+}
+
+theorem{
+  name: RLS_30_a_missing_fact_about_the_other_release_never_opens_it,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_a_missing_fact_about_the_other_release_never_opens_it step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_missing_fact_about_the_other_release_never_opens_it, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_answer_is_take_keep_another_or_nothing,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  result: Bool,
+  body: (not (((opensAnswer step listK headK whole otherWhole) =? 1) || (((opensAnswer step listK headK whole otherWhole) =? 2) || (((opensAnswer step listK headK whole otherWhole) =? 3) || ((opensAnswer step listK headK whole otherWhole) =? 4)))))
+}
+
+theorem{
+  name: RLS_30_the_answer_is_take_keep_another_or_nothing,
+  parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat, otherWhole : Nat],
+  statement: ((breaks_the_answer_is_take_keep_another_or_nothing step listK headK whole otherWhole) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_answer_is_take_keep_another_or_nothing, opensAnswer, takeAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  result: Bool,
+  body: (((measureAnswer step oneStore readFailed) =? 2) && (not (((step =? 2) && (oneStore =? 1)) && (readFailed =? 2))))
+}
+
+theorem{
+  name: RLS_31_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  statement: ((breaks_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read step oneStore readFailed) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read, measureAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_release_not_yet_current_is_always_measured,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  result: Bool,
+  body: ((not (step =? 2)) && (not ((measureAnswer step oneStore readFailed) =? 1)))
+}
+
+theorem{
+  name: RLS_31_a_release_not_yet_current_is_always_measured,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  statement: ((breaks_a_release_not_yet_current_is_always_measured step oneStore readFailed) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_release_not_yet_current_is_always_measured, measureAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_missing_fact_means_measure,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  result: Bool,
+  body: (((oneStore =? 0) || (readFailed =? 0)) && (not ((measureAnswer step oneStore readFailed) =? 1)))
+}
+
+theorem{
+  name: RLS_31_a_missing_fact_means_measure,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  statement: ((breaks_a_missing_fact_means_measure step oneStore readFailed) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_missing_fact_means_measure, measureAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_answer_is_measure_or_believe,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  result: Bool,
+  body: (not (((measureAnswer step oneStore readFailed) =? 1) || ((measureAnswer step oneStore readFailed) =? 2)))
+}
+
+theorem{
+  name: RLS_31_the_answer_is_measure_or_believe,
+  parameters: [step : Nat, oneStore : Nat, readFailed : Nat],
+  statement: ((breaks_the_answer_is_measure_or_believe step oneStore readFailed) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_answer_is_measure_or_believe, measureAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: RLS_32_a_new_whole_release_opens_as_taken,
+  parameters: [],
+  statement: ((opensAnswer 1 7 7 1 2) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_the_current_whole_release_opens_as_kept,
+  parameters: [],
+  statement: ((opensAnswer 2 7 7 1 2) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_a_new_release_with_a_file_missing_leaves_the_other_open,
+  parameters: [],
+  statement: ((opensAnswer 1 7 7 2 1) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_a_new_release_with_a_file_missing_and_no_other_opens_nothing,
+  parameters: [],
+  statement: ((opensAnswer 1 7 7 2 2) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_a_current_release_with_a_changed_file_is_not_kept,
+  parameters: [],
+  statement: ((opensAnswer 2 7 7 2 1) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_an_unsigned_step_with_no_other_release_opens_nothing,
+  parameters: [],
+  statement: ((opensAnswer 7 7 7 1 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_the_current_release_in_one_store_with_no_failed_read_is_believed,
+  parameters: [],
+  statement: ((measureAnswer 2 1 2) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_after_a_failed_read_the_files_are_measured,
+  parameters: [],
+  statement: ((measureAnswer 2 1 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_with_note_and_blocks_in_two_stores_the_files_are_measured,
+  parameters: [],
+  statement: ((measureAnswer 2 2 2) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: RLS_32_a_new_release_is_measured,
+  parameters: [],
+  statement: ((measureAnswer 1 1 2) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
