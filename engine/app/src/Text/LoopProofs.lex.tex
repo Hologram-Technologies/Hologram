@@ -1,0 +1,624 @@
+\begin{lexlean}{Text.LoopProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Gguf}
+\importmodule{Text.Bpe}
+\importmodule{Text.File}
+\importmodule{Text.Kinds}
+\importmodule{Text.Split}
+\importmodule{Text.Utf8}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: from_nothing,
+  parameters: [n : Nat],
+  statement: ((0 + n) = n),
+  proof: linear_arithmetic{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_more,
+  parameters: [n : Nat],
+  statement: ((n + 0) = n),
+  proof: linear_arithmetic{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_more,
+  parameters: [n : Nat, o : Nat],
+  statement: ((n + (1 + o)) = ((n + 1) + o)),
+  proof: linear_arithmetic{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_run_goes_on,
+  parameters: [c : Bool, n : Nat, o : Nat],
+  statement: ((n + (if c then (1 + o) else 0)) = (if c then ((n + 1) + o) else n)),
+  proof: linear_arithmetic{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: turned_of_a_choice,
+  parameters: [c : Bool, done : (List Nat), p : (List Nat), q : (List Nat)],
+  statement: ((Text.Utf8::turned done (if c then p else q)) = (if c then (Text.Utf8::turned done p) else (Text.Utf8::turned done q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+definition{
+  name: decodeFrom,
+  parameters: [bs : (List Nat), acc : Nat, need : Nat],
+  result: (List Nat),
+  body: (match bs
+    | List.nil => (nil Nat)
+    | List.cons b rest => (if (need =? 0)
+      then (if (b <? 128) then (cons b (decodeFrom rest 0 0))
+        else (if (b <? 224) then (decodeFrom rest (prim subtract b 192 : Nat) 1)
+        else (if (b <? 240) then (decodeFrom rest (prim subtract b 224 : Nat) 2)
+        else (decodeFrom rest (prim subtract b 240 : Nat) 3))))
+      else (if (need =? 1) then (cons ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (decodeFrom rest 0 0))
+        else (decodeFrom rest ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (prim subtract need 1 : Nat))))),
+  recursive_argument: bs
+}
+
+theorem{
+  name: decoded_onto,
+  parameters: [bs : (List Nat), acc : Nat, need : Nat, done : (List Nat)],
+  statement: ((Text.Utf8::decodeOnto bs acc need done) = (Text.Utf8::turned done (decodeFrom bs acc need))),
+  proof: induction{branches: [{proof: simplify{definitions: [decodeFrom, Text.Utf8::decodeOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [decodeFrom, hypothesis, turned_of_a_choice, Text.Utf8::decodeOnto, Text.Utf8::turned]}, binders: [b, rest, hypothesis], constructor: cons}], generalizing: [acc, done, need], scrutinee: bs},
+  axioms: [propext]
+}
+
+theorem{
+  name: decode_is_the_same,
+  parameters: [bs : (List Nat)],
+  statement: ((Text.Utf8::decode bs) = (decodeFrom bs 0 0)),
+  proof: simplify{definitions: [decoded_onto, Text.Utf8::decode, Text.Utf8::turned]},
+  axioms: [propext]
+}
+
+definition{
+  name: encodeBefore,
+  parameters: [cps : (List Nat)],
+  result: (List Nat),
+  body: (match cps
+    | List.nil => (nil Nat)
+    | List.cons c rest => (Text.Utf8::onto c (encodeBefore rest))),
+  recursive_argument: cps
+}
+
+theorem{
+  name: encode_from_the_last,
+  parameters: [cps : (List Nat), before : (List Nat)],
+  statement: ((Text.Utf8::encodeDown (Text.Utf8::turned cps before) (nil Nat)) = (Text.Utf8::encodeDown before (encodeBefore cps))),
+  proof: induction{branches: [{proof: simplify{definitions: [encodeBefore, Text.Utf8::turned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [encodeBefore, hypothesis, Text.Utf8::encodeDown, Text.Utf8::turned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before], scrutinee: cps},
+  axioms: [propext]
+}
+
+theorem{
+  name: encode_is_the_same,
+  parameters: [cps : (List Nat)],
+  statement: ((Text.Utf8::encode cps) = (encodeBefore cps)),
+  proof: simplify{definitions: [encode_from_the_last, Text.Utf8::encode, Text.Utf8::encodeDown]},
+  axioms: [propext]
+}
+
+definition{
+  name: letterRunBefore,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat)],
+  result: Nat,
+  body: (match cs
+    | List.nil => 0
+    | List.cons c rest => (if (Text.Kinds::isLetter ranges c) then (1 + (letterRunBefore ranges rest)) else 0)),
+  recursive_argument: cs
+}
+
+theorem{
+  name: letterRun_from,
+  parameters: [cs : (List Nat), n : Nat, ranges : (List (List Nat))],
+  statement: ((Text.Split::letterRunFrom ranges cs n) = (n + (letterRunBefore ranges cs))),
+  proof: induction{branches: [{proof: simplify{definitions: [letterRunBefore, nothing_more, Text.Split::letterRunFrom]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_run_goes_on, hypothesis, letterRunBefore, Text.Split::letterRunFrom]}, binders: [c, rest, hypothesis], constructor: cons}], generalizing: [n, ranges], scrutinee: cs},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: letterRun_is_the_same,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat)],
+  statement: ((Text.Split::letterRun ranges cs) = (letterRunBefore ranges cs)),
+  proof: simplify{definitions: [from_nothing, letterRun_from, Text.Split::letterRun]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: otherRunBefore,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat)],
+  result: Nat,
+  body: (match cs
+    | List.nil => 0
+    | List.cons c rest => (if (Text.Kinds::isOther ranges c) then (1 + (otherRunBefore ranges rest)) else 0)),
+  recursive_argument: cs
+}
+
+theorem{
+  name: otherRun_from,
+  parameters: [cs : (List Nat), n : Nat, ranges : (List (List Nat))],
+  statement: ((Text.Split::otherRunFrom ranges cs n) = (n + (otherRunBefore ranges cs))),
+  proof: induction{branches: [{proof: simplify{definitions: [nothing_more, otherRunBefore, Text.Split::otherRunFrom]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_run_goes_on, hypothesis, otherRunBefore, Text.Split::otherRunFrom]}, binders: [c, rest, hypothesis], constructor: cons}], generalizing: [n, ranges], scrutinee: cs},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: otherRun_is_the_same,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat)],
+  statement: ((Text.Split::otherRun ranges cs) = (otherRunBefore ranges cs)),
+  proof: simplify{definitions: [from_nothing, otherRun_from, Text.Split::otherRun]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: newlineRunBefore,
+  parameters: [cs : (List Nat)],
+  result: Nat,
+  body: (match cs
+    | List.nil => 0
+    | List.cons c rest => (if (Text.Kinds::isNewline c) then (1 + (newlineRunBefore rest)) else 0)),
+  recursive_argument: cs
+}
+
+theorem{
+  name: newlineRun_from,
+  parameters: [cs : (List Nat), n : Nat],
+  statement: ((Text.Split::newlineRunFrom cs n) = (n + (newlineRunBefore cs))),
+  proof: induction{branches: [{proof: simplify{definitions: [newlineRunBefore, nothing_more, Text.Split::newlineRunFrom]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_run_goes_on, hypothesis, newlineRunBefore, Text.Split::newlineRunFrom]}, binders: [c, rest, hypothesis], constructor: cons}], generalizing: [n], scrutinee: cs},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: newlineRun_is_the_same,
+  parameters: [cs : (List Nat)],
+  statement: ((Text.Split::newlineRun cs) = (newlineRunBefore cs)),
+  proof: simplify{definitions: [from_nothing, newlineRun_from, Text.Split::newlineRun]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: spaceRunBefore,
+  parameters: [cs : (List Nat)],
+  result: Nat,
+  body: (match cs
+    | List.nil => 0
+    | List.cons c rest => (if (Text.Kinds::isSpace c) then (1 + (spaceRunBefore rest)) else 0)),
+  recursive_argument: cs
+}
+
+theorem{
+  name: spaceRun_from,
+  parameters: [cs : (List Nat), n : Nat],
+  statement: ((Text.Split::spaceRunFrom cs n) = (n + (spaceRunBefore cs))),
+  proof: induction{branches: [{proof: simplify{definitions: [nothing_more, spaceRunBefore, Text.Split::spaceRunFrom]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_run_goes_on, hypothesis, spaceRunBefore, Text.Split::spaceRunFrom]}, binders: [c, rest, hypothesis], constructor: cons}], generalizing: [n], scrutinee: cs},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: spaceRun_is_the_same,
+  parameters: [cs : (List Nat)],
+  statement: ((Text.Split::spaceRun cs) = (spaceRunBefore cs)),
+  proof: simplify{definitions: [from_nothing, spaceRun_from, Text.Split::spaceRun]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: countBefore,
+  parameters: [cs : (List Nat)],
+  result: Nat,
+  body: (match cs
+    | List.nil => 0
+    | List.cons c rest => (1 + (countBefore rest))),
+  recursive_argument: cs
+}
+
+theorem{
+  name: count_from,
+  parameters: [cs : (List Nat), n : Nat],
+  statement: ((Text.Split::countFrom cs n) = (n + (countBefore cs))),
+  proof: induction{branches: [{proof: simplify{definitions: [countBefore, nothing_more, Text.Split::countFrom]}, binders: [], constructor: nil}, {proof: simplify{definitions: [countBefore, hypothesis, one_more, Text.Split::countFrom]}, binders: [c, rest, hypothesis], constructor: cons}], generalizing: [n], scrutinee: cs},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: count_is_the_same,
+  parameters: [cs : (List Nat)],
+  statement: ((Text.Split::countOf cs) = (countBefore cs)),
+  proof: simplify{definitions: [count_from, from_nothing, Text.Split::countOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: takeBefore,
+  parameters: [cs : (List Nat), n : Nat],
+  result: (List Nat),
+  body: (match n
+    | Nat.zero => (nil Nat)
+    | Nat.succ m => (match cs
+      | List.nil => (nil Nat)
+      | List.cons c rest => (cons c (takeBefore rest m)))),
+  recursive_argument: n
+}
+
+theorem{
+  name: taken_onto,
+  parameters: [n : Nat, cs : (List Nat), done : (List Nat)],
+  statement: ((Text.Split::takeOnto cs n done) = (Text.Utf8::turned done (takeBefore cs n))),
+  proof: induction{branches: [{proof: simplify{definitions: [takeBefore, Text.Split::takeOnto]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [takeBefore, Text.Split::takeOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, takeBefore, Text.Split::takeOnto, Text.Utf8::turned]}, binders: [c, rest], constructor: cons}], scrutinee: cs}, binders: [m, hypothesis], constructor: succ}], generalizing: [cs, done], scrutinee: n},
+  axioms: [propext]
+}
+
+theorem{
+  name: take_is_the_same,
+  parameters: [cs : (List Nat), n : Nat],
+  statement: ((Text.Split::takeN cs n) = (takeBefore cs n)),
+  proof: simplify{definitions: [taken_onto, Text.Split::takeN, Text.Utf8::turned]},
+  axioms: [propext]
+}
+
+definition{
+  name: piecesBefore,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat), fuel : Nat],
+  result: (List (List Nat)),
+  body: (match fuel
+    | Nat.zero => (nil (List Nat))
+    | Nat.succ f => (match cs
+      | List.nil => (nil (List Nat))
+      | List.cons c rest => (cons (Text.Split::takeN (cons c rest) (Text.Split::matchLength ranges (cons c rest))) (piecesBefore ranges (Text.Split::dropN (cons c rest) (Text.Split::matchLength ranges (cons c rest))) f)))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: pieces_onto,
+  parameters: [fuel : Nat, ranges : (List (List Nat)), cs : (List Nat), done : (List (List Nat))],
+  statement: ((Text.Split::piecesWith ranges cs fuel done) = (Text.Utf8::listsTurned done (piecesBefore ranges cs fuel))),
+  proof: induction{branches: [{proof: simplify{definitions: [piecesBefore, Text.Split::piecesWith]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [piecesBefore, Text.Split::piecesWith]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, piecesBefore, Text.Split::piecesWith, Text.Utf8::listsTurned]}, binders: [c, rest], constructor: cons}], scrutinee: cs}, binders: [f, hypothesis], constructor: succ}], generalizing: [cs, done, ranges], scrutinee: fuel},
+  axioms: [propext]
+}
+
+theorem{
+  name: pieces_are_the_same,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat)],
+  statement: ((Text.Split::pieces ranges cs) = (piecesBefore ranges cs (countBefore cs))),
+  proof: simplify{definitions: [count_is_the_same, pieces_onto, Text.Split::pieces, Text.Utf8::listsTurned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bytesBefore,
+  parameters: [cps : (List Nat)],
+  result: (List Nat),
+  body: (match cps
+    | List.nil => (nil Nat)
+    | List.cons c rest => (cons (Text.Bpe::byteOf c) (bytesBefore rest))),
+  recursive_argument: cps
+}
+
+theorem{
+  name: bytes_from_the_last,
+  parameters: [cps : (List Nat), before : (List Nat)],
+  statement: ((Text.Bpe::bytesDown (Text.Utf8::turned cps before) (nil Nat)) = (Text.Bpe::bytesDown before (bytesBefore cps))),
+  proof: induction{branches: [{proof: simplify{definitions: [bytesBefore, Text.Utf8::turned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [bytesBefore, hypothesis, Text.Bpe::bytesDown, Text.Utf8::turned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before], scrutinee: cps},
+  axioms: [propext]
+}
+
+theorem{
+  name: bytes_is_the_same,
+  parameters: [cps : (List Nat)],
+  statement: ((Text.Bpe::bytesOf cps) = (bytesBefore cps)),
+  proof: simplify{definitions: [bytes_from_the_last, Text.Bpe::bytesDown, Text.Bpe::bytesOf]},
+  axioms: [propext]
+}
+
+definition{
+  name: preparedBefore,
+  parameters: [vocab : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match vocab
+    | List.nil => (nil (List Nat))
+    | List.cons t rest => (cons (Text.Bpe::bytesOf (Text.Utf8::decode t)) (preparedBefore rest))),
+  recursive_argument: vocab
+}
+
+theorem{
+  name: prepared_from_the_last,
+  parameters: [vocab : (List (List Nat)), before : (List (List Nat))],
+  statement: ((Text.Bpe::preparedDown (Text.Utf8::listsTurned vocab before) (nil (List Nat))) = (Text.Bpe::preparedDown before (preparedBefore vocab))),
+  proof: induction{branches: [{proof: simplify{definitions: [preparedBefore, Text.Utf8::listsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, preparedBefore, Text.Bpe::preparedDown, Text.Utf8::listsTurned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before], scrutinee: vocab},
+  axioms: [propext]
+}
+
+theorem{
+  name: prepared_is_the_same,
+  parameters: [vocab : (List (List Nat))],
+  statement: ((Text.Bpe::prepared vocab) = (preparedBefore vocab)),
+  proof: simplify{definitions: [prepared_from_the_last, Text.Bpe::prepared, Text.Bpe::preparedDown]},
+  axioms: [propext]
+}
+
+definition{
+  name: singlesBefore,
+  parameters: [bs : (List Nat)],
+  result: (List (List Nat)),
+  body: (match bs
+    | List.nil => (nil (List Nat))
+    | List.cons b rest => (cons (cons b (nil Nat)) (singlesBefore rest))),
+  recursive_argument: bs
+}
+
+theorem{
+  name: singles_from_the_last,
+  parameters: [bs : (List Nat), before : (List Nat)],
+  statement: ((Text.Bpe::singlesDown (Text.Utf8::turned bs before) (nil (List Nat))) = (Text.Bpe::singlesDown before (singlesBefore bs))),
+  proof: induction{branches: [{proof: simplify{definitions: [singlesBefore, Text.Utf8::turned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, singlesBefore, Text.Bpe::singlesDown, Text.Utf8::turned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before], scrutinee: bs},
+  axioms: [propext]
+}
+
+theorem{
+  name: singles_is_the_same,
+  parameters: [bs : (List Nat)],
+  statement: ((Text.Bpe::singles bs) = (singlesBefore bs)),
+  proof: simplify{definitions: [singles_from_the_last, Text.Bpe::singles, Text.Bpe::singlesDown]},
+  axioms: [propext]
+}
+
+theorem{
+  name: words_turned_onto_a_choice,
+  parameters: [c : Bool, done : (List ((List Nat) * Nat)), p : (List ((List Nat) * Nat)), q : (List ((List Nat) * Nat))],
+  statement: ((Text.Bpe::wordsTurned done (if c then p else q)) = (if c then (Text.Bpe::wordsTurned done p) else (Text.Bpe::wordsTurned done q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: a_choice_of_words_turned,
+  parameters: [c : Bool, p : (List ((List Nat) * Nat)), q : (List ((List Nat) * Nat)), after : (List ((List Nat) * Nat))],
+  statement: ((Text.Bpe::wordsTurned (if c then p else q) after) = (if c then (Text.Bpe::wordsTurned p after) else (Text.Bpe::wordsTurned q after))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+definition{
+  name: candidatesBefore,
+  parameters: [vocab : (List (List Nat)), at : Nat, count : Nat, piece : (List Nat)],
+  result: (List ((List Nat) * Nat)),
+  body: (match vocab
+    | List.nil => (nil ((List Nat) * Nat))
+    | List.cons t rest => (if (at <? count)
+      then (if (Text.Bpe::occursIn piece t) then (cons (t, at) (candidatesBefore rest (at + 1) count piece)) else (candidatesBefore rest (at + 1) count piece))
+      else (nil ((List Nat) * Nat)))),
+  recursive_argument: vocab
+}
+
+theorem{
+  name: candidates_onto,
+  parameters: [vocab : (List (List Nat)), at : Nat, count : Nat, piece : (List Nat), done : (List ((List Nat) * Nat))],
+  statement: ((Text.Bpe::candidatesOnto vocab at count piece done) = (Text.Bpe::wordsTurned done (candidatesBefore vocab at count piece))),
+  proof: induction{branches: [{proof: simplify{definitions: [candidatesBefore, Text.Bpe::candidatesOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_of_words_turned, candidatesBefore, hypothesis, words_turned_onto_a_choice, Text.Bpe::candidatesOnto, Text.Bpe::wordsTurned]}, binders: [t, rest, hypothesis], constructor: cons}], generalizing: [at, count, done, piece], scrutinee: vocab},
+  axioms: [propext]
+}
+
+theorem{
+  name: candidates_are_the_same,
+  parameters: [vocab : (List (List Nat)), at : Nat, count : Nat, piece : (List Nat)],
+  statement: ((Text.Bpe::candidates vocab at count piece) = (candidatesBefore vocab at count piece)),
+  proof: simplify{definitions: [candidates_onto, Text.Bpe::candidates, Text.Bpe::wordsTurned]},
+  axioms: [propext]
+}
+
+definition{
+  name: mergedBefore,
+  parameters: [parts : (List (List Nat)), i : Nat],
+  result: (List (List Nat)),
+  body: (match parts
+    | List.nil => (nil (List Nat))
+    | List.cons a rest => (match i
+      | Nat.zero => (match rest
+        | List.nil => (cons a (nil (List Nat)))
+        | List.cons b more => (cons (Text.Bpe::joined a b) more))
+      | Nat.succ j => (cons a (mergedBefore rest j)))),
+  recursive_argument: parts
+}
+
+theorem{
+  name: merged_onto,
+  parameters: [parts : (List (List Nat)), i : Nat, done : (List (List Nat))],
+  statement: ((Text.Bpe::mergedOnto parts i done) = (Text.Utf8::listsTurned done (mergedBefore parts i))),
+  proof: induction{branches: [{proof: simplify{definitions: [mergedBefore, Text.Bpe::mergedOnto]}, binders: [], constructor: nil}, {proof: cases{branches: [{proof: cases{branches: [{proof: simplify{definitions: [mergedBefore, Text.Bpe::mergedOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [mergedBefore, Text.Bpe::mergedOnto]}, binders: [b, more], constructor: cons}], scrutinee: rest}, binders: [], constructor: zero}, {proof: simplify{definitions: [hypothesis, mergedBefore, Text.Bpe::mergedOnto, Text.Utf8::listsTurned]}, binders: [j], constructor: succ}], scrutinee: i}, binders: [a, rest, hypothesis], constructor: cons}], generalizing: [done, i], scrutinee: parts},
+  axioms: [propext]
+}
+
+theorem{
+  name: merged_is_the_same,
+  parameters: [parts : (List (List Nat)), i : Nat],
+  statement: ((Text.Bpe::mergedAt parts i) = (mergedBefore parts i)),
+  proof: simplify{definitions: [merged_onto, Text.Bpe::mergedAt, Text.Utf8::listsTurned]},
+  axioms: [propext]
+}
+
+definition{
+  name: ranksBefore,
+  parameters: [cands : (List ((List Nat) * Nat)), parts : (List (List Nat)), rest : (List Nat)],
+  result: (List Nat),
+  body: (match parts
+    | List.nil => rest
+    | List.cons p more => (cons (Text.Bpe::rankOf cands p) (ranksBefore cands more rest))),
+  recursive_argument: parts
+}
+
+theorem{
+  name: ranks_from_the_last,
+  parameters: [parts : (List (List Nat)), before : (List (List Nat)), cands : (List ((List Nat) * Nat)), rest : (List Nat)],
+  statement: ((Text.Bpe::ranksDown cands (Text.Utf8::listsTurned parts before) rest) = (Text.Bpe::ranksDown cands before (ranksBefore cands parts rest))),
+  proof: induction{branches: [{proof: simplify{definitions: [ranksBefore, Text.Utf8::listsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, ranksBefore, Text.Bpe::ranksDown, Text.Utf8::listsTurned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before, cands, rest], scrutinee: parts},
+  axioms: [propext]
+}
+
+theorem{
+  name: ranks_is_the_same,
+  parameters: [cands : (List ((List Nat) * Nat)), parts : (List (List Nat)), rest : (List Nat)],
+  statement: ((Text.Bpe::ranksOf cands parts rest) = (ranksBefore cands parts rest)),
+  proof: simplify{definitions: [ranks_from_the_last, Text.Bpe::ranksDown, Text.Bpe::ranksOf]},
+  axioms: [propext]
+}
+
+definition{
+  name: piecesTokensBefore,
+  parameters: [vocab : (List (List Nat)), count : Nat, pieces : (List (List Nat)), rest : (List Nat)],
+  result: (List Nat),
+  body: (match pieces
+    | List.nil => rest
+    | List.cons p more => (Text.Bpe::pieceTokens (Text.Bpe::candidates vocab 0 count (Text.Utf8::encode p)) (Text.Utf8::encode p) (piecesTokensBefore vocab count more rest))),
+  recursive_argument: pieces
+}
+
+theorem{
+  name: pieces_tokens_from_the_last,
+  parameters: [pieces : (List (List Nat)), before : (List (List Nat)), vocab : (List (List Nat)), count : Nat, rest : (List Nat)],
+  statement: ((Text.Bpe::piecesDown vocab count (Text.Utf8::listsTurned pieces before) rest) = (Text.Bpe::piecesDown vocab count before (piecesTokensBefore vocab count pieces rest))),
+  proof: induction{branches: [{proof: simplify{definitions: [piecesTokensBefore, Text.Utf8::listsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, piecesTokensBefore, Text.Bpe::piecesDown, Text.Utf8::listsTurned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before, count, rest, vocab], scrutinee: pieces},
+  axioms: [propext]
+}
+
+theorem{
+  name: pieces_tokens_is_the_same,
+  parameters: [vocab : (List (List Nat)), count : Nat, pieces : (List (List Nat)), rest : (List Nat)],
+  statement: ((Text.Bpe::piecesTokens vocab count pieces rest) = (piecesTokensBefore vocab count pieces rest)),
+  proof: simplify{definitions: [pieces_tokens_from_the_last, Text.Bpe::piecesDown, Text.Bpe::piecesTokens]},
+  axioms: [propext]
+}
+
+definition{
+  name: wordBytesBefore,
+  parameters: [vocab : (List (List Nat)), ids : (List Nat)],
+  result: (List Nat),
+  body: (match ids
+    | List.nil => (nil Nat)
+    | List.cons i rest => (Text.Bpe::joined (Text.Bpe::bytesOf (Text.Utf8::decode (Text.Bpe::nthOf vocab i))) (wordBytesBefore vocab rest))),
+  recursive_argument: ids
+}
+
+theorem{
+  name: word_bytes_from_the_last,
+  parameters: [ids : (List Nat), before : (List Nat), vocab : (List (List Nat))],
+  statement: ((Text.Bpe::wordBytesDown vocab (Text.Utf8::turned ids before) (nil Nat)) = (Text.Bpe::wordBytesDown vocab before (wordBytesBefore vocab ids))),
+  proof: induction{branches: [{proof: simplify{definitions: [wordBytesBefore, Text.Utf8::turned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, wordBytesBefore, Text.Bpe::wordBytesDown, Text.Utf8::turned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before, vocab], scrutinee: ids},
+  axioms: [propext]
+}
+
+theorem{
+  name: word_bytes_is_the_same,
+  parameters: [vocab : (List (List Nat)), ids : (List Nat)],
+  statement: ((Text.Bpe::bytesOnto vocab ids) = (wordBytesBefore vocab ids)),
+  proof: simplify{definitions: [word_bytes_from_the_last, Text.Bpe::bytesOnto, Text.Bpe::wordBytesDown]},
+  axioms: [propext]
+}
+
+definition{
+  name: lettersBefore,
+  parameters: [bs : (List Nat)],
+  result: (List Nat),
+  body: (match bs
+    | List.nil => (nil Nat)
+    | List.cons b rest => (Text.Utf8::onto (Text.File::letterOf b) (lettersBefore rest))),
+  recursive_argument: bs
+}
+
+theorem{
+  name: letters_from_the_last,
+  parameters: [bs : (List Nat), before : (List Nat)],
+  statement: ((Text.File::lettersDown (Text.Utf8::turned bs before) (nil Nat)) = (Text.File::lettersDown before (lettersBefore bs))),
+  proof: induction{branches: [{proof: simplify{definitions: [lettersBefore, Text.Utf8::turned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, lettersBefore, Text.File::lettersDown, Text.Utf8::turned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before], scrutinee: bs},
+  axioms: [propext]
+}
+
+theorem{
+  name: letters_is_the_same,
+  parameters: [bs : (List Nat)],
+  statement: ((Text.File::lettersOf bs) = (lettersBefore bs)),
+  proof: simplify{definitions: [letters_from_the_last, Text.File::lettersDown, Text.File::lettersOf]},
+  axioms: [propext]
+}
+
+definition{
+  name: filePiecesBefore,
+  parameters: [words : (List ((List Nat) * Nat)), pieces : (List (List Nat)), rest : (List Nat)],
+  result: (List Nat),
+  body: (match pieces
+    | List.nil => rest
+    | List.cons p more => (Text.Bpe::pieceTokens words (Text.Utf8::encode p) (filePiecesBefore words more rest))),
+  recursive_argument: pieces
+}
+
+theorem{
+  name: file_pieces_from_the_last,
+  parameters: [pieces : (List (List Nat)), before : (List (List Nat)), words : (List ((List Nat) * Nat)), rest : (List Nat)],
+  statement: ((Text.File::piecesDown words (Text.Utf8::listsTurned pieces before) rest) = (Text.File::piecesDown words before (filePiecesBefore words pieces rest))),
+  proof: induction{branches: [{proof: simplify{definitions: [filePiecesBefore, Text.Utf8::listsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [filePiecesBefore, hypothesis, Text.File::piecesDown, Text.Utf8::listsTurned]}, binders: [x, more, hypothesis], constructor: cons}], generalizing: [before, rest, words], scrutinee: pieces},
+  axioms: [propext]
+}
+
+theorem{
+  name: file_pieces_is_the_same,
+  parameters: [words : (List ((List Nat) * Nat)), pieces : (List (List Nat)), rest : (List Nat)],
+  statement: ((Text.File::piecesOnto words pieces rest) = (filePiecesBefore words pieces rest)),
+  proof: simplify{definitions: [file_pieces_from_the_last, Text.File::piecesDown, Text.File::piecesOnto]},
+  axioms: [propext]
+}
+
+definition{
+  name: idsBefore,
+  parameters: [words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), s : (List Nat), skip : Nat, held : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (Text.File::heldOnto words table held (nil Nat))
+    | List.cons x rest => (if (0 <? skip)
+      then (idsBefore words added table rest (prim subtract skip 1 : Nat) held)
+      else (let here : (Nat * Nat) := (Text.File::addedHere added (cons x rest)); (if (Load.Gguf::same (first here) 0)
+        then (idsBefore words added table rest 0 (cons x held))
+        else (Text.File::heldOnto words table held (cons (prim subtract (first here) 1 : Nat) (idsBefore words added table rest (prim subtract (second here) 1 : Nat) (nil Nat)))))))),
+  recursive_argument: s
+}
+
+theorem{
+  name: finished_of_a_choice,
+  parameters: [c : Bool, words : (List ((List Nat) * Nat)), table : (List (List Nat)), p : ((List Nat) * (List ((List Nat) * Nat))), q : ((List Nat) * (List ((List Nat) * Nat)))],
+  statement: ((Text.File::finished words table (if c then p else q)) = (if c then (Text.File::finished words table p) else (Text.File::finished words table q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: cuts_down_onto_a_choice,
+  parameters: [c : Bool, words : (List ((List Nat) * Nat)), table : (List (List Nat)), cuts : (List ((List Nat) * Nat)), p : (List Nat), q : (List Nat)],
+  statement: ((Text.File::cutsDown words table cuts (if c then p else q)) = (if c then (Text.File::cutsDown words table cuts p) else (Text.File::cutsDown words table cuts q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: ids_from_the_cuts,
+  parameters: [s : (List Nat), words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), skip : Nat, held : (List Nat), cuts : (List ((List Nat) * Nat))],
+  statement: ((Text.File::finished words table (Text.File::cutsFrom added s skip held cuts)) = (Text.File::cutsDown words table cuts (idsBefore words added table s skip held))),
+  proof: induction{branches: [{proof: simplify{definitions: [idsBefore, Text.File::cutsFrom, Text.File::finished]}, binders: [], constructor: nil}, {proof: simplify{definitions: [cuts_down_onto_a_choice, finished_of_a_choice, hypothesis, idsBefore, Text.File::cutsDown, Text.File::cutsFrom]}, binders: [x, rest, hypothesis], constructor: cons}], generalizing: [added, cuts, held, skip, table, words], scrutinee: s},
+  axioms: [propext]
+}
+
+theorem{
+  name: ids_are_the_same,
+  parameters: [words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), s : (List Nat), skip : Nat, held : (List Nat)],
+  statement: ((Text.File::idsFrom words added table s skip held) = (idsBefore words added table s skip held)),
+  proof: simplify{definitions: [ids_from_the_cuts, Text.File::cutsDown, Text.File::idsFrom]},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}

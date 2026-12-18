@@ -468,10 +468,18 @@ definition{
 }
 
 definition{
+  name: finished,
+  parameters: [words : (List ((List Nat) * Nat)), table : (List (List Nat)), cut : ((List Nat) * (List ((List Nat) * Nat)))],
+  result: (List Nat),
+  body: (cutsDown words table (second cut) (heldOnto words table (first cut) (nil Nat))),
+  executable: true
+}
+
+definition{
   name: idsFrom,
   parameters: [words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), s : (List Nat), skip : Nat, held : (List Nat)],
   result: (List Nat),
-  body: (let cut : ((List Nat) * (List ((List Nat) * Nat))) := (cutsFrom added s skip held (nil ((List Nat) * Nat))); (cutsDown words table (second cut) (heldOnto words table (first cut) (nil Nat)))),
+  body: (finished words table (cutsFrom added s skip held (nil ((List Nat) * Nat)))),
   executable: true
 }
 
