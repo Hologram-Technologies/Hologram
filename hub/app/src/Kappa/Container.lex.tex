@@ -57,7 +57,7 @@ definition{name: namesDiffer, parameters: [ms : (List Member)], result: Bool, bo
 
 definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((namesDiffer declared) && (namesDiffer found))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else "")))))))))))))))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else (if (code =? 22) then "container.place" else ""))))))))))))))))))))))}
 
 definition{name: threeBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 5, next := 0x02}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144, next := 0x03}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 262144, next := 0x}) (nil Block))))}
 
@@ -186,6 +186,44 @@ theorem{name: KN_23_a_shared_piece_is_given_out_only_once_kept, parameters: [kep
 theorem{name: KN_24_a_child_is_used_only_when_its_signed_parent_names_it, parameters: [f : Nat], statement: ((breaksChild f) = false), proof: linear_arithmetic{definitions: [breaksChild, childRefusal]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_24_a_piece_table_is_used_only_when_it_folds_to_its_tensor, parameters: [f : Nat], statement: ((breaksTable f) = false), proof: linear_arithmetic{definitions: [breaksTable, tableRefusal]}, axioms: [Quot.sound, propext]}
+
+structure{name: Hand, type_parameters: [], parameters: [], fields: [{name: place, type: Nat}, {name: kappa, type: Bytes}, {name: fact, type: Nat}]}
+
+definition{name: atPlace, parameters: [l : (List Bytes), i : Nat], result: Bytes, body: (match l | List.nil => (Foundation.Text::empty) | List.cons a more => (if (i =? 1) then a else (atPlace more (prim subtract i 1 : Nat)))), recursive_argument: l}
+
+definition{name: handRefusal, parameters: [l : (List Bytes), h : Hand], result: Nat, body: (if (((project h place) =? 0) || ((entryCount l) <? (project h place))) then 22 else (if (not ((project h fact) =? 1)) then 1 else (if (Foundation.Text::sameBytes (project h kappa) (atPlace l (project h place))) then 0 else 2)))}
+
+definition{name: handsRefusal, parameters: [l : (List Bytes), hs : (List Hand)], result: Nat, body: (match hs | List.nil => 0 | List.cons h more => (if ((handRefusal l h) =? 0) then (handsRefusal l more) else (handRefusal l h))), recursive_argument: hs}
+
+definition{name: heldPlaces, parameters: [l : (List Bytes), hs : (List Hand)], result: (List Nat), body: (match hs | List.nil => (nil Nat) | List.cons h more => (if ((handRefusal l h) =? 0) then (cons (project h place) (heldPlaces l more)) else (heldPlaces l more))), recursive_argument: hs}
+
+definition{name: placesOf, parameters: [l : (List Bytes), i : Nat], result: (List Nat), body: (match l | List.nil => (nil Nat) | List.cons a more => (cons i (placesOf more (i + 1)))), recursive_argument: l}
+
+definition{name: missing, parameters: [l : (List Bytes), hs : (List Hand), window : Nat], result: (List Nat), body: (next (placesOf l 1) (heldPlaces l hs) window)}
+
+definition{name: isWhole, parameters: [l : (List Bytes), hs : (List Hand)], result: Bool, body: (if ((0 <? (entryCount l)) && ((handsRefusal l hs) =? 0)) then (match (missing l hs 1) | List.nil => true | List.cons a more => false) else false)}
+
+definition{name: threeList, parameters: [], result: (List Bytes), body: (cons 0x0a (cons 0x0b (cons 0x0c (nil Bytes))))}
+
+definition{name: hand, parameters: [place : Nat, kappa : Bytes, fact : Nat], result: Hand, body: (record Hand {place := place, kappa := kappa, fact := fact})}
+
+theorem{name: KN_25_a_program_handed_in_any_order_is_whole_once_every_place_is_held, parameters: [], statement: ((isWhole (threeList) (cons (hand 3 0x0c 1) (cons (hand 2 0x0b 1) (cons (hand 1 0x0a 1) (nil Hand))))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_25_and_until_then_the_reading_asks_for_what_is_missing, parameters: [], statement: ((missing (threeList) (cons (hand 3 0x0c 1) (cons (hand 1 0x0a 1) (nil Hand))) 8) = (cons 2 (nil Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_25_and_it_is_not_whole, parameters: [], statement: ((isWhole (threeList) (cons (hand 3 0x0c 1) (cons (hand 1 0x0a 1) (nil Hand)))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_25_a_program_of_no_blocks_is_never_whole, parameters: [hs : (List Hand)], statement: ((isWhole (nil Bytes) hs) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_26_a_block_handed_for_a_place_that_names_another_is_refused, parameters: [], statement: ((refusalName (handsRefusal (threeList) (cons (hand 1 0x0b 1) (nil Hand)))) = "container.entry"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_26_a_block_whose_address_is_not_known_to_be_its_own_is_refused, parameters: [], statement: ((refusalName (handsRefusal (threeList) (cons (hand 1 0x0a 0) (nil Hand)))) = "blocks.kappa"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_26_a_place_outside_the_list_is_refused, parameters: [], statement: ((refusalName (handsRefusal (threeList) (cons (hand 0 0x0a 1) (nil Hand)))) = "container.place"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_26_and_a_refused_block_makes_nothing_whole, parameters: [], statement: ((isWhole (threeList) (cons (hand 1 0x0a 1) (cons (hand 2 0x0b 1) (cons (hand 3 0x0c 1) (cons (hand 2 0x0c 1) (nil Hand)))))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_26_and_a_place_past_the_end_too, parameters: [], statement: ((refusalName (handsRefusal (threeList) (cons (hand 4 0x0a 1) (nil Hand)))) = "container.place"), proof: reflexivity{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}

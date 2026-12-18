@@ -230,3 +230,57 @@ Feature: kappa-container
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Container.KN_24_a_piece_table_is_used_only_when_it_folds_to_its_tensor
     Then prism-code build replays the hub vectors
+
+  @KN-25 @build
+  Scenario: a program handed in any order is whole once every place is held
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_25_a_program_handed_in_any_order_is_whole_once_every_place_is_held
+    Then prism-code build replays the hub vectors
+
+  @KN-25 @build
+  Scenario: and until then the reading asks for what is missing
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_25_and_until_then_the_reading_asks_for_what_is_missing
+    Then prism-code build replays the hub vectors
+
+  @KN-25 @build
+  Scenario: and it is not whole
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_25_and_it_is_not_whole
+    Then prism-code build replays the hub vectors
+
+  @KN-25 @build
+  Scenario: a program of no blocks is never whole
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_25_a_program_of_no_blocks_is_never_whole
+    Then prism-code build replays the hub vectors
+
+  @KN-26 @build
+  Scenario: a block handed for a place that names another is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_26_a_block_handed_for_a_place_that_names_another_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-26 @build
+  Scenario: a block whose address is not known to be its own is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_26_a_block_whose_address_is_not_known_to_be_its_own_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-26 @build
+  Scenario: a place outside the list is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_26_a_place_outside_the_list_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-26 @build
+  Scenario: and a refused block makes nothing whole
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_26_and_a_refused_block_makes_nothing_whole
+    Then prism-code build replays the hub vectors
+
+  @KN-26 @build
+  Scenario: and a place past the end too
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_26_and_a_place_past_the_end_too
+    Then prism-code build replays the hub vectors
