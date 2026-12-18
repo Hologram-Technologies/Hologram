@@ -3,7 +3,10 @@ Feature: kappa-release
   When a release, or a step back to an earlier one, may be published. Whether the signatures hold, the files have their
   addresses, the history follows and the tests passed is found by the host and handed in; the model decides. Left out:
   whether those facts are true, how it is shown that an older release can read newer data, and a page still open on the
-  newer release. Nothing asks this rule yet.
+  newer release. Asked once for each step. Signatures count by the keys the step before names, never by
+  those the new release names. Tested means the Node tests, the three browsers and the hub's proofs green on exactly
+  the commit released. The same module says when a device takes a release: only the file list the signed step names,
+  with every file matching. A fact that is missing has a value that refuses. Nothing asks these rules yet.
 
   @RLS-01 @build
   Scenario: Only a release or a step back is published
@@ -24,7 +27,7 @@ Feature: kappa-release
     Then prism-code build replays the hub vectors
 
   @RLS-04 @build
-  Scenario: The release number always rises, also for a step back
+  Scenario: Once something is published the release number always rises, also for a step back
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Release.RLS_04_the_number_always_rises_also_for_a_step_back
     Then prism-code build replays the hub vectors
@@ -55,7 +58,7 @@ Feature: kappa-release
     Then prism-code build replays the hub vectors
 
   @RLS-09 @build
-  Scenario: The answer is always publish, or a refusal with a name
+  Scenario: The answer is always publish, already current, or a refusal with a name
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Release.RLS_09_the_answer_is_publish_or_a_named_refusal
     Then prism-code build replays the hub vectors
@@ -86,6 +89,15 @@ Feature: kappa-release
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_168_is_named_never_published
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_169_is_named_data
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_170_is_named_withdrawn_dropped
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_261_is_named_state_unknown
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_262_is_named_not_the_signed_build
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_263_is_named_conflict
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_264_is_named_not_first
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_265_is_named_skips
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_266_is_named_promotion_missing
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_267_is_named_untrusted
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_268_is_named_step_unknown
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_11_refusal_269_is_named_list_not_promoted
     Then prism-code build replays the hub vectors
 
   @RLS-12 @build
@@ -98,4 +110,115 @@ Feature: kappa-release
   Scenario: A release once withdrawn stays on the list of withdrawn releases
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Release.RLS_13_a_release_once_withdrawn_stays_on_the_list
+    Then prism-code build replays the hub vectors
+
+  @RLS-14 @build
+  Scenario: When nothing is published yet, only the first number is published
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_14_the_first_release_carries_the_first_number
+    Then prism-code build replays the hub vectors
+
+  @RLS-15 @build
+  Scenario: The same release asked again is answered as already current, whatever else holds, and is never published again
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_15_the_same_release_is_never_published_again
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_15_already_current_is_answered_only_for_the_release_that_is_live
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_15_the_live_release_asked_again_is_already_current_whatever_else_holds
+    Then prism-code build replays the hub vectors
+
+  @RLS-16 @build
+  Scenario: Nothing is published unless what is built is what was signed
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_16_nothing_is_published_unless_what_is_built_is_what_was_signed
+    Then prism-code build replays the hub vectors
+
+  @RLS-17 @build
+  Scenario: Nothing is published unless its number is carried by one release only
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_17_nothing_is_published_while_two_releases_carry_one_number
+    Then prism-code build replays the hub vectors
+
+  @RLS-18 @build
+  Scenario: Releases are published one step at a time: the number is exactly one above the one before
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_18_the_number_is_exactly_one_above_the_one_before
+    Then prism-code build replays the hub vectors
+
+  @RLS-19 @build
+  Scenario: A fact nobody handed in, read as 0, never publishes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_19_a_fact_nobody_handed_in_never_publishes
+    Then prism-code build replays the hub vectors
+
+  @RLS-20 @build
+  Scenario: One example each: a first release with number 0 is published; a first release with another number, a release built from something else, a number carried by two releases, a skipped number and a missing state are refused; the live release asked again is already current
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_first_release_with_number_0_is_published
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_first_release_with_number_1_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_release_built_from_something_else_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_number_carried_by_two_releases_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_skipped_number_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_missing_state_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_the_live_release_asked_again_is_already_current
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_20_a_step_back_before_anything_is_published_is_refused
+    Then prism-code build replays the hub vectors
+
+  @RLS-21 @build
+  Scenario: A device takes a release only on a signed step that moved, and keeps the one it holds only on a step that is already current
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_21_a_release_is_taken_only_on_a_step_that_moved
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_21_the_held_release_is_kept_only_on_a_step_already_current
+    Then prism-code build replays the hub vectors
+
+  @RLS-22 @build
+  Scenario: A device takes or keeps nothing unless the file list is the one the signed step names, and never a list without an address
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_22_nothing_is_taken_or_kept_unless_the_list_is_the_one_the_signed_step_names
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_22_a_list_without_an_address_is_never_taken_or_kept
+    Then prism-code build replays the hub vectors
+
+  @RLS-23 @build
+  Scenario: A device takes or keeps nothing unless every file matches the list
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_23_nothing_is_taken_or_kept_unless_every_file_matches_the_list
+    Then prism-code build replays the hub vectors
+
+  @RLS-24 @build
+  Scenario: An older step, two successors, an untrusted key, a missing step and an unsigned step are each refused by their own name, whatever else holds
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_24_each_failed_step_is_refused_by_its_own_name_whatever_else_holds
+    Then prism-code build replays the hub vectors
+
+  @RLS-25 @build
+  Scenario: A step answer nobody handed in, read as 0, and one nobody knows are refused on every input
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_25_a_step_answer_nobody_handed_in_or_knows_is_refused
+    Then prism-code build replays the hub vectors
+
+  @RLS-26 @build
+  Scenario: The device's answer is always take, keep, or a refusal with a name
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_26_the_answer_is_take_keep_or_a_named_refusal
+    Then prism-code build replays the hub vectors
+
+  @RLS-27 @build
+  Scenario: Whenever a device takes or keeps and the publish rule publishes, the list is the one the signed step names, every file is held and matches, the build is the signed one, one release carries the number and the signatures suffice
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_27_what_a_device_takes_is_what_the_publish_rule_published
+    Then prism-code build replays the hub vectors
+
+  @RLS-28 @build
+  Scenario: One example each: a moved step with the named list and every file is taken, and the same release asked again is kept; a list the step does not name, a list without an address, a changed file, an older step, two successors, an untrusted key, a missing step, an unsigned step and a missing step answer are refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_moved_step_with_the_named_list_and_every_file_is_taken
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_the_same_release_asked_again_is_kept
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_list_the_signed_step_does_not_name_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_list_without_an_address_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_changed_file_under_the_current_release_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_an_older_step_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_two_successors_are_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_an_untrusted_key_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_missing_step_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_an_unsigned_step_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_missing_step_answer_is_refused
     Then prism-code build replays the hub vectors
