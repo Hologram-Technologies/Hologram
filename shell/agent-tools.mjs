@@ -18,6 +18,7 @@ import { reachOf } from "./agent-plugins.mjs";
 import { applies, rewriteText, stepsWith } from "./skill.mjs";
 import { MACHINE_TOOLS, machineTools } from "./agent-machines.mjs";
 import { fetches } from "./agent-always.mjs";
+import { readLine } from "./machine-command.mjs";
 import { fleetKernel } from "./fleet.mjs";
 import { argumentsProblem } from "./agent-q.mjs";
 
@@ -140,7 +141,9 @@ const quote = (word) => `'${String(word).replace(/'/g, "'\\''")}'`;
  */
 /** Commands that reach the network (installers, fetchers, publishing): what the exec word is told of a command line. */
 const NETWORK = /^(?:npm|npx|pnpm|yarn|bun|deno|pip|curl|wget|share|push|pull)(?:\s|$)|^git\s+(?:clone|fetch|pull|push)(?:\s|$)/;
-const outside = (line) => line.split(/\s+/).some((w) => w.startsWith("/") || w.split("/").includes(".."));
+/** The commands of a line when it can be read in full; a line that cannot counts as one that uses the network. */
+const usesNetwork = (line) => readLine(line)?.every((words) => !NETWORK.test(words.join(" "))) !== true;
+const outside = (line) => (readLine(line)?.flat() ?? line.split(/\s+/)).some((w) => w.startsWith("/") || w.split("/").includes(".."));
 
 export function agentTools({ kernels, branch, exec = null, store, root = "/workspace", session = { tainted: false, offline: false }, remotes = [], runMode = "auto", allowlist = [], index = null, memories = null, embedder = null, knowledge = null, privacy = "open", pdf = null, plugins = null, catalogue = null, personSkills = async () => [], machines = null }) {
   // The machine and cluster tools (agent-machines.mjs), offered only where the host can run a machine.
@@ -496,14 +499,16 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       // An outside agent paired at Own with asking off carries mode everything (agent-mcp.mjs grantOf): to the exec word
       // that is own, which untrusted content does not stop; the person's own Run everything still asks after it.
       const mode = caller.mode === "everything" ? "own" : ["ask", "allowlist", "auto", "everything"].includes(caller.mode) ? caller.mode : runMode;
-      if (answers[i] === "ok" && effectOf(c.name) === "control") {
+      // So is a run in a machine that a rule of the person's covers: the word says whether that standing yes still holds.
+      const standing = standingOf(caller, c) === "standing";
+      if (answers[i] === "ok" && (effectOf(c.name) === "control" || (c.name === "machine.run" && standing))) {
         const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: "no", network: "yes", inside: "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
         answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
         continue;
       }
       if (answers[i] !== "ok" || c.name !== "run_command") continue;
       const line = String(c.input?.command ?? "").trim();
-      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: allowlist.includes(line.split(/\s+/)[0]) ? "yes" : "no", network: NETWORK.test(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
+      const said = await askAll(kernels, [["exec", { mode: ["ask", "allowlist", "auto", "everything", "own"].includes(mode) ? mode : "?", listed: readLine(line)?.every(([name]) => allowlist.includes(name)) ? "yes" : "no", network: usesNetwork(line) ? "yes" : "no", inside: outside(line) ? "no" : "yes", tainted: session.tainted ? "yes" : "no", consent: standingOf(caller, c) }]]).then((a) => a[0]);
       answers[i] = said === "run" ? "ok" : said === "ask" ? "ask" : `exec ${said}`;
     }
     const out = [];
@@ -545,7 +550,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
         continue;
       }
       let result;
-      try { result = await runOne(c.name, c.input ?? {}, caller.consent?.has?.(c.id) === true); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
+      try { result = await runOne(c.name, c.input ?? {}, ["fresh", c.name === "machine.run" ? "standing" : "fresh"].includes(standingOf(caller, c))); } catch (error) { result = { error: error?.code ?? "failed", message: String(error?.message ?? error) }; }
       // A check that failed: the fitting repair skills are tried before the result goes back (never inside a repair).
       if (REPAIRED.includes(c.name) && !caller.repairing && result && typeof result === "object" && Number.isInteger(result.status) && result.status !== 0) {
         const sub = [];
@@ -555,7 +560,7 @@ export function agentTools({ kernels, branch, exec = null, store, root = "/works
       const label = store ? (await store.putBlob(enc.encode(canonical({ tool: c.name, input: c.input ?? {}, result })))).label : null;
       // What may bring in outside text marks the session: a network tool, a project command that fetches, and a command
       // in a Linux machine only when it fetches (agent-always.mjs fetches), never echo, ls or a click.
-      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || (c.name === "run_command" && NETWORK.test(String(c.input?.command ?? "")));
+      const brought = c.name === "machine.run" ? fetches(c.input?.command) : effectOf(c.name) === "network" || (c.name === "run_command" && usesNetwork(c.input?.command));
       if (brought) await taintBy("remote");
       out.push({ id: c.id, name: c.name, answer, result, label });
     }

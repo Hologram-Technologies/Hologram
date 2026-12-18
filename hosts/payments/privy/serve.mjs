@@ -1,5 +1,5 @@
-// The relay as a process: node payments/privy/serve.mjs [port]. Reads PRIVY_APP_ID and PRIVY_APP_SECRET from the
-// environment or from payments/.env.local (git-ignored), and talks to the real Privy. It prints neither value.
+// The relay as a process: node hosts/payments/privy/serve.mjs [port]. Reads PRIVY_APP_ID and PRIVY_APP_SECRET from the
+// environment or from hosts/payments/.env.local (git-ignored), and talks to the real Privy. It prints neither value.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

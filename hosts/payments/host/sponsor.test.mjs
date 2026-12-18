@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { unwrap } from '../../shell/kappa-blocks.mjs';
+import { unwrap } from '../../../shell/kappa-blocks.mjs';
 import { sponsorQuestion, keyQuestion, sponsorReceipt, SPONSOR_RECEIPT } from './sponsor.mjs';
 import { ask } from './question.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
 
 const LIMITS = { perMinute: 6, perVisitor: 1_000, perDay: 1_000_000, maxCap: 1_000, maxLife: 3_600 };
 

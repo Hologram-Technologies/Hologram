@@ -5,7 +5,7 @@ import { walletQuestion, idleQuestion, ask } from './question.mjs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const holo = await load(fileURLToPath(new URL('../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const holo = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
 const app = async () => holo;
 
 const base = { price: 10_000, balance: 1_000_000, cost: 10_000, spent: 0, held: 0, perDay: 5_000_000 };

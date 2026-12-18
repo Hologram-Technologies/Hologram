@@ -1,78 +1,66 @@
-// Where a command line writes, for the judge of each act (machine-act.mjs): 1 only when it plainly stays in the home
-// folder, else 0, which asks the person. Strict on purpose: a line is read as words, never run or expanded, and
-// anything whose meaning the shell would decide later counts as not known.
+// Which command lines an agent may run in a Linux machine unasked, for the judge of each act (machine-act.mjs): 1 only
+// when every part of the line was read and is on the list below, else 0, which asks the person. A line is read as
+// words, never run or expanded. It is a list of what is allowed, so what nobody thought of asks.
 //
-// Five facts are read from the line, the inputs of the proved rule: how many paths it names, whether every one is in
-// the home folder, whether it raises privilege, whether it runs a shell on text it fetched or piped, and whether
-// anything is left to the shell (a change of directory, an expansion, a glob). Path is 1 only when it names at
-// least one path, all are home, and the other three are all no.
-const RAISE = new Set(["sudo", "su", "doas", "pkexec", "run0"]);
-const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
-const MOVE = new Set(["cd", "pushd", "popd"]);
+// What is never unasked: deleting, moving, writing with > or >>, any option not listed, a path outside the home folder,
+// a hidden name, ~/bin, and anything the shell would decide later. A link in the home folder that leads out of it is
+// not seen here. Each rule has a test, just inside and just outside (test/machine-command.test.mjs).
 
-/** The line's words, quotes taken off, with each operator its own word; null when the quoting does not close. */
-function words(line) {
-  const out = [];
-  let word = null, quote = null;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quote) { if (c === quote) quote = null; else if (quote === '"' && c === "\\") word += line[++i] ?? ""; else word += c; continue; }
-    if (c === "'" || c === '"') { quote = c; word ??= ""; continue; }
-    if (c === "\\") { word = (word ?? "") + (line[++i] ?? ""); continue; }
-    if (/\s/.test(c)) { if (word !== null) out.push(word); word = null; continue; }
-    const op = line.slice(i).match(/^(\|\||&&|>>|2>>|2>|&>|[|;&<>()])/);
-    if (op) { if (word !== null) out.push(word); word = null; out.push({ op: op[0] }); i += op[0].length - 1; continue; }
-    word = (word ?? "") + c;
+/** The longest line that is read, in bytes of UTF-8. */
+const LONGEST = 1024;
+/** What the shell would decide ($, `, \, a glob), control and format characters, and any space but the plain one. */
+const LEFT_TO_SHELL = /[$`\\*?[{]|[^\P{C}\n\t]|[^\P{Z} ]/u;
+/** A word (plain signs and quoted text, joined), a sign that ends a command, or blanks. Nothing else is read. */
+const TOKEN = /(?:[\p{L}\p{M}\p{N}_./~,:=+@%-]|'[^']*'|"[^"]*")+|\|\||&&|[;|\n]|[ \t]+/gu;
+const ENDS = new Set([";", "|", "||", "&&", "\n"]);
+/** Words whose own words are a command, or that carry one: what runs cannot be told from them. */
+const CARRIES = new Set(["if", "then", "elif", "else", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function", "time", "coproc",
+  "command", "builtin", "exec", "eval", "source", ".", "env", "xargs", "nohup", "nice", "timeout", "sudo", "su", "doas", "pkexec", "run0", "sh", "bash", "zsh", "dash", "ksh", "fish"]);
+
+/** The commands of a line, each as its words with quotes taken off, or null when any part of it cannot be read. */
+export function readLine(line) {
+  const text = String(line ?? "");
+  const tokens = text.match(TOKEN) ?? [];
+  if (new TextEncoder().encode(text).length > LONGEST || LEFT_TO_SHELL.test(text) || tokens.join("") !== text) return null;
+  const commands = [[]];
+  for (const t of tokens) {
+    if (ENDS.has(t)) commands.push([]);
+    else if (t.trim() !== "") commands.at(-1).push(t.replace(/(['"])(.*?)\1/gs, "$2"));
   }
-  if (quote) return null;
-  if (word !== null) out.push(word);
-  return out;
+  const read = commands.filter((words) => words.length);
+  // A setting before a command, a word that carries a command, or another person's home (~name).
+  return read.some((words) => words[0].includes("=") || CARRIES.has(words[0].split("/").pop()) || words.some((w) => /^~[^/]/.test(w))) ? null : read;
 }
 
-/** The five facts of a line. `home` is the machine's home folder, e.g. /home/holo. */
-export function commandFacts(line, home = "/home/holo") {
-  const facts = { paths: 0, allHome: 1, raises: 0, shellOnInput: 0, unresolved: 0 };
-  const w = words(String(line ?? ""));
-  if (!w || w.length === 0) return { ...facts, unresolved: 1 };
-  if (/[$`]/.test(line)) facts.unresolved = 1;
-  const inHome = (p) => {
-    const abs = p === "~" ? home : p.startsWith("~/") ? home + p.slice(1) : p.startsWith("~") ? null : p.startsWith("/") ? p : `${home}/${p}`;
-    if (abs === null) return false;
-    const parts = [];
-    for (const s of abs.split("/")) { if (s === "" || s === ".") continue; if (s === "..") parts.pop(); else parts.push(s); }
-    const norm = `/${parts.join("/")}`;
-    return norm === home || norm.startsWith(`${home}/`);
-  };
-  let first = true, piped = false;
-  for (let i = 0; i < w.length; i++) {
-    const t = w[i];
-    if (typeof t === "object") { first = true; piped = t.op === "|"; if (/[<>]/.test(t.op) && typeof w[i + 1] === "string") { facts.paths++; if (!inHome(w[++i])) facts.allHome = 0; first = false; } continue; }
-    if (/[*?[\]{}]/.test(t)) facts.unresolved = 1;
-    if (first) {
-      first = false;
-      const name = t.slice(t.lastIndexOf("/") + 1);
-      if (RAISE.has(name)) facts.raises = 1;
-      if (MOVE.has(name)) facts.unresolved = 1;
-      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) { first = true; continue; }
-      if (SHELLS.has(name)) {
-        const rest = w.slice(i + 1, w.findIndex((x, j) => j > i && typeof x === "object") >>> 0);
-        if (piped || rest.includes("-c") || rest.length === 0 || rest.includes("-s")) facts.shellOnInput = 1;
-      }
-      // A word that runs the next one makes that one a command too.
-      if (RAISE.has(name) || ["env", "xargs", "exec", "nohup", "time", "nice", "timeout"].includes(name)) first = true;
-      continue;
-    }
-    // An option or setting's value is read as a path too: --out=/x, of=/dev/sda.
-    const eq = t.indexOf("=");
-    if (eq > 0 && /^[~/.]/.test(t.slice(eq + 1))) { facts.paths++; if (!inHome(t.slice(eq + 1))) facts.allHome = 0; continue; }
-    if (t.startsWith("-")) continue;
-    if (t.includes("/") || t.startsWith("~") || t.startsWith(".")) { facts.paths++; if (!inHome(t)) facts.allHome = 0; }
-  }
-  return facts;
+/** The commands that go unasked, by bare name, each with the options it may have, every word standing after a NUL. */
+const NONE = /(?!)/g, COUNT = /\0-n\0\d+(?=\0|$)/g;
+const GOES = new Map([["ls", /\0-[la1](?=\0|$)/g], ["cat", NONE], ["head", COUNT], ["tail", COUNT], ["wc", /\0-[lwc](?=\0|$)/g], ["echo", NONE],
+  ["mkdir", /\0-p(?=\0|$)/g], ["touch", NONE], ["cp", /\0-n(?=\0|$)/g]]);
+
+/** Whether a folder a command runs in is named plainly: nothing in it is the shell's to decide. */
+export const plainFolder = (cwd) => !LEFT_TO_SHELL.test(String(cwd).replace(/^~(?=[^/])/, "$"));
+
+/** Where a path leads from the folder `from`, or null when that is outside `home`, hidden, or in ~/bin. */
+function placed(path, from, home) {
+  const named = path.replace(/^~(?=\/|$)/, home);
+  const parts = [];
+  for (const s of (named.startsWith("/") ? named : `${from}/${named}`).split("/")) { if (s === "..") parts.pop(); else if (!["", "."].includes(s)) parts.push(s); }
+  const at = `/${parts.join("/")}`;
+  const hidden = path.split("/").some((s) => /^\.(?!\.?$)/.test(s));
+  return path === "" || hidden || !`${at}/`.startsWith(`${home}/`) || `${at}/`.startsWith(`${home}/bin/`) ? null : at;
 }
 
-/** The proved rule: 1 only when the line names a path, every path is home, and nothing raises, pipes into a shell or is left to the shell. */
-export const pathOf = ({ paths, allHome, raises, shellOnInput, unresolved }) => (paths >= 1 && allHome === 1 && raises === 0 && shellOnInput === 0 && unresolved === 0 ? 1 : 0);
-
-/** Where a command line writes, as the judge's number. */
-export const commandPath = (line, home) => pathOf(commandFacts(line, home));
+/** 1 when the line goes unasked, run in the folder `cwd` of a machine whose home folder is `home`; else 0. */
+export function commandPath(line, home = "/home/holo", cwd = "") {
+  const commands = readLine(line), from = !plainFolder(cwd) ? null : placed([cwd, "~"].find(Boolean), home, home);
+  if (commands === null || from === null) return 0;
+  const paths = [];
+  for (const [name, ...rest] of commands) {
+    if (!GOES.has(name)) return 0;
+    const given = rest.map((w) => `\0${w}`).join(""), left = given.replace(GOES.get(name), "");
+    // cp only with -n, which never writes over a file that is there.
+    if (left.includes("\0-") || (name === "cp" && left === given)) return 0;
+    if (name !== "echo") paths.push(...left.split("\0").slice(1));
+  }
+  return Number(paths.length > 0 && paths.every((p) => placed(p, from, home) !== null));
+}

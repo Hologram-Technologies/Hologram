@@ -1,4 +1,4 @@
-// machine-act.mjs holds MachineAct's proved rules for every input in range (and a margin past it).
+// machine-act.mjs holds MachineAct's rules for every input in range (and a margin past it).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { judgeAct, machineAct, roleOf } from "../machine-act.mjs";

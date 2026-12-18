@@ -72,10 +72,13 @@ export function startLinuxAgent({ card, button, open, port = PORT }) {
   const confirm = (fp, call) => { const next = waiting.then(() => {
     // The person said at pairing that commands need no card: it runs, and the card says what ran.
     if (free && call.tool === "machine.run") { ran += 1; last = String(call.args?.command ?? "").slice(0, 200); ranAt = Date.now(); paint(); return true; }
-    const what = call.tool === "machine.run" ? String(call.args?.command ?? "") : JSON.stringify(call.args ?? {});
+    // The whole of it, every line, with the machine and folder when the call names them: what is not shown cannot be agreed to.
+    const { command = "", ...rest } = call.args ?? {};
+    // A character that does not show, or turns the writing around, is shown as its code.
+    const what = `${command}\n${JSON.stringify(rest).replace(/^\{\}$/, "")}`.replace(/[^\P{C}\n\t]|[^\P{Z} ]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`).trim();
     return ask(
       [el("p", { textContent: call.tool === "machine.run" ? "The paired agent asks to run this in your Linux machine:" : `The paired agent asks to use ${call.tool}:` }),
-        el("code", { id: "linux-agent-call", textContent: what.length > 2000 ? `${what.slice(0, 2000)}…` : what })],
+        el("code", { id: "linux-agent-call", textContent: what })],
       [btn("linux-agent-yes", "Run it", true), btn("linux-agent-no", "Refuse", false)]);
   }); waiting = next.catch(() => {}); return next; };
 
