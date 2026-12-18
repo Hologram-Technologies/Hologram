@@ -228,3 +228,16 @@ test("the IDE's voice: ai.voice reaches the holospace's voice, and each request'
   // A holospace with no voice answers ai.voice with a refusal, and its requests are answered as before.
   await assert.rejects(answer({ kernels, walled: true, space, build, ai }, "ai.voice", [{ action: "start" }]), { code: "ide.refused" });
 });
+
+test("a question reaches the IDE with each call's input and a kept skill's calls; a missing input is left out, not made empty", async () => {
+  const { space, build } = holospace();
+  const events = [];
+  const runs = [{ name: "web.follow", input: { words: "docs" } }];
+  const ai = { run: async (goal, { ask }) => ({ answer: [...await ask([{ id: "a", name: "run_command", input: { command: "curl x" } }, { id: "b", name: "skill.run", input: { words: "go docs" }, result: { skill: "go <1>", runs } }, { id: "c", name: "web.back", input: {} }, { id: "d", name: "web.open" }])].join(",") }) };
+  const ctx = { kernels, walled: true, space, build, ai, notify: (e) => events.push(e) };
+  const running = answer(ctx, "ai.run", [{ goal: "x", stream: 3 }]);
+  for (let i = 0; i < 200 && !events.length; i += 1) await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(events, [{ stream: 3, kind: "ask", calls: [{ id: "a", name: "run_command", input: { command: "curl x" } }, { id: "b", name: "skill.run", input: { words: "go docs" }, runs }, { id: "c", name: "web.back", input: {} }, { id: "d", name: "web.open" }] }]);
+  await answer(ctx, "ai.consent", [{ stream: 3, ids: ["a"] }]);
+  assert.deepEqual(await running, { answer: "a" });
+});

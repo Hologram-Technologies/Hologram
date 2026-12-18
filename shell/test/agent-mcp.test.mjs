@@ -13,6 +13,7 @@ import { bridgeCore, INSTRUCTIONS } from "../mcp-bridge/bridge.mjs";
 import { labelOf } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 import { wireText } from "../agent-surface.mjs";
+import { openSkills, withSkills } from "../q-skills.mjs";
 
 const dec = new TextDecoder();
 
@@ -23,7 +24,7 @@ function socketPair() {
 }
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k), set: async (k, v) => { m.set(k, v); }, m }; };
 
-async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null, runMode = "auto", pairings = memory() } = {}) {
+async function world({ approve = async () => ({ allowed: "write" }), exec = null, skill = null, machines = null, confirm = null, runMode = "auto", pairings = memory(), wrap = (tools) => tools } = {}) {
   const live = createVfs();
   live.fs.mkdir("/workspace/app", { recursive: true });
   live.fs.writeFile("/workspace/app/model.lex.tex", "% a model\n");
@@ -31,7 +32,7 @@ async function world({ approve = async () => ({ allowed: "write" }), exec = null
   live.fs.writeFile("/workspace/prism.toml", "[app]\nname = \"app\"\n");
   const store = openStore(memoryBacking(new Map()), kernels);
   const branch = await openBranch({ kernels, store, live, session: "mcp-1" });
-  const tools = agentTools({ kernels, branch, store, exec, machines, runMode });
+  const tools = wrap(agentTools({ kernels, branch, store, exec, machines, runMode }), store);
   const tab = mcpTab({ kernels, tools, keys: await newKeyPair(), pairings, approve, skill, confirm });
   const bridgeKeys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
   const core = await bridgeCore({ keys: bridgeKeys });
@@ -213,6 +214,28 @@ test("an outside agent runs commands in the Linux machine: a network pairing, an
   assert.equal((await rpc(here.core, 3, "tools/call", { name: "machine.run", arguments: { command: "three" } })).result.isError, true);
   assert.deepEqual(asked, [[true, "machine.run", "two"], [true, "machine.run", "three"]]);
   assert.deepEqual(ran.slice(2), [["ubuntu", "wget one"], ["ubuntu", "two"]]);
+});
+
+test("a kept skill's act from an outside agent runs on the person's yes to the calls they were shown, once asked", async () => {
+  const asked = [];
+  let answer = true;
+  const wrap = (tools, store) => withSkills(tools, { skills: openSkills({ store, tools: () => new Set(tools.list().map((t) => t.name)) }) });
+  const { core, branch } = await world({ wrap, confirm: async (fp, call) => { asked.push([call.tool, call.runs ?? null]); return answer; } });
+  const call = async (n, name, args) => (await rpc(core, n, "tools/call", { name, arguments: args })).result;
+  const text = () => dec.decode(branch.vfs.fs.readFile("/workspace/app/model.lex.tex"));
+  // Keeping a skill that acts is the person's to allow; so is each run of it, and that question shows the calls.
+  const kept = await call(1, "skill.save", { words: "note <t>", calls: [{ tool: "write_file", input: { path: "app/model.lex.tex", content: "<t>" } }] });
+  assert.equal(kept.isError, false, JSON.stringify(kept));
+  const runs = [{ name: "write_file", input: { path: "app/model.lex.tex", content: "hello" } }];
+  const ran = await call(2, "skill.run", { words: "note hello" });
+  assert.equal(ran.isError, false, JSON.stringify(ran));
+  assert.equal(text(), "hello");
+  assert.deepEqual(asked, [["skill.save", null], ["skill.run", runs]]);
+  // On the person's no it does not run.
+  answer = false;
+  assert.equal((await call(3, "skill.run", { words: "note other" })).isError, true);
+  assert.equal(text(), "hello");
+  assert.equal(asked.length, 3);
 });
 
 test("Always allow keeps a rule on the pairing: the same line, machine and folder runs with a standing yes; any other call asks, and only a line that reads may be kept", async () => {

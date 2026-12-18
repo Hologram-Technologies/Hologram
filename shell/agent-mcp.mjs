@@ -118,12 +118,13 @@ export function mcpTab({ kernels, tools, keys, pairings, approve, now = () => Da
         if (asks(answered) && !onceOnly(answered) && covered(current.rules, body.tool, body.args)) [answered] = await tools.call(call, as({ standing: new Set([id]) }));
         if (asks(answered) && confirm) {
           const rules = onceOnly(answered) ? null : rulesFor(body.tool, body.args);
-          const said = await confirm(paired.fp, { tool: body.tool, args: body.args, ...(rules ? { always: rules } : { once: true }) });
+          const said = await confirm(paired.fp, { tool: body.tool, args: body.args, runs: answered.result?.runs, ...(rules ? { always: rules } : { once: true }) });
           if (said === true || said?.ok === true) {
             // "Always allow" keeps the rules it was shown on this pairing, beside its grant, before the call is put again.
             if (said?.always === true && rules) await pairings.set(paired.fp, { ...current, rules: withRules(current.rules, rules) });
-            // The person's yes names this call and no other; the word decides it again, now knowing of the yes.
-            [answered] = await tools.call(call, as({ consent: new Set([id]) }));
+            // The person's yes names this call and no other, and is kept with what the question showed (the calls a
+            // skill would run, as the answer gave them); the word decides it again, now knowing of the yes.
+            [answered] = await tools.call(call, as({ consent: new Map([[id, JSON.stringify(answered.result?.runs)]]) }));
           }
         }
         await reply("result", { id: body.id, answer: answered.answer, result: answered.result ?? null, label: answered.label ?? null });
