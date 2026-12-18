@@ -1,38 +1,34 @@
 // kappa-site-build.mjs (Node): what a publish job writes to every mirror for a site object (kappa-site.mjs).
 //
-// loaderFiles gives the loader: the service worker's modules unbundled under .kappa/loader/ (the import closure of
-// kappa-site-sw.mjs, read from this shell), a one-line kappa-site-sw.mjs at the root that imports them so its scope is
-// the whole mirror, and index.html and 404.html as the loader page (a static host answers unknown paths with 404.html,
+// loaderFiles gives the loader: the service worker as one classic script at the root, kappa-site-sw.js (kappa-site-sw.mjs
+// and all it imports, joined by the shell's pinned bundler), so its scope is the whole mirror, and index.html and 404.html as the loader page (a static host answers unknown paths with 404.html,
 // so a first visit to any page also reaches the loader). The page registers the worker with the pinned channel and the
 // known mirrors, then reloads once; from then on every page comes from the checked site object.
 //
 // Every mirror gets the same files, so any of them can be the address a person opens.
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { dirname, join, normalize, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { mirrorFiles, packRules } from "./kappa-site.mjs";
 import { ours } from "./kappa-decide.mjs";
 
 const enc = new TextEncoder();
 const HERE = dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 
-/** The relative import closure of `entry` inside this shell: Map shell-relative path -> bytes. */
-export async function closureOf(entry, root = HERE) {
-  const out = new Map(), todo = [entry];
-  while (todo.length) {
-    const rel = todo.pop();
-    if (out.has(rel)) continue;
-    const bytes = await readFile(join(root, rel));
-    out.set(rel, bytes);
-    const text = bytes.toString("utf8");
-    for (const m of text.matchAll(/(?:^|[;\n])\s*(?:import|export)\s[^;]*?from\s*["'](\.{1,2}\/[^"']+)["']|(?:^|[;\n])\s*import\s*["'](\.{1,2}\/[^"']+)["']/g)) {
-      const spec = m[1] ?? m[2];
-      const next = normalize(join(dirname(rel), spec)).replace(/\\/g, "/");
-      if (next.startsWith("..")) throw new Error(`${rel} imports outside the shell: ${spec}`);
-      todo.push(next);
-    }
-  }
-  return out;
+/**
+ * The service worker as one classic script: kappa-site-sw.mjs and everything it imports, joined by the bundler this
+ * shell pins (bundle.mjs: its esbuild and its list of Node-only modules, read from that file so there is one pin), as an
+ * immediately run function. A browser that runs no module service worker (Firefox before it did) runs this one. Built
+ * once per process; the same sources give the same bytes.
+ */
+async function bundleWorker() {
+  const pins = await readFile(join(HERE, "bundle.mjs"), "utf8");
+  const esbuild = pins.match(/const ESBUILD = "([^"]+)";/)[1], nodeOnly = JSON.parse(pins.match(/const NODE_ONLY = (\[[^\]]*\]);/)[1]);
+  const args = ["--yes", "-p", esbuild, "esbuild", "kappa-site-sw.mjs", "--bundle", "--format=iife", "--target=es2022", "--platform=browser", ...nodeOnly.map((m) => `--external:${m}`), "--define:import.meta.url=self.location.href", "--log-level=warning"];
+  return new Uint8Array(execFileSync("npx", args, { cwd: HERE, maxBuffer: 1 << 26, shell: process.platform === "win32" }));
 }
+const worker = { get: () => { const made = bundleWorker(); worker.get = () => made; return made; } };
+export const workerScript = () => worker.get();
 
 const loaderScript = ({ channel, mirrors, gateways, look, rules, table }) => `<script type="module">
 const cfg = ${JSON.stringify({ channel, mirrors, gateways, look, rules, table })};
@@ -42,7 +38,7 @@ else {
   const q = new URLSearchParams({ channel: cfg.channel, mirrors: JSON.stringify(cfg.mirrors), gateways: JSON.stringify(cfg.gateways), look: String(cfg.look), rules: cfg.rules, ours: cfg.table });
   // This mirror's base: the known mirror this address is under, else the origin's root.
   const root = new URL(cfg.mirrors.find((m) => location.href.startsWith(m)) ?? location.origin + "/");
-  navigator.serviceWorker.register(new URL("kappa-site-sw.mjs?" + q, root), { type: "module", scope: root.pathname })
+  navigator.serviceWorker.register(new URL("kappa-site-sw.js?" + q, root), { scope: root.pathname })
     .then(() => navigator.serviceWorker.ready)
     // This script runs only in a page the worker did not answer. What it does next is the rule's answer, asked of the
     // worker (ChannelStep.loaderReloads): open the page again through the worker, or say it is not in the site.
@@ -86,8 +82,7 @@ export async function oursTable() {
  */
 export async function mirrorBuild({ channel, tip, blocks, mirrors = [], gateways = [], title = "holohub", pages = new Map(), look = 60000 }) {
   const loader = new Map();
-  for (const [rel, bytes] of await closureOf("kappa-site-sw.mjs")) loader.set(".kappa/loader/" + rel, bytes);
-  loader.set("kappa-site-sw.mjs", enc.encode(`import "./.kappa/loader/kappa-site-sw.mjs";\n`));
+  loader.set("kappa-site-sw.js", await workerScript());
   // The rules app the worker asks its decisions of travels as a κ object among the blocks; the loader names its κ.
   const rules = packRules(await readFile(join(HERE, "kappa-rules/kappa-storage.holo")));
   const table = await oursTable();

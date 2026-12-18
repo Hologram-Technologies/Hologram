@@ -1,6 +1,6 @@
 // kappa-site-sw.mjs: the service worker that turns any mirror's address into the checked site (kappa-site.mjs).
-// A mirror serves it as .kappa/loader/kappa-site-sw.mjs beside the modules it imports, and a one-line kappa-site-sw.mjs
-// at its root that imports it, so its scope is the whole mirror. It is registered by the mirror's loader page with ?channel=<first promotion CID>&mirrors=<JSON list of base URLs>.
+// A mirror serves it at its root as kappa-site-sw.js, this module and all it imports joined into one classic script
+// (kappa-site-build workerScript), so its scope is the whole mirror and a browser without module workers runs it. It is registered by the mirror's loader page with ?channel=<first promotion CID>&mirrors=<JSON list of base URLs>.
 // Every page and file of the site is answered from the site object, each block checked against its κ, the version
 // the one the channel names. The mirror it was loaded from is one block source among the others, nothing more.
 // Its checkpoint is kept in this origin's Cache Storage, so a later visit cannot be moved to an older version.
@@ -65,7 +65,7 @@ const plain = (text, status) => new Response(text, { status, headers: { "content
 const OURS = String(params.get("ours"));
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url), rel = url.pathname.slice(new URL(HOME).pathname.length);
-  const facts = [event.request.method === "GET", url.href.startsWith(HOME), rel === "kappa-site-sw.mjs", rel.startsWith(".kappa/")];
+  const facts = [event.request.method === "GET", url.href.startsWith(HOME), rel === "kappa-site-sw.js", rel.startsWith(".kappa/")];
   ({ o: () => event.respondWith(fromSite(rel)) })[OURS[facts.reduce((i, f) => i * 2 + Number(f), 0)]]?.();
 });
 

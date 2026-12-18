@@ -63,20 +63,21 @@ test("paths map to files as a static host maps them", () => {
 });
 
 test("a mirror carries the loader, the blocks and, when asked, each page's own HTML with the loader added", async () => {
-  const { mirrorBuild, closureOf } = await import("../kappa-site-build.mjs");
+  const { mirrorBuild, workerScript } = await import("../kappa-site-build.mjs");
   const r0 = await release(0);
   const pages = new Map([["index.html", enc.encode("<!doctype html><html><head><title>t</title></head><body>hello</body></html>")], ["hub.css", enc.encode("x")]]);
   const m = await mirrorBuild({ channel: r0.cid, tip: r0.cid, blocks: r0.blocks, mirrors: ["https://a.example/"], pages });
-  const closure = await closureOf("kappa-site-sw.mjs");
-  for (const rel of closure.keys()) assert.ok(m.has(".kappa/loader/" + rel), rel);
-  assert.ok(closure.has("kappa-channel.mjs") && closure.has("kappa-sources.mjs") && closure.has("hash.mjs"));
+  // The worker is one classic script at the root, the same bytes the shell's pinned bundler makes, with no import left.
+  assert.deepEqual(m.get("kappa-site-sw.js"), await workerScript());
+  assert.doesNotMatch(dec.decode(m.get("kappa-site-sw.js")), /^\s*(import|export)\s/m, "a classic script: no module statement");
+  assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/loader/")).length, 0, "no module files beside it");
   // The rules app travels as a κ object among the blocks, named by the loader, and reads back byte for byte.
   const { packRules, readRules } = await import("../kappa-site.mjs");
   const app = new Uint8Array(readFileSync(new URL("../kappa-rules/kappa-storage.holo", import.meta.url))), rules = packRules(app);
   assert.match(dec.decode(m.get("index.html")), new RegExp(`"rules":"${rules.version}"`), "the loader names the rules app by its κ");
   for (const cid of rules.blocks.keys()) assert.ok(m.has(".kappa/blocks/" + cid), "every block of the rules app is on the mirror");
   assert.deepEqual(await readRules(rules.version, async (cid) => m.get(".kappa/blocks/" + cid)), app);
-  assert.ok(!closure.has("kappa-rules/kappa-storage.holo"), "and not as a plain file beside the loader");
+  assert.equal(m.has("kappa-rules/kappa-storage.holo"), false, "and not as a plain file beside the loader");
   const home = dec.decode(m.get("index.html"));
   assert.match(home, /<head><script type="module">/); assert.match(home, /hello/, "the page's own text, for readers without JavaScript");
   assert.equal(m.has("hub.css"), false, "assets stay blocks only");
