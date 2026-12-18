@@ -75,6 +75,9 @@ export function prismExec({ project, shell, branch, root = "/workspace" }) {
       if (path.split("/").some((p) => p === ".prism" || p === ".lexlean" || p === ".lake")) continue; // build output stays in the project
       if (same(held, mine.get(path))) continue;
       const bytes = held.bytes ?? await project.workspace.readFile(path);
+      // The project's own prism.project (its ID, there since the project was made) is nobody's write: where the
+      // branch has none and the line left it as it was, it stays in the project.
+      if (path === "prism.project" && !mine.has(path) && same(theirs.get(path), bytes)) continue;
       try { await branch.write(path, bytes, { principal: verb ? "toolchain" : "agent" }); } catch (error) {
         if (error?.code !== "agent.source") throw error;
         // Not on the branch, so not in the project either: a later verb would bring it back as its own.
